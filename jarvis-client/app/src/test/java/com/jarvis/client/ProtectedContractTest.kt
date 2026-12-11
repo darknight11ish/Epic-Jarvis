@@ -49,10 +49,10 @@ class ProtectedContractTest {
                     "change_card": "Removing protection asks you for one approval card.",
                     "items": [
                       {"id": "prot_ab12cd34", "kind": "folder",
-                       "target": "C:\\Users\\pcadmin\\Documents\\Taxes", "mode": "blocked",
+                       "target": "C:\\Users\\alex\\Documents\\Taxes", "mode": "blocked",
                        "added": "2026-10-31T08:00:00Z", "added_by": "owner"},
                       {"id": "prot_ef56gh78", "kind": "file",
-                       "target": "C:\\Users\\pcadmin\\notes\\budget.md", "mode": "readonly",
+                       "target": "C:\\Users\\alex\\notes\\budget.md", "mode": "readonly",
                        "added": "2026-10-31T08:01:00Z", "added_by": "chat"},
                       {"id": "prot_ij90kl12", "kind": "program", "target": "notepad.exe",
                        "mode": "readonly", "added": "2026-10-31T08:02:00Z", "added_by": "owner"}
@@ -63,7 +63,7 @@ class ProtectedContractTest {
         assertEquals(listOf("blocked", "readonly"), v.modes)
         assertEquals("Removing protection asks you for one approval card.", v.changeCard)
         assertEquals(
-            listOf("C:\\Users\\pcadmin\\Documents\\Taxes", "C:\\Users\\pcadmin\\notes\\budget.md", "notepad.exe"),
+            listOf("C:\\Users\\alex\\Documents\\Taxes", "C:\\Users\\alex\\notes\\budget.md", "notepad.exe"),
             v.items.map { it.target },
         )
         assertEquals(listOf("folder", "file", "program"), v.items.map { it.kind })

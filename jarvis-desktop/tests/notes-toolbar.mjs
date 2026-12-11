@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import {
   BUILTIN_TEMPLATES, EDITOR_HELP, SHORTCUTS, TOOLBAR,
   applyMarkdownEdit, builtinTemplate, fillTemplate, formatDateTime,
-  insertTextAtSelection, noteCounts, shortcutAction, vaultTemplateFiles,
+  insertDictated, insertTextAtSelection, noteCounts, shortcutAction, vaultTemplateFiles,
 } from "../src/notes.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -223,6 +223,23 @@ check("the toolbar styling is present and inherits the design system", () => {
     ".notes-help", ".notes-count", ".notes-template-said"]) {
     assert.match(css, new RegExp(cls.replace(".", "\\.")));
   }
+});
+
+check("dictated words land at the cursor with one space, and nothing is added to an empty box", () => {
+  assert.deepEqual(insertDictated("", 0, 0, " Hello "), { text: "Hello", cursor: 5 });
+  assert.deepEqual(insertDictated("Hi", 2, 2, "there"), { text: "Hi there", cursor: 8 });
+  assert.deepEqual(insertDictated("Hi\n", 3, 3, "there"), { text: "Hi\nthere", cursor: 8 });
+  assert.equal(insertDictated("Hi end", 2, 2, "there").text, "Hi there end");
+  assert.equal(insertDictated("keep", 4, 4, "   ").text, "keep");
+});
+
+check("the Brain dictates through three commands with the source fixed in Rust, and Save is untouched", () => {
+  const brain = src("brain.js");
+  assert.match(brain, /brain_dictate_start/);
+  assert.match(brain, /brain_dictate_stop/);
+  assert.doesNotMatch(brain, /invoke\("(?:start|stop)_voice_capture"/);
+  const rs = fs.readFileSync(path.join(HERE, "..", "src-tauri", "src", "voice.rs"), "utf8");
+  assert.match(rs, /stop_voice_capture\(app, state, Some\("dictate"\.to_string\(\)\)\)/);
 });
 
 if (fails.length) {

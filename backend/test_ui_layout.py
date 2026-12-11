@@ -187,7 +187,7 @@ check("each device sees it in ITS OWN words",
       and U.pending_for("phone")[0]["card"] == "brain.work.today"
       and U.pending_for("phone")[0]["region"] == "composer")
 check("what a device fetches is only names, never free text",
-      set(U.pending_for("desktop")[0]) == {"id", "verb", "card", "region", "size", "created", "expires"})
+      set(U.pending_for("desktop")[0]) == {"id", "verb", "card", "region", "size", "layout", "created", "expires"})
 check("an unknown device gets nothing", U.pending_for("tv") == [])
 check("answering removes it from that device's list only",
       U.answer("uc-1", "desktop", True, "ok") and U.pending_for("desktop") == []
@@ -347,6 +347,70 @@ Handler.do_GET(h)
 h2 = make("/api/ui/commands/result", {"id": "uc-1", "device": "desktop", "ok": True})
 Handler.do_POST(h2)
 check("without the origin and token pair both routes say 403", h.sent["code"] == 403 and h2.sent["code"] == 403)
+
+# --- 7. whole layouts by chat, and the panels chat cannot move (2026-12-08) --
+P = U.parse
+check("the layout list is the contract's own five",
+      list(U.LAYOUTS) == [p_["id"] for p_ in json.loads(
+          (HERE.parent / "contract" / "hud-presets.json").read_text(encoding="utf-8"))["presets"]])
+check("the layout names are the ones the menu draws",
+      all(f'name: "{n}"' in (HERE.parent / "jarvis-desktop" / "src" / "hud-presets.js")
+          .read_text(encoding="utf-8") for n, _ in U.LAYOUTS.values()))
+for sentence, want in (("switch to the Simple layout", "simple"), ("use the studio layout", "studio"),
+                       ("go back to Just Talk", "cockpit"), ("switch to custom grid layout", "studio"),
+                       ("Load my face only layout", "ambient"), ("use the one box layout", "onebox")):
+    got = P(sentence)
+    check(f"'{sentence}' is a layout switch to {want}, desktop only",
+          got is not None and got["verb"] == "layout" and got["layout"] == want
+          and got["devices"] == ["desktop"] and not got["problem"])
+check("a layout the owner does not have is left to the rest of chat",
+      P("switch to the dark layout") is None and P("use the web layout") is None)
+check("the phone is told it has no whole layouts, and nothing is queued",
+      "no whole layouts" in P("use the simple layout on my phone")["problem"]
+      or "not whole layouts" in P("use the simple layout on my phone")["problem"])
+fresh()
+row = U.submit(P("switch to the Simple layout"))
+check("a layout command is stored with its layout id and read by the desktop only",
+      row["layout"] == "simple" and U.pending_for("desktop")[0]["layout"] == "simple"
+      and U.pending_for("phone") == [])
+for bad in ({"verb": "layout", "layout": "neon", "devices": ["desktop"]},
+            {"verb": "layout", "layout": "simple", "devices": ["phone"]}):
+    try:
+        U.submit(bad)
+        refused = False
+    except ValueError:
+        refused = True
+    check(f"submit refuses {bad['layout']} on {bad['devices'][0]}", refused)
+fresh()
+real_sleep = U._sleep
+U._sleep = answering_sleep
+out = U.handle("switch to the Simple layout", wait=3)
+U._sleep = real_sleep
+check("chat says the layout was switched only after the desktop answered",
+      out.startswith("Done - I've switched to the Simple layout on your desktop")
+      and "undo that layout change" in out)
+fresh()
+out = U.handle("hide the today card on my desktop")
+check("a fixed panel is said to be fixed, not 'no card called Today' (field test D2)",
+      "fixed panel" in out and "Simple layout" in out and "no card called" not in out
+      and U.pending_for("desktop") == [])
+out = U.handle("hide the Today card", wait=1)
+check("Today on both screens: the phone acts, the desktop is told why not",
+      "fixed panel" in out and [c["card"] for c in U.pending_for("phone")] == ["brain.work.today"]
+      and U.pending_for("desktop") == [])
+out = U.handle("move the coming up card to the left")
+check("a move of a fixed panel says it is fixed", "fixed panel" in out)
+w = U.words_for({"verb": "hide", "card": "x", "devices": ["phone"],
+                 "results": {"phone": {"ok": True, "said": ""}}})
+check("a phone-only hide names the phone in the done line and the undo line (2026-12-10)",
+      "on your phone" in w and w.endswith("to put it back on your phone."))
+w = U.words_for({"verb": "undo", "devices": ["desktop", "phone"],
+                 "results": {"phone": {"ok": True, "said": ""},
+                             "desktop": {"ok": False, "said": "I have no layout change of mine to take back."}}})
+check("an undo the desktop had nothing for is not 'said no', and offers redo",
+      "said no" not in w and "stayed as it is" in w and "redo that layout change" in w
+      and "to put it back" not in w)
+check("'show the calendar' still belongs to the calendar", P("show the calendar") is None)
 
 print(f"\n{len(PASSED)} passed, 0 skipped, {len(FAILS)} failed")
 sys.exit(1 if FAILS else 0)

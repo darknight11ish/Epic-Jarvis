@@ -513,6 +513,33 @@ def t_a_cardless_change_leaves_one_receipt_and_undo_puts_it_back():
           RC.get(str(newest.get("receipt_id") or "")))
 
 
+def t_a_paused_lesson_holds_the_quiet_clock():
+    """"Take your time" in a teaching lesson (jarvis_tutor.hold_remaining) keeps Live
+    from counting thinking as quiet; no hold, no change; a broken reader, no change."""
+    import jarvis_tutor
+    real = jarvis_tutor.hold_remaining
+    try:
+        fresh()
+        jarvis_tutor.hold_remaining = lambda: 200.0
+        w = World()
+        w.engine.start("phone")
+        w.clock.t += 150
+        w.engine.tick()
+        check("a held lesson: still on after 150 s of quiet (limit 90)", w.engine.status()["on"] is True)
+        jarvis_tutor.hold_remaining = lambda: 0.0
+        w.clock.t += 91
+        w.engine.tick()
+        check("hold over: the quiet rule ends it again", w.engine.status()["ended"] == "quiet",
+              w.engine.status()["ended"])
+        def boom():
+            raise RuntimeError("x")
+        jarvis_tutor.hold_remaining = boom
+        check("a hold that cannot be read changes nothing (ends on time)", quiet_end_at(91) == (False, "quiet"),
+              quiet_end_at(91))
+    finally:
+        jarvis_tutor.hold_remaining = real
+
+
 def main():
     for fn in (t_the_default_is_the_behaviour_live_always_had,
                t_asking_changes_it_and_the_engine_uses_the_new_number,
@@ -522,7 +549,8 @@ def main():
                t_the_change_goes_through_the_same_path_and_the_row_owns_the_card,
                t_a_hand_edited_value_is_clamped_or_ignored,
                t_a_cardless_change_leaves_one_receipt_and_undo_puts_it_back,
-               t_the_grammar_is_narrow):
+               t_the_grammar_is_narrow,
+               t_a_paused_lesson_holds_the_quiet_clock):
         print(f"\n--- {fn.__name__} ---")
         fn()
     print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")

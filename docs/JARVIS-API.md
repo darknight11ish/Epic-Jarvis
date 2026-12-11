@@ -2125,7 +2125,10 @@ asked, and neither app asks for the counts). Show one
 line for `by_model[current]`, ending with "N% of the conversation reused,
 not read again" when `median_reused_percent` is a number; show `note` as a warning line only when
 `slowdown.slower` is true; show `last_switch_note` word for word beside the
-rollback button when `last_switch` is set. Numbers only - nothing in it is
+rollback button when `last_switch` is set. Since 2026-12-08 the block also carries
+`last_answer_note` (null or one sentence about the newest answer, the "speed meter";
+both apps show it word for word under the speed line) and answer rows may carry
+`cost_cents` (estimated cloud cost). Numbers only - nothing in it is
 conversation text. **Android** does exactly those three things in the Brain's Model
 section (`ModelSpeed.from` in `ApiModels.kt`, drawn by `BrainScreen.kt`'s
 `ModelsPlate`); `by_model` is matched to the running model by name, treating
@@ -2319,11 +2322,12 @@ neither app says it would.
 | `/api/models/rollback` | POST | `{}` | `brain.rs:436` | `JarvisApi.kt:314` | Tier `auto`; never waits. |
 | `/api/memory/decide` | POST | `{"id": <int>, "accept": bool}` | `brain.rs:283` | `JarvisApi.kt:417` | One id, one decision. **No list form anywhere** — a "keep all" would be an approve-all with another name. Since 2026-11-09 the HUD's Memory tab sends this same decision for ONE plain new fact (no flags, no replacement, not a retire card, not the sleep offer) through the Brain's own `brain_memory_decide`, granted by `hud-memory-keep`; every other card is still decided in the Brain. |
 | `/api/memory/keep_both` | POST | `{"id": <int>}` (a PROPOSAL id) | `brain.rs` `brain_memory_keep_both` | `JarvisApi.kt:439` (`keepBothMemory`) | `memory-intake.patch`. The third answer on a correction card: keep the new fact and do NOT retire the old one. Same claim as `decide` (two taps, one fact). `200 {"ok": true, "id", "fact_id", "kept_id", "kept_text"}`; `409 {"ok": false, "reason": "not_a_correction", "note"}` for a card that retires nothing; `404` if the id is not pending; `400` for a non-integer id; `501` if the patch is missing. Show the button only when the row's `keep_both_ok` is true. |
-| `/api/feedback/mark` | POST | `{"turn_id": "<32 hex>", "mark": "right" \| "wrong" \| "none"}` | `commands.rs` `mark_answer` (quickbar, and the HUD page through `hud_bootstrap.js`, which holds no token) | `JarvisApi.kt:451` (`markAnswer`) | `feedback.patch`. One answer, one mark; `"none"` takes a mark back. A list of ids is refused (`400`) - there is no "mark all". `200 {"ok": true, "turn_id", "mark", "was", "changed", "facts", "retire_cards_raised"}`; `400` bad id or mark; `401`/`403` token or origin; `404` unknown id; `503` module missing. A mark never changes memory: at most it queues ONE "retire this?" card (above). **Wave 10 (2026-11-08), the HUD's Wrong sheet:** the body may also carry an optional `reason` (one of `wrong_fact`, `outdated`, `misunderstood`, `too_long`, `too_sensitive`, or `""`), and an optional `correction` (the owner's one-line "what should I have said?", at most 500 characters, or `""`); both are sent only by the HUD's own answer menu after Submit, and omitting both is byte-identical to the old request ("Just mark it wrong"). The reply keeps `ok` and may add `said` (the PC's own one-sentence receipt, which the HUD shows) and `card_raised` (bool; the HUD never approves anything). |
+| `/api/feedback/mark` | POST | `{"turn_id": "<32 hex>", "mark": "right" \| "wrong" \| "none"}` | `commands.rs` `mark_answer` (quickbar, and the HUD page through `hud_bootstrap.js`, which holds no token) | `JarvisApi.kt:451` (`markAnswer`) | `feedback.patch`. One answer, one mark; `"none"` takes a mark back. A list of ids is refused (`400`) - there is no "mark all". `200 {"ok": true, "turn_id", "mark", "was", "changed", "facts", "retire_cards_raised"}`; `400` bad id or mark; `401`/`403` token or origin; `404` unknown id; `503` module missing. A mark never changes memory: at most it queues ONE "retire this?" card (above). **Wave 10 (2026-11-08), the HUD's Wrong sheet:** the body may also carry an optional `reason` (one of `wrong_fact`, `outdated`, `misunderstood`, `too_long`, `too_sensitive`, or `""`), and an optional `correction` (the owner's one-line "what should I have said?", at most 500 characters, or `""`); both are sent only by the HUD's own answer menu after Submit, and omitting both is byte-identical to the old request ("Just mark it wrong"). The reply keeps `ok` and may add `said` (the PC's own one-sentence receipt, which the HUD shows) and `card_raised` (bool; the HUD never approves anything). **2026-12-08:** a `misunderstood` or `too_long` mark that carried the owner's typed `correction` also raises ONE ordinary review card (`card_action: "feedback_manner"`, text "How I like things done: <their words>", no fact named), shown as the usual Save / Discard card in both apps; accepting it saves those words and pins them under "Always keep in mind", discarding keeps nothing, and the question and answer are never stored. |
 | `/api/memory/forget` | POST | object, optional `valid_to` | `brain.rs` `brain_memory_forget` | `JarvisApi.forgetFact`, from the "Saved automatically" list (§19) and, since 2026-09-25, from "Used in this answer" and "Jarvis remembered N things" (§4, §19.5), after a confirm, held on a stale link | Retires rather than deletes. No undo. Refused by the desktop while the event stream is stale, like every memory write. Since the owner's decision of 2026-09-24 (automatic learning, §19) the phone calls it too, for automatically saved facts - one fact per request, held on a stale link, like the desktop. Rewording (`/api/memory/edit`) stays desktop-only. |
 | `/api/memory/erase` | POST | `{"id": <int>, "also_delete_conversation": <bool, optional>}` and nothing else | `brain.rs` `brain_memory_erase` (Saved automatically, and every fact in What Jarvis knows about you - forgotten ones too; since 2026-09-25 also beside Forget under the quickbar's "Used in this answer" and the Brain's "Jarvis remembered N things"), after a confirm, held on a stale link | `JarvisApi.eraseFact` / `JarvisRuntime.eraseAutoFact` (Brain, Saved automatically), after a confirm, held on a stale link | **"Erase the words"** (the owner's decision, 2026-09-24; `memory-erase.patch`, `rebuilt/jarvis_memory.py` `erase()`). Wipes ONE fact's words for good and keeps its row and dates: `text` becomes `[erased]`, `erased_at` is set, the word-search row and meaning vector are deleted, meta keeps only dates, ids and where it came from (no message hash, no conversation id), a current fact is retired as Forget retires it, and copies of the words in the review queue go too (a card still waiting with exactly those words, or a "retire this?" card about the fact, is turned down). Then the file is cleaned: the word index compacted, freed space zeroed, `memory.db-wal` emptied. Works on an already-forgotten fact. Same token and origin checks as forget and, like forget, **no approval card** - both apps ask first ("Erase the words of this fact from your PC for good? Jarvis keeps only the date it was saved, so its history shows something was erased here. This cannot be undone.") and say "Erased.". **The earlier wordings go too** (security audit L3, 2026-09-25): every fact this one replaced - an edit (`/api/memory/edit`) or a correction - and every fact THOSE replaced is erased the same way; never a later one. **"Also delete the chat it came from"** (the owner's decision, 2026-09-27): `also_delete_conversation`, off by default. This fact's own `conversation_id` (§18.1) is read from its meta the instant before erasing strips it out, and, if the flag is set and one is on record, that whole conversation is deleted from chat history the same way `/api/history/delete` is (`jarvis_chat_log.delete()`) - only for the fact named in this call, never for the earlier wordings erased alongside it, which may have been said in a different chat. Both apps ask a second time, right after the first "are you sure?" - a real checkbox on the phone (a Compose dialog can have one), a second `window.confirm` on the desktop (which cannot) - "Also delete the chat this fact came from? That whole conversation will be deleted from History too, on this PC. This cannot be undone either." The desktop's dialog opens with "The fact's words will be erased either way." and ends "OK: delete that chat too. Cancel: keep the chat.", because a Windows dialog cannot rename its buttons and owners read Cancel as "cancel the erase" (play tester, 2026-09-27); the phone's checkbox, "Also delete the chat it came from", needs neither. `200 {"ok": true, "id", "erased_at", "already_erased", "retired_now", "file_clean", "copies", "earlier", "chat_deleted", "note"}` (`earlier`: the ids of the earlier wordings erased with it, newest first; `chat_deleted`: whether this fact's own conversation was found and deleted - false when `also_delete_conversation` was not set, or the fact never had a conversation_id on record, or already had it stripped by an earlier erase) - **never the words** (forget's reply has a `was`; this has not). `file_clean: false`: something was reading the file, so an old copy may stay in `memory.db-wal` until the next erase. `400` for anything but one integer `id` and an optional boolean `also_delete_conversation` (a list, a string, `true`, an extra key, a non-boolean flag); `404 {"ok": false, "reason": "no_such_fact"}` - an app tells this apart from a PC without the route (a plain 404, or `501` from an older `jarvis_memory.py`), where nothing was erased; `503` memory not running. **No event** - forget sends none either, so the other app's list shows the change on its next read. |
 | `/api/memory/profile` | POST | `{"id": <int>, "pinned": true \| false}` and nothing else | `brain/profile.rs` `brain_memory_pin` (Pin / Unpin on every current fact in Saved automatically and What Jarvis knows about you, and Unpin in Always keep in mind), held on a stale link | `JarvisApi.pinFact` / `JarvisRuntime.pinFact` (Pin / Unpin in Brain, Saved automatically; Unpin in Always keep in mind), held on a stale link | **"Always keep in mind"** - pin or unpin ONE fact (the owner's decision, 2026-09-24). Only the id is stored (a `profile(fact_id, added, how)` table in memory.db); the words stay the fact's own, never summarised or rewritten. **No approval card and no confirm**: it is the owner's own tap on a fact they can see, like Forget, and Unpin takes it back. Pinning a sensitive fact is allowed - only the owner's tap can put one there. Same token and origin checks as forget. `200 {"ok": true, "id", "pinned", "changed", "chars", "limit", "note"}` (pinning a pinned fact, or unpinning one that is not, is `changed: false`); **`409`** `{"ok": false, "reason", "error", "chars", "limit"}` with `reason` `"too_long"` ("That would make the list too long - unpin something first"), `"fact_too_long"` (one fact over 1,200 characters on its own) or `"not_current"` (forgotten or erased) - both apps show `error` word for word; `404 {"ok": false, "reason": "no_such_fact"}` (told apart from a PC without the route, as for erase); `400` for anything but one integer `id` and one boolean `pinned`; `501` older `jarvis_memory.py`; `503` memory not running. The reply never has the words. Audit log: `memory.pinned` / `memory.unpinned` with the id only. **No event** - forget and erase send none either; each app reads the list again after its own memory writes and when Memory / Brain is shown. |
 | `/api/memory/shared` | POST | `{"id": <int>, "shared": true \| false}` and nothing else | `brain_memory_shared` (Between-us toggle on every current fact in Saved automatically and What Jarvis knows about you, and Forget in Between us itself), held on a stale link | `JarvisApi.setShared` / `JarvisRuntime.setShared` (same toggle, same places) | **"Between us"** (§44) - tag or untag ONE fact as a shared joke or nickname (the owner's decision, 2026-09-27). Only `meta.kind` changes (`"shared"` or removed); the words stay the fact's own. **No approval card and no confirm** - the owner's own tap, like Pin. Same token and origin checks as forget. `200 {"ok": true, "id", "shared", "changed"}` (tagging a tagged fact, or untagging one that is not, is `changed: false`); `409 {"ok": false, "reason": "not_current", "error"}` (forgotten or erased); `404 {"ok": false, "reason": "no_such_fact"}`; `400` for anything but one integer `id` and one boolean `shared`; `501` older `jarvis_memory.py`; `503` memory not running. The reply never has the words. Audit log: `memory.shared` / `memory.unshared` with the id only. **No event**, like pin. |
+| `/api/feedback/test-draft` | POST | `{"turn_id", "question"}` plus optional `"answer"`, `"wanted"`, and nothing else | `save_test_draft` ("Save question as a test" in the answer menu, shown only on a wrong-marked answer) | `JarvisApi.saveTestDraft` / `JarvisRuntime.saveTestDraft` (the same row in the answer menu) | **Wrong marks become draft tests** (the owner's choice, 2026-12-08). The owner's own yes on an answer already marked wrong keeps its question in `feedback.db`'s own `test_drafts` table, never memory. No approval card (nothing leaves the PC; the model cannot reach it). Same token and origin checks as `/api/feedback/mark`. `200 {"ok": true, "turn_id", "saved": true}`; `409` if the answer is not marked wrong; `404` unknown turn; `400` bad body. The reply never repeats the words. |
 | `/api/memory/feedback` | POST | `{"id": <int>, "kind": "wrong"}`, `{"id", "kind": "not_relevant", "question": <string>}` or `{"id", "kind": "quiet", "on": true \| false}` and nothing else | `brain_memory_feedback` ("Used in this answer" in the quickbar: Wrong, Not relevant here, Don't bring this up), held on a stale link | `JarvisApi.memoryFeedback` / `JarvisRuntime.memoryFeedback` (the same three taps on Home's "Used N memories" list; held on a stale link) | **Use memory only when it helps** (the owner's choice, 2026-12-06; `rebuilt/jarvis_memory.py` `handle_feedback`). The owner's own tap on ONE current fact shown under an answer. `wrong` retires it (history kept) and marks it; `not_relevant` stops the fact being offered to a question that shares at least half its word stems with the one given (only the stems are kept, at most 8 questions per fact); `quiet` offers it only when the question shares a word with it. A pinned fact is not affected. **No approval card**: each only makes Atlas say less. Same token and origin checks as `/api/memory/shared`. `200 {"ok": true, "id", "kind", "changed"}`; `409 {"reason": "not_current"}`; `404 {"reason": "no_such_fact"}`; `400` for anything else; `501` older `jarvis_memory.py`; `503` memory not running. The reply never has the words. Audit log: `memory.feedback` with the id and kind only. |
 | `/api/about` | POST | ONE action: `{"action": "switch", "enabled"}`, `"propose"`, `"approve"`, `"reject"`, `{"action": "add", "text", "section"?}`, `{"action": "remove", "text"}`, `{"action": "check_answer", "text", "still_right"}`, `"check_later"`, `"check_done"` (and `"style"` with `lines`, desktop only) | `brain_about_act`, held on a stale link | `JarvisApi.aboutAct` / `JarvisRuntime.aboutAct` (same actions except `style`; held on a stale link) | **"About you" card** (owner's choice, 2026-12-06). **No approval card**: the owner's own tap on a card they can see, like `/api/memory/shared`; nothing here sends anything off the PC. Same token and origin checks. `200 {"ok": true, "action", "view", ...}` (`propose` adds `changed`, `added`, `removed`); `409 {"ok": false}` when it did not apply (nothing to approve, a line that is not on the card); `400` for a missing or wrong field; `503` memory not running (`propose` only). "Not any more" in the weekly check (`check_answer` with `still_right: false`) takes the line off AND retires its fact, so it leaves "Always keep in mind" too. The reply's `view` is the same body as the GET. Audit log: none carries the words. |
 | `/api/memory/edit` | POST | object | `brain.rs` `brain_memory_edit` | **no** | Refused while the stream is stale. Rewording supersedes (a new fact, the old one retired), so a pinned fact that is reworded leaves "Always keep in mind" - pin the new wording. |
@@ -2530,7 +2534,7 @@ checks the origin and the token like every other private route.
 | `POST /api/task/resume` | `{}` | **202** `{"ok", "task", "asking": true, "message"}`; **409** nothing paused / a resume card already waiting | **Runs nothing.** Raises ONE approval card (same action, so the same tier, as the original task) listing every remaining step via the module's own `describe()`. Runs those steps only on an allowed verdict. |
 | `POST /api/task/note` | `{"note": "…"}` (≤ 1000 chars kept) | 200; **400** empty; **409** nothing to attach to | Kept with the running (else paused) task. Given to the model when the current step finishes; shown on a resume card. Changes no step. |
 | `POST /api/pending/<id>/amend` | `{"note": "…"}` (≤ 1000 chars kept) | 200 `{"ok", "id", "kept": true, "message"}`; **400** empty; **409** card no longer waiting; **503** queue unreadable | Kept with that one card, which does not change. Given to the model with the owner's answer, approve or deny. |
-| `GET /api/task` | — | `{"available", "now", "running", "paused", "last_resumed", "recent"}`; `now` (2026-12-04) lists what is being worked on: `{"kind": "task"\|"benchmark"\|"preset"\|"answer", "title", "step", "of", "percent", "seconds", "seconds_left", "estimated"}`, with `null` wherever there is nothing real to count, and never any chat, note or search text. Each `running` entry is `{"id", "tool", "started"}` (`started` in seconds since 1970, the PC's clock) | Ids, tool names and step counts. Never a note's text. Since 2026-09-28 the desktop widget reads it, every 2 s and only while `activity` is `"working"`, for "Jarvis is working on your screen, 0:42 - Stop": shown while a `running` entry has `tool: "control_computer"`, timed from its `started` (or from when first seen, if the two clocks disagree by hours). That Stop calls the same stop as the Stop everything key (`POST /api/stop_all`). Desktop only (ARCHITECTURE §8). |
+| `GET /api/task` | — | `{"available", "now", "running", "paused", "last_resumed", "recent"}`; `now` (2026-12-04) lists what is being worked on: `{"kind": "task"\|"benchmark"\|"preset"\|"answer", "title", "step", "of", "percent", "seconds", "seconds_left", "estimated"}`, with `null` wherever there is nothing real to count, and never any chat, note or search text. Each `running` entry is `{"id", "tool", "started"}` (`started` in seconds since 1970, the PC's clock) | Ids, tool names and step counts. Never a note's text. Since 2026-09-28 the desktop widget reads it, every 2 s and only while `activity` is `"working"`, for "Jarvis is working on your screen, 0:42 - Stop": shown while a `running` entry has `tool: "control_computer"`, timed from its `started` (or from when first seen, if the two clocks disagree by hours). That Stop calls the same stop as the Stop everything key (`POST /api/stop_all`). Since 2026-12-08 the `now` item with `kind: "preset"` is also drawn as one line in the desktop command bar and above the phone's Home chat box ("Loading the \"General\" preset · 23 s so far · about 17 s left (estimate)" - the PC's title, then times; `seconds_left` only when it has an estimate from last time), cleared when the PC stops listing it. The phone reads this route with GET only and draws nothing else from it. The screen-control widget line is desktop only (ARCHITECTURE §8). |
 
 `activity: "paused"` (with `activity_detail` like "Paused with 2 steps not
 run…") is reported from the moment a run stops at a pause until it is
@@ -3984,6 +3988,18 @@ as it is.
 ```
 {"mode": "train", "round": 1 | 2 | 3 | 4, "mic": "phone" | "desktop", "clips": [<base64 WAV>, ...],
  "free_speech": [null | "<prompt id>", ...], "add": false, "finish": false}
+
+A round may be sent in several small requests (since 2026-12-09, only when
+`gate.training.parts` is `true`): the first part as above (it replaces any
+earlier take of the round, so a retry starts clean), each later part with
+`"append": true` (its clips go after the ones held; any size from one clip; the
+round still holds at most 12 clips and 80 seconds), and, to raise the card, a
+last `{"mode": "train", "round": n, "mic", "add", "finish": true}` with no
+`clips`. A PC that does not say `parts` would REPLACE the round with every
+part, so a client sends such a PC the whole round in one request. The phone
+sends parts of at most three clips (about 1 MB) when a round has more than
+four, because one 12-clip request (about 4 MB) never finished arriving over a
+slow private link.
 ```
 
 `free_speech` (added 2026-10-19) is optional; when it is there it has exactly
@@ -11438,7 +11454,7 @@ shared text goes to the model as before.
 - **Phone**: `Sayable.kt` carries the same words, held to the same fixture,
   and `FaqScreen.kt` has the same "What can I say?" entry. "What can you
   do?" is answered the same way, through ordinary chat. **The phone has no
-  primer or five-screen walkthrough to put the tappable list or the 3 examples
+  primer or six-screen walkthrough to put the tappable list or the 3 examples
   on** - see `docs/ARCHITECTURE.md` §8, "One-sided on purpose" (the entry
   this feature added there). `Sayable.WALKTHROUGH_EXAMPLES` still exists on
   the phone so a screen that wants them later does not have to invent its
@@ -16978,6 +16994,26 @@ waiting at once:
    **On this PC's model only** (`jarvis_auto_learn.check_local_model`:
    address AND name). No such model: this half does not run, and nothing
    is sent anywhere. Between questions, the owner starting to chat stops it.
+3. **"Check this?"** (the double-check, added 2026-12-08) - for each fact
+   learned since the last look that kept the owner's exact sentence
+   (`meta.said`), the same local model is asked whether those words say the
+   fact. Only a plain "no" raises a card, in the same "stop using this fact?"
+   shape (so no new card kind in either app): "Check this? Atlas saved "..."
+   from your words "...", and a second look says your words may not say that.
+   If it is wrong, stop using it. If it is right, keep using it." Accepting is
+   an ordinary stop-using (a Forget), because the fact was never true. Facts
+   without a kept sentence are never sent to the model.
+4. **"Said twice?"** (the duplicate look, added 2026-12-08, **its own switch,
+   off by default**: `[memory] tidy_duplicates = "on"` in
+   `jarvis-framework.toml`, on top of the "Overnight memory tidying" switch).
+   No model: two current facts that share at least 85% of their words, with the
+   same numbers and neither (or both) saying "not", raise ONE card about the
+   OLDER copy, in the same "stop using this fact?" shape: "Said twice? Atlas
+   has "..." and also "...", which say about the same thing. If so, stop using
+   the older one and keep the newer. Nothing is deleted." Accepting ends the
+   older copy as history, replaced by the newer one (it never disappears from
+   "what did I say in March?"); keeping it asks nothing again. It runs even
+   when the local model is away, and shares the nightly five-card budget.
 
 ### 78.4 The cards: the ones both apps already show
 
@@ -20455,7 +20491,7 @@ the PC's QR code and proving it holds the session secret; a browser cannot
 run that exchange. So the owner creates the browser's key at the PC:
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_devices.py --add-device "iPad Safari" --kind tablet
+cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_devices.py --add-device "iPad Safari" --kind tablet
 ```
 
 It prints a new `jdk1...` key **once** and stores only its SHA-256; paste it
@@ -24247,7 +24283,7 @@ The limits are not a module each: they are **rows in one table**
 (`jarvis_limits.LIMITS`), because a new patch costs this repository real work and
 the next limit is a line in that table. Each row says where its value lives,
 whether a bigger number is the direction that asks, which app may change it, and
-the owner's own words for it. Fifteen of them (`jarvis_limits.LIMITS` holds these
+the owner's own words for it. Nineteen of them (`jarvis_limits.LIMITS` holds these
 fifteen written by hand, and `_notify_rows()` appends **eight more** notification
 rows - `notif_alarms`, `notif_reminders`, `notif_briefing`, `notif_handoff`,
 `notif_setup` and the three Quiet-hours rows - so the table a client receives is
@@ -24260,6 +24296,10 @@ no-second-copy reason as the numbers below):
 | `undo_window` | how long an Undo stays possible | a BIGGER number (it keeps more of the owner's files recoverable on disk) | both |
 | `approval_wait` | how long an approval card waits before it refuses | a BIGGER number (the owner gets longer to decide before the card gives up) | both |
 | `live_idle_seconds` | how long Jarvis Live waits after it last hears the owner before it turns itself off (`[live].quiet_s`, 123.2.1) | neither direction asks - Live is already running and the microphone is already open | both |
+| `live_hold_words` | whether saying "hold on" pauses Live's quiet timer (`[live].hold_words`, off by default) | neither direction asks - Live is already running | both |
+| `live_hold_seconds` | how long a plain "hold on" waits, 30 s to 5 minutes (`[live].hold_s`) | neither direction asks | both |
+| `live_think_hold_seconds` | how long Live's quiet timer waits while Atlas is still answering, 0 = off (`[live].think_hold_s`) | neither direction asks | both |
+| `live_say_failures` | whether Live says a fixed "I couldn't get an answer" line instead of staying silent (`[live].say_failures`, off by default; sent per clip as `live_fail_say`, spoken by the phone; the desktop does not speak it yet) | neither direction asks | both |
 | `jobs_per_tick` | how much Jarvis gets on with at once | neither direction asks | desktop, and the route itself refuses another device |
 | `watch_star_jump` | what counts as news from a watched project | neither direction asks | desktop |
 | `watch_star_floor` | ...but never below this many stars | neither direction asks | desktop |
@@ -25912,6 +25952,52 @@ paragraph at the top of this section, which supersedes the earlier BLOCKED note
 here (2026-10-20). `voiceprint.db` is already in
 `jarvis_backup.SOURCE_DBS`; a global Forget hook is also BLOCKED (no safe
 per-database hook in `jarvis_forget_range.py`).
+
+**Kinds of writing, guided training and before/after (2026-12-10).** The owner
+asked for "several levels of writing - text messages, emails, job applications,
+cover letters and more", so every sample now carries a *kind*
+(`register`: `general`, `casual_text`, `work_email`, `technical_doc`,
+`firm_pushback`, `job_application`, `cover_letter`, or one the owner added, a
+slug starting `x_`). Each kind keeps its own profile; a draft ranks that kind's
+samples first (+3 shared-word bonus, never a filter) and is scored against that
+kind's profile once it has 3 samples, else against the whole voiceprint. New
+routes, all on the existing plugin install:
+
+| Route | What | Who |
+|---|---|---|
+| `GET /api/voiceprint` | now also `types`, `profiles` (per kind: count, `enough`, plain `lines`), `lines`, `habits` (greetings, sign-offs, repeated phrases), `summary` | token |
+| `GET /api/voiceprint/training?type=<slug>` | the guided plan: 5 steps, up to 3 writing prompts, fixed test tasks, `summary` for that kind. No `type` picks the kind with the fewest samples | token |
+| `POST /api/voiceprint/sample` | body now takes `register` (a made-up one is a 400) | token (his paired phone too, since 2026-12-10) |
+| `POST /api/voiceprint/learn_edit` | body takes `register`; keeps how much changed (`change_pct`), never the draft | token (his paired phone too) |
+| `POST /api/voiceprint/types` `{label}` | add a kind (max 12 added) | token (his paired phone too) |
+| `POST /api/voiceprint/types/remove` `{slug, confirm:true}` | remove a kind; its samples are kept under "Anything else" | this PC only |
+| `POST /api/voiceprint/training/draft` `{type, task}` | two drafts of one fixed task, plain and in his voice, random order; nothing stored but two scores | token (phone too) |
+| `POST /api/voiceprint/training/pick` `{trial, pick: a/b/neither}` | records the pick, reveals which was the voice draft | token (phone too) |
+| `POST /api/voiceprint/score` `{text, type}` | how closely a text reads like him (0 to 1, with what is close and what is off) | token (phone too) |
+
+The draft route asks the local model through `jarvis_polish._ask` (loopback
+only). No approval card on any of these: nothing leaves the PC and nothing is
+sent anywhere. **Both apps now draw the guided flow** (desktop `src/voiceprint-training.js`
+via the Tauri commands `voiceprint_training` and `voiceprint_action`, whose
+route comes from a closed list in `voiceprint.rs`; phone
+`VoiceprintTrainingPlate.kt` over `WriteLikeMe.kt`, same words on both).
+**The owner's decision, 2026-12-10 ("Yes, allow your phone"):** his own
+paired phone may now ADD a sample, an edit of a draft and a new kind. Deleting
+stays this PC only (audit 2C, kept): forgetting a sample and removing a kind
+still come back from the PC as "this PC only" on the phone.
+
+**Stage 2: an optional style model (2026-12-10).** A second ruler beside the plain
+numbers: StyleDistance (MIT, about 0.1B parameters) run as an int8 ONNX file through
+onnxruntime on the CPU. **Off and absent by default.** It is used only when
+`[voiceprint] style_model = true`, the three files are in
+`<settings folder>/models/styledistance/` (`model.onnx`, `tokenizer.json`,
+`manifest.json`, made by `tools/export_style_model.py`, which the owner agrees to
+before anyone runs it) and every file matches the manifest's sha256. Otherwise the
+status block's `style_model` says why in one sentence and nothing else changes.
+It adds `style_similarity` (0 to 1) to `POST /api/voiceprint/score`, and
+`voice_similarity` / `plain_similarity` to a pick's reveal and `avg_voice_similarity` /
+`avg_plain_similarity` to the summary. A sample's vector is worked out when needed and
+held in memory only; no vector is ever written to the store.
 
 **V2 UI slice (2026-10-20; PR #665, wired).** The desktop page
 (`jarvis-desktop/src/voiceprint-settings.js`) and its Rust bridge
@@ -31109,6 +31195,7 @@ so it filled the gap with a generic limitation.
 | `calendar_caldav` | username + password | `Jarvis Backend/CalDAV username`, `Jarvis Backend/CalDAV password` (**new**) | one `PROPFIND` with Basic auth on the CalDAV address already saved in Settings, Accounts: 200 or 207 |
 | `github` | a personal access token | `Jarvis Backend/GitHub token` (**new**) | `GET https://api.github.com/user`: 200, and the login name GitHub answers with |
 | `gmail` (**added 2026-11-25, DEF-096**) | the mail address + an App Password (NOT the Google password) | `Jarvis Backend/IMAP username`, `Jarvis Backend/IMAP password` (the mail tools' own entries since 2026-10-06) | one IMAP connection to the mail server already saved in Settings (else `imap.gmail.com:993` for a Gmail address): LOGIN, open the mailbox **read-only**, ask how many messages there are, disconnect. No `FETCH` at all - no sender, subject, date or body - and nothing is marked as read |
+| `slack` (**added 2026-12-10**) | a Slack bot token (`xoxb-`) | `Jarvis Backend/slack-bot-token` (the messaging module's own entry; **no environment variable can supply it**) | `POST https://slack.com/api/auth.test`: HTTP 200 and `ok: true`, with the workspace name |
 
 **The Gmail row, and why it is an App Password and not Google OAuth (2026-11-25,
 DEF-096).** The owner said *"i would like to connect you to my gmail"* and the
@@ -31193,6 +31280,8 @@ logged, echoed or stored).**
 |---|---|
 | `GET /api/connect-account/pending` | the cards waiting for the owner, metadata only. Never a value - none exists yet. |
 | `POST /api/connect-account/save` | body `{"card_id": "ca_...", "values": {"<field>": "<value>", ...}}`. Refuses any field the card did not declare (by name), an empty or oversized value (by label), and an unknown, expired or used card - none of those sentences ever contains a value. The card is spent exactly once, and the re-check and the removal are **one step under the lock**, so two submits of the same card at the same moment cannot both save (one receipt, one write; the other is refused as voided). Then: each value goes to `jarvis_token_store.store_secret` (Credential Manager **and nowhere else**), the service is tested with the values that will actually be used, and the receipt names the store entries, the source that won, and the verdict. **Wave 10 (2026-11-08): that verdict is also remembered.** One non-secret record per service (which service, when it was saved, whether the one test ran, its words, and how long they count) is kept in the settings folder's `connect-receipts.json` - never a value and never a token, and a damaged or absent file reads as "no record" - so a later chat turn ("i added a token", "did the token work?", "what did the github test prove?") answers from what the host measured instead of a model's guess; it is never exposed by `GET /api/connect-account/pending`. |
+| `POST /api/connect-account/save` with `{"confirm": "remove"}` | **A remove card (2026-12-10).** "disconnect my Slack" raises a card of kind `remove_account` (no boxes) in the same table; Remove posts exactly `{"card_id": "ca_...", "values": {"confirm": "remove"}}` to this route and Keep is `/cancel`. Any other body is refused and the card stays. The card is spent once, then `disconnect()` deletes only that service's own Credential Manager entries (a Google Calendar / Tasks sign-in calls its own `disconnect(revoke=True)`) and the receipt (`kind: "remove"`, `removed`, `still_wins`, `verify_words`) holds names and a sentence, never a value. The remembered test verdict for that service is dropped. |
+| `POST /api/connect-account/save` with `{"confirm": "signin"}` | **A Google sign-in card (2026-12-10).** "connect my Google Tasks" raises a card of kind `signin_account` (no boxes); Sign in posts exactly `{"card_id": "ca_...", "values": {"confirm": "signin"}}` here and Not now is `/cancel`. The card is refused in words while the Google client ID or secret is unsaved, or when already signed in. Pressing it spent the card once and calls the module's `start()` (browser opens on this PC). The receipt (`kind: "signin"`, `verify_words`) never carries the sign-in address or any token. |
 | `POST /api/connect-account/cancel` | body `{"card_id": "ca_..."}`. The owner pressed Cancel. |
 
 Both POST routes refuse a non-loopback caller **before the body is read** (403),
@@ -32997,7 +33086,7 @@ action each, the same single-file shape as the save:
 
 | route | body | what it does |
 |---|---|---|
-| `POST /api/notes/insert` | `{"path", "text", "mode": "under_heading"\|"before"\|"after", "target", "expected_sha256"}` | adds ONE line under the ONE heading whose title matches exactly (case-insensitive), at the END of that section (after its last non-empty line, before the next heading of the same or a higher level); or before/after the ONE line whose text contains the literal anchor exactly once |
+| `POST /api/notes/insert` | `{"path", "text", "mode": "under_heading"\|"before"\|"after"\|"top"\|"line_end", "target", "expected_sha256"}` | adds ONE line under the ONE heading whose title matches exactly (case-insensitive), at the END of that section (after its last non-empty line, before the next heading of the same or a higher level); or before/after the ONE line whose text contains the literal anchor exactly once; `line_end` adds the words to the END of the ONE line that contains the anchor (refused when more than one line does), joined by one space; `create_missing: true` makes a missing heading at the end of the note, with the line under it |
 | `POST /api/notes/format` | `{"path", "target", "style": "bold"\|"italic", "action": "add"\|"remove", "expected_sha256"}` | wraps ONE exact occurrence in `**`/`*`, or unwraps one matching pair; refuses a match inside a fenced code block and a span already wrapped (that is a no-op with no card) |
 | `POST /api/notes/replace` | `{"path", "old", "new", "expected_sha256"}` | replaces ONE literal occurrence whose word edges are whole words (a match inside a longer word refuses and says so); never a regex |
 
@@ -34397,8 +34486,9 @@ all enforced in `jarvis_android_control.py` before any card exists:
   how many lines were ignored.
 
 Only apps whose search address is documented are in `SEARCH_LINKS`: today that
-is YouTube Music alone. Any other app on the list can be **opened**, and `play`
-refuses it in plain words ("Jarvis can open 'Maps' on your phone, but it does not
+is YouTube Music, Spotify, Google Maps and YouTube (added 2026-12-09, not yet
+verified on a real phone). Any other app on the list can be **opened**, and `play`
+refuses it in plain words ("Jarvis can open 'Clock' on your phone, but it does not
 know how to ask it to search… Ask it to open the app instead") rather than
 pretending.
 
@@ -34941,6 +35031,8 @@ words and is a patch of its own - `backend/skill-install-note.patch`:
 | `POST /api/skills/install` | `{"path"}` a folder or `.zip` on this PC, or `{"hermes"}` a folder the scan named; `"dry_run": true` stops after the scanner; `"accept_warnings"` for a warning-level skill | **ONE** `modify_own_code` card |
 | `POST /api/skills/import/scan` | a READ-ONLY scan of `%USERPROFILE%\.hermes\skills`: every `SKILL.md`, its verdict, its `scripts/` count. Copies, moves and installs nothing | none |
 | `POST /api/skills/state` | `{"name", "on"}`: off moves the folder to `skills-off\` and drops its index row; on runs the scanner and the card again. `{"name", "remove": true}` deletes ONE skill that is ALREADY turned off - the parked copy `uninstall` cannot see - and refuses an installed name | on: **ONE**; off and remove: none |
+
+**Phone (2026-12-11):** the phone now calls `GET /api/skills/menu` (only its `off` list, to show turned-off skills) and `POST /api/skills/state` with `{name, on}` (Turn off / Turn on). It never sends `remove`. A failed menu read just hides the "Turned off" list. "What skills and connectors do you have?" is answered by `jarvis_quick.py` (`skills_connectors`) from the skills index, the menu's off list and `jarvis_mcp.reach_status()`.
 | `POST /api/skills/edit` | `{"name", "text"}`: the new `SKILL.md`, scanned and installed through the same path | **ONE** |
 
 `GET /api/skills` (the list) and `POST /api/skills/decide` (removal, with its
@@ -35310,9 +35402,16 @@ therapy record.
 
 ### 180.5 What is deliberately not built here
 
-- **No screen on either app yet** - a Habits/Mood section on the Reminders
-  screen and the chart are the next lane, so `features/features.json` says so
-  in its `where`.
+- **Screens (added 2026-12-10)** - both apps now have a Habits card and a Mood
+  card: the PC under Brain, Work (`brain/life_log.rs`, `life-log.js`) and the
+  phone under Brain, Money and time (`net/LifeLog.kt`, `HabitsMoodPlate.kt`).
+  They call the list, tick, untick, stop and mood routes above and nothing
+  else: no score, streak, percentage or average is drawn, no approval card is
+  raised, every change is held on a stale link, and the owner's own words come
+  back blank while the private lists are hidden. Not wired to any screen: reading
+  one habit by id (the list already carries every habit) and the week-in-review
+  routes, which still have their chat words. The chart of judgement stays unbuilt
+  on purpose; the mood card shows the last days as plain rows.
 - **No intervention, no unprompted "how are you feeling?"**, no sentiment
   model, no diagnosis, no therapy record, no advice - the module counts and
   stores, and the Reflective Coach's own wording rules govern the talking.
@@ -38044,7 +38143,7 @@ existing repository) and `github_list`'s `repos` scope are the only rows without
 | `github_open_pr` | prepares a NEW branch in the isolated copy, then pushes that one branch and opens ONE pull request | `git clone`/`checkout -b`/`push`; `POST .../pulls` |
 | `github_workflow` | cancels ONE running workflow run, or re-runs only its FAILED jobs - it never dispatches one | `POST .../actions/runs/{id}/cancel` or `.../rerun-failed-jobs` |
 | `github_issue_labels` | adds and/or removes labels on ONE issue or pull request, in ONE request | `PUT .../issues/{n}/labels` |
-| `github_edit_pr` | edits ONE pull request's title and/or body, showing the exact before and after | `PATCH .../pulls/{n}` |
+| `github_edit_pr` | edits ONE pull request's title and/or body, showing the exact before and after (with `kind: "issue"`, ONE issue's instead, the before read from GitHub) | `PATCH .../pulls/{n}`, or `.../issues/{n}` for an issue |
 | `github_pr_review` | posts ONE review that is COMMENT or REQUEST_CHANGES - never APPROVE | `POST .../pulls/{n}/reviews` |
 | `github_issue_state` | closes ONE issue or reopens ONE closed issue, with an optional reason shown on the card | `PATCH .../issues/{n}` |
 
@@ -41876,12 +41975,11 @@ running.
 
 ### 226.5 Honest limits
 
-- **The phone's screen is not built.** The two routes exist and are tested; the
-  button, the phase line and the fingerprint prompt on `jarvis-client` are the
-  next slice. `docs/ARCHITECTURE.md` section 8 records that one-sidedness for
-  now, and `tools/check_parity.py` classifies both routes `planned` with the
-  client named in `PENDING_CLIENTS` - the moment the phone calls one of them,
-  that checker fails until the entry is reclassified.
+- **The phone's screen is built (2026-12-08).** `net/PhoneUpdate.kt` and
+  `ui/screens/UpdatePlate.kt` read `/api/update/status` and post a fixed empty
+  body to `/api/update/request`; they sit on Platform checks beside the phone's
+  own app-update card, and say they update Atlas on the PC, never the phone's
+  app. `tools/check_parity.py` classifies both routes `phone-only`.
 - **No real phone-driven update has been run.** The suites prove the card, the
   refusals, the locks and the state file; the field test - a phone raising the
   card, approving it with a fingerprint, and the PC updating - is still owed,
@@ -42149,7 +42247,7 @@ have it write a tiny runtime state file `~/.openjarvis/phone-listener.json` with
 and then probes the socket."*
 
 **The problem it fixes, measured.** The phone reaches this PC through a SECOND
-`jarvis_hud.py` process started with `JARVIS_HUD_BIND=100.75.21.228`. That
+`jarvis_hud.py` process started with `JARVIS_HUD_BIND=100.64.0.7`. That
 process is unsupervised, and it vanished twice on 2026-11-20. `/api/status`
 reported healthy both times: its keys were activity, budget, business,
 default_model, jarvis, lanes, models, ollama, proxy, routing, tools, … and
@@ -42160,7 +42258,7 @@ healthy PC while both phones were offline.
 
 ```json
 "phone_listener": {"configured": true, "listening": false,
-                   "bind_address": "100.75.21.228:4719"},
+                   "bind_address": "100.64.0.7:4719"},
 "degraded": ["phone_listener_down"]
 ```
 
@@ -42184,7 +42282,7 @@ healthy PC while both phones were offline.
 before, so it never claims a listener that failed to start:
 
 ```json
-{"bind_address": "100.75.21.228", "pid": 12345, "written": "2026-11-20T15:00:00-08:00"}
+{"bind_address": "100.64.0.7", "pid": 12345, "written": "2026-11-20T15:00:00-08:00"}
 ```
 
 Those three fields are the whole file. It is removed on a clean exit (and only
@@ -42958,8 +43056,9 @@ backend sent.
   yet and that has not expired (a command lives 15 minutes):
   `{"ok": true, "device": "desktop", "commands": [{"id": "uc-3", "verb": "move",
   "card": "calendar", "region": "left_rail", "size": "", "created": ..., "expires": ...}]}`.
-  `verb` is `move`, `size`, `hide`, `show`, `undo` or `redo`; `card` is a catalogue
-  id; `region` is `header`, `left_rail`, `stage_top`, `stage_main` or `right_rail`;
+  `verb` is `move`, `size`, `hide`, `show`, `undo`, `redo` or `layout` (desktop only: `layout`
+  is `simple`, `onebox`, `cockpit`, `studio` or `ambient`, applied through the Edit HUD's own
+  `usePreset`); `card` is a catalogue id; `region` is `header`, `left_rail`, `stage_top`, `stage_main` or `right_rail`;
   `size` is `wider`, `narrower`, `taller`, `shorter`, `bigger`, `smaller`, `full` or
   `half`. A command carries names only, never free text.
 - `POST /api/ui/commands/result {"id", "device", "ok", "said"}` - the screen's answer:
@@ -42986,3 +43085,38 @@ request is answered in chat and never reaches it, and the three safety cards (`a
 event link is stale, and keeps chat's own short undo history in memory. A device with no
 applier is told so in chat with nothing queued for it.
 See ARCHITECTURE.md section 8.
+
+## Google Tasks (stage 1 read, stage 2 add and tick off)
+
+Installed by `plugins/ready/google-tasks` (no patch). All routes sit behind the
+usual origin and `X-Jarvis-Token` checks. Reads raise no card. The two writes (added
+2026-12-10) each raise ONE `google_tasks_write` card at tier `ask` and send nothing to
+Google before a yes. Set-up: `docs/GOOGLE-TASKS-SETUP.md`.
+
+| Route | Does |
+|---|---|
+| `GET /api/google-tasks/status` | `enabled`, `connected`, `client_from` ("its own", "Calendar's" or ""), `needs`, `flow`; never a token |
+| `GET /api/google-tasks/tasks` | `{ok, connected, lists:[{title, tasks:[{id,title,due,notes,list}]}], tasks, count, message}`; open tasks only; text is outside text; while switched off answers `ok:false, switched_off:true` and calls nothing |
+| `POST /api/google-tasks/start` | begins the sign-in (loopback `127.0.0.1` redirect, PKCE, checked state); scope `tasks` (view, add, tick off) |
+| `POST /api/google-tasks/cancel` | stops a sign-in that is waiting |
+| `POST /api/google-tasks/disconnect` | `{revoke: true}` revokes at Google and forgets the token |
+| `POST /api/google-tasks/enable` | `{"enabled": true\|false}`; the switch, off by default; signing in does not turn it on |
+| `POST /api/google-tasks/client` | `{client_id, client_secret}`; optional, Calendar's client is used if absent |
+| `POST /api/google-tasks/add` | `{title, notes?, due?}` (`due` is `YYYY-MM-DD`); ONE card showing the exact task, then one POST to the default list. `409` when switched off, not connected, or the saved sign-in can only view; `403` on a denied or timed-out card |
+| `POST /api/google-tasks/complete` | `{id}`; ticks off ONE task the last read saw. Refused as `stale` unless a read of the lists happened within five minutes and contained that id; ONE card, then one PATCH |
+
+`status` also reports `can_write` (the saved sign-in was granted the `tasks` scope; a
+stage-1 sign-in only viewed, so the owner signs in once more) and `writes_need_a_card`.
+There is no update or delete route. Chat: "add X to my google tasks", "tick off X in my
+google tasks", "what's on my google tasks" (`jarvis_quick._gtasks_phrase`; each phrase
+must say "google tasks", so Atlas's own to-do list is never touched).
+
+## The `send_message` tool (2026-12-10)
+
+Not a route: a model tool, offered only when both its Tools-page switch and `[messaging] enabled` are on (both ship off). `channel` is `slack` or `phone_reply`; `to` is a Slack channel id listed in `[messaging] slack_channels`, or a phone-app package listed in `[messaging] reply_apps` (never a text-message or bank app); `text` is the whole message. It raises ONE approval card (action `send_message`, tier `ask`, "no"/"outbound") whose detail is where it goes and the whole text, and nothing is sent until the owner approves it. It is refused before any card when the turn read outside text, the chat is tainted, or the newest message was not typed or said; broadcast pings (`@channel`, `@here`, `@everyone`, any Slack `<!...>`) are refused; at most five sends an hour. A Slack send posts to `https://slack.com/api/chat.postMessage` with the token from Credential Manager (the `slack` connect card). A `phone_reply` approval returns a hand-off for the phone to finish in the app itself; the phone does not act on it yet. Both apps show it as an ordinary approval card, so no new screen was needed.
+
+## 238. Teaching settings and teaching from a video or transcript (2026-12-09)
+
+`GET /api/tutor-settings` answers `{"ok", "title", "detail", "chunk", "hints", "depth", "defaults", "settings": [{"key", "title", "value", "choices": [{"id", "label"}]}]}` for the three choices of "teach me": `chunk` (`short`, `normal`, `long` = 2, 4 or 6 sentences a piece), `hints` (0, 1 or 2 before Atlas tells the answer) and `depth` (`beginner`, `normal`, `challenge`). `POST /api/tutor-settings` takes any of them (`{"chunk": "long"}`) and answers the same body plus `said`; a value that is not one of the choices is `400 bad_value` with a sentence, never replaced. Cardless; it paces a lesson and never changes how strictly an answer is marked. It is saved in `tutor-prefs.json` beside the other settings, read by `jarvis_tutor.settings()` (a lesson's own arguments beat it and are not saved). Installed by the ready plug-in `tutor-settings` (`jarvis_tutor_prefs.install`), no patch.
+
+The `quiz_me` tool's `mode: "teach"` now also starts from `transcript` (pasted words, time stamps and "[Music]" cues removed) or `video` (a YouTube link). A video raises the same one approval card per link as the video quiz (`jarvis_youtube`, `purpose: "lesson"`); after the tap, `op: status` starts the lesson from the captions, which the module hands over once and does not keep. Both are outside text. Lines of a source that read like instructions to Atlas (`jarvis_injection` medium or high) are dropped and the learner is told how many; an answer that reads like an instruction to the marker (high) can never be a "got it". Design record: `decisions.d/2026-12-09-tutor-video-sources-and-settings.md`.

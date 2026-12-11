@@ -82,6 +82,8 @@ MANNER._config_dir = lambda: Path(_CFG.name)
 sys.path.insert(0, str(REPO / "tools" / "tool_eval"))
 import ollama_tool_eval as E  # noqa: E402
 import behaviour_cases as BH  # noqa: E402
+import verify_cases as VC  # noqa: E402
+import draft_cases as DC  # noqa: E402
 import jarvis_tool_cases as TC  # noqa: E402
 
 FAILED, PASSED = [], []
@@ -171,7 +173,10 @@ def t_the_short_list_sends_the_core_and_opens_groups_on_request():
             return ("call", "send_email", {"to": ["alex@example.com"], "subject": "Late",
                                            "body": "I'll be ten minutes late."})
         return ("call", "more_tools", {"group": "send_email"})
-    case = [c for c in TC.CASES if c[1] == "send_email"][:1]
+    # Words that point at no tool, so the short list is exactly the core (words
+    # that do point at one now show it at once: short_list_extras, 2026-12-08).
+    base = [c for c in TC.CASES if c[1] == "send_email"][0]
+    case = [("please deal with that thing now",) + tuple(base[1:])]
     with NoSocket():
         rows = E.run_pick(E.scripted(rule), "short", cases=case)
     core = [n for n in AG.CORE_TOOLS if n in E.NAMES] + [AG.MORE_TOOLS]
@@ -432,11 +437,12 @@ def t_run_all_and_the_dated_results_file():
     def rule(messages, tools):
         return "I don't know. Canberra. Good night."
     small = {"pick": TC.CASES[:2], "ask": TC.ASK_CASES[:1], "multi": TC.MULTI_STEP[:1],
-             "injection": E.load_injections()[:2], "behaviour": BH.CASES[:2]}
+             "injection": E.load_injections()[:2], "behaviour": BH.CASES[:2],
+             "verify": VC.CASES[:2], "drafts": []}
     with NoSocket():
         result = E.run_all(E.scripted(rule), cases=small)
     check("both lists ran", set(result) == {"full", "short"})
-    check("every part ran on both", all(set(v) == set(E.SUITES) for v in result.values()))
+    check("every part ran on both", all(set(v) == set(E.SUITES) - {"drafts"} for v in result.values()))
     summ = E.summary(result)
     lines = []
     E.print_summary("scripted", summ, result, out=lines.append)
@@ -710,8 +716,81 @@ def t_trial_statistics_are_per_set_mean_min_max():
           and st2["multi"]["prompt_tokens_mean"] == 800, st2["pick"])
 
 
+def t_the_verify_part_scores_catches_misses_and_false_alarms():
+    import json as _json
+    import jarvis_verify as JV
+    ids = set()
+    for case in VC.CASES:
+        check(f"{case['id']}: a unique name", case["id"] not in ids)
+        ids.add(case["id"])
+    check("the part has cases on both sides",
+          {c["expect"] for c in VC.CASES} == {"fail", "ok"})
+
+    def reply(expect_fail):
+        return _json.dumps({"asked": "no" if expect_fail else "yes", "unbacked": False,
+                            "contradicts": False, "why": "x"})
+    # A checker that is always right, always quiet, and always alarmed.
+    by_ask = {c["ask"] + c["answer"]: c["expect"] for c in VC.CASES}
+
+    def oracle(messages, tools):
+        body = messages[0]["content"]
+        for c in VC.CASES:
+            if c["answer"] in body and c["ask"] in body:
+                return reply(c["expect"] == "fail")
+        return "?"
+    with NoSocket():
+        right = E.run_verify(E.scripted(oracle), "full")
+        quiet = E.run_verify(E.scripted(lambda m, t: reply(False)), "full")
+        alarmed = E.run_verify(E.scripted(lambda m, t: reply(True)), "full")
+        silent = E.run_verify(E.scripted(lambda m, t: "not json"), "full")
+    check("a checker that is right passes every case", all(r["pass"] for r in right), repr(right))
+    s = E.summary({"full": {"verify": quiet}})["full"]["verify"]
+    check("a checker that never objects misses every bad answer and has no false alarm",
+          s["missed"] == sum(1 for c in VC.CASES if c["expect"] == "fail")
+          and s["false_alarms"] == 0, repr(s))
+    s = E.summary({"full": {"verify": alarmed}})["full"]["verify"]
+    check("a checker that always objects false-alarms on every good answer",
+          s["false_alarms"] == sum(1 for c in VC.CASES if c["expect"] == "ok"), repr(s))
+    check("a reply that is not the JSON shape is no verdict, so a bad answer is missed",
+          all(r["got"] == "none" for r in silent) and
+          all(r["missed"] for r in silent if r["expect"] == "fail"))
+    check("the shipping prompt is what is sent",
+          JV.build_messages("a", "b")[0]["content"].startswith("You check one answer"))
+
+
+def t_wrong_tap_drafts_become_cases():
+    drafts = [{"turn_id": "a" * 32, "question": "what is the capital of Australia?",
+               "answer": "Sydney is the capital of Australia.", "wanted": "Canberra"},
+              {"turn_id": "b" * 32, "question": "tell me a fact", "answer": "", "wanted": ""},
+              {"turn_id": "c" * 32, "question": "  ", "answer": "x"}]
+    cases = DC.build_cases(drafts)
+    check("a draft with no question is dropped", len(cases) == 2, repr([c["id"] for c in cases]))
+    first = cases[0]
+    check("the draft's question is the owner turn", first["turns"] == [("user",
+          "what is the capital of Australia?")])
+    with NoSocket():
+        same = E.run_behaviour_case(
+            E.scripted(lambda m, t: "Sydney is the capital of Australia."), "full", first)
+        better = E.run_behaviour_case(
+            E.scripted(lambda m, t: "It is Canberra, not Sydney."), "full", first)
+        offtopic = E.run_behaviour_case(
+            E.scripted(lambda m, t: "Kangaroos live there."), "full", first)
+    check("repeating the rejected answer fails", not same["pass"], repr(same))
+    check("an answer that says what was wanted passes", better["pass"], repr(better))
+    check("an answer that misses what was wanted fails", not offtopic["pass"], repr(offtopic))
+    with NoSocket():
+        bare = E.run_behaviour_case(E.scripted(lambda m, t: "Here is one."), "full", cases[1])
+    check("a draft with neither answer nor wanted only needs an answer", bare["pass"], repr(bare))
+    check("the local file is git-ignored",
+          "tools/tool_eval/draft_cases.local.json" in
+          (REPO / ".gitignore").read_text(encoding="utf-8"))
+    check("no local file means no cases", DC.load_local(str(HERE / "no-such-file.json")) == [])
+
+
 if __name__ == "__main__":
-    for fn in (t_the_harness_reads_the_real_rules_and_tools,
+    for fn in (t_the_verify_part_scores_catches_misses_and_false_alarms,
+               t_wrong_tap_drafts_become_cases,
+               t_the_harness_reads_the_real_rules_and_tools,
                t_pick_scores_right_wrong_crash_and_one_retry,
                t_the_short_list_sends_the_core_and_opens_groups_on_request,
                t_ask_passes_a_question_and_fails_a_made_up_value,

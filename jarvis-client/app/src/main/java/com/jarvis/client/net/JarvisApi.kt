@@ -688,6 +688,24 @@ class JarvisApi(
     suspend fun injectTaskNote(note: String): ApiResult<Unit> =
         postJson("/api/task/note", """{"note":${quote(note)}}""")
 
+    // ------------------------------------------------------------ update ----
+    // "Update Atlas" (docs/JARVIS-API.md section 226; shapes in [PhoneUpdate]):
+    // the phone reads the PC's update state and ASKS for the update. The ask
+    // raises ONE approval card on the PC; this call never starts an update.
+
+    /** `GET /api/update/status` - versions, phase, and whether asking is allowed. */
+    suspend fun updateStatus(): ApiResult<JsonObject> = probe(PhoneUpdate.STATUS_PATH)
+
+    /**
+     * `POST /api/update/request` - ask for the update. The body is fixed and
+     * empty ([PhoneUpdate.REQUEST_BODY]); the PC answers 202 `pending` while its
+     * card is up, or 409 with its own sentence. Both are ANSWERS, so they come
+     * back through [postExplained].
+     */
+    suspend fun updateRequest(): ApiResult<JsonObject> =
+        postExplained(PhoneUpdate.REQUEST_PATH, PhoneUpdate.REQUEST_BODY)
+
+
     // ------------------------------------------------------------ notes ----
 
     /**
@@ -842,6 +860,14 @@ class JarvisApi(
      */
     suspend fun removeSkill(name: String): ApiResult<DesktopWrite.Outcome> =
         postWrite(Skills.DECIDE_PATH, Skills.removeBody(name))
+
+    /**
+     * Turns one skill off or back on: `{"name": ..., "on": ...}` to
+     * `POST /api/skills/state`, as the desktop's Skills card does. Never sends
+     * `remove` - a turned-off skill's parked copy is deleted on the PC alone.
+     */
+    suspend fun setSkillOn(name: String, on: Boolean): ApiResult<DesktopWrite.Outcome> =
+        postWrite(Skills.STATE_PATH, Skills.stateBody(name, on))
 
     /** The learning switch - see [MemoryCounts]. ON answers 202 waiting while a card is up. */
     suspend fun setLearning(on: Boolean): ApiResult<DesktopWrite.Outcome> =
@@ -1463,6 +1489,16 @@ class JarvisApi(
                 }
             }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
         }
+
+    /**
+     * `GET /api/habits` and `GET /api/mood` ([LifeLog.parseHabits] /
+     * [LifeLog.parseMood]). A 404 or 501 is a PC without them ([LifeLog.missing]).
+     * Reads. Their writes go through [goalsWrite]: it only POSTs a path and a JSON
+     * body and hands back the status and body whole, which is all they need.
+     */
+    suspend fun habits(): ApiResult<JsonObject> = probe(LifeLog.HABITS_PATH)
+
+    suspend fun mood(): ApiResult<JsonObject> = probe(LifeLog.MOOD_PATH)
 
     /**
      * The quiz calls wait for the PC's local model (writing questions,
@@ -2113,6 +2149,33 @@ class JarvisApi(
     suspend fun aboutAct(json: String): ApiResult<MemoryShared.Reply> =
         withContext(Dispatchers.IO) {
             val target = url(AboutCard.PATH) ?: return@withContext ApiResult.Failed(
+                noAddress(),
+            )
+            val body = json.toRequestBody("application/json".toMediaType())
+            val req = Request.Builder().url(target).post(body).authed().build()
+            runCatching {
+                shortCall.newCall(req).execute().use { resp ->
+                    val text = resp.body?.string().orEmpty()
+                    val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }
+                        .getOrNull()
+                    if (resp.code == 401 || resp.code == 403) {
+                        ApiResult.Failed(ApiError.BadToken)
+                    } else {
+                        ApiResult.Ok(MemoryShared.Reply(resp.code, obj))
+                    }
+                }
+            }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+        }
+
+    /**
+     * `POST /api/feedback/test-draft`: the owner's yes to "save this question
+     * as a test" on an answer already marked wrong (2026-12-08). The body is
+     * built by [TestDraft.body]; the PC keeps a draft in its own feedback
+     * file, never in memory.
+     */
+    suspend fun saveTestDraft(json: String): ApiResult<MemoryShared.Reply> =
+        withContext(Dispatchers.IO) {
+            val target = url(TestDraft.PATH) ?: return@withContext ApiResult.Failed(
                 noAddress(),
             )
             val body = json.toRequestBody("application/json".toMediaType())
@@ -3350,6 +3413,18 @@ class JarvisApi(
     suspend fun forgetVoiceprint(json: String): ApiResult<JsonObject> =
         postExplained(WriteLikeMe.FORGET_PATH, json)
 
+    /** `GET /api/voiceprint/training?type=` - the guided plan for one kind of writing. */
+    suspend fun voiceprintTraining(kind: String): ApiResult<JsonObject> =
+        probe(WriteLikeMe.trainingPath(kind))
+
+    /**
+     * ONE guided-training change on a route from [WriteLikeMe]'s own list: two
+     * drafts, a pick, a score, an edit, a kind added or removed. The answer is
+     * the PC's, `ok` or a plain-words `message`.
+     */
+    suspend fun voiceprintAction(path: String, json: String): ApiResult<JsonObject> =
+        postExplained(path, json)
+
     /** `POST /api/voiceprint/enabled` - the local ON/OFF switch. */
     suspend fun setVoiceprintEnabled(json: String): ApiResult<JsonObject> =
         postExplained(WriteLikeMe.ENABLED_PATH, json)
@@ -3660,6 +3735,13 @@ class JarvisApi(
      * backend predates the presets.
      */
     suspend fun focusPresets(): ApiResult<JsonObject> = probe(FocusPresets.PATH)
+
+    /**
+     * What the PC is working on right now (`GET /api/task`'s `now` list). Only
+     * the "a preset is loading" line is read from it ([PresetLoading]); a PC
+     * with no such route answers 404 and the phone simply shows nothing.
+     */
+    suspend fun taskNow(): ApiResult<JsonObject> = probe(PresetLoading.PATH)
 
     /**
      * The ONE apply action the focus-preset contract names: a POST to the
@@ -4185,7 +4267,19 @@ class JarvisApi(
      * Nothing here is logged: a round's body is the owner's voice.
      */
     suspend fun voiceEnroll(json: String): ApiResult<VoiceStrict.Answer> =
-        postVoice("/api/voice/enroll", json).map { (code, body) -> VoiceStrict.answer(code, body) }
+        uploadFailureInWords(json, postVoice("/api/voice/enroll", json))
+            .map { (code, body) -> VoiceStrict.answer(code, body) }
+
+    /**
+     * A big request that never got an answer was not "Atlas took too long to
+     * answer": the PC had not finished receiving it. Say that, and what to try.
+     * Small requests keep the ordinary words.
+     */
+    private fun <T> uploadFailureInWords(json: String, r: ApiResult<T>): ApiResult<T> {
+        val e = (r as? ApiResult.Failed)?.error as? ApiError.Unreachable ?: return r
+        if (json.length < UPLOAD_NOTE_BYTES || e.network !in setOf("read_timeout", "dropped")) return r
+        return ApiResult.Failed(ApiError.Unreachable(UPLOAD_STALLED, ""))
+    }
 
     /** `GET /api/voice/voices` - custom voices. Loads nothing on the PC. */
     suspend fun customVoices(): ApiResult<JsonObject> = probe(CustomVoices.PATH)
@@ -4269,7 +4363,11 @@ class JarvisApi(
             val body = json.toRequestBody("application/json".toMediaType())
             val req = Request.Builder().url(target).post(body).authed().build()
             runCatching {
-                client.newCall(req).execute().use { resp ->
+                // [uploadHttp], not [client]: these bodies carry recordings (up to
+                // about 4 MB), and [client]'s 15 s write window is too tight for that
+                // on a slow private-network link - the send failed with "took too
+                // long to answer" before the PC had read a byte of it (2026-12-09).
+                uploadHttp.newCall(req).execute().use { resp ->
                     val text = resp.body?.string().orEmpty()
                     val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }.getOrNull()
                     when {
@@ -4684,6 +4782,8 @@ class JarvisApi(
         conversationId: String? = null,
         interrupted: String? = null,
         temporary: Boolean = false,
+        /** See [ChatHistory.requestBody]'s own doc on `private`. */
+        private: Boolean = false,
         /** See [ChatHistory.requestBody]'s own doc on this same parameter. */
         cloudYes: Boolean = false,
         live: Boolean = false,
@@ -4703,12 +4803,15 @@ class JarvisApi(
          * within this turn only.
          */
         file: AttachFile.Ready? = null,
+        /** The project this chat belongs to ([ChatProject]); its id, or null. */
+        project: String? = null,
     ): Call? {
         val target = url("/api/chat") ?: return null
         val body = ChatHistory.requestBody(
             history, asking, picture, conversationId,
-            interrupted = interrupted, temporary = temporary, cloudYes = cloudYes, live = live,
-            screen = screen, think = think, file = file,
+            interrupted = interrupted, temporary = temporary, private = private,
+            cloudYes = cloudYes, live = live,
+            screen = screen, think = think, file = file, project = project,
         )
             .toRequestBody("application/json".toMediaType())
         val req = Request.Builder().url(target).post(body).authed().build()
@@ -4810,6 +4913,15 @@ class JarvisApi(
         }
 
     companion object {
+        /** A request this big (characters, about bytes) that fails is an upload that did not finish. */
+        const val UPLOAD_NOTE_BYTES = 200_000
+
+        const val UPLOAD_STALLED =
+            "The recordings did not finish reaching your PC. Sending this much at once is not " +
+                "getting through, though the link is up. Nothing was changed. Try again; if it " +
+                "keeps happening, update Atlas on your PC so it can take the recordings in " +
+                "smaller pieces."
+
         private const val TAG = "JarvisApi"
 
         /**
@@ -4824,6 +4936,9 @@ class JarvisApi(
         val JOB_KEYS = listOf("jobs", "items")
 
         const val SOURCE_PUSH_TO_TALK = "push_to_talk"
+
+        /** Dictation into a text box (2026-12-10): words only, never a chat turn. */
+        const val SOURCE_DICTATE = "dictate"
         const val SOURCE_WAKE_WORD = "wake_word"
 
         /** A Jarvis Live clip (docs/LIVE-DESIGN.md): no wake word, the voice checked first as ever. */
@@ -4927,7 +5042,7 @@ class JarvisApi(
  * ([PlainErrors.networkSays]). Every call above hands this to
  * [ApiError.Unreachable] as its `detail`, so it is what sits behind the
  * notice's "Details" - and OkHttp's own message, which names the address it
- * dialled and both ports ("failed to connect to <host>/100.75.21.228 (port
+ * dialled and both ports ("failed to connect to <host>/100.64.0.7 (port
  * 4719) from /100.124.30.77 (port 42892) after 10000ms"), never reaches a
  * screen at all. The failure's kind still travels beside it
  * ([PlainErrors.networkKind], the second argument every call passes), which is

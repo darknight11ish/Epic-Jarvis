@@ -3847,7 +3847,7 @@ html[data-hud-shell="split-stage"] .dock-label{
          words, never the model's. -->
     <section id="connect-account" hidden aria-live="polite">
       <div class="sh-head">
-        <span class="sh-title">Connect an account</span>
+        <span class="sh-title" id="ca-title">Connect an account</span>
         <span class="sh-kind" id="ca-service"></span>
       </div>
       <div class="sh-box sh-target">
@@ -4990,6 +4990,7 @@ const S = {
   presets: [],
   presetChosen: null,
   presetModel: "",
+  presetAnswering: "",
   presetWords: "",
   presetBusy: false,
   // /api/presets's own `cloud.escalate.on` (2026-10-27): may this page tell the
@@ -8999,7 +9000,10 @@ function paintPresetLine(){
   if(S.presetChosen){
     const row = S.presets.find(p => p.id === S.presetChosen);
     el.textContent = "Chosen: " + ((row && row.title) || S.presetChosen)
-      + (S.presetModel ? " \u00b7 " + S.presetModel : "");
+      + (S.presetModel ? " \u00b7 " + S.presetModel : "")
+      + (S.presetAnswering
+        ? " \u00b7 not loaded - " + S.presetAnswering + " is answering instead"
+        : "");
     return;
   }
   el.textContent = S.presets.length
@@ -9133,6 +9137,12 @@ async function loadPresets(){
     S.presets = j.presets;
     S.presetChosen = j.chosen_preset || j.chosen || null;
     S.presetModel = typeof j.chosen_model === "string" ? j.chosen_model : "";
+    // What the lane REALLY holds (2026-12-08): a chosen General whose model is
+    // not loaded must not be shown as if it were answering. Only an explicit
+    // `matches: false` counts; "not read" is never turned into a claim.
+    const ans = j.answering && typeof j.answering === "object" ? j.answering : null;
+    S.presetAnswering = ans && ans.matches === false && typeof ans.model === "string"
+      ? ans.model : "";
     // The PC's own escalate switch (2026-10-27), read from the same answer and
     // never from a click here: it decides whether this page may say "yes" to a
     // cloud turn. Absent (an older PC) reads as off.
@@ -9152,6 +9162,7 @@ async function loadPresets(){
     S.presets = [];
     S.presetChosen = null;
     S.presetModel = "";
+    S.presetAnswering = "";
     // A read that did not land is not a "yes": fail closed.
     S.cloudEscalate = false;
     renderPresets();
@@ -9329,7 +9340,9 @@ function publishSafetyFacts(st){
  *  and boot used to paint it from /api/status's default_model alone, so a
  *  chosen preset could never show. The panel was right; the chip was not. */
 function modelInUse(){
-  return S.presetModel || S.defaultModel || "local model";
+  // A chosen preset whose model is not loaded is not what answers: say the
+  // model that really is (2026-12-08 field report: General shown, 9B answering).
+  return S.presetAnswering || S.presetModel || S.defaultModel || "local model";
 }
 
 /** Paint the top-right chip from the model in use (never from the default
@@ -10622,8 +10635,23 @@ function caPaint(){
   if(noteBox) noteBox.hidden = !said;
   if(note) note.textContent = said || "";
   if(changed) caFields(card);
+  // A Remove / Keep card or a Sign in card (2026-12-10) has no boxes: the button
+  // posts one fixed word to the same save route, and the second button is Cancel.
+  const removing = card.kind === "remove_account";
+  const signing = card.kind === "signin_account";
+  const plain = removing || signing;
+  const title = document.getElementById("ca-title");
+  if(title) title.textContent = removing ? "Remove an account" : (signing ? "Sign in to Google" : "Connect an account");
   const btn = document.getElementById("ca-save");
-  if(btn) btn.textContent = "Save it on this PC";
+  if(btn) btn.textContent = removing ? "Remove it from this PC" : (signing ? "Sign in with Google" : "Save it on this PC");
+  const keep = document.getElementById("ca-cancel");
+  if(keep) keep.textContent = removing ? "Keep it" : (signing ? "Not now" : "Cancel");
+  if(plain){
+    if(noteBox) noteBox.hidden = !card.note;
+    if(note) note.textContent = String(card.note || "");
+  }
+  const lab = noteBox ? noteBox.querySelector(".sh-label") : null;
+  if(lab) lab.textContent = plain ? "Good to know:" : "Atlas's note (unverified):";
 }
 async function caPoll(){
   if(CA.inflight || document.hidden) return;
@@ -10643,6 +10671,8 @@ async function caSave(){
   if(!card) return;
   const values = {};
   let empty = "";
+  if(card.kind === "remove_account"){ values.confirm = "remove"; }
+  if(card.kind === "signin_account"){ values.confirm = "signin"; }
   (card.fields || []).forEach(function(f){
     const input = document.getElementById(caFieldId(f.name));
     const v = input ? input.value : "";
@@ -10673,6 +10703,9 @@ function caReceipt(out){
   // proved. It cannot contain a value - the backend builds it from names and a
   // verdict - and this function adds none.
   const r = (out && typeof out === "object") ? out : {};
+  if(r.kind === "remove" || r.kind === "signin"){
+    return String(r.verify_words || (r.ok ? "Removed." : "Nothing was removed."));
+  }
   const saved = Array.isArray(r.saved_to) ? r.saved_to.join(", ") : "";
   const said = String(r.verify_words || (r.verified ? "It works." : "It was not tested."));
   let text = (saved ? ("Saved in Windows Credential Manager: " + saved + ". ") : "Saved. ") + said;
@@ -15698,6 +15731,14 @@ mountHudEditor({
   const shell = window.__TAURI__ && window.__TAURI__.core;
   if (shell && typeof window.jfetch === "function") {
     import("./jarvis-link.js").then((link) => {
+      /* `onEvent` only hears frames once the link module's `start()` has
+       * registered the shell's event listeners - every other window calls it,
+       * and this page never did, so the `ui` doorbell never reached the layout
+       * mount and a command said in chat waited for the next page load
+       * (found in the 0.2.682 field test, 2026-12-08). It is idempotent. The
+       * two state reads it also makes are not granted to this window and fail
+       * quietly; the listeners are the part this page needs. */
+      if (typeof link.start === "function") link.start();
       const chatLayout = mountChatLayout({
         getEditor: () => window.__jarvisHudEdit || null,
         readCommands: async () => {

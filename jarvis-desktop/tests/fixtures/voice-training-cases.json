@@ -447,6 +447,10 @@
         "small": null,
         "strong": null
       },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
+      },
       "embedder": "sherpa-onnx:fixture00000",
       "enabled": true,
       "enrolled": true,
@@ -794,6 +798,7 @@
             "session_seconds": 900.0
           },
           "measure": true,
+          "parts": true,
           "pending": false,
           "round_asks": {
             "1": "normal, close to the microphone",
@@ -1284,6 +1289,10 @@
         "small": null,
         "strong": null
       },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
+      },
       "embedder": "sherpa-onnx:fixture00000",
       "enabled": true,
       "enrolled": false,
@@ -1624,6 +1633,7 @@
             "session_seconds": 900.0
           },
           "measure": true,
+          "parts": true,
           "pending": false,
           "round_asks": {
             "1": "normal, close to the microphone",
@@ -2109,6 +2119,10 @@
         "small": null,
         "strong": null
       },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
+      },
       "embedder": "sherpa-onnx:fixture00000",
       "enabled": true,
       "enrolled": true,
@@ -2478,6 +2492,7 @@
               "too_short": 2
             }
           },
+          "parts": true,
           "pending": false,
           "round_asks": {
             "1": "normal, close to the microphone",
@@ -2968,6 +2983,10 @@
         "small": null,
         "strong": null
       },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
+      },
       "embedder": "sherpa-onnx:fixture00000",
       "enabled": true,
       "enrolled": true,
@@ -3309,6 +3328,7 @@
             "session_seconds": 900.0
           },
           "measure": true,
+          "parts": true,
           "pending": false,
           "round_asks": {
             "1": "normal, close to the microphone",
@@ -3799,6 +3819,10 @@
         "small": null,
         "strong": null
       },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
+      },
       "embedder": "spectral-v1",
       "enabled": true,
       "enrolled": false,
@@ -4135,6 +4159,7 @@
             "session_seconds": 900.0
           },
           "measure": true,
+          "parts": true,
           "pending": false,
           "round_asks": {
             "1": "normal, close to the microphone",
@@ -4620,6 +4645,10 @@
         "small": null,
         "strong": null
       },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
+      },
       "embedder": "sherpa-onnx:fixture00000",
       "enabled": true,
       "enrolled": false,
@@ -4956,6 +4985,7 @@
             "session_seconds": 900.0
           },
           "measure": true,
+          "parts": true,
           "pending": false,
           "round_asks": {
             "1": "normal, close to the microphone",
@@ -5455,6 +5485,10 @@
         "small": null,
         "strong": null
       },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
+      },
       "embedder": "sherpa-onnx:fixture00000",
       "enabled": true,
       "enrolled": true,
@@ -5796,6 +5830,7 @@
             "session_seconds": 900.0
           },
           "measure": true,
+          "parts": true,
           "pending": false,
           "round_asks": {
             "1": "normal, close to the microphone",
@@ -6300,6 +6335,10 @@
         "small": null,
         "strong": null
       },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
+      },
       "embedder": "sherpa-onnx:fixture00000",
       "enabled": true,
       "enrolled": true,
@@ -6644,6 +6683,7 @@
             "session_seconds": 900.0
           },
           "measure": true,
+          "parts": true,
           "pending": true,
           "round_asks": {
             "1": "normal, close to the microphone",
@@ -7138,6 +7178,10 @@
         "small": null,
         "strong": null
       },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
+      },
       "embedder": "sherpa-onnx:fixture00000",
       "enabled": true,
       "enrolled": true,
@@ -7479,6 +7523,7 @@
             "session_seconds": 900.0
           },
           "measure": true,
+          "parts": true,
           "pending": false,
           "round_asks": {
             "1": "normal, close to the microphone",
@@ -7969,6 +8014,10 @@
         "small": null,
         "strong": null
       },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
+      },
       "embedder": "sherpa-onnx:fixture00000",
       "enabled": true,
       "enrolled": true,
@@ -8310,6 +8359,7 @@
             "session_seconds": 900.0
           },
           "measure": true,
+          "parts": true,
           "pending": false,
           "round_asks": {
             "1": "normal, close to the microphone",
@@ -8800,6 +8850,10 @@
         "small": null,
         "strong": null
       },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
+      },
       "embedder": "sherpa-onnx:fixture00000",
       "enabled": true,
       "enrolled": true,
@@ -9147,6 +9201,7 @@
             "session_seconds": 900.0
           },
           "measure": true,
+          "parts": true,
           "pending": false,
           "round_asks": {
             "1": "normal, close to the microphone",
@@ -9637,6 +9692,10 @@
         "small": null,
         "strong": null
       },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
+      },
       "embedder": "sherpa-onnx:fixture00000",
       "enabled": true,
       "enrolled": true,
@@ -9994,6 +10053,7 @@
             "session_seconds": 900.0
           },
           "measure": true,
+          "parts": true,
           "pending": false,
           "round_asks": {
             "1": "normal, close to the microphone",
@@ -10488,6 +10548,10 @@
         "small": null,
         "strong": null
       },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
+      },
       "embedder": "sherpa-onnx:fixture00000",
       "enabled": true,
       "enrolled": true,
@@ -10859,6 +10923,7 @@
             "session_seconds": 900.0
           },
           "measure": true,
+          "parts": true,
           "pending": false,
           "round_asks": {
             "1": "normal, close to the microphone",
@@ -11357,6 +11422,10 @@
         "small": null,
         "strong": null
       },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
+      },
       "embedder": "sherpa-onnx:fixture00000",
       "enabled": true,
       "enrolled": false,
@@ -11697,6 +11766,7 @@
             "session_seconds": 900.0
           },
           "measure": true,
+          "parts": true,
           "pending": false,
           "round_asks": {
             "1": "normal, close to the microphone",
@@ -12182,6 +12252,10 @@
         "small": null,
         "strong": null
       },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
+      },
       "embedder": "sherpa-onnx:fixture00000",
       "enabled": true,
       "enrolled": false,
@@ -12549,6 +12623,7 @@
             "session_seconds": 900.0
           },
           "measure": true,
+          "parts": true,
           "pending": false,
           "round_asks": {
             "1": "normal, close to the microphone",
@@ -13034,6 +13109,10 @@
         "small": null,
         "strong": null
       },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
+      },
       "embedder": "sherpa-onnx:fixture00000",
       "enabled": true,
       "enrolled": true,
@@ -13378,6 +13457,7 @@
             "session_seconds": 900.0
           },
           "measure": true,
+          "parts": true,
           "pending": true,
           "round_asks": {
             "1": "normal, close to the microphone",
@@ -13868,6 +13948,10 @@
         "small": null,
         "strong": null
       },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
+      },
       "embedder": "sherpa-onnx:fixture00000",
       "enabled": true,
       "enrolled": true,
@@ -14215,6 +14299,7 @@
             "session_seconds": 900.0
           },
           "measure": true,
+          "parts": true,
           "pending": false,
           "round_asks": {
             "1": "normal, close to the microphone",
@@ -15947,7 +16032,7 @@
           ],
           "default": "af_heart",
           "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
-          "make_line": "Push-Location \"C:\\Users\\pcadmin\\Documents\\Claude\\Open jarvis files\\Desktop program\"; py -3 .\\jarvis_kokoro.py --make-blends; Pop-Location",
+          "make_line": "Push-Location \"$env:USERPROFILE\\Documents\\Claude\\Open jarvis files\\Desktop program\"; py -3 .\\jarvis_kokoro.py --make-blends; Pop-Location",
           "note": "Ashby and Clara, two voices made for Jarvis, are not made yet. To make them, run the one line under \"Make Ashby and Clara\" in the README.md file inside the backend folder of your Jarvis folder. Then restart Jarvis.",
           "pack": {
             "kind": "v1",
@@ -21896,7 +21981,7 @@
         ],
         "default": "af_heart",
         "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
-        "make_line": "Push-Location \"C:\\Users\\pcadmin\\Documents\\Claude\\Open jarvis files\\Desktop program\"; py -3 .\\jarvis_kokoro.py --make-blends; Pop-Location",
+        "make_line": "Push-Location \"$env:USERPROFILE\\Documents\\Claude\\Open jarvis files\\Desktop program\"; py -3 .\\jarvis_kokoro.py --make-blends; Pop-Location",
         "note": "Ashby and Clara, two voices made for Jarvis, are not made yet. To make them, run the one line under \"Make Ashby and Clara\" in the README.md file inside the backend folder of your Jarvis folder. Then restart Jarvis.",
         "pack": {
           "kind": "v1",
@@ -23165,7 +23250,7 @@
         ],
         "default": "af_heart",
         "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
-        "make_line": "Push-Location \"C:\\Users\\pcadmin\\Documents\\Claude\\Open jarvis files\\Desktop program\"; py -3 .\\jarvis_kokoro.py --make-blends; Pop-Location",
+        "make_line": "Push-Location \"$env:USERPROFILE\\Documents\\Claude\\Open jarvis files\\Desktop program\"; py -3 .\\jarvis_kokoro.py --make-blends; Pop-Location",
         "note": "Ashby and Clara, two voices made for Jarvis, are not made yet. To make them, run the one line under \"Make Ashby and Clara\" in the README.md file inside the backend folder of your Jarvis folder. Then restart Jarvis.",
         "pack": {
           "kind": "v1",

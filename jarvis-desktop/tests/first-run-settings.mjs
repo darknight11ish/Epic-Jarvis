@@ -480,6 +480,41 @@ await check("a newer version of the card is shown once more", async () => {
   }
 });
 
+await check("the hardware row reads the PC's own words, suggests a setup, and sets nothing", async () => {
+  const cases = JSON.parse(readFileSync(new URL("./fixtures/hardware-cases.json", import.meta.url), "utf8")).cases;
+  const calls = [];
+  const run = async (answer) => {
+    const stub = fakeDom({ stored: null });
+    globalThis.__TAURI__ = { core: { invoke: async (command, args) => {
+      calls.push([command, args]);
+      return command === "get_hardware" ? answer : {};
+    } } };
+    const unload = await loadModule(stub);
+    try {
+      const box = stub.els.get("fr-rows").querySelector("#fr-hardware");
+      assert.ok(box, "there is no hardware row");
+      return { text: box._status.textContent, buttons: box.querySelectorAll("button") };
+    } finally {
+      unload();
+      delete globalThis.__TAURI__;
+    }
+  };
+  const real = await run(cases.amd_vulkan);
+  assert.match(real.text, /AMD Radeon RX 6600, 8 GB/, "the card's own sentence is missing");
+  const rec = cases.amd_vulkan.presets.find((p) => p.id === cases.amd_vulkan.recommended);
+  assert.ok(real.text.includes(rec.name), "the suggested setup is not named");
+  assert.ok(real.text.includes(rec.measured_words), "it does not say calculated or measured");
+  const writes = calls.map((c) => c[0]).filter((c) => /^(set_|apply_|hardware_step|measure_)/.test(c));
+  assert.deepEqual(writes, [], "the hardware row wrote something");
+
+  const none = await run({ available: true, cards: [], presets: [], recommended: null, found: "Found no graphics card." });
+  assert.match(none.text, /no graphics card/i);
+  assert.match(none.text, /much slower/i, "the no-card case is not said plainly");
+
+  const old = await run({ available: false, why: "Update the backend." });
+  assert.match(old.text, /Update the backend/);
+});
+
 await check("every switch really calls its own card's command, and nothing else", async () => {
   // The strongest form of the rule-4 check: press each control and read what
   // went over the bridge. A control that changed a setting any other way -
@@ -512,7 +547,7 @@ await check("every switch really calls its own card's command, and nothing else"
     // What the card read on the way in: exactly the four existing reads.
     const reads = calls.map((c) => c[0]).sort();
     assert.deepEqual(reads,
-      ["get_api_settings", "get_second_card", "get_voice_status", "supervisor_status"],
+      ["get_api_settings", "get_hardware", "get_second_card", "get_voice_status", "supervisor_status"],
       `the card read ${reads.join(", ")}`);
 
     // 1. Pinning a card. `paintChatCard` builds a radio per card, and this

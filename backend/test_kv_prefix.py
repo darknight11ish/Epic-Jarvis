@@ -145,8 +145,11 @@ def turn(question, *, cid=None, history=(), enabled=None, messages=None):
     AG._TOOLS_CACHE.clear()
     msgs = list(history) + [{"role": "user", "content": question}]
     req = {"conversation_id": cid, "stream": True, "messages": list(msgs)}
-    opener, calls = scripted_stream(
-        [{"choices": [{"message": {"role": "assistant", "content": "done"}}]}])
+    # Two scripted answers, not one (2026-12-10): a calendar question this
+    # scripted model answers with no tool call gets ONE no-call nudge retry,
+    # which is a second request. The checks read calls[0], the first request.
+    answer = {"choices": [{"message": {"role": "assistant", "content": "done"}}]}
+    opener, calls = scripted_stream([answer, answer])
     with NoRealIO():
         summary = AG.run_local_turn(
             messages if messages is not None else msgs, "qwen3.5:9b",

@@ -222,7 +222,7 @@ Done: items 1–6 (partly). **Still open:**
 
 ## 7. Copy-paste prompt for a fresh conversation
 
-> Continue the work on my Jarvis project. Repo: `C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main`.
+> Continue the work on my Jarvis project. Repo: `C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main`.
 >
 > Read first: `docs/HANDOFF-2026-10-06-self-improvement-audit-and-openjarvis-borrows.md`
 > (this file) and `docs/SELF-IMPROVEMENT-AND-CAPABILITY-AUDIT-2026-10-06.md`.

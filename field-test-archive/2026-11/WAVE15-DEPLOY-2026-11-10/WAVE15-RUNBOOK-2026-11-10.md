@@ -41,7 +41,7 @@ file's **live bytes** with the ref's blob (`git show fd9cb576:tools/reconcile_li
 - **Live state before the deploy (measured 10:20–10:30 PT, read-only):** backend + desktop
   **0.2.444**; phone **0.2.4047** (`versionCode 1000004047`, adb device `f0a5b32b`); **28**
   `_jarvis-deploy-backup-tool-*` folders (newest `_jarvis-deploy-backup-tool-20261109-213922`);
-  two listeners on :4719 (127.0.0.1 and 100.75.21.228, pid 36612) and `/api/status` answers
+  two listeners on :4719 (127.0.0.1 and 100.64.0.7, pid 36612) and `/api/status` answers
   **HTTP 403** as required; owner TOML `58,409 B` / sha256
   `9C6CDF7644D67D8CBAF19B71DA574A3ED5DF95DDC09C6C2C2B565AC134C92D97`.
 - **The run folder already exists.** `CURRENT-RUN.txt` points at
@@ -203,7 +203,7 @@ in the live files, and the apply will not touch it.
   --no-filters` on the live file prints the frozen tree's blob `39159f6bc1a3e6cbae8b1ed135d16a41a6aad4fe`
   — **byte-identical to `fd9cb576:backend/jarvis_big_coder.py`**. The line is
   `env["LLAMA_ARG_CACHE_RAM"] = "3072"` in `_child_env()`.
-- `C:\Users\pcadmin\AppData\Local\JarvisOllama\start-lane.ps1` (live-only, not in git): 4,854 B,
+- `C:\Users\alex\AppData\Local\JarvisOllama\start-lane.ps1` (live-only, not in git): 4,854 B,
   sha256 `2D3C761CD6490895052F83D20A41B0793AF38241746C6C4DFF38C86BF9A22E94`, cap line at line 89.
 - Proof the engines actually accepted it: `srv load_model: prompt cache is enabled, size limit:
   3072 MiB` appears in `…\JarvisOllama\logs\main.log` (11436) and `coding.log` (11435).

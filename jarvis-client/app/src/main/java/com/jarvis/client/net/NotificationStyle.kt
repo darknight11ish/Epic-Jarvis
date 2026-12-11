@@ -58,7 +58,7 @@ object NotificationStyle {
             "notification says, what it offers, or whether it makes a sound - and while your " +
             "phone is locked, or App lock is on, Atlas uses the plain notification instead."
     const val EMPTY = "No styles yet."
-    const val MISSING = "Your PC's Jarvis cannot style notifications yet - run apply-patches.ps1 on the PC."
+    const val MISSING = "Your PC's Atlas cannot style notifications yet - run apply-patches.ps1 on the PC."
     const val PREVIEW_TITLE = "Preview - not added yet"
     const val MAKE_LABEL = "Make a preview"
     const val MAKING_LABEL = "Making…"

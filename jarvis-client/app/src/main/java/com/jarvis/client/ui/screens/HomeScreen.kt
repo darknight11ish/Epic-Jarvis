@@ -15,6 +15,7 @@ import com.jarvis.client.net.AnswerFeedback
 import com.jarvis.client.net.AnswerMark
 import com.jarvis.client.net.FeedbackReason
 import com.jarvis.client.net.MarkReceipt
+import com.jarvis.client.net.PresetLoading
 import com.jarvis.client.net.WrongFeedback
 import com.jarvis.client.ui.parts.liveStatus
 import androidx.compose.foundation.gestures.DraggableState
@@ -288,6 +289,12 @@ private class PaneHeight {
 data class HomeState(
     val link: LinkState,
     val linkDetail: String?,
+    /**
+     * Local AI is switched on, so Send stays usable while the PC cannot be
+     * reached and the question can be answered by the phone's own model
+     * ([com.jarvis.client.localai.PhoneFallbackPolicy.sendsWithoutLink]).
+     */
+    val phoneFallbackReady: Boolean = false,
     /**
      * "Tailscale (or Meshnet) is off on this phone", or null - shown under
      * a link that is down ([com.jarvis.client.LinkWords.vpnOffLine]).
@@ -693,6 +700,12 @@ data class HomeState(
      */
     val temporary: Boolean = false,
     /**
+     * The name of the project this chat belongs to
+     * ([com.jarvis.client.net.ChatProject]), or null: the marker above the box.
+     * Never set beside [temporary] - an Incognito chat cannot be about a project.
+     */
+    val projectChat: String? = null,
+    /**
      * The owner asked Jarvis to think about the NEXT question
      * ([com.jarvis.client.net.Thinking.ONE_SHOT], the owner's decision of
      * 2026-10-11): the "Think" key beside the chat box is lit, and the key
@@ -855,6 +868,25 @@ private fun HomeNotice(state: HomeState, actions: HomeActions) {
         actionLabel = problem?.button,
         onAction = noticeAction(problem, actions),
     )
+    // An offer, never a substitution: only when the PC cannot be reached and
+    // Local AI is already switched on (localai/LocalAiOffer.kt).
+    val context = LocalContext.current
+    val offerLocalAi = remember(problem?.kind) {
+        com.jarvis.client.localai.LocalAiOffer.shows(
+            problem?.kind,
+            com.jarvis.client.localai.LocalAiSettings(
+                com.jarvis.client.localai.SharedPrefsLocalAiFlags(context),
+            ).enabled,
+        )
+    }
+    if (offerLocalAi) {
+        Quiet(com.jarvis.client.localai.LocalAiOffer.BUTTON, onClick = actions.onOpenLocalAi)
+        Text(
+            com.jarvis.client.localai.LocalAiOffer.LINE,
+            style = MaterialTheme.typography.labelSmall,
+            color = LocalChrome.current.textLo,
+        )
+    }
 }
 
 @Immutable
@@ -1162,6 +1194,9 @@ data class HomeActions(
     val onForgetUsed: suspend (Long) -> Pair<Boolean, String> = { false to "" },
     /** Wrong / Not relevant here / Don't bring this up on ONE fact ([com.jarvis.client.JarvisRuntime.memoryFeedback]). */
     val onFeedbackUsed: suspend (Long, String) -> Pair<Boolean, String> = { _, _ -> false to "" },
+    /** "Save question as a test" on a wrong-marked answer ([com.jarvis.client.JarvisRuntime.saveTestDraft]). */
+    val onSaveTestDraft: suspend (turnId: String, question: String?, answer: String?) -> Pair<Boolean, String> =
+        { _, _, _ -> false to "" },
     /**
      * "Where this came from" (feasibility I42/I132): this answer's own
      * reading-tool receipts and its quote check, by turn_id
@@ -1746,6 +1781,7 @@ fun HomeScreen(
             // One box (the owner's choice 1A, 2026-11-30): the things that need
             // the owner in a hurry sit right above the chat box, where a thumb
             // is, and every other Home card is one tap behind "Cards".
+            PresetLoadingLine()
             HomeBar(
                 layout = hudLayout,
                 menus = hudMenus,
@@ -2011,6 +2047,7 @@ private fun ConversationList(
                 // nothing is sent over a link that cannot be confirmed live.
                 canMark = state.link == LinkState.CONNECTED && !state.stale,
                 onMark = actions.onMarkAnswer,
+                onSaveTestDraft = actions.onSaveTestDraft,
                 conversationTurns = state.conversationTurns,
                 onNewConversation = actions.onNewConversation,
                 // The per-message menu's pin half (the owner's request of
@@ -2591,6 +2628,32 @@ internal fun hudCardPlace(id: String): Pair<Screen, String?>? {
  *
  * The three indicators are not cards, so no layout can move them.
  */
+/**
+ * "Loading the General preset" above the chat box, while the PC loads a focus
+ * preset's model (the owner's field-test note of 2026-12-08: slow first
+ * answers were mostly the model loading, and nothing said so). The words are
+ * the PC's own, built by [PresetLoading.line] exactly as the desktop's command
+ * bar builds them. Nothing is drawn when no preset is loading - it clears when
+ * the PC says ready or failed - and the line only reads: no button, no card.
+ */
+@Composable
+private fun PresetLoadingLine() {
+    val item by com.jarvis.client.JarvisRuntime.presetLoading.collectAsState()
+    val words = item?.let { PresetLoading.line(it) } ?: return
+    val chrome = LocalChrome.current
+    Text(
+        words,
+        style = MaterialTheme.typography.labelMedium,
+        color = chrome.textMid,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+    )
+}
+
 @Composable
 private fun HomeBar(
     layout: HudLayout.Layout,
@@ -4041,6 +4104,7 @@ private fun Reply(
     onMenuRequestServed: (Int) -> Unit = {},
     canMark: Boolean = false,
     onMark: (turnId: String, tapped: AnswerMark) -> Unit = { _, _ -> },
+    onSaveTestDraft: suspend (String, String?, String?) -> Pair<Boolean, String> = { _, _, _ -> false to "" },
     conversationTurns: Int = 0,
     onNewConversation: () -> Unit = {},
     thread: List<com.jarvis.client.net.ChatHistory.Exchange> = emptyList(),
@@ -4495,6 +4559,7 @@ private fun Reply(
             feedback = feedback,
             canMark = canMark,
             onMark = onMark,
+            onSaveTestDraft = onSaveTestDraft,
             pins = pins,
             text = text,
             question = question,
@@ -4754,6 +4819,7 @@ private fun MessageMenu(
     feedback: AnswerFeedback?,
     canMark: Boolean,
     onMark: (turnId: String, tapped: AnswerMark) -> Unit,
+    onSaveTestDraft: suspend (String, String?, String?) -> Pair<Boolean, String> = { _, _, _ -> false to "" },
     pins: PinMenu?,
     text: String,
     question: String?,
@@ -4867,6 +4933,26 @@ private fun MessageMenu(
                         wrongDraft = WrongFeedback.prefill(savedFor)
                         wrongFor = feedback.turnId
                     }
+                }
+                // "Save question as a test" (the owner's choice, 2026-12-08):
+                // only on an answer marked wrong, and only on this tap. The PC
+                // keeps the question as a draft in its own feedback file, never
+                // in memory. A folded answer has no turn id, so it never shows.
+                if (feedback.mark == AnswerMark.WRONG && !question.isNullOrBlank()) {
+                    var saveLine by remember(text) { mutableStateOf<String?>(null) }
+                    val saveScope = rememberCoroutineScope()
+                    Gap(4)
+                    MoreRow(com.jarvis.client.net.TestDraft.SAVE_LABEL) {
+                        saveScope.launch {
+                            saveLine = onSaveTestDraft(feedback.turnId, question, text).second
+                        }
+                    }
+                    Text(
+                        saveLine ?: com.jarvis.client.net.TestDraft.SAVE_HINT,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = chrome.textLo,
+                        modifier = Modifier.padding(start = 16.dp).liveStatus(),
+                    )
                 }
                 Gap(8)
                 Rule()
@@ -5360,7 +5446,9 @@ private fun Composer(
     // window; Send and the keyboard's Send action did not. A document being
     // read is the same window, and the same rule (2026-10-29).
     val canSend = (text.isNotBlank() || state.sharedLine != null) &&
-        state.link == LinkState.CONNECTED && !state.pictureBusy && !state.attachBusy
+        (state.link == LinkState.CONNECTED ||
+            com.jarvis.client.localai.PhoneFallbackPolicy.sendsWithoutLink(false, state.phoneFallbackReady)) &&
+        !state.pictureBusy && !state.attachBusy
     // Said here - this screen's own words, not Jarvis's bubble and not the
     // PC's sentence - when the words asked for the answer's menu and there
     // was no finished answer to open one for. Nothing was sent, so the PC has
@@ -5460,6 +5548,8 @@ private fun Composer(
     if (state.temporary) {
         TemporaryChatMarker(empty = state.lastUserText == null && state.conversationTurns == 0)
     }
+    // A project chat says so while it is on (net/ChatProject.kt).
+    state.projectChat?.let { ProjectChatMarker(it) }
     VoiceStrips(state, actions)
     // A picture waiting to go with the next question. Remove drops it.
     if (state.pictureBusy) {
@@ -5689,6 +5779,14 @@ private fun Composer(
             )
         }
     }
+    // Dictate (2026-12-10, "phone mic to PC"): speak into the box instead of
+    // typing. The PC writes the words down; they are added to the box and
+    // NOT sent - the owner reads them and taps Send. Not a voice turn.
+    if (state.voiceOffered && !handsfreeNow.listening && !state.streaming) {
+        com.jarvis.client.ui.parts.DictateButton(
+            onWords = { actions.onDraftChange(com.jarvis.client.ui.parts.DictateWords.join(text, it)) },
+        )
+    }
     // The talk button's own state while a hands-free answer window is open:
     // the words are the shared constant, so the button, the notification and
     // the Settings row cannot describe the same window differently.
@@ -5713,7 +5811,11 @@ private fun Composer(
     // while the link is down: an empty box on a live link is not a fault.
     com.jarvis.client.LinkWords.composerHeldLine(state.link)?.let { waiting ->
         Text(
-            waiting,
+            if (state.phoneFallbackReady) {
+                com.jarvis.client.localai.PhoneFallbackWords.HELD_LINE
+            } else {
+                waiting
+            },
             style = MaterialTheme.typography.bodySmall,
             color = chrome.textLo,
             modifier = Modifier.padding(top = 6.dp).liveStatus(),
@@ -5828,7 +5930,9 @@ private fun VoiceBar(
     // (The composer's Send button BECOMES Stop there; here Stop is its own
     // control, so the typing box has to refuse by itself.)
     val canSend = (text.isNotBlank() || state.sharedLine != null) &&
-        state.link == LinkState.CONNECTED && !state.pictureBusy && !state.attachBusy &&
+        (state.link == LinkState.CONNECTED ||
+            com.jarvis.client.localai.PhoneFallbackPolicy.sendsWithoutLink(false, state.phoneFallbackReady)) &&
+        !state.pictureBusy && !state.attachBusy &&
         !state.streaming
     // The line [AnswerMenuLine] shows when the words asked for the answer's
     // menu and there is no finished answer to open one for. This bar has no
@@ -6308,6 +6412,39 @@ private fun TemporaryChatMarker(empty: Boolean) {
                     color = chrome.textMid,
                 )
             }
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+}
+
+/**
+ * The marker above the chat box while a chat belongs to a project
+ * ([com.jarvis.client.net.ChatProject]): the project's name and one line. A
+ * status like [TemporaryChatMarker], with no button - "New conversation" ends it.
+ */
+@Composable
+private fun ProjectChatMarker(name: String) {
+    val chrome = LocalChrome.current
+    val accent = LocalAccent.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(LocalRadii.current.controlShape)
+            .background(accent.copy(alpha = 0.10f))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                com.jarvis.client.net.ChatProject.marker(name),
+                style = MaterialTheme.typography.labelLarge,
+                color = chrome.textHi,
+            )
+            Text(
+                com.jarvis.client.net.ChatProject.MARKER_LINE,
+                style = MaterialTheme.typography.bodySmall,
+                color = chrome.textMid,
+            )
         }
     }
     Spacer(Modifier.height(8.dp))

@@ -11,8 +11,8 @@ This is that page for the 2026-10-04 audit pass.
 ## What was run
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+cd "C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main"
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 $env:PYTHONIOENCODING = "utf-8"
 py -3 backend\eval_memory.py                      # before (2,267 s)
 py -3 backend\eval_memory.py --against "<the run above>.json"   # after (2,529 s)

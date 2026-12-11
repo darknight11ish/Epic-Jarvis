@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.jarvis.client.BuildConfig
+import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.LinkState
 import com.jarvis.client.net.UpdateCheck
 import com.jarvis.client.net.VoiceStatus
@@ -295,6 +296,13 @@ fun ReadinessScreen(
                         onDownloadUpdate, onInstallUpdate, updateChecking, onCheckUpdate,
                     )
                 }
+            }
+            // "Update Atlas" (2026-12-08; docs/JARVIS-API.md section 226): the
+            // update of the PC's Atlas, kept beside the update of this app so
+            // "open updates" lands on both, with each saying which one it is.
+            // Always drawn: a PC too old for the route says so in its own words.
+            item(key = "pc-update") {
+                UpdateSection(canAct = JarvisRuntime.actionBlocker() == null)
             }
         }
     }

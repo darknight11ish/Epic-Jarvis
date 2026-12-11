@@ -248,10 +248,13 @@ EXPLICITLY NOT BACKED UP (CLAUDE.md rule 3; the owner's own words)
     one that can be dug out of a backup years later.) The `*.json` glob cannot
     reach a subfolder, so this was already true; it is written down because it
     was checked rather than assumed. `chatbot/api-money.json` - the spending
-    limits the owner set - is in that same subfolder and is therefore also not
-    carried, which is a genuine, stated gap rather than a decision: it is
-    three numbers, and adding subfolder support is a change to what the archive
-    layout may hold, not a name added to a list.
+    limits the owner set - is in that same subfolder, and it WAS a stated gap
+    here; since 2026-12-10 it is carried (and ONLY it - no other `chatbot/`
+    file), by an exact name, `MONEY_ARCHIVE_NAME`, never by walking the
+    subfolder. The file is numbers only (the monthly caps and the month's
+    spending ledger, no key and no token), so carrying it breaks no rule; the
+    privacy review of 2026-12-10 (PR 1896) found that a restore on a new PC
+    silently came back with no spending limits at all.
 
 WHAT `config.toml` ACTUALLY HOLDS (read on 2026-10-13, before it was added)
 
@@ -631,7 +634,7 @@ CODE_GROUPS, CODE_GROUP_LEN = 4, 5
 #: name to find the file it just put back and test the archive's key against it.
 CHAT_HISTORY_DB = "chat-history.db"
 
-SOURCE_DBS = ("memory.db", CHAT_HISTORY_DB, "schedule.db", "feedback.db", "projects.db",
+SOURCE_DBS = ("memory.db", CHAT_HISTORY_DB, "schedule.db", "feedback.db", "corrections.db", "projects.db",
               "goals.db", "study.db", "arbiter.db", "jobs.db", "ledger.db", "watch.db",
               "tasks.db", "knowledge.db", "traces.db",
               "receipts.db", "voiceprint.db", "price-radar.db", "health.db",
@@ -824,6 +827,13 @@ NOT_BACKED_UP_PATHS = {
 #:              it is carried rather than excused; `backend/test_backup.py`
 #:              fails if a `.jsonl` a backend module names is in neither list.
 SETTINGS_NAMES = ("config.toml", "speed.jsonl", "bench.jsonl")
+
+#: The spending limits (2026-12-10). `chatbot/api-money.json` lives in a
+#: SUBFOLDER the settings walk never enters, so it rides under this one exact
+#: archive name and restore puts it back at `MONEY_LIVE_PARTS`. Matched exactly
+#: both ways: no other `chatbot/` file, and no other nested name, can use it.
+MONEY_ARCHIVE_NAME = "settings/chatbot/api-money.json"
+MONEY_LIVE_PARTS = ("chatbot", "api-money.json")
 
 STUDY_DB = "study.db"
 
@@ -1463,6 +1473,33 @@ def _medical_key_b64() -> Optional[str]:
         return None
 
 
+#: The job helper's two private files (2026-12-10). When sealed, the key that
+#: opens them travels inside this encrypted archive, or the files are left out
+#: (and named): a sealed file nobody can open is not a backup.
+JOB_FILES = ("job_vault.json", "job_tracker.json")
+JOB_FILES_KEY_ARCHIVE = "secrets/job-files-key.b64"
+
+
+def _job_files_key_b64() -> Optional[str]:
+    """The job files' key, base64, or None. READ-ONLY: a backup never mints a key."""
+    try:
+        import jarvis_job_hunt
+        key = jarvis_job_hunt.get_key(create=False)
+        if not isinstance(key, (bytes, bytearray)) or len(bytes(key)) != 32:
+            return None
+        return base64.b64encode(bytes(key)).decode("ascii")
+    except Exception:                              # noqa: BLE001 - reported by absence
+        return None
+
+
+def _is_sealed_job_file(path: Path) -> bool:
+    try:
+        import jarvis_job_hunt
+        return path.name.casefold() in JOB_FILES and jarvis_job_hunt.is_sealed(path)
+    except Exception:                              # noqa: BLE001
+        return False
+
+
 def _toml_source() -> Optional[Path]:
     try:
         if fw is not None:
@@ -1503,6 +1540,30 @@ def _archive_settings_names(zf: zipfile.ZipFile, conf: Path, manifest: dict) -> 
             continue
 
 
+def _archive_money_limits(zf: zipfile.ZipFile, conf: Path, manifest: dict) -> None:
+    """Carry the spending limits (`chatbot/api-money.json`, 2026-12-10).
+
+    Only when the file is a JSON object (numbers only, by its own module's
+    contract); a file that is not is left out and the manifest names it, never
+    its content. Missing or unreadable is skipped like any settings file."""
+    src = conf.joinpath(*MONEY_LIVE_PARTS)
+    if not src.is_file():
+        return
+    try:
+        raw = src.read_bytes()
+        ok = isinstance(json.loads(raw.decode("utf-8")), dict)
+    except (OSError, ValueError):
+        ok = False
+        raw = b""
+    if not ok:
+        manifest.setdefault("excluded_settings", []).append(
+            f"{MONEY_LIVE_PARTS[-1]} (could not be read as the spending limits)")
+        return
+    zf.writestr(MONEY_ARCHIVE_NAME, raw)
+    manifest["settings_files"] += 1
+    manifest["named_settings"][MONEY_LIVE_PARTS[-1]] = True
+
+
 def _named_settings_entries(names) -> list:
     """The archive entries that belong in the settings folder: the JSON files
     (`settings/*.json`, the long-standing rule) and `SETTINGS_NAMES`
@@ -1524,6 +1585,9 @@ def _named_settings_entries(names) -> list:
         if not name.startswith("settings/"):
             continue
         rest = name[len("settings/"):]
+        if name == MONEY_ARCHIVE_NAME:
+            out.append(name)
+            continue
         if rest.casefold() in own:
             continue
         if rest.endswith(".json") or rest in SETTINGS_NAMES:
@@ -1620,6 +1684,7 @@ def build_archive() -> tuple:
                 "chat_history_key": False,
                 "excluded_dbs": [],
                 "study_decks_key": False, "medical_key": False,
+                "job_files_key": False,
                 "framework_toml": False,
                 "source_files": 0, "named_settings": {}}
     buf = io.BytesIO()
@@ -1729,6 +1794,17 @@ def build_archive() -> tuple:
                     manifest.setdefault("excluded_settings", []).append(
                         f"{jf.name} ({ATTACHMENT_BODY_REFUSED})")
                     continue
+                if _is_sealed_job_file(jf):
+                    # Sealed (2026-12-10): carry the key too, or leave it out
+                    # AND name it - the same rule as the other sealed stores.
+                    job_key_b64 = _job_files_key_b64()
+                    if not job_key_b64:
+                        manifest.setdefault("excluded_settings", []).append(
+                            f"{jf.name} ({SEALED_KEY_UNREADABLE})")
+                        continue
+                    if not manifest["job_files_key"]:
+                        zf.writestr(JOB_FILES_KEY_ARCHIVE, job_key_b64)
+                        manifest["job_files_key"] = True
                 try:
                     zf.write(jf, arcname=f"settings/{jf.name}")
                     manifest["settings_files"] += 1
@@ -1737,6 +1813,7 @@ def build_archive() -> tuple:
             # The settings files whose extension the glob above cannot match
             # (2026-10-13). See SETTINGS_NAMES.
             _archive_settings_names(zf, conf, manifest)
+            _archive_money_limits(zf, conf, manifest)
             toml_src = _toml_source()
             if toml_src is not None and toml_src.is_file():
                 try:
@@ -3310,7 +3387,7 @@ def _apply_restore(zip_bytes: bytes) -> dict:
     conf.mkdir(parents=True, exist_ok=True)
     applied = {"databases": 0, "settings_files": 0, "notes_files": 0, "voice_files": 0,
                "framework_toml": False, "chat_history_key": False, "study_decks_key": False,
-               "medical_key": False,
+               "medical_key": False, "job_files_key": False, "job_files_key_failed": False,
                "source_files": 0,
                # Backup-Gap 1 (2026-10-23): an OLDER archive may still carry
                # sealed voice files. They are counted here only when they could
@@ -3333,6 +3410,7 @@ def _apply_restore(zip_bytes: bytes) -> dict:
     key_data = None
     study_key_data = None
     medical_key_data = None
+    job_key_data = None
     with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
         # REFUSE an unsafe archive BEFORE a single byte is read or written
         # (Backup-Gap 2, 2026-10-23). The `_inside` guard below still runs per
@@ -3387,7 +3465,20 @@ def _apply_restore(zip_bytes: bytes) -> dict:
                     applied["skipped"] += 1
                     continue
                 shown = name[len("settings/"):]
-                where = ("settings_files", _inside(conf, shown, flat=True))
+                if name == MONEY_ARCHIVE_NAME:
+                    # The one nested settings name (2026-12-10): fixed
+                    # destination, never joined from the archive. It must
+                    # still be a JSON object, or it is skipped, not written.
+                    try:
+                        good = isinstance(json.loads(zf.read(info).decode("utf-8")), dict)
+                    except (OSError, ValueError):
+                        good = False
+                    if not good:
+                        applied["skipped"] += 1
+                        continue
+                    where = ("settings_files", conf.joinpath(*MONEY_LIVE_PARTS))
+                else:
+                    where = ("settings_files", _inside(conf, shown, flat=True))
             elif name.startswith("notes/"):
                 shown = name[len("notes/"):]
                 where = ("notes_files", _inside(conf / "notes", shown))
@@ -3437,6 +3528,8 @@ def _apply_restore(zip_bytes: bytes) -> dict:
                 study_key_data = data
             elif name == "secrets/medical-key.b64":
                 medical_key_data = data
+            elif name == JOB_FILES_KEY_ARCHIVE:
+                job_key_data = data
     tag = uuid.uuid4().hex[:8]
     staged: list = []            # (dest, temp, is_database, group, shown name)
     swapped: list = []           # (dest, copy of the old file or None)
@@ -3587,6 +3680,17 @@ def _apply_restore(zip_bytes: bytes) -> dict:
         except Exception:
             # The files ARE restored; the outcome says the record may not open.
             applied["medical_key_failed"] = True
+    if job_key_data is not None:
+        try:
+            import jarvis_token_store as ts
+            import jarvis_job_hunt
+            ts.WindowsStore(target=jarvis_job_hunt.KEY_TARGET).write(
+                job_key_data.decode("ascii"))
+            applied["job_files_key"] = True
+            applied["restored"]["keys"].append("job-files-key")
+        except Exception:
+            # The files ARE restored; the outcome says they may not open.
+            applied["job_files_key_failed"] = True
     for group, names in done.items():
         if group == "keys":
             # `done` starts as one empty list per restored group, so the loop

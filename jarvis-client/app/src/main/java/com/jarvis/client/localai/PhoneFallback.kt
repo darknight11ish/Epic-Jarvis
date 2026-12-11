@@ -1,0 +1,158 @@
+package com.jarvis.client.localai
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/**
+ * The words and rules for answering on the phone when the PC cannot be reached
+ * (the owner's choice of 2026-12-09, replacing the 2026-12-08 "offer a button"
+ * choice; the button stays as the way into the full Local AI screen).
+ *
+ * Two promises are kept in the wording, because a small model on a phone is
+ * not Atlas on the PC: every answer starts with [PREFIX], and the model is told
+ * it has no tools, memory or files and must say so rather than pretend.
+ */
+object PhoneFallbackWords {
+
+    /** First thing in every answer given this way. */
+    const val PREFIX = "(Answered on this phone - your PC isn't answering, so no memory, files or tools.) "
+
+    /** Said under the box while the link is down and Send is still allowed. */
+    const val HELD_LINE =
+        "Your PC isn't connected. You can still ask: the small model on this phone will try " +
+            "(no memory, files or tools)."
+
+    /** Shown while the phone's model loads and thinks. */
+    const val WORKING = "Your PC isn't answering. Trying the model on this phone..."
+
+    /** The model on the phone. Short on purpose: every prompt token costs seconds here. */
+    const val SYSTEM =
+        "You are Atlas, a small assistant running on the owner's phone because their PC is off or " +
+            "out of reach. You have no memory of the owner, no files, no internet and no tools. " +
+            "Answer briefly, in plain words. If asked to do something (set a reminder, send, open, " +
+            "remember, search, change a setting), say you cannot do that until the PC is back, and " +
+            "never claim you did it. Nothing you say leaves this phone."
+}
+
+object PhoneFallbackPolicy {
+
+    /**
+     * The failure kinds where the PC cannot be reached at all - the same set
+     * the offer button uses, so the two can never disagree.
+     */
+    fun pcUnreachable(kind: String?): Boolean = LocalAiOffer.shows(kind, localAiOn = true)
+
+    /**
+     * Whether to try the phone's own model: the PC cannot be reached, the
+     * owner already switched Local AI on, and the question is plain words (a
+     * photo or a file needs the PC's tools to read it).
+     */
+    fun eligible(kind: String?, localAiOn: Boolean, hasPicture: Boolean, hasFile: Boolean): Boolean =
+        localAiOn && !hasPicture && !hasFile && pcUnreachable(kind)
+
+    /**
+     * Whether Send may be pressed while the link to the PC is NOT up.
+     *
+     * Field test 2026-12-10 (app 0.2.5847): with the PC down the link reads
+     * Offline, Send was greyed on `link == CONNECTED`, so no question was ever
+     * sent, no failure was ever recorded, and neither the phone's own answer
+     * nor the "Use the model on this phone instead" button could appear.
+     * With Local AI already on, Send is allowed: the question really goes to
+     * the PC first, and only a real "cannot be reached" failure
+     * ([eligible]) hands it to the phone. A link that is up is never touched.
+     */
+    fun sendsWithoutLink(linkUp: Boolean, localAiOn: Boolean): Boolean = !linkUp && localAiOn
+
+    /** The biggest model the phone's tier says it can hold, or null when none fits. */
+    fun pick(models: List<LocalAiModel>): LocalAiModel? =
+        models.filter { it.verdict.fits }.maxByOrNull { it.bytes }
+
+    fun label(answer: String): String = PhoneFallbackWords.PREFIX + answer.trim()
+}
+
+/**
+ * Answers one question with the on-phone model, loading it first if needed and
+ * freeing it again after the usual idle wait.
+ *
+ * It reuses [LocalAiController] so the same limits apply as on the Local AI
+ * screen: the tier's verdict, the reply budget, the 180-second cap, the idle
+ * unload. It only ever runs from [com.jarvis.client.JarvisRuntime] after a real
+ * failed send, and [release] hands the memory back before the Local AI screen
+ * opens, so two engines are never loaded at once.
+ */
+class PhoneFallback(
+    private val newController: () -> LocalAiController,
+    private val scope: CoroutineScope,
+) {
+    private val lock = Mutex()
+    private var controller: LocalAiController? = null
+    private var ticker: Job? = null
+
+    /** The labelled answer, or null when nothing could answer (the failure notice then stays). */
+    suspend fun answer(question: String): String? = lock.withLock {
+        val c = controller ?: newController().also { controller = it }
+        val ready = c.state.value
+        if (!ready.switchOn) {
+            drop(cancelTicker = true)
+            return@withLock null
+        }
+        if (ready.engine != EngineState.READY || ready.loadedModel == null) {
+            c.refreshModels()
+            val model = PhoneFallbackPolicy.pick(c.state.value.models)
+            if (model == null) {
+                drop(cancelTicker = true)
+                return@withLock null
+            }
+            c.load(model.name)
+            if (c.state.value.engine != EngineState.READY) {
+                drop(cancelTicker = true)
+                return@withLock null
+            }
+        }
+        val before = c.state.value.lines.size
+        c.send(question, PhoneFallbackWords.SYSTEM)
+        val lines = c.state.value.lines
+        val last = lines.lastOrNull()
+        startTicker()
+        if (lines.size > before && last != null && last.from == ChatLine.From.PHONE && last.text.isNotBlank()) {
+            PhoneFallbackPolicy.label(last.text)
+        } else {
+            null
+        }
+    }
+
+    /** Frees the model now. Called before the Local AI screen opens. */
+    suspend fun release() = lock.withLock { drop(cancelTicker = true) }
+
+    private fun drop(cancelTicker: Boolean) {
+        controller?.close()
+        controller = null
+        if (cancelTicker) ticker?.cancel()
+        ticker = null
+    }
+
+    /** Runs the controller's idle clock, and lets go of it once the model is unloaded. */
+    private fun startTicker() {
+        if (ticker?.isActive == true) return
+        ticker = scope.launch {
+            while (true) {
+                delay(TICK_MILLIS)
+                val c = controller ?: break
+                c.tick()
+                val s = c.state.value
+                if (s.loadedModel == null && !s.generating && !s.busy) {
+                    lock.withLock { if (controller === c) drop(cancelTicker = false) }
+                    break
+                }
+            }
+        }
+    }
+
+    private companion object {
+        const val TICK_MILLIS = 2_000L
+    }
+}

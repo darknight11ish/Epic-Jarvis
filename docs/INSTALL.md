@@ -23,6 +23,45 @@ and tests the result.
 
 ---
 
+## The one-step way (new PC, nothing installed)
+
+**Status: written and tested up to its plan screen, not yet run end to end on a
+clean PC.** If it stops, it says which step failed, and running it again is
+safe: whatever is already done is recognised and skipped.
+
+`scripts\install-atlas.ps1` is the whole install below in one go, and it needs
+no Git and no clone. It looks at the PC (Windows, graphics card and its memory,
+RAM, free disk), prints a plain plan with the model it recommends and the size
+of the download, and asks you **once**. Then it installs Python and Ollama with
+winget if they are missing, downloads Atlas as a zip, downloads the models,
+and hands over to `scripts\setup-jarvis.ps1`.
+
+Open PowerShell (Start menu, type `PowerShell`, Enter). First read the plan -
+this changes nothing:
+
+```powershell
+& ([scriptblock]::Create((Invoke-RestMethod 'https://raw.githubusercontent.com/darknight11ish/Epic-Jarvis/main/scripts/install-atlas.ps1'))) -Print
+```
+
+If you are happy with it, run the same line without `-Print`. (You can read the
+script first at `scripts/install-atlas.ps1` in this repository; it is the file
+that line downloads.) The recommendation is 9 GB-class `qwen3.5:9b` for a card
+with 10 GB or more and `qwen3.5:4b` otherwise; add `-Model <name>` to choose
+another. Installing the phone app and pairing are not part of it (part 3).
+
+It installs only a **published, checked release**: the newest `atlas-v*` release
+on GitHub, whose zip it compares with the SHA-256 published beside it, and it
+deletes the download and stops on a mismatch. If no such release exists yet it
+refuses; `-AllowUnpinned` installs from `-Ref` (default `main`) with no check, and
+says so. The release is made by pushing a tag, for example `git tag atlas-v0.2.1;
+git push origin atlas-v0.2.1` (`.github/workflows/atlas-source-release.yml`).
+Not yet run: no release tag exists, so the pinned path is untested end to end.
+
+The long way, step by step, follows - use it if the one-step way stops, or if
+you want to see each part.
+
+---
+
 ## Quick start: the shortest way to a first chat
 
 The fewest steps from a fresh Windows 11 PC to typing a question and getting
@@ -163,10 +202,12 @@ so keep it there where you see it.
 
 11. **Install the app and pair** (section 3.3). Install the APK from the
     [`client-latest` release](https://github.com/darknight11ish/Epic-Jarvis/releases/tag/client-latest).
-    On the pairing screen, type the PC's Tailscale **name** (it ends in
-    `.ts.net`), then the token from Jarvis Desktop's Settings →
-    **Connection** → **Show the token for my phone**. Spaces do not matter.
-    **Show token** under the box shows what you typed, to check it.
+    Easiest: on the PC open **Settings → Devices → Pair a phone**, then on the
+    phone tap **Scan the code on your PC** (section 3.3 has the details).
+    The older way still works: on the pairing screen, type the PC's Tailscale
+    **name** (it ends in `.ts.net`), then the token from Jarvis Desktop's
+    Settings → **Connection** → **Show the token for my phone**. Spaces do not
+    matter. **Show token** under the box shows what you typed, to check it.
 
 12. **If the phone does not connect**, run step 8's line again: its "Can your
     phone reach Jarvis?" lines check the phone address, Tailscale on the PC,
@@ -200,7 +241,7 @@ Two folders, and they are different:
   scripts, the apps. Step 1.2 puts it at `C:\Users\<you>\Epic-Jarvis`.
 - **Your backend folder** - where `jarvis_hud.py` lives, on your PC only.
   The owner's is
-  `C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program`.
+  `C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program`.
   The commands below use that path; change it if yours is elsewhere.
 
 ---
@@ -573,7 +614,7 @@ until you have. The phone can do the training too, for this PC's microphone.
 One line (change the path if your backend folder is elsewhere):
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; $env:HF_HUB_DISABLE_TELEMETRY = "1"; $env:DO_NOT_TRACK = "1"; $env:ANONYMIZED_TELEMETRY = "False"; py -3 jarvis_hud.py
+cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; $env:HF_HUB_DISABLE_TELEMETRY = "1"; $env:DO_NOT_TRACK = "1"; $env:ANONYMIZED_TELEMETRY = "False"; py -3 jarvis_hud.py
 ```
 
 The three `$env:` settings in the middle tell the libraries Jarvis uses (the
@@ -641,7 +682,7 @@ the first quotes. It checks the running Jarvis end to end and ends with
 your Desktop:
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; $env:PYTHONIOENCODING = "utf-8"; py -3 backend\selftest.py --preflight | Tee-Object -FilePath "$env:USERPROFILE\Desktop\preflight.txt"; Write-Host "Saved to $env:USERPROFILE\Desktop\preflight.txt"
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; $env:PYTHONIOENCODING = "utf-8"; py -3 backend\selftest.py --preflight | Tee-Object -FilePath "$env:USERPROFILE\Desktop\preflight.txt"; Write-Host "Saved to $env:USERPROFILE\Desktop\preflight.txt"
 ```
 
 It changes nothing. Each FAIL says what to do. If it says `jarvis_hud.py is
@@ -1088,7 +1129,7 @@ hand instead. One line (put in your own `100.x` address, and change the path
 if your backend folder is elsewhere):
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; $env:JARVIS_HUD_BIND = "<your 100.x address>"; $env:HF_HUB_DISABLE_TELEMETRY = "1"; $env:DO_NOT_TRACK = "1"; $env:ANONYMIZED_TELEMETRY = "False"; py -3 jarvis_hud.py
+cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; $env:JARVIS_HUD_BIND = "<your 100.x address>"; $env:HF_HUB_DISABLE_TELEMETRY = "1"; $env:DO_NOT_TRACK = "1"; $env:ANONYMIZED_TELEMETRY = "False"; py -3 jarvis_hud.py
 ```
 
 **Do not set `HUD_TOKEN` here.** This page used to tell you to invent one,
@@ -1124,7 +1165,7 @@ the desktop app's **Settings → Connection → Show the token for my phone** an
 type what it shows into the phone's Token box (it hides itself again after a
 minute). Without the desktop app, this one line in PowerShell prints it (change
 the path if your backend folder is elsewhere):
-`cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_token_store.py show`
+`cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_token_store.py show`
 
 If an older backend left the token in the plain file
 `%USERPROFILE%\.openjarvis\token`, the first start after `apply-patches.ps1`
@@ -1210,12 +1251,19 @@ into both apps too).
    means the file is old, not that the release is broken. **Do not uninstall
    to get past it**: that is the message's whole cost - an uninstall wipes
    the app's data and the pairing token with it.
-3. Open it → Pairing → host `yourpc.tailnet.ts.net:4719` (Tailscale) or
-   `yourpc.nord:4719` (Meshnet, e.g. `my-pc.nord:4719`), then the
+3. **Easiest way - the QR code.** On the PC, open the desktop app's
+   **Settings → Devices → Pair a phone**. A QR code and an 8-character code
+   appear. On the phone, open the app and tap **Scan the code on your PC**
+   (or **Type the code instead**), check the PC name it shows, and tap
+   **Connect**. A card then appears on the PC showing four words; if the
+   phone shows the same four, approve it (it asks for Windows Hello - a PIN is
+   enough). No token to copy.
+4. **The older way - address and token.** Open the phone app → Pairing →
+   "Use the old shared key instead" → host `yourpc.tailnet.ts.net:4719`
+   (Tailscale) or `yourpc.nord:4719` (Meshnet, e.g. `my-pc.nord:4719`), then the
    token: on the PC, the desktop app's **Settings → Connection → Show the
    token for my phone** (or `py -3 jarvis_token_store.py show` in the
-   backend folder).
-4. Connect.
+   backend folder). Connect.
 
 #### Before you pair: the private network comes first
 
@@ -1369,7 +1417,7 @@ as you set them.
    replaces; its log lands in `_jarvis-logs` inside your backend folder:
 
    ```powershell
-   cd "$env:USERPROFILE\Epic-Jarvis"; git pull; powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+   cd "$env:USERPROFILE\Epic-Jarvis"; git pull; powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
    ```
 
    Then start Jarvis again (step 1.9).

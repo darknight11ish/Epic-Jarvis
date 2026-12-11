@@ -20,7 +20,7 @@ Plugin version:  0.1.1
 Manifest:        minAppVersion 1.13.0, isDesktopOnly true
 Machine:         the owner's Windows PC
 Shell/tools:     PowerShell 7.6.9, Node v22.23.2, npm 12.0.2
-Working tree:    C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main\.dsh-scratch\
+Working tree:    C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main\.dsh-scratch\
                  OBSIDIAN-PLUGIN-LANE-2026-10-31\wt\obsidian-plugin
 
 What the plugin is: an Obsidian plugin that asks the local Jarvis about the note
@@ -225,7 +225,7 @@ was never opened.
 
 Throwaway vault created under the system temp folder:
 
-  C:\Users\pcadmin\AppData\Local\Temp\dsh-2VunEn\jarvis-plugin-testvault-s4ud7xg6\
+  C:\Users\alex\AppData\Local\Temp\dsh-2VunEn\jarvis-plugin-testvault-s4ud7xg6\
     .obsidian\plugins\jarvis-notes-bridge\main.js          69,721 bytes
     .obsidian\plugins\jarvis-notes-bridge\manifest.json       387 bytes
     .obsidian\plugins\jarvis-notes-bridge\styles.css        2,920 bytes
@@ -236,7 +236,7 @@ Throwaway vault created under the system temp folder:
     styles.css       identical=True
 
   The folder was then deleted:
-    delete target: C:\Users\pcadmin\AppData\Local\Temp\dsh-2VunEn\jarvis-plugin-testvault-s4ud7xg6
+    delete target: C:\Users\alex\AppData\Local\Temp\dsh-2VunEn\jarvis-plugin-testvault-s4ud7xg6
     deleted: yes
     still exists: False
 
@@ -311,7 +311,7 @@ A "test vault" here means a throwaway folder that is NOT the owner's live vault.
 Make one, point $vault at it, and unpack the zip into its plugins folder. This
 writes nothing outside that folder:
 
-  $vault="C:\path\to\a\throwaway\test\vault"; New-Item -ItemType Directory -Force (Join-Path $vault ".obsidian\plugins") | Out-Null; Expand-Archive -LiteralPath "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main\.dsh-scratch\OBSIDIAN-PLUGIN-LANE-2026-10-31\jarvis-obsidian-plugin-0.1.1.zip" -DestinationPath (Join-Path $vault ".obsidian\plugins") -Force; "Files landed in: " + (Join-Path $vault ".obsidian\plugins\jarvis-notes-bridge")
+  $vault="C:\path\to\a\throwaway\test\vault"; New-Item -ItemType Directory -Force (Join-Path $vault ".obsidian\plugins") | Out-Null; Expand-Archive -LiteralPath "C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main\.dsh-scratch\OBSIDIAN-PLUGIN-LANE-2026-10-31\jarvis-obsidian-plugin-0.1.1.zip" -DestinationPath (Join-Path $vault ".obsidian\plugins") -Force; "Files landed in: " + (Join-Path $vault ".obsidian\plugins\jarvis-notes-bridge")
 
 The files land in <$vault>\.obsidian\plugins\jarvis-notes-bridge\ (manifest.json,
 main.js and styles.css at its root, plus the source, tests and docs). Launching
@@ -326,7 +326,7 @@ THE ONE-LINE INSTALL COMMAND (exact, copy-pasteable)
 Change the first value to a throwaway test-vault path you own, then paste the
 whole line:
 
-  $vault="D:\path\to\your\test\vault"; New-Item -ItemType Directory -Force (Join-Path $vault ".obsidian\plugins") | Out-Null; Expand-Archive -LiteralPath "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main\.dsh-scratch\OBSIDIAN-PLUGIN-LANE-2026-10-31\jarvis-obsidian-plugin-0.1.1.zip" -DestinationPath (Join-Path $vault ".obsidian\plugins") -Force; "Files landed in: " + (Join-Path $vault ".obsidian\plugins\jarvis-notes-bridge")
+  $vault="D:\path\to\your\test\vault"; New-Item -ItemType Directory -Force (Join-Path $vault ".obsidian\plugins") | Out-Null; Expand-Archive -LiteralPath "C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main\.dsh-scratch\OBSIDIAN-PLUGIN-LANE-2026-10-31\jarvis-obsidian-plugin-0.1.1.zip" -DestinationPath (Join-Path $vault ".obsidian\plugins") -Force; "Files landed in: " + (Join-Path $vault ".obsidian\plugins\jarvis-notes-bridge")
 
 It ends by printing where the files landed:
   Files landed in: <your vault>\.obsidian\plugins\jarvis-notes-bridge
@@ -359,7 +359,7 @@ CORRECTION TO THE BRIEF: this lane was told to record that Obsidian is not
 installed in this environment. That is not true on this PC. Measured at
 20:52 on 2026-10-31:
   C:\Program Files\Obsidian\Obsidian.exe        True  (the program is installed)
-  C:\Users\pcadmin\AppData\Roaming\obsidian     True  (Obsidian's config folder)
+  C:\Users\alex\AppData\Roaming\obsidian     True  (Obsidian's config folder)
   Obsidian processes running                    0
   "obsidian" on PATH                            False
 So the reason nothing above was run is not "Obsidian is missing". It is that

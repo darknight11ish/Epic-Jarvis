@@ -1179,6 +1179,32 @@ fun BrainScreen(
                     }
                 }
 
+                // "Habits" and "Mood" (2026-12-10, docs/JARVIS-API.md section 180;
+                // HabitsMoodPlate.kt): the same two stores chat already writes
+                // ("I did stretching", "log my mood as 4"), with buttons on them -
+                // the desktop's Brain -> Work cards of the same names. No card,
+                // no score or streak, nothing learned; held on a stale link.
+                if (menus.shows("brain.work.habits")) plate("habits", drawn = { true }) {
+                    MenuFrame(menus, "brain.work.habits") {
+                        HabitsSection(
+                            canAct = canAct,
+                            privateHidden = privateHidden,
+                            showPrivateBusy = showPrivateBusy,
+                            onShowPrivate = onShowPrivate,
+                        )
+                    }
+                }
+                if (menus.shows("brain.work.mood")) plate("mood", drawn = { true }) {
+                    MenuFrame(menus, "brain.work.mood") {
+                        MoodSection(
+                            canAct = canAct,
+                            privateHidden = privateHidden,
+                            showPrivateBusy = showPrivateBusy,
+                            onShowPrivate = onShowPrivate,
+                        )
+                    }
+                }
+
                 // "Spending" (the owner's decision of 2026-09-30, docs/JARVIS-API.md
                 // section 100): READ-ONLY - "Set up on the PC", the saved bank
                 // layouts and the category words (SpendingPlate.kt). The columns
@@ -1512,7 +1538,7 @@ fun BrainScreen(
                     MenuFrame(menus, "brain.model.skills") {
                         // Read as the desktop reads it, with Remove (SkillsPlate.kt).
                         // An answer with no list falls back to its raw keys, as before.
-                        SkillsSection(data = brain.skills) {
+                        SkillsSection(data = brain.skills, menu = brain.skillsMenu) {
                             Probed("Skills", brain.skills, "Installed, with scan verdicts", brain.skillsRead, retry)
                         }
                     }
@@ -1948,6 +1974,10 @@ private fun LiveModelsBody(
             }
         }
         models.speed?.currentLine?.let {
+            Gap(4)
+            Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+        }
+        models.speed?.lastAnswerNote?.let {
             Gap(4)
             Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
         }

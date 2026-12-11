@@ -76,6 +76,8 @@ TITLES = {
     # event, each on its own card. Added at the 2026-10-28 integration merge -
     # the module shipped without a phrase here, and test_card_words.py caught it.
     "google_calendar_write": "add, change or delete an event in your Google Calendar",
+    # Google Tasks' one write action (2026-12-10, jarvis_google_tasks.ACTION_WRITE).
+    "google_tasks_write": "add a task to your Google Tasks, or tick one off",
     # --- files, commands, the computer and the phone
     "read_files_readonly": "read files on this PC",
     # M7 (2026-10-18): a sandbox run that reads the files the caller listed is
@@ -403,6 +405,9 @@ TITLES = {
     # the exact message are on the card (its detail), never in these words: this
     # title is also spoken aloud and shown on a lock screen.
     "send_text_message": "send a text message from your phone",
+    # A message in Slack or a phone app (2026-12-10): where it goes and the whole
+    # text are on the card's detail, never in this title.
+    "send_message": "send a message in Slack or a phone app",
     # The one card that turns the mode on. Its body says what changes.
     "handsfree_enable": "turn on hands-free mode",
     # --- a document sent from the owner's phone (jarvis_upload.py, 2026-11-05;
@@ -420,6 +425,8 @@ TITLES = {
     "price_radar_enable": "turn on the price radar",
     # The product check's ONE switch (2026-12-03).
     "product_check_enable": "turn on the product check",
+    # Making a new spreadsheet, document or slide file (2026-12-09).
+    "office_create_file": "make a new spreadsheet, document or slide file",
 }
 
 #: The SHORT words on a card, keyed on the same action names as TITLES - what
@@ -458,6 +465,7 @@ SUMMARY = {
     # The Google Calendar sign-in's one write action (2026-10-28); added at the
     # 2026-10-28 integration merge, with the TITLES row above.
     "google_calendar_write": "add, change or delete a calendar event",
+    "google_tasks_write": "add or tick off a Google task",
     # --- files, commands, the computer and the phone
     "read_files_readonly": "read files on this PC",
     "sandbox_file_run": "run a script that reads your files",
@@ -672,6 +680,7 @@ SUMMARY = {
     "delete_call_recording": "delete a recorded call",
     # --- hands-free mode (2026-11-04): the same two actions as TITLES above.
     "send_text_message": "send a text message from your phone",
+    "send_message": "send a message in Slack or a phone app",
     "handsfree_enable": "turn on hands-free mode",
     # A document sent from the owner's phone (jarvis_upload.py, 2026-11-05):
     # ONE card per file, before a byte is written.
@@ -685,6 +694,8 @@ SUMMARY = {
     "price_radar_enable": "turn on the price radar",
     # The product check's ONE switch (2026-12-03).
     "product_check_enable": "turn on the product check",
+    # Making a new spreadsheet, document or slide file (2026-12-09).
+    "office_create_file": "make a new spreadsheet, document or slide file",
 }
 
 #: The most words a summary may be. Long enough for the honest ones above

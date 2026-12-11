@@ -513,6 +513,61 @@ def live_tool_limit() -> int:
     return max(LIVE_TOOL_FLOOR, _live_int("tool_limit", LIVE_TOOL_FLOOR, 3, 12))
 
 
+def _tutor_hold() -> bool:
+    """True while a lesson is paused by the learner ("take your time"). Any
+    trouble reading it means no hold: the quiet rule then runs as it always did."""
+    try:
+        import jarvis_tutor
+        return jarvis_tutor.hold_remaining() > 0
+    except Exception:  # noqa: BLE001
+        return False
+
+
+#: "Hold on" in plain Live (2026-12-09, switched OFF): the owner says "hold on" /
+#: "give me five minutes" and the quiet clock waits, so thinking is not "quiet".
+#: `[live] hold_words = "on"` turns the phrases on; `[live] think_hold_s` (0 = off,
+#: at most THINK_HOLD_MAX_S) keeps the quiet clock from ending a session while
+#: Jarvis is still working on the owner's last question. Both are capped, so a
+#: forgotten hold cannot keep a microphone open.
+HOLD_DEFAULT_S = 120
+HOLD_MAX_S = 300
+HOLD_MIN_S = 30
+THINK_HOLD_MAX_S = 300
+SAY_HOLD = "Okay, I'll wait."
+HOLD_PHRASES = frozenset({
+    "hold on", "hang on", "wait", "one moment", "just a moment", "one second",
+    "just a second", "one sec", "just a sec", "give me a minute", "give me a moment",
+    "give me a second", "let me think", "hold on a second", "hold on a minute",
+    "hold on a moment",
+})
+
+
+def hold_words_enabled() -> bool:
+    return str(_live_cfg("hold_words", "off")).strip().lower() in ("on", "true", "yes", "1")
+
+
+def think_hold_seconds() -> int:
+    """0 (off, the default) .. THINK_HOLD_MAX_S."""
+    return _live_int("think_hold_s", 0, 0, THINK_HOLD_MAX_S)
+
+
+def hold_default_seconds() -> int:
+    """How long a bare "hold on" waits: `[live] hold_s`, HOLD_MIN_S..HOLD_MAX_S
+    (Settings -> "How long a plain "hold on" waits"). HOLD_DEFAULT_S when unset."""
+    return _live_int("hold_s", HOLD_DEFAULT_S, HOLD_MIN_S, HOLD_MAX_S)
+
+
+#: The spoken failure line (2026-12-10, switched OFF): when Live cannot get an
+#: answer (the model is busy or not reachable) it says so out loud instead of
+#: going silent, so a hands-free owner is not left wondering. A FIXED line: it
+#: never carries anything heard or remembered. `[live] say_failures = "on"`.
+SAY_FAILED = "Sorry, I couldn't get an answer. Try again in a moment."
+
+
+def fail_line_enabled() -> bool:
+    return str(_live_cfg("say_failures", "off")).strip().lower() in ("on", "true", "yes", "1")
+
+
 def quiet_seconds() -> int:
     """How long a quiet Live session waits before it turns itself off.
 
@@ -729,7 +784,8 @@ END_SAID = {
 START_WORDS = "Starting microphone & voice..."
 #: Every fixed line, for the apps' shared fixture (tools/gen_live_cases.py).
 LINES = {"started": SAY_STARTED, "waking": SAY_WAKING, "short": SAY_SHORT, "bye": SAY_BYE,
-         "extended": SAY_EXTENDED, "warn": SAY_WARN, "quiet": SAY_QUIET}
+         "extended": SAY_EXTENDED, "warn": SAY_WARN, "quiet": SAY_QUIET,
+         "failed": SAY_FAILED}
 #: Lines that must NOT restart the quiet clock when Jarvis says them: asking
 #: for more words is not a conversation going on.
 QUIET_KEEPS = frozenset({SAY_SHORT})
@@ -909,6 +965,10 @@ _EXTEND_RX = re.compile(
     r"(?:(?P<n>\d{1,3}|"
     + "|".join(sorted(_NUMBER_WORDS, key=len, reverse=True))
     + r") )?more (?:time|minutes?)$")
+_HOLD_RX = re.compile(
+    r"^give me (?P<n>\d{1,2}|"
+    + "|".join(sorted(_NUMBER_WORDS, key=len, reverse=True))
+    + r") minutes?$")
 # "jarvis" is still accepted beside "atlas": a PC left on the old wake phrase
 # hears it, and the owner may keep saying it.
 _LEAD = re.compile(r"^(?:(?:hey|hi|ok|okay|alright|all right|so|well|um|uh|please|atlas|jarvis|"
@@ -947,6 +1007,15 @@ def phrase(text) -> Optional[tuple]:
             return ("extend", None)
         minutes = int(n) if n.isdigit() else _NUMBER_WORDS.get(n)
         return ("extend", minutes)
+    if hold_words_enabled():
+        if t in HOLD_PHRASES:
+            return ("hold", hold_default_seconds())
+        m = _HOLD_RX.match(t)
+        if m:
+            n = m.group("n")
+            minutes = int(n) if (n and n.isdigit()) else _NUMBER_WORDS.get(n or "", None)
+            if minutes:
+                return ("hold", max(HOLD_MIN_S, min(HOLD_MAX_S, minutes * 60)))
     return None
 
 
@@ -1488,6 +1557,10 @@ class Live:
         self.ends_at = 0.0
         self.active_at = 0.0          # the quiet clock: last owner clip, Jarvis speaking, start
         self.warned = False
+        #: The quiet clock waits until these pass: the owner's "hold on" and the
+        #: think-hold after a question (both off by default; see HOLD_PHRASES).
+        self.hold_until = 0.0
+        self.think_until = 0.0
         self.ended_why: Optional[str] = None
         self.ended_device = ""
         self.ended_at = 0.0
@@ -1623,6 +1696,7 @@ class Live:
             self.active_at = self.last_tick = self.last_loop_tick = now
             self.warned = self.crisis = False
             self.crisis_at = 0.0
+            self.hold_until = self.think_until = 0.0
             self.muted, self.muted_why = False, ""
             self.started_by = by
             self.conversation_id = cid
@@ -1721,6 +1795,25 @@ class Live:
         _audit("voice.live", {"did": "extend", "minutes": m})
         self._emit()
         return {"ok": True, "minutes": m, "status": self.status()}
+
+    def hold(self, seconds=None) -> dict:
+        """The owner said "hold on": the quiet clock waits for `seconds`
+        (HOLD_MIN_S..HOLD_MAX_S, default HOLD_DEFAULT_S), then runs as ever.
+        Only a Live that is on; never the time limit."""
+        try:
+            n = int(seconds) if seconds is not None else hold_default_seconds()
+        except (TypeError, ValueError):
+            n = hold_default_seconds()
+        n = max(HOLD_MIN_S, min(HOLD_MAX_S, n))
+        with self._lock:
+            if not self._on():
+                return {"ok": False, "error": "Jarvis Live is not on."}
+            now = self.clock()
+            self.hold_until = now + n
+            self.active_at = now
+        _audit("voice.live", {"did": "hold", "seconds": n})
+        self._emit()
+        return {"ok": True, "seconds": n}
 
     def resume(self) -> dict:
         """"Carry on" after a voice pause (other voices, or trouble with the
@@ -1878,6 +1971,12 @@ class Live:
                     if self.muted:
                         # A closed microphone cannot be forgotten open: the
                         # quiet clock waits for Unmute.
+                        self.active_at = now
+                    if now < self.hold_until or now < self.think_until:
+                        self.active_at = now
+                    if _tutor_hold():
+                        # "Take your time" in a lesson (jarvis_tutor, 5 minutes at
+                        # most): the quiet clock waits, so thinking is not "quiet".
                         self.active_at = now
                     if (self._on() and self.pause not in CARD_PAUSES
                             and not self.crisis
@@ -2231,6 +2330,10 @@ class Live:
                 return
             self.turns += 1
             self.active_at = self.clock()
+            th = think_hold_seconds()
+            if th:
+                # Jarvis may take a while to answer: the quiet clock waits.
+                self.think_until = self.active_at + th
             if self.refused_row or self.hint:
                 changed = self.hint is not None
                 self.refused_row, self.near_row, self.refused_since = 0, 0, 0.0

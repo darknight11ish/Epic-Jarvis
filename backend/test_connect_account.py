@@ -102,6 +102,7 @@ sys.path.insert(0, str(HERE))
 import jarvis_calendar as CAL  # noqa: E402
 import jarvis_connect_account as C  # noqa: E402
 import jarvis_email as EMAIL  # noqa: E402
+import jarvis_messaging as MSG  # noqa: E402
 import jarvis_research as RES  # noqa: E402
 import jarvis_scrub as SCRUB  # noqa: E402
 import jarvis_token_store as TS  # noqa: E402
@@ -245,8 +246,10 @@ def t_every_service_field_maps_to_a_real_store_entry():
         # is no second store.
         "gmail": {"address": EMAIL.IMAP_USER_TARGET,
                   "app_password": EMAIL.IMAP_PASSWORD_TARGET},
+        # Slack (2026-12-10): the messaging module's own constant; no env var.
+        "slack": {"token": MSG.TOKEN_TARGET},
     }
-    check("there are exactly the four Phase-1 services",
+    check("there are exactly the five services",
           set(C.SERVICES) == set(want), f"{sorted(C.SERVICES)}")
     for sid, svc in C.SERVICES.items():
         got = C.targets(sid)
@@ -655,6 +658,9 @@ def t_the_module_cannot_write_a_file_or_reach_a_clipboard():
            # constants (DEF-096, 2026-11-25): same rule as the calendar's and
            # GitHub's - every caller passes its OWN target.
            "jarvis_email",
+           # Slack's one entry name is the messaging module's own constant
+           # (2026-12-10), same rule: every caller passes its OWN target.
+           "jarvis_messaging",
            # A settings-folder PATH only (the receipt file, 2026-11-08): it
            # stores nothing; Credential Manager is still the only value store.
            "jarvis_framework"},
@@ -910,7 +916,7 @@ def t_status_is_built_from_the_store_and_the_test():
               "not tested just now" in C.status_words("calendar_ics", probe=False),
               C.status_words("calendar_ics", probe=False))
         rows = {r["service"]: r for r in C.status()}
-        check("the status read covers all four services", len(rows) == 4, f"{sorted(rows)}")
+        check("the status read covers all five services", len(rows) == 5, f"{sorted(rows)}")
         check("the GitHub row is honestly not configured",
               rows["github"]["configured"] is False and rows["github"]["connected"] is False)
 
@@ -1327,6 +1333,136 @@ def t_a_refusing_store_removes_nothing():
     without_env(run)
 
 
+def t_a_remove_card_confirms_before_anything_is_deleted():
+    """"disconnect my slack" (2026-12-10): ONE Remove / Keep card. Raising it
+    deletes nothing; Keep (cancel) deletes nothing; only a Remove with exactly
+    {"confirm": "remove"} deletes, once, only that service's own entries; and
+    nothing is raised when there is nothing saved."""
+    shelf = StoreShelf()
+    for sid in C.SERVICES:
+        for entry in C.targets(sid).values():
+            shelf.by_target[entry] = FakeStore("stored-for-" + entry)
+
+    def run():
+        tid = C.removal_target_from_words("disconnect my slack login")
+        check("the sentence resolves to the Slack service", tid == "slack", tid)
+        card = C.raise_remove_card("slack")
+        check("the card is a remove card with no boxes",
+              card["kind"] == "remove_account" and card["fields"] == []
+              and card["card_id"].startswith("ca_"), json.dumps(card))
+        check("it names the exact entries it would delete",
+              card["store_entries"] == list(C.targets("slack").values()),
+              card["store_entries"])
+        check("it says deleting is not revoking at Slack",
+              "does not revoke" in card["note"], card["note"])
+        check("raising it deleted nothing",
+              shelf.value(C.targets("slack")["token"]) is not None)
+        for bad in ({}, {"confirm": "yes"}, {"confirm": "remove", "x": "1"}):
+            try:
+                C.save_card(card["card_id"], bad)
+                check("a wrong body is refused " + str(bad), False, "accepted")
+            except C.ConnectAccountError:
+                check("a wrong body is refused " + str(bad), True)
+        check("the card survives a refused body",
+              any(c["card_id"] == card["card_id"] for c in C.pending_cards()))
+        out = C.save_card(card["card_id"], {"confirm": "remove"})
+        check("Remove deletes exactly Slack's own entries",
+              out["kind"] == "remove" and out["ok"] is True
+              and out["removed"] == list(C.targets("slack").values()), json.dumps(out))
+        check("the receipt carries no value",
+              "stored-for-" not in json.dumps(out), json.dumps(out))
+        check("another service's entry is untouched",
+              shelf.value(CAL.ICS_URL_TARGET) == "stored-for-" + CAL.ICS_URL_TARGET)
+        try:
+            C.save_card(card["card_id"], {"confirm": "remove"})
+            check("the card is spent once", False, "second press accepted")
+        except C.ConnectAccountVoided:
+            check("the card is spent once", True)
+        try:
+            C.raise_remove_card("slack")
+            check("nothing saved, nothing to confirm", False, "card raised")
+        except C.ConnectAccountError as exc:
+            check("nothing saved, nothing to confirm", "not connected" in str(exc), str(exc))
+        # Keep
+        again = C.raise_remove_card("github")
+        check("Keep drops the card", C.cancel_card(again["card_id"]) is True)
+        check("... and deletes nothing",
+              shelf.value(C.targets("github")["token"]) is not None)
+
+    without_env(lambda: with_store(shelf, run))
+
+
+def t_a_google_signin_card_opens_the_browser_only_when_pressed():
+    """"connect my google tasks" (2026-12-10): ONE Sign in card. Raising it opens
+    nothing; it refuses in words while the Google client is not saved; only
+    {"confirm": "signin"} starts the module's flow, once."""
+    class StubTasks:
+        SETUP_DOC = "docs/GOOGLE-TASKS-SETUP.md"
+        TARGET_REFRESH = "Jarvis Backend/google-tasks-refresh-token"
+        have_client = False
+        signed_in = False
+        started = 0
+
+        @classmethod
+        def client_id(cls): return "id" if cls.have_client else ""
+        @classmethod
+        def client_secret_present(cls): return cls.have_client
+        @classmethod
+        def refresh_token_present(cls): return cls.signed_in
+        @classmethod
+        def write_scope(cls): return True
+        @classmethod
+        def enabled(cls): return False
+        @classmethod
+        def start(cls):
+            cls.started += 1
+            return {"auth_url": "https://accounts.example/SECRET-URL", "browser_opened": True,
+                    "expires_in": 300}
+
+    real = C._signin_module
+    C._signin_module = lambda sid: StubTasks
+    try:
+        try:
+            C.raise_signin_card("google_tasks")
+            check("no client saved: no card", False, "card raised")
+        except C.ConnectAccountError as exc:
+            check("no client saved: says what is missing and where the guide is",
+                  "client ID" in str(exc) and "GOOGLE-TASKS-SETUP" in str(exc), str(exc))
+        check("the status answer says the same", "not connected" in C.signin_words("google_tasks"))
+        StubTasks.have_client = True
+        card = C.raise_signin_card("google_tasks")
+        check("the card is a sign-in card with no boxes",
+              card["kind"] == "signin_account" and card["fields"] == [], json.dumps(card))
+        check("raising it started nothing", StubTasks.started == 0)
+        try:
+            C.save_card(card["card_id"], {"confirm": "remove"})
+            check("the wrong word is refused", False, "accepted")
+        except C.ConnectAccountError:
+            check("the wrong word is refused", True)
+        check("... and started nothing", StubTasks.started == 0)
+        out = C.save_card(card["card_id"], {"confirm": "signin"})
+        check("Sign in starts the flow once", StubTasks.started == 1 and out["ok"] is True,
+              json.dumps(out))
+        check("the receipt never carries the sign-in address",
+              "SECRET-URL" not in json.dumps(out) and "opened in your browser" in out["verify_words"],
+              json.dumps(out))
+        check("it notes the feature switch is still off", "switched off" in out["verify_words"])
+        try:
+            C.save_card(card["card_id"], {"confirm": "signin"})
+            check("the card is spent once", False, "second press accepted")
+        except C.ConnectAccountVoided:
+            check("the card is spent once", True)
+        StubTasks.signed_in = True
+        check("signed in: the status says so", "signed in" in C.signin_words("google_tasks"))
+        try:
+            C.raise_signin_card("google_tasks")
+            check("already signed in: no second card", False, "card raised")
+        except C.ConnectAccountError as exc:
+            check("already signed in: no second card", "already signed in" in str(exc), str(exc))
+    finally:
+        C._signin_module = real
+
+
 def t_an_unknown_service_refuses_by_name():
     """Nothing called "email" is on THIS module's card table (email is a
     Settings family, not a connect-card service), and a made-up name is no
@@ -1383,11 +1519,11 @@ def t_removability_says_the_honest_way():
               "keeps working" in ics, ics)
         for sid in ("calendar_caldav", "github"):
             how = C.removability(sid)["how"]
-            check(f"{sid}: says plainly that no screen removes it yet",
-                  how.startswith("Nothing on any screen removes this one yet"), how)
+            check(f"{sid}: tells the owner the chat card removes it",
+                  how.startswith("Say \"disconnect my "), how)
             check(f"{sid}: does not send the owner to a Settings box that has none",
                   "Settings > Accounts" not in how, how)
-            check(f"{sid}: names the exact entry to delete by hand",
+            check(f"{sid}: names the exact entry the card removes",
                   all(e in how for e in C.targets(sid).values()), how)
         check("the GitHub answer says the token is not revoked at GitHub",
               "does not revoke it" in C.removability("github")["how"],
@@ -1885,6 +2021,8 @@ if __name__ == "__main__":
             t_this_adds_no_key_route_and_no_key_service,
             t_disconnect_removes_exactly_its_own_entries,
             t_a_refusing_store_removes_nothing,
+            t_a_remove_card_confirms_before_anything_is_deleted,
+            t_a_google_signin_card_opens_the_browser_only_when_pressed,
             t_an_unknown_service_refuses_by_name,
             t_removability_says_the_honest_way,
             t_the_accounts_route_is_read_by_another_machine_and_carries_no_value,

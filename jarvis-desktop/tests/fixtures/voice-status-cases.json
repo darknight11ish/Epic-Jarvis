@@ -35,6 +35,10 @@
         "small": null,
         "strong": null
       },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
+      },
       "embedder": "spectral-v1",
       "enabled": true,
       "enrolled": true,
@@ -376,6 +380,7 @@
             "session_seconds": 900.0
           },
           "measure": true,
+          "parts": true,
           "pending": false,
           "round_asks": {
             "1": "normal, close to the microphone",
@@ -866,6 +871,10 @@
         "small": null,
         "strong": null
       },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
+      },
       "embedder": "spectral-v1",
       "enabled": true,
       "enrolled": false,
@@ -1202,6 +1211,7 @@
             "session_seconds": 900.0
           },
           "measure": true,
+          "parts": true,
           "pending": false,
           "round_asks": {
             "1": "normal, close to the microphone",
@@ -1687,6 +1697,10 @@
         "small": null,
         "strong": null
       },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
+      },
       "embedder": "spectral-v1",
       "enabled": true,
       "enrolled": true,
@@ -2028,6 +2042,7 @@
             "session_seconds": 900.0
           },
           "measure": true,
+          "parts": true,
           "pending": false,
           "round_asks": {
             "1": "normal, close to the microphone",
@@ -2518,6 +2533,10 @@
         "small": null,
         "strong": null
       },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
+      },
       "embedder": "spectral-v1",
       "enabled": true,
       "enrolled": true,
@@ -2859,6 +2878,7 @@
             "session_seconds": 900.0
           },
           "measure": true,
+          "parts": true,
           "pending": false,
           "round_asks": {
             "1": "normal, close to the microphone",
@@ -3349,6 +3369,10 @@
         "small": null,
         "strong": null
       },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
+      },
       "embedder": "sherpa-onnx:fixture00000",
       "enabled": true,
       "enrolled": true,
@@ -3690,6 +3714,7 @@
             "session_seconds": 900.0
           },
           "measure": true,
+          "parts": true,
           "pending": false,
           "round_asks": {
             "1": "normal, close to the microphone",
@@ -4180,6 +4205,10 @@
         "small": null,
         "strong": null
       },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
+      },
       "embedder": "spectral-v1",
       "enabled": true,
       "enrolled": true,
@@ -4532,6 +4561,7 @@
             "session_seconds": 900.0
           },
           "measure": true,
+          "parts": true,
           "pending": false,
           "round_asks": {
             "1": "normal, close to the microphone",
@@ -5022,6 +5052,10 @@
         "small": null,
         "strong": null
       },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
+      },
       "embedder": "spectral-v1",
       "enabled": true,
       "enrolled": true,
@@ -5363,6 +5397,7 @@
             "session_seconds": 900.0
           },
           "measure": true,
+          "parts": true,
           "pending": false,
           "round_asks": {
             "1": "normal, close to the microphone",
@@ -5853,6 +5888,10 @@
         "small": null,
         "strong": null
       },
+      "dictate": {
+        "available": true,
+        "source": "dictate"
+      },
       "embedder": "spectral-v1",
       "enabled": true,
       "enrolled": true,
@@ -6194,6 +6233,7 @@
             "session_seconds": 900.0
           },
           "measure": true,
+          "parts": true,
           "pending": false,
           "round_asks": {
             "1": "normal, close to the microphone",

@@ -237,6 +237,12 @@ object VoiceStrict {
         val minCommandSeconds: Double = 0.0,
         /** The PC understands `mode: train` (rounds, add, finish, cancel). */
         val rounds: Boolean = false,
+        /**
+         * The PC takes ONE round in several small requests (`append: true`,
+         * 2026-12-09). Absent on an older PC, which would REPLACE the round
+         * with each part - so this phone then sends the round in one piece.
+         */
+        val parts: Boolean = false,
         /** The PC understands `mode: strictness` and `mode: privacy`. */
         val settings: Boolean = false,
         /** The PC understands `mode: measure`. */
@@ -476,6 +482,7 @@ object VoiceStrict {
             voiceIsEnoughAllowed = settings?.flag("voice_is_enough_allowed") ?: false,
             minCommandSeconds = settings?.num("min_command_seconds") ?: 0.0,
             rounds = training?.flag("rounds") ?: false,
+            parts = training?.flag("parts") ?: false,
             settings = training?.flag("settings") ?: false,
             measure = training?.flag("measure") ?: false,
             clear = training?.flag("clear") ?: false,
@@ -545,13 +552,31 @@ object VoiceStrict {
      * reasons (base64 needs no escaping; a few megabytes are not copied
      * through a JSON tree). `mic` is this app's own fixed word.
      */
-    fun trainBody(round: Int, clips: List<ByteArray>, mic: String, add: Boolean, finish: Boolean): String {
+    fun trainBody(
+        round: Int,
+        clips: List<ByteArray>,
+        mic: String,
+        add: Boolean,
+        finish: Boolean,
+        append: Boolean = false,
+    ): String {
         val enc = java.util.Base64.getEncoder()
-        val head = "{\"mode\":\"train\",\"round\":$round,\"mic\":\"$mic\",\"add\":$add,\"finish\":$finish,\"clips\":["
+        // `append` is written only when true, so every body from before parts
+        // existed is byte for byte what it was.
+        val more = if (append) ",\"append\":true" else ""
+        val head = "{\"mode\":\"train\",\"round\":$round,\"mic\":\"$mic\",\"add\":$add,\"finish\":$finish$more,\"clips\":["
         return clips.joinToString(prefix = head, postfix = "]}", separator = ",") {
             "\"" + enc.encodeToString(it) + "\""
         }
     }
+
+    /**
+     * The last request of a round sent in parts: no clips, just `finish`, so
+     * the request that raises the approval card is a few bytes and cannot
+     * stall. The PC accepts a finish with nothing to add while it holds rounds.
+     */
+    fun finishBody(round: Int, mic: String, add: Boolean): String =
+        "{\"mode\":\"train\",\"round\":$round,\"mic\":\"$mic\",\"add\":$add,\"finish\":true}"
 
     /** Drops every round the PC is holding. Never raises a card, so it is never held back. */
     const val CANCEL_BODY = "{\"mode\":\"train\",\"cancel\":true}"

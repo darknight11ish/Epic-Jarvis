@@ -33,13 +33,16 @@ object LocalAiWords {
     /** What the screen is, before the switch. */
     const val INTRO =
         "Atlas can run a small model on this phone by itself, with no PC and no internet. " +
-            "It is a separate chat: it never replaces the Atlas chat that uses your PC, and " +
-            "nothing on this screen is sent anywhere."
+            "This screen is a separate chat that never replaces the Atlas chat that uses your PC. " +
+            "While this is on, if your PC can't be reached, a typed question is answered by this " +
+            "phone's model instead, marked as such, with no memory, files or tools. " +
+            "Nothing here is sent anywhere."
 
     /** Off is the shipped state, said plainly. */
     const val OFF_NOTE =
-        "Off until you turn it on. Nothing downloads by itself, and no model is loaded until " +
-            "you pick one and tap Load."
+        "Off until you turn it on. Nothing downloads by itself. With it off, no model is ever " +
+            "loaded. With it on, a model is loaded when you tap Load, or when your PC can't be " +
+            "reached and a question needs answering."
 
     /** The switch's label. */
     const val SWITCH_LABEL = "Use a model on this phone"

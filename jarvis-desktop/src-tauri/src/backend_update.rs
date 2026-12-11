@@ -2428,17 +2428,17 @@ mod tests {
         // nothing and refused to update the backend.
         let tree = serde_json::json!({
             "updates": {
-                "repo_folder": r"C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main",
-                "backend_folder": r"C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program",
+                "repo_folder": r"C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main",
+                "backend_folder": r"C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program",
             }
         });
         assert_eq!(
             setting_text(&tree, "updates.repo_folder").as_deref(),
-            Some(r"C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"),
+            Some(r"C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main"),
         );
         assert_eq!(
             setting_text(&tree, "updates.backend_folder").as_deref(),
-            Some(r"C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"),
+            Some(r"C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program"),
         );
     }
 

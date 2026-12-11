@@ -1905,7 +1905,55 @@ HOME_SEND_RISK = Repair(
         "unclassified action and still asks Windows Hello",
 )
 
-REPAIRS = {r.name: r for r in (HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
+#: Writing a message in Slack or a phone app (jarvis_messaging.py, 2026-12-10).
+#: The published base carries the three rows in end-of-file update blocks; a
+#: live install predates them, so without these the card would read "Unclassified
+#: action", a denial would offer a standing "no", and the tool would not map to
+#: its own action. Row text is copied from jarvis-backend/jarvis_gate.py.
+SEND_MESSAGE_RISK = Repair(
+    name="send-message-risk",
+    filename="jarvis_gate.py",
+    probes=('"send_message": ("no", "outbound",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-10): writing a message.\n"
+        '    "send_message": ("no", "outbound", "sends one message in your name to the Slack channel or phone app named on the card, word for word as the card shows it; a sent message cannot be unsent or edited from here, and other people will read it"),\n'
+    ),
+    why="without this row a message card is classified as an unclassified action",
+)
+
+SEND_MESSAGE_NO_RULE = Repair(
+    name="send-message-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"send_message",  # jarvis_messaging.py acts only on tier "ask"',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-10): a denied message\n"
+        "    # answers that ONE card, never a standing rule.\n"
+        '    "send_message",  # jarvis_messaging.py acts only on tier "ask": ONE card per message, naming where it goes and the whole text; a denial answers that one card and must not become a standing rule (2026-12-10)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing rule",
+)
+
+SEND_MESSAGE_TOOL_ACTION = Repair(
+    name="send-message-tool-action",
+    filename="jarvis_gate.py",
+    probes=('"send_message": "send_message"',),
+    anchor="_TOOL_ACTIONS: dict[str, str] = {\n",
+    replace_with=(
+        "_TOOL_ACTIONS: dict[str, str] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-10): the message tool maps\n"
+        "    # to itself, the shape send_text_message uses.\n"
+        '    "send_message": "send_message",\n'
+    ),
+    why="without this entry the gate would call the message tool unclassified",
+)
+
+
+REPAIRS = {r.name: r for r in (SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
+                              HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,
                               EMPTY_TRASH_RISK, EMPTY_TRASH_NO_RULE,
                               PROJECT_GATE_ROWS,

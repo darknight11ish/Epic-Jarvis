@@ -341,7 +341,7 @@ before it is kept; a change that makes a number worse is not kept."*
 Run on the owner's PC, from the repository folder, with `py -3` (not `python`):
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 py -3 backend\eval_memory.py --learner-model qwen3:8b
 py -3 backend\eval_learner.py
 py -3 backend\eval_memory.py --against "$env:USERPROFILE\jarvis-memory-eval\memory-eval-<earlier>.json"

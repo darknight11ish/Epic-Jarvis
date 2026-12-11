@@ -333,7 +333,7 @@ export function makeGraph(scale = 1) {
     push({ id, label: `Entity ${i}`, group: "entity", weight: 1 });
     links.push({ source: `fact:${i % (60 * scale)}`, target: id, kind: "about" });
   }
-  return { nodes, links, counts: {}, sources: {}, config_dir: "C:\\Users\\pcadmin\\.openjarvis" };
+  return { nodes, links, counts: {}, sources: {}, config_dir: "C:\\Users\\alex\\.openjarvis" };
 }
 
 /**
@@ -394,7 +394,7 @@ export const BRAIN = {
   // fails if this fixture names a field the real status() does not send - it
   // used to invent documents/chunks/path/model, which hid that the pane read
   // fields that never arrive.
-  memory: { available: true, db: "C:\\Users\\pcadmin\\.openjarvis\\memory.db",
+  memory: { available: true, db: "C:\\Users\\alex\\.openjarvis\\memory.db",
             facts: 612, current: 590, retired: 22,
             embedder: "BAAI/bge-small-en-v1.5", semantic: true, vector_search: true,
             unembedded: 0, erased: 0, entities: 40,
@@ -545,11 +545,11 @@ export const UPDATE_NONE = {
  */
 export const UPDATE_BOTH = {
   where: {
-    repo: "C:\\Users\\pcadmin\\Epic-Jarvis",
-    backend: "C:\\Users\\pcadmin\\Documents\\Claude\\Open jarvis files\\Desktop program",
+    repo: "C:\\Users\\alex\\Epic-Jarvis",
+    backend: "C:\\Users\\alex\\Documents\\Claude\\Open jarvis files\\Desktop program",
     backendTyped: null,
     backendSource: "the folder this app starts Jarvis from",
-    script: "C:\\Users\\pcadmin\\Epic-Jarvis\\scripts\\apply-patches.ps1",
+    script: "C:\\Users\\alex\\Epic-Jarvis\\scripts\\apply-patches.ps1",
     blocked: null,
     // The three paces, as tools/update_backend.py --modes-json answers them and
     // backend_update.rs reads them back. A scenario can replace this table to
@@ -570,7 +570,7 @@ export const UPDATE_BOTH = {
   },
   notTold: {
     repo: null,
-    backend: "C:\\Users\\pcadmin\\Documents\\Claude\\Open jarvis files\\Desktop program",
+    backend: "C:\\Users\\alex\\Documents\\Claude\\Open jarvis files\\Desktop program",
     backendTyped: null,
     backendSource: "the folder this app starts Jarvis from",
     script: null,
@@ -618,7 +618,7 @@ export const UPDATE_BOTH = {
   },
 };
 
-export function bridge({ link, pending, attention, digest, telemetry, prefs, answer, brain, theme, hotkeys, refuse, update, found, installFails, restartFails, appearance, noRoute, decideFails, amendFails, appearanceFails, memoryRefuses, eraseNotClean, learningFloor, learningWaits, apiSettings, browserQr, tokenSaveRefuses, bindAddressRefuses, bindAddressRefusalMessage, baseRefusals, chatReplies, heard, captureFails, speakFails, autoListenFails, speakDelayMs, taskActionFails, taskNoteFails, vision, noteJobs, noteTargets, secondCard, bigModel, deep, voice, caps, security, vt, history, auto, profile, shared, about, appLock, hardware, schedule, briefing, emailSending, focus, goals, quiz, progress, decks, topics,
+export function bridge({ link, pending, attention, digest, telemetry, prefs, answer, brain, theme, hotkeys, refuse, update, found, installFails, restartFails, appearance, noRoute, decideFails, amendFails, appearanceFails, memoryRefuses, eraseNotClean, learningFloor, learningWaits, apiSettings, browserQr, tokenSaveRefuses, bindAddressRefuses, bindAddressRefusalMessage, baseRefusals, chatReplies, heard, captureFails, speakFails, autoListenFails, speakDelayMs, taskActionFails, taskNoteFails, vision, noteJobs, noteTargets, secondCard, bigModel, deep, voice, caps, security, vt, history, auto, profile, shared, about, appLock, hardware, schedule, briefing, emailSending, focus, goals, life, quiz, progress, decks, topics,
   folders, animal, chatbot, support, historyImport, widgets, devices, screen, spending, retirement, youtube, invokeFails, updateBoth,
   // 2026-11-09: the one learning-fault banner's "Retry now". `answers` are
   // the PC's own replies in order (the last one repeats); `calls` records
@@ -784,7 +784,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
                      bindAddress: window.__apiSettings.bindAddress,
                      baseProblem: window.__apiSettings.baseProblem || null,
                      bindAddressProblem: window.__apiSettings.bindAddressProblem || null,
-                     store: "C:\\Users\\pcadmin\\AppData\\Roaming\\jarvis-desktop.json" };
+                     store: "C:\\Users\\alex\\AppData\\Roaming\\jarvis-desktop.json" };
           }
           case "reveal_pairing_token": {
             const s = window.__apiSettings;
@@ -1202,6 +1202,9 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
                 ? window.__found.checked_at : "2026-11-09 02:14",
             };
             return window.__update;
+          case "set_update_auto_install":
+            window.__update = { ...window.__update, auto_install: args.enabled };
+            return args.enabled;
           case "set_update_check_on_start":
             window.__update = { ...window.__update, check_on_start: args.enabled };
             return args.enabled;
@@ -1229,11 +1232,11 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             const ub = window.__updateBoth || {};
             if (ub.statusFails) throw new Error(ub.statusFails);
             return ub.where || {
-              repo: "C:\\Users\\pcadmin\\Epic-Jarvis",
-              backend: "C:\\Users\\pcadmin\\Documents\\Claude\\Open jarvis files\\Desktop program",
+              repo: "C:\\Users\\alex\\Epic-Jarvis",
+              backend: "C:\\Users\\alex\\Documents\\Claude\\Open jarvis files\\Desktop program",
               backendTyped: null,
               backendSource: "the folder this app starts Jarvis from",
-              script: "C:\\Users\\pcadmin\\Epic-Jarvis\\scripts\\apply-patches.ps1",
+              script: "C:\\Users\\alex\\Epic-Jarvis\\scripts\\apply-patches.ps1",
               blocked: null,
               modes: window.__updateModes || [],
               modesNote: null,
@@ -1246,11 +1249,11 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             if (ub.saveFails) throw new Error(ub.saveFails);
             return ub.afterSave || {
               repo: args.repo || null,
-              backend: "C:\\Users\\pcadmin\\Documents\\Claude\\Open jarvis files\\Desktop program",
+              backend: "C:\\Users\\alex\\Documents\\Claude\\Open jarvis files\\Desktop program",
               backendTyped: args.backend || null,
               backendSource: args.backend ? "set on this card"
                 : "the folder this app starts Jarvis from",
-              script: "C:\\Users\\pcadmin\\Epic-Jarvis\\scripts\\apply-patches.ps1",
+              script: "C:\\Users\\alex\\Epic-Jarvis\\scripts\\apply-patches.ps1",
               blocked: null,
               modes: window.__updateModes || [],
               modesNote: null,
@@ -1886,7 +1889,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             window.__memoryWrites.push({ cmd });
             return window.__exportCancelled
               ? { cancelled: true }
-              : { saved: "C:\\Users\\pcadmin\\Documents\\jarvis-memory-2026-09-23.json", facts: 3 };
+              : { saved: "C:\\Users\\alex\\Documents\\jarvis-memory-2026-09-23.json", facts: 3 };
           case "brain_memory_as_of":
             // The server echoes the moment it answered for; one that could
             // not use the date answers today's list with no `known_at`.
@@ -2159,6 +2162,47 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             sc.jobs.push(job);
             return { ok: true, waiting: true, job,
                      said: "It repeats, so it waits for your yes on the card." };
+          }
+          // brain/life_log.rs (Habits and Mood). Rows only, as the PC sends them.
+          case "brain_habits": {
+            const l = window.__life;
+            if (!l) return { available: false, why: "Your PC's Atlas does not have habit check-ins yet - update the backend on the PC." };
+            return JSON.parse(JSON.stringify({ ok: true, habits: l.habits, hidden: l.hidden || undefined,
+              limits: { text: 300, habits: 20, words: 200, days: 400 }, words: {} }));
+          }
+          case "brain_habits_create": case "brain_habits_tick": case "brain_habits_untick":
+          case "brain_habits_stop": {
+            const l = window.__life;
+            l.calls.push({ cmd, ...args });
+            if (state.stale) throw new Error("the event stream is stale");
+            const day = new Date();
+            const today = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+            if (cmd === "brain_habits_create") {
+              l.habits.push({ id: "h0123456789", text: args.text, active: true, stopped: null, last_tick: "", history: [] });
+              return { ok: true };
+            }
+            const h = l.habits.find((x) => x.id === args.id);
+            if (!h) return { ok: false, error: "no such habit" };
+            if (cmd === "brain_habits_tick") h.history.push({ day: today, status: "done", words: "" });
+            if (cmd === "brain_habits_untick") h.history = h.history.filter((t) => t.day !== today);
+            if (cmd === "brain_habits_stop") { h.active = false; h.stopped = 1; }
+            return { ok: true };
+          }
+          case "brain_mood": {
+            const l = window.__life;
+            if (!l) return { available: false, why: "Your PC's Atlas does not have the mood log yet - update the backend on the PC." };
+            return JSON.parse(JSON.stringify({ ok: true, history: l.mood, hidden: l.hidden || undefined,
+              latest: l.mood[0] || null, limits: { min: 1, max: 5, words: 200, days: 400 }, words: {} }));
+          }
+          case "brain_mood_set": case "brain_mood_clear": {
+            const l = window.__life;
+            l.calls.push({ cmd, ...args });
+            if (state.stale) throw new Error("the event stream is stale");
+            const day = new Date();
+            const today = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+            l.mood = l.mood.filter((r) => r.day !== today);
+            if (cmd === "brain_mood_set") l.mood.unshift({ day: today, value: args.value, words: args.words || "" });
+            return { ok: true };
           }
           // brain/goals.rs (Goals). `window.__goals` is null - a PC without
           // this feature yet, which Rust answers {available: false} for -
@@ -4016,6 +4060,11 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
   window.__goals = goals ? JSON.parse(JSON.stringify({
     goals: [], reads: 0, fails: null, checkinByGoal: {}, ...goals })) : null;
   window.__goalsCalls = [];
+  // brain/life_log.rs (Habits and Mood). `window.__life` is null - a PC without
+  // either, which Rust answers {available: false} for - unless the scenario
+  // names `life: {habits, mood}`. Every call is recorded in `calls`.
+  window.__life = life ? JSON.parse(JSON.stringify({
+    habits: [], mood: [], calls: [], hidden: false, ...life })) : null;
   window.__retirement = retirement ? JSON.parse(JSON.stringify({ calls: [], form: null, script: [], delayMs: 0, ...retirement })) : null;
   window.__progress = progress ? JSON.parse(JSON.stringify({ calls: [], ...progress })) : null;
   window.__quiz = quiz ? JSON.parse(JSON.stringify({ calls: [], quiz: null, ...quiz })) : null;

@@ -326,6 +326,12 @@ object ChatHistory {
         interrupted: String? = null,
         temporary: Boolean = false,
         /**
+         * `true` only for a PRIVATE turn ([TemporaryChat.PRIVATE_FIELD], docs/
+         * JARVIS-API.md section 156). It is sent INSTEAD of `temporary`, never
+         * beside it (the PC implies the temporary half), and never as `false`.
+         */
+        private: Boolean = false,
+        /**
          * `true` only when the owner just said yes to [CloudOffer]'s "Try
          * the cloud model" for THIS one question
          * ([ChatSession.tryCloudForLast]) - never sent as `false`, like
@@ -353,6 +359,12 @@ object ChatHistory {
          * here, in a preference or on disk.
          */
         file: AttachFile.Ready? = null,
+        /**
+         * The id of the project this chat belongs to ([ChatProject]), or null.
+         * Sent as `"project": "<id>"` only when set - never as an empty value -
+         * so an ordinary question is byte for byte the request it always was.
+         */
+        project: String? = null,
     ): String =
         buildJsonObject {
             put("messages", messages(window, asking, picture, interrupted, live, screen, file))
@@ -364,9 +376,11 @@ object ChatHistory {
                 put("conversation_id", conversationId)
             }
             put("device", DEVICE)
-            if (temporary) put(TemporaryChat.FIELD, true)
+            if (private) put(TemporaryChat.PRIVATE_FIELD, true)
+            else if (temporary) put(TemporaryChat.FIELD, true)
             if (cloudYes) put("cloud_yes", true)
             if (think) put(Thinking.ONE_SHOT, true)
+            if (!project.isNullOrBlank()) put(ChatProject.FIELD, project)
         }.toString()
 
     // ------------------------------------------- the chat audit (2026-09-28) ---

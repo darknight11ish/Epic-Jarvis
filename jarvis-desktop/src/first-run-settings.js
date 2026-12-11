@@ -12,6 +12,9 @@
  * calls a Rust command that already existed, and all five choices already live
  * elsewhere in this same window:
  *
+ *   what this PC can run (read only)  -> get_hardware
+ *     (the read the Hardware and models card makes; added 2026-12-08, it
+ *     points at that card and sets nothing)
  *   which card runs your everyday chat -> get_second_card / set_chat_card
  *     (the same pair the "Everyday chat runs on" radios use; pinning raises
  *     the chat_card_pin card and is held while the event stream is stale)
@@ -550,6 +553,51 @@ async function openTutorials(box) {
   }
 }
 
+/**
+ * The first row: what this PC can run, in plain words, from the PC's own
+ * hardware reading (`get_hardware`, the same read Settings -> "Hardware and
+ * models" makes - already granted to this window, so no new command). It only
+ * READS and points: choosing a setup stays on that card, one approval card per
+ * step, so nothing here loosens anything (rule 4).
+ *
+ * The sentences about the cards and the suggested setup are the PC's own
+ * (`found`, each card's `words`, the preset's `name`, `summary` and
+ * `measured_words`). The one sentence this file adds is for a PC with no
+ * usable graphics card, and it is deliberately modest: nobody has measured
+ * Atlas on the processor alone.
+ */
+async function paintHardware(box) {
+  const controls = box.querySelector(".fr-controls");
+  controls.replaceChildren();
+  const answer = await invoke("get_hardware");
+  if (answer && answer.available === false) {
+    say(box, typeof answer.why === "string" && answer.why ? answer.why
+      : "This copy of Atlas cannot read your graphics cards yet. Update the backend with apply-patches.ps1.");
+    return;
+  }
+  if (!answer || typeof answer !== "object" || !Array.isArray(answer.cards) || !Array.isArray(answer.presets)) {
+    say(box, "Atlas's answer about your graphics cards could not be read.");
+    return;
+  }
+  const lines = [];
+  const cards = answer.cards.filter((c) => c && typeof c.words === "string" && c.words);
+  if (cards.length === 0) {
+    lines.push(typeof answer.found === "string" && answer.found ? answer.found : "Atlas found no graphics card.");
+    lines.push("Without a supported graphics card, answers will be much slower, and Atlas has not been measured that way. The smaller, quicker setup is the one to start with.");
+  } else {
+    for (const c of cards) lines.push(c.words);
+    const pick = answer.presets.find((p) => p && p.id === answer.recommended);
+    if (pick && typeof pick.name === "string") {
+      const why = [pick.summary, pick.measured_words].filter((t) => typeof t === "string" && t).join(" — ");
+      lines.push(`Atlas suggests “${pick.name}”${why ? `: ${why}` : ""}.`);
+    }
+  }
+  const rowEl = node("div", "row");
+  rowEl.append(button("See the setups", () => goToCard("hardware"), { ghost: true }));
+  controls.append(rowEl);
+  say(box, lines.join(" "));
+}
+
 function paintHelp(box) {
   const controls = box.querySelector(".fr-controls");
   const rowEl = node("div", "row");
@@ -575,6 +623,7 @@ async function paint() {
   try {
     prepareRows();
     await Promise.all([
+      safely(dom.rows.querySelector("#fr-hardware")),
       safely(dom.rows.querySelector("#fr-chat")),
       safely(dom.rows.querySelector("#fr-supervise")),
       safely(dom.rows.querySelector("#fr-phone")),
@@ -615,6 +664,11 @@ async function safely(box) {
 
 function prepareRows() {
   if (!dom.rows || dom.rows.dataset.built === "1") return;
+  const hardware = row("What this PC can run",
+    "Atlas looks at your graphics cards and suggests how to set up its model. It only looks: choosing a setup is done in Settings, under Hardware and models, one approval card at a time, and nothing is downloaded or changed until you approve it.",
+    []);
+  hardware.id = "fr-hardware";
+  hardware._paint = paintHardware;
   const chat = row("Which graphics card runs your everyday chat",
     "Atlas runs a model called jarvis-primary, and that is the model it uses. Which model is loaded is chosen in the Brain window, under Model — there is no model list on this page, on purpose. What you choose here is which graphics card that model runs on, and memory is the reason to care: the card with more memory holds more of the conversation before Atlas has to forget the oldest part of it. The bigger the model, the more conversation it keeps and the slower each answer is.",
     []);
@@ -640,7 +694,7 @@ function prepareRows() {
     []);
   help.id = "fr-help";
   paintHelp(help);
-  dom.rows.replaceChildren(chat, supervise, phone, aloud, help);
+  dom.rows.replaceChildren(hardware, chat, supervise, phone, aloud, help);
   dom.rows.dataset.built = "1";
 }
 

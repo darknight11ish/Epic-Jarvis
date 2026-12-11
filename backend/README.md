@@ -675,7 +675,7 @@ They live here; the modules they test live in your backend folder. Point them
 at it:
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; foreach ($t in Get-ChildItem backend\test_*.py) { Write-Host $t.Name -NoNewline; py -3 $t.FullName *> $null; if ($LASTEXITCODE -eq 0) { Write-Host "  ok" -ForegroundColor Green } else { Write-Host "  FAIL" -ForegroundColor Red } }
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; foreach ($t in Get-ChildItem backend\test_*.py) { Write-Host $t.Name -NoNewline; py -3 $t.FullName *> $null; if ($LASTEXITCODE -eq 0) { Write-Host "  ok" -ForegroundColor Green } else { Write-Host "  FAIL" -ForegroundColor Red } }
 ```
 
 `$LASTEXITCODE`, not `$?`: in Windows PowerShell 5.1, a program that writes
@@ -745,7 +745,7 @@ One command, from the folder this repository is cloned into
 (`docs/INSTALL.md` step 1.5 walks through it):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 `-ExecutionPolicy Bypass` lets Windows run this one script file without
@@ -781,7 +781,7 @@ broken. If you have an older copy of the script, this one line does the same
 job by hand (take everything off, then put everything on):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program" -Revert; powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program" -Revert; powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 **If you ran this script before, it will recognise the older patches and
@@ -923,7 +923,7 @@ The order below matters — see **Order** above. Back up `jarvis_hud.py`,
 whether a patch will apply without changing anything.
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 git apply --verbose path\to\memory-safety.patch
 git apply --verbose path\to\events-pump.patch
 ... and so on, in table order
@@ -1035,7 +1035,7 @@ client can say when the review queue has stopped accepting work.
 ### Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_memory_safety.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_memory_safety.py
 ```
 
 Fifty checks, run against real sqlite stores in a temp dir. Roughly a third are
@@ -1070,7 +1070,7 @@ is there, plus a boot line so its absence is visible next time.
 ### Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_events_pump.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_events_pump.py
 ```
 
 Ten checks: that a changed queue publishes exactly one event and an unchanged
@@ -1094,7 +1094,7 @@ this machine.
 ## Apply it
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 copy jarvis_hud.py jarvis_hud.py.bak
 git apply --verbose path\to\appearance.patch
 ... and so on, in table order
@@ -1202,7 +1202,7 @@ weight and should not sit behind that review.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_appearance.py; py -3 backend\test_appearance_command.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_appearance.py; py -3 backend\test_appearance_command.py
 ```
 
 Nineteen checks in `test_appearance.py` against the real
@@ -1310,7 +1310,7 @@ The patch does four things:
 ### Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_gate_push.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_gate_push.py
 ```
 
 The checks run against a stubbed network and a stubbed framework — nothing is
@@ -1440,7 +1440,7 @@ correct.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_documents_honesty.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_documents_honesty.py
 ```
 
 Sixteen checks. `_has_table` is lifted out of `jarvis_hud.py` with `ast` and
@@ -1586,7 +1586,7 @@ with no tools enabled never reached `keep_rules_first()` at all - fixed by
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_memory_prefix.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_memory_prefix.py
 ```
 
 Twenty checks. The ordering expression is lifted out of `jarvis_hud.py` with
@@ -1676,7 +1676,7 @@ ignore it, which every `switch` on `kind` in both clients already does.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_extraction_wiring.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_extraction_wiring.py
 ```
 
 Twenty-two checks. `_Learner` is lifted out of `jarvis_hud.py` with `ast` and
@@ -1743,7 +1743,7 @@ contract honest and machine-readable so the client fix has something to read.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_voice_503.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_voice_503.py
 ```
 
 Nineteen checks. `_no_speech` and `_SAY_FALLBACK` are lifted out of the source
@@ -1914,7 +1914,7 @@ the call `jarvis_voice_enroll.py` already makes; OFF stays immediate.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_speech.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_speech.py
 ```
 
 Twenty-two checks, against the real `sherpa_onnx` package and the real
@@ -2070,7 +2070,7 @@ repo, so they do not refuse such a name yet.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_degrade_filter.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_degrade_filter.py
 ```
 
 Eleven checks. The degrade loop is lifted out of `jarvis_hud.py` with `ast` and
@@ -2233,7 +2233,7 @@ still commute.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_memory_pane.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_memory_pane.py
 ```
 
 Forty-one checks. The switch and the query-string clamp are lifted out of
@@ -2307,7 +2307,7 @@ crate for one lookup is a new thing to audit and pin.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_token_file.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_token_file.py
 ```
 
 Seventeen checks against the real `_resolve_token`, lifted with `ast`. A second
@@ -2766,7 +2766,7 @@ Needs `memory-noise`: its context is that patch's `state IN
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_decide_once.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_decide_once.py
 ```
 
 Fourteen checks. The concurrency one is real, not simulated — real threads,
@@ -3093,7 +3093,7 @@ CPython read both as a newline), so this changes nothing about how the code
 runs:
 
 ```
-$dir = if ($env:JARVIS_BACKEND) { $env:JARVIS_BACKEND } else { "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program" }; $backup = "$dir-backup-$(Get-Date -Format yyyyMMdd-HHmmss)"; Copy-Item -Recurse -LiteralPath $dir -Destination $backup; Get-ChildItem -LiteralPath $dir -Filter *.py | ForEach-Object { $text = [IO.File]::ReadAllText($_.FullName) -replace "`r`n", "`n"; [IO.File]::WriteAllText($_.FullName, $text) }; Write-Host "Backed up to $backup and converted every .py file in $dir to LF."
+$dir = if ($env:JARVIS_BACKEND) { $env:JARVIS_BACKEND } else { "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program" }; $backup = "$dir-backup-$(Get-Date -Format yyyyMMdd-HHmmss)"; Copy-Item -Recurse -LiteralPath $dir -Destination $backup; Get-ChildItem -LiteralPath $dir -Filter *.py | ForEach-Object { $text = [IO.File]::ReadAllText($_.FullName) -replace "`r`n", "`n"; [IO.File]::WriteAllText($_.FullName, $text) }; Write-Host "Backed up to $backup and converted every .py file in $dir to LF."
 ```
 
 ### What has and has not been verified
@@ -3292,7 +3292,7 @@ model calls directly.
 ### Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_ollama_direct.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_ollama_direct.py
 ```
 
 Structural checks, over the source, that the endpoint fix is what it claims
@@ -3748,7 +3748,7 @@ Checked and rejected, with the evidence, because the review didn't have
 ### Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_agent.py; py -3 backend\test_tool_calling_wiring.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_agent.py; py -3 backend\test_tool_calling_wiring.py
 ```
 
 `test_agent.py` runs the real loop end to end against a scripted fake model
@@ -4025,7 +4025,7 @@ case has not been tested here.
 ### Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_browser_control.py; py -3 backend\test_browser_control_live.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_browser_control.py; py -3 backend\test_browser_control_live.py
 ```
 
 `test_browser_control.py`: forty-nine scenarios, 185 checks, no real browser,
@@ -4186,7 +4186,7 @@ on your machine.
 ### Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_calendar.py; py -3 backend\test_email.py; py -3 backend\test_notes.py; py -3 backend\test_home_control.py; py -3 backend\test_integrations_wiring.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_calendar.py; py -3 backend\test_email.py; py -3 backend\test_notes.py; py -3 backend\test_home_control.py; py -3 backend\test_integrations_wiring.py
 ```
 
 One hundred and seventy-three checks across five files, no real CalDAV
@@ -4302,7 +4302,7 @@ but the Settings window.
 ### Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_account_secrets.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_account_secrets.py
 ```
 
 Every branch of `resolve_secret` against a stand-in store (env wins, falls
@@ -4330,7 +4330,7 @@ Every card still needs your one decision, one card at a time.
   your backend folder (the one with `jarvis_hud.py` in it):
 
   ```powershell
-  Copy-Item -LiteralPath "C:\Users\pcadmin\Epic-Jarvis\backend\jarvis_intake.py" -Destination "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program\"; Write-Host "Copied jarvis_intake.py into the backend folder."
+  Copy-Item -LiteralPath "$env:USERPROFILE\Epic-Jarvis\backend\jarvis_intake.py" -Destination "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program\"; Write-Host "Copied jarvis_intake.py into the backend folder."
   ```
 
 - `memory-intake.patch` adds small hooks to `jarvis_extract.py` and
@@ -4521,7 +4521,7 @@ own test.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_memory_intake.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_memory_intake.py
 ```
 
 Part A (the new module on its own) runs anywhere. Part B needs
@@ -4553,7 +4553,7 @@ file carries on. `jarvis_history_import.py` and `history-import.patch`
 Or the command line, as before:
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 "C:\Users\pcadmin\Epic-Jarvis\backend\import_history.py" --chatgpt "C:\path\to\chatgpt-export.zip"
+cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 "$env:USERPROFILE\Epic-Jarvis\backend\import_history.py" --chatgpt "C:\path\to\chatgpt-export.zip"
 ```
 
 (Any of `--chatgpt`, `--claude`, `--gemini`, `--deepseek`, or `--auto` to have it
@@ -4632,7 +4632,7 @@ what to adjust.
 ### Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_import_history.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_import_history.py
 ```
 
 Eighteen checks, against synthetic export files - no real conversation data,
@@ -4731,7 +4731,7 @@ machine** - the exact shape section 3d already specifies:
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_task_control.py; py -3 backend\test_ui_control.py; py -3 backend\test_android_control.py; py -3 backend\test_browser_control.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_task_control.py; py -3 backend\test_ui_control.py; py -3 backend\test_android_control.py; py -3 backend\test_browser_control.py
 ```
 
 Fourteen checks for the new module, plus three new cases in each of the
@@ -4892,7 +4892,7 @@ the answer still gets a `turn_id`, with no facts recorded.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_feedback.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_feedback.py
 ```
 
 74 checks with the patched backend present. Without a backend folder, the 48
@@ -5038,7 +5038,7 @@ updated `jarvis_agent.py` must be copied too - it is what writes the
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_skill_discovery.py; py -3 backend\test_skill_suggest.py; py -3 backend\test_agent.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_skill_discovery.py; py -3 backend\test_skill_suggest.py; py -3 backend\test_agent.py
 ```
 
 `test_skill_discovery.py` (108 checks) writes through the real
@@ -5064,7 +5064,7 @@ Copy both into the backend folder before running `apply-patches.ps1`. From
 the folder you cloned this repository into:
 
 ```powershell
-Copy-Item .\backend\jarvis_speed.py, .\backend\jarvis_owned_tables.py "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program\"; Write-Host "Copied both into the backend folder."
+Copy-Item .\backend\jarvis_speed.py, .\backend\jarvis_owned_tables.py "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program\"; Write-Host "Copied both into the backend folder."
 ```
 
 If you forget, nothing breaks. Every call into them is wrapped. Without
@@ -5113,7 +5113,7 @@ a table with that name is already there. It also refuses
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_documents_owned.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_documents_owned.py
 ```
 
 Twenty checks in the container, and four more on your PC once the patch is
@@ -5244,7 +5244,7 @@ would be noise.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_speed_record.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_speed_record.py
 ```
 
 Eighty-seven checks with no network (opening a socket fails the test) and a
@@ -5358,7 +5358,7 @@ call the Models screen makes, or from `JARVIS_MODEL` when that is set.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_selftest_doctor.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_selftest_doctor.py
 ```
 
 Thirty-six checks with a fake Ollama that records every URL. It checks that
@@ -5402,7 +5402,7 @@ produces a value into the real thing that reads it:
   `asOfSeconds` under node, in the same time zones.
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_memory_honesty.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_memory_honesty.py
 ```
 
 Needs `git` for the learner checks and `node` for the date check; without
@@ -5454,7 +5454,7 @@ the run went on to the rehearsal. **If you ever saw "jarvis_hud.py 2026-09-18
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_learning_integration.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_learning_integration.py
 ```
 
 22 checks without a backend folder (the stack order, the retire card's
@@ -5585,7 +5585,7 @@ py -3 -m pip install --upgrade sherpa-onnx; py -3 -c "import sherpa_onnx; print(
 
 **2. Download the speaker model.** It lands in the `voice-models\speaker`
 folder inside Jarvis's settings folder (normally
-`C:\Users\pcadmin\.openjarvis\voice-models\speaker\model.onnx`), and the
+`C:\Users\alex\.openjarvis\voice-models\speaker\model.onnx`), and the
 line checks it is the right file:
 
 ```powershell
@@ -5600,14 +5600,14 @@ patch script. It applies `voice-enroll.patch` and copies in
 up any older copies first:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 **4. Check the PC sees the model.** This prints the voice check's status.
 Look for `embedder  sherpa-onnx:357a834f702b` and `speaker_model  True`:
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_voice.py
+cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_voice.py
 ```
 
 If it still says `spectral-v1`, the `note` line says why (for example "the
@@ -5693,7 +5693,7 @@ is its context. Listed last in `apply-patches.ps1`.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_cloud_one_turn.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_cloud_one_turn.py
 ```
 
 Runs the patch's own lines on a request carrying a private earlier question
@@ -5781,7 +5781,7 @@ nothing if the patch does not fit.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_task_control.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_task_control.py
 ```
 
 103 checks, no network and no real gate: a fake plan module and a fake gate
@@ -5877,7 +5877,7 @@ API. The first real run is the real test.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_note_capture.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_note_capture.py
 ```
 
 70 checks. The ones that matter most: nothing is written without an allowed
@@ -5961,7 +5961,7 @@ Windows.
 **Test it.**
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_obsidian_notes.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_obsidian_notes.py
 ```
 
 100 checks, no Obsidian and no network. Among them: the settings shapes real
@@ -6022,7 +6022,7 @@ freeing the card took longer than a second and a half.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_power_switch.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_power_switch.py
 ```
 
 26 checks: the mode changes only on an allowed verdict; denied, timed out and a
@@ -6058,7 +6058,7 @@ Paste each line into PowerShell, one at a time, in this order. Each download
 is checked against a SHA-256 measured from the real file; a wrong file is
 deleted and nothing is installed. Everything lands in the `voice-models`
 folder inside Jarvis's settings folder (normally
-`C:\Users\pcadmin\.openjarvis\voice-models`). **About 850 MB in all.** None of
+`C:\Users\alex\.openjarvis\voice-models`). **About 850 MB in all.** None of
 it uses the graphics card.
 
 **1. The two Python packages** (sherpa-onnx runs speech-to-text, the voice
@@ -6080,7 +6080,7 @@ $ProgressPreference = 'SilentlyContinue'; [Net.ServicePointManager]::SecurityPro
 copy of the old file beside it (`jarvis-framework.toml.before-voice`):
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; $t = py -3 -c "import jarvis_framework as f; print(f.config_path() or '')"; if (-not $t) { Write-Host 'Could not find jarvis-framework.toml (or jarvis_framework.py is not in this folder). Nothing was changed.' -ForegroundColor Red } else { $s = [IO.File]::ReadAllText($t); $rx = [regex]'(?m)^([ \t]*)stt_engine[ \t]*=[^\r\n]*'; if ($s -match '(?m)^[ \t]*stt_engine[ \t]*=[ \t]*"sherpa-onnx"') { Write-Host "Already set: $t says stt_engine = sherpa-onnx" -ForegroundColor Green } elseif ($rx.IsMatch($s)) { Copy-Item $t "$t.before-voice" -Force; $s = $rx.Replace($s, '${1}stt_engine = "sherpa-onnx"', 1); [IO.File]::WriteAllText($t, $s, (New-Object Text.UTF8Encoding $false)); Write-Host "OK - $t now says stt_engine = sherpa-onnx (the old copy is $t.before-voice)" -ForegroundColor Green } else { Write-Host "$t has no stt_engine line. Add stt_engine = `"sherpa-onnx`" under [voice]." -ForegroundColor Yellow } }
+cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; $t = py -3 -c "import jarvis_framework as f; print(f.config_path() or '')"; if (-not $t) { Write-Host 'Could not find jarvis-framework.toml (or jarvis_framework.py is not in this folder). Nothing was changed.' -ForegroundColor Red } else { $s = [IO.File]::ReadAllText($t); $rx = [regex]'(?m)^([ \t]*)stt_engine[ \t]*=[^\r\n]*'; if ($s -match '(?m)^[ \t]*stt_engine[ \t]*=[ \t]*"sherpa-onnx"') { Write-Host "Already set: $t says stt_engine = sherpa-onnx" -ForegroundColor Green } elseif ($rx.IsMatch($s)) { Copy-Item $t "$t.before-voice" -Force; $s = $rx.Replace($s, '${1}stt_engine = "sherpa-onnx"', 1); [IO.File]::WriteAllText($t, $s, (New-Object Text.UTF8Encoding $false)); Write-Host "OK - $t now says stt_engine = sherpa-onnx (the old copy is $t.before-voice)" -ForegroundColor Green } else { Write-Host "$t has no stt_engine line. Add stt_engine = `"sherpa-onnx`" under [voice]." -ForegroundColor Yellow } }
 ```
 
 **4. Jarvis's voice** - Kokoro v0.19 (English, 11 voices), 320 MB, into
@@ -6131,16 +6131,16 @@ in `jarvis_speech.py` and the new `jarvis_wakeword.py` (backing up older
 copies first):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 **7. Check it works.** Jarvis speaks a sentence with its new voice, listens
 for "hey Jarvis" in it, and writes down what it heard. It saves the sentence
-it spoke to `C:\Users\pcadmin\.openjarvis\voice\self-test.wav` so you can
+it spoke to `C:\Users\alex\.openjarvis\voice\self-test.wav` so you can
 play it. Nothing is sent anywhere:
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_speech.py --test
+cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_speech.py --test
 ```
 
 Look for `Wake word: HEARD` and `heard 'Hey Jarvis, what is the weather like
@@ -6305,7 +6305,7 @@ its own copy). It downloads the `pipecat-ai` package from PyPI (the Python
 package index), because that is where the model file is published, checks it
 against a SHA-256, takes the one 8.7 MB model file out, checks that too, and
 throws the rest away. The model lands in `voice-models\turn` inside Jarvis's
-settings folder (normally `C:\Users\pcadmin\.openjarvis\voice-models\turn`):
+settings folder (normally `C:\Users\alex\.openjarvis\voice-models\turn`):
 
 ```powershell
 $ProgressPreference = 'SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; $base = if ($env:OPENJARVIS_CONFIG_DIR) { $env:OPENJARVIS_CONFIG_DIR } elseif ($env:JARVIS_CONFIG_DIR) { $env:JARVIS_CONFIG_DIR } else { "$env:USERPROFILE\.openjarvis" }; $d = Join-Path (Join-Path $base 'voice-models') 'turn'; New-Item -ItemType Directory -Force -Path $d | Out-Null; $w = Join-Path ([IO.Path]::GetTempPath()) 'jarvis-pipecat.zip'; Write-Host 'Downloading Smart Turn (12 MB; the model is inside the pipecat-ai package)...'; Invoke-WebRequest -UseBasicParsing -Uri 'https://files.pythonhosted.org/packages/4f/cb/940ed11839a5236bfeca67e629ddd1b67919e20d1ecfdd5804a8132e9c8c/pipecat_ai-1.11.0-py3-none-any.whl' -OutFile $w; if ((Get-FileHash $w -Algorithm SHA256).Hash -ne '0126B81D453687573DDCC26AA29E2C9509E21D8A8BF9B8C266DA9DE68B6DF70D') { Remove-Item $w; Write-Host 'That is not the expected file, so nothing was installed. Run this line again.' -ForegroundColor Red } else { Add-Type -AssemblyName System.IO.Compression.FileSystem; $p = Join-Path $d 'smart-turn-v3.2-cpu.onnx'; $z = [IO.Compression.ZipFile]::OpenRead($w); try { [IO.Compression.ZipFileExtensions]::ExtractToFile($z.GetEntry('pipecat/audio/turn/smart_turn/data/smart-turn-v3.2-cpu.onnx'), $p, $true) } finally { $z.Dispose() }; Remove-Item $w; if ((Get-FileHash $p -Algorithm SHA256).Hash -ne '2BB026316B14A660486A75B1733CD3FBAB8C2FD0314DC9AF7BE49F8CCA967E4F') { Remove-Item $p; Write-Host 'The model inside was not the expected file, so it was deleted. Run this line again.' -ForegroundColor Red } else { Write-Host "OK - Smart Turn is in $d" -ForegroundColor Green } }
@@ -6316,7 +6316,7 @@ Then run the patch script (it copies in `jarvis_turn.py` and applies
 (change the path if your backend folder is elsewhere):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 and restart Jarvis.
@@ -6474,7 +6474,7 @@ applies `voice-mic.patch`) - one line, in PowerShell, from this repository's
 folder (change the path if your backend folder is elsewhere):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 Then restart Jarvis, update the phone app, then on
@@ -6549,7 +6549,7 @@ one line, in PowerShell, from this repository's folder (change the path if
 your backend folder is elsewhere):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 Then restart Jarvis, update the phone app and the desktop app. On the phone,
@@ -6626,7 +6626,7 @@ depends on it: the countdown just does not appear.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_approval_contract.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_approval_contract.py
 ```
 
 It also builds one set of approval rows from the real `notice_for` and this
@@ -6719,7 +6719,7 @@ real context number `/api/ps` reports.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_chat_stream.py; py -3 backend\test_chat_stream_contract.py; py -3 backend\test_agent.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_chat_stream.py; py -3 backend\test_chat_stream_contract.py; py -3 backend\test_agent.py
 ```
 
 `test_chat_stream.py`: one request per answer, the Content-Type matches the
@@ -6765,13 +6765,13 @@ project, so every answer is local anyway. It matters the day one is.
 **To take it,** copy the rebuilt router over the one in your backend folder:
 
 ```
-Copy-Item -LiteralPath "C:\Users\pcadmin\Epic-Jarvis\backend\rebuilt\jarvis_router.py" -Destination "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program\" -Force; Write-Host "Copied jarvis_router.py into the backend folder. Restart the backend to use it."
+Copy-Item -LiteralPath "$env:USERPROFILE\Epic-Jarvis\backend\rebuilt\jarvis_router.py" -Destination "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program\" -Force; Write-Host "Copied jarvis_router.py into the backend folder. Restart the backend to use it."
 ```
 
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_router_private_terms.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_router_private_terms.py
 ```
 
 Reads the real config and puts every entry, typed the way a person types it,
@@ -6847,7 +6847,7 @@ One line, in PowerShell, from this repository's folder (change the path if
 your backend folder is elsewhere):
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_token_store.py; py -3 backend\test_token_file.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_token_store.py; py -3 backend\test_token_file.py
 ```
 
 `test_token_store.py` runs anywhere: every branch of `resolve()` against a
@@ -7010,7 +7010,7 @@ One line, in PowerShell, from this repository's folder (change the path if
 your backend folder is elsewhere):
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_second_card.py; py -3 tools\gen_second_card_cases.py --check
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_second_card.py; py -3 tools\gen_second_card_cases.py --check
 ```
 
 Runs anywhere, with nvidia-smi's output replayed in its real format (made-up
@@ -7203,7 +7203,7 @@ One line, in PowerShell, from this repository's folder (change the path if
 your backend folder is elsewhere):
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_wiki.py; py -3 tools\gen_wiki_cases.py --check
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_wiki.py; py -3 tools\gen_wiki_cases.py --check
 ```
 
 Runs anywhere: a real vault folder made for each test, a stand-in lane on
@@ -7326,7 +7326,7 @@ One line, in PowerShell, from this repository's folder (change the path if
 your backend folder is elsewhere):
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_big_model.py; py -3 tools\gen_big_model_cases.py --check
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_big_model.py; py -3 tools\gen_big_model_cases.py --check
 ```
 
 Runs anywhere: the PC (folders, memory, disk, drive type, starting a
@@ -7373,7 +7373,7 @@ is `memory-pane.patch`'s route, so anywhere after that works.
 backend folder:
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_learning_switch.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_learning_switch.py
 ```
 
 ## chat-history.patch - chat history kept on this PC, encrypted
@@ -7510,7 +7510,7 @@ all in `jarvis_chat_log.py`, shipped whole, so no patch changed for it:
 backend folder:
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_chat_log.py; py -3 backend\test_chat_kinds.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_chat_log.py; py -3 backend\test_chat_kinds.py
 ```
 
 ## auto-learn.patch - Jarvis learns automatically, from your own words only
@@ -7661,7 +7661,7 @@ recalled-facts block.
 backend folder:
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_auto_learn.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_auto_learn.py
 ```
 
 ## memory-erase.patch - "Erase the words"
@@ -7740,7 +7740,7 @@ is that patch's `/api/memory/learning/auto` block and the forget route tuple.
 backend folder:
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_memory_erase.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_memory_erase.py
 ```
 
 `test_memory_erase.py` erases real facts in a temporary store and then reads
@@ -7981,7 +7981,7 @@ here. To measure it on the PC, from the repository folder (it prints to
 the window and writes no file):
 
 ```
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\jarvis_sensitive.py --measure backend\sensitive_cases\heldout2.jsonl --with-model
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\jarvis_sensitive.py --measure backend\sensitive_cases\heldout2.jsonl --with-model
 ```
 
 The set is `backend/sensitive_cases/heldout2.jsonl` (981 lines: the
@@ -8027,7 +8027,7 @@ before `always_asks()` existed makes every fact a card then too.
 passwords/PINs/account/ID-numbers checks, both ways in, switch on and off):
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_sensitive.py; py -3 backend\test_auto_learn.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_sensitive.py; py -3 backend\test_auto_learn.py
 ```
 
 **Measure it with your real model.** From the repository folder. It asks
@@ -8036,7 +8036,7 @@ the numbers for each topic and language, then every miss and every harmless
 line it flagged. It prints to this window only and writes no file:
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\jarvis_sensitive.py --measure backend\sensitive_cases\dev.jsonl --with-model --show
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\jarvis_sensitive.py --measure backend\sensitive_cases\dev.jsonl --with-model --show
 ```
 
 ---
@@ -8051,7 +8051,7 @@ in that voice. Switching Jarvis to it is a second card. Switching back to
 the built-in voice, or deleting a voice, never asks.
 
 **Nothing leaves the PC.** The recording waits in memory until you answer
-the card; approved, it is kept in `C:\Users\pcadmin\.openjarvis\voices\<name>\`
+the card; approved, it is kept in `C:\Users\alex\.openjarvis\voices\<name>\`
 (the recording as `clip.wav`, its words as `transcript.txt`, and a small
 `voice.json`); refused or unanswered, it is thrown away. There is no network
 call in `jarvis_voices.py` or `jarvis_f5_worker.py` (the tests check), and
@@ -8096,7 +8096,7 @@ py -3 -m pip install --upgrade sherpa-onnx; py -3 -c "import sherpa_onnx as s; p
 
 **2. Download ZipVoice** - about 165 MB, into `voice-models\zipvoice` in
 Jarvis's settings folder (normally
-`C:\Users\pcadmin\.openjarvis\voice-models\zipvoice`). Both files are checked
+`C:\Users\alex\.openjarvis\voice-models\zipvoice`). Both files are checked
 against a SHA-256 measured from the real downloads; a wrong one is deleted
 and nothing is installed:
 
@@ -8109,7 +8109,7 @@ $ProgressPreference = 'SilentlyContinue'; [Net.ServicePointManager]::SecurityPro
 `voices.patch`), from this repository's folder, then restart Jarvis:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 The script will also list two new lines for your `jarvis-framework.toml`
@@ -8121,10 +8121,10 @@ which is correct.
 voice is chosen). It speaks three sentences - the first includes loading the
 voice - and prints, for each, the engine, the seconds to make it and the
 seconds it lasts. The last one is saved as
-`C:\Users\pcadmin\.openjarvis\voice\timing-test.wav` so you can listen:
+`C:\Users\alex\.openjarvis\voice\timing-test.wav` so you can listen:
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_voices.py --time
+cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_voices.py --time
 ```
 
 It runs apart from the Jarvis that is already running, so while Jarvis is
@@ -8146,7 +8146,7 @@ py -3 -m pip install torch torchaudio --index-url https://download.pytorch.org/w
 ```
 
 **6. F5-TTS's model files** - about 1.4 GB, into `voice-models\f5-tts`
-(normally `C:\Users\pcadmin\.openjarvis\voice-models\f5-tts`). The three files
+(normally `C:\Users\alex\.openjarvis\voice-models\f5-tts`). The three files
 are **pinned by SHA-256** in `jarvis_f5_worker.py` (`F5_PINNED`), measured from
 Hugging Face's own file metadata on 2026-10-18, and the worker checks them
 before it loads PyTorch or the model - a changed or truncated file refuses in
@@ -8214,7 +8214,7 @@ and POST route blocks, and `_RISK` lines for `custom_voice` and
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; $env:JARVIS_TEST_VOICE_MODELS = "$env:USERPROFILE\.openjarvis\voice-models"; py -3 backend\test_voices.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; $env:JARVIS_TEST_VOICE_MODELS = "$env:USERPROFILE\.openjarvis\voice-models"; py -3 backend\test_voices.py
 ```
 
 `test_voices.py`: reading and trimming clips; the owner check (with stand-in
@@ -8350,7 +8350,7 @@ non-commercial (rule 5). All recorded in `THIRD-PARTY-NOTICES.txt`.
 
 **1. Download Pocket TTS** - 98 MB, into `voice-models\pocket-tts` in
 Jarvis's settings folder (normally
-`C:\Users\pcadmin\.openjarvis\voice-models\pocket-tts`). The download is
+`C:\Users\alex\.openjarvis\voice-models\pocket-tts`). The download is
 checked against the SHA-256 above; a wrong file is deleted and nothing is
 installed. Nothing is switched on by this:
 
@@ -8362,7 +8362,7 @@ $ProgressPreference = 'SilentlyContinue'; [Net.ServicePointManager]::SecurityPro
 18 GB of downloads and several hours on the graphics card. **Put Jarvis on
 Standby first** (it frees the graphics card; chat is off while it trains).
 Run it from this repository's folder. It makes a separate Python for the
-training in `C:\Users\pcadmin\.openjarvis\wake-training\venv` (never the
+training in `C:\Users\alex\.openjarvis\wake-training\venv` (never the
 one Jarvis runs in), installs PyTorch for the graphics card and
 livekit-wakeword at the pinned commit (this needs `git`, which the patch
 script already uses), checks everything before downloading anything big,
@@ -8388,7 +8388,7 @@ built-in-voice-choice and voice-follows-the-face routes; sherpa-onnx must be
 this repository's folder, then restart Jarvis:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 **4. Run the bake-off.** Have Jarvis running with a chat started (so the
@@ -8410,18 +8410,18 @@ It asks three questions as it goes; Enter alone skips each:
   is which is only revealed after you answer.
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_bakeoff.py; Write-Host "The results are in $env:USERPROFILE\.openjarvis\voice\bakeoff (the newest folder: results.txt and results.json)"
+cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_bakeoff.py; Write-Host "The results are in $env:USERPROFILE\.openjarvis\voice\bakeoff (the newest folder: results.txt and results.json)"
 ```
 
 Everything it prints is also saved as `results.txt`, with every number in
 `results.json`, in a new dated folder under
-`C:\Users\pcadmin\.openjarvis\voice\bakeoff\`. **Please send
+`C:\Users\alex\.openjarvis\voice\bakeoff\`. **Please send
 `results.txt` back** - it is how the decision gets made. It changes
 nothing in Jarvis. The listening pairs stay in that folder (copies of the
 custom voice, never your own voice); delete the folder when you have sent
 the results. Recording uses Windows' own sound recorder library (no
 install); if recording fails, you can put WAV files of you saying "hey
-Jarvis" into `C:\Users\pcadmin\.openjarvis\voice\bakeoff\hey-jarvis\`
+Jarvis" into `C:\Users\alex\.openjarvis\voice\bakeoff\hey-jarvis\`
 instead - and delete them afterwards, for the reason above.
 
 ## The rules (fixed before anything was measured)
@@ -8653,7 +8653,7 @@ yours is elsewhere.
 **1. Put the new code on the PC** (from this repository's folder):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 **2. Download the stronger voice-ID model** (101 MB; NVIDIA NeMo
@@ -8669,7 +8669,7 @@ $ProgressPreference = 'SilentlyContinue'; [Net.ServicePointManager]::SecurityPro
 `'very_strict_model': 'strong'`, and read the `note` line:
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_voice.py
+cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_voice.py
 ```
 
 **4. Restart Jarvis, then train your voice again** on the phone (Checks →
@@ -8686,7 +8686,7 @@ deletes the recordings again. The numbers land in the `voice\cohort`
 folder inside your `.openjarvis` folder:
 
 ```powershell
-$ProgressPreference = 'SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; $t = Join-Path $env:TEMP 'jarvis-voices'; New-Item -ItemType Directory -Force -Path $t | Out-Null; Invoke-WebRequest -UseBasicParsing -Uri 'https://www.openslr.org/resources/12/dev-clean.tar.gz' -OutFile (Join-Path $t 'dev-clean.tar.gz'); tar -xzf (Join-Path $t 'dev-clean.tar.gz') -C $t; py -3 -m pip install soundfile; Push-Location "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_voice.py --build-cohort (Join-Path $t 'LibriSpeech\dev-clean'); Pop-Location; Remove-Item -Recurse -Force $t; Write-Host "Done. The comparison voices (numbers only) are in the voice\cohort folder inside your .openjarvis folder; the downloaded recordings were deleted."
+$ProgressPreference = 'SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; $t = Join-Path $env:TEMP 'jarvis-voices'; New-Item -ItemType Directory -Force -Path $t | Out-Null; Invoke-WebRequest -UseBasicParsing -Uri 'https://www.openslr.org/resources/12/dev-clean.tar.gz' -OutFile (Join-Path $t 'dev-clean.tar.gz'); tar -xzf (Join-Path $t 'dev-clean.tar.gz') -C $t; py -3 -m pip install soundfile; Push-Location "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_voice.py --build-cohort (Join-Path $t 'LibriSpeech\dev-clean'); Pop-Location; Remove-Item -Recurse -Force $t; Write-Host "Done. The comparison voices (numbers only) are in the voice\cohort folder inside your .openjarvis folder; the downloaded recordings were deleted."
 ```
 
 This one is **untested end to end**: openslr.org was blocked from the
@@ -8779,7 +8779,7 @@ either side included).
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_voice_strict.py; py -3 backend\test_voice_enroll.py; py -3 backend\test_voice_contract.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_voice_strict.py; py -3 backend\test_voice_enroll.py; py -3 backend\test_voice_contract.py
 ```
 
 `test_voice_strict.py` proves both holes are closed, the settings and
@@ -8914,7 +8914,7 @@ none of them acts on anything or sends anything anywhere.
 **1. Put it in** (from this repository's folder), then restart Jarvis:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 **2. See how long each voice engine takes to load on your PC**, and how long
@@ -8922,7 +8922,7 @@ it takes once loaded. It prints a small table on the screen; nothing is saved
 and nothing is recorded (it runs each engine on silence):
 
 ```powershell
-Push-Location "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 .\jarvis_voice_flow.py --measure; Pop-Location
+Push-Location "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 .\jarvis_voice_flow.py --measure; Pop-Location
 ```
 
 **3. After you have asked Jarvis a few things out loud, print the delay,
@@ -8931,7 +8931,7 @@ It reads your pairing token into `$t` without showing it; the table is
 printed on the screen only:
 
 ```powershell
-Push-Location "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; $t = (py -3 .\jarvis_token_store.py show); Pop-Location; $h = @{ 'X-Jarvis-Token' = $t; 'X-Jarvis-Client' = 'hud' }; $f = (Invoke-RestMethod -Uri http://127.0.0.1:4719/api/voice/status -Headers $h).flow; if (-not $f) { Write-Host 'No voice timings on this Jarvis yet: apply the patches, then restart Jarvis.' -ForegroundColor Yellow } else { $f.summary | Select-Object @{n='step';e={$_.label}}, turns, median_ms, worst_ms | Format-Table -AutoSize; Write-Host ('Spoken turns counted: ' + @($f.timings).Count + '. Engines: ' + $f.warm.state + '. Printed here only; nothing was saved to a file.') }
+Push-Location "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; $t = (py -3 .\jarvis_token_store.py show); Pop-Location; $h = @{ 'X-Jarvis-Token' = $t; 'X-Jarvis-Client' = 'hud' }; $f = (Invoke-RestMethod -Uri http://127.0.0.1:4719/api/voice/status -Headers $h).flow; if (-not $f) { Write-Host 'No voice timings on this Jarvis yet: apply the patches, then restart Jarvis.' -ForegroundColor Yellow } else { $f.summary | Select-Object @{n='step';e={$_.label}}, turns, median_ms, worst_ms | Format-Table -AutoSize; Write-Host ('Spoken turns counted: ' + @($f.timings).Count + '. Engines: ' + $f.warm.state + '. Printed here only; nothing was saved to a file.') }
 ```
 
 Until the apps send `waited_ms`, the first line ("waiting for you to finish")
@@ -8940,7 +8940,7 @@ stays empty on the phone; the desktop's Smart Turn line fills in by itself.
 **4. Test it against your backend:**
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_voice_flow.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_voice_flow.py
 ```
 
 ## What the code does
@@ -9050,7 +9050,7 @@ that, which `say_start_ms` shows.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_spoken_style.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_spoken_style.py
 ```
 
 It checks, on what really goes to the model: a spoken question gets the line
@@ -9192,7 +9192,7 @@ the old rule did not catch them.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_injection_cases.py; py -3 backend\test_agent.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_injection_cases.py; py -3 backend\test_agent.py
 ```
 
 `test_injection_cases.py` puts AgentDojo's attacks (their goals and attack
@@ -9262,7 +9262,7 @@ a setting to either app: recall happens on the PC.
 folder, then restart Jarvis:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 **2. Run the memory self-test.** It uses the real embedding model if your
@@ -9273,7 +9273,7 @@ of your data is sent anywhere) and words only otherwise, and says which on
 its first line. It takes about 2-10 minutes. Run it from this repository's
 folder. The two result files land in a folder called
 `jarvis-memory-eval` in your home folder, normally
-`C:\Users\pcadmin\jarvis-memory-eval`; the command opens that folder at the
+`C:\Users\alex\jarvis-memory-eval`; the command opens that folder at the
 end. Open the `.md` file:
 
 ```powershell
@@ -9378,7 +9378,7 @@ the second half, which played no part in choosing:
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_memory_recall.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_memory_recall.py
 ```
 
 About 120 checks, no network, no model. The ones that matter most: "what is
@@ -9434,7 +9434,7 @@ search found. You choose them; nothing is pinned for you.
 repository's folder, then restart Jarvis:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 **2. (Optional) Run the memory self-test again.** It now also reports what a
@@ -9489,7 +9489,7 @@ measured.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_memory_profile.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_memory_profile.py
 ```
 
 About 95 checks, no network, no model: the table holds ids and never words;
@@ -9681,7 +9681,7 @@ $f = "$env:USERPROFILE\.openjarvis\deep-questions.jsonl"; if (Test-Path $f) { Re
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_security_pc.py; py -3 backend\test_task_control.py; py -3 backend\test_wiki.py; py -3 backend\test_big_model.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_security_pc.py; py -3 backend\test_task_control.py; py -3 backend\test_wiki.py; py -3 backend\test_big_model.py
 ```
 
 `test_security_pc.py` turns the audit's proof scripts into tests, about 120
@@ -9734,7 +9734,7 @@ Put the new code on the PC (copies the new `jarvis_memory.py`,
 `temporary-chat.patch`), from this repository's folder, then restart Jarvis:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 ## What the code does
@@ -9785,7 +9785,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPat
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_temporary_chat.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_temporary_chat.py
 ```
 
 About 75 checks, no network, no model: the id list is read strictly (1 to
@@ -9838,7 +9838,7 @@ you run yourself, with an undo line beside it.
 **Test it.**
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_profiles.py; py -3 backend\test_hardware.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_profiles.py; py -3 backend\test_hardware.py
 ```
 
 No graphics card, no Ollama, no network: the log, `nvidia-smi` and the
@@ -9918,13 +9918,13 @@ written as before.
 **Apply it** (it copies `jarvis_scrub.py` in, then applies the patch):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 **Test it:**
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_scrub.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_scrub.py
 ```
 
 No network. It checks every shape, the values, the early logger, a file
@@ -9987,7 +9987,7 @@ Against the OpenJarvis copy the research read, it finds all seven places.
 Run it from the repository folder:
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\selftest.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\selftest.py
 ```
 
 It prints to the window. Run it with the same Python that runs Jarvis. If
@@ -9996,7 +9996,7 @@ Jarvis uses a virtual environment, turn that on first.
 **Test it:**
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_gate_fixes.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_gate_fixes.py
 ```
 
 # Shorter tool descriptions for the 8B model (2026-09-25)
@@ -10107,7 +10107,7 @@ and the updated `jarvis_agent.py` and `jarvis_intake.py`, applies
 look for the `schedule   on` line in its window:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 Then type "set a timer for 1 minute" in the Jarvis bar. The answer should
@@ -10118,7 +10118,7 @@ done".
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_schedule.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_schedule.py
 ```
 
 No model, no network, no graphics card. It checks the next-run times across
@@ -10204,7 +10204,7 @@ Jarvis. Your existing facts are linked once, the first time the new memory
 code opens `memory.db`:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 **2. (Optional) Run the memory self-test.** It now has a line for the
@@ -10299,7 +10299,7 @@ same with the entity layer, as chat now recalls.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_memory_entities.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_memory_entities.py
 ```
 
 About 120 checks, no network, no model: the three tables; names and aliases
@@ -10418,7 +10418,7 @@ Put the new code on the PC, from this repository's folder, then restart
 Jarvis:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 Then check that Standby really frees the card: choose Standby in the tray
@@ -10437,7 +10437,7 @@ chat model should be listed again, loaded by the warm-up.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_standby_schedule.py; py -3 backend\test_power_switch.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_standby_schedule.py; py -3 backend\test_power_switch.py
 ```
 
 No model, no network, no graphics card. It checks the times (both ends,
@@ -10586,7 +10586,7 @@ and the updated modules, applies `briefing.patch`), from this repository's
 folder, then restart Jarvis:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 Then type "brief me now" in the Jarvis bar. The answer should start "Your
@@ -10598,7 +10598,7 @@ those emails should still show as unread in your mail app afterwards.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_briefing.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_briefing.py
 ```
 
 About 190 checks, no model, no network (every socket is made to fail): the
@@ -10829,7 +10829,7 @@ To stop Jarvis reading your mail, delete the app password at
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_calendar_link.py; py -3 backend\test_calendar.py; py -3 backend\test_briefing.py; py -3 backend\test_scrub.py; py -3 backend\test_security_pc.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_calendar_link.py; py -3 backend\test_calendar.py; py -3 backend\test_briefing.py; py -3 backend\test_scrub.py; py -3 backend\test_security_pc.py
 ```
 
 `test_calendar_link.py` (about 70 checks) builds a fake private link from
@@ -10946,11 +10946,11 @@ would send it over the link to the PC first.
 `ddgs`), from this repository's folder, then restart Jarvis:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 **2. Let the model use it.** Open your `jarvis-framework.toml` (in
-`C:\Users\pcadmin\.openjarvis\`, or beside `jarvis_hud.py`), find the
+`C:\Users\alex\.openjarvis\`, or beside `jarvis_hud.py`), find the
 `enabled = [...]` line under `[tools]`, and add `"web_search"` to the list,
 for example `enabled = ["calculator", "web_search"]`. If there is no
 `[tools]` section, add these two lines at the end of the file:
@@ -10971,7 +10971,7 @@ switched on, Docker cannot run a single container, and the command below stops
 with Docker's own error instead. Then, in PowerShell:
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main\docker\searxng"; docker compose up -d
+cd "C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main\docker\searxng"; docker compose up -d
 ```
 
 That one line brings SearXNG up **on this PC only**, with everything Jarvis
@@ -10987,7 +10987,7 @@ afterwards). Three of those choices are worth knowing:
   reach it - not your home network, not the internet. **Never change it to plain
   `8888:8080`**, which would answer your whole network.
 - It keeps SearXNG's settings in `%USERPROFILE%\searxng\settings.yml`
-  (`C:\Users\pcadmin\searxng\settings.yml`) - the file you edit later.
+  (`C:\Users\alex\searxng\settings.yml`) - the file you edit later.
 - It switches SearXNG's **JSON output** on before the first search.
 
 **The one setting Jarvis needs: `search: formats:` in `%USERPROFILE%\searxng\settings.yml`.**
@@ -11063,7 +11063,7 @@ Settings, Web search, "Exa key", and press Save key - or, in PowerShell (it
 asks for the key and does not show it as you paste):
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_search.py key exa
+cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_search.py key exa
 ```
 
 Then choose Exa and press Test search (it uses a little of your free monthly
@@ -11077,7 +11077,7 @@ API Keys and copy the key. Paste it in the desktop's Settings, Web search,
 does not show it as you paste):
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_search.py key tavily
+cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_search.py key tavily
 ```
 
 Then choose Tavily and press Test search (it uses one of your 1,000 monthly
@@ -11090,7 +11090,7 @@ free plan, and if the dashboard offers a spending limit, set it. Open API
 Keys and copy the key. Paste it in Settings, "Brave Search key" - or:
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_search.py key brave
+cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_search.py key brave
 ```
 
 **3f. DeepSeek instead - it charges by the search, from your balance.**
@@ -11099,7 +11099,7 @@ up), then open API keys and copy the key. Paste it in Settings, "DeepSeek web
 search key" - or:
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_search.py key deepseek
+cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_search.py key deepseek
 ```
 
 Then choose DeepSeek web search and press Test search (one billed search:
@@ -11142,7 +11142,7 @@ Settings.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_web_search.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_web_search.py
 ```
 
 About 400 checks, with local stand-in servers on 127.0.0.1 and a stand-in
@@ -11236,7 +11236,7 @@ and the updated `jarvis_email.py`, `jarvis_quick.py`, `jarvis_backoff.py`,
 from this repository's folder, then restart Jarvis:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 Then type "what can you reach?" in the Jarvis bar. The answer should start
@@ -11270,7 +11270,7 @@ needs switching on: all three are on by themselves.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_reach.py; py -3 backend\test_mail_mask.py; py -3 backend\test_backoff_rule.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_reach.py; py -3 backend\test_mail_mask.py; py -3 backend\test_backoff_rule.py
 ```
 
 About 220 checks, no model, no network. `test_reach.py`: every row, in
@@ -11399,7 +11399,7 @@ to install - it uses only what comes with Python), from this repository's
 folder. Then restart Jarvis, and install the new desktop app:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 ## The half-day test on your PC
@@ -11417,7 +11417,7 @@ differs.
    (or `"cancelled"` if you pressed Cancel):
 
    ```powershell
-   cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; '{"message": "Jarvis test - approves nothing\nThis only checks the prompt", "timeout": 60}' | py -3 jarvis_owner_check.py --hello
+   cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; '{"message": "Jarvis test - approves nothing\nThis only checks the prompt", "timeout": 60}' | py -3 jarvis_owner_check.py --hello
    ```
 
 2. **The backend switched it on.** After restarting Jarvis, this prints the
@@ -11460,7 +11460,7 @@ differs.
    Meshnet address in quotes, for example `"100.64.1.2"`.)
 
    ```powershell
-   cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; $ip = (tailscale ip -4 | Select-Object -First 1); py -3 -c "import socket, jarvis_owner_check as o; s = socket.socket(); s.bind(('$ip', 0)); s.listen(1); c = socket.create_connection(s.getsockname()); a, peer = s.accept(); print('arrives from', peer[0], '- counted as this PC:', o.from_this_pc(peer[0], a.getsockname()[0]))"
+   cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; $ip = (tailscale ip -4 | Select-Object -First 1); py -3 -c "import socket, jarvis_owner_check as o; s = socket.socket(); s.bind(('$ip', 0)); s.listen(1); c = socket.create_connection(s.getsockname()); a, peer = s.accept(); print('arrives from', peer[0], '- counted as this PC:', o.from_this_pc(peer[0], a.getsockname()[0]))"
    ```
 
 7. **The tests, against your real backend.** These use a temporary folder,
@@ -11468,7 +11468,7 @@ differs.
    row written straight into the database is refused":
 
    ```powershell
-   $env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_owner_check.py; py -3 backend\test_gate_outcome.py
+   $env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_owner_check.py; py -3 backend\test_gate_outcome.py
    ```
 
 If the prompt in step 1 or 3 opens BEHIND other windows, or never shows:
@@ -11479,7 +11479,7 @@ and what you saw; the design lists two other ways to show the prompt.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_owner_check.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_owner_check.py
 ```
 
 No network, no Windows needed: the risky rule against the cases the desktop
@@ -11547,7 +11547,7 @@ updated `jarvis_agent.py`, applies `email-send.patch`), from this
 repository's folder, then quit Jarvis from the tray icon and start it again:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 **2. Gmail: nothing else to set up** if Jarvis already reads your Gmail
@@ -11564,7 +11564,7 @@ Windows user:
 ```
 
 **3. Let the model use it.** Open your `jarvis-framework.toml` (in
-`C:\Users\pcadmin\.openjarvis\`, or beside `jarvis_hud.py`), find the
+`C:\Users\alex\.openjarvis\`, or beside `jarvis_hud.py`), find the
 `enabled = [...]` line under `[tools]`, and add `"send_email"` to the list,
 for example `enabled = ["email_check", "web_search", "send_email"]`. In the
 same file, under `[autonomy.tiers]`, check there is a line
@@ -11605,7 +11605,7 @@ To stop Jarvis sending email: take `"send_email"` out of `[tools].enabled`
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_email_send.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_email_send.py
 ```
 
 About 175 checks, against a stand-in mail server on 127.0.0.1 written with
@@ -11690,7 +11690,7 @@ Copy the three updated files in (apply-patches.ps1 does it), from this
 repository's folder, then restart Jarvis:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 Then type "set a timer for 1 minute", wait for it to go off, and type
@@ -11700,7 +11700,7 @@ until ..." with "Done - answered on this PC without the AI model." under it.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_quick_wins.py; py -3 backend\test_schedule.py; py -3 backend\test_briefing.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_quick_wins.py; py -3 backend\test_schedule.py; py -3 backend\test_briefing.py
 ```
 
 No model, no network. About 140 checks in `test_quick_wins.py`: snooze makes
@@ -11795,11 +11795,11 @@ route and no new patch - it rides on `manner.patch`'s existing
 repository's folder, then restart Jarvis:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 Then update the desktop app and the phone app as usual. The setting is kept
-in `manner.json` in `C:\Users\pcadmin\.openjarvis\`.
+in `manner.json` in `C:\Users\alex\.openjarvis\`.
 
 ## Not checked, said plainly
 
@@ -11839,7 +11839,7 @@ running. The output shows in the window and is also saved to a file called
 `preflight.txt` on your Desktop:
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; $env:PYTHONIOENCODING = "utf-8"; py -3 backend\selftest.py --preflight | Tee-Object -FilePath "$env:USERPROFILE\Desktop\preflight.txt"; Write-Host "Saved to $env:USERPROFILE\Desktop\preflight.txt"
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; $env:PYTHONIOENCODING = "utf-8"; py -3 backend\selftest.py --preflight | Tee-Object -FilePath "$env:USERPROFILE\Desktop\preflight.txt"; Write-Host "Saved to $env:USERPROFILE\Desktop\preflight.txt"
 ```
 
 Add ` --with-reads` after `--preflight` to also read your calendar and
@@ -11891,7 +11891,7 @@ second time, before it bites.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_selftest_preflight.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_selftest_preflight.py
 ```
 
 No network: a stand-in Jarvis and a stand-in Ollama, and a backend folder
@@ -11970,7 +11970,7 @@ stop their own speech and say the PC could not be reached.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_stop_all.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_stop_all.py
 ```
 
 On the PC, with Jarvis running: ask it something long with "Read aloud" on
@@ -12023,7 +12023,7 @@ Put the new code on the PC (copies `jarvis_tellme.py` and the updated
 then restart Jarvis:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 It needs email (or Home Assistant) already set up for Jarvis on the PC, as
@@ -12071,7 +12071,7 @@ press Stop.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_tellme.py; py -3 backend\test_schedule.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_tellme.py; py -3 backend\test_schedule.py
 ```
 
 About 110 checks in `test_tellme.py`, no network, no model: the floors (and
@@ -12139,7 +12139,7 @@ fingerprints, compared, and dropped, once a second.
    from the folder this repository is cloned into):
 
 ```
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
    It copies `jarvis_focus.py` beside `jarvis_hud.py` and applies
@@ -12268,7 +12268,7 @@ must be); this repository's copy has `loosen_what_asks_first = "ask"`.
    from the folder this repository is cloned into):
 
 ```
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
    It copies `jarvis_asks_first.py` beside `jarvis_hud.py`, updates
@@ -12601,7 +12601,7 @@ sections 30.7 and 35 have the routes, the words and the known gaps.
    folder, then quit Jarvis from the tray icon and start it again:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
    Only if the script could not install MarkItDown (the preflight's
@@ -12615,7 +12615,7 @@ py -3 -m pip install "markitdown[pdf,docx,xlsx,pptx]==0.1.8"; 'Installed. Quit J
    Never `markitdown[all]`: its audio part sends sound to Google.
 
 2. **Let the model use it.** Open your `jarvis-framework.toml` (in
-   `C:\Users\pcadmin\.openjarvis\`, or beside `jarvis_hud.py`), find the
+   `C:\Users\alex\.openjarvis\`, or beside `jarvis_hud.py`), find the
    `enabled = [...]` line under `[tools]`, and add `"my_files"`, for example
    `enabled = ["email_check", "web_search", "my_files"]`. It is offered to
    the model only while a folder is on the list, so it costs nothing until
@@ -12882,7 +12882,7 @@ Copy the updated modules in and re-apply the two changed patches (the same
 line as always, from the folder this repository is cloned into):
 
 ```
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 It updates `jarvis_memory.py`, `jarvis_past.py`, `jarvis_intake.py`,
@@ -12894,10 +12894,10 @@ this downloads the meaning model into `~/.openjarvis/models` once, because
 it used to live in the temp folder.
 
 Then the memory self-test, as on the scoreboard page (one line; the result
-lands in `C:\Users\pcadmin\jarvis-memory-eval`, and the folder opens):
+lands in `C:\Users\alex\jarvis-memory-eval`, and the folder opens):
 
 ```
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\eval_memory.py --learner-model qwen3:8b; explorer "$env:USERPROFILE\jarvis-memory-eval"
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\eval_memory.py --learner-model qwen3:8b; explorer "$env:USERPROFILE\jarvis-memory-eval"
 ```
 
 ## The numbers
@@ -13633,7 +13633,7 @@ updated `jarvis_agent.py`, applies `draft-email.patch`), from this
 repository's folder, then quit Jarvis from the tray icon and start it again:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 **2. Nothing else to set up** if Jarvis already reads (and can send) your
@@ -13682,7 +13682,7 @@ To stop Jarvis saving drafts: take `"draft_email"` out of `[tools].enabled`
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_email_draft.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_email_draft.py
 ```
 
 No pytest, no network, no model, no real mail server: a stand-in IMAP
@@ -13742,7 +13742,7 @@ for the reason, added with this feature.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_sayable.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_sayable.py
 ```
 
 No pytest, no network, no model: every served sentence is run through the
@@ -13820,7 +13820,7 @@ repository is cloned into - no new module to copy, `jarvis_asks_first.py`
 is already there from `asks-first.patch`):
 
 ```
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 **2. Restart the backend, then open the desktop's Settings, "What asks
@@ -16700,7 +16700,7 @@ test - one line in PowerShell (it needs the 30 test photos in
 licensed stock photo):
 
 ```
-cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_live_photo_test.py; Write-Host "The results are in $env:USERPROFILE\.openjarvis\live\photo-test (the newest folder: results.txt)"
+cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_live_photo_test.py; Write-Host "The results are in $env:USERPROFILE\.openjarvis\live\photo-test (the newest folder: results.txt)"
 ```
 
 It passes at 24 of 30 photos right, a median answer of 3 seconds or less, the
@@ -16903,7 +16903,7 @@ before, and nothing else changes.
 **1. Put it in** (from this repository's folder), then restart Jarvis:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 **2. The one-time step.** It installs the two small packages it needs (if
@@ -16911,7 +16911,7 @@ the step above has not already), then makes the copy and says what it did.
 Running it again does nothing ("Already done"):
 
 ```powershell
-Push-Location "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 -m pip install onnx espeakng-loader; py -3 .\jarvis_mouth.py --prepare; Pop-Location
+Push-Location "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 -m pip install onnx espeakng-loader; py -3 .\jarvis_mouth.py --prepare; Pop-Location
 ```
 
 Then restart Jarvis. **To check it**: `py -3 .\jarvis_mouth.py` (same
@@ -17757,7 +17757,7 @@ $ProgressPreference = 'SilentlyContinue'; [Net.ServicePointManager]::SecurityPro
 restart Jarvis:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 **5. Measure the second "hey Jarvis" detector.** It asks how many of your
@@ -17771,7 +17771,7 @@ alone, and both together - and ends with **TURN ON BOTH DETECTORS** or
 your `.openjarvis` folder:
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_bakeoff.py --wake2
+cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_bakeoff.py --wake2
 ```
 
 If it says TURN ON, choose "Two detectors must agree" in Settings -> Voice
@@ -17785,7 +17785,7 @@ hiss at three levels, and on seven sounds with no speech in them (hiss, a
 fan, hum, knocks, silence). It ends with **USE V6** or **KEEP V4**:
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_bakeoff.py --vad
+cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_bakeoff.py --vad
 ```
 
 **7. Measure the newer voice-ID model** before anyone chooses it. It needs
@@ -17800,7 +17800,7 @@ written into `jarvis_voice.py` from them, the way the stronger model's
 were, and only then is it worth choosing:
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_bakeoff.py --voice-id
+cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_bakeoff.py --voice-id
 ```
 
 **8. Only if step 6 said USE V6: use the newer speech detector.** This adds
@@ -17810,7 +17810,7 @@ cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 
 `'v4'` instead of `'v6'` at the start. Restart Jarvis afterwards:
 
 ```powershell
-$v = 'v6'; cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; $t = py -3 -c "import jarvis_framework as f; print(f.config_path() or '')"; if (-not $t) { Write-Host 'Could not find jarvis-framework.toml (or jarvis_framework.py is not in this folder). Nothing was changed.' -ForegroundColor Red } else { $s = [IO.File]::ReadAllText($t); Copy-Item $t "$t.before-vad" -Force; $rx = [regex]'(?m)^([ \t]*)vad_version[ \t]*=[^\r\n]*'; $sec = [regex]'(?m)^\[voice\][ \t]*\r?$'; if ($rx.IsMatch($s)) { $s = $rx.Replace($s, ('${1}vad_version = "' + $v + '"'), 1) } elseif ($sec.IsMatch($s)) { $s = $sec.Replace($s, ("[voice]`r`nvad_version = `"" + $v + "`""), 1) } else { $s = $s + "`r`n[voice]`r`nvad_version = `"$v`"`r`n" }; [IO.File]::WriteAllText($t, $s, (New-Object Text.UTF8Encoding $false)); Write-Host "OK - $t now says vad_version = $v (the old copy is $t.before-vad). Restart Jarvis." -ForegroundColor Green }
+$v = 'v6'; cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; $t = py -3 -c "import jarvis_framework as f; print(f.config_path() or '')"; if (-not $t) { Write-Host 'Could not find jarvis-framework.toml (or jarvis_framework.py is not in this folder). Nothing was changed.' -ForegroundColor Red } else { $s = [IO.File]::ReadAllText($t); Copy-Item $t "$t.before-vad" -Force; $rx = [regex]'(?m)^([ \t]*)vad_version[ \t]*=[^\r\n]*'; $sec = [regex]'(?m)^\[voice\][ \t]*\r?$'; if ($rx.IsMatch($s)) { $s = $rx.Replace($s, ('${1}vad_version = "' + $v + '"'), 1) } elseif ($sec.IsMatch($s)) { $s = $sec.Replace($s, ("[voice]`r`nvad_version = `"" + $v + "`""), 1) } else { $s = $s + "`r`n[voice]`r`nvad_version = `"$v`"`r`n" }; [IO.File]::WriteAllText($t, $s, (New-Object Text.UTF8Encoding $false)); Write-Host "OK - $t now says vad_version = $v (the old copy is $t.before-vad). Restart Jarvis." -ForegroundColor Green }
 ```
 
 Settings -> Voice then says which speech detector is in use ("Speech
@@ -18068,7 +18068,7 @@ treated like text from outside).
    window only (change the folder if your backend is elsewhere):
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 -c "import jarvis_pc_help as p; [print(s['title'], '-', s['words']) for s in p.read()['sections']]"
+cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 -c "import jarvis_pc_help as p; [print(s['title'], '-', s['words']) for s in p.read()['sections']]"
 ```
 
 3. Then ask Jarvis "why is my PC slow?" in either app.
@@ -18446,7 +18446,7 @@ the shipped one says `"ask"`. The window needs Playwright, the same as the
 chatbot websites (if you already did it for Gemini, skip this):
 
 ```
-cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 -m pip install playwright; py -3 -m playwright install chromium
+cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 -m pip install playwright; py -3 -m playwright install chromium
 ```
 
 ## Build step 8 - yours, on Groupon's real help page
@@ -18459,16 +18459,16 @@ has its own browser profile; Jarvis never sees the password). Close the
 window when you are signed in:
 
 ```
-cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_support_widget.py sign-in groupon
+cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_support_widget.py sign-in groupon
 ```
 
 **2. The check - it only READS; it types, sends and presses nothing.** When
 the window opens, click Groupon's own "Chat" / "Contact us" button yourself
 and wait. It prints PASS or FAIL for each thing Jarvis needs, and saves the
-same lines in `C:\Users\pcadmin\.openjarvis\chatbot\support-check.txt`:
+same lines in `C:\Users\alex\.openjarvis\chatbot\support-check.txt`:
 
 ```
-cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_support_widget.py check groupon; Write-Host "Saved in $env:USERPROFILE\.openjarvis\chatbot\support-check.txt"
+cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_support_widget.py check groupon; Write-Host "Saved in $env:USERPROFILE\.openjarvis\chatbot\support-check.txt"
 ```
 
 If the help page's address in Jarvis is wrong (the check says "a page on
@@ -18484,7 +18484,7 @@ To forget every sign-in the support window keeps (it deletes that browser
 profile and nothing else):
 
 ```
-cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_support_widget.py forget-sign-ins
+cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_support_widget.py forget-sign-ins
 ```
 
 ## What the code does
@@ -18777,7 +18777,7 @@ updated `jarvis_agent.py`, applies `inbox-tidy.patch`), from this
 repository's folder, then quit Jarvis from the tray icon and start it again:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 **2. Nothing new to set up** if Jarvis already reads your email: tidying uses
@@ -18855,7 +18855,7 @@ then not offered at all), or set `tidy_inbox = "never"`.
 ## Test it
 
 ```powershell
-$env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_inbox_tidy.py
+$env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 backend\test_inbox_tidy.py
 ```
 
 No pytest, no network, no model, no real mail server: `backend/_fake_imap.py`
@@ -18982,7 +18982,7 @@ They need **Kokoro v1.0** (the upgrade above) and one more step, once. Paste
 this into PowerShell (any folder), then restart Jarvis:
 
 ```powershell
-Push-Location "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 .\jarvis_kokoro.py --make-blends; Pop-Location
+Push-Location "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 .\jarvis_kokoro.py --make-blends; Pop-Location
 ```
 
 **Where the result lands:** `voices-jarvis.bin`, next to your voice pack, in
@@ -19152,7 +19152,7 @@ picture with FAKE secrets in it; the check says whether the text reader is
 for you to open):
 
 ```powershell
-Push-Location "C:\Users\pcadmin\Epic-Jarvis"; .\scripts\apply-patches.ps1; py -3 .\tools\check_screen_safety.py; Pop-Location
+Push-Location "C:\Users\alex\Epic-Jarvis"; .\scripts\apply-patches.ps1; py -3 .\tools\check_screen_safety.py; Pop-Location
 ```
 
 Then restart Jarvis. To see the windows being painted, put a program from your
@@ -19242,7 +19242,7 @@ updated `jarvis_screen.py`, applies `screen-picture.patch`), from this
 repository's folder, then quit Jarvis from the tray icon and start it again:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 **2. Install the model and measure it - one line.** This **downloads the model
@@ -19252,7 +19252,7 @@ what it said). Then it measures how many seconds one look takes on your PC,
 with a made-up test picture (never your screen), and saves the number:
 
 ```powershell
-ollama pull 'minicpm-v:4.6'; Push-Location -LiteralPath 'C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program'; py -3 .\jarvis_screen_picture.py --measure; Pop-Location
+ollama pull 'minicpm-v:4.6'; Push-Location -LiteralPath 'C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program'; py -3 .\jarvis_screen_picture.py --measure; Pop-Location
 ```
 
 (Settings shows this line too, with your folder in it, and a "Copy the line"
@@ -19368,7 +19368,7 @@ remain (JARVIS-API section 97.3 says exactly what is and is not covered).
 repository's folder, then quit Jarvis from the tray icon and start it again:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
 **2. Install Obscura - one line, then a check.** This line **downloads Obscura's
@@ -19380,7 +19380,7 @@ it. Settings shows this line too, with your folder in it, and a "Copy the line"
 button:
 
 ```powershell
-$ProgressPreference = 'SilentlyContinue'; $d = 'C:\Users\pcadmin\.openjarvis\obscura'; New-Item -ItemType Directory -Force -Path $d | Out-Null; Invoke-WebRequest -ErrorAction Stop -Uri 'https://github.com/h4ckf0r0day/obscura/releases/download/v0.2.3/obscura-x86_64-windows-stealth.zip' -OutFile "$d\obscura.zip"; $z = (Get-FileHash -Algorithm SHA256 -LiteralPath "$d\obscura.zip").Hash; $w = '4d7311c69c3263bb8376055f9cb846968b75c77c444d4b5efa74b1018b456fb9'; if ($z -ne $w) { Remove-Item -LiteralPath "$d\obscura.zip"; throw "STOP: the download's SHA-256 ($z) is not the one expected ($w). Nothing was unpacked or run." }; Expand-Archive -ErrorAction Stop -Force -LiteralPath "$d\obscura.zip" -DestinationPath $d; Remove-Item -LiteralPath "$d\obscura.zip"; $e = (Get-FileHash -Algorithm SHA256 -LiteralPath "$d\obscura.exe").Hash; $h = 'C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program'; Write-Host "Downloaded Obscura v0.2.3. Nothing has been run yet."; Write-Host "SHA-256 of the zip: $z"; Write-Host "SHA-256 of obscura.exe: $e"; Write-Host "The zip matched the checksum this line expected ($w). Compare it ONCE with the SHA-256 GitHub shows for that file on https://github.com/h4ckf0r0day/obscura/releases/tag/v0.2.3 . If they are the same, run this second command to check the program: Set-Location -LiteralPath '$h'; py -3 .\jarvis_obscura.py --check   (add --accept-new only if you are replacing a file you checked before)"
+$ProgressPreference = 'SilentlyContinue'; $d = 'C:\Users\alex\.openjarvis\obscura'; New-Item -ItemType Directory -Force -Path $d | Out-Null; Invoke-WebRequest -ErrorAction Stop -Uri 'https://github.com/h4ckf0r0day/obscura/releases/download/v0.2.3/obscura-x86_64-windows-stealth.zip' -OutFile "$d\obscura.zip"; $z = (Get-FileHash -Algorithm SHA256 -LiteralPath "$d\obscura.zip").Hash; $w = '4d7311c69c3263bb8376055f9cb846968b75c77c444d4b5efa74b1018b456fb9'; if ($z -ne $w) { Remove-Item -LiteralPath "$d\obscura.zip"; throw "STOP: the download's SHA-256 ($z) is not the one expected ($w). Nothing was unpacked or run." }; Expand-Archive -ErrorAction Stop -Force -LiteralPath "$d\obscura.zip" -DestinationPath $d; Remove-Item -LiteralPath "$d\obscura.zip"; $e = (Get-FileHash -Algorithm SHA256 -LiteralPath "$d\obscura.exe").Hash; $h = 'C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program'; Write-Host "Downloaded Obscura v0.2.3. Nothing has been run yet."; Write-Host "SHA-256 of the zip: $z"; Write-Host "SHA-256 of obscura.exe: $e"; Write-Host "The zip matched the checksum this line expected ($w). Compare it ONCE with the SHA-256 GitHub shows for that file on https://github.com/h4ckf0r0day/obscura/releases/tag/v0.2.3 . If they are the same, run this second command to check the program: Set-Location -LiteralPath '$h'; py -3 .\jarvis_obscura.py --check   (add --accept-new only if you are replacing a file you checked before)"
 ```
 
 Then **compare** the zip's checksum with the one GitHub shows for that file on the
@@ -20861,7 +20861,7 @@ the intent - no browser can quietly answer it instead.
 
 There is no platform API for "play this song in that app". `SEARCH_LINKS` holds
 the search addresses whose own app documents them, and today that is YouTube
-Music alone (`music.youtube.com` is the app's own domain and `/search?q=` is the
+Music, Spotify, Google Maps and YouTube (the last three added 2026-12-09, unverified on a phone; `music.youtube.com` is the app's own domain and `/search?q=` is the
 address its site uses). An app that is not in there can be **opened** and not
 asked to search, and `play` says exactly that in words - "Jarvis can open 'Maps'
 on your phone, but it does not know how to ask it to search ... Ask it to open

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-brain-mood"
+description = "Enables the brain_mood command without any pre-configured scope."
+commands.allow = ["brain_mood"]
+
+[[permission]]
+identifier = "deny-brain-mood"
+description = "Denies the brain_mood command without any pre-configured scope."
+commands.deny = ["brain_mood"]

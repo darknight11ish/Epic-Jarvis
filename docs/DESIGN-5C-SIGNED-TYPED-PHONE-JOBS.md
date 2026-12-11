@@ -5,7 +5,7 @@ route, no test. Part 5C does not exist in this repository, on `main` or on any
 branch I read. Read every sentence below as "would", not "does".
 
 **Read from `origin/main` `d6364f52`**, in a fresh worktree of that commit
-(`C:\Users\pcadmin\AppData\Local\Temp\wt-5c`). Every claim about existing code
+(`C:\Users\alex\AppData\Local\Temp\wt-5c`). Every claim about existing code
 below was read with `git show`/`git grep` **at that commit** - a worktree is a
 second copy on another branch, so where a claim is about `main` the command that
 produced it is named. Nothing here was read from the owner's PC.

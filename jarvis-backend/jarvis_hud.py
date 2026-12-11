@@ -3967,6 +3967,29 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(500, {"error": f"{type(exc).__name__}: {exc}"})
             return self._send(code, out)
 
+        if route == "/api/feedback/test-draft":
+            # Wrong marks become draft tests (the owner's choice, 2026-12-08):
+            # the owner's own yes to "save this question as a test?" on an
+            # answer already marked wrong. The question is kept in
+            # feedback.db's own test_drafts table, never memory; nothing is
+            # sent anywhere and no model tool reaches this route, so there is
+            # no approval card (same standing as /api/feedback/mark). The reply
+            # never repeats the words.
+            if not _origin_ok(self):
+                return self._send(403, {"error": "cross-origin request refused"})
+            if not _token_ok(self):
+                return self._send(401, {"error": "bad or missing X-Jarvis-Token"})
+            try:
+                body = json.loads(_read_body(self) or b"{}")
+            except (ValueError, json.JSONDecodeError) as exc:
+                return self._send(400, {"error": str(exc)})
+            try:
+                import jarvis_feedback
+                code, out = jarvis_feedback.handle_test_draft(body)
+            except Exception as exc:
+                return self._send(503, {"error": f"{type(exc).__name__}: {exc}"})
+            return self._send(code, out)
+
         if route == "/api/feedback/mark":
             # One turn id, one mark. There is deliberately no list form -
             # jarvis_feedback.mark() refuses anything but a single id - so no

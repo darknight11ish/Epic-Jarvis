@@ -13,7 +13,7 @@ exist in `D:\Jarvis\ImageGen\ComfyUI\output` (`jarvis-optionA_00001_..00004_`,
 2026-10-11 01:11-02:44, copies in `logs\owner-pictures\`). They are real
 pictures, drawn on this machine - by the measurement script.
 **None went through Jarvis and none has a sidecar**, and
-`C:\Users\pcadmin\Pictures\Jarvis` does not exist. So the honest sentence is
+`C:\Users\alex\Pictures\Jarvis` does not exist. So the honest sentence is
 **"no picture has ever been drawn *through Jarvis*"** - which is what this
 runbook is for. Do not delete those files.
 
@@ -60,7 +60,7 @@ ComfyUI is installed (`main.py`, venv), its GGUF node is present
 and `extra_model_paths.yaml` points `diffusion_models`/`unet`/`checkpoints` at
 `D:/Jarvis Models/AI-Models`, which exists. **The three "missing" items are all
 still true**: ComfyUI is not running, neither `pictures.json` nor
-`picture-card.json` exists anywhere under `C:\Users\pcadmin` (so the switch has
+`picture-card.json` exists anywhere under `C:\Users\alex` (so the switch has
 never been on), and stable-diffusion.cpp is not installed (no `sd-server.exe`).
 
 ## 2. The switch, and the graph the route posts

@@ -250,7 +250,7 @@ object Thinking {
         is ApiResult.Ok -> result.value.text("message")
             ?: result.value.text("said")
             ?: result.value.text("error")
-            ?: "Jarvis thinks ${WHEN_LABELS[mode]?.lowercase() ?: mode}."
+            ?: "Atlas thinks ${WHEN_LABELS[mode]?.lowercase() ?: mode}."
         is ApiResult.Failed ->
             if (missing(result.error)) MISSING else PlainErrors.forApiError(result.error).text
     }

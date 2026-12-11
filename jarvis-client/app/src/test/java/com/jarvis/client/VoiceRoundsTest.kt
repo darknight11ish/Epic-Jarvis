@@ -292,4 +292,67 @@ class VoiceRoundsTest {
         assertEquals("Round 2 of 4: about two to three metres away, on a table",
             VoiceRounds.roundTitle(p, 1, view("strong_untrained")))
     }
+
+    // ------------------------------------------- a round sent in small parts --
+    // 2026-12-09: twelve clips in ONE request (about 4 MB) never finished
+    // reaching the PC over the owner's private link - the PC logged nothing and
+    // raised no card - so a long round goes in parts of at most three clips.
+
+    @Test
+    fun `a round is cut into even parts of at most three clips, the biggest first`() {
+        for (n in 1..12) {
+            val parts = VoiceRounds.split(clips(n))
+            assertEquals("every clip goes out once, in order", clips(n).map { it[0] }, parts.flatten().map { it[0] })
+            if (n <= VoiceRounds.ONE_REQUEST_CLIPS) {
+                assertEquals("a short round is still one request", 1, parts.size)
+            } else {
+                assertTrue("n=$n parts of at most three", parts.all { it.size <= VoiceRounds.MAX_PART_CLIPS })
+                assertTrue("n=$n the first part has the PC's minimum of three", parts.first().size >= 3)
+                assertTrue("n=$n sizes differ by at most one", parts.maxOf { it.size } - parts.minOf { it.size } <= 1)
+            }
+        }
+        assertEquals(listOf(3, 3, 3, 3), VoiceRounds.split(clips(12)).map { it.size })
+    }
+
+    @Test
+    fun `parts go first without append, then with it, then a bare finish raises the card`() {
+        val p = VoiceRounds.plan(view("balanced"))
+        val sent = VoiceRounds.bodies(p, 0, clips(12), "phone", parts = true)
+            .map { JarvisJson.parseToJsonElement(it).jsonObject }
+        assertEquals(5, sent.size)
+        assertEquals(listOf(null, true, true, true), sent.take(4).map { it["append"]?.jsonPrimitive?.boolean })
+        assertTrue("no part raises the card", sent.take(4).all { !it["finish"]!!.jsonPrimitive.boolean })
+        assertEquals(listOf(3, 3, 3, 3), sent.take(4).map { it["clips"]!!.jsonArray.size })
+        val fin = sent.last()
+        assertTrue(fin["finish"]!!.jsonPrimitive.boolean)
+        assertNull("the request that raises the card carries no recordings", fin["clips"])
+        assertEquals("phone", fin["mic"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun `an earlier round of a longer training is sent in parts but never finishes`() {
+        val p = VoiceRounds.plan(view("strong_untrained"))
+        val sent = VoiceRounds.bodies(p, 1, clips(12), "phone", parts = true)
+            .map { JarvisJson.parseToJsonElement(it).jsonObject }
+        assertEquals(4, sent.size)
+        assertTrue(sent.all { it["round"]!!.jsonPrimitive.int == 2 && !it["finish"]!!.jsonPrimitive.boolean })
+    }
+
+    @Test
+    fun `one body, as before, for a short round, an older PC or a PC that does not say parts`() {
+        val balanced = VoiceRounds.plan(view("balanced"))
+        assertEquals(1, VoiceRounds.bodies(balanced, 0, clips(12), "phone", parts = false).size)
+        assertEquals(1, VoiceRounds.bodies(balanced, 0, clips(4), "phone", parts = true).size)
+        val one = JarvisJson.parseToJsonElement(VoiceRounds.bodies(balanced, 0, clips(12), "phone", parts = false).single()).jsonObject
+        assertNull("no append key: the body is exactly what it was", one["append"])
+        assertEquals(12, one["clips"]!!.jsonArray.size)
+        assertTrue(one["finish"]!!.jsonPrimitive.boolean)
+        assertEquals(1, VoiceRounds.bodies(VoiceRounds.plan(older), 0, clips(12), "phone", parts = true).size)
+    }
+
+    @Test
+    fun `the PC says whether it takes parts`() {
+        assertTrue(view("balanced").parts)
+        assertFalse("an older PC does not say it", older.parts)
+    }
 }

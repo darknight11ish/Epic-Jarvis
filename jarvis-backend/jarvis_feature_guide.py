@@ -1500,7 +1500,11 @@ _CLOUD_SYNC_TOPICS = (
 CLOUD_SYNC_WORDS = (
     "Jarvis does not use cloud sync. Your PC and phone talk directly over your "
     "private Tailscale or NordVPN Meshnet link, and backups are saved as encrypted "
-    ".jbak files. Nothing is uploaded to OneDrive, Google Drive, Dropbox or iCloud."
+    ".jbak files. Nothing is uploaded to OneDrive, Google Drive, Dropbox or iCloud. "
+    "If OneDrive, Google Drive or Dropbox already keeps a folder on this PC in sync, "
+    "you can add that folder to \"Folders Jarvis may look in\" and I will read the "
+    "files in it, on this PC only. I never log in to those services, and what I read "
+    "stays on the local model."
 )
 
 
@@ -3193,12 +3197,13 @@ NO_COMMAND_REASON = {
     # here FAILS the suite, which is why it is deleted in the same change.
     # The owner's 2026-11-02 life-coach set (JARVIS-API section 180). Both are
     # ACTIONS with no setting behind them - there is nothing to switch on or
-    # off - and neither app has a screen for them yet, so the row's own `where`
-    # says "backend only today". The Habits/Mood section on the Reminders
-    # screen is the next lane; if it ever adds a real switch, that switch gets
-    # its own row and this reason is deleted (a stale entry FAILS the suite).
-    "habit-checkins": ('not-a-setting', 'A habit tick is an action, not a stored setting: there is nothing to switch on or off, and the one job it sets up is stopped from its own Stop control rather than a preference. No app has a screen for it yet.', 'none-needed'),
-    "mood-log": ('not-a-setting', 'A mood entry is a tap, not a stored setting: there is nothing to switch on or off, and no job of its own. No app has a screen for it yet.', 'none-needed'),
+    # off. Since 2026-12-10 both apps have a Habits card and a Mood card on
+    # Brain (HabitsMoodPlate.kt, brain.js paintHabits/paintMood), but those
+    # cards are buttons that act, not switches; if one ever adds a real switch,
+    # that switch gets its own row and this reason is deleted (a stale entry
+    # FAILS the suite).
+    "habit-checkins": ('not-a-setting', 'A habit tick is an action, not a stored setting: there is nothing to switch on or off, and the one job it sets up is stopped from its own Stop control rather than a preference. Its Brain card only ticks, undoes and stops.', 'none-needed'),
+    "mood-log": ('not-a-setting', 'A mood entry is a tap, not a stored setting: there is nothing to switch on or off, and no job of its own. Its Brain card only logs and clears a number.', 'none-needed'),
     # Reminder builder (2026-11-02): a reminder that ASKS is the same shape - the
     # question, its buttons and where an answer is written are data the owner
     # sets on ONE reminder, not a stored setting, and answering raises no card at

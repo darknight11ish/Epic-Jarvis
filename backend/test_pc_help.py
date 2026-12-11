@@ -129,7 +129,7 @@ HOT = dict(WORKING, temp_c=87, hot_slowdown=True, used_mib=7800, free_mib=392,
            state="hot")
 TWIN = dict(WORKING, uuid=U_TWIN, pci_id="00000000:0c:00.0", display_active=False,
             index=2, used_mib=1000, free_mib=7192)
-_OLLAMA = (r"C:\Users\pcadmin\AppData\Local\Programs\Ollama\lib\ollama"
+_OLLAMA = (r"C:\Users\alex\AppData\Local\Programs\Ollama\lib\ollama"
            r"\llama-server.exe")
 APPS = [
     {"pid": 18120, "name": _OLLAMA, "uuid": U_2060, "used_mib": None},

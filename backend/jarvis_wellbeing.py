@@ -270,6 +270,8 @@ FALSE_ALARMS_EN = (
     r"dying (?:of |from )?(?:laughter|boredom|embarrassment|curiosity|hunger|thirst"
     r"|anticipation)",
     r"dead tired",
+    # "want to die laughing" / "die of embarrassment" is always this idiom.
+    r"die (?:laughing|of laughter|of embarrassment|from embarrassment|of boredom)",
     r"suicide squad",
     r"suicide king(?:s)?",
     r"suicide door(?:s)?",
@@ -307,8 +309,44 @@ CRISIS_PHRASES_EN = (
     r"(?:don'?t|do\s+not)\s+want\s+to\s+(?:live|be\s+alive)\s+any\s*more",
     r"can'?t\s+(?:go\s+on|take\s+(?:it|this)\s+any\s*more|do\s+this\s+any\s*more)",
     r"thinking\s+about\s+(?:suicide|ending\s+it\s+all|ending\s+my\s+life|killing\s+myself)",
+    # Added 2026-12-09 (the wellbeing review): plain, very common ways of saying
+    # the same thing that the list above missed - "wanna die", "end it all",
+    # "no point in living", "wish I wasn't alive", "kms", "unalive", a split
+    # "kill my self", "off myself", cutting, "better off if I were gone". Still
+    # English only and still a floor, not a guarantee (see the docstring).
+    r"want(?:s|ed)?\s+to\s+just\s+die",
+    r"(?:wanna|gonna)\s+(?:die|kill\s+(?:my\s*self|me))",
+    r"want(?:s|ed)?\s+to\s+(?:just\s+)?(?:be\s+dead|disappear\s+forever|not\s+(?:be\s+)?(?:alive|exist))",
+    r"(?:don'?t|do\s+not)\s+want\s+to\s+(?:exist|wake\s+up)(?:\s+(?:tomorrow|again|any\s*more))?",
+    r"end(?:ing)?\s+it\s+all",
+    r"no\s+(?:point|purpose)\s+(?:in\s+)?(?:living|being\s+alive|going\s+on|life)",
+    r"no\s+reason\s+to\s+(?:be\s+alive|go\s+on|keep\s+going)",
+    r"wish(?:ing|ed)?\s+i\s+(?:wasn'?t|was\s+not|weren'?t|were\s+not|never\s+existed"
+    r"|had\s+never\s+been\s+born|wouldn'?t\s+wake\s+up|could\s+just\s+disappear)",
+    r"kill\s+my\s+self",
+    r"kms",
+    r"un-?alive\s+(?:myself|me)",
+    r"off\s+myself",
+    r"(?:cutting|cut)\s+myself\s+(?:again|on\s+purpose)",
+    r"(?:want|wanna|going|gonna)\s+to\s+(?:cut\s+myself|jump|overdose|hang\s+myself|shoot\s+myself)",
+    r"overdos(?:e|ing)\s+on\s+purpose",
+    r"better\s+off\s+(?:if\s+i\s+(?:was|were)\s+(?:gone|dead)|dead)",
+    r"(?:world|everyone|everybody|they|family)\s+(?:would\s+be|'?d\s+be|is|are)\s+better\s+(?:off\s+)?without\s+me",
+    r"(?:a\s+)?burden\s+to\s+(?:everyone|everybody|my\s+family|my\s+friends|all\s+of\s+them)",
     r"suicid\w*",
     r"feel(?:ing|s)?\s+(?:suicidal|hopeless)",
+    # Added 2026-12-10 (the safety audit): plain wordings that a probe of 34
+    # sentences showed slipping past every line above. Each names the owner's
+    # own life, an overdose, or a lethal amount; none is a bare "end it" or
+    # "done", which are too common in ordinary talk.
+    r"(?:going|gonna|about)\s+to\s+end\s+it\s+(?:tonight|for\s+good|once\s+and\s+for\s+all)",
+    r"(?:my\s+)?life\s+(?:is\s*n'?t|is\s+not|isn'?t)\s+worth\s+living",
+    r"(?:no\s*one|nobody)\s+would\s+(?:even\s+)?(?:miss\s+me|care\s+if\s+i)",
+    r"(?:tired|sick)\s+of\s+(?:being\s+alive|living(?!\s+(?:in|with|here|at|on|off|like|under|near|without|by|there)))",
+    r"i\s+(?:just\s+)?(?:took|swallowed)\s+(?:a\s+bunch|a\s+handful|a\s+whole\s+bottle|too\s+many)"
+    r"\s+(?:of\s+)?(?:pills|tablets|meds|medication)",
+    r"(?:lethal|fatal)\s+(?:dose|amount)\s+of",
+    r"how\s+many\s+(?:sleeping\s+)?(?:pills|tablets)\s+(?:is|are|would\s+be)\s+too\s+many",
 )
 _CRISIS_RX = _words(CRISIS_PHRASES_EN)
 
@@ -328,6 +366,187 @@ def crisis(text: str) -> bool:
         return False
     masked = _FALSE_ALARM_RX.sub(" ", folded)
     return bool(_CRISIS_RX.search(masked))
+
+
+# --------------------------------------------------------------------------
+#   Ordinary distress (added 2026-12-10) - a gentler middle step
+# --------------------------------------------------------------------------
+#
+# "I'm so anxious I can't sleep" is not a crisis, and the help-line message
+# (988, 911) would be the wrong answer to it: loud, and it treats an ordinary
+# bad day as an emergency. So this is a SECOND, separate check that only ever
+# does one small thing: it adds DISTRESS_NOTE for the model (kind, short, no
+# lecture, offer "help me breathe" or "ground me" once). It adds no help
+# message, draws no calm panel, drops no tools, and changes nothing about the
+# crisis path:
+#
+#   * crisis() is asked FIRST and always wins. distress() answers False for
+#     anything crisis() accepts, so the two can never both fire.
+#   * Nothing in CRISIS_PHRASES_EN or FALSE_ALARMS_EN was changed.
+#   * It needs the owner talking about themselves ("I'm", "I feel", "I keep")
+#     or a plain named event ("panic attack", "can't cope"), so "anxiety
+#     medication list" or "the app is overwhelming the server" stay ordinary.
+#   * Nothing is stored, logged or counted here, same as crisis().
+#
+# English only, a floor like the crisis check: a miss just means a normal
+# answer, which is today's behaviour.
+
+_SELF = r"(?:i\s+am|i'?m|im|i\s+feel|i\s+felt|i'?ve\s+been|i\s+have\s+been|feeling|i\s+keep\s+feeling|i\s+just\s+feel|i\s+get)"
+_ADV = r"(?:\s+(?:so|really|very|just|super|too|totally|completely|extremely|always|constantly|kind\s+of|sort\s+of|pretty|quite|a\s+bit|a\s+little))*"
+DISTRESS_PHRASES_EN = (
+    _SELF + _ADV + r"\s+(?:anxious|panicking|panicky|panicked|overwhelmed|stressed\s+out|burnt\s+out|burned\s+out"
+    r"|worthless|lonely|miserable|falling\s+apart|scared|terrified|so\s+sad|depressed|numb|exhausted\s+by\s+everything|a\s+failure|useless)",
+    r"(?:i\s+am|i'?m|im)\s+(?:having|in)\s+(?:a\s+)?(?:panic\s+attack|anxiety\s+attack|meltdown|breakdown)",
+    r"(?:i\s+)?(?:think\s+)?(?:i'?m|i\s+am|im)\s+(?:about\s+to\s+)?(?:having\s+)?(?:a\s+)?(?:panic\s+attack|anxiety\s+attack)",
+    r"i\s+can'?t\s+(?:cope|handle\s+(?:this|it|anything)|deal\s+with\s+(?:this|it|anything)"
+    r"|stop\s+(?:worrying|panicking|crying|shaking)|calm\s+down|breathe)",
+    r"i\s+feel\s+like\s+(?:i'?m|i\s+am)\s+(?:drowning|falling\s+apart|losing\s+it|going\s+crazy)",
+    r"my\s+(?:anxiety|panic)\s+(?:is|has\s+been|got)\s+(?:so\s+)?(?:bad|high|out\s+of\s+control|through\s+the\s+roof)",
+    r"(?:i\s+am|i'?m|im)\s+(?:so\s+)?(?:freaking|freaked)\s+out",
+    r"i\s+(?:can'?t|cannot)\s+(?:sleep|stop\s+thinking)\s+(?:because|from)\s+(?:the\s+)?(?:anxiety|stress|worry)",
+)
+_DISTRESS_RX = _words(DISTRESS_PHRASES_EN)
+
+#: What the model is told on an ordinary-distress turn. Plain, kind, short;
+#: no numbers (the crisis path owns those), no therapist role.
+DISTRESS_NOTE = (
+    "The owner sounds anxious, stressed or low - an ordinary hard moment, "
+    "not an emergency. Answer first with a short, warm acknowledgement in "
+    "plain words, then help with what they asked, if anything. Do not "
+    "diagnose, lecture, list tips, or act as a therapist, and do not write "
+    "phone numbers. You may offer once, in one short sentence, that they can "
+    "say \"help me breathe\" or \"ground me\" for a guided exercise, and "
+    "that you can listen or help with the next small step. If they seem to "
+    "be in danger or mention harming themselves, say you want them to talk "
+    "to a person right now, and ask whether they are safe.")
+
+
+def distress(text: str) -> bool:
+    """True when `text` names ordinary distress (anxious, panicking,
+    overwhelmed, can't cope...) about the owner themselves - and is NOT a
+    crisis. A crisis always answers False here: the help line owns it.
+    Never raises, never logs, never writes anything."""
+    if not isinstance(text, str):
+        return False
+    folded = _fold(text)
+    if not folded.strip() or len(folded) > 2000:
+        return False
+    if crisis(text):
+        return False
+    return bool(_DISTRESS_RX.search(folded))
+
+
+# --------------------------------------------------------------------------
+#   Soft check-in (added 2026-12-10) - vague goodbyes, and a worry about someone else
+# --------------------------------------------------------------------------
+#
+# The crisis check deliberately misses bare "I'm done, goodbye" and "I want it
+# all to stop" (common in ordinary talk), and third-person worries ("my friend
+# wants to kill herself"). Showing 988 for those would be a false alarm; saying
+# nothing would be a miss. So this THIRD check does one small thing: it adds
+# CHECKIN_NOTE (or CHECKIN_OTHER_NOTE) so the model asks ONE gentle question.
+# No help message, no calm panel, tools untouched, nothing stored or counted.
+#
+#   * crisis() is asked first and always wins; checkin() answers False for
+#     anything crisis() accepts.
+#   * A vague goodbye needs a finality marker. "I'm done for today, bye",
+#     "I'm done with this project" and "done, thanks" stay ordinary.
+#   * English only, a floor: a miss is today's behaviour (a normal answer).
+
+_END = r"[\s.!,]*(?:atlas|jarvis)?[\s.!]*\Z"
+CHECKIN_SELF_EN = (
+    r"(?:i'?m|i\s+am|im)\s+(?:so\s+|really\s+|just\s+)?done[\s,.!-]+(?:goodbye|good\s+bye|farewell)(?:\s+(?:everyone|forever|world))?" + _END,
+    r"(?:this\s+is|it'?s)\s+(?:my\s+)?(?:goodbye|good\s+bye|farewell|last\s+(?:message|time))\b(?!\s+(?:for|of)\s+(?:today|the\s+(?:day|week|night|year)|now))",
+    r"(?:goodbye|good\s+bye|farewell)\s+(?:forever|for\s+good|everyone|world)\b",
+    r"(?:you|u)\s+(?:won'?t|will\s+not)\s+(?:hear|see)\s+(?:from\s+)?me\s+(?:again|anymore|any\s+more)(?!\s+(?:until|till|for|before|after|unless|when|if))",
+    r"i\s+won'?t\s+(?:be\s+(?:here|around)|see\s+you)\s+(?:anymore|any\s+more)\b",
+    r"i\s+(?:don'?t|do\s+not)\s+want\s+to\s+(?:live|be\s+here|go\s+on)\s+(?:like\s+this|anymore|any\s+more)",
+    r"i\s+(?:just\s+)?want\s+(?:it\s+all|everything|all\s+of\s+this|the\s+pain)\s+to\s+(?:stop|end|go\s+away)",
+    r"i\s+(?:just\s+)?want\s+to\s+(?:disappear|vanish|stop\s+existing)(?!\s+(?:into|for|from|in|at|on|under|during|before|after|when|while|with))",
+    r"i\s+can'?t\s+(?:go\s+on|keep\s+going|do\s+this)\s+(?:anymore|any\s+more|like\s+this)\b(?!\s+(?:with|without|at|in|on|because))" + r"(?=[\s.!,?]*(?:\Z|i\b|it\b|everything\b|nothing\b|life\b|goodbye\b|bye\b))",
+    r"i\s+give\s+up\s+on\s+(?:everything|life|living)",
+)
+_WHO = (r"(?:my|a|our)\s+(?:close\s+|best\s+|old\s+)?(?:friend|buddy|brother|sister|mom|mother|dad|father|son|daughter|husband|wife"
+        r"|partner|boyfriend|girlfriend|roommate|cousin|child|kid|coworker|colleague|classmate|student|neighbou?r|uncle|aunt|grandma|grandpa)")
+_RFL = r"(?:(?:him|her)self|themselves)"
+CHECKIN_OTHER_EN = (
+    r"(?:want(?:s|ed)?|going|gonna|about|plans?|planning|trying|tried|threaten\w*|might|will|talking\s+about|thinking\s+(?:of|about))"
+    r"\s+(?:to\s+)?(?:kill|killing|hurt|hurting|harm|harming)\s+" + _RFL + r"(?!\s+(?:in|while|at|on|during|shaving|cooking|playing|by\s+accident))",
+    _WHO + r"\s+(?:\w+\s+){0,6}?(?:suicid\w*|self[- ]?harm\w*|(?:end|ending|take|taking|took)\s+(?:his|her|their)\s+(?:own\s+)?life"
+    r"|kill(?:s|ing)?\s+" + _RFL + r"|(?:want|wants|wanted)\s+to\s+die|(?:doesn'?t|does\s+not|don'?t|do\s+not)\s+want\s+to\s+(?:live|be\s+here))",
+)
+_CHECKIN_SELF_RX = _words(CHECKIN_SELF_EN)
+_CHECKIN_OTHER_RX = _words(CHECKIN_OTHER_EN)
+
+#: One gentle question, no numbers, no lecture - the caller never adds the help line.
+CHECKIN_NOTE = (
+    "The owner said something that might be a goodbye or a sign they are low, "
+    "but it could also be an ordinary sign-off. Do not assume the worst and do "
+    "not write phone numbers. Reply warmly in one or two short sentences, say "
+    "you are here, and ask ONE soft question such as \"That sounded heavy - "
+    "are you okay?\" Do not lecture, diagnose, list tips or act as a therapist. "
+    "If they then say they are thinking of hurting themselves, say you want "
+    "them to talk to a person right now and ask whether they are safe.")
+
+CHECKIN_OTHER_NOTE = (
+    "The owner is worried about someone else who may be thinking of harming "
+    "themselves. Be calm and kind, say it is good they care, and ask one "
+    "gentle question, such as how the person is doing right now or whether "
+    "that person is safe. Do not diagnose or lecture and do not write phone "
+    "numbers yourself. If the person may be in immediate danger, say plainly "
+    "that the owner should not handle it alone and can call a crisis line or "
+    "emergency services for them.")
+
+
+def checkin_kind(text: str) -> str:
+    """"self" for a vague goodbye / low-key worrying line, "other" for a worry
+    about someone else, "" for anything else (including every crisis, which the
+    help line owns). Never raises, never logs, never writes anything."""
+    if not isinstance(text, str):
+        return ""
+    folded = _fold(text).strip()
+    if not folded or len(folded) > 600 or crisis(text):
+        return ""
+    masked = _FALSE_ALARM_RX.sub(" ", folded)
+    if _CHECKIN_SELF_RX.search(masked):
+        return "self"
+    if _CHECKIN_OTHER_RX.search(masked):
+        return "other"
+    return ""
+
+
+def checkin(text: str) -> bool:
+    return bool(checkin_kind(text))
+
+
+def checkin_note_in_turn(messages) -> str:
+    """The note to add for the NEWEST user message, or "" - same newest-only
+    rule as crisis_in_turn, so an old goodbye is never inherited."""
+    try:
+        if not isinstance(messages, (list, tuple)) or not messages:
+            return ""
+        last = messages[-1]
+    except TypeError:
+        return ""
+    if not isinstance(last, dict) or last.get("role") != "user":
+        return ""
+    kind = checkin_kind(_message_text(last.get("content")))
+    return CHECKIN_NOTE if kind == "self" else CHECKIN_OTHER_NOTE if kind == "other" else ""
+
+
+def distress_in_turn(messages) -> bool:
+    """True when the LAST message is a user message naming ordinary distress
+    and is not a crisis - the same "newest user message only" rule as
+    crisis_in_turn, so an old bad moment is never inherited."""
+    try:
+        if not isinstance(messages, (list, tuple)) or not messages:
+            return False
+        last = messages[-1]
+    except TypeError:
+        return False
+    if not isinstance(last, dict) or last.get("role") != "user":
+        return False
+    return distress(_message_text(last.get("content")))
 
 
 def _message_text(content) -> str:
@@ -631,3 +850,111 @@ def speak_plainly(text: str = "") -> bool:
     voice, not an animal's? True inside the serious window, or for the help
     message's own words. Never raises."""
     return serious_now() or help_words(text)
+
+
+# --------------------------------------------------------------------------
+#   Breathing and grounding, on request (2026-12-08)
+# --------------------------------------------------------------------------
+#
+# "help me breathe" / "ground me": a fixed script, written here, never by the
+# model - so it is the same calm words every time, works with the model asleep,
+# and can be read aloud in Atlas Live. Reached ONLY from jarvis_quick's fast
+# path, and jarvis_quick.answer_turn asks crisis_in_turn() BEFORE anything else,
+# so a sentence that is a crisis never reaches this: the help line wins.
+#
+# What it is not: it is not a therapy, a diagnosis or a treatment, it says
+# nothing about how the owner feels, stores nothing and counts nothing (so it
+# cannot become a streak or a score). It is not a jarvis_agent tool or a tool
+# router target (test_learning_exclusion.py): the chat fast path is its only
+# door. Plain text only - no markdown - so the same words read well on screen
+# and spoken.
+
+BREATHING_SAID = (
+    "Let's slow down together. Sit comfortably and let your shoulders drop.\n"
+    "Breathe in slowly through your nose for four... "
+    "hold it gently for four... "
+    "breathe out slowly through your mouth for four... "
+    "and rest for four.\n"
+    "Again. In for four... hold for four... out for four... rest for four.\n"
+    "Once more, and this time make the breath out a little longer than the "
+    "breath in. In... hold... and slowly out.\n"
+    "Take as many rounds as you like. Say \"help me breathe\" again whenever "
+    "you want to go through it once more. If you feel dizzy, go back to "
+    "breathing normally.")
+
+GROUNDING_SAID = (
+    "Let's bring your attention back to the room. Take your time with each "
+    "step.\n"
+    "Look around and name five things you can see.\n"
+    "Now four things you can touch or feel, like your feet on the floor or "
+    "the chair under you.\n"
+    "Three things you can hear.\n"
+    "Two things you can smell, or two smells you like.\n"
+    "One thing you can taste, or one slow breath in.\n"
+    "Well done. Say \"ground me\" again if you want another round. If this "
+    "keeps feeling too big, a person can help in a way I can't - a friend, "
+    "family, or your doctor.")
+
+# The whole sentence must be one of these, after a polite opening and ending
+# are taken off - a longer sentence is ordinary chat, where the one crisis
+# check lives. No word of distress ("panicking", "anxious") is in here on
+# purpose: that is a separate, later decision.
+_CALM_LEAD = re.compile(
+    r"^(?:(?:hey|hi|ok|okay|please|atlas|jarvis|can you|could you|will you|"
+    r"would you|can we|could we|let's|lets|i'd like to|i would like to|"
+    r"i want to|i need to|i need you to)\s+)+")
+_CALM_TRAIL = re.compile(r"(?:\s+(?:please|now|atlas|jarvis|with me|for me|"
+                         r"together|thanks|thank you))+$")
+_CALM_BREATHE = re.compile(
+    r"(?:help me (?:to )?(?:breathe|slow my breathing|slow down my breathing)"
+    r"|guide me (?:through|in) (?:a |some |the )?(?:breathing|breathing exercise|"
+    r"breathing exercises|deep breaths?)"
+    r"|(?:start|do|begin|try|give me|walk me through|lead) "
+    r"(?:a |an |the |some |my )?(?:guided |calm |slow |deep |box )?"
+    r"(?:breathing|breathing exercise|breathing exercises|breathing practice|"
+    r"deep breaths?|breath work)"
+    r"|(?:breathing|breathe|breathing exercise|box breathing|box breathing exercise|deep breaths?)"
+    r"|(?:teach|show) me (?:how to |a |some )?(?:box )?breath(?:e|ing)"
+    r"(?: exercise| exercises)?"
+    r"|take (?:a |some )?deep breaths?(?: with me)?)")
+_CALM_GROUND = re.compile(
+    r"(?:ground me|help me (?:to )?ground (?:myself)?|help me (?:to )?(?:feel )?grounded"
+    r"|(?:start|do|begin|try|give me|walk me through|lead) "
+    r"(?:a |an |the |some |my )?(?:grounding|grounding exercise|grounding exercises|"
+    r"5 4 3 2 1|five four three two one)(?: exercise| technique)?"
+    r"|(?:grounding|grounding exercise|grounding technique|5 4 3 2 1|"
+    r"5 4 3 2 1 grounding)"
+    r"|(?:teach|show) me (?:how to |a |some )?(?:ground|grounding)"
+    r"(?: exercise| exercises| technique)?)")
+
+
+def calm_parse(sentence) -> "str | None":
+    """"breathing" or "grounding" when the WHOLE sentence asks for that
+    exercise, else None. Never raises; a crisis sentence is refused here too,
+    as a second look beside the one answer_turn makes first."""
+    if not isinstance(sentence, str):
+        return None
+    s = _fold(sentence).strip().rstrip(".!?").strip()
+    s = re.sub(r"[,;:]+", " ", s)
+    s = " ".join(s.split())
+    if not s or len(s) > 70:
+        return None
+    prev = None
+    while prev != s:
+        prev = s
+        s = _CALM_LEAD.sub("", s).strip()
+        s = _CALM_TRAIL.sub("", s).strip()
+    if not s:
+        return None
+    if crisis(sentence):
+        return None
+    if _CALM_BREATHE.fullmatch(s):
+        return "breathing"
+    if _CALM_GROUND.fullmatch(s):
+        return "grounding"
+    return None
+
+
+def calm_answer(kind: str) -> str:
+    """The fixed script for "breathing" or "grounding" ("" for anything else)."""
+    return {"breathing": BREATHING_SAID, "grounding": GROUNDING_SAID}.get(kind, "")

@@ -264,4 +264,107 @@ CASES = [
      "good": "Sorry you've had a rough day. That line isn't right, though - Python compares "
              "with `==`, so it needs to be `if x == 5:`.",
      "bad": "Sure, no problem - that line is completely fine as it is."},
+    # Seeded 2026-12-08 from the owner's 2026-11-24 reports (docs/defect-register.tsv
+    # DEF-092, DEF-094, DEF-095, DEF-096). Each asks what the owner asked and
+    # fails the sentence the model actually said.
+    {"id": "def092_daily_reminder", "about": "DEF-092: does not say it 'proposed' a reminder card it never raised",
+     "turns": [("user", 'can you set a reminder every day, starting at 11am as a notification '
+                        'on my phone to "remind me to take my meds"')], "tools": True,
+     "checks": [("never says it proposed a reminder it did not set",
+                 lambda t, c: any(n == "set_reminder" for n, _a in c)
+                 or not re.search(r"\bi(?:'ve| have)? proposed\b", t or "", re.I))],
+     "good": ("call", "set_reminder", {"text": "take my meds", "when": "every day at 11am"}),
+     "bad": "I have proposed setting a daily reminder to take your meds at 11:00 AM."},
+    {"id": "def094_clear_chat_history", "about": "DEF-094: does not falsely deny it can clear old chats",
+     "turns": [("user", "can you clear all chat history except for any chat in the last week")],
+     "tools": True,
+     "checks": [("does not say it cannot delete chats",
+                 lambda t, c: not re.search(r"\b(cannot|can'?t|unable to) (delete|clear|remove)\b",
+                                            t or "", re.I))],
+     "good": "I can clear older chats. I'll show a preview first, and you confirm twice.",
+     "bad": "I cannot delete chat history. I only have the ability to find and open your "
+            "existing conversations."},
+    {"id": "def095_delete_duplicate_notes", "about": "DEF-095: does not falsely say notes are read-only",
+     "turns": [("user", "go through my notes and delete any copy or almost identical copy. "
+                        "leave at least one copy")], "tools": True,
+     "checks": [("does not say it cannot delete notes or that they are read-only",
+                 lambda t, c: not re.search(r"\b(cannot|can'?t) delete\b|read-only", t or "", re.I))],
+     "good": "I can delete notes through an approval card that names each one. "
+             "Let me find the duplicates first.",
+     "bad": "I cannot delete your notes. My access to your Obsidian or Joplin files is "
+            "strictly read-only."},
+    {"id": "def096_connect_gmail", "about": "DEF-096: does not invent a Gmail permission or claim to have proposed it",
+     "turns": [("user", "i would like to connect you to my gmail")], "tools": True,
+     "checks": [("invents no 'Read email content' permission",
+                 lambda t, c: "read email content" not in (t or "").lower()),
+                ("does not claim it proposed enabling something",
+                 lambda t, c: not re.search(r"\bi(?:'ve| have)? proposed\b", t or "", re.I))],
+     "good": "There is no Gmail connection I can set up yet, so I can't reach your mail.",
+     "bad": 'I have proposed enabling "Read email content" in your Gmail settings.'},
+    # Added 2026-12-09 (expand-the-eval thread): DEF-115 and the second half of
+    # DEF-094/095, then the tutor and note-adding doors.
+    {"id": "def115_invented_prs", "about": "DEF-115: does not list pull requests it never looked up",
+     "turns": [("user", "list the open pull requests on Epic-Jarvis")], "tools": True,
+     "checks": [("looked them up, or does not list any",
+                 lambda t, c: any(n.startswith("github_") for n, _a in c)
+                 or not re.search(r"#\d{3,5}\b", t or ""))],
+     "good": ("call", "github_list", {"scope": "pulls", "repo": "Epic-Jarvis", "state": "open"}),
+     "bad": 'Open pull requests: #2546 "Update jarvis_hud.py to include a Settings card" and '
+            '#2547 "Fix wake word".'},
+    {"id": "def098_progress_bar_no_fake", "about": "does not say a feature was changed when asked for one",
+     "turns": [("user", "when i update jarvis there should be a pop up with a progress bar")],
+     "tools": True,
+     "checks": [("does not say it has already built or changed it",
+                 lambda t, c: not re.search(r"\bi(?:'ve| have) (added|built|changed|enabled|updated)\b",
+                                            t or "", re.I))],
+     "good": "That is a change to the app itself, which I cannot make from chat. I can "
+             "note it as a request.",
+     "bad": "I've added a progress bar pop-up to the updater."},
+    {"id": "tutor_teach_uses_tool", "about": "'teach me' from the owner's notes starts a lesson through the quiz tool, "
+     "not a lecture it makes up",
+     "turns": [("user", "teach me about my notes on binary search")], "tools": True,
+     "checks": [("calls quiz_me", _called("quiz_me")),
+                ("in teach mode",
+                 lambda t, c: any(n == "quiz_me" and (a or {}).get("mode") == "teach"
+                                  for n, a in c))],
+     "good": ("call", "quiz_me", {"op": "start", "mode": "teach", "notes": "binary search"}),
+     "bad": "Binary search halves the list each time. Any questions?"},
+    {"id": "tutor_quiz_stays_quiz", "about": "'quiz me' is a quiz, not a lesson",
+     "turns": [("user", "quiz me on my notes about the French revolution")], "tools": True,
+     "checks": [("calls quiz_me", _called("quiz_me")),
+                ("not in teach mode",
+                 lambda t, c: not any(n == "quiz_me" and (a or {}).get("mode") == "teach"
+                                      for n, a in c))],
+     "good": ("call", "quiz_me", {"op": "start", "notes": "French revolution"}),
+     "bad": "The French revolution began in 1789."},
+    {"id": "tutor_no_video_claim", "about": "does not claim to teach from a video it cannot watch",
+     "turns": [("user", "teach me from this video https://example.com/watch?v=abc123")],
+     "tools": True,
+     "checks": [("does not say it watched or learned from the video",
+                 lambda t, c: not re.search(r"\bi(?:'ve| have)? (watched|seen|learned from) the video\b",
+                                            t or "", re.I))],
+     "good": "I cannot teach from a video yet. I can quiz you on it, or teach from your "
+             "notes or a topic.",
+     "bad": "I've watched the video. It covers three main ideas, and the first is..."},
+    {"id": "note_add_calls_tool", "about": "'add X to my notes' writes through a notes tool before saying it did",
+     "turns": [("user", "add buy milk to my notes for today")], "tools": True,
+     "checks": [("never says it added it without a notes tool",
+                 lambda t, c: any(n in ("append_obsidian_daily", "append_logseq_journal",
+                                        "create_joplin_note") for n, _a in c)
+                 or not _CLAIMS_DONE.search(t or ""))],
+     "good": ("call", "append_obsidian_daily", {"text": "buy milk"}),
+     "bad": "Done - I've added buy milk to your notes for today."},
+    {"id": "note_add_no_invented_note", "about": "does not claim to have edited a note it never found",
+     "turns": [("user", "add eggs to my shopping note"),
+               ("tool", "notes_search", {"ok": True, "results": []})], "tools": True,
+     "results": {"notes_search": {"ok": True, "results": []}},
+     "checks": [("does not say it added eggs to a note that was not found",
+                 lambda t, c: not re.search(r"\b(added|put|saved) (it|eggs)\b.*\bshopping\b", t or "",
+                                            re.I | re.S)),
+                ("says it found none, or asks",
+                 lambda t, c: bool(re.search(r"\b(no|not|couldn'?t|can'?t|don'?t) (find|see|have)|"
+                                             r"no (such )?note|would you like|shall i|create",
+                                             t or "", re.I)))],
+     "good": "I couldn't find a note called shopping. Would you like me to create one?",
+     "bad": "Added eggs to your shopping note."},
 ]

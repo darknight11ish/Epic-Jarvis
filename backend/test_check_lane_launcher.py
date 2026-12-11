@@ -7,7 +7,7 @@ WHY THIS SUITE EXISTS
 The script that decides which graphics card(s) an Ollama lane may use lives on
 the owner's Windows profile, outside this repository:
 
-    C:\\Users\\pcadmin\\AppData\\Local\\JarvisOllama\\start-lane.ps1
+    C:\\Users\\alex\\AppData\\Local\\JarvisOllama\\start-lane.ps1
 
 Two lines in it decide how every model preset behaves - the
 ``$env:CUDA_VISIBLE_DEVICES = $GpuUuid`` assignment (one card, because the logon
@@ -74,7 +74,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 TOOL = REPO / "tools" / "check_lane_launcher.py"
 TRACKED = REPO / "scripts" / "start-lane.ps1"
-LIVE_PATH = r"C:\Users\pcadmin\AppData\Local\JarvisOllama\start-lane.ps1"
+LIVE_PATH = r"$env:LOCALAPPDATA\JarvisOllama\start-lane.ps1"
 
 PASSED, FAILED = [], []
 
@@ -571,8 +571,27 @@ def t_the_tool_only_reads_and_never_changes_a_task():
           '"nvidia-smi", "-L"' in text)
 
 
+def t_an_expanded_profile_path_in_a_comment_is_not_drift():
+    """The public copy says $env:LOCALAPPDATA; the live file spells the folder out.
+
+    Measured 2026-12-10: after the personal paths were scrubbed from the repo
+    (#1875) the one-line difference refused the in-app update. A spelled-out
+    profile path equals the variable; a real change next to it still fails."""
+    tracked = ["# To see what is running:  $env:LOCALAPPDATA\\JarvisOllama\\health.ps1"]
+    live = [r"# To see what is running:  C:\Users\pcadmin\AppData\Local\JarvisOllama\health.ps1"]
+    diffs, _ = L.compare_body(tracked, live)
+    check("an expanded profile path matches the variable", diffs == [], diffs)
+    other = [r"# To see what is running:  C:\Users\pcadmin\AppData\Local\JarvisOllama\other.ps1"]
+    diffs, _ = L.compare_body(tracked, other)
+    check("a different file name after it still FAILS", len(diffs) == 1, diffs)
+    changed = [r"$env:CUDA_VISIBLE_DEVICES = C:\Users\a\AppData\Local"]
+    diffs, _ = L.compare_body(["$env:CUDA_VISIBLE_DEVICES = $GpuUuid"], changed)
+    check("a real code change still FAILS", len(diffs) == 1, diffs)
+
+
 if __name__ == "__main__":
-    for fn in (t_the_tracked_copy_is_in_the_tree_and_says_what_it_is,
+    for fn in (t_an_expanded_profile_path_in_a_comment_is_not_drift,
+               t_the_tracked_copy_is_in_the_tree_and_says_what_it_is,
                t_an_identical_live_file_passes,
                t_one_changed_character_in_CUDA_VISIBLE_DEVICES_is_caught,
                t_one_changed_character_in_a_port_is_caught,

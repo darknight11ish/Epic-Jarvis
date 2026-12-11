@@ -40,6 +40,7 @@ import com.jarvis.client.net.StatusInfo
 import com.jarvis.client.net.Tasks
 import com.jarvis.client.net.VersionInfo
 import com.jarvis.client.net.FocusPresets
+import com.jarvis.client.net.PresetLoading
 import com.jarvis.client.net.WorkSetups
 import com.jarvis.client.net.AttachFile
 import com.jarvis.client.net.NotionImport
@@ -110,6 +111,8 @@ data class BrainSnapshot(
     val memory: kotlinx.serialization.json.JsonObject? = null,
     val ledger: kotlinx.serialization.json.JsonObject? = null,
     val skills: kotlinx.serialization.json.JsonObject? = null,
+    /** `GET /api/skills/menu`: carries the turned-off skills. Null on an older PC. */
+    val skillsMenu: kotlinx.serialization.json.JsonObject? = null,
     val initiative: kotlinx.serialization.json.JsonObject? = null,
     /**
      * Unlike the others, NOT cleared by a failed read: it keeps the last
@@ -817,6 +820,30 @@ object JarvisRuntime {
     val presetApplying: StateFlow<String?> = _presetApplying.asStateFlow()
 
     /**
+     * The focus preset the PC is loading right now, as the PC itself lists it
+     * (`GET /api/task`'s `now`, [PresetLoading]) - or null. Unlike
+     * [presetApplying], which is only THIS phone's own press, this also sees a
+     * load started from the desktop, by chat, or at start-up, which is most of
+     * the slow first answers. Read on a short beat while the link is up and
+     * cleared at once when the link drops or goes stale, so a line is never
+     * kept up on an old reading.
+     */
+    private val _presetLoading = MutableStateFlow<PresetLoading.Item?>(null)
+    val presetLoading: StateFlow<PresetLoading.Item?> = _presetLoading.asStateFlow()
+
+    /** One read of the PC's `now` list; what is not provable is not shown. */
+    suspend fun refreshPresetLoading() {
+        if (_link.value != LinkState.CONNECTED || _stale.value) {
+            _presetLoading.value = null
+            return
+        }
+        _presetLoading.value = when (val got = api.taskNow()) {
+            is ApiResult.Ok -> PresetLoading.parse(got.value)
+            else -> null
+        }
+    }
+
+    /**
      * What the last preset press said, in the PC's or this app's own words.
      * Held here for the same reason as [presetApplying]: the screen that
      * pressed may be gone when the PC answers, and its sentence must not be
@@ -1182,6 +1209,7 @@ object JarvisRuntime {
         // Locals make the compiler enforce the order, so the whole class of
         // bug cannot come back the next time something is inserted here.
         val clientSettings = ClientSettings(app)
+        com.jarvis.client.ui.Haptics.init(app) { clientSettings.hapticLevel.value }
         val tokenStore = TokenStore(app)
         val modelsStore = ModelsCacheStore(app)
         val jarvisApi = JarvisApi(clientSettings, tokenStore)
@@ -1190,6 +1218,7 @@ object JarvisRuntime {
         val chatSession = ChatSession(
             jarvisApi,
             canTemporary = { can(com.jarvis.client.net.TemporaryChat.CAPABILITY) },
+            canPrivate = { can(com.jarvis.client.net.TemporaryChat.PRIVATE_CAPABILITY) },
             // "A new conversation starts after ..." (Settings, this phone only):
             // read at the moment the decision is made, so a change takes effect
             // with the next question - and a missing or unreadable choice reads
@@ -1413,6 +1442,47 @@ object JarvisRuntime {
                 // timer.
                 runCatching { refreshModelLane() }
                 delay(com.jarvis.client.ModelWords.POLL_MS)
+            }
+        }
+
+        // The "Loading the ... preset" line above Home's chat box: one small
+        // read of the PC's own list of what it is working on.
+        scope.launch {
+            while (true) {
+                runCatching { refreshPresetLoading() }
+                delay(PresetLoading.POLL_MS)
+            }
+        }
+
+        // Haptic cues (ui/Haptics.kt): listening start/stop, a new approval card
+        // while the app is open, and a spoken-turn notice (the one place a voice
+        // problem is reported). Approve/deny buzz in ApprovalCard itself.
+        scope.launch {
+            var lastPhase = voice.phase.value
+            voice.phase.collect { now ->
+                if (now == VoiceSession.Phase.CAPTURING && lastPhase != VoiceSession.Phase.CAPTURING) {
+                    com.jarvis.client.ui.Haptics.play(com.jarvis.client.ui.HapticCue.LISTENING_START)
+                } else if (lastPhase == VoiceSession.Phase.CAPTURING && now != VoiceSession.Phase.CAPTURING) {
+                    com.jarvis.client.ui.Haptics.play(com.jarvis.client.ui.HapticCue.LISTENING_STOP)
+                }
+                lastPhase = now
+            }
+        }
+        scope.launch {
+            var seen = _pending.value.map { it.id }.toSet()
+            _pending.collect { items ->
+                val ids = items.map { it.id }.toSet()
+                if (com.jarvis.client.ui.Haptics.appVisible && (ids - seen).isNotEmpty()) {
+                    com.jarvis.client.ui.Haptics.play(com.jarvis.client.ui.HapticCue.APPROVAL_NEEDED)
+                }
+                seen = ids
+            }
+        }
+        scope.launch {
+            var hadNotice = voice.notice.value != null
+            voice.notice.collect { n ->
+                if (n != null && !hadNotice) com.jarvis.client.ui.Haptics.play(com.jarvis.client.ui.HapticCue.ERROR)
+                hadNotice = n != null
             }
         }
 
@@ -4443,6 +4513,32 @@ object JarvisRuntime {
         return com.jarvis.client.net.WriteLikeMe.forgottenLine(api.forgetVoiceprint(body))
     }
 
+    // ----------------------------------- write like me: guided training ----
+    // The guided training under "Write like me" (JARVIS-API section 133, "Kinds
+    // of writing, guided training and before/after"): the plan for one kind of
+    // writing, two drafts of a fixed task, a pick, a score, learning from an
+    // edit, and adding or removing a kind. No approval card anywhere. The read
+    // is never held; every change is held on a stale link ([actionBlocker]) and
+    // again on the PC. Adding a sample, a kind or an edit is allowed from his paired
+    // phone (his decision, 2026-12-10); forgetting and removing a kind stay this-PC-only
+    // (audit 2C) and come back as the PC's own sentence.
+
+    /** `GET /api/voiceprint/training`. A read: never held. */
+    suspend fun voiceprintTraining(kind: String): ApiResult<JsonObject> = api.voiceprintTraining(kind)
+
+    /** Keep ONE sample under a kind of writing; held on a stale link. */
+    suspend fun addVoiceprintTo(text: String, prompt: String, kind: String): com.jarvis.client.net.WriteLikeMe.Outcome =
+        voiceprintAction(
+            com.jarvis.client.net.WriteLikeMe.SAMPLE_PATH,
+            com.jarvis.client.net.WriteLikeMe.addBody(text, prompt, kind),
+        )
+
+    /** ONE guided-training change; held on a stale link. */
+    suspend fun voiceprintAction(path: String, json: String): com.jarvis.client.net.WriteLikeMe.Outcome {
+        actionBlocker()?.let { return com.jarvis.client.net.WriteLikeMe.Outcome(null, it) }
+        return com.jarvis.client.net.WriteLikeMe.outcome(api.voiceprintAction(path, json))
+    }
+
     // ------------------------------------------ thinking levels (5.5) ----
 
     /** `GET /api/thinking`. A read: never held. */
@@ -4882,7 +4978,16 @@ object JarvisRuntime {
                 return VoiceRounds.Result(false, it)
             }
         }
-        return when (val result = api.voiceEnroll(VoiceRounds.body(plan, index, clips, VoiceTraining.MIC))) {
+        // A long round goes in small parts (VoiceRounds.bodies): one 4 MB
+        // request stalled on the owner's private link while the PC saw nothing.
+        // The first request that fails or is refused ends the send.
+        var sent: ApiResult<VoiceStrict.Answer>? = null
+        for (b in VoiceRounds.bodies(plan, index, clips, VoiceTraining.MIC, voice.strict.value.parts)) {
+            val r = api.voiceEnroll(b)
+            sent = r
+            if (r is ApiResult.Failed || (r is ApiResult.Ok && !r.value.accepted)) break
+        }
+        return when (val result = sent!!) {
             is ApiResult.Ok -> {
                 val a = result.value
                 if (a.accepted && last) {
@@ -5515,6 +5620,7 @@ object JarvisRuntime {
                 val memoryFault = async { api.memoryFault().asSection() }
                 val ledger = async { api.probe("/api/ledger").asSection() }
                 val skills = async { api.probe(com.jarvis.client.net.Skills.PATH).asSection() }
+                val skillsMenu = async { api.probe(com.jarvis.client.net.Skills.MENU_PATH).let { if (it is ApiResult.Ok) it.value else null } }
                 val initiative = async { api.probe("/api/initiative").asSection() }
                 val contentRisk = async { api.probe(com.jarvis.client.net.ContentRisk.PATH).asSection() }
                 val secondCardRead = async { refreshSecondCard() }
@@ -5527,6 +5633,7 @@ object JarvisRuntime {
                 val (faultData, faultRead) = memoryFault.await()
                 val (ledgerData, ledgerRead) = ledger.await()
                 val (skillsData, skillsRead) = skills.await()
+                val skillsMenuData = skillsMenu.await()
                 val (initiativeData, initiativeRead) = initiative.await()
                 val (riskData, riskRead) = contentRisk.await()
                 val now = System.currentTimeMillis()
@@ -5536,6 +5643,7 @@ object JarvisRuntime {
                         memory = memoryData,
                         ledger = ledgerData,
                         skills = skillsData,
+                        skillsMenu = skillsMenuData,
                         initiative = initiativeData,
                         // The one section that keeps its last answer through a
                         // failed read - see BrainSnapshot.contentRisk. Absent
@@ -6459,6 +6567,30 @@ object JarvisRuntime {
             }
         }
         return ApiResult.Ok(Unit)
+    }
+
+    // ------------------------------------------------------------ update ----
+    // "Update Atlas" (docs/JARVIS-API.md section 226; net/PhoneUpdate.kt).
+
+    /** `GET /api/update/status` - what the PC's update state is, in its own words. */
+    suspend fun updateStatus(): ApiResult<JsonObject> = api.updateStatus()
+
+    /**
+     * Ask the PC for the update. ONE approval card is raised there; nothing is
+     * downloaded or changed before the owner approves it. A stale link is held
+     * ([actionBlocker]) so a tap never looks like it worked.
+     */
+    suspend fun requestUpdate(): com.jarvis.client.net.PhoneUpdate.Said {
+        actionBlocker()?.let {
+            return com.jarvis.client.net.PhoneUpdate.Said(it, waiting = false)
+        }
+        return when (val r = api.updateRequest()) {
+            is ApiResult.Failed -> com.jarvis.client.net.PhoneUpdate.Said(
+                com.jarvis.client.net.PhoneUpdate.failure(r.error) ?: describe(r.error),
+                waiting = false,
+            )
+            is ApiResult.Ok -> com.jarvis.client.net.PhoneUpdate.describe(r.value)
+        }
     }
 
     // --------------------------------------------------------- protection ----
@@ -7567,6 +7699,18 @@ object JarvisRuntime {
      */
     fun setTemporaryChat(on: Boolean): String? = chat.setTemporary(on)
 
+    /**
+     * Starts a new chat INSIDE one project, or leaves the project
+     * ([com.jarvis.client.net.ChatSession.setProject]). No card and no hold: it
+     * only gives the PC's own project notes to the questions that follow, and
+     * a stale link is said in words because nothing could be asked anyway.
+     * @return the sentence to show, or null when nothing changed.
+     */
+    fun setChatProject(pick: com.jarvis.client.net.ChatProject.Pick?): String? {
+        if (pick != null) actionBlocker()?.let { return com.jarvis.client.net.ChatProject.UNAVAILABLE }
+        return chat.setProject(pick)
+    }
+
     /** `GET /api/memory/learning` - the two automatic-learning switches. A read: never held. */
     suspend fun autoLearnSettings(): ApiResult<JsonObject> = api.autoLearnSettings()
 
@@ -8521,6 +8665,93 @@ object JarvisRuntime {
         if (result.first) _goalsTick.update { n -> n + 1 }
         return result
     }
+
+    // ------------------------------------------------- Habits and Mood ----
+    // See [com.jarvis.client.net.LifeLog] and ui/screens/HabitsMoodPlate.kt.
+    // Cardless: a tick and a mood number are personal logging, and neither
+    // store is ever learned from. Every change is held on a stale link.
+
+    private val _lifeLogTick = MutableStateFlow(0)
+
+    /** Goes up by one after every change made from this phone, so both plates read themselves again. */
+    val lifeLogTick: StateFlow<Int> = _lifeLogTick.asStateFlow()
+
+    /** `GET /api/habits`. A read: never held. */
+    suspend fun habits(): ApiResult<JsonObject> = api.habits()
+
+    /** `GET /api/mood`. A read: never held. */
+    suspend fun mood(): ApiResult<JsonObject> = api.mood()
+
+    /**
+     * One habit or mood change: held on a stale link (rule 4), then sent as
+     * [path] and [json]. @return whether it worked and the sentence to show -
+     * the PC's own refusal sentence as sent.
+     */
+    private suspend fun lifeLogChange(path: String, json: String, ok: String): Pair<Boolean, String> {
+        actionBlocker()?.let { return false to it }
+        val result = when (val r = api.goalsWrite(path, json)) {
+            is ApiResult.Ok -> com.jarvis.client.net.LifeLog.said(r.value, ok)
+            is ApiResult.Failed -> false to ("Not changed. " + describe(r.error))
+        }
+        if (result.first) _lifeLogTick.update { n -> n + 1 }
+        return result
+    }
+
+    /** A new habit, in the owner's own words. No card. */
+    suspend fun addHabit(text: String): Pair<Boolean, String> =
+        lifeLogChange(
+            com.jarvis.client.net.LifeLog.HABITS_PATH,
+            com.jarvis.client.net.LifeLog.createBody(text),
+            "Added.",
+        )
+
+    /** Today's tick for one habit. The PC chooses the day. No card. */
+    suspend fun tickHabit(id: String): Pair<Boolean, String> {
+        if (!com.jarvis.client.net.LifeLog.validHabitId(id)) return false to com.jarvis.client.net.LifeLog.ALREADY_GONE
+        return lifeLogChange(
+            com.jarvis.client.net.LifeLog.tickPath(id),
+            com.jarvis.client.net.LifeLog.TICK_BODY,
+            "Ticked.",
+        )
+    }
+
+    /** Takes back today's tick (a mistaken tap). No card. */
+    suspend fun untickHabit(id: String): Pair<Boolean, String> {
+        if (!com.jarvis.client.net.LifeLog.validHabitId(id)) return false to com.jarvis.client.net.LifeLog.ALREADY_GONE
+        return lifeLogChange(
+            com.jarvis.client.net.LifeLog.untickPath(id),
+            com.jarvis.client.net.LifeLog.EMPTY_BODY,
+            "Tick taken back.",
+        )
+    }
+
+    /** Stops tracking a habit; every tick stays. No card, immediate, no confirm dialog. */
+    suspend fun stopHabit(id: String): Pair<Boolean, String> {
+        if (!com.jarvis.client.net.LifeLog.validHabitId(id)) return false to com.jarvis.client.net.LifeLog.ALREADY_GONE
+        return lifeLogChange(
+            com.jarvis.client.net.LifeLog.stopPath(id),
+            com.jarvis.client.net.LifeLog.EMPTY_BODY,
+            "Stopped. Every tick stays on your list.",
+        )
+    }
+
+    /** Today's mood, a whole number from 1 to 5, with optional words. A second entry that day replaces the first. */
+    suspend fun logMood(value: Int, words: String): Pair<Boolean, String> {
+        if (!com.jarvis.client.net.LifeLog.validMood(value)) return false to "A mood entry is a whole number from 1 to 5."
+        return lifeLogChange(
+            com.jarvis.client.net.LifeLog.MOOD_PATH,
+            com.jarvis.client.net.LifeLog.moodBody(value, words),
+            "Saved for today.",
+        )
+    }
+
+    /** Removes today's mood entry. No card, immediate. */
+    suspend fun clearMood(): Pair<Boolean, String> =
+        lifeLogChange(
+            com.jarvis.client.net.LifeLog.MOOD_PATH,
+            com.jarvis.client.net.LifeLog.CLEAR_MOOD_BODY,
+            "Removed.",
+        )
 
     // --------------------------------------------------------------- Quiz ----
     // "Quiz me on a text" (docs/STUDY-FROM-TEXT-DESIGN.md sections 3 and 11) -
@@ -10227,6 +10458,48 @@ object JarvisRuntime {
             screenRuns = screenReads,
         )
 
+    private var phoneFallbackHolder: com.jarvis.client.localai.PhoneFallback? = null
+
+    @Synchronized
+    private fun phoneFallback(app: Context): com.jarvis.client.localai.PhoneFallback =
+        phoneFallbackHolder ?: com.jarvis.client.localai.PhoneFallback(
+            newController = {
+                com.jarvis.client.localai.LocalAiController(
+                    engineFactory = { com.jarvis.client.localai.LlamaEngine() },
+                    store = com.jarvis.client.localai.ModelStoreAndroid.forApp(app),
+                    tier = com.jarvis.client.localai.DeviceTiersAndroid.read(app),
+                    settings = com.jarvis.client.localai.LocalAiSettings(
+                        com.jarvis.client.localai.SharedPrefsLocalAiFlags(app),
+                    ),
+                )
+            },
+            scope = scope,
+        ).also { phoneFallbackHolder = it }
+
+    /**
+     * The phone's own model, when the question just failed because the PC
+     * cannot be reached ([com.jarvis.client.localai.PhoneFallbackPolicy]).
+     * Null means "not tried or could not answer": the failure notice stays.
+     */
+    private suspend fun phoneFallbackAnswer(question: String, hasPicture: Boolean, hasFile: Boolean): String? {
+        val app = appContext ?: return null
+        val on = com.jarvis.client.localai.LocalAiSettings(
+            com.jarvis.client.localai.SharedPrefsLocalAiFlags(app),
+        ).enabled
+        if (!com.jarvis.client.localai.PhoneFallbackPolicy.eligible(chat.problem.value?.kind, on, hasPicture, hasFile)) {
+            return null
+        }
+        setNotice(com.jarvis.client.localai.PhoneFallbackWords.WORKING)
+        return runCatching { phoneFallback(app).answer(question) }.getOrNull()
+            .also { if (_notice.value == com.jarvis.client.localai.PhoneFallbackWords.WORKING) _notice.value = null }
+    }
+
+    /** Frees the fallback's model; called as the Local AI screen opens, so two are never loaded. */
+    fun releasePhoneFallback() {
+        val held = phoneFallbackHolder ?: return
+        scope.launch { held.release() }
+    }
+
     /**
      * One TYPED question, with the read-aloud facts recorded. A wrapper for
      * [com.jarvis.client.net.ChatSession.send] so the phone knows which tool
@@ -10264,6 +10537,15 @@ object JarvisRuntime {
             onRoute = { route -> header = route },
             attachment = attachment,
         )
+        // The PC could not be reached and the owner has Local AI on: answer
+        // with the phone's own small model, labelled as such. Never kept in
+        // the conversation sent to the PC, never read aloud through the PC.
+        if (answer.isNullOrBlank()) {
+            phoneFallbackAnswer(message, picture != null, attachment != null)?.let { labelled ->
+                chat.showPhoneAnswer(message, labelled)
+                return labelled
+            }
+        }
         val now = readAloudWatch()
         // routeOrNull, NOT route: null is "the PC did not say", and the gate must
         // fail CLOSED on it. `route(header)` always answers a Route (SILENT_ROUTE
@@ -11570,6 +11852,21 @@ object JarvisRuntime {
         }
     }
 
+    /**
+     * "Save this question as a test" (the owner's choice, 2026-12-08): the
+     * yes on an answer already marked wrong. Held on a stale link like every
+     * write. @return whether it was saved, and the sentence to show.
+     */
+    suspend fun saveTestDraft(turnId: String, question: String?, answer: String?): Pair<Boolean, String> {
+        actionBlocker()?.let { return false to it }
+        val json = com.jarvis.client.net.TestDraft.body(turnId, question, answer)
+            ?: return false to com.jarvis.client.net.TestDraft.NO_QUESTION
+        return when (val r = api.saveTestDraft(json)) {
+            is ApiResult.Ok -> com.jarvis.client.net.TestDraft.said(r.value)
+            is ApiResult.Failed -> false to ("Not saved. " + describe(r.error))
+        }
+    }
+
     // -------------------------------------------------------- projects ----
     // docs/JARVIS-API.md section 88 (the owner's decision of 2026-09-28) -
     // see [com.jarvis.client.net.Projects] and ui/screens/ProjectsPlate.kt.
@@ -12660,10 +12957,29 @@ object JarvisRuntime {
         return said
     }
 
-    /** Just the skills list - all a removal can have changed. */
+    /**
+     * Turns one skill off or back on ([com.jarvis.client.net.Skills]), the
+     * same `POST /api/skills/state` the desktop's Skills card sends. OFF is
+     * immediate and deletes nothing; ON makes the PC scan it again and raise
+     * ONE approval card, which is said, never answered here. Not held on a
+     * stale link for OFF (it only takes something away); ON waits for a card
+     * either way. The lists are read again.
+     */
+    suspend fun setSkillOn(name: String, on: Boolean): String {
+        val said = when (val r = writeNoticingCards { api.setSkillOn(name, on) }) {
+            is ApiResult.Ok -> com.jarvis.client.net.Skills.stateSaid(name, on, r.value)
+            is ApiResult.Failed -> (if (on) "Not turned on. " else "Not turned off. ") +
+                (com.jarvis.client.net.Skills.stateFailure(r.error) ?: describe(r.error))
+        }
+        refreshSkills()
+        return said
+    }
+
+    /** Just the skills lists - all a removal or a switch can have changed. */
     suspend fun refreshSkills() {
         val (skills, read) = api.probe(com.jarvis.client.net.Skills.PATH).asSection()
-        _brain.update { it.copy(skills = skills, skillsRead = read) }
+        val menu = api.probe(com.jarvis.client.net.Skills.MENU_PATH).let { if (it is ApiResult.Ok) it.value else null }
+        _brain.update { it.copy(skills = skills, skillsRead = read, skillsMenu = menu) }
     }
 
     /**

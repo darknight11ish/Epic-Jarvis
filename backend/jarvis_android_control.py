@@ -121,6 +121,13 @@ KEYCODES = {
     "back": "KEYCODE_BACK", "home": "KEYCODE_HOME", "enter": "KEYCODE_ENTER",
     "power": "KEYCODE_POWER", "volume_up": "KEYCODE_VOLUME_UP",
     "volume_down": "KEYCODE_VOLUME_DOWN",
+    # Media keys (2026-12-09). Android sends these to whatever player is
+    # running, so "pause the music" works for any app with no account and no
+    # token. Each is one literal `input keyevent` line the card prints.
+    "play_pause": "KEYCODE_MEDIA_PLAY_PAUSE", "play": "KEYCODE_MEDIA_PLAY",
+    "pause": "KEYCODE_MEDIA_PAUSE", "next_track": "KEYCODE_MEDIA_NEXT",
+    "previous_track": "KEYCODE_MEDIA_PREVIOUS", "stop_media": "KEYCODE_MEDIA_STOP",
+    "mute": "KEYCODE_VOLUME_MUTE",
 }
 
 # `subprocess.run(argv)` with no `shell=True` keeps the HOST safe - each argv
@@ -212,9 +219,27 @@ PHONE_APPS_SECTION = "phone_apps"
 #: means only that one package can receive it - no browser, no other app.
 #:
 #: An app NOT in here can still be opened; `play` refuses it and says so.
+#:
+#: Added 2026-12-09 - all three are ordinary `https` web addresses the app
+#: itself claims as App Links, so the `-p` pin still sends them to that one app
+#: and never a browser:
+#:   * Spotify (`com.spotify.music`): `open.spotify.com/search/<words>`, the
+#:     address Spotify's own share links and website use for a search.
+#:   * Google Maps (`com.google.android.apps.maps`): `google.com/maps/search/`
+#:     followed by the words, the path form of a Maps search. The `?api=1&query=`
+#:     form is NOT used, because `&` is refused by `_SAFE_URL` on purpose.
+#:   * YouTube (`com.google.android.youtube`): `youtube.com/results?search_query=`.
+#: None of these is verified on the owner's phone from this repository; if one
+#: opens the app and not the search, the honest fix is that one line.
 SEARCH_LINKS = {
     "com.google.android.apps.youtube.music":
         "https://music.youtube.com/search?q={query}",
+    "com.spotify.music":
+        "https://open.spotify.com/search/{query}",
+    "com.google.android.apps.maps":
+        "https://www.google.com/maps/search/{query}",
+    "com.google.android.youtube":
+        "https://www.youtube.com/results?search_query={query}",
 }
 
 #: The ONE shape a finished search address may have. `quote(text, safe="")`

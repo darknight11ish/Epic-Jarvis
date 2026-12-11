@@ -296,6 +296,11 @@ def t_the_attribution_names_the_licence_the_upstream_file_states():
 SKILL_ORIGINS = {
     "pdf-workflow": ("openai/skills", "Apache"),
     "reverse-engineer-anything": ("morluto/rea", "MIT"),
+    "weekly-review": ("Atlas first-party", "MIT"),
+    "meeting-prep": ("Atlas first-party", "MIT"),
+    "study-plan": ("Atlas first-party", "MIT"),
+    "email-triage-rules": ("Atlas first-party", "MIT"),
+    "trip-planning": ("Atlas first-party", "MIT"),
 }
 
 

@@ -1,0 +1,1 @@
+- **A note title with a colon no longer fails with a file-system error.** "Make a note named zz test: buy birdseed" now creates the note with the colon swapped for a dash, and the reply says exactly what it changed. A colon in an explicit note path now says to leave it out.

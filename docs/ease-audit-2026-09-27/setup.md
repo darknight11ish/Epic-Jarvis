@@ -37,7 +37,7 @@ they sit before any app is running.
 | Phone app | 31 MB | GitHub release `client-latest`, asset `jarvis-client-55c5acb.apk`, 31,073,584 bytes |
 | VS Build Tools download | **not checked** (not stated anywhere in the repo) | - |
 | Backend patches the script applies | 67 `.patch` files | `ls backend/*.patch` |
-| Places INSTALL.md uses the owner's own folder `C:\Users\pcadmin\...` | 6, plus the patch script's default | `docs/INSTALL.md:40,109,126,232,598,634`; `scripts/apply-patches.ps1:73` |
+| Places INSTALL.md uses the owner's own folder `C:\Users\alex\...` | 6, plus the patch script's default | `docs/INSTALL.md:40,109,126,232,598,634`; `scripts/apply-patches.ps1:73` |
 | Distinct environment-variable names in INSTALL.md + backend/README.md | 53 | `grep -o JARVIS_*/OLLAMA_*/HUD_TOKEN`, sorted unique |
 | Pairing token length | 43 characters, random letters, digits, `-` and `_` | `backend/jarvis_token_store.py:283` (`secrets.token_urlsafe(32)`) |
 | Seconds the PC shows the token | 60, no Copy button (on purpose) | `jarvis-desktop/src/settings.html:99-106` |
@@ -210,7 +210,7 @@ already installed by `requirements.txt`, works with no extra step.
 
 ### 11. The docs are written for one PC
 
-INSTALL.md uses `C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop
+INSTALL.md uses `C:\Users\alex\Documents\Claude\Open jarvis files\Desktop
 program` in six commands and says "change it if yours is elsewhere"
 (`:40-41`); the patch script defaults to it (`apply-patches.ps1:73`).
 Still open from the professionalism audit, item 13 (`PROFESSIONALISM-AUDIT:51`),

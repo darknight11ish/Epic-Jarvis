@@ -78,7 +78,7 @@ The tool paths this needs:
 
 | what | path |
 |---|---|
-| the live backend folder | `C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program` |
+| the live backend folder | `C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program` |
 | the deploy worktree (a read-only checkout of the merge) | `D:\jarvis-scratch\WAVE17-DEPLOY-2026-11-11\wt` — read it from the packet, never type it (0B creates it) |
 | this deploy's run folder | `<run>` — the path in `<PACKET-ROOT>\CURRENT-RUN.txt` (`FREEZE_PENDING`) |
 | the deploy packet | `D:\jarvis-scratch\WAVE17-DEPLOY-2026-11-11` |
@@ -96,7 +96,7 @@ The tool paths this needs:
 the source. `apply` prints its path on the `BACKUP:` line and records it in `<run>\4-apply.txt`.
 
 ```powershell
-$live='C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program'; $run=(Get-Content '<PACKET-ROOT>\CURRENT-RUN.txt' -Raw).Trim(); Set-Location 'D:\jarvis-scratch\WAVE17-DEPLOY-2026-11-11\wt'; py -3 -B tools\reconcile_live_backend.py --backend-path "$live" --rollback "<live>\_jarvis-deploy-backup-tool-<stamp>"
+$live='C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program'; $run=(Get-Content '<PACKET-ROOT>\CURRENT-RUN.txt' -Raw).Trim(); Set-Location 'D:\jarvis-scratch\WAVE17-DEPLOY-2026-11-11\wt'; py -3 -B tools\reconcile_live_backend.py --backend-path "$live" --rollback "<live>\_jarvis-deploy-backup-tool-<stamp>"
 ```
 
 **PASS = two printed lines, both required** (the numbers are this run's; `247` is the example at
@@ -160,7 +160,7 @@ Gate 4A's backup holds the pre-repair gate exactly:
   after-image, which is this wave's **before**), and the value a correct rollback must land on.
 
 ```powershell
-$live='C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program'; Copy-Item -LiteralPath "<live>\_jarvis-deploy-backup-gatepatch-<stamp>\jarvis_gate.py" -Destination "$live\jarvis_gate.py" -Force; (Get-Item "$live\jarvis_gate.py").Length; (Get-FileHash "$live\jarvis_gate.py" -Algorithm SHA256).Hash; Remove-Item "$live\__pycache__\jarvis_gate*.pyc" -Force -ErrorAction SilentlyContinue
+$live='C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program'; Copy-Item -LiteralPath "<live>\_jarvis-deploy-backup-gatepatch-<stamp>\jarvis_gate.py" -Destination "$live\jarvis_gate.py" -Force; (Get-Item "$live\jarvis_gate.py").Length; (Get-FileHash "$live\jarvis_gate.py" -Algorithm SHA256).Hash; Remove-Item "$live\__pycache__\jarvis_gate*.pyc" -Force -ErrorAction SilentlyContinue
 ```
 
 **EXPECT** `223701` and
@@ -192,7 +192,7 @@ prove it are **measured in this run's evidence**, not pinned here: wave 16 read
 pycache count changed (**231** `.pyc` today).
 
 ```powershell
-$live='C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program'; $bak="<live>\_jarvis-deploy-backup-tool-<stamp>"; $src="$bak\__pycache__\jarvis_gate.cpython-312.pyc"; $dst="$live\__pycache__\jarvis_gate.cpython-312.pyc"; if(Test-Path -LiteralPath $src){ if(-not(Test-Path -LiteralPath "$live\__pycache__")){ New-Item -ItemType Directory -Path "$live\__pycache__" | Out-Null }; Copy-Item -LiteralPath $src -Destination $dst -Force; 'copied'; (Get-Item $dst).Length; (Get-FileHash $dst -Algorithm SHA256).Hash; (Get-FileHash $src -Algorithm SHA256).Hash } else { 'no journaled gate .pyc in ' + $bak + ' - dstAbsent=' + (-not (Test-Path -LiteralPath $dst)) }
+$live='C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program'; $bak="<live>\_jarvis-deploy-backup-tool-<stamp>"; $src="$bak\__pycache__\jarvis_gate.cpython-312.pyc"; $dst="$live\__pycache__\jarvis_gate.cpython-312.pyc"; if(Test-Path -LiteralPath $src){ if(-not(Test-Path -LiteralPath "$live\__pycache__")){ New-Item -ItemType Directory -Path "$live\__pycache__" | Out-Null }; Copy-Item -LiteralPath $src -Destination $dst -Force; 'copied'; (Get-Item $dst).Length; (Get-FileHash $dst -Algorithm SHA256).Hash; (Get-FileHash $src -Algorithm SHA256).Hash } else { 'no journaled gate .pyc in ' + $bak + ' - dstAbsent=' + (-not (Test-Path -LiteralPath $dst)) }
 ```
 
 **PASS** = last two hashes equal, OR journal has no such file and dst is absent too. **STOP** if
@@ -206,7 +206,7 @@ measured in the run (wave 16 read 28); do not carry it as a constant. Restore th
 saved by `-Gate reseal`:
 
 ```powershell
-$live='C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program'; $run=(Get-Content '<PACKET-ROOT>\CURRENT-RUN.txt' -Raw).Trim(); $src="$run\_jarvis-state.json.before-reseal"; if(-not(Test-Path -LiteralPath $src)){ $src=(Get-ChildItem -LiteralPath $live -Filter '_jarvis-state.json.before-reseal-*' | Sort-Object LastWriteTime | Select-Object -Last 1).FullName }; Copy-Item -LiteralPath $src -Destination "$live\_jarvis-state.json" -Force; (Get-Item "$live\_jarvis-state.json").Length; (Get-FileHash "$live\_jarvis-state.json" -Algorithm SHA256).Hash; (Get-FileHash -LiteralPath $src -Algorithm SHA256).Hash
+$live='C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program'; $run=(Get-Content '<PACKET-ROOT>\CURRENT-RUN.txt' -Raw).Trim(); $src="$run\_jarvis-state.json.before-reseal"; if(-not(Test-Path -LiteralPath $src)){ $src=(Get-ChildItem -LiteralPath $live -Filter '_jarvis-state.json.before-reseal-*' | Sort-Object LastWriteTime | Select-Object -Last 1).FullName }; Copy-Item -LiteralPath $src -Destination "$live\_jarvis-state.json" -Force; (Get-Item "$live\_jarvis-state.json").Length; (Get-FileHash "$live\_jarvis-state.json" -Algorithm SHA256).Hash; (Get-FileHash -LiteralPath $src -Algorithm SHA256).Hash
 ```
 
 **PASS** = last two hashes equal; then §4's identity check prints
@@ -235,7 +235,7 @@ Copy-Item 'D:\jarvis-install-test\setup-wave16.exe' 'D:\jarvis-install-test\setu
 **PASS** = exit 0 within 180 s, and then:
 
 ```powershell
-(Get-Content 'C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program\VERSION' -Raw).Trim(); (Get-Item 'C:\Users\pcadmin\AppData\Local\Jarvis Desktop\jarvis-desktop.exe').VersionInfo.FileVersion; (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Jarvis Desktop').DisplayVersion
+(Get-Content 'C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program\VERSION' -Raw).Trim(); (Get-Item 'C:\Users\alex\AppData\Local\Jarvis Desktop\jarvis-desktop.exe').VersionInfo.FileVersion; (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Jarvis Desktop').DisplayVersion
 ```
 
 all three read **0.2.446**. `VERSION` comes from step 2 (the journal restores the file `apply`
@@ -247,7 +247,7 @@ Do **not** hand-edit the registry and do not delete the program folder: stop and
 Then start the app and prove the identity tool agrees with 0.2.446:
 
 ```powershell
-Start-Process 'C:\Users\pcadmin\AppData\Local\Jarvis Desktop\jarvis-desktop.exe'; Start-Sleep -Seconds 20; py -3 -B tools\check_live_version_identity.py --main-ref 1087d81c11f59f35059032c54d84da81c18b02a1
+Start-Process 'C:\Users\alex\AppData\Local\Jarvis Desktop\jarvis-desktop.exe'; Start-Sleep -Seconds 20; py -3 -B tools\check_live_version_identity.py --main-ref 1087d81c11f59f35059032c54d84da81c18b02a1
 ```
 
 **Before this check, 3c must have restored `<live>\_jarvis-state.json` from
@@ -266,7 +266,7 @@ the **0.2.4059** APK — this exact file, kept from wave 16's run:
 | `D:\jarvis-scratch\WAVE16-DEPLOY-2026-11-10\run-20261110-211514\artifacts\jarvis-client-1087d81.apk` | 35,085,526 | `B2EA1A57B088EB4706F7EA5C1D7E54FD0209C2186D47ABD822F2ED5494F441E0` |
 
 ```powershell
-& 'C:\Users\pcadmin\AppData\Local\Android\Sdk\platform-tools\adb.exe' install -r -d 'D:\jarvis-scratch\WAVE16-DEPLOY-2026-11-10\run-20261110-211514\artifacts\jarvis-client-1087d81.apk'; & 'C:\Users\pcadmin\AppData\Local\Android\Sdk\platform-tools\adb.exe' shell dumpsys package com.jarvis.client | Select-String 'versionName=|versionCode='
+& 'C:\Users\alex\AppData\Local\Android\Sdk\platform-tools\adb.exe' install -r -d 'D:\jarvis-scratch\WAVE16-DEPLOY-2026-11-10\run-20261110-211514\artifacts\jarvis-client-1087d81.apk'; & 'C:\Users\alex\AppData\Local\Android\Sdk\platform-tools\adb.exe' shell dumpsys package com.jarvis.client | Select-String 'versionName=|versionCode='
 ```
 
 (`-d` allows the version downgrade; without it adb can refuse with
@@ -286,7 +286,7 @@ missing or its hash differs — a phone left on the new build while the PC is ba
 Use its `INSURANCE-MANIFEST.json`.
 
 ```powershell
-robocopy 'D:\jarvis-rehearsal\predeploy-wave17-<stamp>\program' 'C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program' /E /NFL /NDL /NJH /NJS /NP
+robocopy 'D:\jarvis-rehearsal\predeploy-wave17-<stamp>\program' 'C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program' /E /NFL /NDL /NJH /NJS /NP
 ```
 
 - Copy **`program`** only. **Do not copy `data` back**: the deploy never writes `data`, and
@@ -358,7 +358,7 @@ mismatches):
 One line that prints all 15 comparison rows, **and the absence test for the added file**:
 
 ```powershell
-$live='C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program'; foreach($n in @('jarvis_accounts.py','jarvis_agent.py','jarvis_asks_first.py','jarvis_card_words.py','jarvis_claims.py','jarvis_feature_catalogue.py','jarvis_feature_guide.py','jarvis_github.py','jarvis_owner_check.py','jarvis_quick.py','jarvis_reach.py','jarvis_recent_changes.py','jarvis_settings_registry.py','jarvis_tool_profiles.py','jarvis-self-code.json')){ $i=Get-Item "$live\$n"; "$n $($i.Length) $((Get-FileHash $i.FullName -Algorithm SHA256).Hash)" }; if (Test-Path -LiteralPath "$live\jarvis_review.py") { 'jarvis_review.py STILL PRESENT - rollback incomplete' } else { 'jarvis_review.py absent (correct)' }
+$live='C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program'; foreach($n in @('jarvis_accounts.py','jarvis_agent.py','jarvis_asks_first.py','jarvis_card_words.py','jarvis_claims.py','jarvis_feature_catalogue.py','jarvis_feature_guide.py','jarvis_github.py','jarvis_owner_check.py','jarvis_quick.py','jarvis_reach.py','jarvis_recent_changes.py','jarvis_settings_registry.py','jarvis_tool_profiles.py','jarvis-self-code.json')){ $i=Get-Item "$live\$n"; "$n $($i.Length) $((Get-FileHash $i.FullName -Algorithm SHA256).Hash)" }; if (Test-Path -LiteralPath "$live\jarvis_review.py") { 'jarvis_review.py STILL PRESENT - rollback incomplete' } else { 'jarvis_review.py absent (correct)' }
 ```
 
 **PASS** = 15 rows byte-exact **and** `jarvis_review.py absent (correct)`. `STILL PRESENT` is a

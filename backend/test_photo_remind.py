@@ -517,7 +517,7 @@ def t_each_proposal_carries_its_scrubbed_context():
     check("find() itself stays pure: only the scan adds the packet",
           P.find(text, NOW) and "context_bundle" not in P.find(text, NOW)[0])
     # (b) a date line that carries a Windows path: no path may survive.
-    path_text = "Summer fair C:\\Users\\pcadmin\\Documents\\flyer.txt, Sat 12 Oct, 2pm"
+    path_text = "Summer fair C:\\Users\\alex\\Documents\\flyer.txt, Sat 12 Oct, 2pm"
     _c, path_out = P.scan({"image": URI}, reader=reader(path_text), now=NOW)
     path_bundle = (((path_out.get("found") or [{}])[0] or {})
                    .get("context_bundle") or {})
@@ -526,7 +526,7 @@ def t_each_proposal_carries_its_scrubbed_context():
           "flyer.txt" not in path_flat and "C:\\\\" not in path_flat,
           path_bundle)
     direct = P.context_bundle({"title": "Fair", "line":
-                               "Fair at C:\\Users\\pcadmin\\x\\flyer.pdf"})
+                               "Fair at C:\\Users\\alex\\x\\flyer.pdf"})
     check("the packet builder drops a path-shaped line too",
           "flyer.pdf" not in json.dumps(direct)
           and direct.get("linked_files") == [], direct)

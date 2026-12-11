@@ -5,7 +5,7 @@ reversible save, not an "UNCLASSIFIED" permanent/outbound action.
 
 WHY THIS EXISTS (the field test of 2026-11-29 15:03 PT). Sending a file from
 the Android app to this PC worked end to end - the file landed in
-``C:\\Users\\pcadmin\\Documents\\From my phone\\atlas-filesend-test.txt`` with an
+``C:\\Users\\alex\\Documents\\From my phone\\atlas-filesend-test.txt`` with an
 identical sha256 - but the phone drew the approval card as **"UNCLASSIFIED -
 Unclassified action - treated as permanent and able to leave this PC"**.
 
@@ -130,7 +130,7 @@ def main():
     # Card words: the question is asked in the present; nothing says the file is
     # already saved. The success sentence is its own string, used only after a
     # person says yes.
-    text = U.card("atlas-filesend-test.txt", 25, r"C:\Users\pcadmin\Documents")
+    text = U.card("atlas-filesend-test.txt", 25, r"C:\Users\alex\Documents")
     check("the card asks before the save, in the present",
           "Let Jarvis save this file from your phone?" in text, text[:120])
     check("... it names the landing folder", "From my phone" in text)

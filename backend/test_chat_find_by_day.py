@@ -74,6 +74,18 @@ try:
           in (82800, 86400, 90000))
     got = A._run_conversation_find({"day": "2026-12-03"})
     check("still titles and dates only", "snippet" not in str(got) and "text" not in got["conversations"][0])
+    # An ongoing chat used last on a LATER day still had messages on the day asked about.
+    had_over = CL.overlapping
+    CL.overlapping = lambda start, end, limit=201, only=None, pinned=None: {
+        "items": [{"id": "c-long", "title": "The ongoing chat", "started": noon(2026, 12, 2),
+                   "updated": noon(2026, 12, 6), "in_frame": 5}], "total": 1, "why_not": ""}
+    try:
+        got = A._run_conversation_find({"day": "2026-12-03"})
+        check("a chat that went on after the day still counts for that day (2026-12-10)",
+              [c["id"] for c in got["conversations"]] == ["c-mid", "c-long"]
+              and "later" in got["conversations"][1].get("note", ""))
+    finally:
+        CL.overlapping = had_over
 finally:
     SP.conversation_list, CL.search = had_list, had_search
 

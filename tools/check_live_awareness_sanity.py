@@ -176,7 +176,7 @@ from pathlib import Path
 BASE_DEFAULT = "http://127.0.0.1:4719"
 #: The owner's live folder, the same default `tools/check_live_version_identity.py`
 #: uses - the backend and its `VERSION` marker sit here.
-BACKEND_DEFAULT = r"C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+BACKEND_DEFAULT = str(Path.home() / r"Documents\Claude\Open jarvis files\Desktop program")
 ANDROID_PACKAGE = "com.jarvis.client"
 DEFAULT_TIMEOUT = 90
 SCHEMA = "jarvis-awareness-sanity/1"

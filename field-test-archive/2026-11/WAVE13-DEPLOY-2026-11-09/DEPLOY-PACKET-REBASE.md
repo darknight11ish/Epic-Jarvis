@@ -77,7 +77,7 @@ trusting it.
 
 ## 2. Evidence blocks (exact commands and the output they printed)
 
-All commands are read-only. `<wt>` = `C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main\.dsh-scratch\WAVE13-INTEGRATION-2026-11-09\wt`;
+All commands are read-only. `<wt>` = `C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main\.dsh-scratch\WAVE13-INTEGRATION-2026-11-09\wt`;
 `43b925f6` = the frozen head, `d6df4022` = the wave-12 merge.
 The helper scripts were written under `%TEMP%\wave13-rebase\` (throwaway, not in the
 repo) and their bodies are reproduced here so they can be re-run.
@@ -578,7 +578,7 @@ corrections as two commits on top of `43b925f62`:
 **New pin.** Frozen head **`7d892e277a42efe9a7b6d86a5b9623d65eff45fd`**, frozen tree
 **`ae49d2b8e0d38801046f9f4db2a606738409c857`** (`git rev-parse 7d892e277^{tree}`); PR
 #1218's head was confirmed as that sha after the push. The deploy tree
-(`C:\Users\pcadmin\Documents\jarvis-install-tree`) now sits detached at it; Gate 0B checks it
+(`C:\Users\alex\Documents\jarvis-install-tree`) now sits detached at it; Gate 0B checks it
 out to the merge ref as before.
 
 **What did NOT move (re-measured, not assumed).** Gate 0H re-ran from the deploy tree at the

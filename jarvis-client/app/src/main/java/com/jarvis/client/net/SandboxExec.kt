@@ -35,7 +35,7 @@ object SandboxExec {
     const val ACTION = "change_own_config"
 
     const val TITLE = "Data and maths sandbox"
-    const val SWITCH = "Let Jarvis run small Python scripts for sums and averages"
+    const val SWITCH = "Let Atlas run small Python scripts for sums and averages"
     const val DETAIL =
         "Off by default. The AI model may run a small Python script for sums, averages and " +
             "percentages, in its own sandbox: no network, no file writes, only files you have " +

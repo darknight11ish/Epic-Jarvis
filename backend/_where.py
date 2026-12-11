@@ -13,7 +13,7 @@ That is true in the development container, where the modules are symlinked
 into this folder. It is false on the machine that actually runs Jarvis, where
 the backend lives somewhere like
 
-    C:\\Users\\pcadmin\\Documents\\Claude\\Open jarvis files\\Desktop program
+    C:\\Users\\alex\\Documents\\Claude\\Open jarvis files\\Desktop program
 
 and this repository is cloned somewhere else entirely. So the suites could be
 run by one person in one place, which is the opposite of what a test is for —
@@ -374,6 +374,34 @@ SHIPPED = (
     "jarvis_intake.py", "jarvis_feedback.py", "jarvis_skill_discovery.py",
     "jarvis_speed.py", "jarvis_owned_tables.py", "jarvis_agent.py",
     "jarvis_voice_enroll.py",
+    # The private corrections notebook (2026-12-08): off unless
+    # `[learning] keep_corrections` is "on"; nothing calls it yet - no patch
+    "jarvis_corrections.py",
+    # "Teach me" tutor core (2026-12-09): off unless `[tutor] enabled` is "on"; nothing
+    # calls it yet - no patch
+    "jarvis_tutor.py",
+    # The three "teach me" choices the owner sets once (chunk size, hints, depth), kept
+    # in tutor-prefs.json; GET/POST /api/tutor-settings come from its own install(),
+    # called by plugins/ready/tutor-settings - no patch. Cardless; changes no marking.
+    "jarvis_tutor_prefs.py",
+    # Draft-only messaging core (2026-12-09): off unless `[messaging] enabled` is "on"; nothing
+    # calls it yet - no patch
+    "jarvis_messaging.py",
+    # Job-search helper core (2026-12-09): off unless `[jobs] enabled` is "on"; vault, truth guard, posting scan,
+    # tracker; nothing calls it yet - no patch
+    "jarvis_job_hunt.py",
+    # Job shortlist (2026-12-10): paste mode ranks pasted postings, feeds mode has parsers only;
+    # off unless `[jobs] shortlist` is set
+    "jarvis_job_shortlist.py",
+    # Model comparison (2026-12-10): speed, context-size accuracy, plain answers and tool use for several
+    # local models, saved dated; nothing calls it yet - no patch
+    "jarvis_model_compare.py",
+    # Office helpers core (2026-12-09): new .xlsx/.docx/.pptx from text, preview then approved write; off
+    # unless `[office] enabled` is "on"; nothing calls it yet - no patch
+    "jarvis_office.py",
+    # Job-application prefill core (2026-12-09): Greenhouse only, needs `[jobs] prefill` "on" too; types, never submits;
+    # nothing calls it yet - no patch
+    "jarvis_job_prefill.py",
     # --- 2026-10-18: the voice-training redesign (phrases, condition rounds,
     # live adaptation rules, per-condition measured thresholds, held-out
     # EER/FRR). Local numbers only; the apps' training screens read it via
@@ -497,6 +525,7 @@ SHIPPED = (
     # to memory or chat history.
     "jarvis_self_check.py",
     "jarvis_job_check.py",
+    "jarvis_repo_rating.py",
     # The automatic read-aloud switch (2026-11-07): ON by default, so the big
     # HUD window reads finished answers aloud exactly as before; OFF at once,
     # by the Settings switch or by saying "stop reading your replies out loud"
@@ -681,6 +710,10 @@ SHIPPED = (
     # code) of what a home-screen / desktop widget shows; switched on by
     # jarvis_brain_reads.install(), no patch of its own
     "jarvis_widgets.py",
+    # "Visual cards" (2026-12-08), slice 1: the closed menu and checker for a
+    # flashcards / chart / flowchart description the model writes; no route or
+    # app yet, off behind [visuals] enabled - no patch
+    "jarvis_visuals.py",
     # "Notification styles you describe" (2026-10-30): a CLOSED style spec -
     # colour, figure, animation, speed, which notification kinds - that the
     # owner describes in their own words, checked by plain code, and drawn by
@@ -744,6 +777,12 @@ SHIPPED = (
     # jarvis_chatbot_limits.change - the doors that already exist - so this
     # module adds no route, no file writer and no second mechanism.
     "jarvis_cloud_settings.py",
+    # Cloud answers kept as lessons (2026-12-08, shipped whole; jarvis_quick.py's
+    # fast path calls it): OFF by default, its own switch (ON raises one card),
+    # a cleaned copy of a cloud question and answer kept on this PC only, never
+    # from a private or outside-text chat, looked up later as a hint so the
+    # cloud is needed less. Sends nothing anywhere.
+    "jarvis_cloud_lessons.py",
     # "Look at this" and "Watch with me": the session rules, pause rules,
     # caps, the Never look at list and the routes (screen.patch installs
     # them); jarvis_screen_win.py is the Windows half - what is in front,
@@ -1516,6 +1555,17 @@ SHIPPED = (
     # Windows Credential Manager, access tokens are in memory only, and
     # every create/change/delete waits on its own approval card.
     "jarvis_google_calendar.py",
+    # Google Tasks, stage 1 (2026-12-09, read-only): its own Google sign-in
+    # (Calendar's token has no Tasks scope) and a card-free read of the open
+    # tasks. OFF until the owner switches it on. Routes come from its own
+    # install(), called by plugins/ready/google-tasks - no patch. Same
+    # position as its entry in scripts/apply-patches.ps1's $SHIPPED.
+    "jarvis_google_tasks.py",
+    # The preset advisor (2026-12-10): "this task would suit another preset" -
+    # ONE suggestion with the recorded numbers, never a switch (the Switch tap is
+    # the ordinary preset card). Reached through jarvis_quick's chat door; no
+    # patch. Same position as its entry in scripts/apply-patches.ps1's $SHIPPED.
+    "jarvis_preset_advisor.py",
     # Connecting an account by talking to Jarvis (2026-10-28, the owner's ask:
     # "it should be able to connect all features just through me talking to
     # jarvis"). jarvis_connect_account.py is the service table, the ONE card
@@ -2058,6 +2108,8 @@ SHIPPED = (
     # and jarvis_quick calls its handle(). It sits BEFORE jarvis_bench.py,
     # which stays LAST.
     "jarvis_ui_layout.py",
+    "jarvis_timeline.py",   # timeline: what was I doing on Tuesday, read from chats, habits and mood on request, nothing kept (2026-12-08)
+    "jarvis_modes.py",      # modes: one sentence for several wording and look settings, previewed first, undone in one (2026-12-08)
     "jarvis_homework.py",    "jarvis_bench.py"
 )
 

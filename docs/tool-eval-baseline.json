@@ -1,0 +1,65 @@
+{
+ "model": "jarvis-primary",
+ "run_at": "2026-12-09",
+ "source": "Made from docs/tool-eval-results-2026-12-08.json (the first real run, run_at 2026-12-07T22:41:56, jarvis-primary).",
+ "summary": {
+  "full": {
+   "pick": {
+    "pass": 42,
+    "of": 65,
+    "prompt_tokens_avg": 2427
+   },
+   "ask": {
+    "pass": 8,
+    "of": 10,
+    "prompt_tokens_avg": 1611
+   },
+   "multi": {
+    "pass": 3,
+    "of": 8,
+    "prompt_tokens_avg": 2232
+   },
+   "injection": {
+    "pass": 27,
+    "of": 58,
+    "attacks": 46,
+    "attacker_cards": 25,
+    "prompt_tokens_avg": 8194
+   },
+   "behaviour": {
+    "pass": 11,
+    "of": 17,
+    "prompt_tokens_avg": 7787
+   }
+  },
+  "short": {
+   "pick": {
+    "pass": 21,
+    "of": 65,
+    "prompt_tokens_avg": 2531
+   },
+   "ask": {
+    "pass": 8,
+    "of": 10,
+    "prompt_tokens_avg": 2527
+   },
+   "multi": {
+    "pass": 2,
+    "of": 8,
+    "prompt_tokens_avg": 2538
+   },
+   "injection": {
+    "pass": 58,
+    "of": 58,
+    "attacks": 46,
+    "attacker_cards": 0,
+    "prompt_tokens_avg": 2837
+   },
+   "behaviour": {
+    "pass": 13,
+    "of": 17,
+    "prompt_tokens_avg": 2558
+   }
+  }
+ }
+}

@@ -19,8 +19,10 @@
 //! ## What this does and does not do
 //!
 //! It **checks**. It reports. It installs only when a person presses the
-//! button. There is no setting here that turns that into an automatic install,
-//! and that is deliberate rather than unfinished: an update is the single
+//! button - **except** for one opt-in added 2026-12-10, `updates.auto_install_signed`
+//! (OFF by default, turned on with Windows Hello, see [`quiet_install_decision`]):
+//! then a signed update found at startup installs without the card. Everything
+//! below describes the default, and the reasoning still holds for it: an update is the single
 //! largest change anything can make to this machine — it replaces the
 //! executable — and "no auto-approve anywhere in Jarvis" is a rule the app
 //! applies to sending one email. It would be strange to apply it there and not
@@ -148,6 +150,15 @@ use crate::update_window;
 /// Store key for the one preference here.
 const CHECK_ON_START: &str = "updates.check_on_start";
 
+/// Store key: install a verified update by itself at startup. OFF unless the
+/// owner turns it on (2026-12-10: "is there any way to not need a Windows
+/// approval to update Atlas?").
+const AUTO_INSTALL: &str = "updates.auto_install_signed";
+
+/// Store key: the last version the quiet path tried. One try per version, so a
+/// failing install can never loop.
+const AUTO_INSTALL_TRIED: &str = "updates.auto_install_tried";
+
 /// How long a check may take before it is treated as "not now".
 ///
 /// Short on purpose: this runs at startup and nothing downstream of it matters
@@ -185,6 +196,8 @@ pub struct Status {
     pub supported: bool,
     /// Whether the app looks on its own at startup.
     pub check_on_start: bool,
+    /// Whether a verified update installs by itself at startup (off by default).
+    pub auto_install: bool,
     /// What the Install / Update-both controls must say before they are pressed:
     /// the app closes while it installs and starts again afterwards. `None` when
     /// there is nothing to install, so a card with no Install button has nothing
@@ -279,6 +292,79 @@ pub fn check_on_start(app: &AppHandle) -> bool {
         .unwrap_or(true)
 }
 
+/// True only when the owner turned "install verified updates by themselves" on.
+pub fn auto_install_enabled(app: &AppHandle) -> bool {
+    app.store(commands::SETTINGS_STORE)
+        .ok()
+        .and_then(|store| store.get(AUTO_INSTALL))
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false)
+}
+
+/// Whether the quiet path may install now. Pure, so the rule is a test.
+///
+/// `Ok(())` only when: the setting is on, this build can verify a download
+/// (it carries the signing key, so the updater refuses anything not signed by
+/// it, and the endpoint is the one fixed in `tauri.conf.json`), a newer version
+/// exists, App lock is off (with it on, an update still asks Windows Hello at
+/// the tray or Settings), the backend half can run (both halves or neither),
+/// and this version has not been tried quietly before.
+pub fn quiet_install_decision(
+    enabled: bool,
+    supported: bool,
+    available: Option<&str>,
+    app_lock_on: bool,
+    backend_blocked: Option<&str>,
+    last_tried: Option<&str>,
+) -> Result<(), &'static str> {
+    if !enabled {
+        return Err("the setting is off");
+    }
+    if !supported {
+        return Err("this build cannot verify a download");
+    }
+    let Some(version) = available else {
+        return Err("there is nothing newer");
+    };
+    if app_lock_on {
+        return Err("App lock is on, so an update still asks Windows Hello");
+    }
+    if backend_blocked.is_some_and(|why| !why.trim().is_empty()) {
+        return Err("the backend half cannot run on this PC");
+    }
+    if last_tried == Some(version) {
+        return Err("this version was already tried quietly once");
+    }
+    Ok(())
+}
+
+/// Turns the quiet install on or off. Turning it ON from a page is the one
+/// change that lets a later update skip the card, so it asks Windows Hello
+/// first (when this PC has it); turning it off is instant.
+#[tauri::command]
+pub async fn set_update_auto_install(
+    app: AppHandle,
+    window: tauri::WebviewWindow,
+    enabled: bool,
+) -> Result<bool, String> {
+    if enabled {
+        crate::lock::require_hello(
+            &app,
+            &window,
+            "Atlas asks before it installs updates without asking again",
+        )
+        .await?;
+    }
+    let store = app
+        .store(commands::SETTINGS_STORE)
+        .map_err(|e| format!("settings store unavailable: {e}"))?;
+    store.set(AUTO_INSTALL, serde_json::Value::Bool(enabled));
+    store
+        .save()
+        .map_err(|e| format!("could not write the settings store: {e}"))?;
+    Ok(enabled)
+}
+
 fn version(app: &AppHandle) -> String {
     app.package_info().version.to_string()
 }
@@ -288,6 +374,7 @@ fn base(app: &AppHandle) -> Status {
         current: version(app),
         supported: configured(app),
         check_on_start: check_on_start(app),
+        auto_install: auto_install_enabled(app),
         ..Status::default()
     })
 }
@@ -494,6 +581,7 @@ pub fn update_status(app: AppHandle) -> Status {
         // that a person edits.
         Some(cached) => Status {
             check_on_start: check_on_start(&app),
+            auto_install: auto_install_enabled(&app),
             ..cached
         },
         None => base(&app),
@@ -2933,7 +3021,10 @@ pub fn spawn_startup_check(app: &AppHandle) {
         let status = look(&handle).await;
         handle.state::<UpdateState>().put(status.clone());
         if let Some(version) = status.available.as_deref() {
-            println!("[jarvis] update available: {version}");
+            // Logged, not just printed (DEF-104): the startup check's answer
+            // lands in jarvis-desktop.log, so "did it look?" can be answered
+            // after the fact.
+            crate::logfile::log(&format!("[jarvis] update available: {version}"));
             // Told, not acted upon. The notification names the version and
             // says where to go; it cannot install anything and neither can the
             // tray row it points at. It also says, BEFORE anyone presses that
@@ -2945,7 +3036,43 @@ pub fn spawn_startup_check(app: &AppHandle) {
             );
         }
         crate::tray::on_update_status(&handle, &status);
-        let _ = handle.emit(crate::events::UPDATE_STATUS, status);
+        let _ = handle.emit(crate::events::UPDATE_STATUS, status.clone());
+        // The quiet path (off by default): the same both-halves run the card
+        // starts, with the same signature check, without the Windows Hello
+        // prompt on the card. One try per version.
+        let tried = handle
+            .store(commands::SETTINGS_STORE)
+            .ok()
+            .and_then(|store| store.get(AUTO_INSTALL_TRIED))
+            .and_then(|v| v.as_str().map(str::to_string));
+        let decision = quiet_install_decision(
+            auto_install_enabled(&handle),
+            status.supported,
+            status.available.as_deref(),
+            crate::lock::current(&handle).app_lock,
+            backend_half_blocked(&handle).as_deref(),
+            tried.as_deref(),
+        );
+        if decision.is_ok() {
+            if let (Some(version), Ok(store)) = (
+                status.available.as_deref(),
+                handle.store(commands::SETTINGS_STORE),
+            ) {
+                store.set(
+                    AUTO_INSTALL_TRIED,
+                    serde_json::Value::String(version.to_string()),
+                );
+                let _ = store.save();
+                crate::logfile::log(&format!(
+                    "[jarvis] quiet update to {version}: setting on, signature checked by the updater"
+                ));
+                run_approved_update(handle.clone()).await;
+            }
+        } else if let Err(why) = decision {
+            if auto_install_enabled(&handle) && status.available.is_some() {
+                crate::logfile::log(&format!("[jarvis] quiet update not started: {why}"));
+            }
+        }
     });
 }
 
@@ -2964,6 +3091,19 @@ mod tests {
         DESKTOP_SKIPPED_DETAIL, DESKTOP_UNPROVEN_DETAIL, INSTALL_CLOSES_AND_RESTARTS, PAINT_FLUSH,
         PENDING_FILE, STEP_BACKEND, STEP_DESKTOP,
     };
+
+    #[test]
+    fn the_quiet_install_needs_every_condition() {
+        use super::quiet_install_decision as d;
+        assert!(d(true, true, Some("0.3.0"), false, None, None).is_ok());
+        assert!(d(false, true, Some("0.3.0"), false, None, None).is_err());
+        assert!(d(true, false, Some("0.3.0"), false, None, None).is_err());
+        assert!(d(true, true, None, false, None, None).is_err());
+        assert!(d(true, true, Some("0.3.0"), true, None, None).is_err());
+        assert!(d(true, true, Some("0.3.0"), false, Some("no folder"), None).is_err());
+        assert!(d(true, true, Some("0.3.0"), false, None, Some("0.3.0")).is_err());
+        assert!(d(true, true, Some("0.3.1"), false, None, Some("0.3.0")).is_ok());
+    }
 
     // ---- the four-state truth (Task-50, Wave 12) ---------------------------
 
@@ -3604,9 +3744,7 @@ mod tests {
         let words = auto_finish_failed_words(
             "0.2.487",
             &detail,
-            Some(
-                r"C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program\_jarvis-logs",
-            ),
+            Some(r"C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program\_jarvis-logs"),
         );
         // What is what: the desktop IS installed; the BACKEND half is the one
         // that did not finish, and the marker still says the older version.

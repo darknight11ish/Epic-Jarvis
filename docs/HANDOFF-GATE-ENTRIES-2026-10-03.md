@@ -49,7 +49,7 @@ tools. Confirm the full set by re-running the test, do not trust this list alone
 ## Where everything lives
 
 - **The owner's real backend** (readable from the agent's workspace — NO pasting needed):
-  `C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program`
+  `C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program`
   - `jarvis_gate.py` — 1870 lines. The tool→action table starts at about **line 735**
     (a plain `"tool_name": "action_name",` map; its own entries include
     `"browser_navigate": "web_research"`, `"memory_store": "notify"`,
@@ -62,7 +62,7 @@ tools. Confirm the full set by re-running the test, do not trust this list alone
   - Backups from the update: `_jarvis-backup-2026-10-03-154859`. The full log is
     `_jarvis-logs\apply-patches-2026-10-03-154859.txt` (84 `FAIL` lines total).
 - **The repo** (the agent's workspace):
-  `C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main` — note the folder is
+  `C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main` — note the folder is
   FLAT (no repeated name), and it is a **downloaded ZIP, not a git clone**.
   - The previous copy (kept as a safety net by the owner):
     `...\Documents\Jarvis github\Epic-Jarvis-main-OLD`

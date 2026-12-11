@@ -32,6 +32,10 @@ pub mod read_aloud;
 // /api/answer-style): bullet points when an answer has several parts, always
 // bullets, or plain paragraphs. Settings window only; cardless both ways.
 pub mod answer_style;
+// The "teach me" choices (2026-12-09; jarvis_tutor_prefs.py, GET/POST
+// /api/tutor-settings): piece size, hints before the answer, depth. Settings
+// window only; cardless both ways.
+pub mod tutor_settings;
 // The auto Wi-Fi reconnect (2026-11-08; the owner's ask that it default on and be
 // changeable in Settings or chat): every 2 hours while this PC has no internet,
 // try a saved password-protected Wi-Fi network it already knows. Settings only,
@@ -253,6 +257,13 @@ pub mod events {
     /// when there is no HUD window. Show the approval gate in the quickbar, the
     /// surface that renders the risk line and the `raised` block.
     pub const SHOW_APPROVAL: &str = "show-approval";
+    /// Payload: the PC's own `now` item for a focus preset that is loading
+    /// (`{kind, title, seconds, seconds_left, estimated, ...}`), or null when
+    /// none is. Sent to the quickbar only, on every beat of the progress
+    /// reader (`progress_box.rs`), so the bar's "Loading the ... preset" line
+    /// appears and clears with the PC's own load. It carries a preset's name
+    /// and times and nothing else; nothing that receives it acts on anything.
+    pub const PRESET_LOADING: &str = "preset-loading";
     /// Payload: none. Open the daily brief. Sent by the tray's waiting row and
     /// by the widget — the panel itself lives in the quickbar, because the HUD
     /// window is the backend's own page and not ours to add sections to.
@@ -1301,6 +1312,14 @@ pub fn run() {
             brain::goals::brain_goals_accept,
             brain::goals::brain_goals_step,
             brain::goals::brain_goals_stop,
+            brain::life_log::brain_habits,
+            brain::life_log::brain_habits_create,
+            brain::life_log::brain_habits_tick,
+            brain::life_log::brain_habits_untick,
+            brain::life_log::brain_habits_stop,
+            brain::life_log::brain_mood,
+            brain::life_log::brain_mood_set,
+            brain::life_log::brain_mood_clear,
             brain::progress::brain_progress_activity,
             brain::progress::brain_progress_balance,
             brain::progress::brain_progress_balance_save,
@@ -1446,6 +1465,9 @@ pub fn run() {
             // back through the same shell family as the mark itself, so the
             // HUD can re-show them when an answer's menu is re-opened.
             commands::get_feedback_mark,
+            // "Save this question as a test?" (2026-12-08): the owner's yes on an
+            // answer already marked wrong; the PC keeps a draft, never memory.
+            commands::save_test_draft,
             // Re-opening the walkthrough on demand, from Settings (the owner,
             // 2026-10-10). It reads and writes no marker: the automatic
             // first-run show below is unchanged.
@@ -1554,6 +1576,8 @@ pub fn run() {
             read_aloud::set_read_aloud,
             answer_style::get_answer_style,
             answer_style::set_answer_style,
+            tutor_settings::get_tutor_settings,
+            tutor_settings::set_tutor_settings,
             // The auto Wi-Fi reconnect switch (2026-11-08): GET/POST
             // /api/wifi-reconnect through jarvis_wifi.py. A read and ONE change,
             // cardless in both directions: OFF stops the two-hourly attempt at
@@ -1670,6 +1694,7 @@ pub fn run() {
             update::update_status,
             update::check_for_update,
             update::set_update_check_on_start,
+            update::set_update_auto_install,
             update::install_update,
             update::update_both,
             update::restart_app,
@@ -1745,6 +1770,9 @@ pub fn run() {
             voice::start_voice_capture,
             voice::stop_voice_capture,
             voice::cancel_voice_capture,
+            voice::brain_dictate_start,
+            voice::brain_dictate_stop,
+            voice::brain_dictate_cancel,
             voice::start_automatic_listening,
             voice::stop_automatic_listening,
             voice::speak_reply,
@@ -1833,6 +1861,8 @@ pub fn run() {
             voiceprint::voiceprint_add,
             voiceprint::voiceprint_forget,
             voiceprint::voiceprint_set_enabled,
+            voiceprint::voiceprint_training,
+            voiceprint::voiceprint_action,
             // Interrupting by talking and "One moment." (voice_flow.rs).
             voice_flow::judge_barge_in,
             voice_flow::get_voice_flow,

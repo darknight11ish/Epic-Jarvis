@@ -214,7 +214,7 @@ def t_a_page_must_be_https_with_a_real_host() -> None:
         "http://example.com": "https",
         "example.com/invoice": "https",
         "javascript:alert(1)": "https",
-        "file:///C:/Users/pcadmin/a.png": "https",
+        "file:///C:/Users/alex/a.png": "https",
         "https://github.com@evil.example/": "https",
         "https://example.com\\@evil.example": "https",
         "https://exa mple.com": "https",

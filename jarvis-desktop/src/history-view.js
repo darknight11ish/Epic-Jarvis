@@ -436,6 +436,12 @@ export function deleteAndForgetQuestion(c, facts) {
     + DELETE_STAYS_TICKED;
 }
 
+/** Delete now raises the PC's own approval card (2026-12-08): the chat stays
+ *  until a person approves it, so nothing is said to be deleted yet. */
+export function deleteWaitingWords() {
+  return "Waiting for your OK on the approval card. The chat stays until you approve it, and no facts were forgotten yet.";
+}
+
 /** What happened, in one sentence. */
 export function deleteDoneWords({ gone = false, forgot = 0, failed = 0 } = {}) {
   const chat = gone ? "That conversation was already deleted." : "Deleted from this PC.";

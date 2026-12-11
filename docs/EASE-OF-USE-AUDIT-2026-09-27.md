@@ -56,7 +56,7 @@ and the apps say (`newcomer.md`, walk 1).
 | 1-2 | README: clear, plain, honest. "Follow docs/INSTALL.md" (`README.md:71-87`) | No |
 | 3-5 | Installs Git, Python and Ollama with one line; clones the repository | No |
 | **6** | **INSTALL 1.3: "there is no download link" for the backend** (`INSTALL.md:85-97`). The README never warned them | **Everyone but you stops here**, after installing 3 programs |
-| 7 | A command with *your* folder in it (`C:\Users\pcadmin\...`), 6 times in INSTALL.md | Guesses |
+| 7 | A command with *your* folder in it (`C:\Users\alex\...`), 6 times in INSTALL.md | Guesses |
 | 9 | "Tools are off until you name them": edit a 1,290-line settings file | Guesses at names |
 | 10 | 5 GB model. Voice is 7 more commands in a 10,434-line README | Long |
 | 11 | Start Jarvis in PowerShell. **After every reboot, do it again** (nothing says so) | Daily friction |

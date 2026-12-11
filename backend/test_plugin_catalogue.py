@@ -59,6 +59,7 @@ NO_PATCH = {
     # what this list is about.
     "handsfree",
     "google-calendar",
+    "google-tasks",
     # The app builder's last two steps (2026-10-30, JARVIS-API section 166):
     # `jarvis_android_builder.install()` answers its four routes, called by the
     # drop-in loader, so the folder is the whole of its wiring and no patch is
@@ -162,6 +163,9 @@ NO_PATCH = {
     # is added to `jarvis_hud.py` - the same shape the read-aloud switch took
     # the day before it.
     "answer-style",
+    # The teaching choices (2026-12-09, jarvis_tutor_prefs.py): GET/POST
+    # /api/tutor-settings from its own install(), no patch, the same shape.
+    "tutor-settings",
 }
 
 

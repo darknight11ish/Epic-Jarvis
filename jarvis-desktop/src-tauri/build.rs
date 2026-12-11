@@ -427,6 +427,9 @@ fn main() {
             // mark is already saved, so it never shows a stale or invented one.
             // Read-only.
             "get_feedback_mark",
+            // The owner's yes to "save this question as a test?" on a wrong-marked
+            // answer (2026-12-08). The PC keeps a draft, never memory.
+            "save_test_draft",
             // The first-run walkthrough — one command, closes itself.
             "finish_onboarding",
             // Re-opening that same walkthrough on demand (the owner's request
@@ -646,6 +649,12 @@ fn main() {
             // bulleted), opens no way out of the PC and takes no action.
             "get_answer_style",
             "set_answer_style",
+            // The "teach me" choices (2026-12-09; jarvis_tutor_prefs.py,
+            // GET/POST /api/tutor-settings): piece size, hints before the answer
+            // and depth. ONE cardless read and ONE cardless write for Settings;
+            // it paces a lesson and never changes how strictly it is marked.
+            "get_tutor_settings",
+            "set_tutor_settings",
             // The auto Wi-Fi reconnect (2026-11-08; JARVIS-API section 204,
             // backend/jarvis_wifi.py). Settings only: the switch, the PC's own
             // sentence and its last result. PC-only by the backend's own rule;
@@ -843,6 +852,7 @@ fn main() {
             "update_status",
             "check_for_update",
             "set_update_check_on_start",
+            "set_update_auto_install",
             "install_update",
             // The other half of installing an update. It was in lib.rs's
             // generate_handler! and invoked by settings.js, but never here -
@@ -993,6 +1003,18 @@ fn main() {
             "brain_goals_accept",
             "brain_goals_step",
             "brain_goals_stop",
+            // Habits and Mood (2026-12-10, brain/life_log.rs; JARVIS-API.md
+            // section 180): read each, tick / untick / stop a habit, add one,
+            // log today's mood or clear it. No card; every write held on a
+            // stale link. Brain only.
+            "brain_habits",
+            "brain_habits_create",
+            "brain_habits_tick",
+            "brain_habits_untick",
+            "brain_habits_stop",
+            "brain_mood",
+            "brain_mood_set",
+            "brain_mood_clear",
             // Activity heatmap and balance chart (docs/GOALS-PROGRESS-DESIGN.md
             // part C, JARVIS-API.md section 105): read the days, read the
             // balance areas, save the picked areas. No card; the save held on a
@@ -1185,6 +1207,11 @@ fn main() {
             "start_voice_capture",
             "stop_voice_capture",
             "cancel_voice_capture",
+            // Dictation into the Brain notes editor (2026-12-10): the same
+            // microphone commands with the source fixed to `dictate`.
+            "brain_dictate_start",
+            "brain_dictate_stop",
+            "brain_dictate_cancel",
             "start_automatic_listening",
             "stop_automatic_listening",
             "speak_reply",
@@ -1264,6 +1291,11 @@ fn main() {
             "voiceprint_add",
             "voiceprint_forget",
             "voiceprint_set_enabled",
+            // The guided training (2026-12-10): read the plan for one kind of
+            // writing, and make ONE change (two drafts, a pick, a score, an
+            // edit, add or remove a kind) on a route the Rust picks itself.
+            "voiceprint_training",
+            "voiceprint_action",
             // Interrupting by talking and "One moment." (voice_flow.rs):
             // ask for one utterance to be checked, read the status's `flow`
             // block, fetch the clip. Quickbar only; none records anything.

@@ -63,6 +63,7 @@ class TodayTest {
             {"key":"calendar","title":"Calendar","state":"ok","summary":"2 events today.","items":["09:30 Dentist"]},
             {"key":"todo","title":"To-do list","state":"ok","summary":"1 open item.","items":["milk"]},
             {"key":"email","title":"Email","state":"ok","summary":"3 unread emails.","items":["From Alex"]},
+            {"key":"goals","title":"Goals","state":"ok","summary":"1 goal.","items":["Run: 5 km. On today's calendar: 07:00 Run."]},
             {"key":"news","title":"News feeds","state":"ok","summary":"2 headlines.","items":["x"]}],
           "not_included":[]}}""",
     ))
@@ -76,6 +77,16 @@ class TodayTest {
         val hidden = Today.briefingCards(Briefing.hide(brief(now / 1000.0 - 60)!!), now, zone)!!
         assertTrue(hidden.all { it.items.isEmpty() })
         assertFalse(Today.madeToday(null, now, zone))
+    }
+
+    @Test
+    fun goalsShowOnlyWhenTheSwitchIsOnAndStayHiddenWhilePrivateIsHidden() {
+        val v = brief(now / 1000.0 - 60)!!
+        assertFalse(Today.briefingCards(v, now, zone)!!.any { it.key == "goals" })
+        val on = Today.briefingCards(v, now, zone, withGoals = true)!!
+        assertEquals(listOf("weather", "calendar", "email", "goals"), on.map { it.key })
+        val hidden = Today.briefingCards(Briefing.hide(v), now, zone, withGoals = true)!!
+        assertTrue(hidden.all { it.items.isEmpty() })
     }
 
     @Test

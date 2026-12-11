@@ -158,6 +158,14 @@ the right one for this mark: Update when the owner typed a correction, Forget
 when they did not; discarding means keep it as it is. A true two-button choice
 would need a new decision verb in the queue, the route and both apps.
 
+TEST DRAFTS (2026-12-08)
+The one exception to "no question, no answer is kept": after the owner says yes
+to "save this question as a test?" on an answer marked wrong, save_test_draft()
+keeps that question (and optionally the answer and what they wanted) in the
+`test_drafts` table of this same file - never memory. A draft has no pass/fail
+rule until the owner finishes it in tools/tool_eval/behaviour_cases.py. No HTTP
+route or screen reaches it yet; see decisions.d/2026-12-08-wrong-marks-become-draft-tests.md.
+
 SKILL NOTES - HONEST STATUS
 The counters take skill-note ids ("note:<skill>:<hash>", see note_id()), but
 nothing records which skill notes went into an answer yet. That happens
@@ -213,6 +221,13 @@ NOTE_KINDS = ("manner", "privacy")
 #: change, only the internal name.
 CARD_SOURCE_CORRECTION = "feedback_correction"
 CARD_SOURCE_RETIRE = "feedback_retire"
+#: `source` of the card a manner mark ("misunderstood" / "too_long") raises
+#: when the owner typed what they wanted (2026-12-08): an ORDINARY new-fact
+#: card both apps already show, carrying only the owner's own words. Accepting
+#: it saves them as a fact and pins it under "Always keep in mind"
+#: (jarvis_extract._accept); discarding it saves nothing.
+CARD_SOURCE_MANNER = "feedback_manner"
+MANNER_PREFIX = "How I like things done: "
 #: The longest correction this backend stores. Longer is refused, never cut:
 #: silently cutting the owner's own words is the one thing a correction path
 #: must not do.
@@ -296,6 +311,15 @@ def _create_schema(c: sqlite3.Connection) -> None:
         kind     TEXT NOT NULL CHECK (kind IN ('manner','privacy')),
         reason   TEXT NOT NULL,
         text     TEXT,
+        created  REAL NOT NULL)""")
+    # Test drafts (2026-12-08): ONLY when the owner says yes to "save this
+    # question as a test?" on an answer marked wrong. Its own table in this
+    # file, never memory.db, and nothing is written for a mark alone.
+    c.execute("""CREATE TABLE IF NOT EXISTS test_drafts (
+        turn_id  TEXT PRIMARY KEY REFERENCES turns(turn_id),
+        question TEXT NOT NULL,
+        answer   TEXT,
+        wanted   TEXT,
         created  REAL NOT NULL)""")
     _migrate(c)
 
@@ -557,6 +581,47 @@ def _queue_card(fact_id, correction: str, *, extract=None, memory=None) -> tuple
         return "", None
 
 
+def _queue_manner_card(words: str, *, extract=None, memory=None) -> Optional[int]:
+    """ONE review card asking whether to keep the owner's typed manner words
+    as a standing "how I like things done" line. None when there is nothing
+    to ask (no words, the same words already waiting or already kept, queue
+    full). Stores no question and no answer - only the words the owner typed.
+    Changes nothing until the owner accepts the card."""
+    try:
+        words = " ".join(str(words or "").split())
+        if not words:
+            return None
+        if extract is None:
+            import jarvis_extract as extract  # noqa: F811
+        if memory is None:
+            import jarvis_memory as memory  # noqa: F811
+        store = memory.store()
+        text = MANNER_PREFIX + words
+        with closing(store._connect()) as c:
+            init = getattr(extract, "_init", None)
+            if callable(init):
+                init(c)
+            if c.execute("SELECT 1 FROM proposals WHERE source=? AND text=?"
+                         " AND state IN ('pending','accepted')",
+                         (CARD_SOURCE_MANNER, text)).fetchone():
+                return None
+            cfg = getattr(extract, "_cfg", None)
+            cap = int(cfg("review_queue_max", 200)) if callable(cfg) else 200
+            if c.execute("SELECT COUNT(*) FROM proposals WHERE state='pending'"
+                         ).fetchone()[0] >= cap:
+                return None
+            cur = c.execute(
+                "INSERT INTO proposals (text, replaces, confidence, source, created)"
+                " VALUES (?,?,?,?,?)", (text, None, None, CARD_SOURCE_MANNER, time.time()))
+            try:
+                c.commit()
+            except Exception:
+                pass
+            return int(cur.lastrowid or 0) or None
+    except Exception:
+        return None
+
+
 def _save_note(turn_id: str, kind: str, reason: str, text: str) -> bool:
     """Keep ONE manner or privacy note locally. Never touches memory."""
     try:
@@ -596,6 +661,10 @@ def _said(value: str, tag: str, facts_used: int, card_id, correction: str) -> st
         if tag == "too_sensitive":
             return ("Thanks - I saved that as a privacy note. Your sensitive-topic "
                     "blocks are exactly as they were.")
+        if card_id:
+            return ("Thanks - I saved that as a note about how I should answer. One "
+                    "card is waiting: accept it to keep your words as a standing "
+                    "'how I like things done' line, or discard it to keep nothing.")
         return ("Thanks - I saved that as a note about how I should answer, not "
                 "about what I remember.")
     return ("Thanks - marked wrong. Your marks are counted; nothing was changed "
@@ -686,6 +755,12 @@ def mark(turn_id, value, reason=None, correction=None) -> dict:
             card_action, card_id = _queue_card(first_fid, store_text)
     elif value == "wrong" and store_tag in NOTE_FOR_REASON:
         _save_note(turn_id, NOTE_FOR_REASON[store_tag], store_tag, store_text)
+        if NOTE_FOR_REASON[store_tag] == "manner" and store_text and write:
+            # 2026-12-08: the owner's own words about HOW they like things
+            # done become ONE card; nothing is kept or applied until accepted.
+            card_id = _queue_manner_card(store_text)
+            if card_id:
+                card_action = CARD_SOURCE_MANNER
     elif value == "wrong" and before != "wrong":
         # The old body's backstop: only a WRONG mark can push a fact over the
         # line, so only a wrong mark goes looking. Unchanged.
@@ -704,6 +779,82 @@ def mark(turn_id, value, reason=None, correction=None) -> dict:
             "card_action": card_action if card_id else "",
             "card_id": card_id}
 
+
+
+# --------------------------------------------------------------------------
+#   Test drafts - a wrong answer the owner chose to keep as a test
+# --------------------------------------------------------------------------
+
+MAX_DRAFT_TEXT = 2000
+
+
+def save_test_draft(turn_id, question, answer="", wanted="") -> dict:
+    """Keep ONE answer marked wrong as a draft test case, after the owner said yes.
+
+    Only an answer whose current mark is "wrong" can be kept, one draft per
+    answer (saving again replaces it). The question is required; the answer
+    and `wanted` ("what I should have said") are optional. Text is trimmed and
+    refused, never cut, past MAX_DRAFT_TEXT characters. A draft is not a test
+    yet: it has no pass/fail rule until the owner finishes it
+    (see tools/tool_eval/behaviour_cases.py). Nothing here touches memory.
+    """
+    if not isinstance(turn_id, str) or not _TURN.match(turn_id):
+        return {"ok": False, "status": 400, "reason": "need one turn_id"}
+    clean = []
+    for label, value in (("question", question), ("answer", answer), ("wanted", wanted)):
+        value = value.strip() if isinstance(value, str) else ""
+        if len(value) > MAX_DRAFT_TEXT:
+            return {"ok": False, "status": 400,
+                    "reason": f"the {label} is longer than {MAX_DRAFT_TEXT} characters"}
+        clean.append(value)
+    if not clean[0]:
+        return {"ok": False, "status": 400, "reason": "a draft needs the question"}
+    with _LOCK, closing(_connect()) as c:
+        if not c.execute("SELECT 1 FROM turns WHERE turn_id=?", (turn_id,)).fetchone():
+            return {"ok": False, "status": 404,
+                    "reason": "no answer with that id on this machine"}
+        row = _now_marks(c, turn_id)
+        if not row or row["mark"] != "wrong":
+            return {"ok": False, "status": 409,
+                    "reason": "only an answer marked wrong can be kept as a test"}
+        c.execute("INSERT OR REPLACE INTO test_drafts "
+                  "(turn_id, question, answer, wanted, created) VALUES (?,?,?,?,?)",
+                  (turn_id, clean[0], clean[1] or None, clean[2] or None, time.time()))
+    return {"ok": True, "status": 200, "turn_id": turn_id, "saved": True}
+
+
+def handle_test_draft(body) -> tuple:
+    """POST /api/feedback/test-draft: {"turn_id", "question", "answer"?, "wanted"?}
+    and nothing else. Returns (http_code, json). The owner's own yes on an
+    answer already marked wrong; the reply never repeats the words."""
+    if not isinstance(body, dict):
+        return 400, {"error": "need an object"}
+    extra = set(body) - {"turn_id", "question", "answer", "wanted"}
+    if extra:
+        return 400, {"error": "unknown field(s): " + ", ".join(sorted(map(str, extra)))}
+    out = save_test_draft(body.get("turn_id"), body.get("question"),
+                          body.get("answer") or "", body.get("wanted") or "")
+    code = int(out.pop("status", 200))
+    if not out.get("ok"):
+        return code, {"error": out.get("reason", "refused")}
+    return code, {"ok": True, "turn_id": out["turn_id"], "saved": True}
+
+
+def test_drafts() -> list:
+    """Every kept draft, oldest first, as plain dicts."""
+    with _LOCK, closing(_connect()) as c:
+        rows = c.execute("SELECT turn_id, question, answer, wanted, created "
+                         "FROM test_drafts ORDER BY created, rowid").fetchall()
+    return [{"turn_id": r["turn_id"], "question": r["question"],
+             "answer": r["answer"] or "", "wanted": r["wanted"] or "",
+             "created": r["created"]} for r in rows]
+
+
+def drop_test_draft(turn_id) -> bool:
+    """Forget one draft. True when there was one."""
+    with _LOCK, closing(_connect()) as c:
+        return c.execute("DELETE FROM test_drafts WHERE turn_id=?",
+                         (turn_id,)).rowcount > 0
 
 # --------------------------------------------------------------------------
 #   The "retire this?" card

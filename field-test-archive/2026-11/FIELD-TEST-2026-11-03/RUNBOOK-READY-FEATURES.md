@@ -34,7 +34,7 @@ which does not contain F6 at all. So every code claim below names its tree:
   `9cf55df68`), read with `git show origin/main:<path>`.
 - PR heads were read at their own commits: `#1129` `074459ab8`, `#1130` `93966eb7b`, `#1125`
   `6490e53c9`, `#1126` `8c9afb2c3`, `#1128` `72f684738`.
-- The live install was read at `C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program`
+- The live install was read at `C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program`
   (the folder `JARVIS_BACKEND` points at).
 
 Do **not** compare the live folder to the files in this working tree — they are months of commits
@@ -97,7 +97,7 @@ test old code and call it tonight's build.
 **G0.0 — get the token without printing it.**
 
 ```powershell
-$live="C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; Push-Location $live; $t=(& py -3 jarvis_token_store.py show | Select-Object -First 1).Trim(); Pop-Location; $h=@{ "X-Jarvis-Token"=$t; "X-Jarvis-Client"="hud" }; "token length: $($t.Length)"
+$live="$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; Push-Location $live; $t=(& py -3 jarvis_token_store.py show | Select-Object -First 1).Trim(); Pop-Location; $h=@{ "X-Jarvis-Token"=$t; "X-Jarvis-Client"="hud" }; "token length: $($t.Length)"
 ```
 
 Expected: `token length: 43` (the live key is 43 characters today). Never paste `$t`, screenshot it or
@@ -133,7 +133,7 @@ blob id of a file; the same id on both sides means identical bytes. `cmd /c` is 
 raw bytes and Windows does not rewrite line endings:
 
 ```powershell
-foreach ($f in 'jarvis_auto_learn.py','jarvis_presets.py','jarvis_model_lanes.py','jarvis_big_coder.py','jarvis_self_portrait.py') { $a = cmd /c "cd /d ""C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"" && git show $ref`:backend/$f | git hash-object --stdin"; $b = git hash-object (Join-Path $live $f); "{0,-28} {1} {2}" -f $f, $(if ($a -eq $b) {'MATCH'} else {'DIFFER'}), $a }
+foreach ($f in 'jarvis_auto_learn.py','jarvis_presets.py','jarvis_model_lanes.py','jarvis_big_coder.py','jarvis_self_portrait.py') { $a = cmd /c "cd /d ""C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main"" && git show $ref`:backend/$f | git hash-object --stdin"; $b = git hash-object (Join-Path $live $f); "{0,-28} {1} {2}" -f $f, $(if ($a -eq $b) {'MATCH'} else {'DIFFER'}), $a }
 ```
 
 Expected: `MATCH` on every line. A `DIFFER` means the file on disk is not the file at `$ref` — say

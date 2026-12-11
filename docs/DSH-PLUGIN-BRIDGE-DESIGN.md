@@ -130,7 +130,7 @@ true and written down rather than fixed.
   from the core tool list.
 - DSH runs on a plug-in framework (Cordis) and ships a plug-in-building skill with
   references for host plug-ins, UI plug-ins, and **MCP bundles**.
-- Your `desktop` profile at `C:\Users\pcadmin\.dsh\profiles\desktop` already runs
+- Your `desktop` profile at `C:\Users\alex\.dsh\profiles\desktop` already runs
   four community plug-ins from npm, and includes a working **plug-in market**
   (`dshmarket`) whose install order is: repo-verified npm packages, then
   author-supplied prebuilt GitHub Release tarballs, then full-repo GitHub source.

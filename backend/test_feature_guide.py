@@ -310,6 +310,10 @@ def t_cloud_sync_is_answered_not_padded():
               "does not use cloud sync" in out["words"]
               and "Tailscale" in out["words"] and "Meshnet" in out["words"]
               and ".jbak" in out["words"], out.get("words"))
+    out = FG.explain("read my google drive")
+    check("...and it says how to read an already-synced folder, locally only",
+          "Folders Jarvis may look in" in out["words"]
+          and "never log in" in out["words"] and "local model" in out["words"], out)
     out = FG.state("is cloud sync on")
     check("the on/off question about cloud sync gets the same honest note",
           out["ok"] is True and out["kind"] == "note" and out.get("state") is None

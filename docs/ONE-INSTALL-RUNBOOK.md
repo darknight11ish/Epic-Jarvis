@@ -66,7 +66,7 @@ interchangeable:
 
 - **A deploy-managed PC runs the deploy tool** - `tools/reconcile_live_backend.py --apply`. **This
   PC is one.** `DEPLOY-MANIFEST` sits beside `VERSION` in
-  `C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program` (measured 2026-11-26), and
+  `C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program` (measured 2026-11-26), and
   that manifest is the deploy tool's own content-hash record of the release it wrote. On evidence
   like that `tools/update_backend.py` chooses the deploy route **up front and skips the patch stack
   entirely** - its own docstring: *"if the live folder is deploy-managed, run
@@ -101,11 +101,11 @@ through `tools/repair_live_backend_gaps.py` (step 4).
 ## Two folders, and the one you must never overwrite
 
 - **The repository** - the code from GitHub, including the scripts, the patches and the published
-  backend. In this runbook it is `C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main`;
+  backend. In this runbook it is `C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main`;
   change the path if your clone is elsewhere.
 - **The backend folder** - the Python program that **is** Atlas (`jarvis_hud.py` and the files
   beside it), plus `jarvis-framework.toml` (the settings file). On this PC it is
-  `C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program`
+  `C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program`
   (`docs/ARCHITECTURE.md` section 9 says why it is not in the repository).
 
 **Never copy `jarvis-backend\` over this PC's existing backend folder.** The published copy is a
@@ -131,7 +131,7 @@ running while it patches.
 
 1. Get the merged repository and see which commit you are on. One line:
 
-   `cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"; git pull --ff-only; git log -1 --oneline`
+   `cd "C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main"; git pull --ff-only; git log -1 --oneline`
 
    Good: a commit line at or after `f9ed4cc36`. If `git pull` refuses, stop - you have local
    changes, and this runbook is not the place to merge them.
@@ -150,15 +150,15 @@ running while it patches.
 
 3. Check the models are already downloaded. One line:
 
-   `cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"; ollama list`
+   `cd "C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main"; ollama list`
 
    Good: `qwen3.5:9b` (the everyday model) and `jarvis-primary` (the older fallback that typed chat
    still names by default). If they are missing, these two lines download about 11 GB; then quit
    Ollama from its tray icon and start it again:
 
-   `cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"; ollama pull qwen3.5:9b`
+   `cd "C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main"; ollama pull qwen3.5:9b`
 
-   `cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"; ollama pull qwen3:8b; ollama create jarvis-primary -f backend\jarvis-primary.Modelfile`
+   `cd "C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main"; ollama pull qwen3:8b; ollama create jarvis-primary -f backend\jarvis-primary.Modelfile`
 
 4. Check disk space, because the desktop build is the big one and the shared build cache lives on
    `D:`. One line:
@@ -176,7 +176,7 @@ running while it patches.
 
 6. Check the backend folder is where this page says. One line:
 
-   `Test-Path "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program\jarvis_hud.py"`
+   `Test-Path "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program\jarvis_hud.py"`
 
    Good: `True`. If `False`, that is not the backend folder; find the folder that holds
    `jarvis_hud.py` and use its path everywhere this page shows the one above.
@@ -198,7 +198,7 @@ you do not have.
 
 1. Back up the backend folder. One line (the file lands on your Desktop and ends in today's date):
 
-   `Compress-Archive -Path "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program\*" -DestinationPath "$env:USERPROFILE\Desktop\jarvis-backend-before-runbook-$(Get-Date -f yyyy-MM-dd).zip" -Force`
+   `Compress-Archive -Path "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program\*" -DestinationPath "$env:USERPROFILE\Desktop\jarvis-backend-before-runbook-$(Get-Date -f yyyy-MM-dd).zip" -Force`
 
 2. Back up Atlas's own data and settings. One line:
 
@@ -223,23 +223,23 @@ this step only tells Windows where it is and checks it.
 
 1. **New PC only** - copy the published backend to a folder of your own. One line:
 
-   `Copy-Item -Recurse -Force "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main\jarvis-backend" "$env:USERPROFILE\Documents\jarvis-backend"`
+   `Copy-Item -Recurse -Force "C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main\jarvis-backend" "$env:USERPROFILE\Documents\jarvis-backend"`
 
    On this PC, skip this line; your folder is
-   `C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program`.
+   `C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program`.
 
 2. Tell Windows where the backend folder is. This writes one setting for your Windows account
    (`JARVIS_BACKEND`), so the live check and the test suites find the folder by themselves. It
    opens no file in the folder and changes nothing inside it. One line:
 
-   `cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"; powershell -ExecutionPolicy Bypass -File .\scripts\install-backend.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"`
+   `cd "$env:USERPROFILE\Documents\Jarvis github\Epic-Jarvis-main"; powershell -ExecutionPolicy Bypass -File .\scripts\install-backend.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"`
 
    Good: it prints the one change, the way to undo it, and the next command. **Open a new
    PowerShell window afterwards**, so the new setting is picked up.
 
 3. Check the folder is complete. This only reads. One line:
 
-   `cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"; powershell -ExecutionPolicy Bypass -File .\scripts\check-backend.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"`
+   `cd "$env:USERPROFILE\Documents\Jarvis github\Epic-Jarvis-main"; powershell -ExecutionPolicy Bypass -File .\scripts\check-backend.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"`
 
    Good: no `MISSING` lines. `not yet` means "this repository ships it and step 5 copies it in" -
    that is expected before step 5, whichever route your PC is on.
@@ -286,7 +286,7 @@ get a harmless refusal.
 
 1. Confirm the live file is the measured one. One line - it prints the hash and the size:
 
-   `Get-FileHash -LiteralPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program\jarvis_gate.py" -Algorithm SHA256 | ForEach-Object { $_.Hash.ToLower() }; (Get-Item -LiteralPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program\jarvis_gate.py").Length`
+   `Get-FileHash -LiteralPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program\jarvis_gate.py" -Algorithm SHA256 | ForEach-Object { $_.Hash.ToLower() }; (Get-Item -LiteralPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program\jarvis_gate.py").Length`
 
    Good: `c2a31981d7863c1a08e2200cc208c8f0950bead1503d40614cbcaa0ce06a2f95` and `236453`.
    **If it is anything else, stop.** The tool will refuse, and that refusal is correct. Do not edit
@@ -295,7 +295,7 @@ get a harmless refusal.
 
 2. Check only - rehearses the whole thing and writes nothing. One line:
 
-   `cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"; py -3 tools\replace_live_gate_from_base.py --backend-path "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"`
+   `cd "$env:USERPROFILE\Documents\Jarvis github\Epic-Jarvis-main"; py -3 tools\replace_live_gate_from_base.py --backend-path "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"`
 
    Good: it prints the live and base identity (bytes, lines, SHA-256), the line count it would
    change, then says check only and exits 0. **With today's base there is no `NOTE:` line** - the
@@ -304,7 +304,7 @@ get a harmless refusal.
 
 3. Write it. One line:
 
-   `cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"; py -3 tools\replace_live_gate_from_base.py --backend-path "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program" --apply`
+   `cd "$env:USERPROFILE\Documents\Jarvis github\Epic-Jarvis-main"; py -3 tools\replace_live_gate_from_base.py --backend-path "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program" --apply`
 
    Good: a `backup:` line naming `jarvis_gate.py.bak.<today's date>`, a `wrote:` line, and a
    `re-import:` line that says a fresh interpreter found `cancel_scheduled` (cardless) and
@@ -371,7 +371,7 @@ for a row or module a drifted install refuses - for example the note editor's `e
 risk row. Its check mode writes nothing; run it that way first, and send a `REFUSED` line back
 rather than forcing `--apply`:
 
-`cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"; py -3 tools\repair_live_backend_gaps.py --backend-path "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"`
+`cd "$env:USERPROFILE\Documents\Jarvis github\Epic-Jarvis-main"; py -3 tools\repair_live_backend_gaps.py --backend-path "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"`
 
 **The card timer is no longer something that tool needs to add.** Its timer repair rewrites
 `pending()`'s SQL to read `waited_until`, which was for a base that did not carry the timer. The
@@ -388,7 +388,7 @@ the patch stack applies again the base files carry every piece and it reports "a
 **To undo this step** (one line; close Atlas first, then copy the backup over the gate, then
 restart it). The backup is never overwritten, so this works even after a later run:
 
-`Copy-Item -LiteralPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program\jarvis_gate.py.bak.2026-11-26" -Destination "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program\jarvis_gate.py" -Force`
+`Copy-Item -LiteralPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program\jarvis_gate.py.bak.2026-11-26" -Destination "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program\jarvis_gate.py" -Force`
 
 Replace `2026-11-26` with the date in your own backup's name. If the backup is gone, restore the
 whole folder from step 2's zip (step 9).
@@ -401,7 +401,7 @@ What this is: the backend files that sit beside `jarvis_gate.py` - the HUD, the 
 models' glue. **There are two routes and the wrong one refuses**; one read-only line tells you which
 this PC takes:
 
-`Test-Path "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program\DEPLOY-MANIFEST"; Test-Path "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program\SOURCE-COMMIT"`
+`Test-Path "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program\DEPLOY-MANIFEST"; Test-Path "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program\SOURCE-COMMIT"`
 
 Good: `True` for the first is a **deploy-managed** PC - this one - and you run **5A**. `False` for
 both is a fresh or patcher install, and you run **5B**. (`SOURCE-COMMIT` beside `VERSION` is the
@@ -424,14 +424,14 @@ folder, and the gate was **byte-identical before and after**. The copy then impo
 1. Dry run first - it prints what it would add and update and writes nothing. One line, from the
    repository folder after step 1's `git pull`:
 
-   `cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"; py -3 tools\reconcile_live_backend.py --backend-path "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"`
+   `cd "$env:USERPROFILE\Documents\Jarvis github\Epic-Jarvis-main"; py -3 tools\reconcile_live_backend.py --backend-path "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"`
 
    Good: the `to add` / `to update` / `unchanged` lines, then the refusals it found (if any), and no
    write. `--apply` is a no-op pass only once this is clean.
 
 2. Write it. One line:
 
-   `cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"; py -3 tools\reconcile_live_backend.py --backend-path "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program" --apply`
+   `cd "$env:USERPROFILE\Documents\Jarvis github\Epic-Jarvis-main"; py -3 tools\reconcile_live_backend.py --backend-path "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program" --apply`
 
    Good: `RESULT: PASS - backend reconciled; restart Jarvis and read the start-up banner.` and a
    `_jarvis-deploy-backup-tool-<stamp>` folder inside the backend folder. **Do not read the file
@@ -449,7 +449,7 @@ folder, and the gate was **byte-identical before and after**. The copy then impo
 **To undo this step**: close Atlas, then the deploy's own rollback. One line (the `<stamp>` is the
 backup folder's own name, from the run above):
 
-`cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"; py -3 tools\reconcile_live_backend.py --backend-path "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program" --rollback "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program\_jarvis-deploy-backup-tool-<stamp>"`
+`cd "$env:USERPROFILE\Documents\Jarvis github\Epic-Jarvis-main"; py -3 tools\reconcile_live_backend.py --backend-path "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program" --rollback "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program\_jarvis-deploy-backup-tool-<stamp>"`
 
 It restores the files it overwrote, removes the ones it added, and keeps the backup folder.
 
@@ -481,7 +481,7 @@ run and exit 1 when it reports problems. The 37-patch figure is the repair tool'
 
 1. Run it. One line (from the repository folder, with your own backend path):
 
-   `cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"; powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"`
+   `cd "$env:USERPROFILE\Documents\Jarvis github\Epic-Jarvis-main"; powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"`
 
 2. Read the end of it. Three endings are possible:
 
@@ -512,7 +512,7 @@ run and exit 1 when it reports problems. The 37-patch figure is the repair tool'
 **To undo this step:** close Atlas, then take the patches back off, newest first, with the same
 script and `-Revert`. One line:
 
-`cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"; powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program" -Revert`
+`cd "$env:USERPROFILE\Documents\Jarvis github\Epic-Jarvis-main"; powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program" -Revert`
 
 That leaves the modules it copied in and your `jarvis-framework.toml` where they are (its own
 message says so), and it does **not** put back the old `jarvis_gate.py` - that is step 4's backup.
@@ -553,7 +553,7 @@ in ONE place").
 
 2. Build it. One line:
 
-   `cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main\jarvis-desktop"; $env:CARGO_TARGET_DIR = "D:\jarvis-cache\cargo-target"; npm install; npm run tauri build`
+   `cd "C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main\jarvis-desktop"; $env:CARGO_TARGET_DIR = "D:\jarvis-cache\cargo-target"; npm install; npm run tauri build`
 
    It takes 20-40 minutes cold. The installers land in
    `D:\jarvis-cache\cargo-target\release\bundle\` - `nsis\*-setup.exe` and `msi\*.msi`. **Use the
@@ -663,7 +663,7 @@ messages, and the fact that only the newest APK stays on the release.
    `.ts.net`; for Meshnet it ends in `.nord`), then the token. The token is on the PC - from the
    backend folder, one line:
 
-   `cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_token_store.py show`
+   `cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 jarvis_token_store.py show`
 
    or the desktop app -> Settings -> **Connection** -> **Show the token for my phone**. Spaces do
    not matter. **Never put the token in a file, a message or a log.**
@@ -688,7 +688,7 @@ using it. Nothing here changes a file; starting the backend is the only action.
 
 One line. Leave this window open - everything it prints goes here and nowhere else:
 
-`cd "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; $env:HF_HUB_DISABLE_TELEMETRY = "1"; $env:DO_NOT_TRACK = "1"; $env:ANONYMIZED_TELEMETRY = "False"; py -3 jarvis_hud.py`
+`cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; $env:HF_HUB_DISABLE_TELEMETRY = "1"; $env:DO_NOT_TRACK = "1"; $env:ANONYMIZED_TELEMETRY = "False"; py -3 jarvis_hud.py`
 
 Read the top of what it prints. A `token` line saying **in Windows Credential Manager** is good. A
 line saying `NOT SAVED`, `STILL IN THE OLD PLAIN-TEXT FILE`, or `token NONE` is a real failure, and
@@ -699,7 +699,7 @@ the lines under it say why (INSTALL section 1.9).
 Compare the live gate with the base in the repository you installed from. One line, read-only - it
 prints each file's path, its size and its SHA-256:
 
-`$g = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program\jarvis_gate.py"; $b = "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main\jarvis-backend\jarvis_gate.py"; foreach ($p in @($g,$b)) { $h = (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLower(); $n = (Get-Item -LiteralPath $p).Length; "{0}  {1}  {2}" -f $p, $n, $h }`
+`$g = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program\jarvis_gate.py"; $b = "$env:USERPROFILE\Documents\Jarvis github\Epic-Jarvis-main\jarvis-backend\jarvis_gate.py"; foreach ($p in @($g,$b)) { $h = (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLower(); $n = (Get-Item -LiteralPath $p).Length; "{0}  {1}  {2}" -f $p, $n, $h }`
 
 Good: two lines that differ only in the path - the same byte count and the same SHA-256. **The
 number is deliberately not written down here.** The base moves every time the repository publishes a
@@ -716,7 +716,7 @@ rather than forcing a tool.
 
 One line (read-only):
 
-`cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"; powershell -ExecutionPolicy Bypass -File .\scripts\check-backend.ps1 -BackendPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"`
+`cd "$env:USERPROFILE\Documents\Jarvis github\Epic-Jarvis-main"; powershell -ExecutionPolicy Bypass -File .\scripts\check-backend.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"`
 
 Good: no `MISSING`. A `not yet` after a fully successful step 5 would mean the run did not put
 everything in - read the run's own record: `_jarvis-logs\apply-patches-<date>.txt` for the patch
@@ -727,7 +727,7 @@ stack (5B), the deploy tool's own output for 5A.
 In a **second** PowerShell window, one line. It checks the running Atlas end to end and saves the
 result as `preflight.txt` on your Desktop:
 
-`cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"; $env:JARVIS_BACKEND = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"; $env:PYTHONIOENCODING = "utf-8"; py -3 backend\selftest.py --preflight | Tee-Object -FilePath "$env:USERPROFILE\Desktop\preflight.txt"; Write-Host "Saved to $env:USERPROFILE\Desktop\preflight.txt"`
+`cd "$env:USERPROFILE\Documents\Jarvis github\Epic-Jarvis-main"; $env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; $env:PYTHONIOENCODING = "utf-8"; py -3 backend\selftest.py --preflight | Tee-Object -FilePath "$env:USERPROFILE\Desktop\preflight.txt"; Write-Host "Saved to $env:USERPROFILE\Desktop\preflight.txt"`
 
 Good: it ends with "N pass, N fail, N warn" and no FAIL. Each FAIL says what to do. A WARN is not a
 pass either; read it.
@@ -766,7 +766,7 @@ the one line below is run (`CLAUDE.md`, "The product is Atlas").
 First, see which file holds the phrase and what it says. One line, read-only (the first `->` line
 that prints a phrase is your settings file):
 
-`$p = @("$env:USERPROFILE\.openjarvis\jarvis-framework.toml", "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program\jarvis-framework.toml") | Where-Object { Test-Path -LiteralPath $_ }; $p | ForEach-Object { "$_ -> " + ((Select-String -LiteralPath $_ -Pattern '^\s*wake_phrase\s*=' | Select-Object -First 1).Line) }`
+`$p = @("$env:USERPROFILE\.openjarvis\jarvis-framework.toml", "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program\jarvis-framework.toml") | Where-Object { Test-Path -LiteralPath $_ }; $p | ForEach-Object { "$_ -> " + ((Select-String -LiteralPath $_ -Pattern '^\s*wake_phrase\s*=' | Select-Object -First 1).Line) }`
 
 If it says `wake_phrase = "hey_atlas"`, the PC answers to **"Hey Atlas"** - and so does the phone,
 and the desktop's Settings -> Voice reads the phrase from the PC (`/api/voice/status`). If it says
@@ -778,7 +778,7 @@ has a `wake_phrase` line; then restart the backend so it is read). **UNVERIFIED:
 written and syntax-checked on a copy of the shipped file while writing this page, but it has not
 been run against a real PC's settings file.
 
-`$c = @("$env:USERPROFILE\.openjarvis\jarvis-framework.toml", "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program\jarvis-framework.toml") | Where-Object { Test-Path -LiteralPath $_ } | Where-Object { Select-String -LiteralPath $_ -Pattern '^\s*wake_phrase\s*=' -Quiet } | Select-Object -First 1; if ($c) { $t = Get-Content -LiteralPath $c -Raw; [IO.File]::WriteAllText($c, ($t -replace '(?m)^(\s*)wake_phrase\s*=\s*"[^"]*"', '${1}wake_phrase = "hey_atlas"')); (Select-String -LiteralPath $c -Pattern 'wake_phrase').Line.Trim(); "Changed: $c" } else { "No wake_phrase line found - open jarvis-framework.toml yourself and edit the line under [voice]" }`
+`$c = @("$env:USERPROFILE\.openjarvis\jarvis-framework.toml", "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program\jarvis-framework.toml") | Where-Object { Test-Path -LiteralPath $_ } | Where-Object { Select-String -LiteralPath $_ -Pattern '^\s*wake_phrase\s*=' -Quiet } | Select-Object -First 1; if ($c) { $t = Get-Content -LiteralPath $c -Raw; [IO.File]::WriteAllText($c, ($t -replace '(?m)^(\s*)wake_phrase\s*=\s*"[^"]*"', '${1}wake_phrase = "hey_atlas"')); (Select-String -LiteralPath $c -Pattern 'wake_phrase').Line.Trim(); "Changed: $c" } else { "No wake_phrase line found - open jarvis-framework.toml yourself and edit the line under [voice]" }`
 
 Then restart the backend (close the step 8.1 window, run 8.1 again). If your file writes the value
 with single quotes, not double, edit it by hand in Notepad - this line only matches the double-quoted
@@ -819,7 +819,7 @@ several steps. Stop Atlas first for anything that touches the backend folder.
 **The one-line full undo** - stop Atlas, then put the whole folder back from step 2's zip. It
 overwrites files, so use it only when you mean to go back to the moment before this runbook began:
 
-`Expand-Archive -LiteralPath "$env:USERPROFILE\Desktop\jarvis-backend-before-runbook-2026-11-26.zip" -DestinationPath "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program" -Force`
+`Expand-Archive -LiteralPath "$env:USERPROFILE\Desktop\jarvis-backend-before-runbook-2026-11-26.zip" -DestinationPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program" -Force`
 
 Change the date in the file name to the day you took the backup. **UNVERIFIED:** this line's exact
 behaviour on a folder whose files changed after the backup - it writes over them, which is the

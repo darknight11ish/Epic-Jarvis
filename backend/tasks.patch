@@ -27,7 +27,7 @@
          if path == "/api/notes/capture":
              # note-capture.patch - how a note the owner filed ended (waiting,
              # filed, not filed and why, failed), never its text; with no id,
-@@ -4009,7 +4009,46 @@
+@@ -4032,7 +4032,46 @@
                  except Exception:
                      pass
              return self._send(code, out)

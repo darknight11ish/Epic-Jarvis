@@ -521,7 +521,7 @@ def t_shipped_and_documented():
         check(f"{k}: ARCHITECTURE names its host as a way out, and README its commands",
               m.HOST in arch and m.CHECK_LINE in readme and m.SIGN_IN_LINE in readme)
     check("no command in the docs uses the owner's own folder",
-          "pcadmin" not in api[api.find("## 87."):api.find("## 88.")])
+          "alex" not in api[api.find("## 87."):api.find("## 88.")])
 
 
 # ==========================================================================

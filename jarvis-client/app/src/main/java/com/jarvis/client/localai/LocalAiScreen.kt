@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -102,11 +103,15 @@ fun LocalAiScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val controller = remember(context) {
+        // The phone's automatic fallback may hold a model; free it first.
+        com.jarvis.client.JarvisRuntime.releasePhoneFallback()
         LocalAiController(
             engineFactory = { LlamaEngine() },
             store = ModelStoreAndroid.forApp(context),
             tier = DeviceTiersAndroid.read(context),
             settings = LocalAiSettings(SharedPrefsLocalAiFlags(context)),
+            history = BenchmarkAndroid.history(context),
+            memory = BenchmarkAndroid.memory(),
         )
     }
     val state by controller.state.collectAsState()
@@ -164,6 +169,22 @@ fun LocalAiScreen(
     val chatVisible = state.loadedModel != null || state.engine == EngineState.READY ||
         state.engine == EngineState.GENERATING
 
+    // Follow the conversation. The chat is the LAST item of a long list (models,
+    // import, speed test come first), so a reply used to land below the fold,
+    // behind the pinned input box, and read as "no reply" (field test
+    // 2026-12-10). Whenever a line is added or the reply grows, scroll to the
+    // end so the newest words sit just above the box.
+    val listState = rememberLazyListState()
+    LaunchedEffect(
+        chatVisible,
+        LocalAiScroll.followKey(state.lines.size, state.streamingText.length, state.generating),
+    ) {
+        if (LocalAiScroll.shouldFollow(chatVisible, state.lines.size, state.streamingText, state.generating)) {
+            val last = listState.layoutInfo.totalItemsCount - 1
+            if (last >= 0) listState.scrollToItem(last)
+        }
+    }
+
     Column(modifier.fillMaxSize().background(chrome.surface0)) {
         TopBar(LocalAiWords.TITLE, onBack, subtitle = LocalAiWords.SUBTITLE)
 
@@ -188,6 +209,7 @@ fun LocalAiScreen(
         }
 
         LazyColumn(
+            state = listState,
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp),
         ) {
@@ -335,6 +357,14 @@ fun LocalAiScreen(
                     }
                 }
 
+                item(key = "benchmark") {
+                    BenchmarkPlate(
+                        state = state,
+                        onRun = { scope.launch { controller.runBenchmark() } },
+                        onClear = { scope.launch { controller.clearBenchmarks() } },
+                    )
+                }
+
                 if (chatVisible) {
                     item(key = "chat") {
                         ChatHistoryPlate(state)
@@ -459,6 +489,71 @@ private fun ModelRow(
 }
 
 /** The conversation so far: a scrolling list item above the pinned composer. */
+@Composable
+private fun BenchmarkPlate(state: LocalAiState, onRun: () -> Unit, onClear: () -> Unit) {
+    val chrome = LocalChrome.current
+    val ready = state.engine == EngineState.READY && state.loadedModel != null
+    Plate {
+        Text(
+            BenchmarkWords.HEADING,
+            style = MaterialTheme.typography.bodyLarge,
+            color = chrome.textHi,
+        )
+        Gap(4)
+        Text(
+            BenchmarkWords.INTRO,
+            style = MaterialTheme.typography.labelSmall,
+            color = chrome.textMid,
+        )
+        Gap(8)
+        Primary(
+            BenchmarkWords.RUN,
+            enabled = ready && !state.busy && !state.generating,
+            busy = state.benchmarking,
+            onClick = onRun,
+        )
+        if (state.benchmarking) {
+            Gap(6)
+            Text(
+                BenchmarkWords.RUNNING,
+                style = MaterialTheme.typography.labelSmall,
+                color = chrome.textMid,
+            )
+        } else if (!ready) {
+            Gap(6)
+            Text(
+                BenchmarkWords.LOAD_FIRST,
+                style = MaterialTheme.typography.labelSmall,
+                color = chrome.textMid,
+            )
+        }
+        Gap(10)
+        Text(
+            BenchmarkWords.HISTORY,
+            style = MaterialTheme.typography.labelMedium,
+            color = chrome.textHi,
+        )
+        if (state.benchmarks.isEmpty()) {
+            Text(
+                BenchmarkWords.NONE_YET,
+                style = MaterialTheme.typography.labelSmall,
+                color = chrome.textMid,
+            )
+        } else {
+            state.benchmarks.forEach { result ->
+                Gap(4)
+                Text(
+                    BenchmarkWords.summary(result),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = chrome.textMid,
+                )
+            }
+            Gap(6)
+            Quiet(BenchmarkWords.CLEAR, color = chrome.textMid, onClick = onClear)
+        }
+    }
+}
+
 @Composable
 private fun ChatHistoryPlate(state: LocalAiState) {
     val chrome = LocalChrome.current
@@ -621,3 +716,14 @@ private data class Picked(val name: String, val size: Long?)
 
 /** Twice a second is enough for a five-minute rule and cheap for the battery. */
 private const val TICK_MILLIS = 500L
+
+/** When the Local AI list should jump to the newest chat words (pure, so it is unit-tested). */
+object LocalAiScroll {
+    /** Changes whenever there is something new to show at the bottom of the chat. */
+    fun followKey(lineCount: Int, streamingLength: Int, generating: Boolean): Long =
+        lineCount * 1_000_003L + streamingLength * 2L + if (generating) 1L else 0L
+
+    /** Only once the chat exists, and only if it has any words or is working on some. */
+    fun shouldFollow(chatVisible: Boolean, lineCount: Int, streamingText: String, generating: Boolean): Boolean =
+        chatVisible && (lineCount > 0 || streamingText.isNotEmpty() || generating)
+}

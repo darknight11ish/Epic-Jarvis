@@ -27,10 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
@@ -114,7 +112,6 @@ fun VoiceButton(
 ) {
     val chrome = LocalChrome.current
     val accent = LocalAccent.current
-    val haptics = LocalHapticFeedback.current
     var wouldCancel by remember { mutableStateOf(false) }
     val cancelPx = with(LocalDensity.current) { CANCEL_SLIDE_DP.dp.toPx() }
     // Read inside the gesture, never used as a key: changing this must NOT
@@ -165,7 +162,6 @@ fun VoiceButton(
                     val wasCapturingAtDown = capturingNow.value
 
                     if (!wasCapturingAtDown) {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         currentOnBegin.value()
                     }
 
@@ -216,7 +212,7 @@ fun VoiceButton(
                             val change = event.changes.firstOrNull { it.id == down.id } ?: break
                             val nowCancelled = (down.position.y - change.position.y) > cancelPx
                             if (nowCancelled && !cancelled) {
-                                haptics.performHapticFeedback(HapticFeedbackType.Reject)
+                                com.jarvis.client.ui.Haptics.play(com.jarvis.client.ui.HapticCue.DENIED)
                             }
                             cancelled = nowCancelled
                             wouldCancel = cancelled
@@ -249,7 +245,7 @@ fun VoiceButton(
                 }
                 role = Role.Button
                 if (!enabled) disabled()
-                onClick(label = if (capturing) "Stop and send" else "Talk to Jarvis") {
+                onClick(label = if (capturing) "Stop and send" else "Talk to Atlas") {
                     if (capturing) onRelease() else onBegin()
                     true
                 }

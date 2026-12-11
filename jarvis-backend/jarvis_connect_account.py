@@ -342,6 +342,32 @@ SERVICES: "collections.OrderedDict[str, Service]" = collections.OrderedDict([
              "password."),
         verify="gmail",
     )),
+    ("slack", Service(
+        id="slack",
+        name="Slack (a bot token)",
+        words=("slack", "slack token", "slack bot", "slack account", "slack workspace"),
+        fields=(Field(
+            name="token",
+            label="Slack bot token (starts with xoxb-)",
+            kind="token",
+            hint=("At api.slack.com/apps: create an app for your own workspace, give "
+                  "its bot ONLY the scopes chat:write and channels:history (add "
+                  "groups:history only for a private channel you list), install it, "
+                  "then copy the Bot User OAuth Token. Invite the bot to the one "
+                  "channel you want to use. Atlas can only write to channels you "
+                  "list in its settings."),
+        ),),
+        summary=("Atlas uses this bot token to write ONE message at a time to a channel "
+                 "you have listed, and only after you approve a card that shows the whole "
+                 "message and the channel. It can also read the latest messages of a "
+                 "listed channel when you ask. Messaging stays off until you turn it on. "
+                 "The token is sent to slack.com and nowhere else."),
+        note=("The token is handled like a password: typed here, on this PC, and kept in "
+              "Windows Credential Manager - never in the chat, and never read from an "
+              "environment variable."),
+        how="Say \"connect Slack\" and one card appears for a bot token.",
+        verify="slack",
+    )),
 ])
 
 #: The ONE action this card adds of its own (2026-11-25, DEF-096). The calendar
@@ -386,6 +412,9 @@ def targets(service_id: str) -> Dict[str, str]:
         import jarvis_email
         return {"address": jarvis_email.IMAP_USER_TARGET,
                 "app_password": jarvis_email.IMAP_PASSWORD_TARGET}
+    if service_id == "slack":
+        import jarvis_messaging
+        return {"token": jarvis_messaging.TOKEN_TARGET}
     raise ConnectAccountError("there is no such service to connect")
 
 
@@ -404,6 +433,10 @@ def env_names(service_id: str) -> Dict[str, str]:
         import jarvis_email
         return {"address": jarvis_email.USER_ENV,
                 "app_password": jarvis_email.PASSWORD_ENV}
+    if service_id == "slack":
+        # No environment variable can supply the Slack token (security audit,
+        # 2026-12-09): Credential Manager is the only source.
+        return {}
     raise ConnectAccountError("there is no such service to connect")
 
 
@@ -483,6 +516,9 @@ class _Pending:
     service_id: str
     label: str
     created: float
+    #: "connect" (a card with boxes) or "remove" (a Remove / Keep card with
+    #: none). One table and one id space, so a service never has two cards.
+    kind: str = "connect"
 
 
 _PENDING: "collections.OrderedDict[str, _Pending]" = collections.OrderedDict()
@@ -503,6 +539,10 @@ def card_view(p: _Pending) -> dict:
     The field NAMES are the save route's whole accepted vocabulary; the labels
     and hints are the host's own words (from the table above), and the model's
     note is in its own field, marked untrusted."""
+    if p.kind == "remove":
+        return _remove_view(p)
+    if p.kind == "signin":
+        return _signin_view(p)
     svc = SERVICES[p.service_id]
     return {
         "kind": "connect_account",
@@ -730,6 +770,8 @@ def verify(service_id: str, values: Dict[str, str]) -> Tuple[bool, str]:
             return _verify_github(values)
         if service_id == "gmail":
             return _verify_gmail(values)
+        if service_id == "slack":
+            return _verify_slack(values)
         return False, "there is no test for that service yet"
     except ConnectAccountError as exc:
         return False, str(exc)
@@ -829,6 +871,29 @@ def _verify_github(values: Dict[str, str]) -> Tuple[bool, str]:
         login = ""
     return True, ("GitHub accepted the token" +
                   (f" (signed in as {login})" if login else ""))
+
+
+def _verify_slack(values: Dict[str, str]) -> Tuple[bool, str]:
+    token = str(values.get("token") or "")
+    if not token:
+        return False, "no Slack token is saved yet"
+    status, body = _http(
+        "POST", "https://slack.com/api/auth.test",
+        headers={"Authorization": f"Bearer {token}",
+                 "Content-Type": "application/x-www-form-urlencoded"},
+        data=b"")
+    if status == 0:
+        return False, "slack.com could not be reached from this PC"
+    if status != 200:
+        return False, f"Slack answered HTTP {status}"
+    try:
+        doc = json.loads(body) or {}
+    except Exception:                       # noqa: BLE001
+        return False, "Slack's answer could not be read"
+    if doc.get("ok") is not True:
+        return False, "Slack refused that token (" + str(doc.get("error") or "no reason given")[:40] + ")"
+    team = str(doc.get("team") or "")
+    return True, "Slack accepted the token" + (f" (workspace {team})" if team else "")
 
 
 # --------------------------------------------------------------------------
@@ -970,21 +1035,28 @@ def _verify_gmail(values: Dict[str, str]) -> Tuple[bool, str]:
 
 def _resolved(service_id: str) -> Dict[str, str]:
     """The values the FEATURE will use right now, by field name - the
-    environment variable first, then the store (resolve_secret's own order)."""
+    environment variable first, then the store (resolve_secret's own order).
+    A field with no environment variable (Slack's token) reads the store only."""
     out = {}
-    for name, env in env_names(service_id).items():
-        target = targets(service_id)[name]
-        import jarvis_token_store
-        out[name] = jarvis_token_store.resolve_secret(env, target)
+    envs = env_names(service_id)
+    import jarvis_token_store
+    for name, target in targets(service_id).items():
+        if name in envs:
+            out[name] = jarvis_token_store.resolve_secret(envs[name], target)
+        else:
+            try:
+                out[name] = str(jarvis_token_store.default_store(target).read() or "").strip()
+            except Exception:                   # noqa: BLE001 - nothing saved
+                out[name] = ""
     return out
 
 
 def _winning_source(service_id: str) -> Dict[str, str]:
     import os
-    out = {}
-    for name, env in env_names(service_id).items():
-        out[name] = "environment" if os.environ.get(env, "").strip() else "credential-manager"
-    return out
+    envs = env_names(service_id)
+    return {name: ("environment" if name in envs and os.environ.get(envs[name], "").strip()
+                   else "credential-manager")
+            for name in targets(service_id)}
 
 
 # --------------------------------------------------------------------------
@@ -1056,6 +1128,16 @@ def receipt(service_id: str) -> Optional[dict]:
     return dict(row) if isinstance(row, dict) else None
 
 
+def _write_receipts_locked(doc: dict) -> None:
+    """The ONE place `connect-receipts.json` is written (atomically). Verdicts
+    and timestamps only - the callers build `doc` from named fields."""
+    path = receipts_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(doc, indent=2, sort_keys=True), encoding="utf-8")
+    os.replace(tmp, path)
+
+
 def record_receipt(receipt: dict, *, saved_at: float) -> bool:
     """Remember ONE save's verdict, atomically. Returns whether it was written.
 
@@ -1089,11 +1171,7 @@ def record_receipt(receipt: dict, *, saved_at: float) -> bool:
                 oldest = sorted(doc, key=lambda k: float(doc[k].get("saved_at") or 0))
                 for key in oldest[: len(doc) - MAX_RECEIPTS]:
                     doc.pop(key, None)
-            path = receipts_path()
-            path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = path.with_name(path.name + ".tmp")
-            tmp.write_text(json.dumps(doc, indent=2, sort_keys=True), encoding="utf-8")
-            os.replace(tmp, path)
+            _write_receipts_locked(doc)
         return True
     except Exception:                       # noqa: BLE001 - a save still succeeded
         return False
@@ -1176,6 +1254,10 @@ def save_card(card_id: str, values: object, *,
     if p is None:
         raise ConnectAccountVoided(
             "That connect card is unknown, used or expired; nothing was saved.")
+    if p.kind == "remove":
+        return _confirm_remove(cid, p, values, now)
+    if p.kind == "signin":
+        return _confirm_signin(cid, p, values, now)
     svc = SERVICES[p.service_id]
     if (now - p.created) > CARD_TTL_S:
         cancel_card(cid)
@@ -1358,6 +1440,11 @@ _AFTER_REMOVAL = {
     # 2026-11-25, DEF-096: an app password is a credential at Google, so removing
     # it from this PC is not revoking it. Saying only "removed" would be a lie
     # about the owner's exposure, the same honesty `github`'s line keeps.
+    # 2026-12-10: the Slack bot token is a credential at Slack, so removing it
+    # from this PC does not revoke it either.
+    "slack": (
+        "Deleting the saved token does not revoke it: the app and its token stay "
+        "valid at Slack until the app is removed at api.slack.com/apps."),
     "gmail": (
         "Deleting the saved app password does not revoke it: it stays valid at Google "
         "until it is removed on the App passwords page of your Google Account "
@@ -1463,8 +1550,8 @@ def disconnect(service_id: str, *, store=None) -> dict:
     removed, which is the tested case; a later one reports exactly what had
     already gone rather than claiming a clean sweep it did not get.)
 
-    No route and no card calls this in this PR: it is the function a later
-    slice's Remove button (tier `ask`) will call.
+    Called by the chat's Remove / Keep card (`raise_remove_card`, 2026-12-10) once
+    the owner presses Remove on this PC, and by nothing else.
     """
     svc = _service_or_refusal(service_id)
     try:
@@ -1551,13 +1638,371 @@ def removability(service_id: str) -> dict:
         how = ("Remove it in Settings > Accounts - the same box the private iCal "
                "link was typed into.")
     else:
-        how = ("Nothing on any screen removes this one yet: delete " +
-               _and_list(entries) + " by hand in Windows Credential Manager "
-               "(Control Panel > Credential Manager > Windows Credentials).")
+        how = ("Say \"disconnect my " + svc.words[0] + "\" in the chat and one card "
+               "asks you to confirm, then removes " + _and_list(entries) +
+               " from Windows Credential Manager.")
     how += _still_wins_words(still_wins)
     how += (" " + _AFTER_REMOVAL[svc.id]) if svc.id in _AFTER_REMOVAL else ""
     return {"removable": bool(entries), "removed": entries,
             "still_wins": still_wins, "how": how}
+
+
+# --------------------------------------------------------------------------
+#   Removing one by chat: a confirmation card (2026-12-10)
+# --------------------------------------------------------------------------
+#
+# THE OWNER'S ASK (2026-12-10): "can I take away account log ins through chat
+# and disconnect the accounts through chat". `disconnect()` above existed and
+# nothing called it. The chat asks for it with ONE card - Remove or Keep - and
+# nothing is removed until the owner presses Remove on this PC. The card reuses
+# the connect card's id space, its loopback-only routes and its save/cancel
+# commands, so it opens no route and needs no new app command: Remove posts
+# {"confirm": "remove"} to the same save route, Keep is Cancel.
+
+#: Google sign-ins are not stored by this module's own table (they are OAuth
+#: grants the Calendar and Tasks modules own), but they are removed the same way.
+#: id -> (label, module, words that name it).
+SIGNINS: "collections.OrderedDict[str, tuple]" = collections.OrderedDict([
+    ("google_tasks", ("Google Tasks sign-in", "jarvis_google_tasks",
+                      (r"google\s+tasks?",))),
+    ("google_calendar", ("Google Calendar sign-in", "jarvis_google_calendar",
+                         (r"google\s+calendar", r"google\s+cal"))),
+])
+
+
+def _signin_module(sid: str):
+    import importlib
+    return importlib.import_module(SIGNINS[sid][1])
+
+
+def _signin_present(sid: str) -> bool:
+    try:
+        return bool(_signin_module(sid).refresh_token_present())
+    except Exception:                       # noqa: BLE001 - module absent
+        return False
+
+
+def removal_target_from_words(text: object) -> Optional[str]:
+    """The ONE thing a "disconnect ..." sentence names: a Google sign-in that is
+    really there, else a connect-card service. None when it names neither, so
+    the caller can fall back to the explanation it always gave."""
+    words = " ".join(str(text or "").lower().split())
+    for sid, (_label, _mod, patterns) in SIGNINS.items():
+        if any(re.search(r"\b" + pat + r"\b", words) for pat in patterns) \
+                and _signin_present(sid):
+            return sid
+    return service_from_words(words)
+
+
+def _target_name(target_id: str) -> str:
+    if target_id in SIGNINS:
+        return SIGNINS[target_id][0]
+    return _service_or_refusal(target_id).name
+
+
+def _remove_plan(target_id: str) -> dict:
+    """What a removal WOULD do, from names only - nothing is read or deleted."""
+    if target_id in SIGNINS:
+        mod = _signin_module(target_id)
+        entries = [str(getattr(mod, "TARGET_REFRESH", "the Google sign-in"))]
+        return {"entries": entries, "still_wins": [],
+                "after": ("Atlas also asks Google to forget the permission. If Google "
+                          "cannot be reached, remove it at myaccount.google.com/"
+                          "permissions too.")}
+    svc = _service_or_refusal(target_id)
+    entries = list(targets(svc.id).values())
+    return {"entries": entries, "still_wins": _env_winners(svc.id),
+            "after": _AFTER_REMOVAL.get(svc.id, "")}
+
+
+def _remove_view(p: _Pending) -> dict:
+    name = _target_name(p.service_id)
+    plan = _remove_plan(p.service_id)
+    summary = ("This PC will delete " + _and_list(plan["entries"]) + " from Windows "
+               "Credential Manager, so " + name + " stops working in Atlas until you "
+               "connect it again. Nothing else is touched.")
+    note = (plan["after"] + _still_wins_words(plan["still_wins"])).strip()
+    return {
+        "kind": "remove_account",
+        "card_id": p.card_id,
+        "service": p.service_id,
+        "service_label": name,
+        "summary": summary,
+        "note": note,
+        "fields": [],
+        "confirm_value": "remove",
+        "agent_claimed_note": "",
+        "agent_note_is_untrusted": True,
+        "stores_where": "Windows Credential Manager, on this PC",
+        "store_entries": list(plan["entries"]),
+        "from_this_pc_only": True,
+        "expires_in_seconds": int(CARD_TTL_S),
+    }
+
+
+def raise_remove_card(target_id: str, *, clock: Callable[[], float] = time.time) -> dict:
+    """Raise ONE Remove / Keep card. Raising it deletes nothing.
+
+    Refuses in words when there is nothing saved to remove, so the owner is
+    never asked to confirm a no-op."""
+    tid = str(target_id or "").strip()
+    name = _target_name(tid)                 # refuses an unknown name, in words
+    if tid in SIGNINS:
+        if not _signin_present(tid):
+            raise ConnectAccountError(name + " is not connected, so there is nothing "
+                                      "to remove.")
+    else:
+        row = status_of(tid, probe=False)
+        if not row.get("configured"):
+            raise ConnectAccountError(name + " is not connected, so there is nothing "
+                                      "to remove.")
+    now = clock()
+    with _LOCK:
+        _prune_locked(now)
+        for cid in [c for c, p in _PENDING.items() if p.service_id == tid]:
+            _PENDING.pop(cid, None)
+        if len(_PENDING) >= MAX_PENDING_CARDS:
+            raise ConnectAccountError(
+                "Too many cards are already waiting; finish or cancel one first.")
+        card_id = _CARD_ID_PREFIX + secrets.token_hex(12)
+        p = _Pending(card_id=card_id, service_id=tid, label="", created=now,
+                     kind="remove")
+        _PENDING[card_id] = p
+    return card_view(p)
+
+
+def forget_receipt(service_id: str) -> bool:
+    """Drop the remembered test verdict for a service that was just removed, so a
+    later chat turn does not say "your details are saved". Never raises."""
+    sid = str(service_id or "")
+    try:
+        with _LOCK:
+            doc = receipts()
+            if sid not in doc:
+                return False
+            doc.pop(sid)
+            _write_receipts_locked(doc)
+        return True
+    except Exception:                       # noqa: BLE001
+        return False
+
+
+def _confirm_remove(cid: str, p: _Pending, values: object, now: float) -> dict:
+    """The owner pressed Remove. The card is spent first, exactly once."""
+    if (now - p.created) > CARD_TTL_S:
+        cancel_card(cid)
+        raise ConnectAccountVoided("That card expired; nothing was removed.")
+    if values != {"confirm": "remove"}:
+        raise ConnectAccountError("That card only takes a Remove or a Keep; nothing "
+                                  "was removed.")
+    with _LOCK:
+        if _PENDING.get(cid) is not p:
+            raise ConnectAccountVoided(
+                "That card is unknown, used or expired; nothing was removed.")
+        del _PENDING[cid]
+    tid = p.service_id
+    if tid in SIGNINS:
+        try:
+            out = _signin_module(tid).disconnect(revoke=True) or {}
+        except Exception as exc:            # noqa: BLE001 - the NAME only
+            out = {"ok": False, "message": "Atlas could not remove it (" +
+                   type(exc).__name__ + "). Nothing was removed."}
+        plan = _remove_plan(tid) if out.get("forgotten_locally", out.get("ok")) else \
+            {"entries": []}
+        removed = list(plan["entries"]) if out.get("forgotten_locally") else []
+        res = {"ok": bool(out.get("ok", False)), "service": tid, "removed": removed,
+               "still_wins": [], "said": str(out.get("message") or "")}
+    else:
+        res = disconnect(tid)
+    if res.get("removed"):
+        forget_receipt(tid)
+    return {"ok": bool(res.get("ok")), "kind": "remove", "service": tid,
+            "service_label": _target_name(tid), "removed": list(res.get("removed") or []),
+            "still_wins": list(res.get("still_wins") or []),
+            "verified": False, "verify_words": str(res.get("said") or ""),
+            "needs_pc": True}
+
+
+# --------------------------------------------------------------------------
+#   Signing in to Google by chat: a Sign in / Not now card (2026-12-10)
+# --------------------------------------------------------------------------
+#
+# Google Calendar and Google Tasks have no box to type into: the owner signs in
+# on Google's own page and Google sends a one-time code back to a loopback
+# address on this PC (jarvis_google_tasks / jarvis_google_calendar own all of
+# that - PKCE, the checked state, HTTPS-only). Before this, chat could only
+# print setup commands. Now "connect my Google Tasks" raises ONE card; Sign in
+# posts {"confirm": "signin"} to the same save route, which asks the module to
+# open the browser. This module never sees a token, a code or the sign-in
+# address; the receipt says only that the page was opened.
+
+def _signin_gaps(tid: str) -> list:
+    """What must exist BEFORE a sign-in can start, in plain words ([] = ready)."""
+    mod = _signin_module(tid)
+    gaps = []
+    if not mod.client_id():
+        gaps.append("the Google client ID")
+    if not mod.client_secret_present():
+        gaps.append("the Google client secret")
+    return gaps
+
+
+def signin_ready(tid: str) -> bool:
+    """True when the Google client ID and secret are saved, so a card can work."""
+    try:
+        return tid in SIGNINS and not _signin_gaps(tid)
+    except Exception:                       # noqa: BLE001 - module absent
+        return False
+
+
+def _setup_doc(tid: str) -> str:
+    try:
+        return str(_signin_module(tid).SETUP_DOC)
+    except Exception:                       # noqa: BLE001
+        return "the Google setup guide in docs/"
+
+
+def signin_words(tid: str) -> str:
+    """The honest state of one Google sign-in, from the module's own status."""
+    name = _target_name(tid)
+    try:
+        mod = _signin_module(tid)
+        signed_in = bool(mod.refresh_token_present())
+        switched_on = bool(mod.enabled()) if tid == "google_tasks" else True
+    except Exception as exc:                # noqa: BLE001 - the NAME only
+        return name + ": not available on this PC (" + type(exc).__name__ + ")."
+    if signed_in:
+        said = name + ": signed in on this PC."
+        if not switched_on:
+            said += " Google Tasks is still switched off in Settings, so nothing reads it."
+        return said
+    gaps = _signin_gaps(tid)
+    if gaps:
+        return (name + ": not connected. It first needs " + _and_list(gaps) +
+                " saved on this PC (one-time setup: " + _setup_doc(tid) + ").")
+    return name + ": not connected yet. Say \"connect my " + \
+        ("Google Tasks" if tid == "google_tasks" else "Google Calendar") + \
+        "\" and one card opens Google's sign-in page."
+
+
+def _signin_view(p: _Pending) -> dict:
+    name = _target_name(p.service_id)
+    return {
+        "kind": "signin_account",
+        "card_id": p.card_id,
+        "service": p.service_id,
+        "service_label": name,
+        "summary": ("Atlas will open Google's own sign-in page in your browser on this "
+                    "PC. You sign in and approve there. Google then sends a one-time "
+                    "code to an address only this PC can reach, and the permission is "
+                    "saved straight into Windows Credential Manager. Atlas never sees "
+                    "your Google password."),
+        "note": ("Good to know: the sign-in link works for a few minutes, and you can "
+                 "take the permission away any time by saying \"disconnect my " +
+                 ("Google Tasks" if p.service_id == "google_tasks" else "Google Calendar")
+                 + "\"."),
+        "fields": [],
+        "confirm_value": "signin",
+        "agent_claimed_note": "",
+        "agent_note_is_untrusted": True,
+        "stores_where": "Windows Credential Manager, on this PC",
+        "store_entries": [],
+        "from_this_pc_only": True,
+        "expires_in_seconds": int(CARD_TTL_S),
+    }
+
+
+def raise_signin_card(target_id: str, *, clock: Callable[[], float] = time.time) -> dict:
+    """Raise ONE Sign in / Not now card. Raising it opens nothing.
+
+    Refuses in words when the Google client is not saved yet (a sign-in cannot
+    work without it) or when the account is already signed in."""
+    tid = str(target_id or "").strip()
+    if tid not in SIGNINS:
+        raise ConnectAccountError("I can sign in to " +
+                                  " and ".join(v[0] for v in SIGNINS.values()) + ".")
+    name = _target_name(tid)
+    try:
+        gaps = _signin_gaps(tid)
+    except Exception as exc:                # noqa: BLE001 - module absent
+        raise ConnectAccountError(name + " is not available on this PC (" +
+                                  type(exc).__name__ + ").") from None
+    if gaps:
+        raise ConnectAccountError(
+            name + " cannot start yet: " + _and_list(gaps) + " " +
+            ("has" if len(gaps) == 1 else "have") + " not been saved on this PC. "
+            "That is a one-time setup in Google Cloud, written out step by step in " +
+            _setup_doc(tid) + ". Once it is saved, say \"connect my " +
+            ("Google Tasks" if tid == "google_tasks" else "Google Calendar") +
+            "\" again.")
+    if _signin_present(tid):
+        read_only = False
+        if tid == "google_tasks":
+            try:
+                read_only = not _signin_module(tid).write_scope()
+            except Exception:               # noqa: BLE001
+                read_only = False
+        if not read_only:
+            raise ConnectAccountError(
+                name + " is already signed in on this PC. Say \"disconnect my " +
+                ("Google Tasks" if tid == "google_tasks" else "Google Calendar") +
+                "\" first if you want to sign in again.")
+    now = clock()
+    with _LOCK:
+        _prune_locked(now)
+        for cid in [c for c, p in _PENDING.items() if p.service_id == tid]:
+            _PENDING.pop(cid, None)
+        if len(_PENDING) >= MAX_PENDING_CARDS:
+            raise ConnectAccountError(
+                "Too many cards are already waiting; finish or cancel one first.")
+        card_id = _CARD_ID_PREFIX + secrets.token_hex(12)
+        p = _Pending(card_id=card_id, service_id=tid, label="", created=now,
+                     kind="signin")
+        _PENDING[card_id] = p
+    return card_view(p)
+
+
+def _confirm_signin(cid: str, p: _Pending, values: object, now: float) -> dict:
+    """The owner pressed Sign in: spend the card once, then ask the module to
+    open the browser. Nothing from Google passes through here."""
+    if (now - p.created) > CARD_TTL_S:
+        cancel_card(cid)
+        raise ConnectAccountVoided("That card expired; nothing was started.")
+    if values != {"confirm": "signin"}:
+        raise ConnectAccountError("That card only takes a Sign in or a Not now; "
+                                  "nothing was started.")
+    with _LOCK:
+        if _PENDING.get(cid) is not p:
+            raise ConnectAccountVoided(
+                "That card is unknown, used or expired; nothing was started.")
+        del _PENDING[cid]
+    tid = p.service_id
+    name = _target_name(tid)
+    try:
+        out = _signin_module(tid).start() or {}
+    except Exception as exc:                # noqa: BLE001 - the module's own words
+        word = str(exc)[:200] if type(exc).__name__ == "FlowError" else \
+            "(" + type(exc).__name__ + ")"
+        raise ConnectAccountError(name + " sign-in did not start: " + word +
+                                  " Nothing was saved.") from None
+    minutes = max(1, int(out.get("expires_in") or 300) // 60)
+    if out.get("browser_opened"):
+        said = ("Google's sign-in page was opened in your browser on this PC. Finish "
+                "it there within about " + str(minutes) + " minutes, then ask me "
+                "\"is my " + name.replace(" sign-in", "") + " connected?\".")
+    else:
+        said = ("The sign-in is ready, but this PC would not open a browser by itself. "
+                "Start it from Settings, Accounts instead; it waits for about " +
+                str(minutes) + " minutes.")
+    if tid == "google_tasks":
+        try:
+            if not _signin_module(tid).enabled():
+                said += " Google Tasks is also switched off in Settings; turn it on to use it."
+        except Exception:                   # noqa: BLE001
+            pass
+    return {"ok": True, "kind": "signin", "service": tid, "service_label": name,
+            "removed": [], "still_wins": [], "verified": False, "verify_words": said,
+            "needs_pc": True}
 
 
 __all__ = [
@@ -1567,6 +2012,7 @@ __all__ = [
     "targets", "env_names", "service", "service_from_words", "clean_label",
     "raise_card", "pending_cards", "cancel_card", "card_view", "save_card",
     "verify", "status", "status_of", "status_words", "reset_for_tests",
-    "disconnect", "removability", "tier_of", "tier_problem", "mail_domain",
+    "disconnect", "removability", "raise_remove_card", "removal_target_from_words",
+    "forget_receipt", "SIGNINS", "raise_signin_card", "signin_ready", "signin_words", "tier_of", "tier_problem", "mail_domain",
     "mail_settings",
 ]

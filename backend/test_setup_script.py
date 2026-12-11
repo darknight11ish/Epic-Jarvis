@@ -50,7 +50,7 @@ MODELFILE = REPO / "backend" / "jarvis-primary.Modelfile"
 FAILED, PASSED, SKIPPED = [], [], []
 
 #: The author's own folder, which must not be in a script anybody else runs.
-AUTHORS_PC = "C:\\Users\\pcadmin"
+AUTHORS_PC = "C:\\Users\\alex"
 
 
 def check(name, cond, detail=""):

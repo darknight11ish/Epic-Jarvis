@@ -1329,6 +1329,7 @@ class MainActivity : FragmentActivity() {
         val interruptChoice by JarvisRuntime.settings.interrupt.collectAsState()
         val oneMomentOn by JarvisRuntime.settings.oneMoment.collectAsState()
         val heardSoundOn by JarvisRuntime.settings.heardSound.collectAsState()
+        val hapticLevelNow by JarvisRuntime.settings.hapticLevel.collectAsState()
         // "Stop speaking when I press the mic" - this phone's own switch, ON by
         // default (the owner's ask of 2026-11-13). Its row is drawn just below
         // "Interrupting Jarvis", which is the other way a reply gets cut short
@@ -1431,6 +1432,11 @@ class MainActivity : FragmentActivity() {
             // And whether the "I heard you" sound plays.
             heardSound = heardSoundOn,
             onHeardSound = { on -> JarvisRuntime.settings.setHeardSound(on) },
+            hapticLevel = hapticLevelNow,
+            onHapticLevel = { lvl ->
+                JarvisRuntime.settings.setHapticLevel(lvl)
+                com.jarvis.client.ui.Haptics.play(com.jarvis.client.ui.HapticCue.APPROVED)
+            },
             // The owner's 2026-11-13 switch: while Jarvis is speaking, a press
             // of the microphone stops the reply and starts listening. ON by
             // default, and this phone's alone - the words still go to the PC's
@@ -2099,6 +2105,8 @@ class MainActivity : FragmentActivity() {
         // A temporary chat, and the facts the answer on screen used (ids
         // only) - docs/JARVIS-API.md sections 18.1 and 4, 2026-09-25.
         val temporaryChat by chat.temporary.collectAsState()
+        // A project chat (net/ChatProject.kt): the marker above the box names it.
+        val projectChat by chat.project.collectAsState()
         // "Think about this one" (the owner's decision of 2026-10-11): the
         // owner asked Jarvis to think about the NEXT question. Collected here
         // so the key beside the chat box lights while it is on, and goes out
@@ -4392,6 +4400,9 @@ class MainActivity : FragmentActivity() {
                         state = HomeState(
                             link = link,
                             linkDetail = linkDetail,
+                            phoneFallbackReady = com.jarvis.client.localai.LocalAiSettings(
+                                com.jarvis.client.localai.SharedPrefsLocalAiFlags(this@MainActivity),
+                            ).enabled,
                             vpnLine = vpnLine,
                             stale = stale,
                             activity = activity,
@@ -4511,6 +4522,7 @@ class MainActivity : FragmentActivity() {
                             keepAliveOffer = PlatformReadiness.BACKGROUND_RESTART_NOT_ALLOWED
                                 .takeIf { keepAliveOfferShown },
                             temporary = temporaryChat,
+                            projectChat = projectChat?.name,
                             // "Think about this one" (the owner's decision of
                             // 2026-10-11): the key beside the chat box asks
                             // Jarvis to think about the next question, and
@@ -4750,6 +4762,9 @@ class MainActivity : FragmentActivity() {
                                 onLoadUsed = { ids -> JarvisRuntime.memoryUsed(ids) },
                                 onForgetUsed = { id -> JarvisRuntime.forgetAutoFact(id) },
                                 onFeedbackUsed = { id, kind -> JarvisRuntime.memoryFeedback(id, kind) },
+                                onSaveTestDraft = { turnId, question, answer ->
+                                    JarvisRuntime.saveTestDraft(turnId, question, answer)
+                                },
                                 onLoadSources = { tid -> JarvisRuntime.chatSources(tid) },
                                 // "3 recalled · 2 near" (the owner's decision of
                                 // 2026-10-08, "Just the number"): counts only,
@@ -5602,6 +5617,7 @@ class MainActivity : FragmentActivity() {
      */
     override fun onStart() {
         super.onStart()
+        com.jarvis.client.ui.Haptics.appVisible = true
         if (JarvisRuntime.isInitialized) {
             lockSession.returned(SystemClock.elapsedRealtime(), currentSecurity())
             lockTick.intValue += 1
@@ -5610,6 +5626,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onStop() {
         super.onStop()
+        com.jarvis.client.ui.Haptics.appVisible = false
         // A rotation stops and restarts the activity. That is not "away".
         if (!isChangingConfigurations) lockSession.left(SystemClock.elapsedRealtime())
     }

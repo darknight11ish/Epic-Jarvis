@@ -1,0 +1,6 @@
+[
+  {"id": "math-1", "class": "reasoning", "question": "A train leaves at 3:40 pm and the trip takes 2 hours 35 minutes. What time does it arrive?", "expect": "6:15"},
+  {"id": "code-1", "class": "code", "question": "Write a Python one-liner that returns the sum of the even numbers in a list called xs.", "expect": "sum\\(.*%\\s*2\\s*==\\s*0"},
+  {"id": "fact-1", "class": "quick", "question": "What is the chemical symbol for sodium?", "expect": "\\bNa\\b"},
+  {"id": "long-1", "class": "reasoning", "question": "If three people each shake hands once with every other person, how many handshakes happen?", "expect": "\\b3\\b"}
+]

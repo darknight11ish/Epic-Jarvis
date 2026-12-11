@@ -15,7 +15,7 @@ on the owner's PC; the raw outputs are under `dshwork/audit-2026-10-04/`.
 
 Machine notes are unchanged from the previous handoff: PowerShell 5.1, `py -3`
 (3.12.10), the live backend at
-`C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program`, and
+`C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program`, and
 `JARVIS_BACKEND` + `PYTHONIOENCODING=utf-8` for every suite run.
 
 ---
@@ -516,7 +516,7 @@ written**: every red-on-purpose proof ran against a copy of the backend in
 **The full run, the way the owner runs it:**
 
 ```powershell
-cd "C:\Users\pcadmin\Documents\Jarvis github\Epic-Jarvis-main"
+cd "C:\Users\alex\Documents\Jarvis github\Epic-Jarvis-main"
 powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -FixLineEndings
 ```
 

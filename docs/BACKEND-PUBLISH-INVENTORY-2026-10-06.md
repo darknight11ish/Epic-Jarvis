@@ -2,12 +2,12 @@
 
 **Read-only analysis. Nothing was published, no repository was created, the
 live backend folder was not modified.** Measured 2026-10-06 off
-`origin/main` (`2647f80c`) in the worktree `C:\Users\pcadmin\Documents\jarvis-publish`,
+`origin/main` (`2647f80c`) in the worktree `C:\Users\alex\Documents\jarvis-publish`,
 branch `next-publish-inventory`.
 
 The folder examined is the owner's live install:
 
-    C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program
+    C:\Users\alex\Documents\Claude\Open jarvis files\Desktop program
 
 Counted with `Get-ChildItem -LiteralPath <folder> -Recurse -File -Force` and
 `Measure-Object -Length -Sum`. **487 files, 32,254,703 bytes = 30.76 MB.**
@@ -114,7 +114,7 @@ check:
 
 ```
 STAGED: 180 files, 10.49 MB
-Backend : C:\Users\pcadmin\AppData\Local\Temp\jarvis-publish-stage
+Backend : C:\Users\alex\AppData\Local\Temp\jarvis-publish-stage
 Modules : 158 needed, 158 present, 0 to be copied in by apply-patches.ps1, 0 missing
 → "Nothing is missing that only your PC can have."
 ```
@@ -248,8 +248,8 @@ Scanned **all 487 files** (skinny: every file under 8 MB except the 171
 | Email addresses | **24 unique, all documentation or test values** — `a@b.test`, `a@example.test`, `bob@example.test`, `carol@example.test`, `dentist@example.test`, `billing@evil.example`, `accounts@northgate.example`, `alice@example.test`, `mario@example.com`, `client@example.com`, `noreply@github.com`, … **No personal address anywhere.** |
 | Tailscale `100.x` CGNAT addresses | **None real.** One hit, `100.64.0.0` — the documentation CIDR, in 5 files. |
 | `.ts.net` mesh hostnames | **None.** |
-| Machine name / user name | `pcadmin` in 23 files, 29 occurrences — **and already published in this repository**: `README.md:91`, `backend/README.md` (dozens), `scripts/check-backend.ps1:34`, `scripts/apply-patches.ps1:91`, and the shipped modules `backend/jarvis_kokoro.py:576`, `backend/jarvis_mouth.py:267`, `backend/jarvis_live_photo_test.py:13`. Nothing new would be leaked. |
-| Chat records, approval records, voice prints, face images | **Not in this folder at all.** It contains **no `.db`, `.sqlite`, `.wav`, `.npy`, `.png`, `.jpg`** — checked by extension across all 487 files. They live in `C:\Users\pcadmin\.openjarvis` (45 entries), which is outside the backend folder and outside the repository: `chat-history.db`, `memory.db`, `approvals.db`, `arbiter.db`, `feedback.db`, `goals.db`, `jobs.db`, `knowledge.db`, `ledger.db`, `schedule.db`, `sync_state.db`, `telemetry.db`, `traces.db`, `speed.jsonl`, `tripwire.json`, `cloud-keys.env`, `litellm-proxy.yaml`, `anon_id`, `USER.md`, `SOUL.md`, `MEMORY.md`, plus `models/` (64.07 MB), `logs/` (7 files), `voice/`, `skills/`, `apps/`. **`~/.openjarvis` is the folder that must never be published; the backend folder is not.** |
+| Machine name / user name | `alex` in 23 files, 29 occurrences — **and already published in this repository**: `README.md:91`, `backend/README.md` (dozens), `scripts/check-backend.ps1:34`, `scripts/apply-patches.ps1:91`, and the shipped modules `backend/jarvis_kokoro.py:576`, `backend/jarvis_mouth.py:267`, `backend/jarvis_live_photo_test.py:13`. Nothing new would be leaked. |
+| Chat records, approval records, voice prints, face images | **Not in this folder at all.** It contains **no `.db`, `.sqlite`, `.wav`, `.npy`, `.png`, `.jpg`** — checked by extension across all 487 files. They live in `C:\Users\alex\.openjarvis` (45 entries), which is outside the backend folder and outside the repository: `chat-history.db`, `memory.db`, `approvals.db`, `arbiter.db`, `feedback.db`, `goals.db`, `jobs.db`, `knowledge.db`, `ledger.db`, `schedule.db`, `sync_state.db`, `telemetry.db`, `traces.db`, `speed.jsonl`, `tripwire.json`, `cloud-keys.env`, `litellm-proxy.yaml`, `anon_id`, `USER.md`, `SOUL.md`, `MEMORY.md`, plus `models/` (64.07 MB), `logs/` (7 files), `voice/`, `skills/`, `apps/`. **`~/.openjarvis` is the folder that must never be published; the backend folder is not.** |
 
 **Bottom line for a "safe to publish" verdict: I found no credential, key,
 token, private key, real email address, mesh address, chat record, approval
@@ -567,7 +567,7 @@ Stated plainly, so nothing here is read as more than it is:
 ## 9. Commands, so every number above can be re-run
 
 ```powershell
-$b = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program"
+$b = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 
 # 487 files, 30.75 MB
 (Get-ChildItem -LiteralPath $b -Recurse -File -Force).Count

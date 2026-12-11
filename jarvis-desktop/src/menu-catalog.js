@@ -2428,6 +2428,49 @@ export const MENUS = [
     ]
   },
   {
+    "id": "brain.work.habits",
+    "title": "Habits",
+    "about": "Habits you tick off, with no score or streak.",
+    "apps": [
+      "desktop",
+      "phone"
+    ],
+    "area": "brain",
+    "view": "work",
+    "kind": "card",
+    "group": null,
+    "parent": "brain.tab.work",
+    "hide": true,
+    "collapse": true,
+    "why": "",
+    "names": [
+      "habits",
+      "habit check-ins",
+      "habit tracker"
+    ]
+  },
+  {
+    "id": "brain.work.mood",
+    "title": "Mood",
+    "about": "One 1 to 5 tap a day, with optional words.",
+    "apps": [
+      "desktop",
+      "phone"
+    ],
+    "area": "brain",
+    "view": "work",
+    "kind": "card",
+    "group": null,
+    "parent": "brain.tab.work",
+    "hide": true,
+    "collapse": true,
+    "why": "",
+    "names": [
+      "mood",
+      "mood log"
+    ]
+  },
+  {
     "id": "brain.work.quiz",
     "title": "Quiz me on a text",
     "about": "Questions on a text you paste or a YouTube link.",
@@ -3157,6 +3200,9 @@ export const ALIASES = {
   "gpus": "group.graphics-cards",
   "graphics card": "group.graphics-cards",
   "graphics cards": "group.graphics-cards",
+  "habit check-ins": "brain.work.habits",
+  "habit tracker": "brain.work.habits",
+  "habits": "brain.work.habits",
   "hands free": "settings.handsfree",
   "hands-free mode": "settings.handsfree",
   "hands-free page": "settings.handsfree",
@@ -3216,6 +3262,8 @@ export const ALIASES = {
   "models": "brain.model.models",
   "models list": "brain.model.models",
   "money and spending": "group.finance",
+  "mood": "brain.work.mood",
+  "mood log": "brain.work.mood",
   "more options": "settings.more-options",
   "morning briefing": "brain.work.briefing",
   "morning briefing settings": "settings.briefing-settings",

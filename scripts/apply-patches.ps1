@@ -134,7 +134,7 @@
 
 [CmdletBinding()]
 param(
-    [string] $BackendPath = "C:\Users\pcadmin\Documents\Claude\Open jarvis files\Desktop program",
+    [string] $BackendPath = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program",
     [switch] $Revert,
     [switch] $SkipTests,
     [switch] $SkipMissing,
@@ -2321,6 +2321,15 @@ $SHIPPED = @(
     'jarvis_owned_tables.py'     # documents-owned.patch
     'jarvis_agent.py'            # tool-calling-wiring.patch; updated for skill-suggest
     'jarvis_voice_enroll.py'     # voice-enroll.patch ("Train my voice")
+    'jarvis_corrections.py'      # the private corrections notebook (2026-12-08): off unless [learning] keep_corrections is on; nothing calls it yet
+    'jarvis_tutor.py'            # "teach me" tutor core (2026-12-09): off unless [tutor] enabled is on; nothing calls it yet
+    'jarvis_tutor_prefs.py'      # the teaching choices (2026-12-09): piece size, hints, depth in tutor-prefs.json; GET/POST /api/tutor-settings come from its own install(), called by plugins/ready/tutor-settings, so no patch. Shipped whole and in backend/_where.SHIPPED
+    'jarvis_messaging.py'        # draft-only messaging core (2026-12-09): off unless [messaging] enabled is on; nothing calls it yet
+    'jarvis_job_hunt.py'         # job-search helper core (2026-12-09): off unless [jobs] enabled is on; nothing calls it yet
+    'jarvis_job_shortlist.py'    # job shortlist (2026-12-10): ranks pasted postings; feed parsers only; off unless [jobs] shortlist is set
+    'jarvis_model_compare.py'    # model comparison (2026-12-10): speed, context accuracy, plain answers, tool use; saved dated; nothing calls it yet
+    'jarvis_office.py'           # office helpers core (2026-12-09): off unless [office] enabled is on; nothing calls it yet
+    'jarvis_job_prefill.py'      # job-form prefill core (2026-12-09): Greenhouse only, types never submits; nothing calls it yet
 # --- 2026-10-18: the voice-training redesign's one backend module:
 # diverse phrases + free speech prompts, four condition rounds,
 # live-adaptation rules/caps/re-anchor, per-condition measured
@@ -2387,6 +2396,7 @@ $SHIPPED = @(
     'jarvis_about_card.py'     # the owner-approved "About you" card and the owner-typed style card (2026-12-06): one file beside the memory store, off by default, and not read by any chat yet. Shipped whole and in backend/_where.SHIPPED; the PS 5.1 apply test reports 'jarvis_about_card.py was not copied in' without this line
     'jarvis_self_check.py'     # the learn-you self-check (2026-12-06): up to 40 questions made from the owner's own facts, the memory asked what it would hand the model for each, a numbers-only score file. Run by tools/self_check.py; no route, no screen, no model.
     'jarvis_job_check.py'      # the "is this job real?" check (2026-12-06): pure, no network. Shipped whole and in backend/_where.SHIPPED; the PS 5.1 apply test reports it was not copied in without this line
+    'jarvis_repo_rating.py'    # 1-10 ratings for a scanned repo (2026-12-08): pure, no network. Shipped whole and in backend/_where.SHIPPED
     'jarvis_read_aloud.py'       # the automatic read-aloud switch (2026-11-07): ON by default so the big HUD window reads finished answers aloud as before, OFF at once by the Settings switch or by saying "stop reading your replies out loud" in chat or Jarvis Live. GET/POST /api/read-aloud come from its own install(), called by plugins/ready/read-aloud, so it needs no patch of its own. No card either way, and a model answer can never toggle it; the private-speech rule still keeps a private answer on screen
     'jarvis_local_calendar.py'   # the Jarvis-owned local calendar (2026-10-29): the owner's own events in calendar.db, ON when no settings file says otherwise, OFF keeps every row. GET /api/calendar and the three writes come from its own install(), called by plugins/ready/jarvis-calendar, so it needs no patch. The writes are cardless by the owner's 2026-10-29 ruling (one event, no bulk, ids-only audit)
     'jarvis_card_words.py'       # approval-notice.patch: every approval card's plain title, and what Jarvis says aloud about a card
@@ -2493,6 +2503,7 @@ $SHIPPED = @(
     'jarvis_history_import.py'   # history-import.patch: the Brain's button runs import_history.run() in the background; every fact waits for a yes
     # --- "Widgets you describe" (2026-09-28, no patch of its own) ---
     'jarvis_widgets.py'          # a widget as a small checked description (never code): the model's JSON from a fixed menu; /api/widgets routes, switched on by jarvis_brain_reads.py
+    'jarvis_visuals.py'          # visual cards, step 1: the closed menu and checker for a flashcards / chart / flowchart description the model writes (never code); no route or screen yet, off behind [visuals] enabled
     # --- "Notification styles you describe" (2026-10-30, no patch of its own) ---
     'jarvis_notification_styles.py'  # a CLOSED look for the phone's notifications (never a layout or a colour value): the model's JSON from a fixed menu; /api/notification-styles routes, switched on by jarvis_brain_reads.py
     # --- talking to an AI chatbot for the owner (2026-09-28): the core and the Gemini adapter; routes in chatbot-routes.patch, the gate's _RISK line in chatbot.patch ---
@@ -2517,6 +2528,7 @@ $SHIPPED = @(
     'jarvis_chatbot_limits.py'   # chatbot-limits.patch: the monthly money limits and the price list, set from the PC's app - a raise is ONE card plus Windows Hello, a lowering and a price correction are not; GET/POST /api/chatbot/money, PC only
     'jarvis_chatbot_local.py'    # "a second AI on this PC": another Ollama model, loopback only, never a cloud model; one card allows only the everyday model, two cards any model on the second card
     'jarvis_cloud_settings.py'   # the hybrid/cloud settings from chat (2026-11-18): the chosen service, the standing escalation switch and the monthly cap are read from the PC's own files (cloud-choice.json, escalate-cloud.json, chatbot\api-money.json) and answered with the file and its date; a change goes through jarvis_presets.apply_cloud / cloud_escalate or jarvis_chatbot_limits.change - the same cards the Presets menu and the money route raise - so no route and no write of its own; jarvis_quick.py calls it
+    'jarvis_cloud_lessons.py'    # cloud answers kept as lessons (2026-12-08): off by default, its own switch (ON raises one card); a cleaned copy of a cloud question and answer kept on this PC only, never from a private or outside-text chat; looked up later as a hint; sends nothing; jarvis_quick.py calls it
     # --- looking at the screen (2026-09-28/29): the session rules, the Windows readers and the routes (screen.patch) ---
     'jarvis_screen_win.py'       # the Windows half of "Look at this" and "Watch with me": what is in front (password box, capture protection, lock), the picture (in memory, never on disk) and the window's own text; copied before jarvis_screen.py
     'jarvis_screen.py'           # "Look at this" and "Watch with me": session states, pause rules, caps, the Never look at list, GET/POST /api/screen and /api/screen/never-look (screen.patch)
@@ -2972,6 +2984,15 @@ $SHIPPED = @(
 # tokens are in memory only, and every create/change/delete waits on its own
 # approval card.
 'jarvis_google_calendar.py'
+# Google Tasks, stage 1 (2026-12-09, read-only): its own Google sign-in and a
+# card-free read of the open tasks, off until the owner switches it on. Its
+# routes come from its own install(), called by plugins/ready/google-tasks, so
+# no patch of its own.
+'jarvis_google_tasks.py'
+# The preset advisor (2026-12-10): one suggestion that another preset would
+# suit the task better, with the recorded numbers; never a switch. Reached
+# through jarvis_quick's chat door, so no patch of its own.
+'jarvis_preset_advisor.py'
     # Connecting an account by talking to Jarvis (2026-10-28, the owner's ask:
     # "it should be able to connect all features just through me talking to
     # jarvis"). The service table, the ONE card, the real test per service and
@@ -3415,6 +3436,8 @@ $SHIPPED = @(
     # three composites per the owner's ruling of 2026-11-29 21:45).
     'jarvis_vault_tools.py'
     'jarvis_ui_layout.py'        # screens by chat: a queue of layout commands the apps apply through their own normalizeLayout and answer; chat says what they said (2026-12-06)
+    'jarvis_timeline.py'         # timeline: what was I doing on Tuesday, read on request from chats, habits and mood, nothing kept (2026-12-08)
+    'jarvis_modes.py'            # modes: one sentence for several wording and look settings, previewed first, undone in one (2026-12-08)
     'jarvis_homework.py'         # the homework loop: the routing replay, the honest explanation, the merge gate that names the seven checks
     'jarvis_bench.py'
 )

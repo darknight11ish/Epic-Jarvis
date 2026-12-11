@@ -2643,6 +2643,72 @@ def _active_lane_key(url: str = "") -> Optional[str]:
     return None
 
 
+#: How long a read of "which model is really loaded where chat goes" is reused.
+#: `/api/presets` is polled every 30 s by the desktop and the phone; a lane read
+#: is a few milliseconds but must never be made on every poll of every window.
+_ANSWERING_CACHE: dict = {}
+_ANSWERING_TTL = 10.0
+
+
+def answering_view(chosen_preset, lane_url: str, *, verify=None, now=None) -> dict:
+    """What is REALLY loaded on the lane chat goes to, beside the chosen preset.
+
+    THE OWNER'S FIELD REPORT (2026-12-08, 0.2.682): the screen said General /
+    gemma4:26b while qwen3.5:9b was answering - the three-card lane had been
+    unloaded after a failed start and the everyday model was serving chat. The
+    screen read the NAME of the chosen preset, never the lane, so it could not
+    notice. This reads the lane's own `/api/ps` (the same reader the apply's
+    read-back uses, `_default_verify_lane`) and answers:
+
+      {"checked": bool, "matches": bool|None, "model": str, "loaded": [names],
+       "wanted": str, "why": str}
+
+    `matches` is False ONLY when the lane answered and holds a DIFFERENT model
+    from the chosen preset's (an empty lane is not a mismatch - the next turn
+    loads it). `matches` is None when nothing was read (no preset, a suite, the
+    lane did not answer): that is "not known", never "fine". Never raises.
+    """
+    import time as _t
+    out = {"checked": False, "matches": None, "model": "", "loaded": [],
+           "wanted": "", "why": ""}
+    try:
+        if chosen_preset is None or not lane_url:
+            return out
+        wanted = str(getattr(chosen_preset, "model", "") or "")
+        out["wanted"] = wanted
+        key = (str(lane_url), wanted)
+        stamp = (now or _t.monotonic)()
+        hit = _ANSWERING_CACHE.get(key)
+        if hit and stamp - hit[0] < _ANSWERING_TTL and verify is None:
+            return dict(hit[1])
+        check = verify or _verify_lane_for_this_process()
+        got = check(lane_url, wanted, None,
+                    _preset_spill_allowance(chosen_preset)) or {}
+        if not got.get("checked"):
+            out["why"] = "the lane was not read"
+            return out
+        loaded = [str(n) for n in (got.get("loaded") or ()) if str(n)]
+        out["checked"] = True
+        out["loaded"] = loaded
+        why = str(got.get("why") or "")
+        if loaded and not any(_bare_model(n) == _bare_model(wanted)
+                              for n in loaded):
+            out["matches"] = False
+            out["model"] = loaded[0]
+            out["why"] = (f"{wanted} is not loaded; {loaded[0]} is what is "
+                          "really loaded where chat goes")
+        elif "did not answer" in why:
+            out["why"] = why
+        else:
+            out["matches"] = True
+            out["model"] = wanted
+        if verify is None:
+            _ANSWERING_CACHE[key] = (stamp, dict(out))
+    except Exception as exc:                     # noqa: BLE001 - a read, never a failure
+        out["why"] = f"could not read the lane ({type(exc).__name__})"
+    return out
+
+
 def live_status() -> dict:
     """GET /api/work's and GET /api/presets' answer: the local presets,
     the Cloud row, the cloud provider list and the PC's own escalation switch,
@@ -2701,6 +2767,9 @@ def live_status() -> dict:
         "chosen": chosen,
         "chosen_preset": chosen,
         "chosen_model": chosen_preset.model if chosen_preset else None,
+        # What the lane chat goes to REALLY holds (2026-12-08): `matches` False
+        # means the screen's chosen preset is not what is answering.
+        "answering": answering_view(chosen_preset, lane_url),
         "active_lane": {"key": lane_key, "base_url": lane_url},
         # What the startup reconcile did after the last restart (2026-11-08).
         # A read: it changes nothing and is empty on a PC with no pooled preset.
@@ -3223,7 +3292,7 @@ def _default_verify_lane(url: str, model: str, min_ctx=None,
     ctx = row.get("context_length")
     proof = (f"{where}: {model} ctx={ctx} size={row.get('size')} "
              f"size_vram={row.get('size_vram')} spill={spill}")
-    if spill is None or int(spill) > int(allow_spill or 0):
+    if spill is None or int(spill) > big.spill_ceiling(allow_spill):
         allowed = (f", past the {int(allow_spill)} B this preset's own measurement "
                    f"allows" if allow_spill else "")
         return {"ok": False, "checked": True, "loaded": names,
@@ -3773,6 +3842,40 @@ def _load_times() -> dict:
         return {}
 
 
+def load_signature(p) -> str:
+    """What a load time is a time FOR: the model, the window and the lane/mode.
+
+    A load time only predicts the next load of the same thing. A preset whose
+    model was swapped, whose window was raised or whose lane changed loads a
+    different amount of data, so its old time must not be shown as the estimate
+    (2026-12-11, the owner's question: "does the loading bar update if the
+    preset's model changes?").
+    """
+    return f"{p.model}|{_window_of(p)}|{p.lane}|{p.mode}"
+
+
+def usual_load_seconds(p) -> Optional[float]:
+    """The estimate for loading this preset NOW, or None.
+
+    1. The last timed load of exactly this model, window and lane, on this PC.
+    2. Otherwise the cold-load time recorded for it in its own `measured`
+       receipt - only when that receipt was taken at the window in use.
+    3. Otherwise nothing: no percent, no time left, rather than a guess.
+    An old plain-number record has no model on it, so it is not trusted.
+    """
+    got = _load_times().get(p.id)
+    if isinstance(got, dict) and got.get("sig") == load_signature(p):
+        s = got.get("s")
+        if isinstance(s, (int, float)) and s > 0:
+            return float(s)
+    m = p.measured or {}
+    cold = m.get("cold_load_s")
+    if (isinstance(cold, (int, float)) and cold > 0
+            and int(m.get("context_measured") or 0) == int(_window_of(p))):
+        return float(cold)
+    return None
+
+
 class _Loading:
     def __init__(self, preset_id, *, timed: bool):
         self.pid, self.timed, self.ok = str(preset_id or ""), timed, False
@@ -3781,12 +3884,10 @@ class _Loading:
         import time
         p = by_id(self.pid)
         if p is not None:
-            usual = _load_times().get(self.pid)
             _LOADING.update({"title": p.view().get("title") or self.pid,
                              "started": time.time(),
                              "carded": not self.timed,
-                             "usual_seconds": usual if isinstance(usual, (int, float))
-                             and usual > 0 else None})
+                             "usual_seconds": usual_load_seconds(p)})
         return self
 
     def result(self, got) -> None:
@@ -3803,7 +3904,8 @@ class _Loading:
             if took >= 5:       # re-picking what is already loaded is not a load
                 try:
                     times = _load_times()
-                    times[self.pid] = took
+                    p = by_id(self.pid)
+                    times[self.pid] = {"s": took, "sig": load_signature(p) if p else ""}
                     _config_dir().mkdir(parents=True, exist_ok=True)
                     _times_path().write_text(json.dumps(times) + "\n", encoding="utf-8")
                 except Exception:
@@ -3826,6 +3928,27 @@ def apply_from_body(body) -> tuple:
     body is never asked for a "no card" field of any kind.
     """
     return _apply_body(body, owner_ui=False)
+
+
+def _warm_after_apply(got) -> None:
+    """After a preset loaded a model on the pooled lane, read the rules and tool
+    list into it in the background (jarvis_agent.warm_after_preset), so the
+    first question does not wait to read them. Best effort: never raises, never
+    loads anything, never delays the apply's answer."""
+    try:
+        code, body = got
+        if code not in (200, 202) or not isinstance(body, dict) or body.get("ok") is not True:
+            return
+        model, url = str(body.get("model") or ""), str(body.get("base_url") or "")
+        if not model or not url:
+            return
+        import os as _os
+        if _os.environ.get("JARVIS_SUITE_RUNNING"):
+            return
+        import jarvis_agent
+        jarvis_agent.warm_after_preset(model, url)
+    except Exception:                            # noqa: BLE001 - a speed-up, never a failure
+        return
 
 
 def _apply_body(body, *, owner_ui: bool, keep_alive=None) -> tuple:
@@ -3857,11 +3980,11 @@ def _apply_body(body, *, owner_ui: bool, keep_alive=None) -> tuple:
         if keep_alive is None:
             got = apply_preset(body.get("preset"), provider=provider,
                                owner_ui=owner_ui)
-            mark.result(got)
-            return got
-        got = apply_preset(body.get("preset"), provider=provider,
-                        owner_ui=owner_ui, keep_alive=keep_alive)
+        else:
+            got = apply_preset(body.get("preset"), provider=provider,
+                            owner_ui=owner_ui, keep_alive=keep_alive)
         mark.result(got)
+        _warm_after_apply(got)
         return got
 
 

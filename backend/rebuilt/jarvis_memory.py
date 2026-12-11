@@ -2311,7 +2311,7 @@ class MemoryStore:
             c.execute(f"""
                 CREATE TABLE IF NOT EXISTS {TIDY_TABLE} (
                     proposal_id INTEGER PRIMARY KEY,
-                    kind        TEXT NOT NULL,     -- 'until' | 'conflict'
+                    kind        TEXT NOT NULL,     -- 'until' | 'conflict' | 'words' | 'duplicate'
                     fact_id     INTEGER NOT NULL,  -- the fact the card would stop using
                     other_id    INTEGER,           -- 'conflict': the newer fact
                     ends        REAL,              -- 'until': the end its words gave
@@ -4577,6 +4577,13 @@ def _tidy_ending(c, fact_id: int, now: float):
         if isinstance(said, (int, float)) and not isinstance(said, bool):
             ends = said
         return None, min(float(ends), now)
+    if kind == "duplicate" and isinstance(other, int):
+        # "Said twice?": the older copy ends as history, replaced by the newer
+        # one that stays - unless that one is gone meanwhile (a plain retire).
+        theirs = c.execute("SELECT valid_to FROM facts WHERE id=?", (other,)).fetchone()
+        if theirs is None or (theirs[0] is not None and float(theirs[0]) <= now):
+            return None
+        return int(other), now
     if kind == "conflict" and isinstance(other, int):
         mine = c.execute("SELECT valid_from FROM facts WHERE id=?", (fact_id,)).fetchone()
         theirs = c.execute("SELECT valid_from, meta, valid_to FROM facts WHERE id=?",

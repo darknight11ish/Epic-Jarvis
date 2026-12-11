@@ -291,6 +291,10 @@
       "title": "Atlas wants to add, change or delete an event in your Google Calendar"
     },
     {
+      "action": "google_tasks_write",
+      "title": "Atlas wants to add a task to your Google Tasks, or tick one off"
+    },
+    {
       "action": "grant_web_search_conversation",
       "title": "Atlas wants to let web searches in this chat stop asking"
     },
@@ -381,6 +385,10 @@
     {
       "action": "obscura_enable",
       "title": "Atlas wants to read web pages with a browser that has no window (Obscura)"
+    },
+    {
+      "action": "office_create_file",
+      "title": "Atlas wants to make a new spreadsheet, document or slide file"
     },
     {
       "action": "open_public_tunnel",
@@ -553,6 +561,10 @@
     {
       "action": "send_file_to_phone",
       "title": "Atlas wants to send a file from your PC to your phone"
+    },
+    {
+      "action": "send_message",
+      "title": "Atlas wants to send a message in Slack or a phone app"
     },
     {
       "action": "send_text_message",
@@ -1477,6 +1489,18 @@
       }
     },
     {
+      "action": "google_tasks_write",
+      "notice": {
+        "title": "Atlas wants to add a task to your Google Tasks, or tick one off",
+        "summary": "Atlas wants to add or tick off a Google task.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
       "action": "grant_web_search_conversation",
       "notice": {
         "title": "Atlas wants to let web searches in this chat stop asking",
@@ -1747,6 +1771,18 @@
         "summary": "Atlas wants to read web pages with a windowless browser.",
         "full": "lets Jarvis choose a browser with no window (Obscura, a program on this PC that Jarvis starts and stops) for plain web reading; the pages are on the internet and it looks like an ordinary Chrome, but every page, click and box it fills is still its own card first, it never types a password or solves a captcha and stops at a captcha or sign-in page it recognises, it cannot open your own network, and turning it off is instant. nothing has happened yet.",
         "body": "lets Jarvis choose a browser with no window (Obscura, a program on this PC that Jarvis starts and stops) for plain web reading; the pages are on the internet and it looks like an ordinary Chrome, but every page, click and box it fills is still its own card first, it never types a password or solves a captcha and stops at a captcha or sign-in page it recognises, it cannot open your own network, and turning it off is instant. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "office_create_file",
+      "notice": {
+        "title": "Atlas wants to make a new spreadsheet, document or slide file",
+        "summary": "Atlas wants to make a new spreadsheet, document or slide file.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false
@@ -2261,6 +2297,18 @@
       "notice": {
         "title": "Atlas wants to send a file from your PC to your phone",
         "summary": "Atlas wants to send one file from your folders to your phone.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "send_message",
+      "notice": {
+        "title": "Atlas wants to send a message in Slack or a phone app",
+        "summary": "Atlas wants to send a message in Slack or a phone app.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",

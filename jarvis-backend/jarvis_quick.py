@@ -698,6 +698,79 @@ def _run_habit_phrase(intent: Intent) -> Result:
                       intent.name)
 
 
+#: "Move my dentist reminder to 10am" (2026-12-08). Until now the only way to
+#: change a reminder's time by chat was to hope the model picked
+#: `edit_scheduled`; on the owner's PC (field test 2026-12-06, checks 76-77) it
+#: answered "I'm not able to edit reminders" instead. The scheduler already has
+#: the verb (`Scheduler.act(id, "edit", fields={"when": ...})`), so this is the
+#: same door with a sentence the code can read: no model, no card (a time moved
+#: is not a new thing set, the same ruling as `edit_scheduled`). Whole-sentence
+#: match only, a reminder or alarm noun is REQUIRED (so "move the meeting to
+#: 3pm" is left to the model), and a repeat ("every day") is left to the model
+#: because it raises its own card.
+_MOVE_VERB = r"(?:move|change|push|shift|reschedule|postpone|delay|bump)"
+_MOVE_RE = (
+    re.compile(r"(?:can you |could you |please )*change\s+the\s+time\s+(?:of|on|for)\s+"
+               r"(?:the |my )?(?P<what>[a-z0-9' ]{0,50}?)\s*(?:reminder|alarm)?\s+"
+               r"to\s+(?P<when>.+)"),
+    re.compile(r"(?:can you |could you |please )*" + _MOVE_VERB
+               + r"\s+(?:the |my )?(?P<what>[a-z0-9' ]{0,50}?)\s*(?:reminder|alarm)"
+                 r"(?:'s)?(?:\s+time)?\s+(?:to|for|until|till)\s+(?P<when>.+)"),
+)
+
+
+def _reminder_move(s: str, now: float) -> Optional[Intent]:
+    for rx in _MOVE_RE:
+        m = rx.fullmatch(s)
+        if not m:
+            continue
+        w = parse_when(normalise(m.group("when")), now, "reminder")
+        if w is None or w.rule is not None:
+            return None
+        what = " ".join(m.group("what").split())
+        if what in ("", "it", "that", "this", "one"):
+            what = ""
+        return Intent("reminder_move", {"what": what, "at": w.at,
+                                        "passed": bool(w.passed)})
+    return None
+
+
+def _run_reminder_move(intent: Intent, sched, now: float) -> Result:
+    import jarvis_schedule as S
+    n = intent.name
+    what = str(intent.f.get("what") or "")
+    at = float(intent.f.get("at") or 0)
+    if intent.f.get("passed"):
+        return Result(f"{S.when_words(at, now)} has already passed. Say another time.", n)
+    pool = [j for j in sched.listed()
+            if j.get("kind") in ("reminder", "alarm") and j.get("state") != "waiting"]
+    if what:
+        needle = what.lower()
+        hits = [j for j in pool
+                if needle in " ".join(str(j.get("text") or "").split()).lower()]
+    else:
+        hits = pool
+    if not hits:
+        said = f'"{what}"' if what else "any reminder"
+        return Result(f"I could not find {said} on your list, so nothing was changed.", n,
+                      private=True)
+    if len(hits) > 1:
+        names = "; ".join(str(j.get("text") or "") for j in hits[:5])
+        return Result(f"More than one fits ({names}). Say which one, and nothing "
+                      "was changed.", n, private=True)
+    job = hits[0]
+    try:
+        _code, out = sched.act(job["id"], "edit", fields={"when": float(at)})
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"That could not be moved ({type(exc).__name__}). Nothing was "
+                      "changed.", n)
+    if not isinstance(out, dict) or out.get("ok") is not True:
+        why = str((out or {}).get("error") or "it could not be changed")
+        return Result(f"That was not moved: {why} Nothing was changed.", n)
+    text = " ".join(str(job.get("text") or "").split())
+    return Result(f"Moved the reminder{' (' + text + ')' if text else ''} to "
+                  f"{S.when_words(at, now)}.", n, [job["id"]], private=True)
+
 def _mood_phrase(s: str) -> Optional[Intent]:
     # Same seam as the habit phrases: through the scheduler, never by name.
     try:
@@ -721,6 +794,86 @@ def _run_mood_phrase(intent: Intent) -> Result:
         return Result(S.mood_phrase_run(kind, f), intent.name, private=True)
     except Exception as exc:                                    # noqa: BLE001
         return Result(f"That mood step could not be done ({type(exc).__name__}).",
+                      intent.name)
+
+
+def _timeline_phrase(s: str) -> Optional[Intent]:
+    # Same seam as the habit and mood phrases: through the scheduler, never by name.
+    try:
+        import jarvis_schedule as S
+        got = S.timeline_phrase_parse(s)
+    except Exception:                                           # noqa: BLE001
+        return None
+    if got is None:
+        return None
+    kind, fields = got
+    return Intent("timeline_phrase", {"kind": kind, **fields})
+
+
+def _run_timeline_phrase(intent: Intent) -> Result:
+    """A day's recap from the chat history, habits and mood log - only the ones
+    switched on, nothing kept. Private; never learned as memory."""
+    f = dict(intent.f)
+    kind = str(f.pop("kind", ""))
+    try:
+        import jarvis_schedule as S
+        return Result(S.timeline_phrase_run(kind, f), intent.name, private=True)
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"That timeline step could not be done ({type(exc).__name__}).",
+                      intent.name)
+
+
+def _calm_exercise(s: str) -> Optional[Intent]:
+    """"help me breathe" / "ground me" (2026-12-08): a fixed script from
+    jarvis_wellbeing, never the model's words. answer_turn has already refused
+    a crisis turn before this runs, and calm_parse looks again."""
+    try:
+        import jarvis_wellbeing
+        kind = jarvis_wellbeing.calm_parse(s)
+    except Exception:                                           # noqa: BLE001
+        return None
+    if kind is None:
+        return None
+    return Intent("calm_exercise", {"kind": kind})
+
+
+def _run_calm_exercise(intent: Intent) -> Result:
+    """The script, as written in code. Private: it is never learned, counted
+    or turned into a suggestion, and nothing is stored."""
+    kind = str(dict(intent.f).get("kind", ""))
+    try:
+        import jarvis_wellbeing
+        said = jarvis_wellbeing.calm_answer(kind)
+    except Exception:                                           # noqa: BLE001
+        said = ""
+    if not said:
+        return Result("I could not start that exercise just now.", intent.name)
+    return Result(said, intent.name, private=True)
+
+
+def _changes_phrase(s: str) -> Optional[Intent]:
+    # Same seam as the habit and mood phrases: through the scheduler, never by name.
+    try:
+        import jarvis_schedule as S
+        got = S.changes_phrase_parse(s)
+    except Exception:                                           # noqa: BLE001
+        return None
+    if got is None:
+        return None
+    kind, fields = got
+    return Intent("changes_phrase", {"kind": kind, **fields})
+
+
+def _run_changes_phrase(intent: Intent) -> Result:
+    """Turn the briefing's "What changed" part on (one card), off, or forget what
+    it kept. Private; never learned as memory."""
+    f = dict(intent.f)
+    kind = str(f.pop("kind", ""))
+    try:
+        import jarvis_schedule as S
+        return Result(S.changes_phrase_run(kind, f), intent.name, private=True)
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"That briefing step could not be done ({type(exc).__name__}).",
                       intent.name)
 
 
@@ -1689,6 +1842,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
             got = _privacy_law_prompt(s, text)
             if got is not None and got.f.get("shape") == "reply":
                 return got
+        # A saved resume and a pasted job posting are long and many-lined by nature
+        # (2026-12-10): the job helper's two long phrases are read here, on the RAW
+        # text, and only by their fixed opening words.
+        if text and (len(str(text)) > 400 or "\n" in str(text)):
+            got = _job_hunt_phrase(text)
+            if got is not None:
+                return got
         return None
 
     # --- the six hard safety sentences (2026-11-06) -----------------------------
@@ -1735,6 +1895,14 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # write of its own. Read only: `_run_cloud_settings` reads the three files;
     # the change intent raises the setting's own card.
     got = _cloud_settings_prompt(s, text)
+    if got is not None:
+        return got
+
+    # --- "what cloud lessons have you saved" / "stop saving cloud answers" ----
+    # (jarvis_cloud_lessons.py, 2026-12-08): the lessons Atlas kept from cloud
+    # answers, read from this PC's own file. Off by default; turning it ON raises
+    # the module's one card, OFF and forgetting are instant.
+    got = _cloud_lessons_prompt(s)
     if got is not None:
         return got
 
@@ -1879,6 +2047,17 @@ def _match(text, now: float, conversation: Optional[str] = None,
         return got
     # "Is this job real?" with a link or the post's words pasted in (2026-12-06):
     # a fixed local check, so a private chat gets the same honest answer.
+    # The job helper's tracker and resume vault (2026-12-09): strict phrases only,
+    # fixed local words; read BEFORE the "is this job real" check, because a pasted posting often says "legit" or "scam". Off until `[jobs] enabled` is "on".
+    got = _job_hunt_phrase(text)
+    if got is not None:
+        return got
+    # Google Tasks by chat (2026-12-10): strict phrases that NAME "google tasks",
+    # so they can never be read as Atlas's own to-do list. Reads are card-free;
+    # an add or a tick-off raises ONE approval card inside jarvis_google_tasks.
+    got = _gtasks_phrase(text)
+    if got is not None:
+        return got
     got = _job_check_question(text)
     if got is not None:
         return got
@@ -2130,10 +2309,37 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- "move my dentist reminder to 10am" (2026-12-08): a named reminder's
+    # time changed in place, by code, so it does not depend on the model
+    # choosing `edit_scheduled`. No card, no model.
+    got = _reminder_move(s, now)
+    if got is not None:
+        return got
+
     # --- mood by chat (2026-12-08): "log my mood as 4", "show my mood",
     # "clear today's mood". A number only - no words, no verdict. No card, no
     # model; the sentence is whole-match so anything longer is ordinary chat.
     got = _mood_phrase(s)
+    if got is not None:
+        return got
+
+    # --- "help me breathe" / "ground me" (2026-12-08): a fixed calming script
+    # from jarvis_wellbeing. No model, no card, nothing stored. A crisis turn
+    # never gets here (answer_turn refuses it first).
+    got = _calm_exercise(s)
+    if got is not None:
+        return got
+
+    # --- the briefing's "What changed" part (2026-12-08): "turn on what changed
+    # in my briefing", "turn it off", "forget what changed notes". Whole-match;
+    # turning on raises ONE card. No model.
+    got = _changes_phrase(s)
+    if got is not None:
+        return got
+
+    # --- the timeline (2026-12-08): "what was I doing on Tuesday", "turn on
+    # chats in my timeline". Whole-match; each source asks ONE card; nothing kept.
+    got = _timeline_phrase(s)
     if got is not None:
         return got
 
@@ -2268,6 +2474,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # (2026-12-06, screens by chat). BEFORE `_undo`, so the layout's own undo
     # sentence is never read as "cancel that" for a reminder.
     got = _ui_layout(s)
+    if got is not None:
+        return got
+
+    # --- "start study mode", "what would travel mode change?", "undo that mode"
+    # (2026-12-08, modes). Same place and for the same reason as the layout
+    # sentences: its undo must not be read as "cancel that" for a reminder.
+    got = _modes(s)
     if got is not None:
         return got
 
@@ -2443,6 +2656,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # --- "what can you do?" (jarvis_sayable.py) --------------------------------------
     if _SAYABLE.fullmatch(s):
         return Intent("sayable_help")
+
+    # --- "what skills and connectors do you have?" (2026-12-11) -----------------
+    # Read from the skills index and the [mcp] settings, never from the model.
+    if _SKILLS_CONNECTORS.fullmatch(s):
+        return Intent("skills_connectors")
 
     # --- "what can you reach?" (jarvis_reach.py) -----------------------------------
     if _REACH.fullmatch(s):
@@ -2700,6 +2918,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- "do I have a medical record stored": counts only, never contents
+    # (jarvis_medical_advocate.status, 2026-12-08; the owner chose read-only
+    # status). It latches the privacy switch first, like every read of that store.
+    got = _medical_status(s)
+    if got is not None:
+        return got
+
     # --- "PC help": why is my PC slow, how full is my disk ... (jarvis_pc_help.py) ---
     got = _pc_help(s)
     if got is not None:
@@ -2935,6 +3160,14 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # returns None for anything it does not own, and its absence (an older PC,
     # or this branch before the lane merges) falls straight through to the model
     # exactly as before - see `_model_recommender_question`.
+    # --- the preset advisor's chat door (2026-12-10, the owner's ask) ------------
+    # "should I switch presets?", "is this the right preset for this?" and the two
+    # sentences that turn the suggestions off and on. Just before the hardware
+    # recommender, after every older door, so it only claims a sentence nothing
+    # else owns. See `_preset_advice_door`.
+    got = _preset_advice_door(text)
+    if got is not None:
+        return got
     got = _model_recommender_question(text)
     if got is not None:
         return got
@@ -3687,6 +3920,104 @@ def _run_model_lab_bench(f: dict, name: str) -> Result:
                  'benchmark" for the five suites - both already exist and ask for '
                  "the eviction they need. This door only reports what is stored.")
     return Result("\n".join(lines), name)
+
+
+def _preset_advice_door(raw: str) -> Optional[Intent]:
+    """The preset advisor's chat door (`jarvis_preset_advisor.py`), or None.
+
+    Lazy and wrapped like `_model_recommender_question`: a PC without the
+    module, or a failure inside it, answers None and the sentence reaches the
+    model exactly as before.
+    """
+    try:
+        import jarvis_preset_advisor as PA
+        kind = PA.door(raw)
+    except Exception:                         # noqa: BLE001 - older PC: no module
+        return None
+    if kind is None:
+        return None
+    if kind in ("off", "on"):
+        return Intent("preset_advice_setting", {"kind": kind})
+    return Intent("preset_advice", {"kind": kind, "text": raw})
+
+
+def _newest_owner_words(body, skip: str = "") -> str:
+    """The newest plain words the OWNER wrote before `skip` (the question being
+    answered), or "" - the task "is this the right preset for this?" points at."""
+    msgs = body.get("messages") if isinstance(body, dict) else None
+    if not isinstance(msgs, list):
+        return ""
+    skip = " ".join(str(skip or "").split()).lower()
+    for m in reversed(msgs):
+        if not isinstance(m, dict) or m.get("role") != "user":
+            continue
+        content = m.get("content")
+        if isinstance(content, list):
+            content = " ".join(str(p.get("text") or "") for p in content
+                               if isinstance(p, dict) and p.get("type") in (None, "text"))
+        if not isinstance(content, str) or not content.strip():
+            continue
+        if " ".join(content.split()).lower() == skip:
+            continue
+        return content
+    return ""
+
+
+def _run_preset_advice(intent: Intent, now: float, conversation, messages,
+                       text: str = "") -> Result:
+    """Answer the door: say the one suggestion (with tappable choices), or say
+    there is none. The Switch choice is the ordinary preset change - its own
+    approval card - and nothing is switched here."""
+    import jarvis_preset_advisor as PA
+    task = _newest_owner_words(messages, text)
+    if not task.strip():
+        return Result("Tell me what you are about to do, then ask again, and I will say "
+                      "whether another preset would suit it better. Nothing was changed.",
+                      "preset_advice")
+    got = PA.advise(task, conversation=conversation, now=now, respect_spacing=False)
+    if not got.get("offered"):
+        return Result(PA.nothing_to_say(str(got.get("why") or "")), "preset_advice")
+    target, reason = got["target"], got["reason"]
+    options = [
+        (got["choices"][0]["label"], got["choices"][0]["description"],
+         Intent("settings_choice", {"key": "focus_preset", "value": target})),
+        (got["choices"][1]["label"], got["choices"][1]["description"],
+         Intent("preset_advice_answer", {"act": "not_now", "target": target,
+                                          "reason": reason})),
+        (got["choices"][2]["label"], got["choices"][2]["description"],
+         Intent("preset_advice_answer", {"act": "never", "target": target,
+                                          "reason": reason})),
+    ]
+    res = _ask_choice(conversation, got["line"] + "\n" + got["why"], options, now,
+                      intent="preset_advice")
+    return res
+
+
+def _run_preset_advice_setting(intent: Intent) -> Result:
+    import jarvis_preset_advisor as PA
+    off = str((intent.f or {}).get("kind")) == "off"
+    if not PA.set_on(not off):
+        return Result("I could not save that choice just now, so nothing changed.",
+                      "preset_advice_setting")
+    return Result('Okay, I will stop suggesting presets. Say "suggest presets again" '
+                  "any time." if off else
+                  "Okay, I will suggest a preset again when one would suit the task better.",
+                  "preset_advice_setting")
+
+
+def _run_preset_advice_answer(intent: Intent, now: float, conversation) -> Result:
+    import jarvis_preset_advisor as PA
+    f = intent.f or {}
+    target, reason = str(f.get("target") or ""), str(f.get("reason") or "")
+    if f.get("act") == "never":
+        if not PA.never_again(target, reason):
+            return Result("I could not save that just now, so I may suggest it again.",
+                          "preset_advice_answer")
+        return Result("Okay, I will not suggest that preset for that kind of task again. "
+                      "Nothing was switched.", "preset_advice_answer")
+    PA.not_now(conversation, target, reason, now)
+    return Result("Okay, staying on this preset. Nothing was switched.",
+                  "preset_advice_answer")
 
 
 def _model_recommender_question(raw: str) -> Optional[Intent]:
@@ -4837,6 +5168,50 @@ def _run_storage_scan(intent: Intent) -> Result:
         return Result("I could not scan this PC's storage just now "
                       "({0}), so I will not guess.".format(type(exc).__name__),
                       "storage_scan")
+
+
+_MEDICAL_STATUS = re.compile(
+    r"(?:(?:do|did)\s+(?:i|you)\s+have\s+(?:any\s+)?(?:a\s+|my\s+)?medical\s+(?:record|records|info|information|history)"
+    r"(?:\s+(?:stored|saved|set\s*up|on\s+file|kept)(?:\s+(?:here|on\s+this\s+pc))?)?"
+    r"|is\s+my\s+medical\s+(?:record|records|store|history)\s+(?:set\s*up|stored|saved|there|started)"
+    r"|how\s+many\s+(?:medical\s+)?(?:records|entries)\s+(?:are\s+)?(?:in|do\s+you\s+have\s+in)\s+my\s+medical\s+(?:record|records|store|history)"
+    r"|what(?:'s|\s+is)\s+the\s+status\s+of\s+my\s+medical\s+(?:record|records|store))\s*\??")
+
+
+def _medical_status(s: str) -> Optional[Intent]:
+    if _MEDICAL_STATUS.fullmatch(s):
+        return Intent("medical_status", {})
+    return None
+
+
+def _run_medical_status(intent: Intent) -> Result:
+    """READ-ONLY and COUNTS ONLY: whether the encrypted medical record exists on
+    this PC and how many rows it holds per kind. It never reads or says a
+    record's contents, writes nothing, raises no card, and calls no model. Like
+    every read of that store it first pins this conversation to local models
+    for 30 minutes; if that cannot be set, nothing is looked at."""
+    try:
+        import jarvis_medical_advocate as MA
+        info = MA.status()
+    except Exception as exc:                                    # noqa: BLE001
+        if type(exc).__name__ == "MedicalStoreUnavailable":
+            return Result(str(exc), "medical_status")
+        return Result("I could not check the medical record just now "
+                      "({0}), so I will not guess.".format(type(exc).__name__),
+                      "medical_status")
+    if not info.get("exists"):
+        said = ("There is no medical record stored on this PC. Nothing has been saved, "
+                "and nothing is created by asking.")
+    else:
+        c = info.get("counts") or {}
+        said = ("Yes - an encrypted medical record is stored on this PC: {0} condition(s), "
+                "{1} medicine(s), {2} lab result(s) and {3} visit(s).".format(
+                    c.get("conditions", 0), c.get("medications", 0),
+                    c.get("labs", 0), c.get("visits", 0)))
+    said += (" That is counts only - I do not read it out in chat. Asking pins this "
+             "conversation to local models for 30 minutes, and the medical record never "
+             "leaves this PC.")
+    return Result(said, "medical_status", private=True)
 
 
 def _pc_help(s: str) -> Optional[Intent]:
@@ -9118,6 +9493,9 @@ def _settings_adjust(s: str, said: Optional[str] = None) -> Optional[Intent]:
     # (2026-10-29, the HUD field test): it names two different things with two
     # different real paths, and one card cannot be the answer to both. Nothing
     # else moves - "connect my calendar" still raises the iCal card.
+    got = _google_signin(s)
+    if got is not None:
+        return got
     got = _accounts_connect(s)
     if got is not None:
         return got
@@ -11475,6 +11853,7 @@ PLUGIN_CATALOGUE = (
     ('documents', '"Folders Jarvis may look in": finding files by name, searching inside notes and text files, reading PDFs, Word, Excel and PowerPoint files one part...'),
     ('goals', '"Goals with one card per step".'),
     ('google-calendar', 'Google Calendar, both ways: the private iCal link (read-only) or a real Google sign-in over a loopback redirect (read/write), one active at a time...'),
+    ('google-tasks', 'Google Tasks, read-only: your open tasks by list, through a Google sign-in of its own; off until you switch it on...'),
     ('habits', 'habit check-ins: a repeating thing the owner wants to do - walk, stretch, practise - with one tap recording that it happened that day, and no score...'),
     ('handsfree', 'hands-free mode: approval cards read out to the phone, one card answered from one spoken yes or no inside 60 seconds after your voice print, and one approved text message handed to the phone - off by default.'),
     ('history-import', '"Bring in chats from ChatGPT, Claude, Gemini or DeepSeek".'),
@@ -11513,6 +11892,7 @@ PLUGIN_CATALOGUE = (
     ('spending', '"How much did I spend on food last month?", added up from a bank export the owner dropped into a folder Jarvis may look in.'),
     ('tool-updates', '"Check for tool updates", on request: is each Python package, Rust building block and pinned GitHub-hosted tool Jarvis is built from still the newe...'),
     ('tutorials', "Tutorials and the FAQ, for both apps, with the owner's progress."),
+    ('tutor-settings', 'the teaching choices for "teach me": GET/POST /api/tutor-settings, so the Settings line reads and changes piece size, hints before the answer and depth. Cardless; marking is as strict at every setting.'),
     ('ui-layout', 'rearrange the screens by chat: "move the calendar card to the left", "hide the Systems card", "undo that layout change". Each screen applies it through its own rules and says what it did.'),
     ('update', "ask Jarvis to update itself from the phone: the same desktop_update card the chat raises, approved with the phone's own fingerprint."),
     ('upload', 'a document from your phone: one file into a folder Jarvis already looks in, after one approval card per file.'),
@@ -12227,6 +12607,9 @@ def _skill_menu_words() -> tuple:
 def _run_skill_menu_info() -> Result:
     """The real Skills menu, in the owner's words, beside the separate plugins."""
     root, note = _skill_menu_words()
+    # "What skills do you have?" lands here too, so the answer also LISTS them
+    # (2026-12-11), and the connectors beside them, when there are any.
+    listed = _skills_connectors_words(when_empty=False)
     return Result(
         "Yes - there is a real Skills menu on this PC: Settings, Skills. It installs "
         "a SKILL.md from a folder or a .zip, imports Hermes skills from " + root +
@@ -12236,7 +12619,8 @@ def _run_skill_menu_info() -> Result:
         "nothing is downloaded from a store, and nothing installs automatically. "
         "Plugins are separate: they are folders under jarvis_plugins beside "
         "jarvis_hud.py, added with scripts/add-plugin.ps1 -Name <name> and a restart, "
-        "and the loader raises no card of its own. Nothing was changed by this answer.",
+        "and the loader raises no card of its own. Nothing was changed by this answer."
+        + ("\n" + listed if listed else ""),
         "skill_menu_info")
 
 # --------------------------------------------------------------------------
@@ -13199,24 +13583,25 @@ def _run_price_radar(name: str, state: dict) -> "Result":
             return Result("Yes - the price and flight radar is ON. It reads Google Flights' public "
                           "search page (unofficial and experimental) and keeps a local price history; "
                           "it never books, holds a seat or buys anything. This chat can run a read-only lookup now; "
-                          "there is no app screen yet.", "price_radar_state")
+                          "say \"turn off the price radar\" to switch it off at once. There is no app screen yet.",
+                          "price_radar_state")
         return Result("No - the price and flight radar is OFF by default. It is read-only (it never "
-                      "books or buys), and it is turned on by setting `[price_radar] enabled = true` in the "
-                      "Jarvis settings file; no chat approval card for that switch exists yet. "
-                      "There is no app screen yet, but this chat can run a read-only lookup once it is on.", "price_radar_state")
+                      "books or buys). Say \"turn on the price radar\" and ONE approval card appears; nothing is "
+                      "read until you approve it. There is no app screen yet, but this chat can run a "
+                      "read-only lookup once it is on.", "price_radar_state")
     if name == "price_radar_about":
         return Result("The price and flight radar is a read-only module on this PC: it reads Google "
                       "Flights' public search page (unofficial, experimental, can change or break at "
                       "any time) and keeps a local SQLite price history with target prices. It never "
                       "books, holds a seat, adds to a cart or checks out; there is no such code path. "
-                      "It is off by default and has no chat route or app screen yet." +
+                      "It is off by default, has no app screen yet, and can be turned on from chat behind one approval card." +
                       ("" if on else " It is off right now."), "price_radar_about")
     if name == "price_radar_enable":
-        return Result("To turn on the price and flight radar, set `[price_radar] enabled = true` in "
-                      "Jarvis's settings file (the same file the other switches live in). No chat approval card "
-                      "for that switch exists yet; turning it off is immediate. There is no app screen "
-                      "yet; this chat can run a read-only lookup once it is on. "
-                      "It stays read-only: prices only, never a booking.", "price_radar_enable")
+        return Result("Say \"turn on the price radar\". That raises ONE approval card on your PC or "
+                      "phone, and nothing is read until you approve it; \"turn off the price radar\" is "
+                      "immediate and never asks. There is no app screen yet; this chat can run a "
+                      "read-only lookup once it is on. It stays read-only: prices only, never a "
+                      "booking.", "price_radar_enable")
     if name == "price_radar_book":
         return Result("No - I cannot book a flight. The price and flight radar is read-only: it only "
                       "reads public prices and keeps a local price history. It has no booking, cart, "
@@ -13225,8 +13610,7 @@ def _run_price_radar(name: str, state: dict) -> "Result":
     if name == "price_radar_lookup":
         base = ("I can read flight prices with the price and flight radar, but only when it is on. " +
                 ("It is ON right now. " if on else
-                 "It is OFF by default - set `[price_radar] enabled = true` in the settings file "
-                 "(no chat approval card for that switch exists yet) - and " ) +
+                 "It is OFF by default - say \"turn on the price radar\" and approve the one approval card - and " ) +
                 "there is no app screen yet. Once it is on, this chat can run a read-only lookup "
                 "from a route and dates. It reads Google Flights' public search page "
                 "(unofficial and experimental, can break), returns prices only, and never books or "
@@ -13235,8 +13619,8 @@ def _run_price_radar(name: str, state: dict) -> "Result":
     if name == "price_radar_track":
         return Result("Yes - when the radar is on it keeps a local price history with target prices, "
                       "so a price can be watched over time. It is read-only and never buys; it is "
-                      "OFF by default, has no app screen yet, and turning it on is done in the settings file "
-                      "today; no chat card exists for that switch." if not on else
+                      "OFF by default, has no app screen yet, and turning it on is one approval card "
+                      "(say \"turn on the price radar\")." if not on else
                       "Yes - the radar is on and keeps a local price history with target prices for "
                       "the items it reads. It is read-only and never buys, and there is no app "
                       "screen yet.", "price_radar_track")
@@ -13247,9 +13631,9 @@ def _run_price_radar(name: str, state: dict) -> "Result":
 # --------------------------------------------------------------------------
 # The read-only, switch-gated flight lookup chat door (2026-10-31, ruling 3).
 #
-# OFF: say so and name the settings-file switch ("[price_radar] enabled =
-# true"); no chat approval card for that switch exists yet, so no card path is
-# offered or claimed. ON: run the existing engine
+# OFF: say so and point at the chat phrase "turn on the price radar", which
+# raises the ONE `price_radar_enable` approval card (settings registry,
+# 2026-11-27). ON: run the existing engine
 # (jarvis_price_radar.PriceStore + check_route) for one route/dates. The answer
 # ALWAYS ends with the approved disclaimer; a changed/empty page or a network
 # error is a one-line notice, never an invented price. No booking path exists.
@@ -13257,9 +13641,8 @@ def _run_price_radar(name: str, state: dict) -> "Result":
 
 PRICE_RADAR_DISCLAIMER = "Experimental read-only check; Jarvis cannot book or hold tickets"
 PRICE_RADAR_OFF_SAID = (
-    "The price and flight radar is OFF by default, so I did not search. Turning it on is "
-    "done in the settings file today: set [price_radar] enabled = true; no chat approval card "
-    "for that switch exists yet. Once it is on I can run a read-only price check.")
+    "The price and flight radar is OFF by default, so I did not search. Say \"turn on the price "
+    "radar\" and approve the one approval card that appears. Once it is on I can run a read-only price check.")
 PRICE_RADAR_NOTICE = ("I could not read a price for that route just now - the public page may have "
                       "changed or returned nothing. Nothing was booked or held.")
 
@@ -14974,6 +15357,70 @@ def _run_cloud_settings_change(f: dict, *, peer=None, local=None) -> Result:
         return Result("Nothing was changed.", "cloud_settings_change")
     return Result(CS.change_words(kind, status, body, provider=provider),
                   "cloud_settings_change")
+
+
+# --- cloud lessons in chat (jarvis_cloud_lessons.py, 2026-12-08) -------------
+_CL_THING = (r"(?:cloud\s+lessons|lessons\s+(?:from|learned\s+from)\s+(?:the\s+)?cloud|"
+             r"saved\s+cloud\s+(?:answers|lessons)|cloud\s+answers\s+(?:you(?:'ve|\s+have)\s+)?saved)")
+_CL_SHOW = re.compile(
+    r"(?:(?:what|which|how\s+many|show(?:\s+me)?|list)\s+(?:are\s+|do\s+you\s+have\s+|have\s+you\s+)?"
+    r"(?:my\s+|the\s+|any\s+)?" + _CL_THING + r"(?:\s+(?:do\s+you\s+have|have\s+you\s+(?:saved|kept)|"
+    r"saved|kept))?|(?:do\s+you|have\s+you)\s+(?:keep|save|saved|kept)\s+(?:cloud\s+answers|"
+    r"answers\s+from\s+the\s+cloud)(?:\s+as\s+lessons)?|"
+    r"is\s+(?:saving\s+cloud\s+(?:answers|lessons)|the\s+cloud\s+lessons?\s+(?:switch|setting))\s+on)")
+_CL_ON = re.compile(r"(?:turn\s+on|start|enable)\s+(?:saving\s+cloud\s+(?:answers|lessons)|"
+                    r"cloud\s+lessons)|save\s+cloud\s+answers\s+as\s+lessons")
+_CL_OFF = re.compile(r"(?:turn\s+off|stop|disable)\s+(?:saving\s+cloud\s+(?:answers|lessons)|"
+                     r"cloud\s+lessons)")
+_CL_FORGET = re.compile(r"(?:forget|delete|clear|erase)\s+(?:all\s+)?(?:my\s+|the\s+)?"
+                        r"(?:saved\s+)?cloud\s+(?:lessons|answers)")
+
+
+def _cloud_lessons_prompt(s: str) -> Optional[Intent]:
+    if _CL_SHOW.fullmatch(s):
+        return Intent("cloud_lessons", {})
+    for kind, rx in (("on", _CL_ON), ("off", _CL_OFF), ("forget", _CL_FORGET)):
+        if rx.fullmatch(s):
+            return Intent("cloud_lessons_change", {"kind": kind})
+    return None
+
+
+def _run_cloud_lessons(f: dict) -> Result:
+    """READ-ONLY: the switch and how many lessons are kept, in plain words."""
+    try:
+        import jarvis_cloud_lessons as CL
+        st = CL.stats()
+    except Exception:                                       # noqa: BLE001
+        return Result("Saving cloud answers is not set up on this PC, so there are "
+                      "no lessons.", "cloud_lessons")
+    if not st["on"]:
+        return Result("Saving cloud answers as lessons is off{0}. Say \"turn on saving "
+                      "cloud answers\" to change that; it asks first.".format(
+                          "" if not st["count"] else
+                          ", but {0} saved lesson(s) are still here".format(st["count"])),
+                      "cloud_lessons")
+    lines = ["Saving cloud answers as lessons is on. {0} lesson(s) kept; used {1} time(s) "
+             "so far.".format(st["count"], st["times_used"])]
+    for it in CL.lessons()[:5]:
+        lines.append("- {0}".format(it["q"][:120]))
+    lines.append("Say \"forget my cloud lessons\" to clear them all.")
+    # The list quotes the owner's own questions, so it is a private reply.
+    return Result("\n".join(lines), "cloud_lessons", private=True)
+
+
+def _run_cloud_lessons_change(f: dict) -> Result:
+    try:
+        import jarvis_cloud_lessons as CL
+    except Exception:                                       # noqa: BLE001
+        return Result("Saving cloud answers is not set up on this PC, so nothing was "
+                      "changed.", "cloud_lessons_change")
+    kind = str(f.get("kind") or "")
+    if kind == "forget":
+        n = CL.forget_all()
+        return Result("Forgot {0} cloud lesson(s).".format(n) if n
+                      else "There were no cloud lessons to forget.", "cloud_lessons_change")
+    status, body = CL.set_switch(kind == "on")
+    return Result(str(body.get("message") or "Nothing was changed."), "cloud_lessons_change")
 
 
 # --- the personal data removal tool (2026-11-26, PR 1 and PR 2 of 3) ---------
@@ -18697,6 +19144,18 @@ _SAYABLE = re.compile(
     r"|(?:show|list|tell)\s+me\s+what\s+(?:i\s+can\s+say|you\s+can\s+do)"
     r"|help(?:\s+me)?")
 
+#: "What skills and connectors do you have?" (2026-12-11, the skills/connectors
+#: follow-up): the installed skills and the connectors listed in `[mcp]`, in
+#: plain words. Whole sentences only, so "what skills do I need for a job"
+#: still goes to the model.
+_SKILLS_CONNECTORS = re.compile(
+    r"(?:what|which)\s+(?:skills?|connectors?|plug-?ins?)"
+    r"(?:\s+and\s+(?:skills?|connectors?|plug-?ins?))?"
+    r"\s+(?:do\s+you|does\s+(?:jarvis|atlas)|have\s+you|are\s+(?:installed|set\s+up|turned\s+on))"
+    r"(?:\s+(?:have|got|installed|use|know))?(?:\s+(?:installed|right\s+now|now|set\s+up))?"
+    r"|(?:what|which)\s+(?:skills?|connectors?)\s+(?:and\s+(?:skills?|connectors?)\s+)?are\s+(?:installed|set\s+up|turned\s+on)"
+    r"|(?:list|show)\s+(?:me\s+)?(?:all\s+)?(?:of\s+)?(?:my|your|the)\s+(?:installed\s+)?(?:skills?|connectors?)(?:\s+and\s+(?:skills?|connectors?))?")
+
 #: "What can you reach?" and close phrasings (the Muse audit, 2026-09-25):
 #: answered from jarvis_reach.py's list - the PC's settings, not the model.
 #: Whole sentences only: "what can you reach on the top shelf" goes to the
@@ -19041,6 +19500,30 @@ def _run_ui_layout(intent: Intent) -> Result:
     except Exception:                       # noqa: BLE001 - said, not hidden
         said = None
     return Result(said or "I could not change the screen just now. Nothing was changed.",
+                  intent.name)
+
+
+def _modes(s: str) -> Optional[Intent]:
+    """A sentence about a MODE (jarvis_modes.py): one name for several wording and
+    look settings, previewed before it is applied and undone in one sentence.
+    Whole sentences only, and only for the built-in names and the owner's own;
+    "focus mode", "dark mode" and the rest return None and carry on."""
+    try:
+        import jarvis_modes as MODES
+        if MODES.parse(s) is not None:
+            return Intent("modes", {"words": s})
+    except Exception:                       # noqa: BLE001 - absent or broken: not ours
+        return None
+    return None
+
+
+def _run_modes(intent: Intent) -> Result:
+    try:
+        import jarvis_modes as MODES
+        said = MODES.handle(intent.f.get("words", ""))
+    except Exception:                       # noqa: BLE001 - said, not hidden
+        said = None
+    return Result(said or "I could not change that mode just now. Nothing was changed.",
                   intent.name)
 
 
@@ -20130,7 +20613,13 @@ _ACCOUNTS_LIST = re.compile(
     r"what\s+accounts?\s+(?:do\s+(?:i|you|we)\s+have|are\s+(?:connected|set\s*up|linked)"
     r"|have\s+(?:you|i)\s+got|does\s+jarvis\s+have|can\s+you\s+see)\s*\??"
     r"|which\s+accounts?\s+(?:do\s+(?:i|you)\s+have|are\s+(?:connected|set\s*up|linked))\s*\??"
-    r"|what\s+accounts?\s+are\s+connected\s*\??$")
+    r"|what\s+accounts?\s+are\s+connected\s*\??$"
+    # 2026-12-08: the same question in the other everyday shapes, which used to
+    # fall through to the model ("what accounts do I have connected", "show my
+    # connected accounts", "are my accounts set up").
+    r"|what\s+accounts?\s+do\s+(?:i|you|we)\s+have\s+(?:connected|set\s*up|linked)\s*\??"
+    r"|(?:show|list|tell\s+me)\s+(?:me\s+)?(?:all\s+)?(?:of\s+)?my\s+(?:connected\s+|linked\s+)?accounts\s*\??"
+    r"|(?:are|is)\s+my\s+accounts?\s+(?:all\s+)?(?:connected|set\s*up|linked)\s*\??")
 _ACCOUNTS_ABILITIES = re.compile(
     r"what\s+(?:abilities|permissions|rights|access)\s+(?:does|do|has|have|can)\s+"
     r"(?:my|the|your)\s+[\w -]{2,40}?(?:\s+(?:connection|account|link|token))?\s+"
@@ -20145,6 +20634,16 @@ _ACCOUNT_DISCONNECT = re.compile(
     r"|(?:can|could|will|would)\s+(?:you|jarvis)\s+(?:please\s+)?"
     r"(?:disconnect|remove|unlink|revoke|delete|forget)\s+(?:my|the|this)\s+[\w -]{2,40}$"
     r"|(?:disconnect|remove|unlink|revoke|delete|forget)\s+(?:my|the)\s+[\w -]{2,40}$")
+
+
+#: "disconnect my slack", "forget my github token", "can you remove my google
+#: tasks login" - the ASK to remove, as against "how do I disconnect it?" which
+#: keeps its explanation. A sentence that names a saved account raises ONE
+#: Remove / Keep card (2026-12-10); one that names none keeps the old answer.
+_ACCOUNT_REMOVE_ASK = re.compile(
+    r"(?:(?:can|could|will|would)\s+(?:you|jarvis|atlas)\s+)?(?:please\s+)?"
+    r"(?:disconnect|remove|unlink|revoke|delete|forget|take\s+away|sign\s+out\s+of|"
+    r"log\s+out\s+of)\s+(?:my|the|your)?\s*[\w -]{2,40}")
 
 
 def _accounts_module():
@@ -20404,6 +20903,14 @@ def _self_accounts(s: str) -> Optional[Intent]:
         return None
     if _ACCOUNTS_LIST.fullmatch(s):
         return Intent("accounts_answer", {"shape": "list"})
+    if _ACCOUNT_REMOVE_ASK.fullmatch(s):
+        try:
+            import jarvis_connect_account as C
+            target = C.removal_target_from_words(s)
+        except Exception:                   # noqa: BLE001 - module absent
+            target = None
+        if target:
+            return Intent("connect_account", {"ask": "remove", "service": target})
     if _ACCOUNT_DISCONNECT.fullmatch(s):
         account = ACC.account_from_words(s)
         if account:
@@ -23152,6 +23659,40 @@ def _connect(s: str) -> Optional[Intent]:
     return None
 
 
+#: "connect my google tasks", "can you sign in to google calendar", "is my google
+#: tasks connected?" (2026-12-10). Whole sentences only.
+_GOOGLE_SIGNIN = re.compile(
+    r"(?:(?:can|could|would)\s+you\s+|please\s+|i\s+(?:want|need|would\s+like)\s+(?:you\s+)?to\s+)*"
+    r"(?:connect|set\s*up|link|hook\s+up|sign\s+(?:me\s+)?in(?:to)?|log\s+(?:me\s+)?in(?:to)?)\s+"
+    r"(?:to\s+)?(?:my|the)?\s*google\s+(?P<which>tasks?|calendar)(?:\s+(?:account|login|sign-?in))?")
+_GOOGLE_SIGNIN_STATUS = re.compile(
+    r"(?:is|are)\s+(?:my|the)\s+google\s+(?P<which>tasks?|calendar)\s+"
+    r"(?:account\s+)?(?:connected|linked|set\s*up|signed\s+in|working)")
+
+
+def _google_signin(s: str) -> Optional[Intent]:
+    """The Google sign-in card. Google Tasks always; Google Calendar only once
+    the Google client is saved, because before that the older four-way answer
+    (private iCal link or the one-time setup) is the more useful one."""
+    text = " ".join(str(s or "").lower().replace("?", " ").split())
+    m = _GOOGLE_SIGNIN_STATUS.fullmatch(text)
+    ask = "signin_status"
+    if m is None:
+        m = _GOOGLE_SIGNIN.fullmatch(text)
+        ask = "signin"
+    if m is None:
+        return None
+    sid = "google_tasks" if m.group("which").startswith("task") else "google_calendar"
+    if sid == "google_calendar":
+        try:
+            import jarvis_connect_account as C
+            if not C.signin_ready(sid):
+                return None
+        except Exception:                   # noqa: BLE001 - module absent
+            return None
+    return Intent("connect_account", {"ask": ask, "service": sid})
+
+
 def _run_connect(f: dict) -> Result:
     """"connect my calendar" / "set up github" / "is my calendar connected?".
 
@@ -23175,6 +23716,27 @@ def _run_connect(f: dict) -> Result:
             "works. A password or a token is never typed into the chat, there or anywhere "
             "else.",
             "connect_account")
+    if ask == "signin_status":
+        return Result(C.signin_words(sid), "connect_account")
+    if ask == "signin":
+        try:
+            card = C.raise_signin_card(sid)
+        except C.ConnectAccountError as exc:
+            return Result(str(exc), "connect_account")
+        return Result(
+            f"{card['service_label']}: one Sign in card is waiting in the HUD window on "
+            "this PC. Press Sign in there and Google's own page opens in your browser. "
+            "Your Google password is never typed here, and I never see it.",
+            "connect_account")
+    if ask == "remove":
+        try:
+            card = C.raise_remove_card(sid)
+        except C.ConnectAccountError as exc:
+            return Result(str(exc), "connect_account")
+        return Result(
+            f"{card['service_label']}: one Remove / Keep card is waiting in the HUD "
+            "window on this PC. Nothing is removed until you press Remove there. "
+            + card.get("note", ""), "connect_account")
     if ask == "status":
         said = C.status_words(sid)
         # "Not connected yet" must lead somewhere. `_run_calendar_setup` (main,
@@ -23925,8 +24487,34 @@ def _note_part_name(name: str) -> str:
     return name
 
 
+_NOTE_COUNT_WORDS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
+                     "eight": 8, "nine": 9, "ten": 10}
+#: "what's under the Pasta heading in Recipes" = the same read as "the Pasta section".
+_NOTE_PART_UNDER = re.compile(
+    r"(?:(?:please\s+)?(?:read|show)(?:\s+me)?|what(?:'s|\s+is)|tell\s+me\s+what(?:'s|\s+is))\s+"
+    r"(?:what(?:'s|\s+is)\s+)?(?:under|beneath|below)\s+(?:the\s+)?(?P<section>.+?)\s+"
+    r"(?:heading|header|title)\s+(?:in|of|on)\s+(?:my\s+|the\s+)?(?P<name>.+?)(?:\s+note)?\s*[.!?]?$", re.I)
+#: "show the last 3 lines of my Recipes note".
+_NOTE_PART_LASTN = re.compile(
+    r"(?:(?:please\s+)?(?:read|show)(?:\s+me)?|what\s+are)\s+(?:the\s+)?last\s+"
+    r"(?P<n>\d+|two|three|four|five|six|seven|eight|nine|ten)\s+(?P<unit>lines|paragraphs)\s+"
+    r"(?:of|in|from)\s+(?:my\s+|the\s+)?(?P<name>.+?)(?:\s+note)?\s*[.!?]?$", re.I)
+
+
 def _note_part_asking(s: str):
     """One part of a note, or "read my note called X". None for anything else."""
+    m = _NOTE_PART_UNDER.fullmatch(s)
+    if m and _note_there(m.group("name").strip()):
+        return Intent("note_read_part", {"title": m.group("name").strip(), "section": m.group("section").strip(),
+                                         "unit": "", "ord": ""})
+    m = _NOTE_PART_LASTN.fullmatch(s)
+    if m and _note_there(m.group("name").strip()):
+        raw = m.group("n").lower()
+        n = int(raw) if raw.isdigit() else _NOTE_COUNT_WORDS.get(raw, 0)
+        if 1 <= n <= 50:
+            return Intent("note_read_part", {"title": m.group("name").strip(), "section": "",
+                                             "unit": m.group("unit").lower().rstrip("s"),
+                                             "ord": "last", "count": n})
     m = _NOTE_PART.fullmatch(s)
     if m:
         name = m.group("name")
@@ -24016,8 +24604,14 @@ def _run_note_read_part(f: dict) -> Result:
             return Result('"{0}" has {1} {2}{3}.'.format(
                 name, len(rows), unit, "" if len(rows) == 1 else "s"),
                 "note_read", read=["notes_search"])
-        said = 'The {0} {1} of "{2}"'.format(which, unit, name)
-        text = rows[n - 1] if n > 0 else rows[-1]
+        count = int(f.get("count") or 0)
+        if count > 1:
+            picked = rows[-count:]
+            said = 'The last {0} {1}s of "{2}"'.format(len(picked), unit, name)
+            text = "\n".join(picked)
+        else:
+            said = 'The {0} {1} of "{2}"'.format(which, unit, name)
+            text = rows[n - 1] if n > 0 else rows[-1]
     if not text:
         return Result(said + " is empty.", "note_read", read=["notes_search"])
     most = 4000
@@ -25747,7 +26341,8 @@ _NOTE_READ_BARE = re.compile(
 _NOTE_LIST_WORDS = re.compile(
     r"(?:what|which)\s+notes\s+(?:do\s+i\s+have|do\s+you\s+have|have\s+you\s+got|"
     r"are\s+there|you\s+have)"
-    r"|(?:list|show)\s+(?:me\s+)?(?:my|all|the)\s+notes"
+    r"|(?:list|show)\s+(?:me\s+)?(?:my|all|the)\s+(?:(?:recent|latest|newest|last)\s+)?notes"
+    r"|what\s+are\s+my\s+(?:recent|latest|newest)\s+notes"
     r"|my\s+notes\s+list\s*[.!?]?$", re.I)
 #: A LINE inside a note is still not deletable (2026-11-23): only a WHOLE note
 #: is, so "delete this line" and a delete that named nothing get two different
@@ -26200,6 +26795,17 @@ def _run_note_create(f: dict, conversation=None, now: Optional[float] = None) ->
     # with the same sentence the `note_create_ask` answer uses.
     if name and not _note_title_sane(name):
         return Result(NOTE_CREATE_ASK_SAID, "note_create_refused")
+    # A title with a colon (or ? * " < > |) cannot be a file name on Windows. Swap
+    # the letter and SAY so, instead of refusing in file-system words (2026-12-10).
+    swapped = ""
+    if name and re.search(r'[:*?"<>|]', name):
+        fixed = re.sub(r"\s*:\s*", " - ", name)
+        fixed = re.sub(r'[*?"<>|]', "", fixed)
+        fixed = re.sub(r"\s{2,}", " ", fixed).strip(" -")
+        if fixed and fixed != name:
+            swapped = (f" I changed the title to \"{fixed}\" because a file name cannot "
+                       "hold : * ? \" < > or |.")
+            name = fixed
     # A name that already names a FOLDER ("Gym/Log") keeps its own path; only a
     # bare name borrows the folder of the note it already points at.
     folder = (_note_folder_for_new(name)
@@ -26257,6 +26863,7 @@ def _run_note_create(f: dict, conversation=None, now: Optional[float] = None) ->
             return Result(NOTE_CREATE_HIDDEN_SAID, "note_created")
         said = str(body.get("message") or "").strip()
         said = said or f"Created {filed} in your Obsidian vault. You can undo it."
+        said = said + swapped
         # The module's own sentence, then ONE added fact when the owner asked
         # for a pin and/or a date ("It is pinned, dated 2026-11-09."). The
         # hidden-lists reply above is untouched: it names no title.
@@ -26396,6 +27003,7 @@ def _run_note_append(f: dict, conversation=None, now: Optional[float] = None) ->
     sha, why = _note_read_for_write(path)
     if why:
         return Result(why, "note_append_refused")
+    _remember_touched(_title or name)
     # "add to my workout log that ..." carries the day its words belong under
     # (2026-11-16). The module files them under `## YYYY-MM-DD`, newest last,
     # and its own sentence names the file AND the heading.
@@ -26532,6 +27140,11 @@ def _note_control_asking(s: str) -> Optional[Intent]:
         return Intent("note_empty_trash", {"ask": True})
     if _NOTE_TRASH_EMPTY.fullmatch(s):
         return Intent("note_empty_trash", {"ask": False})
+    # --- tidying a pile of notes (2026-12-10): no names, so scan and PROPOSE ----
+    if _NOTE_CONSOLIDATE.fullmatch(s) and not _NOTE_CONSOLIDATE_NOT.search(s) \
+            and not re.fullmatch(r"merge\s+(?:my\s+|the\s+)?notes?\s*[.!?]?", s, re.I) \
+            and not _GITHUB_MERGE_NOUN.search(s):
+        return Intent("note_consolidate")
     # --- merging notes (never a pull request) ------------------------------
     if _NOTE_MERGE_VERB.search(s) and not _GITHUB_MERGE_NOUN.search(s):
         m = _NOTE_MERGE_INTO.fullmatch(s)
@@ -26946,6 +27559,12 @@ _NOTE_FORMAT_ADD = re.compile(
 _NOTE_FORMAT_REMOVE = re.compile(
     r"(?:remove\s+(?:the\s+)?(?P<style>bold|italic|strikethrough|strike|code)\s+from|un(?P<style2>bold|italic))"
     r"\s+(?P<target>.+?)\s+in\s+(?:my|the)\s+(?P<name>.+?)\s*$")
+_NOTE_REMOVE_WORDS = re.compile(
+    r"(?:please\s+)?(?:remove|delete|erase|take\s+out|cross\s+out|get\s+rid\s+of)\s+(?P<what>.+?)\s+"
+    r"(?:from|out\s+of|in|of)\s+(?:my\s+|the\s+)(?P<name>.+?)(?:\s+note)?\s*[.!?]?$", re.I)
+_NOTE_REMOVE_STRUCTURAL = re.compile(
+    r"^(?:the\s+)?(?:last|first|top|bottom|\d+(?:st|nd|rd|th)|whole|entire|all|everything|every)\b|"
+    r"\b(?:line|lines|section|heading|paragraph|sentence|bullet|everything)$", re.I)
 _NOTE_REPLACE = re.compile(
     r"(?:replace|change)\s+(?P<old>.+?)\s+(?:with|to)\s+(?P<new>.+?)"
     r"\s+in\s+(?:my|the)\s+(?P<name>.+?)\s*$")
@@ -26961,6 +27580,10 @@ NOTE_SURGICAL_NO_NOTE = (
 def _surgical_note(name: str):
     """`(path, sha, why)` for a note the owner named in a surgical sentence."""
     path, why, _title = _find_note(str(name or ""))
+    if path is None and why == "not_found" and re.search(r"\s+note$", str(name or ""), re.I):
+        # "... in my Shopping note": the word "note" belongs to the sentence.
+        name = re.sub(r"\s+note$", "", str(name), flags=re.I).strip()
+        path, why, _title = _find_note(name)
     if path is None:
         if why == "not_found":
             return None, "", NOTE_SURGICAL_NO_NOTE.format(name=name)
@@ -26980,13 +27603,15 @@ def _run_note_insert(f: dict) -> Result:
     mode = str(f.get("mode") or "under_heading")
     target = str(f.get("target") or "").strip()
     text = str(f.get("text") or "").strip()
+    _remember_touched(str(f.get("name") or ""))
     if not text or not target:
         return Result('Say what to add and where, like "add stretch under the Warm-up '
                       'heading in my workout log".', "note_insert_refused")
     try:
         import jarvis_notes_edit as E
         code, body = E.handle_insert({"path": path, "text": text, "mode": mode,
-                                      "target": target, "expected_sha256": sha},
+                                      "target": target, "expected_sha256": sha,
+                                      "create_missing": mode == "under_heading"},
                                      by="chat", wait_s=1.5)
     except Exception as exc:                # noqa: BLE001
         return Result(f"The line could not be added ({type(exc).__name__}), so nothing was changed.",
@@ -27031,7 +27656,7 @@ def _run_note_replace(f: dict) -> Result:
         return Result(why, "note_replace_refused")
     old = str(f.get("old") or "")
     new = str(f.get("new") or "")
-    if not old or not new:
+    if not old or (not new and not f.get("remove")):
         return Result('Say it as "replace squats with lunges in my workout log".',
                       "note_replace_refused")
     try:
@@ -27045,7 +27670,10 @@ def _run_note_replace(f: dict) -> Result:
     if code not in (200, 202):
         said = str((body or {}).get("error") or "Nothing was changed.") if isinstance(body, dict) else "Nothing was changed."
         return Result(said, "note_replace_refused")
-    return _note_write_result(body, "note_replaced", "note_replace_waiting", "note_replace_refused")
+    res = _note_write_result(body, "note_replaced", "note_replace_waiting", "note_replace_refused")
+    if f.get("remove") and res.intent == "note_replaced":
+        res = Result(f'Removed "{old}" from {path}. You can undo it.', "note_replaced")
+    return res
 
 
 
@@ -27665,6 +28293,352 @@ def _split_note_referral(text: str):
     return command, alias
 
 
+# ---------------------------------------------------------------------------
+#   LOOSE NOTE-ADDING WORDS (2026-12-09, "teach Atlas the nuance of adding to
+#   notes"). The grammar above is exact: it wants "my"/"the" before the note's
+#   name and the verb "add". People also say "append eggs to Shopping", "jot
+#   down eggs in Shopping", "add a to-do call mum to Shopping", "log in Ideas
+#   that I tried the app", "add oat milk to the milk line in Shopping" - and
+#   those fell to the model or to the calendar. This reader turns each of them
+#   into the exact shape the rest of the lane already understands (or into the
+#   same intent), and ONLY when the note it names really exists, so "add 5
+#   minutes to the timer" and "add milk to my shopping list" keep their owners.
+#   Nothing here writes: the intents it returns raise the same card, guardian
+#   copy and undo as before.
+# ---------------------------------------------------------------------------
+_NOTE_RECENT: dict = {}
+_NOTE_RECENT_TTL = 30 * 60
+
+
+def _remember_touched(title: str) -> None:
+    """The note this process last changed for the owner, so "that note" means it."""
+    if not title:
+        return
+    try:
+        _NOTE_RECENT.clear()
+        _NOTE_RECENT.update({"name": str(title), "at": time.time()})
+    except Exception:                       # noqa: BLE001 - never a write
+        pass
+
+
+#: "add eggs to it" means the note only while that note is FRESH (10 minutes) and
+#: the sentence has nothing a timer, a list or the calendar would own.
+_NOTE_PRONOUN_TTL = 10 * 60
+_NOTE_PRONOUN_BLOCK = re.compile(
+    r"\b(?:minutes?|mins?|seconds?|secs?|hours?|hrs?|days?|weeks?|timer|alarm|reminders?|"
+    r"remind|calendar|meeting|event|appointment|list|cart|playlist|queue|volume|brightness|"
+    r"degrees?|percent)\b|%|^\s*(?:add|put)\s+\d+\s+\w+\s+(?:to|on)\s")
+_NOTE_PRONOUN_TAIL = re.compile(r"\s+(?P<prep>to|in|into|on)\s+(?:it|that|this)\s*$")
+_NOTE_PRONOUN_COLON = re.compile(
+    r"^(?P<verb>add|append|write|put|jot\s+down|note\s+down)\s+(?:to|in)\s+(?:it|that)\s*"
+    r"(?P<sep>:|,|\s-\s|\s+that\s+)\s*(?P<text>.+)$")
+
+
+def _recent_note_name(ttl: float = _NOTE_RECENT_TTL) -> str:
+    if not _NOTE_RECENT or time.time() - float(_NOTE_RECENT.get("at") or 0) > ttl:
+        return ""
+    return str(_NOTE_RECENT.get("name") or "")
+
+
+_NOTE_LOOSE_START = re.compile(
+    r"(?:please\s+)?(?:also\s+)?(?:add|put|insert|append|write|jot|note|log|record|stick|pop|throw|"
+    r"tack|tag|label|link|change|replace|update|edit|correct|fix|swap|switch|file|save|"
+    r"in|on|under)\b")
+#: Words that are somebody else's destination, never a note's name.
+_NOTE_LOOSE_NOT_NOTES = frozenset({
+    "calendar", "my calendar", "timer", "alarm", "reminder", "reminders", "schedule",
+    "cart", "queue", "playlist", "contacts", "clipboard", "email", "inbox", "chat",
+    "conversation", "memory", "memories", "today", "tomorrow", "it", "this", "that",
+    "them", "list", "lists", "todo", "to-do", "to do"})
+#: "that note", "my last note", "the note I just made": the last note I changed.
+_NOTE_RECENT_WORDS = re.compile(
+    r"\b(?P<prep>to|in|into|on|of|from|under)\s+(?:(?:my|the)\s+)?"
+    r"(?:(?:last|latest|previous)\s+note(?:\s+(?:i|we)\s+(?:made|wrote|edited|changed|"
+    r"touched|used))?|(?:that|this|the\s+same)\s+note|the\s+note\s+(?:i|we)\s+(?:just\s+)?"
+    r"(?:made|created|wrote|edited|changed|updated|touched|opened))\b")
+_NOTE_LOOSE_POSITION = re.compile(
+    r"\b(?:under|underneath|before|after|heading|section|top\s+of|start\s+of|beginning\s+of|"
+    r"bottom\s+of|end\s+of|bullet|checkbox|checklist|quote|number|link|bold|italic|"
+    r"property|tag|line)\b")
+_NOTE_LOOSE_STAMP_TAIL = re.compile(
+    r"\s+(?:with|and)\s+(?:a\s+|the\s+|today'?s\s+)?"
+    r"(?P<stamp>time\s*-?stamp|date\s*-?stamp|timestamp|date|time)\s*$")
+_NOTE_LOOSE_KIND_LEAD = re.compile(
+    r"(?:a\s+|an\s+|another\s+|one\s+)?(?:new\s+)?(?P<kind>time\s*-?stamped|date\s*-?stamped|"
+    r"dated|timed|to-?do|task|check\s*box|checklist\s+item|unchecked\s+box|tick\s*box|"
+    r"bullet(?:\s+point)?|bulleted\s+list|bullet\s+list|numbered\s+list|number\s+list|"
+    r"checklist|check\s+list|quote|one\s+more\s+thing|another\s+thing|something\s+else|"
+    r"one\s+more\s+item|another\s+item|item|entry)\s+(?:entry|line|item|note|log|update|bullet|point)?\s*")
+_NOTE_LOOSE_KIND_AS = re.compile(
+    r"\s+as\s+(?:a\s+|an\s+)(?P<kind>bullet(?:\s+point)?|to-?do(?:\s+item)?|task|check\s*box|"
+    r"checklist\s+item|dated\s+entry|time\s*-?stamped\s+entry)\s*(?=(?:to|in|into|on)\s)")
+_NOTE_LOOSE_SPLIT = re.compile(
+    r"\s*(?::|;)\s*|\s+[-–—]\s+|\s+(?P<sep>saying|says|that|which\s+says)\s+|,\s+")
+#: "add today's date and eggs to Shopping": the words ask for the DATE (or the
+#: time) to be written in front of the entry - not for the letters "today's date".
+_NOTE_LOOSE_STAMP_LEAD = re.compile(
+    r"(?:(?P<rel>today|yesterday|tomorrow)(?:'s|s)?\s+|(?:the|a)\s+|)"
+    r"(?P<w>date\s+and\s+time|date|time\s*-?stamp|timestamp|time)\s*"
+    r"(?:,|:|-|and\s+then|and|then|followed\s+by)\s+(?P<x>.+)$")
+_NOTE_LOOSE_VERBS = re.compile(
+    r"(?P<verb>jot\s+down|note\s+down|write\s+down|add|put|insert|append|write|stick|pop|"
+    r"throw|tack|log|record|save|file)\s+(?P<rest>.+)")
+_NOTE_LOOSE_SYN = frozenset({
+    "jot down", "note down", "write down", "stick", "pop", "throw", "tack", "log",
+    "record", "save", "file", "insert"})
+
+
+def _note_loose_exists(name: str, exists) -> bool:
+    name = str(name or "").strip().strip("\"'")
+    name = re.sub(r"\s+note$", "", name).strip()
+    if not name or name in _NOTE_LOOSE_NOT_NOTES:
+        return False
+    try:
+        if _list_owns_name(name):
+            return False
+    except Exception:                       # noqa: BLE001
+        pass
+    return bool(exists(name))
+
+
+def _note_split_dest(s: str, exists, preps=("to", "into", "in", "on", "onto", "inside")):
+    """`(head, prep, name, had_article, name_start)` for the note named at the END.
+
+    Tries each preposition from the left, so "call mum to Shopping" splits at
+    the right "to" and a note called "Trip to Paris" still resolves whole.
+    """
+    rx = re.compile(r"\s(" + "|".join(preps) + r")\s+((?:my|the)\s+)?(?=\S)")
+    for m in list(rx.finditer(s))[:8]:
+        tail = s[m.end():].strip().rstrip(".!?").strip()
+        if _note_loose_exists(tail, exists):
+            return (s[:m.start()].strip(), m.group(1), re.sub(r"\s+note$", "", tail).strip(),
+                    bool(m.group(2)), m.end())
+    return None
+
+
+def _note_dest_first(rest: str, exists):
+    """`(name, sep, text)` for "to Ideas: words" / "in Ideas that words"; else None."""
+    m = re.match(r"(?:to|into|in|on|inside)\s+(?:(?:my|the)\s+)?(?P<tail>.+)$", rest)
+    if not m:
+        return None
+    tail = m.group("tail")
+    for sp in _NOTE_LOOSE_SPLIT.finditer(tail):
+        name = tail[:sp.start()].strip()
+        text = tail[sp.end():].strip()
+        if text and _note_loose_exists(name, exists):
+            sep = (sp.group("sep") or ("," if sp.group(0).strip() == "," else ":")).strip()
+            return re.sub(r"\s+note$", "", name).strip(), sep, text
+    # "add a task to zz two to call mum": the note's name, then "to", then the words
+    # (2026-12-10 field test: this was read as a calendar event).
+    for sp in re.finditer(r"\s+to\s+(?=\S)", tail):
+        name = tail[:sp.start()].strip()
+        text = tail[sp.end():].strip()
+        if text and _note_loose_exists(name, exists):
+            return re.sub(r"\s+note$", "", name).strip(), "", text
+    return None
+
+
+def _note_loose_rewrite(s: str, now: float, exists):
+    """A looser note-adding sentence as the exact one the lane reads, an Intent, or `s`."""
+    s0 = str(s or "").strip()
+    if len(s0) > 400 or not _NOTE_LOOSE_START.match(s0):
+        return s
+    s1 = re.sub(r"^please\s+", "", s0).rstrip(" .!?")
+    # "that note" / "my last note" -> the note I last changed (when there is one).
+    recent = _recent_note_name()
+    if recent:
+        s1 = _NOTE_RECENT_WORDS.sub(lambda m: m.group("prep") + " my " + recent + " note", s1)
+    # "also add eggs to it" / "add to it: eggs": only while the last note is fresh.
+    fresh = _recent_note_name(_NOTE_PRONOUN_TTL)
+    if fresh and not _NOTE_PRONOUN_BLOCK.search(s1):
+        mp = _NOTE_PRONOUN_COLON.match(s1)
+        if mp:
+            glue = ":" if mp.group("sep") == ":" else (" that" if "that" in mp.group("sep") else ":")
+            s1 = f"{mp.group('verb')} to my {fresh}{glue} {mp.group('text')}" if glue == ":" \
+                else f"{mp.group('verb')} to my {fresh} that {mp.group('text')}"
+        elif re.match(r"(?:add|append|write|put|jot\s+down|note\s+down)\s+(?:also\s+)?\S", s1) \
+                or re.match(r"also\s+(?:add|append|write|put)\s+\S", s1):
+            s1 = re.sub(r"^also\s+", "", s1)
+            s1 = _NOTE_PRONOUN_TAIL.sub(lambda m: f" {m.group('prep')} my {fresh}", s1)
+    # "in Ideas, add X" -> "add X in my Ideas note"
+    m = re.match(r"(?:in|on|for)\s+(?:(?:my|the)\s+)?(?P<name>[^,:]+?)(?:\s+note)?\s*,\s*"
+                 r"(?P<rest>(?:add|put|jot\s+down|note\s+down|write\s+down|log|record)\s+.+)$", s1)
+    if m and _note_loose_exists(m.group("name"), exists) \
+            and not re.search(r"\s(?:to|in|into|on)\s+(?:my|the)\s", m.group("rest")):
+        s1 = m.group("rest") + " in my " + m.group("name").strip() + " note"
+    stamp = ""
+    mt = _NOTE_LOOSE_STAMP_TAIL.search(s1)
+    if mt and _NOTE_LOOSE_VERBS.fullmatch(s1):
+        stamp = "time" if "time" in mt.group("stamp") else "date"
+        s1 = s1[:mt.start()]
+    # ---- heading / section words, update-as-replace, tag, link ------------------
+    m = re.fullmatch(r"(?:add|put|make)\s+(?:a\s+)?(?:new\s+)?(?:section|heading)\s+"
+                     r"(?:called\s+|named\s+|titled\s+)?(?P<h>.+?)\s+(?:with|containing|that\s+says|saying)\s+"
+                     r"(?P<text>.+?)\s+(?:to|in|into|on)\s+(?P<dest>.+)", s1)
+    if m:
+        hit = _note_split_dest("x to " + m.group("dest"), exists)
+        if hit:
+            return Intent("note_append", {"name": hit[2], "text": "## " + _fmt_raw(m.group("h").strip())
+                                          + "\n\n" + _fmt_raw(m.group("text").strip())})
+    m = re.fullmatch(r"(?:add|put)\s+(?P<mode>before|after)\s+(?:the\s+)?(?P<anchor>.+?)\s+(?:line\s+)?"
+                     r"(?:in|of)\s+(?P<dest>.+?)\s*:\s*(?P<text>.+)", s1)
+    if m:
+        hit = _note_split_dest("x in " + m.group("dest"), exists, preps=("in", "of"))
+        if hit:
+            return (f"add {m.group('text').strip()} {m.group('mode')} {m.group('anchor').strip()} "
+                    f"in my {hit[2]} note")
+    m = re.fullmatch(r"update\s+(?:(?:my|the)\s+)?(?P<name>.+?)(?:\s+note)?\s*[:,]\s*(?P<old>.+?)\s+"
+                     r"(?:is|are|was|=|->)\s+(?:now\s+)?(?P<new>.+)", s1)
+    if m and _note_loose_exists(m.group("name"), exists):
+        return f"replace {m.group('old').strip()} with {m.group('new').strip()} in my {m.group('name').strip()} note"
+    m = re.fullmatch(r"(?:add|put|make)\s+(?:a\s+)?(?:new\s+)?(?:heading|header|subheading)\s+"
+                     r"(?:called\s+|named\s+|titled\s+)?(?P<h>.+?)\s+(?:to|in|into|on)\s+(?P<dest>.+)", s1)
+    if m:
+        hit = _note_split_dest(" " + "x" + " to " + m.group("dest"), exists)
+        if hit:
+            return f"add a new section called {m.group('h')} to my {hit[2]} note"
+    m = re.fullmatch(r"(?:update|edit|correct|fix|swap|switch)\s+(?P<old>.+?)\s+(?:to|with|for)\s+"
+                     r"(?P<new>.+?)\s+in\s+(?P<dest>.+)", s1)
+    if m:
+        hit = _note_split_dest("x in " + m.group("dest"), exists, preps=("in",))
+        if hit:
+            return f"replace {m.group('old')} with {m.group('new')} in my {hit[2]} note"
+    m = re.fullmatch(r"(?:tag|label)\s+(?:(?:my|the)\s+)?(?P<name>.+?)(?:\s+note)?\s+(?:with|as)\s+"
+                     r"(?:the\s+)?(?:tag\s+)?(?P<tag>[#\w/-]+)", s1)
+    if m and _note_loose_exists(m.group("name"), exists):
+        return f"tag my {m.group('name').strip()} note with {m.group('tag')}"
+    m = re.fullmatch(r"link\s+(?:(?:my|the)\s+)?(?P<a>.+?)(?:\s+note)?\s+(?:to|with)\s+"
+                     r"(?:(?:my|the)\s+)?(?P<b>.+?)(?:\s+note)?", s1)
+    if m and _note_loose_exists(m.group("a"), exists) and _note_loose_exists(m.group("b"), exists):
+        return f"add a link to {m.group('b').strip()} in my {m.group('a').strip()} note"
+    # ---- a detail on the END of one existing line --------------------------------
+    m = re.fullmatch(r"(?:add|append|put|write)\s+(?:(?:some|more|a|the)\s+)?(?:details?|info|words|text)?\s*"
+                     r"(?P<text>.+?)\s+(?:to|onto|on)\s+(?:the\s+)?(?:end\s+of\s+)?(?:the\s+)?"
+                     r"(?P<anchor>.+?)\s+(?:line|item|entry|bullet)\s+(?:in|of|on)\s+(?P<dest>.+)", s1)
+    colon_detail = re.fullmatch(
+        r"(?:add|append|put|write)\s+(?:(?:some|more|a)\s+)?(?:details?|info)\s+(?:to|onto|on)\s+"
+        r"(?:the\s+)?(?P<anchor>.+?)\s+(?:line|item|entry|bullet)\s+(?:in|of|on)\s+(?P<dest>.+?)"
+        r"\s*(?::|;|,|\s-\s|\s+(?:saying|that|says)\s+)\s*(?P<text>.+)", s1)
+    upd = re.fullmatch(r"(?:update|extend|expand|amend)\s+(?:the\s+)?(?P<anchor>.+?)\s+"
+                       r"(?:line|item|entry)\s+(?:in|of|on)\s+(?P<dest>.+?)\s*(?::|;|\s+with\s+|\s+to\s+say\s+)"
+                       r"\s*(?:add\s+)?(?P<text>.+)", s1)
+    for got in (colon_detail, upd, m):
+        if not got:
+            continue
+        hit = _note_split_dest("x in " + got.group("dest"), exists, preps=("in", "of", "on"))
+        if hit and got.group("text").strip():
+            return Intent("note_insert", {"name": hit[2], "target": got.group("anchor").strip(),
+                                          "text": _fmt_raw(got.group("text").strip()),
+                                          "mode": "line_end"})
+    # ---- appending: stamps, to-dos, bullets, log, synonym verbs, in/on ------------
+    mv = _NOTE_LOOSE_VERBS.fullmatch(s1)
+    if not mv:
+        return _note_loose_fix_name(s1, exists, s0)
+    verb = re.sub(r"\s+", " ", mv.group("verb"))
+    rest = mv.group("rest").strip()
+    kind = ""
+    mk_filler = bool(re.match(r"(?:one\s+more\s+thing|another\s+thing|something\s+else|"
+                              r"one\s+more\s+item|another\s+item)\b", rest))
+    ma = _NOTE_LOOSE_KIND_AS.search(rest)
+    if ma:
+        kind = re.sub(r"\s+", "", ma.group("kind"))
+        rest = rest[:ma.start()] + " " + rest[ma.end():].lstrip()
+    else:
+        ml = _NOTE_LOOSE_KIND_LEAD.match(rest)
+        if ml:
+            kind = re.sub(r"\s+", "", ml.group("kind"))
+            rest = rest[ml.end():].strip()
+    if verb in ("log", "record") and not kind:
+        kind = "dated"
+    if stamp and not kind:
+        kind = "timestamped" if stamp == "time" else "dated"
+    if kind in ("bulletedlist", "bulletlist"):
+        kind = "bulletlist"
+    elif kind in ("numberedlist", "numberlist"):
+        kind = "numberedlist"
+    elif kind in ("checklist",):
+        kind = "checklist"
+    elif kind in ("onemorething", "anotherthing", "somethingelse", "onemoreitem",
+                  "anotheritem", "item", "entry"):
+        kind = ""
+    elif kind.startswith("bullet"):
+        kind = "bullet"
+    if kind in ("todo", "to-do", "task", "checkbox", "checklistitem", "uncheckedbox", "tickbox", "to-doitem", "todoitem"):
+        kind = "todo"
+    lead_stamp = ""
+    mls = _NOTE_LOOSE_STAMP_LEAD.match(rest)
+    if mls and not kind:
+        w = re.sub(r"[\s-]+", "", mls.group("w"))
+        day = _note_iso_day(now, {"yesterday": -1, "tomorrow": 1}.get(mls.group("rel") or "", 0))
+        clock = time.strftime("%H:%M", time.localtime(now))
+        lead_stamp = {"date": day, "time": clock, "timestamp": day + " " + clock,
+                      "dateandtime": day + " " + clock}.get(w, "")
+        if lead_stamp:
+            rest = mls.group("x").strip()
+    plain_ok = bool(verb in _NOTE_LOOSE_SYN or kind or mk_filler or lead_stamp)
+    name = text = sep = ""
+    first = _note_dest_first(rest, exists)
+    if first:
+        name, sep, text = first
+    else:
+        hit = _note_split_dest(rest, exists)
+        if hit:
+            head, prep, name, had_article, _at = hit
+            text = head
+            if not plain_ok and prep in ("to", "into") and not _NOTE_LOOSE_POSITION.search(head):
+                return _note_loose_fix_name(s1, exists, s0)   # the exact shape handles it
+            if not plain_ok and prep not in ("in", "on", "onto", "inside"):
+                return _note_loose_fix_name(s1, exists, s0)
+            if not plain_ok and _NOTE_LOOSE_POSITION.search(head):
+                return _note_loose_fix_name(s1, exists, s0)
+            # "add a to-do call mum to Shopping": a trailing "to" before the name.
+    if not name or not text.strip(" \"'"):
+        return _note_loose_fix_name(s1, exists, s0)
+    text = text.strip().strip("\"“”").strip()
+    if text.lower() in _NOTE_VAGUE_TEXT:
+        return _note_loose_fix_name(s1, exists, s0)
+    name = _note_append_name(name)
+    text = _fmt_raw(text)
+    if kind in ("dated", "timestamped"):
+        if kind == "timestamped":
+            text = time.strftime("%H:%M", time.localtime(now)) + " " + text
+        return Intent("note_append", {"name": name, "text": text, "dated": _note_iso_day(now)})
+    if kind == "todo":
+        return Intent("note_append", {"name": name, "text": "- [ ] " + text})
+    if kind == "bullet":
+        return Intent("note_append", {"name": name, "text": "- " + text})
+    if kind == "quote":
+        return Intent("note_append", {"name": name, "text": "> " + text})
+    if kind in ("bulletlist", "numberedlist", "checklist"):
+        items = _fmt_items(text, True) or [text]
+        marks = {"bulletlist": lambda i, t: "- " + t, "checklist": lambda i, t: "- [ ] " + t,
+                 "numberedlist": lambda i, t: f"{i}. {t}"}[kind]
+        return Intent("note_append", {"name": name,
+                                      "text": "\n".join(marks(n + 1, t) for n, t in enumerate(items))})
+    if lead_stamp:
+        return Intent("note_append", {"name": name, "text": lead_stamp + " " + text})
+    if sep in ("that", "saying", "says", "which says"):
+        return f"add to my {name} note that {text}"
+    if sep:
+        return f"add to my {name} note: {text}"
+    return f"add {text} to my {name} note"
+
+
+def _note_loose_fix_name(s1: str, exists, original: str):
+    """Put "my" in front of a note named bare at the end ("... in Shopping")."""
+    left, colon, right = s1.partition(":")
+    hit = _note_split_dest(left, exists, preps=("to", "into", "in", "on", "of", "from", "inside"))
+    if not hit or hit[3]:
+        return original if s1 == original.rstrip(" .!?") else s1
+    head, prep, name, _had, _at = hit
+    if prep in ("on", "onto", "inside") and not _NOTE_LOOSE_POSITION.search(head):
+        prep = "to"
+    elif prep == "on":
+        prep = "in"
+    fixed = f"{head} {prep} my {name}" + (colon + right if colon else "")
+    return fixed
+
+
 def _note_asking(s: str, now: Optional[float] = None) -> Optional[Intent]:
     """The note/vault sentences above, or None (not ours).
 
@@ -27723,6 +28697,13 @@ def _note_asking(s: str, now: Optional[float] = None) -> Optional[Intent]:
     # sentences first ("can you merge two notes" was answered in pull-request
     # words; "add this to the top of my Shopping note" asked what to add to a
     # note called "top of my Shopping").
+    try:
+        loose = _note_loose_rewrite(s, now, _named_note_exists)
+    except Exception:                       # noqa: BLE001 - the exact grammar still runs
+        loose = s
+    if isinstance(loose, Intent):
+        return loose
+    s = loose
     got = _note_control_asking(s)
     if got is not None:
         return got
@@ -27943,6 +28924,15 @@ def _note_asking(s: str, now: Optional[float] = None) -> Optional[Intent]:
         return Intent("note_replace", {"name": m.group("name").strip(),
                                        "old": m.group("old").strip(),
                                        "new": m.group("new").strip()})
+    # "remove milk from my shopping note" is words taken OUT of a note, never
+    # "delete a note called 'milk from my shopping'" (2026-12-10).
+    m = _NOTE_REMOVE_WORDS.fullmatch(s)
+    if m and _named_note_exists(m.group("name").strip()):
+        what = m.group("what").strip(" \"'")
+        if _NOTE_REMOVE_STRUCTURAL.search(what):
+            return Intent("note_remove_ask", {"name": m.group("name").strip()})
+        return Intent("note_replace", {"name": m.group("name").strip(), "old": what,
+                                       "new": "", "remove": True})
     # Only a sentence that actually says "note" is a note append: the same
     # shape is the timer ("add 5 minutes to the timer"), the scheduler
     # ("add a reminder to my phone") and the focus session's ("add 15 minutes
@@ -28850,6 +29840,26 @@ def _run_note_read(title: str) -> Result:
         return Result(NOTES_READ_HIDDEN, "note_read")
     if not str(title or "").strip():
         return _note_choices_said("")
+    key = _note_name_key(title)
+    lead = ""
+    if key in ("latest", "last", "newest", "most recent", "recent", "latest one", "last one",
+               "newest one", "most recent one"):
+        near = _note_nearest("note", 1)            # the notes changed most recently
+        if not near:
+            return _note_choices_said("")
+        title, lead = near[0][0], "Your most recent note is " + near[0][1] + ". "
+    elif key in ("that", "it", "this", "that one", "this one", "back", "back my", "that back",
+                 "that to me", "it back", "that back to me"):
+        recent = _recent_note_name(30 * 60)
+        if recent:
+            title = recent
+        else:
+            return Result("Which note should I read back? These changed most recently.\n"
+                          + "\n".join(f"- {t}" for _p, t in _note_nearest("note", 3))
+                          + '\nSay "read my <name> note".', "note_read")
+    elif key in ("all", "all my", "everything", "every", "all of my", "all of them", "back my notes"):
+        return Result("I won't read every note out at once. " + _note_choices_said("").reply,
+                      "note_read")
     try:
         import jarvis_notes_edit as NE
         code, body = NE.chat_read_note(title)
@@ -28861,7 +29871,7 @@ def _run_note_read(title: str) -> Result:
         return Result(_note_no_match(title), "note_read")
     if code != 200:
         return Result(_note_unreadable(body), "note_read")
-    said = '"{0}" says:\n\n{1}'.format(body["title"], body["text"])
+    said = lead + '"{0}" says:\n\n{1}'.format(body["title"], body["text"])
     if body.get("more"):
         said += "\n\n\u2026and {0} more characters.".format(body["more"])
     # The reply QUOTES a file on this PC, so it carries the outside-text fact
@@ -29146,6 +30156,234 @@ def _duplicates_said(body: dict) -> str:
                 int(body.get("shown") or 0), count)
         said += "\n\n" + DUP_OFFER_SAID.format(most=_notes_delete_max())
     return said
+
+
+# ---------------------------------------------------------------------------
+#   Asking instead of guessing, and tidying a pile of notes (2026-12-10)
+# ---------------------------------------------------------------------------
+#: Words that are a placeholder for a note, never a note's name. "add a task to
+#: my note" used to look for a note called "note", and "move my note to Archive"
+#: for one called "my" - answers that read like a broken lookup. They now ask
+#: WHICH note, with the most recently changed ones as tappable choices.
+_NOTE_PLACEHOLDER_NAMES = frozenset({
+    "", "note", "notes", "my", "the", "a", "an", "it", "this", "that", "one",
+    "some", "any", "my note", "the note", "a note", "this note", "that note"})
+_NOTE_NOT_FOUND_RE = re.compile(
+    r'could not find a note called "(?P<name>[^"]*)"|^"(?P<name2>[^"]+)" matches \d+ notes'
+    r'|^That name matches \d+ notes')
+#: Intents whose one note is in `f["name"]` (or `f["title"]`) and whose runner
+#: can be asked again with that name replaced by a full path.
+_NOTE_ASK_AGAIN = frozenset({
+    "note_append", "note_tag", "note_rewrite", "note_section_delete", "note_copy",
+    "note_rename", "note_move", "note_replace", "note_insert", "note_format",
+    "note_customize", "note_read", "note_open", "note_read_part"})
+
+
+def _note_name_key(text: str) -> str:
+    t = " ".join(str(text or "").lower().replace("-", " ").replace("_", " ").split())
+    t = re.sub(r"^(?:my|the|a|an)\s+", "", t)
+    t = re.sub(r"\s+notes?$", "", t)
+    return t.strip()
+
+
+def _note_nearest(name: str, limit: int = CHOICE_MOST) -> list:
+    """`[(path, title)]` - notes the owner may have meant by `name`, best first.
+
+    Read-only: one listing, no note text. A placeholder ("my note") yields the
+    notes changed most recently; otherwise a note whose title contains the name,
+    starts with a word of it, or is a close spelling of it (a typo).
+    """
+    try:
+        import jarvis_notes_edit as E
+        code, body = E.handle_list("")
+    except Exception:                       # noqa: BLE001 - no listing, no question
+        return []
+    if code != 200 or not isinstance(body, dict):
+        return []
+    rows = [r for r in (body.get("notes") or [])
+            if isinstance(r, dict) and r.get("path") and not str(r.get("path")).startswith(".")]
+    key = _note_name_key(name)
+    if key in _NOTE_PLACEHOLDER_NAMES:
+        return [(str(r["path"]), str(r.get("title") or "")) for r in rows[:limit]]
+    import difflib
+    scored = []
+    for r in rows:
+        title = _note_name_key(str(r.get("title") or ""))
+        if not title:
+            continue
+        if key == title:
+            score = 1.0
+        elif key in title or title in key and len(title) >= 4:
+            score = 0.9
+        else:
+            score = difflib.SequenceMatcher(None, key, title).ratio()
+            words = title.split()
+            if any(w.startswith(key) or key.startswith(w) and len(w) >= 4 for w in words):
+                score = max(score, 0.8)
+        if score >= 0.72:
+            scored.append((-score, str(r["path"]), str(r.get("title") or "")))
+    scored.sort()
+    return [(p, t) for _s, p, t in scored[:limit]]
+
+
+def _note_ask_which_for(intent, res, conversation, now: float):
+    """Turn a "could not find / matches several" refusal into ONE tappable question.
+
+    Only for a refusal that wrote nothing, only when the sentence named one note
+    in `f["name"]`/`f["title"]`, and only when there are 1-3 plausible notes.
+    The answer re-runs the SAME intent with the chosen note's full path, so a
+    delete still raises its card and a write still raises its own - choosing a
+    note never skips an approval. None (the old words stand) when it cannot help.
+    """
+    if not conversation or res is None or not str(getattr(intent, "name", "")).startswith("note_"):
+        return None
+    reply = str(getattr(res, "reply", "") or "")
+    m = _NOTE_NOT_FOUND_RE.search(reply)
+    if not m:
+        return None
+    f = dict(getattr(intent, "f", None) or {})
+    n = intent.name
+    key = "name" if "name" in f else ("title" if "title" in f else "")
+    if n == "note_delete":
+        tries = [t for t in (f.get("tries") or []) if isinstance(t, list) and len(t) == 1]
+        if len(tries) != 1 or len(f.get("tries") or []) > 2:
+            return None
+        said_name = str(tries[0][0])
+    elif key and (n in _NOTE_ASK_AGAIN):
+        said_name = str(f.get(key) or "")
+    else:
+        return None
+    near = _note_nearest(said_name)
+    if not near:
+        return None
+    placeholder = _note_name_key(said_name) in _NOTE_PLACEHOLDER_NAMES
+    options = []
+    for path, title in near:
+        if n == "note_delete":
+            again = Intent(n, dict(f, tries=[[path]]))
+        else:
+            again = Intent(n, dict(f, **{key: path}))
+        folder = path.rsplit("/", 1)[0] if "/" in path else ""
+        options.append((path, f"The note in {folder}" if folder else "A note at the top of your vault", again))
+    if "matches" in reply and "could not find" not in reply:
+        q = f"{len(near)} notes match that name. Which one? Nothing has been changed."
+    elif placeholder:
+        q = "Which note do you mean? Nothing has been changed."
+    else:
+        q = f'I could not find a note called "{said_name}". Did you mean one of these? Nothing has been changed.'
+    return _ask_choice(conversation, q, options, now)
+
+
+#: "tidy up / consolidate / combine / merge ... notes" with no names: the batch.
+_NOTE_CONSOLIDATE = re.compile(
+    r"(?:please\s+)?(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?)?"
+    r"(?:merge|consolidate|combine|dedupe|de-duplicate|deduplicate|tidy(?:\s+up)?|"
+    r"get\s+rid\s+of|clear\s+out|sort\s+out)\s+"
+    r"(?:(?:all|any|every|of|my|the|those|these|duplicate|duplicated|repeated|identical|"
+    r"similar|copies\s+of|extra|double|doubled)\s+)*"
+    r"(?:notes?|note\s+files?|copies|duplicates)(?:\s+(?:for\s+me|please|in\s+(?:my\s+)?(?:obsidian|vault)))?\s*[.!?]?", re.I)
+_NOTE_CONSOLIDATE_NOT = re.compile(r"\b(?:two|2|three|3|these\s+two|into|pull|branch|trash|bin|section)\b", re.I)
+
+
+def _note_consolidate_plan(body: dict) -> dict:
+    """What a batch tidy would do, from the duplicate scan's own groups. No writes.
+
+    exact copies  -> keep the oldest, the others go to the vault's .trash (one card)
+    near copies   -> fold the others into the oldest (one merge card per group)
+    same title in different folders -> never touched: the content may differ
+    """
+    exact, near, same = [], [], []
+    for g in (body.get("groups") or []):
+        paths = [str(x) for x in (g.get("paths") or [])]
+        keep = str(g.get("keep") or (paths[0] if paths else ""))
+        extras = [x for x in paths if x != keep]
+        if not keep or not extras:
+            continue
+        kind = str(g.get("kind") or "")
+        if kind == "identical":
+            exact.append({"keep": keep, "extras": extras})
+        elif kind == "near":
+            near.append({"keep": keep, "extras": extras, "similarity": g.get("similarity")})
+        else:
+            same.append({"paths": paths})
+    return {"exact": exact, "near": near, "same": same}
+
+
+def _run_note_consolidate(f: dict, conversation=None, now: Optional[float] = None) -> Result:
+    """"consolidate my notes": scan, SHOW the plan, ask, and only then raise cards."""
+    if _notes_hidden():
+        return Result(NOTES_SEARCH_HIDDEN, "note_consolidate")
+    now = time.time() if now is None else now
+    try:
+        import jarvis_notes_edit as NE
+        code, body = NE.chat_find_duplicates()
+    except Exception:                       # noqa: BLE001 - module absent
+        return Result(DUP_SCAN_FAILED_SAID, "note_consolidate")
+    if code != 200:
+        return Result(_note_unreadable(body), "note_consolidate")
+    body = body if isinstance(body, dict) else {}
+    plan = _note_consolidate_plan(body)
+    most = _notes_delete_max()
+    exact = [g for g in plan["exact"]][:6]
+    near = [g for g in plan["near"]][:6]
+    if not exact and not near:
+        said = "I looked through your notes and found no copies to tidy, so nothing was changed."
+        if plan["same"]:
+            said += (" " + str(len(plan["same"])) + " title"
+                     + ("s are" if len(plan["same"]) > 1 else " is")
+                     + " used in more than one folder (" + "; ".join(
+                         " and ".join(g["paths"][:3]) for g in plan["same"][:3])
+                     + "); their words may differ, so I will only merge those if you name them.")
+        return Result(said, "note_consolidate")
+    lines = ["Here is what I would tidy. Nothing has been changed yet."]
+    for g in exact:
+        lines.append(f'- Exact copies: keep {g["keep"]}; move {", ".join(g["extras"])} to the vault trash.')
+    for g in near:
+        sim = g.get("similarity")
+        pct = f" (about {int(round(float(sim) * 100))}% the same)" if sim else ""
+        lines.append(f'- Near copies{pct}: fold {", ".join(g["extras"])} into {g["keep"]}; the originals go to the trash.')
+    if plan["same"]:
+        lines.append("- Left alone: " + str(len(plan["same"])) + " same-title note"
+                     + ("s" if len(plan["same"]) > 1 else "")
+                     + " in different folders, because their words may differ.")
+    lines.append("Every change waits on its own approval card, and the originals stay recoverable in the vault's .trash folder.")
+    options = []
+    extras_all = [p for g in exact for p in g["extras"]]
+    if extras_all and len(extras_all) <= most:
+        options.append(("Trash the exact copies", f"{len(extras_all)} identical note(s), one card",
+                        Intent("note_delete", {"tries": [extras_all]})))
+    merges = [Intent("note_merge", {"tries": [[g["keep"]] + g["extras"]], "into": g["keep"]}) for g in near]
+    if merges:
+        options.append(("Merge the near copies", f"{len(merges)} merge card(s), one at a time",
+                        Intent("note_consolidate_go", {"merges": [m.f for m in merges]})))
+    if len(options) == 2:
+        options.insert(0, ("Do all of it", "exact copies first, then the merges",
+                           Intent("note_consolidate_go", {"delete": extras_all,
+                                                          "merges": [m.f for m in merges]})))
+    if not options:
+        return Result("\n".join(lines[:-1]) + "\nThere are too many to do at once - ask me about a smaller set.",
+                      "note_consolidate")
+    res = _ask_choice(conversation, "\n".join(lines) + "\nWhat should I do?", options, now,
+                      intent="note_consolidate")
+    return res
+
+
+def _run_note_consolidate_go(f: dict) -> Result:
+    """Raise the cards for a plan the owner just picked. Each card is its own yes."""
+    parts, waiting = [], 0
+    dele = [str(x) for x in (f.get("delete") or []) if x]
+    if dele:
+        r = _run_note_delete({"tries": [dele]})
+        parts.append(r.reply)
+        waiting += 1 if r.intent == "note_delete_waiting" else 0
+    for m in (f.get("merges") or [])[:3]:
+        r = _run_note_merge(m)
+        parts.append(r.reply)
+        waiting += 1 if r.intent == "note_merge_waiting" else 0
+    if waiting:
+        parts.append(f"{waiting} approval card{'s are' if waiting > 1 else ' is'} waiting; nothing changes until you approve.")
+    return Result("\n\n".join(p for p in parts if p) or "Nothing was changed.", "note_consolidate_go")
+
 
 
 def _run_note_duplicates(f: dict) -> Result:
@@ -39975,13 +41213,93 @@ def _run_feature_difference(f: dict) -> Result:
     return Result(str(out.get("words") or ""), "feature_difference")
 
 
+def _installed_skills_connectors() -> tuple:
+    """(skills, turned_off, connectors, problem) - names only, never a body.
+
+    `skills` and `turned_off` are lists of (name, description); `connectors` a
+    list of names from `[mcp]`; `problem` the plain reason the connector settings
+    could not be used ("" when fine). Every part reads on its own and never
+    raises, so one unreadable part cannot hide the others."""
+    skills, off, connectors, problem = [], [], [], ""
+    try:
+        import jarvis_skills as _sk
+        skills = [(str(c.get("name") or ""), str(c.get("description") or ""))
+                  for c in _sk.cards() if c.get("name")]
+    except Exception:                                   # noqa: BLE001
+        skills = []
+    try:
+        import jarvis_skill_menu as _menu
+        m = _menu.menu()
+        if m.get("ok"):
+            off = [(str(r.get("name") or ""), str(r.get("description") or ""))
+                   for r in (m.get("off") or []) if r.get("name")]
+    except Exception:                                   # noqa: BLE001
+        off = []
+    try:
+        import jarvis_mcp as _mcp
+        reach = _mcp.reach_status()
+        connectors = [str(n) for n in (reach.get("servers") or [])]
+        problem = str(reach.get("problem") or "")
+    except Exception:                                   # noqa: BLE001
+        connectors, problem = [], ""
+    return skills, off, connectors, problem
+
+
+def _skill_line(name: str, desc: str) -> str:
+    desc = " ".join(desc.split())
+    if len(desc) > 90:
+        desc = desc[:87].rstrip() + "..."
+    return f"{name}: {desc}" if desc else name
+
+
+def _skills_connectors_words(*, when_empty: bool) -> str:
+    """The installed skills and connectors, in plain words ("" when there is
+    nothing to say and [when_empty] is False - the overview then stays as it
+    was). A skill is a saved how-to Atlas may follow; a connector is a small
+    program on this PC that gives Atlas one more read-only tool."""
+    skills, off, connectors, problem = _installed_skills_connectors()
+    if not (skills or off or connectors) and not when_empty:
+        return ""
+    lines = []
+    if skills:
+        shown = skills[:12]
+        more = f" (and {len(skills) - len(shown)} more)" if len(skills) > len(shown) else ""
+        lines.append(f"Skills I can follow ({len(skills)}): "
+                     + "; ".join(_skill_line(n, d) for n, d in shown) + more + ".")
+    else:
+        lines.append("Skills I can follow: none installed yet.")
+    if off:
+        lines.append("Turned off (kept, not used): " + ", ".join(n for n, _ in off[:12])
+                     + ". Turning one on asks you first.")
+    if connectors:
+        lines.append(f"Connectors ({len(connectors)}): " + ", ".join(connectors)
+                     + ". Each is a read-only program on this PC, and every use asks you first.")
+    elif problem:
+        lines.append("Connectors: I could not use the connector settings - " + problem)
+    else:
+        lines.append("Connectors: none set up. They are off until you add one on the PC.")
+    lines.append("You can turn skills off and on in Settings on the PC, or in Mind on the phone.")
+    return "\n".join(lines)
+
+
+def _run_skills_connectors(intent: Intent) -> Result:
+    return Result(_skills_connectors_words(when_empty=True), intent.name)
+
+
 def _run_feature_overview(f: dict) -> Result:
     """"What can you do?" - the catalogue by group, capped, from the rows."""
     FG = _guide()
     if FG is None:
         return Result(FEATURE_MISSING, "feature_overview")
     out = FG.overview(f.get("words") or "")
-    return Result(str(out.get("words") or ""), "feature_overview")
+    words = str(out.get("words") or "")
+    if not (f.get("words") or "").strip():
+        # The whole overview also says which skills and connectors are
+        # installed (2026-12-11), when there are any. A named group does not.
+        extra = _skills_connectors_words(when_empty=False)
+        if extra:
+            words = words + "\n" + extra
+    return Result(words, "feature_overview")
 
 
 def _run_feature_detail(f: dict) -> Result:
@@ -40493,6 +41811,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_cloud_settings(f)
     if n == "cloud_settings_change":
         return _run_cloud_settings_change(f, peer=peer, local=local)
+    if n == "cloud_lessons":
+        return _run_cloud_lessons(f)
+    if n == "cloud_lessons_change":
+        return _run_cloud_lessons_change(f)
     # The personal data removal tool (2026-11-26, PR 1 and PR 2 of 3). The
     # QUESTIONS read this PC's own mode, mail details, key presence and tracker
     # (no model, no card, no write); the CHANGE goes through the settings
@@ -40622,8 +41944,16 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_voice_speed(intent, conversation=conversation)
     if n == "habit_phrase":
         return _run_habit_phrase(intent)
+    if n == "reminder_move":
+        return _run_reminder_move(intent, sched, now)
     if n == "mood_phrase":
         return _run_mood_phrase(intent)
+    if n == "calm_exercise":
+        return _run_calm_exercise(intent)
+    if n == "changes_phrase":
+        return _run_changes_phrase(intent)
+    if n == "timeline_phrase":
+        return _run_timeline_phrase(intent)
     # "find cheap parking near ..." (2026-10-30): read-only, no card, no model.
     # The two intents are in READ_ONLY_INTENTS - they call two public map
     # services and change nothing, so they must not take away what "cancel
@@ -40713,6 +42043,14 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_note_merge(f)
     if n == "note_merge_ask":
         return Result(NOTE_MERGE_ASK_SAID, "note_merge_ask")
+    if n == "note_remove_ask":
+        return Result('Say the words to take out, exactly as they appear, like "remove milk from my '
+                      + str(f.get("name") or "Shopping") + ' note". I do not guess which line you mean.',
+                      "note_remove_ask")
+    if n == "note_consolidate":
+        return _run_note_consolidate(f, conversation, now)
+    if n == "note_consolidate_go":
+        return _run_note_consolidate_go(f)
     if n == "note_empty_trash":
         return _run_note_empty_trash(f)
     if n == "note_pinned":
@@ -40861,6 +42199,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_ondevice_model()
     if n == "job_check":
         return _run_job_check(intent.f)
+    if n == "job_hunt":
+        return _run_job_hunt(intent.f)
+    if n == "gtasks":
+        return _run_gtasks(intent.f)
     if n == "voicestudio_state":
         return _run_voicestudio_state()
     if n == "voicestudio_set":
@@ -41101,6 +42443,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_search(intent)
     if n == "reach_list":
         return _run_reach(intent)
+    if n == "skills_connectors":
+        return _run_skills_connectors(intent)
     if n == "internet_access":
         return _run_internet_access(intent)
     if n == "tools_inventory":
@@ -41179,6 +42523,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_token_report(intent, conversation, now)
     if n == "ui_layout":
         return _run_ui_layout(intent)
+    if n == "modes":
+        return _run_modes(intent)
     if n == "how_memory":
         return _run_how_memory(intent)
     if n == "how_jobs":
@@ -41297,6 +42643,12 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         # "how long does it take to clear old chats if i batched a lot of them
         # together?" - answered from this PC's measured state, never the model.
         return _run_history_purge()
+    if n == "preset_advice":
+        return _run_preset_advice(intent, now, conversation, messages, text=str(intent.f.get("text") or ""))
+    if n == "preset_advice_answer":
+        return _run_preset_advice_answer(intent, now, conversation)
+    if n == "preset_advice_setting":
+        return _run_preset_advice_setting(intent)
     if n == "preset_models":
         return _run_preset_models()
     if n == "preset_best":
@@ -41446,6 +42798,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_pc_facts(f)
     if n == "storage_scan":
         return _run_storage_scan(intent)
+    if n == "medical_status":
+        return _run_medical_status(intent)
     if n in ("phone_ring", "phone_stop"):
         return _run_find_phone(intent)
     if n.startswith("lockdown_"):
@@ -41994,6 +43348,9 @@ _ADDING_INTENTS = frozenset({
 })
 
 READ_ONLY_INTENTS = frozenset({
+    # The preset advisor's question (2026-12-10): reads the task and the preset
+    # rows, says one suggestion; the choices it offers are their own intents.
+    "preset_advice",
     # The model lab's three READS (2026-11-29, ruling Q4): "find me a model
     # for ..." reads the public Hugging Face catalogue, "does X fit" reads the
     # repository's own listing and this PC's measured cards, and "benchmark X"
@@ -42052,6 +43409,10 @@ READ_ONLY_INTENTS = frozenset({
     # existing answer the new "how many models are installed" question reaches;
     # neither was in this set, so a plain read cleared the undo record.
     "models_loaded", "ollama_running", "pc_facts", "models_list", "storage_scan",
+    "medical_status",
+    # The saved-cloud-lessons question reads one file; its change intent
+    # ("cloud_lessons_change") is absent on purpose - it writes.
+    "cloud_lessons",
     # The two Wave-9 fixed refusals (2026-11-07): the phone-connect trap's
     # answer and the cloud switch's read-only rule question write nothing, so
     # they may not take away what "cancel that" would undo.
@@ -42246,7 +43607,7 @@ READ_ONLY_INTENTS = frozenset({
     "personality_create_refused", "personality_describe", "personality_refine",
     "personality_refine_failed", "personality_show", "personality_show_missing",
     "personality_status", "project_log",
-    "reach_list", "sayable_help", "screen_status", "search_explain", "settings_choice_bad",
+    "reach_list", "skills_connectors", "sayable_help", "screen_status", "search_explain", "settings_choice_bad",
     # The self-questions docs/SELF-AWARENESS.md promises (2026-11-04): each only
     # reads a registry or a view, and the refresh re-reads the portrait without
     # changing or restarting anything - so none may take back what "cancel
@@ -42276,6 +43637,13 @@ READ_ONLY_INTENTS = frozenset({
     # "Is this job real?" (2026-12-06): reads ONLY the words pasted into the
     # message, opens nothing, stores nothing, raises no card.
     "job_check",
+    # The job helper's tracker and vault by chat (2026-12-09): a local file the
+    # owner asked for in words, no card, nothing for "cancel that" to take back.
+    "job_hunt",
+    # Google Tasks by chat (2026-12-10): a read, or a write that waits on its own
+    # approval card inside jarvis_google_tasks - nothing here for "cancel that"
+    # to take back, because an approved write is already at Google.
+    "gtasks",
     "voicestudio_state",
     # GitHub's own makeup and the accounts list (2026-11-07): each only reads a
     # module that owns the fact (jarvis_github, jarvis_accounts, the asks-first
@@ -43015,6 +44383,13 @@ def answer(text, *, sched=None, now: Optional[float] = None,
              client_surface=client_surface, live=live, project=project)
     if res is not None:
         try:
+            _asked = _note_ask_which_for(intent, res, conversation, now)
+        except Exception:                   # noqa: BLE001 - the old words stand
+            _asked = None
+        if _asked is not None:
+            res = _asked
+    if res is not None:
+        try:
             sched.mark_command(text)
         except Exception:
             pass
@@ -43302,6 +44677,38 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
                 peer=None, local=None, private: Optional[bool] = None,
                 client_surface: Optional[str] = None,
                 project=None) -> Optional[Result]:
+    """For /api/chat: the fast path's answer to this turn, or None. (The whole
+    story is in `_answer_turn`. This wrapper adds ONE thing, 2026-12-08: when the
+    owner has mode rules ("from 11pm to 7am use evening mode") and a rule changed
+    the mode on this turn, the reply starts with one line saying which rule did
+    it. Rules are checked only on a turn this path answers, so that line always
+    has a reply to sit in front of; a private chat, a crisis turn and a turn the
+    model answers never check them. With no rules it costs one small file read.)"""
+    res = _answer_turn(body, sched=sched, now=now, peer=peer, local=local, private=private,
+                       client_surface=client_surface, project=project)
+    if res is None or getattr(res, "intent", "") == "modes":
+        return res
+    try:
+        if private is None:
+            private = _private_body(body)
+        if private or getattr(res, "private", False):
+            return res
+        import jarvis_modes as MODES
+        import jarvis_surface as SURFACE
+        surface = str(client_surface or "").lower()
+        surface = surface if surface in ("phone", "desktop") else SURFACE.current()
+        line = MODES.tick(time.time() if now is None else now, surface)
+        if line:
+            res.reply = f"{line}\n\n{res.reply}"
+    except Exception:                       # noqa: BLE001 - a rule never breaks a reply
+        pass
+    return res
+
+
+def _answer_turn(body, *, sched=None, now: Optional[float] = None,
+                 peer=None, local=None, private: Optional[bool] = None,
+                 client_surface: Optional[str] = None,
+                 project=None) -> Optional[Result]:
     """For /api/chat: the fast path's answer to this turn, or None. Every
     chat request counts as the owner being here ("what did I miss?" asks
     since the one before), whoever's words it carries. `peer`/`local`: the
@@ -43363,6 +44770,11 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
     try:
         import jarvis_wellbeing
         if jarvis_wellbeing.crisis_in_turn(
+                body.get("messages") if isinstance(body, dict) else None):
+            return None
+        # A vague goodbye / worry about someone else is not answered by a
+        # canned fast-path line either: the model asks one gentle question.
+        if jarvis_wellbeing.checkin_note_in_turn(
                 body.get("messages") if isinstance(body, dict) else None):
             return None
     except Exception:
@@ -45780,6 +47192,214 @@ def _job_check_question(text) -> Optional[Intent]:
     except Exception:                                        # noqa: BLE001
         return None
     return None
+
+
+_JH_APPLIED = re.compile(
+    r"^\W*i(?:'ve|\s+have)?\s+applied\s+(?:for|to)\s+(?:the\s+|a\s+|an\s+)?(.{2,80}?)\s+"
+    r"(?:role|job|position|post|vacancy)?\s*(?:at|with)\s+(.{2,80}?)[\s.!]*$", re.I)
+_JH_TRACK = re.compile(
+    r"^\W*(?:track|add)\s+(?:this\s+|the\s+)?job(?:\s+application)?\s*[:\-]?\s*(.{2,80}?)\s+(?:at|with)\s+(.{2,80}?)[\s.!]*$",
+    re.I)
+_JH_LIST = re.compile(
+    r"^\W*(?:show|list|open|what(?:'s| is| are))\s+(?:me\s+)?(?:my\s+|the\s+)?"
+    r"(?:job\s+(?:applications?|tracker|hunt)|jobs?\s+i(?:'ve|\s+have)?\s+applied\s+(?:for|to)|"
+    r"job\s+follow[\s-]?ups?)\W*$", re.I)
+_JH_MARK = re.compile(
+    r"^\W*mark\s+(?:my\s+)?(.{2,80}?)\s+(?:job\s+)?(?:application\s+)?as\s+"
+    r"(replied|interview|offer|rejected|dropped|applied)[\s.!]*$", re.I)
+_JH_SAVE = re.compile(r"^\W*(?:save|store|keep)\s+(?:this\s+as\s+)?my\s+(?:master\s+)?(?:resume|cv)\s*[:\-]\s*(.{20,})$",
+                      re.I | re.S)
+_JH_TAILOR = re.compile(
+    r"^\W*(?:tailor|adapt|tweak|rewrite)\s+my\s+(?:master\s+)?(?:resume|cv)\s+(?:to|for)\s+(?:this|the)\s+"
+    r"(?:job|role|posting|post|vacancy|ad)\s*[:\-]\s*(.{40,})$", re.I | re.S)
+_JH_PROFILE = re.compile(
+    r"^\W*set\s+my\s+job\s+(roles|keywords|avoid(?:\s+(?:list|words))?)\s*(?:to|as|:)\s*:?\s*(.{1,400})$", re.I)
+_JH_RANK = re.compile(r"^\W*(?:rank|shortlist|sort)\s+these\s+(?:jobs|postings|posts)\s*[:\-]\s*(.{20,})$", re.I | re.S)
+_JH_FIND = re.compile(r"^\W*(?:find|search\s+for|look\s+for)\s+(?:me\s+)?(?:some\s+|new\s+)?jobs(?:\s+for\s+me)?\W*$", re.I)
+_JH_FORGET = re.compile(r"^\W*(?:forget|delete|remove)\s+my\s+(?:saved\s+|master\s+)?(?:resume|cv)\W*$", re.I)
+
+
+def _job_hunt_phrase(text) -> Optional[Intent]:
+    """Strict phrases for the job tracker and resume vault. Anything else is not ours."""
+    try:
+        raw = str(text or "")
+        if not raw.strip() or len(raw) > 32000:
+            return None
+        head = raw.strip()
+        m = _JH_SAVE.match(head)
+        if m:
+            return Intent("job_hunt", {"do": "save", "resume": m.group(1).strip()})
+        if _JH_FORGET.match(head):
+            return Intent("job_hunt", {"do": "forget"})
+        m = _JH_RANK.match(head)
+        if m:
+            return Intent("job_hunt", {"do": "rank", "text": m.group(1)})
+        m = _JH_TAILOR.match(head)
+        if m:        m = _JH_TAILOR.match(head)
+        if m:
+            return Intent("job_hunt", {"do": "tailor", "posting": m.group(1).strip()})
+        if len(head) > 300:
+            return None
+        m = _JH_PROFILE.match(head)
+        if m:
+            key = m.group(1).lower().split()[0]
+            return Intent("job_hunt", {"do": "profile", "key": key, "terms": m.group(2).strip()})
+        if _JH_FIND.match(head):
+            try:
+                import jarvis_job_shortlist as _JS
+                if _JS.mode() == "off":
+                    return None          # not switched on: leave "find me jobs" to the normal paths
+            except Exception:                                # noqa: BLE001
+                return None
+            return Intent("job_hunt", {"do": "find"})
+        m = _JH_APPLIED.match(head)
+        if m:
+            return Intent("job_hunt", {"do": "add", "role": m.group(1).strip(), "company": m.group(2).strip(),
+                                       "status": "applied"})
+        m = _JH_TRACK.match(head)
+        if m:
+            return Intent("job_hunt", {"do": "add", "role": m.group(1).strip(), "company": m.group(2).strip(),
+                                       "status": "found"})
+        m = _JH_MARK.match(head)
+        if m:
+            return Intent("job_hunt", {"do": "mark", "who": m.group(1).strip(), "status": m.group(2).lower()})
+        if _JH_LIST.match(head):
+            return Intent("job_hunt", {"do": "list"})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+_GT_TAIL = r"(?:in|on|to|into|from)\s+(?:my\s+)?google\s+tasks"
+_GT_LIST = re.compile(r"^\W*(?:what(?:'s|\s+is)\s+(?:on|in)|show|list|read|open)(?:\s+me)?\s+(?:my\s+)?google\s+tasks\W*$", re.I)
+_GT_ADD = re.compile(r"^\W*(?:add|put|create)\s+(.{1,200}?)\s+" + _GT_TAIL +
+                     r"(?:\s+(?:due|for|by)\s+(\d{4}-\d{2}-\d{2}))?\W*$", re.I)
+_GT_DONE = re.compile(r"^\W*(?:(?:tick|check|cross)\s+off|complete|finish)\s+(.{1,200}?)\s+" + _GT_TAIL + r"\W*$", re.I)
+_GT_DONE2 = re.compile(r"^\W*mark\s+(.{1,200}?)\s+(?:as\s+)?done\s+" + _GT_TAIL + r"\W*$", re.I)
+
+
+def _sentence(text) -> str:
+    t = str(text or "").strip()
+    return (t[:1].upper() + t[1:] + ".") if t else ""
+
+
+def _gtasks_phrase(text) -> Optional[Intent]:
+    """Strict phrases for Google Tasks. Each one must say "google tasks"."""
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 300 or "google" not in head.lower():
+            return None
+        if _GT_LIST.match(head):
+            return Intent("gtasks", {"do": "list"})
+        m = _GT_ADD.match(head)
+        if m:
+            return Intent("gtasks", {"do": "add", "title": m.group(1).strip(), "due": m.group(2) or ""})
+        m = _GT_DONE.match(head) or _GT_DONE2.match(head)
+        if m:
+            return Intent("gtasks", {"do": "done", "words": m.group(1).strip()})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_gtasks(f: dict) -> Result:
+    """Run one Google Tasks step. A read raises no card; a write raises ONE,
+    inside jarvis_google_tasks, and sends nothing to Google before a yes."""
+    try:
+        import jarvis_google_tasks as GT
+        f = f or {}
+        do = f.get("do")
+        if do == "add":
+            code, out = GT.add_task({"title": f.get("title"), "due": f.get("due") or ""})
+            said = out.get("message") if out.get("ok") else (
+                _sentence(out.get("error")) + " " + str(out.get("message") or "")).strip()
+            return Result(said, "gtasks", private=True)
+        got = GT.list_tasks()
+        if not got.get("ok"):
+            return Result(got.get("message") or "Google Tasks could not be read.", "gtasks", private=True)
+        if do == "done":
+            hits = GT.find_open_task(f.get("words"))
+            if not hits:
+                return Result("I do not see an open task like that in your Google Tasks. Nothing was changed.",
+                              "gtasks", private=True)
+            if len(hits) > 1:
+                names = "; ".join(h["title"] for h in hits[:5])
+                return Result("More than one open task matches (" + names + "). Say more of the title. "
+                              "Nothing was changed.", "gtasks", private=True)
+            code, out = GT.complete_task({"id": hits[0]["id"]})
+            said = out.get("message") if out.get("ok") else (
+                _sentence(out.get("error")) + " " + str(out.get("message") or "")).strip()
+            return Result(said, "gtasks", private=True)
+        if not got.get("tasks"):
+            return Result(got.get("message") or "Google Tasks has no open tasks.", "gtasks", private=True)
+        lines = [f"- {t['title']}" + (f" (due {t['due'][:10]})" if t.get("due") else "") + f" [{t['list']}]"
+                 for t in got["tasks"][:20]]
+        return Result(got["message"] + "\n" + "\n".join(lines), "gtasks", private=True)
+    except Exception as exc:                                 # noqa: BLE001 - said, never swallowed
+        return Result(f"That Google Tasks step could not be done ({type(exc).__name__}). Nothing was changed.",
+                      "gtasks", private=True)
+
+
+def _run_job_hunt(f: dict) -> Result:
+    """Run one tracker/vault step through jarvis_job_hunt. Local file only; nothing is sent or opened."""
+    try:
+        import jarvis_job_hunt as JH
+        f = f or {}
+        do = f.get("do")
+        if do == "forget":
+            said = ("Deleted your saved resume from this PC." if JH.vault_forget()
+                    else "I had no saved resume to delete.")
+            return Result(said, "job_hunt", private=True)
+        if not JH.enabled():
+            return Result(JH.OFF_MESSAGE, "job_hunt", private=True)
+        if do == "save":
+            r = JH.vault_set(resume=f.get("resume"))
+            return Result(r["message"] + (" Say \"forget my resume\" to delete it." if r.get("ok") else ""),
+                          "job_hunt", private=True)
+        if do == "profile":
+            return Result(JH.profile_set(f.get("key"), f.get("terms"))["message"], "job_hunt", private=True)
+        if do in ("rank", "find"):
+            import jarvis_job_shortlist as JS
+            m = JS.mode()
+            if m == "off":
+                return Result(JS.OFF_MESSAGE, "job_hunt", private=True)
+            if do == "find":
+                if m == "search":
+                    qs = JS.search_queries(JH.vault_get()["profile"])
+                    tail = (" I would search for: " + "; ".join(qs[:3])) if qs else \
+                        " Tell me what to look for first: \"set my job roles to ...\"."
+                    return Result(JS.SEARCH_NOT_CONNECTED + tail, "job_hunt", private=True)
+                return Result(JS.NOT_CONNECTED if m == "feeds" else
+                              "In paste mode I rank what you paste: \"rank these jobs: ...\", with --- between postings.",
+                              "job_hunt", private=True)
+            posts = [{"text": t} for t in JS.split_postings(f.get("text"))]
+            return Result(JS.render(JS.rank(posts, JH.vault_get()["profile"])), "job_hunt", private=True)
+        if do == "tailor":
+            return Result(JH.render_tailored(JH.tailor(f.get("posting"), JH.local_model)),
+                          "job_hunt", private=True)
+        if do == "add":
+            return Result(JH.track_add(f.get("company"), f.get("role"), f.get("status") or "found")["message"],
+                          "job_hunt", private=True)
+        if do == "mark":
+            who = str(f.get("who") or "").lower()
+            hits = [a for a in JH.track_list() if who in (a["company"] + " " + a["role"]).lower()]
+            if len(hits) != 1:
+                return Result("I could not tell which job you mean. Say the company name as you gave it to me."
+                              if hits else "I do not have that one in your job tracker.", "job_hunt", private=True)
+            return Result(JH.track_set(hits[0]["id"], f.get("status"))["message"], "job_hunt", private=True)
+        apps = JH.track_list()
+        if not apps:
+            return Result("Your job tracker is empty. Say \"I applied to <role> at <company>\" to add one.",
+                          "job_hunt", private=True)
+        lines = [f"- {a['role']} at {a['company']}: {a['status']}" for a in apps[-20:]]
+        due = JH.due_followups()
+        if due:
+            lines.append("")
+            lines += [f"Time to follow up ({d['day']} days): {d['role']} at {d['company']}." for d in due]
+        return Result("Your job tracker:\n" + "\n".join(lines), "job_hunt", private=True)
+    except Exception as exc:                                 # noqa: BLE001 - said, never swallowed
+        return Result(f"That job step could not be done ({type(exc).__name__}). Nothing was sent or opened.",
+                      "job_hunt", private=True)
 
 
 def _run_job_check(f: dict) -> Result:
