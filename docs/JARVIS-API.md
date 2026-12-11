@@ -35031,6 +35031,8 @@ words and is a patch of its own - `backend/skill-install-note.patch`:
 | `POST /api/skills/install` | `{"path"}` a folder or `.zip` on this PC, or `{"hermes"}` a folder the scan named; `"dry_run": true` stops after the scanner; `"accept_warnings"` for a warning-level skill | **ONE** `modify_own_code` card |
 | `POST /api/skills/import/scan` | a READ-ONLY scan of `%USERPROFILE%\.hermes\skills`: every `SKILL.md`, its verdict, its `scripts/` count. Copies, moves and installs nothing | none |
 | `POST /api/skills/state` | `{"name", "on"}`: off moves the folder to `skills-off\` and drops its index row; on runs the scanner and the card again. `{"name", "remove": true}` deletes ONE skill that is ALREADY turned off - the parked copy `uninstall` cannot see - and refuses an installed name | on: **ONE**; off and remove: none |
+
+**Phone (2026-12-11):** the phone now calls `GET /api/skills/menu` (only its `off` list, to show turned-off skills) and `POST /api/skills/state` with `{name, on}` (Turn off / Turn on). It never sends `remove`. A failed menu read just hides the "Turned off" list. "What skills and connectors do you have?" is answered by `jarvis_quick.py` (`skills_connectors`) from the skills index, the menu's off list and `jarvis_mcp.reach_status()`.
 | `POST /api/skills/edit` | `{"name", "text"}`: the new `SKILL.md`, scanned and installed through the same path | **ONE** |
 
 `GET /api/skills` (the list) and `POST /api/skills/decide` (removal, with its
