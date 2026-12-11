@@ -3847,7 +3847,7 @@ html[data-hud-shell="split-stage"] .dock-label{
          words, never the model's. -->
     <section id="connect-account" hidden aria-live="polite">
       <div class="sh-head">
-        <span class="sh-title">Connect an account</span>
+        <span class="sh-title" id="ca-title">Connect an account</span>
         <span class="sh-kind" id="ca-service"></span>
       </div>
       <div class="sh-box sh-target">
@@ -10635,8 +10635,23 @@ function caPaint(){
   if(noteBox) noteBox.hidden = !said;
   if(note) note.textContent = said || "";
   if(changed) caFields(card);
+  // A Remove / Keep card or a Sign in card (2026-12-10) has no boxes: the button
+  // posts one fixed word to the same save route, and the second button is Cancel.
+  const removing = card.kind === "remove_account";
+  const signing = card.kind === "signin_account";
+  const plain = removing || signing;
+  const title = document.getElementById("ca-title");
+  if(title) title.textContent = removing ? "Remove an account" : (signing ? "Sign in to Google" : "Connect an account");
   const btn = document.getElementById("ca-save");
-  if(btn) btn.textContent = "Save it on this PC";
+  if(btn) btn.textContent = removing ? "Remove it from this PC" : (signing ? "Sign in with Google" : "Save it on this PC");
+  const keep = document.getElementById("ca-cancel");
+  if(keep) keep.textContent = removing ? "Keep it" : (signing ? "Not now" : "Cancel");
+  if(plain){
+    if(noteBox) noteBox.hidden = !card.note;
+    if(note) note.textContent = String(card.note || "");
+  }
+  const lab = noteBox ? noteBox.querySelector(".sh-label") : null;
+  if(lab) lab.textContent = plain ? "Good to know:" : "Atlas's note (unverified):";
 }
 async function caPoll(){
   if(CA.inflight || document.hidden) return;
@@ -10656,6 +10671,8 @@ async function caSave(){
   if(!card) return;
   const values = {};
   let empty = "";
+  if(card.kind === "remove_account"){ values.confirm = "remove"; }
+  if(card.kind === "signin_account"){ values.confirm = "signin"; }
   (card.fields || []).forEach(function(f){
     const input = document.getElementById(caFieldId(f.name));
     const v = input ? input.value : "";
@@ -10686,6 +10703,9 @@ function caReceipt(out){
   // proved. It cannot contain a value - the backend builds it from names and a
   // verdict - and this function adds none.
   const r = (out && typeof out === "object") ? out : {};
+  if(r.kind === "remove" || r.kind === "signin"){
+    return String(r.verify_words || (r.ok ? "Removed." : "Nothing was removed."));
+  }
   const saved = Array.isArray(r.saved_to) ? r.saved_to.join(", ") : "";
   const said = String(r.verify_words || (r.verified ? "It works." : "It was not tested."));
   let text = (saved ? ("Saved in Windows Credential Manager: " + saved + ". ") : "Saved. ") + said;

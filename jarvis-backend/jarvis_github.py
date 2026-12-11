@@ -1378,6 +1378,7 @@ class Request:
     issue_reason: str = ""        # github_issue_state: the optional why on the card
     old_title: str = ""           # github_edit_pr: the title the card showed as "before"
     old_body: str = ""            # github_edit_pr: the body the card showed as "before"
+    item_kind: str = ""           # github_edit_pr: "issue" when the item is an issue ("" = pull request)
     scope: str = ""               # github_list: the closed scope it read
     state: str = ""               # github_list: "open" | "closed" | "all"
     check: str = ""               # github_rerun_workflow: the check it resolved
@@ -5320,6 +5321,49 @@ def plan_issue_labels(args: Optional[dict] = None) -> Request:
     )
 
 
+def _edit_kind_is_issue(args: dict) -> bool:
+    """True when `github_edit_pr` was asked to edit an ISSUE (kind "issue")."""
+    kind = " ".join(str(args.get("kind") or "").split()).lower()
+    if kind in ("", "pr", "pull request", "pull_request", "pull"):
+        return False
+    if kind == "issue":
+        return True
+    raise GitHubError('Jarvis can edit the title and/or body of a "pull request" '
+                      'or of an "issue" (kind). Nothing was changed.')
+
+
+def live_edit_issue_plan(args: Optional[dict] = None, *, fetch=None) -> Request:
+    """Edit ONE issue's title/body, with the 'before' READ from GitHub.
+
+    Same reasoning as `live_issue_state_plan`: the card's "before" is GitHub's
+    own text, never the model's echo of it, so the owner can trust what the card
+    says it will overwrite. A number that is really a pull request is refused
+    here (the pull request path has its own pinned card), and the run re-reads
+    and refuses if the issue changed after the card was shown.
+    """
+    args = dict(args or {})
+    args["kind"] = "issue"
+    repo = _check_repo(args.get("repo"))
+    number = _check_number(args.get("number"), "issue")
+    token = _need_token()
+    doc, err = _read(fetch or _default_fetch,
+                     f"{_repo_path(repo)}/issues/{number}", _headers(token), token)
+    if err:
+        raise GitHubError(f"Jarvis could not read issue #{number} in {repo}, so "
+                          f"no card was raised and nothing was changed. {err}")
+    if not isinstance(doc, dict):
+        raise GitHubError(f"GitHub answered without issue #{number} in {repo}, "
+                          f"so no card was raised and nothing was changed.")
+    if doc.get("pull_request"):
+        raise GitHubError(f"#{number} in {repo} is a pull request, not an issue. "
+                          f"Edit a pull request with kind \"pull request\" "
+                          f"(and its current title/body). No card was raised.")
+    args["old_title"] = _clean_github_text(doc.get("title"), limit=MAX_PR_TITLE,
+                                           wrap=False)
+    args["old_body"] = _lf(str(doc.get("body") or ""))
+    return plan_edit_pr(args)
+
+
 def plan_edit_pr(args: Optional[dict] = None) -> Request:
     """Edit ONE pull request's title and/or body, showing the exact before/after.
 
@@ -5331,7 +5375,10 @@ def plan_edit_pr(args: Optional[dict] = None) -> Request:
     """
     args = args or {}
     repo = _check_repo(args.get("repo"))
-    number = _check_number(args.get("number"), "pull request")
+    is_issue = _edit_kind_is_issue(args)
+    noun = "issue" if is_issue else "pull request"
+    api = "issues" if is_issue else "pulls"
+    number = _check_number(args.get("number"), noun)
     title = args.get("title")
     body = args.get("body")
     want_title = title not in (None, "")
@@ -5365,7 +5412,7 @@ def plan_edit_pr(args: Optional[dict] = None) -> Request:
         payload["title"] = new_title
     if want_body:
         payload["body"] = new_body
-    shown = [f"Repository: {repo}", f"Pull request: #{number}"]
+    shown = [f"Repository: {repo}", f"{noun.capitalize() if is_issue else 'Pull request'}: #{number}"]
     if want_title:
         shown.append(f"Title before: {old_title}")
         shown.append(f"Title after:  {new_title}")
@@ -5384,9 +5431,9 @@ def plan_edit_pr(args: Optional[dict] = None) -> Request:
         ACTION_EDIT_PR,
         f"Jarvis will edit the "
         f"{'title and body' if want_title and want_body else ('title' if want_title else 'body')} "
-        f"of pull request #{number} in {repo}, as you:",
-        (Step("GET", f"{_repo_path(repo)}/pulls/{number}"),
-         Step("PATCH", f"{_repo_path(repo)}/pulls/{number}")),
+        f"of {noun} #{number} in {repo}, as you:",
+        (Step("GET", f"{_repo_path(repo)}/{api}/{number}"),
+         Step("PATCH", f"{_repo_path(repo)}/{api}/{number}")),
         body=payload,
         shows=card,
         touches=EDIT_PR_TOUCHES,
@@ -5396,6 +5443,7 @@ def plan_edit_pr(args: Optional[dict] = None) -> Request:
         old_body=old_body,
         pr_title=new_title,
         pr_body=new_body,
+        item_kind="issue" if is_issue else "",
     )
 
 
@@ -8405,34 +8453,40 @@ def _run_issue_labels(r: Request, fetch: Callable, token: str,
 def _run_edit_pr(r: Request, fetch: Callable, token: str,
                  headers: dict) -> dict:
     """Re-read the pull request, refuse unless it is still the carded one, PATCH."""
-    doc, err = _read(fetch, f"{_repo_path(r.repo)}/pulls/{r.number}",
+    is_issue = r.item_kind == "issue"
+    noun = "issue" if is_issue else "pull request"
+    api = "issues" if is_issue else "pulls"
+    doc, err = _read(fetch, f"{_repo_path(r.repo)}/{api}/{r.number}",
                      headers, token)
     if err:
         return {"ok": False, "error": err}
     if not isinstance(doc, dict):
-        return {"ok": False, "error": "GitHub answered without the pull request, "
+        return {"ok": False, "error": f"GitHub answered without the {noun}, "
                                       "so nothing was changed."}
+    if is_issue and doc.get("pull_request"):
+        return {"ok": False, "error": "That number is a pull request, not an "
+                                      "issue, so nothing was changed."}
     if "title" in (r.body or {}):
         live_title = _clean_github_text(doc.get("title"), limit=MAX_PR_TITLE,
                                         wrap=False)
         if live_title != r.old_title:
             return {"ok": False, "error": (
-                "That pull request's title is no longer the one on the card, so "
-                "it is not the pull request you approved an edit to. Nothing was "
+                f"That {noun}'s title is no longer the one on the card, so "
+                f"it is not the {noun} you approved an edit to. Nothing was "
                 "changed.")}
     if "body" in (r.body or {}):
         live_body = _lf(str(doc.get("body") or ""))
         if live_body != r.old_body:
             return {"ok": False, "error": (
-                "That pull request's body is no longer the one on the card, so "
-                "it is not the pull request you approved an edit to. Nothing was "
+                f"That {noun}'s body is no longer the one on the card, so "
+                f"it is not the {noun} you approved an edit to. Nothing was "
                 "changed.")}
     payload = json.dumps(r.body, ensure_ascii=False).encode("utf-8")
     write_headers = dict(headers, **{"Content-Type": "application/json"})
     try:
         status, text, answer_headers = _fetched(
             fetch("PATCH", GITHUB_API
-                  + f"{_repo_path(r.repo)}/pulls/{r.number}",
+                  + f"{_repo_path(r.repo)}/{api}/{r.number}",
                   headers=write_headers, body=payload, timeout=TIMEOUT))
     except Exception as exc:                 # noqa: BLE001 - the NAME only
         return {"ok": False,
@@ -8450,7 +8504,7 @@ def _run_edit_pr(r: Request, fetch: Callable, token: str,
     if "body" in (r.body or {}):
         parts.append("body")
     return {"ok": True, "text": (
-        f"Edited the {' and '.join(parts) or 'text'} of pull request "
+        f"Edited the {' and '.join(parts) or 'text'} of {noun} "
         f"#{r.number} in {r.repo} to exactly what the card showed. Nothing else "
         f"about it changed.")}
 

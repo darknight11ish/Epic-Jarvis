@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-voiceprint-action"
+description = "Enables the voiceprint_action command without any pre-configured scope."
+commands.allow = ["voiceprint_action"]
+
+[[permission]]
+identifier = "deny-voiceprint-action"
+description = "Denies the voiceprint_action command without any pre-configured scope."
+commands.deny = ["voiceprint_action"]

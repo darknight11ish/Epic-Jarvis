@@ -1286,6 +1286,11 @@ fn main() {
             "voiceprint_add",
             "voiceprint_forget",
             "voiceprint_set_enabled",
+            // The guided training (2026-12-10): read the plan for one kind of
+            // writing, and make ONE change (two drafts, a pick, a score, an
+            // edit, add or remove a kind) on a route the Rust picks itself.
+            "voiceprint_training",
+            "voiceprint_action",
             // Interrupting by talking and "One moment." (voice_flow.rs):
             // ask for one utterance to be checked, read the status's `flow`
             // block, fetch the clip. Quickbar only; none records anything.

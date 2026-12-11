@@ -93,19 +93,295 @@ def tracker_path() -> Path:
     return Path(env) if env else _config_dir() / "job_tracker.json"
 
 
+# --------------------------------------------------------- sealing the files --
+#
+# 2026-12-10 (audit finding: the resume and tracker were plain JSON). With
+# `[jobs] seal_files = "on"` both files are written scrambled (AES-256-GCM)
+# with their own key in Windows Credential Manager ("Jarvis Backend/job files
+# key"). OFF by default: nothing changes until the owner turns it on.
+#
+#  * A sealed file is ALWAYS opened when its key is there, whatever the switch
+#    says - turning the switch off stops new sealing, it never strands a file.
+#  * FAIL CLOSED: a sealed file whose key is missing is never read as empty and
+#    never overwritten. Reads answer "nothing" and writes refuse in plain words.
+#  * A file that cannot be read at all (damaged) is moved aside, never
+#    overwritten, before the next save (audit item 3).
+#  * The key is never logged and never leaves this PC except inside the
+#    already-encrypted backup archive (jarvis_backup.py carries it).
+
+KEY_TARGET = "Jarvis Backend/job files key"
+MAGIC = b"JSEAL1\n"
+_NONCE_LEN = 12
+#: tests put a fake Credential Manager here; production leaves it None
+_KEY_STORE_FACTORY: Optional[Callable] = None
+
+SEAL_OFF_MESSAGE = ("Your job files are stored scrambled, but their key is not on this PC, "
+                    "so I left them alone. Restore the key from a backup or turn this off "
+                    "after restoring the files.")
+
+
+class SealedFileUnavailable(Exception):
+    """A sealed file cannot be opened (no key, wrong key, or tampered)."""
+
+
+def seal_enabled(framework: Optional[dict] = None) -> bool:
+    """Off unless `[jobs] seal_files` says "on"."""
+    try:
+        if framework is None:
+            import jarvis_framework
+            framework = jarvis_framework.load_framework() or {}
+        raw = (framework.get("jobs") or {}).get("seal_files")
+    except Exception:                               # noqa: BLE001 - fail closed (plain, as today)
+        return False
+    return str(raw if raw is not None else "").strip().lower() == "on"
+
+
+def _store():
+    if _KEY_STORE_FACTORY is not None:
+        return _KEY_STORE_FACTORY()
+    import jarvis_token_store as ts
+    return ts.WindowsStore(target=KEY_TARGET)
+
+
+def get_key(create: bool = False) -> Optional[bytes]:
+    """The 32-byte key, or None when there is none. Makes one only when asked."""
+    import base64
+    import secrets
+    try:
+        store = _store()
+        text = store.read()
+        if text is None:
+            if not create:
+                return None
+            text = base64.b64encode(secrets.token_bytes(32)).decode("ascii")
+            store.write(text)
+            if store.read() != text:
+                return None
+        key = base64.b64decode(text, validate=True)
+        return key if len(key) == 32 else None
+    except Exception:                               # noqa: BLE001 - named by absence, never by message
+        return None
+
+
+def _aad(path: Path) -> bytes:
+    return b"jobfile|" + path.name.lower().encode("utf-8")
+
+
+def is_sealed_bytes(raw: bytes) -> bool:
+    return raw[:len(MAGIC)] == MAGIC
+
+
+def is_sealed(path: Path) -> bool:
+    try:
+        with open(path, "rb") as f:
+            return is_sealed_bytes(f.read(len(MAGIC)))
+    except OSError:
+        return False
+
+
+def _seal_bytes(path: Path, plain: bytes, key: bytes) -> bytes:
+    import secrets
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    nonce = secrets.token_bytes(_NONCE_LEN)
+    return MAGIC + nonce + AESGCM(key).encrypt(nonce, plain, _aad(path))
+
+
+def _open_bytes(path: Path, raw: bytes, key: bytes) -> bytes:
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    body = raw[len(MAGIC):]
+    return AESGCM(key).decrypt(body[:_NONCE_LEN], body[_NONCE_LEN:], _aad(path))
+
+
+def _load(path: Path):
+    """Parsed JSON from a plain or sealed file. Raises FileNotFoundError when
+    absent, SealedFileUnavailable when sealed and not openable."""
+    raw = path.read_bytes()
+    if is_sealed_bytes(raw):
+        key = get_key()
+        if key is None:
+            raise SealedFileUnavailable("no key")
+        try:
+            raw = _open_bytes(path, raw, key)
+        except Exception:                           # noqa: BLE001
+            raise SealedFileUnavailable("key does not open this file") from None
+    return json.loads(raw.decode("utf-8"))
+
+
 def _read(path: Path, default):
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = _load(path)
         return data if isinstance(data, type(default)) else default
-    except Exception:                               # noqa: BLE001
+    except Exception:                               # noqa: BLE001 - SealedFileUnavailable reads as nothing
         return default
+
+
+def _move_aside_if_unreadable(path: Path) -> None:
+    """A file that exists but cannot be read is kept, not overwritten."""
+    if not path.exists():
+        return
+    try:
+        _load(path)
+        return
+    except SealedFileUnavailable:
+        raise
+    except Exception:                               # noqa: BLE001 - damaged, not sealed
+        pass
+    try:
+        aside = path.with_name(path.name + ".damaged-" + time.strftime("%Y%m%d-%H%M%S"))
+        os.replace(path, aside)
+    except OSError:
+        pass
+
+
+def _dump(path: Path, data, seal: bool) -> bytes:
+    plain = json.dumps(data, ensure_ascii=False, indent=1).encode("utf-8")
+    if not seal:
+        return plain
+    key = get_key(create=True)
+    if key is None:
+        raise SealedFileUnavailable("no key")
+    return _seal_bytes(path, plain, key)
 
 
 def _write(path: Path, data) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
+    # Never overwrite a sealed file we cannot open; never clobber a damaged one.
+    _move_aside_if_unreadable(path)
+    seal = is_sealed(path) or seal_enabled()
+    blob = _dump(path, data, seal)
     tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.write_bytes(blob)
     os.replace(tmp, path)
+
+
+def _paths() -> list:
+    return [vault_path(), tracker_path()]
+
+
+def seal_now() -> dict:
+    """Seal any plain job file in place, safely: write to a temp file, open it
+    again and compare, keep the plain original as `<name>.plain-<date>`, then
+    swap. Any failure leaves the live file exactly as it was."""
+    out = {"ok": True, "sealed": [], "already": [], "failed": [], "message": ""}
+    with _LOCK:
+        for path in _paths():
+            if not path.is_file():
+                continue
+            if is_sealed(path):
+                out["already"].append(path.name)
+                continue
+            try:
+                data = _load(path)
+                key = get_key(create=True)
+                if key is None:
+                    raise SealedFileUnavailable("no key")
+                blob = _seal_bytes(path, json.dumps(data, ensure_ascii=False, indent=1).encode("utf-8"), key)
+                if json.loads(_open_bytes(path, blob, key).decode("utf-8")) != data:
+                    raise ValueError("verify")
+                tmp = path.with_suffix(path.suffix + ".sealing")
+                tmp.write_bytes(blob)
+                keep = path.with_name(path.name + ".plain-" + time.strftime("%Y%m%d"))
+                os.replace(path, keep)
+                try:
+                    os.replace(tmp, path)
+                    if _load(path) != data:
+                        raise ValueError("swap")
+                except Exception:                   # noqa: BLE001 - put the original back
+                    try:
+                        os.replace(keep, path)
+                    finally:
+                        out["failed"].append(path.name)
+                    continue
+                out["sealed"].append(path.name)
+            except Exception:                       # noqa: BLE001
+                out["failed"].append(path.name)
+    out["ok"] = not out["failed"]
+    if out["failed"]:
+        out["message"] = ("I could not scramble " + ", ".join(out["failed"]) +
+                          ". Nothing was changed.")
+    elif out["sealed"]:
+        out["message"] = ("Your job files are now stored scrambled. The old plain copies are "
+                          "kept for now - delete them once you are happy.")
+    else:
+        out["message"] = "Nothing to scramble."
+    return out
+
+
+def unseal_now() -> dict:
+    """Rollback: write the files back as plain JSON (needs the key)."""
+    out = {"ok": True, "unsealed": [], "failed": []}
+    with _LOCK:
+        for path in _paths():
+            if not path.is_file() or not is_sealed(path):
+                continue
+            try:
+                data = _load(path)
+                plain = json.dumps(data, ensure_ascii=False, indent=1).encode("utf-8")
+                tmp = path.with_suffix(path.suffix + ".unsealing")
+                tmp.write_bytes(plain)
+                os.replace(tmp, path)
+                out["unsealed"].append(path.name)
+            except Exception:                       # noqa: BLE001
+                out["failed"].append(path.name)
+    out["ok"] = not out["failed"]
+    return out
+
+
+def plain_copies() -> list:
+    """Plain leftovers `seal_now` kept, so the owner can be asked to delete them."""
+    found = []
+    for path in _paths():
+        found += sorted(path.parent.glob(path.name + ".plain-*"))
+        found += sorted(path.parent.glob(path.name + ".damaged-*"))
+    return found
+
+
+def delete_plain_copies() -> int:
+    """Overwrite then delete every plain leftover. Only called on the owner's say-so."""
+    n = 0
+    for p in plain_copies():
+        try:
+            size = p.stat().st_size
+            with open(p, "r+b") as f:
+                f.write(b"\0" * size)
+                f.flush()
+                os.fsync(f.fileno())
+            p.unlink()
+            n += 1
+        except OSError:
+            continue
+    return n
+
+
+def storage_status(framework: Optional[dict] = None) -> dict:
+    files = {}
+    for path in _paths():
+        files[path.name] = ("sealed" if is_sealed(path) else "plain") if path.is_file() else "absent"
+    return {"seal_files": seal_enabled(framework), "files": files, "plain_copies": len(plain_copies())}
+
+
+def _guard_dict(fn):
+    import functools
+
+    @functools.wraps(fn)
+    def run(*a, **k):
+        try:
+            return fn(*a, **k)
+        except SealedFileUnavailable:
+            return {"ok": False, "message": SEAL_OFF_MESSAGE}
+    return run
+
+
+def _guard_bool(fn):
+    import functools
+
+    @functools.wraps(fn)
+    def run(*a, **k):
+        try:
+            return fn(*a, **k)
+        except SealedFileUnavailable:
+            return False
+    return run
 
 
 # ---------------------------------------------------------------------- vault --
@@ -120,6 +396,7 @@ def vault_get() -> dict:
             "feeds": [str(x) for x in (v.get("feeds") or [])][:MAX_FEEDS]}
 
 
+@_guard_dict
 def vault_set(resume=None, skills=None, answers=None, framework: Optional[dict] = None) -> dict:
     """Save any of the three parts; the ones left None stay as they are."""
     if not enabled(framework):
@@ -151,6 +428,7 @@ def vault_set(resume=None, skills=None, answers=None, framework: Optional[dict] 
             "skills": len(v["skills"]), "answers": len(v["answers"])}
 
 
+@_guard_dict
 def profile_set(key: str, terms, framework: Optional[dict] = None) -> dict:
     """Save what to look for: `roles`, `keywords` or `avoid` (a comma-separated string or a list)."""
     if not enabled(framework):
@@ -176,6 +454,12 @@ def profile_set(key: str, terms, framework: Optional[dict] = None) -> dict:
 def vault_forget() -> bool:
     """Delete the vault. Always allowed, even when the switch is off."""
     with _LOCK:
+        # A resume left behind as a plain leftover would defeat "forget".
+        for p in list(vault_path().parent.glob(vault_path().name + ".plain-*")):
+            try:
+                p.unlink()
+            except OSError:
+                pass
         try:
             vault_path().unlink()
             return True
@@ -373,6 +657,7 @@ def _apps() -> list:
     return _read(tracker_path(), [])
 
 
+@_guard_dict
 def track_add(company: str, role: str, status: str = "found", url: str = "",
               framework: Optional[dict] = None) -> dict:
     if not enabled(framework):
@@ -394,6 +679,7 @@ def track_add(company: str, role: str, status: str = "found", url: str = "",
     return {"ok": True, "id": row["id"], "message": f"Tracking {role} at {company} as {status}."}
 
 
+@_guard_dict
 def track_set(app_id, status: str, framework: Optional[dict] = None) -> dict:
     if not enabled(framework):
         return {"ok": False, "message": OFF_MESSAGE}
@@ -415,6 +701,7 @@ def track_list() -> list:
     return [dict(a) for a in _apps()]
 
 
+@_guard_bool
 def track_remove(app_id) -> bool:
     with _LOCK:
         apps = _apps()
@@ -444,6 +731,7 @@ def due_followups(framework: Optional[dict] = None) -> list:
     return out
 
 
+@_guard_bool
 def mark_nudged(app_id, steps) -> bool:
     with _LOCK:
         apps = _apps()

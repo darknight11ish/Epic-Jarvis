@@ -566,7 +566,7 @@ ROWS = [
     # never in the note lane's - both directions, because the measured bug was
     # "can you merge two notes" answered by the GitHub lane about merge commits.
     ("can you merge two notes", ("note_merge_ask",), nothing_written()),
-    ("merge my notes", ("note_merge_ask",), nothing_written()),
+    ("merge my notes", ("note_merge_ask", "note_consolidate"), nothing_written()),
     ("merge my two Newsletter notes", ("note_merge_ask",), nothing_written()),
     ("can you merge the pull request", ("<not-note>",), nothing_written()),
     ("merge pull request 12", ("<not-note>",), nothing_written()),

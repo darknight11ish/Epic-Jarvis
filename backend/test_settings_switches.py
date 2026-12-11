@@ -139,12 +139,12 @@ def t_every_switch_writes_the_tool_the_model_is_offered():
     # switch the turn ignored would be a lie. test_asks_first.py carries the
     # same 74 and the same reason: the union of wave 16E's two review tools and
     # the 22:30/23:00 rulings' seven GitHub tools (67 + 7).
-    check("the in-app rows: 91, every tool the model can be offered",
+    check("the in-app rows: 92, every tool the model can be offered",
           AF.TOOLS_SWITCHABLE == (AF.TIER_A + AF.TIER_B
                                   + tuple(t for t in AF.TIER_C
                                           if t not in AF.NOT_A_SWITCH)
                                   + AF.TIER_UNLISTED + AF.TIER_EXTRA)
-          and len(AF.TOOLS_SWITCHABLE) == 91)
+          and len(AF.TOOLS_SWITCHABLE) == 92)
     # The PC half of the law, proved against the page itself rather than
     # assumed: jarvis-desktop/src/asks-first.js carries its own copy of the
     # list (the Tools page's rows), so a tool added on one side alone fails
@@ -172,10 +172,11 @@ def t_every_switch_writes_the_tool_the_model_is_offered():
         check(f"{action}: the file now lists {real} (and never the action's own name if that differs)",
               real in got and (action == real or action not in got), got)
         if real not in ("my_spending", "retirement_whatif", "browser_control",
-                        "rea_investigate", "my_files", "send_text_message"):
+                        "rea_investigate", "my_files", "send_text_message",
+                        "send_message"):
             # Those six are offered by their own setup rule as well as the
             # file (a listed folder, the second card's browser lane, [rea]
-            # enabled, hands-free mode on), so only the file line is asserted
+            # enabled, hands-free mode on, [messaging] enabled), so only the file line is asserted
             # for them here.
             check(f"{action}: the model is offered it (jarvis_agent.offered_tools)",
                   real in AG.offered_tools(got), AG.offered_tools(got))

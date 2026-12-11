@@ -559,6 +559,10 @@
       "title": "Atlas wants to send a file from your PC to your phone"
     },
     {
+      "action": "send_message",
+      "title": "Atlas wants to send a message in Slack or a phone app"
+    },
+    {
       "action": "send_text_message",
       "title": "Atlas wants to send a text message from your phone"
     },
@@ -2277,6 +2281,18 @@
       "notice": {
         "title": "Atlas wants to send a file from your PC to your phone",
         "summary": "Atlas wants to send one file from your folders to your phone.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "send_message",
+      "notice": {
+        "title": "Atlas wants to send a message in Slack or a phone app",
+        "summary": "Atlas wants to send a message in Slack or a phone app.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
