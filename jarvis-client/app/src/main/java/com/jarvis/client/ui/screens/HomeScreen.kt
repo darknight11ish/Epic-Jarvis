@@ -708,6 +708,12 @@ data class HomeState(
      */
     val projectChat: String? = null,
     /**
+     * The name of a project Atlas OFFERS because the owner's words named it
+     * ([com.jarvis.client.net.ProjectOffer]), or null. A question with two
+     * buttons; nothing switches until the owner taps the yes.
+     */
+    val projectOffer: String? = null,
+    /**
      * The owner asked Jarvis to think about the NEXT question
      * ([com.jarvis.client.net.Thinking.ONE_SHOT], the owner's decision of
      * 2026-10-11): the "Think" key beside the chat box is lit, and the key
@@ -1182,6 +1188,10 @@ data class HomeActions(
      * ([com.jarvis.client.JarvisRuntime.setTemporaryChat]).
      */
     val onToggleTemporary: () -> Unit = {},
+    /** "Chat inside it" on a project offer: the same new chat as choosing the project. */
+    val onAcceptProjectOffer: () -> Unit = {},
+    /** "Not now" on a project offer: not offered again in this conversation. */
+    val onDeclineProjectOffer: () -> Unit = {},
     /**
      * Turn "Think about this one" on or off for the NEXT question
      * ([com.jarvis.client.JarvisRuntime.setThinkOnce]). Memory only: no
@@ -5592,6 +5602,10 @@ private fun Composer(
     }
     // A project chat says so while it is on (net/ChatProject.kt).
     state.projectChat?.let { ProjectChatMarker(it) }
+    // Atlas offers a project when the words name one (net/ProjectOffer.kt).
+    state.projectOffer?.let {
+        ProjectOfferCard(it, actions.onAcceptProjectOffer, actions.onDeclineProjectOffer)
+    }
     VoiceStrips(state, actions)
     // A picture waiting to go with the next question. Remove drops it.
     if (state.pictureBusy) {
@@ -6454,6 +6468,36 @@ private fun TemporaryChatMarker(empty: Boolean) {
                     color = chrome.textMid,
                 )
             }
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+}
+
+/**
+ * "That sounds like your project X. Chat inside it?" - an OFFER, with two
+ * buttons ([com.jarvis.client.net.ProjectOffer]). Nothing switches until the
+ * owner taps the yes; "Not now" is remembered for the rest of the chat.
+ */
+@Composable
+private fun ProjectOfferCard(name: String, onYes: () -> Unit, onNo: () -> Unit) {
+    val chrome = LocalChrome.current
+    val accent = LocalAccent.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(LocalRadii.current.controlShape)
+            .background(accent.copy(alpha = 0.10f))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        Text(
+            com.jarvis.client.net.ProjectOffer.line(name),
+            style = MaterialTheme.typography.bodySmall,
+            color = chrome.textHi,
+        )
+        Row {
+            Quiet(com.jarvis.client.net.ProjectOffer.YES, onClick = onYes)
+            Spacer(Modifier.width(12.dp))
+            Quiet(com.jarvis.client.net.ProjectOffer.NO, color = chrome.textMid, onClick = onNo)
         }
     }
     Spacer(Modifier.height(8.dp))

@@ -43140,3 +43140,7 @@ The phone has had "Chat about this project" since section 88.7; the desktop now 
 
 Not field-tested on a real PC.
 
+## Atlas offers a project when your words name one (2026-12-11)
+
+No new route and no new field: the apps compare the owner's typed words with the project names they already read from `GET /api/projects` (kept on the device, at most five minutes), on the device. If exactly one project is named, Atlas shows "That sounds like your project X. Chat inside it?" with two buttons. **Chat inside it** does what choosing the project does (a new chat that sends `project`, section 88.7); **Not now** is remembered for the rest of that conversation. It is only ever a question: nothing switches by itself, nothing about the words is sent to the PC for it, and it is never offered in a project chat, in Incognito, or for a name under 4 letters or on the stoplist (work, home, notes, ...). The rule and its cases are one table, `contract/project-offer-cases.json` (`jarvis-desktop/tests/chat-project.mjs`, the phone's `ProjectOfferTest`). Desktop: the Alt+Space bar and the HUD page. Phone: Home, under the chat. Not field-tested on a real PC or phone.
+

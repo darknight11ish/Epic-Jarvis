@@ -206,3 +206,92 @@ export function createProjectChat({
   };
   return p;
 }
+
+/* ── Offering a project when the words name one (2026-12-11) ───────────────
+ * An OFFER only: Atlas asks "chat inside this project?" and the owner taps.
+ * Nothing switches by itself, and nothing is sent anywhere - the words are
+ * compared on this device with the project names the PC already listed.
+ * Whole words only, one project only; short or generic names never offer.
+ * The rule and its cases are shared with the phone (ProjectOffer.kt):
+ * jarvis-client/app/src/test/resources/contract/project-offer-cases.json.
+ */
+// BEGIN project-offer-matcher (the HUD page carries a byte-identical copy)
+export const OFFER_MIN_LEN = 4;
+export const OFFER_STOPLIST = [
+  "chat", "chats", "general", "health", "home", "idea", "ideas", "life", "list", "main", "misc", "money",
+  "new", "note", "notes", "other", "personal", "project", "projects", "school", "stuff", "test",
+  "testing", "tests", "todo", "todos", "work",
+];
+export function matchProjectOffer(text, projects) {
+  const norm = (s) => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const said = ` ${norm(text)} `;
+  if (said.trim() === "" || !Array.isArray(projects)) return null;
+  const hits = [];
+  for (const p of projects) {
+    if (!p || typeof p.name !== "string") continue;
+    const n = norm(p.name);
+    if (n.length < OFFER_MIN_LEN || OFFER_STOPLIST.includes(n)) continue;
+    if (said.includes(` ${n} `)) hits.push(p);
+  }
+  return hits.length === 1 ? hits[0] : null;
+}
+// END project-offer-matcher
+
+export const projectOfferLine = (name) =>
+  `That sounds like your project "${name}". Chat inside it? This starts a new chat that uses only that project's notes and numbers.`;
+export const PROJECT_OFFER_YES = "Chat inside it";
+export const PROJECT_OFFER_NO = "Not now";
+
+/**
+ * The offer line under the bar. `load()` resolves the `GET /api/projects`
+ * answer (cached for five minutes; a failed read means no offer, quietly);
+ * `blocked()` is true while a project is chosen or Incognito is on; `accept`
+ * is called with the project when the owner taps the yes button.
+ */
+export function createProjectOffer({ box, line, yes, no, load, blocked, accept, onChange }) {
+  const o = {
+    pending: null,
+    dismissed: new Set(),
+    cache: null,
+    at: 0,
+    async consider(text, now = Date.now()) {
+      if (blocked() || o.pending) return;
+      try {
+        if (!o.cache || now - o.at > 300000) {
+          o.cache = parseProjects(await load());
+          o.at = now;
+        }
+      } catch {
+        return;
+      }
+      if (blocked()) return;
+      const hit = matchProjectOffer(text, o.cache.filter((p) => !o.dismissed.has(p.id)));
+      if (!hit) return;
+      o.pending = hit;
+      line.textContent = projectOfferLine(hit.name);
+      box.hidden = false;
+      onChange();
+    },
+    hide() {
+      o.pending = null;
+      box.hidden = true;
+      line.textContent = "";
+      onChange();
+    },
+    /** A new conversation: forgets what was turned down. */
+    reset() {
+      o.dismissed.clear();
+      if (o.pending) o.hide();
+    },
+  };
+  yes.addEventListener("click", () => {
+    const p = o.pending;
+    o.hide();
+    if (p) accept(p);
+  });
+  no.addEventListener("click", () => {
+    if (o.pending) o.dismissed.add(o.pending.id);
+    o.hide();
+  });
+  return o;
+}

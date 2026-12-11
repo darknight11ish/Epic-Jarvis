@@ -319,6 +319,52 @@ class ChatSession(
      */
     val project: StateFlow<ChatProject.Pick?> = _project.asStateFlow()
 
+    private val _projectOffer = MutableStateFlow<ChatProject.Pick?>(null)
+
+    /**
+     * A project Atlas OFFERS because the owner's words named it ([ProjectOffer]),
+     * or null. A question only: nothing switches until [acceptProjectOffer].
+     */
+    val projectOffer: StateFlow<ChatProject.Pick?> = _projectOffer.asStateFlow()
+
+    private val declinedProjects = mutableSetOf<String>()
+    private var projectNames: List<ChatProject.Pick> = emptyList()
+    private var projectNamesAt = 0L
+
+    /**
+     * After a typed question was answered: does it name one of the owner's
+     * projects? The list is the PC's own (`GET /api/projects`), read at most
+     * every five minutes; a read that fails means no offer, quietly. Never in
+     * a project chat or an Incognito chat, and never for a project turned down
+     * in this conversation.
+     */
+    suspend fun considerProject(message: String) {
+        if (_project.value != null || _temporary.value || _projectOffer.value != null) return
+        val now = System.currentTimeMillis()
+        if (projectNamesAt == 0L || now - projectNamesAt > 300_000L) {
+            val read = (api.projectsCall(Projects.PATH, null) as? ApiResult.Ok)?.value
+                ?.takeIf { it.code in 200..299 }?.body?.let { Projects.parseList(it) } ?: return
+            projectNames = read.projects.map { ChatProject.Pick(it.id, it.name) }
+            projectNamesAt = now
+        }
+        if (_project.value != null || _temporary.value) return
+        _projectOffer.value =
+            ProjectOffer.match(message, projectNames.filter { it.id !in declinedProjects })
+    }
+
+    /** The owner tapped "Chat inside it": the same new chat as choosing the project. */
+    fun acceptProjectOffer(): String? {
+        val pick = _projectOffer.value ?: return null
+        _projectOffer.value = null
+        return setProject(pick)
+    }
+
+    /** "Not now": not offered again in this conversation. */
+    fun declineProjectOffer() {
+        _projectOffer.value?.let { declinedProjects += it.id }
+        _projectOffer.value = null
+    }
+
     /**
      * Starts a NEW conversation inside [pick]'s project, or leaves the project
      * ([pick] null) with another new conversation - so nothing said under one
@@ -1315,6 +1361,8 @@ class ChatSession(
      * does not touch it.
      */
     fun newConversation() {
+        declinedProjects.clear()
+        _projectOffer.value = null
         conversation++
         conversationId = ChatHistory.newConversationId()
         lastTurnAt = 0L
