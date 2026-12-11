@@ -16779,8 +16779,9 @@ loosen what asks first", which covers both uses of that card.
 
 **Not covered, said plainly.** The ntfy push (ARCHITECTURE section 4, "ntfy
 push"; text made from Jarvis's own tables, never payload) is sent from the
-owner's `jarvis_gate.py`, which this repository only patches - Lockdown does
-not stop it yet. A plug-in program that is already running and was approved
+owner's `jarvis_gate.py`. Since 2026-12-11 (PR 1939) it stops while Lockdown is
+on, but only on a PC that has the published base's `jarvis_gate.py`; the patcher
+alone does not carry it. A plug-in program that is already running and was approved
 before Lockdown keeps running until it is stopped (each of its tool calls
 still asks, as always).
 
@@ -43128,3 +43129,14 @@ Not a route: a model tool, offered only when both its Tools-page switch and `[me
 `GET /api/tutor-settings` answers `{"ok", "title", "detail", "chunk", "hints", "depth", "length", "defaults", "settings": [{"key", "title", "value", "choices": [{"id", "label"}]}]}` for the four choices of "teach me": `chunk` (`short`, `normal`, `long` = 2, 4 or 6 sentences a piece), `hints` (0, 1 or 2 before Atlas tells the answer) `depth` (`beginner`, `normal`, `challenge`) and, since 2026-12-11, `length` (`quick`, `normal`, `deep`: 3, 5 or 10 quiz questions; 5, 12 or 20 lesson parts; brief, standard or detailed study notes; `normal` is what Atlas always did). `POST /api/tutor-settings` takes any of them (`{"chunk": "long"}`) and answers the same body plus `said`; a value that is not one of the choices is `400 bad_value` with a sentence, never replaced. Cardless; it paces a lesson and never changes how strictly an answer is marked. It is saved in `tutor-prefs.json` beside the other settings, read by `jarvis_tutor.settings()` (a lesson's own arguments beat it and are not saved). Installed by the ready plug-in `tutor-settings` (`jarvis_tutor_prefs.install`), no patch.
 
 The `quiz_me` tool's `mode: "teach"` now also starts from `transcript` (pasted words, time stamps and "[Music]" cues removed) or `video` (a YouTube link). A video raises the same one approval card per link as the video quiz (`jarvis_youtube`, `purpose: "lesson"`); after the tap, `op: status` starts the lesson from the captions, which the module hands over once and does not keep. Both are outside text. Lines of a source that read like instructions to Atlas (`jarvis_injection` medium or high) are dropped and the learner is told how many; an answer that reads like an instruction to the marker (high) can never be a "got it". Design record: `decisions.d/2026-12-09-tutor-video-sources-and-settings.md`.
+
+## Progress updates to the phone (2026-12-11)
+
+No new route, and no new field in any answer. Atlas can send short progress lines OUT to the phone through the owner's own ntfy server (`jarvis_progress_push.py`). Nothing comes back by this route: a reply never starts an action, and approving is never done by text.
+
+- **Off by default.** `[progress_push] enabled = "on"` in the settings file, plus the same two settings the approval doorbell uses: `JARVIS_NTFY_SERVER` and `JARVIS_NTFY_TOPIC`. An optional `JARVIS_NTFY_TOKEN` is sent only to that server and never logged or written down.
+- **Private network only.** The server must be this PC, a Tailscale address (`100.64.0.0/10`, `fd7a:115c:a1e0::/48`) or a name ending in `.ts.net`. Any other address is refused and nothing is sent.
+- **Fixed words, no content.** The only lines are `N of M steps done.`, `A task is done.`, `A task stopped with a problem.`, `A task is waiting for you.` and a test line. No task title, step text, file, email, memory or model-written text is ever in one.
+- **Stops** while Lockdown is on or a chat is private (an unreadable state counts as on). At most one line per 15 seconds (finish, problem and waiting lines skip the gap) and 30 per hour.
+- **Where it fires from:** each time a background task (`jarvis_tasks.py`) checkpoints a step, finishes, fails or waits.
+- **Chat:** "are progress updates on?" says whether it is ready and, if not, the setup steps in plain words. "Send a test update to my phone" sends one fixed line, and still obeys the private-network rule. Both phone and desktop chat reach it the same way; there is no screen for it in either app yet (ARCHITECTURE section 8).

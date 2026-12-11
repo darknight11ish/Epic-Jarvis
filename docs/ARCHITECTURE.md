@@ -3069,6 +3069,17 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **Progress updates to the phone are a settings-file switch and a chat phrase, and have no screen in
+  either app yet** (2026-12-11). `jarvis_progress_push.py` sends short fixed lines OUT through the
+  owner's own ntfy server, reached only over Tailscale, when a background task checkpoints, finishes,
+  fails or waits. It is the phone's notification app (ntfy) that shows them, so the phone app and the
+  desktop app are equal here: both reach it by saying "are progress updates on?" or "send a test update
+  to my phone" in chat, and neither has a button. It is off until `[progress_push] enabled = "on"`; the
+  switch is the owner's own file edit (the same way `[messaging]` and `[jobs]` are switched on), so
+  there is no approval card for turning it on - it sends nothing but fixed words, and the approval card
+  for every real action is unchanged. It is send-only: no reply is read, and approving never happens by
+  text. A "commands back" step is not built and needs the owner's go-ahead first. Settings screens for
+  it in both apps would land together, not one side first.
 - **Reading a job page is a chat phrase with one approval card, and has no screen in either
   app yet** (2026-12-11). "Read this job page: <https address>" raises ONE `job_page_read`
   card (tier "ask", one page per card, the address in full, nothing fetched before the yes)

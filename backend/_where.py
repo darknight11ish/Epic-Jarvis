@@ -396,6 +396,9 @@ SHIPPED = (
     # Job page reading (2026-12-11): ONE approval card per page, then one guarded GET and a
     # plain-words check; reached by the chat door in jarvis_quick - no patch
     "jarvis_job_read.py",
+    # Progress updates to the phone (2026-12-11): short fixed lines through the owner's own ntfy server,
+    # Tailscale-only, off unless `[progress_push] enabled`; reached by jarvis_tasks and the chat door - no patch
+    "jarvis_progress_push.py",
     # Model comparison (2026-12-10): speed, context-size accuracy, plain answers and tool use for several
     # local models, saved dated; nothing calls it yet - no patch
     "jarvis_model_compare.py",
