@@ -10157,8 +10157,19 @@ _CAP_TOOL_UPDATES = re.compile(
     # "do I have any tool updates"
     r"|do\s+i\s+have\s+(?:any\s+)?tool\s+updates?"
     # "update your tools"
-    r"|(?:can\s+you\s+)?(?:please\s+)?update\s+(?:your|my|the)\s+tools?"
     r")(?:\s+please)?$")
+
+#: "Update my tools" / "update my models" / "update the pip package" (2026-12-11,
+#: the owner: update every applicable tool, "but ask with a card first"). This
+#: used to be a capability question that only ran the CHECK. It now starts the
+#: updates: one approval card per update, one after another, and only for what
+#: the last check listed as outdated (`jarvis_tool_updates.request_apply`).
+_TOOL_UPDATE_APPLY = re.compile(
+    r"^(?:(?:can|could|would|will)\s+(?:you|jarvis|atlas)\s+)?(?:please\s+)?update\s+"
+    r"(?:(?:all\s+)?(?:of\s+)?(?:your|my|the)\s+(?:outdated\s+)?"
+    r"(?P<grp>tools?|python\s+packages?|packages?|models?)"
+    r"|(?:the\s+)?(?P<name>[a-z0-9][a-z0-9._:/-]*)\s+(?P<k>package|model))"
+    r"(?:\s+please)?\??$")
 
 _CAP_CAN_YOU_NAMED = (
     # "Can you send a file from my PC to my phone?" - the mirror of the
@@ -11088,6 +11099,66 @@ def _run_tool_updates_chat(f: dict) -> "Result":
     return Result("Checking for tool updates now. Ask me \"check for tool "
                   "updates\" again in a minute and I will read you the result. "
                   "Nothing is installed; it only reports.", "tool_updates_run")
+
+
+def _run_tool_updates_apply_chat(f: dict) -> "Result":
+    """"Update my tools" (2026-12-11): raises ONE approval card per outdated
+    Python package or Ollama model from the last check, one after another.
+    Never updates anything the check has not listed, and never without that
+    update's own yes."""
+    try:
+        import jarvis_tool_updates as TU
+    except Exception:
+        return Result("The tool updater is not installed on this PC yet, so "
+                      "nothing was updated. Updating Atlas brings it back.",
+                      "tool_updates_apply")
+    kind, name = str(f.get("kind") or "all"), str(f.get("name") or "")
+    try:
+        report = (TU.view() or {}).get("report")
+    except Exception:
+        report = None
+    if not report:
+        return Result("I have no tool check to go by yet. Ask me \"check for tool "
+                      "updates\" first, then ask me to update them.",
+                      "tool_updates_apply")
+    has_models = any(g.get("ecosystem") == "Ollama models"
+                     for g in report.get("groups") or ())
+    if kind in ("model", "all") and not has_models:
+        try:
+            TU._spawn(lambda: TU.request_models_check())
+            raised = True
+        except Exception:
+            raised = False
+        if kind == "model":
+            return Result(("I raised a card asking if I may look up newer model versions "
+                           "in Ollama's library. Once you approve it, ask me to update your "
+                           "models again.") if raised else
+                          "I could not start the model check, so no model was updated.",
+                          "tool_updates_apply")
+    try:
+        code, out = TU.request_apply({"kind": kind, "name": name})
+    except Exception as exc:
+        return Result(f"The updater could not start ({type(exc).__name__}), so nothing "
+                      "was updated.", "tool_updates_apply")
+    if code >= 400 or not out.get("ok"):
+        why = str(out.get("error") or "it was refused")
+        skipped = "; ".join(f"{s.get('name')}: {s.get('why')}"
+                            for s in out.get("skipped") or ())
+        return Result(f"Nothing was updated: {why}."
+                      + (f" ({skipped})" if skipped else "")
+                      + (" " + str(out.get("not_updated")) if out.get("not_updated") else ""),
+                      "tool_updates_apply")
+    if out.get("already_running"):
+        return Result("Updates are already waiting on your cards. Answer those first.",
+                      "tool_updates_apply")
+    words = [f"I raised {out.get('cards')} approval card(s), one at a time. Each one names "
+             "exactly what changes, and nothing is installed unless you say yes to it. "
+             "A no stops the rest."]
+    if out.get("skipped"):
+        words.append("Held back: " + "; ".join(
+            f"{s.get('name')} ({s.get('why')})" for s in out["skipped"]) + ".")
+    words.append(str(out.get("not_updated") or ""))
+    return Result(" ".join(w for w in words if w), "tool_updates_apply")
 
 
 def _tool_updates_words(report: dict) -> str:
@@ -14095,6 +14166,13 @@ def _explicit_feature_question(raw) -> Optional[Intent]:
     # 4), before the explicit "feature" shapes because these sentences do not
     # say "feature". Each lead is a named question (see `_CAP_CAN_YOU_NAMED`)
     # and this lane runs last, so it cannot take a sentence an action path owns.
+    _mu = _TOOL_UPDATE_APPLY.match(text)
+    if _mu:
+        _g = (_mu.group("grp") or _mu.group("k") or "").split()[0]
+        _kind = ("python" if _g in ("python", "package", "packages") else
+                 "model" if _g in ("model", "models") else "all")
+        return Intent("tool_updates_apply", {"kind": _kind,
+                                             "name": _mu.group("name") or ""})
     for pattern, row_id, ask in _CAP_CAN_YOU_NAMED:
         if pattern.search(text):
             # The READ flag rides on each entry (see the block comment): True
@@ -42057,6 +42135,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_note_pinned(f)
     if n == "tool_updates_run":
         return _run_tool_updates_chat(f)
+    if n == "tool_updates_apply":
+        return _run_tool_updates_apply_chat(f)
     if n == "note_rename":
         return _run_note_rename(f)
     if n == "note_move":

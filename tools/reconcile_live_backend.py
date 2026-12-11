@@ -3386,6 +3386,10 @@ CROSS_FILE_DEPENDENCIES = (
     CrossFileDependency("jarvis_models.py", "rollback"),
     CrossFileDependency("jarvis_models.py", "safe_ref"),
     CrossFileDependency("jarvis_models.py", "switch_to"),
+    CrossFileDependency("jarvis_models.py", "OLLAMA"),
+    CrossFileDependency("jarvis_models.py", "_get"),
+    CrossFileDependency("jarvis_models.py", "_pull_lines"),
+    CrossFileDependency("jarvis_models.py", "is_installed"),
 )
 
 #: One sentence appended to a cross-file refusal: the deploy is fail-closed here.
