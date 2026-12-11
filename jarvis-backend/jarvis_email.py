@@ -779,16 +779,22 @@ def _default_bill_heads(p: Plan, newest: int) -> list:
         status, data = conn.search(None, p.criterion)
         if status != "OK":
             raise RuntimeError(f"SEARCH failed: {status}")
-        heads = []
         ids = (data[0] or b"").split()
-        for msg_id in ids[-newest:][::-1] if newest > 0 else []:
-            status, got = conn.fetch(msg_id, BILL_FETCH)
-            if status != "OK" or not got:
-                continue
-            for part in got:
-                if isinstance(part, tuple) and len(part) > 1 and isinstance(part[1], bytes):
-                    heads.append(part[1])
-                    break
+        want = ids[-newest:] if newest > 0 else []
+        if not want:
+            return []
+        # ONE FETCH for all of them (IMAP takes "5,9,12"), not one round trip each.
+        status, got = conn.fetch(b",".join(want).decode("ascii"), BILL_FETCH)
+        if status != "OK" or not got:
+            return []
+        found = []
+        for part in got:
+            if isinstance(part, tuple) and len(part) > 1 and isinstance(part[1], bytes):
+                lead = bytes(part[0] if isinstance(part[0], (bytes, bytearray)) else b"").split(b" ", 1)[0]
+                found.append((int(lead) if lead.isdigit() else 0, part[1]))
+        # The server answers oldest first; the caller wants newest first.
+        found.sort(key=lambda x: x[0], reverse=True)
+        heads = [h for _, h in found]
         return heads
     finally:
         for step in (conn.close, conn.logout):
