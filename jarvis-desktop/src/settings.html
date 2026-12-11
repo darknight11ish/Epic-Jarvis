@@ -1432,6 +1432,31 @@
               <span class="status" id="asf-status" role="status"></span>
             </div>
           </div>
+      <!-- Gentle tips (the owner's choice of 2026-12-11, "Tip only when it fits
+           what I'm doing"). A choice about THIS window's own screen: kept on
+           this computer in localStorage by ability-tips.js, never sent to the
+           PC, so it changes at once and raises no approval card. -->
+      <div id="ability-tips">
+        <h3>Gentle tips</h3>
+        <p class="note">
+          Now and then Atlas can point out one thing it can do that is close to
+          what you just asked. This is for this computer only, and it changes
+          at once.
+        </p>
+        <!-- class order matters: tools/gen_settings_cases.py counts rows that START
+             with "toggle" and each of those is a PC setting in the backend's
+             registry. This one is a local choice, so "tips-toggle" comes first. -->
+        <label class="tips-toggle toggle">
+          <input id="ability-tips-switch" type="checkbox" />
+          <span>
+            Show a short tip now and then
+            <span class="toggle-detail" id="ability-tips-detail"></span>
+          </span>
+        </label>
+        <p class="note" id="ability-tips-progress"></p>
+        <button class="ghost" id="ability-tips-reset" type="button">Show tips from the start again</button>
+        <p class="note" id="ability-tips-status" role="status"></p>
+      </div>
         </section>
         <section id="voiceprint" class="block"></section>
       </section>
@@ -4297,6 +4322,7 @@
     <script type="module" src="menu-visibility-settings.js"></script>
     <script type="module" src="progress-box-settings.js"></script>
     <script type="module" src="hud-window-settings.js"></script>
+    <script type="module" src="ability-tips-settings.js"></script>
     <script type="module" src="read-aloud-settings.js"></script>
     <script type="module" src="wifi-reconnect-settings.js"></script>
 <script type="module" src="pictures-settings.js"></script>
