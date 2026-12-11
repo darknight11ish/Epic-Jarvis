@@ -43765,7 +43765,9 @@ _MULTI_SPLIT_RX = re.compile(
 #: More than this and the message goes to the model, which can plan it as one.
 MULTI_REQUEST_CAP = 4
 #: Intents that read a whole multi-clause sentence on purpose.
-_MULTI_WHOLE_OWNERS = frozenset({"note_create"})
+_MULTI_WHOLE_OWNERS = frozenset({"note_create", "chat_tag"})
+#: A part that deletes or asks for "all"/"every" is never run as one of several.
+_MULTI_BULK_RX = re.compile(r"\b(?:delete|remove|erase|wipe|clear|forget|all\s+(?:of\s+)?(?:my|the)|every|everything)\b", re.I)
 
 
 def _multi_clauses(text) -> list:
@@ -43822,7 +43824,10 @@ def _answer_multi(text, *, now, conversation, private, kw) -> "Optional[Result]"
         whole = match(text, now, conversation, said=newest_jarvis_words(kw.get("messages")))
     except Exception:                           # noqa: BLE001
         whole = None
-    if whole is not None and (whole.name in _MULTI_WHOLE_OWNERS or whole.name.startswith("note")):
+    if whole is not None and (whole.name in _MULTI_WHOLE_OWNERS
+                              or whole.name.startswith(("feature_", "capab"))):
+        return None
+    if whole is not None and whole.name.startswith("note"):
         # The notes lane reads whole sentences with "and also ..." tails ("move X
         # into Y and create the folder"). Split only when a later part is plainly
         # something else's (a reminder, a setting, a calendar read).
@@ -43850,6 +43855,9 @@ def _answer_multi(text, *, now, conversation, private, kw) -> "Optional[Result]"
         except Exception:                       # noqa: BLE001 - never a failed turn
             it = None
         intents.append(it)
+    if any(_MULTI_BULK_RX.search(c) for c in uniq) or any(
+            it is not None and it.name in ("forget_range", "forget_all", "chat_tag") for it in intents):
+        return None
     matched = [it for it in intents if it is not None]
     if not matched:
         return None
