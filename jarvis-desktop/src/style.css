@@ -4022,3 +4022,11 @@ thead .st-cell {
     forced-color-adjust: auto;
   }
 }
+/* Dictate (2026-12-10): shown only when the PC offers it, pulses while the
+   microphone is open, exactly as #mic does. */
+#dictate[hidden] {
+  display: none;
+}
+#dictate[aria-pressed="true"] {
+  animation: mic-pulse 1.1s ease-in-out infinite;
+}

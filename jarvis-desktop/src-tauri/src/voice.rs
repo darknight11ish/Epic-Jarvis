@@ -1219,6 +1219,7 @@ pub fn start_voice_capture(
 pub async fn stop_voice_capture(
     app: AppHandle,
     state: State<'_, VoiceCaptureState>,
+    source: Option<String>,
 ) -> Result<HeardReply, String> {
     let ActiveCapture {
         stop_tx,
@@ -1258,7 +1259,60 @@ pub async fn stop_voice_capture(
     // deliberate act, unlike the room audio the wake-word listener sends.
     let base = jarvis_base(&app);
     let waited = crate::voice_flow::trailing_quiet(spec, &raw_samples);
-    post_utterance(&app, &base, spec, &raw_samples, "push_to_talk", waited).await
+    post_utterance(
+        &app,
+        &base,
+        spec,
+        &raw_samples,
+        capture_source(source.as_deref()),
+        waited,
+    )
+    .await
+}
+
+/// The `source` a stopped push-to-talk clip is sent as. Only two are ever
+/// possible from the chat box's microphone: the talk button's own
+/// `push_to_talk`, and (2026-12-10) `dictate`, the words-into-the-box mode
+/// that is never a chat turn. Anything else, from a page that asked for
+/// something stranger, is the talk button's - never a source the page chose.
+pub(crate) fn capture_source(asked: Option<&str>) -> &'static str {
+    match asked {
+        Some("dictate") => "dictate",
+        _ => "push_to_talk",
+    }
+}
+
+/// Dictation from the Brain window's notes editor (2026-12-10). These three
+/// are the push-to-talk microphone commands with the source FIXED to
+/// `dictate`, so the Brain page - which holds no other recording command -
+/// can only ever ask for "words to put in this box": the PC answers a
+/// `dictate` clip with the words and nothing else (not a chat turn, nothing
+/// read aloud, nothing kept). Same single microphone, same refusals (Live,
+/// Settings' recorder, talk-to-type, automatic listening), same owner check
+/// on the PC; the page opens the microphone only on the owner's click.
+#[tauri::command]
+pub fn brain_dictate_start(
+    app: AppHandle,
+    state: State<VoiceCaptureState>,
+    auto: State<AutoListenState>,
+    training: State<crate::voice_training::SampleState>,
+) -> Result<(), String> {
+    start_voice_capture(app, state, auto, training)
+}
+
+/// See [`brain_dictate_start`]: stops, sends the clip as `source=dictate`.
+#[tauri::command]
+pub async fn brain_dictate_stop(
+    app: AppHandle,
+    state: State<'_, VoiceCaptureState>,
+) -> Result<HeardReply, String> {
+    stop_voice_capture(app, state, Some("dictate".to_string())).await
+}
+
+/// See [`brain_dictate_start`]: throws the clip away, sends nothing.
+#[tauri::command]
+pub fn brain_dictate_cancel(state: State<VoiceCaptureState>) -> Result<(), String> {
+    cancel_voice_capture(state)
 }
 
 impl VoiceCaptureState {
@@ -3561,5 +3615,21 @@ mod mic_recovery_tests {
         let stereo48 = spec(48_000, 2);
         assert_eq!(samples_in(&stereo48, PREROLL), 28_800); // 300 ms x 48000 x 2
         assert_eq!(samples_in(&spec(16_000, 1), ZERO_PROBE), 6_400); // 400 ms
+    }
+}
+
+#[cfg(test)]
+mod capture_source_tests {
+    use super::capture_source;
+
+    /// The page may ask for exactly one other source than the talk button's
+    /// own, and nothing else it names is ever sent to the PC.
+    #[test]
+    fn only_dictate_is_a_second_source() {
+        assert_eq!(capture_source(None), "push_to_talk");
+        assert_eq!(capture_source(Some("dictate")), "dictate");
+        assert_eq!(capture_source(Some("wake_word")), "push_to_talk");
+        assert_eq!(capture_source(Some("live")), "push_to_talk");
+        assert_eq!(capture_source(Some("")), "push_to_talk");
     }
 }
