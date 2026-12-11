@@ -598,11 +598,19 @@ class Decision:
     #: when it is empty, so an ordinary turn's route detail is byte for byte
     #: what it was before this field existed.
     degraded_from: Optional[list] = None
+    #: True when a cloud send was held back ONLY because the owner has not yet
+    #: been shown the exact words (2026-12-11 ruling: always show them, even
+    #: with the standing switch on). The apps read it to open the "what leaves"
+    #: card. OMITTED from `as_dict()` when False, so an ordinary turn's route
+    #: detail is byte for byte what it was.
+    show_words: bool = False
 
     def as_dict(self) -> dict:
         detail = asdict(self)
         if not detail.get("degraded_from"):
             detail.pop("degraded_from", None)
+        if not detail.get("show_words"):
+            detail.pop("show_words", None)
         return detail
 
 
@@ -1330,6 +1338,8 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
            owner_said_yes: bool = False, has_screen: bool = False,
            has_file: bool = False, conversation: str = "",
            coding: Optional[bool] = None,
+           local_answer: Optional[str] = None, local_finish: str = "",
+           words_shown: Optional[bool] = None,
            **_extra) -> Decision:
     """Which lane answers this turn.
 
@@ -1599,7 +1609,27 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
     fallback = (c < threshold
                 and strikes >= STRIKES_FOR_FALLBACK
                 and is_coding_turn(query, local_model=local_model, coding=coding))
-    if c < threshold and not fallback and not asked:
+    # THE LOCAL SELF-CHECK (2026-12-11, the owner's choice "Local self-check
+    # first"). A caller that already HAS the local answer passes it in
+    # (`local_answer`, with its `local_finish`), and then the question is no
+    # longer "does this LOOK hard" but "did the local answer FAIL". A passing
+    # answer keeps the turn here (gate "checked") unless the owner asked for the
+    # cloud in the message; a failing one passes this gate even under the
+    # threshold, like the 2-strike fallback, and says why. It sits below every
+    # privacy gate above, so it can never lift one, and gates 5 and 6 still run.
+    # No `local_answer` (every caller before this one) reads exactly as before.
+    answer_failed = ""
+    if local_answer is not None:
+        try:
+            import jarvis_cloud_check as _cc
+            _v = _cc.answer_verdict(query, local_answer, local_finish)
+        except Exception:
+            _v = None
+        if _v is not None and _v.ok and not asked:
+            return local_decision("checked", f"the local answer passed its check: {_v.words}")
+        if _v is not None and not _v.ok:
+            answer_failed = _v.words
+    if c < threshold and not fallback and not asked and not answer_failed:
         return local_decision("complexity", f"complexity {c} is under the threshold")
 
     b = budget or Budget.load()
@@ -1611,7 +1641,9 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
     # The lead-in both the offer and the escalation reason use. The fallback's
     # own sentence says WHY a turn under the threshold is here at all, in the
     # route header the owner can read.
-    if fallback:
+    if answer_failed:
+        lead = f"{answer_failed[:-1] if answer_failed.endswith('.') else answer_failed}"
+    elif fallback:
         lead = (f"complexity {c} is under the threshold, but this coding turn "
                 f"failed on this PC {strikes} times in this conversation")
     else:
@@ -1649,6 +1681,19 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
         d.offer = lane
         return d
     auto = bool(asked or standing or github_standing)
+    # THE WORDS ARE SHOWN FIRST (2026-12-11 ruling: always, even with the
+    # standing switch on). A caller that implements the "what leaves" card
+    # passes `words_shown`: False means the owner has not seen the exact words
+    # yet, so an automatic yes does not send - it becomes the offer, with
+    # `show_words` set so the app opens the card; the tap that follows is the
+    # per-question click above. `None` (every caller before this) is unchanged.
+    if auto and words_shown is False:
+        d = local_decision(
+            "offer", f"{lead}: {lane} could answer this, but the exact words are "
+                     f"shown to you before anything is sent")
+        d.offer = lane
+        d.show_words = True
+        return d
     if asked:
         why = f"{lead}, budget available, and you asked for the cloud in this message"
     elif clicked:

@@ -4352,6 +4352,25 @@ _RISK.update({
 })
 
 # --------------------------------------------------------------------------
+#   Making a new office file (jarvis_office.py, 2026-12-11)
+# --------------------------------------------------------------------------
+# `office_create_file` is the action the `my_files` tool's `make_file` is asked
+# under (a NEW spreadsheet, Word document or slide deck, in a folder the owner
+# listed under "Folders Jarvis may look in"). It has its own "ask" line in both
+# shipped settings copies and `jarvis_office.prepare()` refuses any other tier,
+# so it asks every time; the row only makes the card say what really happens.
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + repair tool).
+_TOOL_ACTIONS.update({
+    "office_create_file": "office_create_file",
+})
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "office_create_file",  # jarvis_office.py acts only on tier "ask": ONE card per new file; a denial answers that file, never a standing rule (2026-12-11)
+}
+_RISK.update({
+    "office_create_file": ("yes", "local", "writes ONE new spreadsheet, document or slide file in a folder you listed, with exactly the text the card shows; no existing file is changed or overwritten (a new name is used instead), nothing is sent anywhere, and the new file can be deleted again, which is the whole change"),
+})
+
+# --------------------------------------------------------------------------
 #   Comparing the local models (jarvis_model_compare.py, 2026-12-11)
 # --------------------------------------------------------------------------
 # HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + the repair tool,

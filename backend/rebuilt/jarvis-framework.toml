@@ -1329,6 +1329,13 @@ import_legacy_on_start = true
 # file, so change this line there by hand. Any other word is off.
 tidy_duplicates = "on"
 
+# Lock memory.db as a whole file (SQLCipher, jarvis_sealed_db.py, DEF-055,
+# 2026-12-11). OFF until you turn it on. When on, the next start keeps a
+# verified plain copy, locks the file, and swaps it in; the key lives in
+# Windows Credential Manager ("Jarvis Backend/memory key"), never in this file.
+# Lose the key and the locked file cannot be opened - keep a backup.
+encrypt = false
+
 [memory.extraction]
 # mem0-style: watch conversations and propose durable facts by itself.
 # Only ever runs on the LOCAL model - extraction is reading your words,
@@ -2823,3 +2830,9 @@ enabled = false
 # one card, exactly like every other limit; lowering it is instant.
 [grants]
 max_actions = 20
+
+[learning]
+# Owner ruling 2026-12-11: new installs keep wrong answers saved as tests in a
+# private notebook on this PC (corrections.db). Never sent anywhere. An existing
+# PC is never changed by the installer; set "off" to stop.
+keep_corrections = "on"

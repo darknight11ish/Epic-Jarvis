@@ -384,7 +384,7 @@ TOOL_UPDATE_QUESTIONS = (
     "are my tools up to date",
     "check if my tools are up to date",
     "do I have any tool updates",
-    "update your tools",
+    # "update your tools" moved to the updater on 2026-12-11 (test_tool_updates_apply.py).
 )
 
 #: NEGATIVE CONTROLS for the tool-update lead (2026-11-29). The lead may only

@@ -1236,10 +1236,10 @@
           <!-- Teaching (2026-12-09; tutor-settings.js, src-tauri/src/tutor_settings.rs
                get_tutor_settings/set_tutor_settings; backend jarvis_tutor_prefs.py,
                GET/POST /api/tutor-settings). How "teach me" is paced: piece size,
-               hints before the answer, depth. Cardless; never changes how strictly
+               hints before the answer, depth, how much to cover. Cardless; never changes how strictly
                an answer is marked. The labels are the PC's own. -->
           <h3 class="subhead" id="ts-title">Teaching</h3>
-          <p class="note" id="ts-detail">How Atlas teaches when you say "teach me": how big each piece is, how many hints you get before it tells you the answer, and how deep it goes. Marking is just as strict at every setting.</p>
+          <p class="note" id="ts-detail">How Atlas teaches when you say "teach me": how big each piece is, how many hints you get before it tells you the answer, and how deep it goes, and how much it covers (Quick, Normal or Deep) for quizzes, lessons and study notes. Marking is just as strict at every setting.</p>
           <div id="ts-groups"></div>
           <p class="status" id="ts-status" role="status"></p>
           <p class="note" id="mn-spoken"></p>
@@ -1432,6 +1432,31 @@
               <span class="status" id="asf-status" role="status"></span>
             </div>
           </div>
+      <!-- Gentle tips (the owner's choice of 2026-12-11, "Tip only when it fits
+           what I'm doing"). A choice about THIS window's own screen: kept on
+           this computer in localStorage by ability-tips.js, never sent to the
+           PC, so it changes at once and raises no approval card. -->
+      <div id="ability-tips">
+        <h3>Gentle tips</h3>
+        <p class="note">
+          Now and then Atlas can point out one thing it can do that is close to
+          what you just asked. This is for this computer only, and it changes
+          at once.
+        </p>
+        <!-- class order matters: tools/gen_settings_cases.py counts rows that START
+             with "toggle" and each of those is a PC setting in the backend's
+             registry. This one is a local choice, so "tips-toggle" comes first. -->
+        <label class="tips-toggle toggle">
+          <input id="ability-tips-switch" type="checkbox" />
+          <span>
+            Show a short tip now and then
+            <span class="toggle-detail" id="ability-tips-detail"></span>
+          </span>
+        </label>
+        <p class="note" id="ability-tips-progress"></p>
+        <button class="ghost" id="ability-tips-reset" type="button">Show tips from the start again</button>
+        <p class="note" id="ability-tips-status" role="status"></p>
+      </div>
         </section>
         <section id="voiceprint" class="block"></section>
       </section>
@@ -4297,6 +4322,7 @@
     <script type="module" src="menu-visibility-settings.js"></script>
     <script type="module" src="progress-box-settings.js"></script>
     <script type="module" src="hud-window-settings.js"></script>
+    <script type="module" src="ability-tips-settings.js"></script>
     <script type="module" src="read-aloud-settings.js"></script>
     <script type="module" src="wifi-reconnect-settings.js"></script>
 <script type="module" src="pictures-settings.js"></script>

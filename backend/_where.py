@@ -399,6 +399,9 @@ SHIPPED = (
     # Office helpers core (2026-12-09): new .xlsx/.docx/.pptx from text, preview then approved write; off
     # unless `[office] enabled` is "on"; nothing calls it yet - no patch
     "jarvis_office.py",
+    # Memory lock (2026-12-11, DEF-055): memory.db can be locked as a whole file (SQLCipher); off unless
+    # `[memory] encrypt` is on; jarvis_memory.py opens through it - no patch
+    "jarvis_sealed_db.py",
     # Job-application prefill core (2026-12-09): Greenhouse only, needs `[jobs] prefill` "on" too; types, never submits;
     # nothing calls it yet - no patch
     "jarvis_job_prefill.py",
@@ -524,6 +527,8 @@ SHIPPED = (
     # tools/self_check.py; no route, no screen, no model call, writes nothing
     # to memory or chat history.
     "jarvis_self_check.py",
+    # The cloud answer check and "what leaves" preview (2026-12-11): pure functions, no socket, no file.
+    "jarvis_cloud_check.py",
     "jarvis_job_check.py",
     "jarvis_repo_rating.py",
     # The automatic read-aloud switch (2026-11-07): ON by default, so the big
