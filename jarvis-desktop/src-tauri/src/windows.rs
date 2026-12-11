@@ -886,7 +886,11 @@ pub fn show_brain(app: &AppHandle) -> Result<(), String> {
 /// job produced is where the owner lands, and the toast that told him it ended
 /// never carried a word of it. Navigation only, and App lock is asked by
 /// [`show_brain`] exactly as for the other two.
-pub(crate) const BRAIN_PLACES: [&str; 3] = ["history", "tutorials", "work"];
+///
+/// `"projects"` is the fourth (2026-12-11): "open my projects" / "show the Atlas
+/// project" said in chat. It is `VIEWS.projects` in `brain.js`, so the page
+/// needs nothing new. Navigation only.
+pub(crate) const BRAIN_PLACES: [&str; 4] = ["history", "tutorials", "work", "projects"];
 
 /// The event an open Brain hears a place by.
 pub(crate) const BRAIN_PLACE_EVENT: &str = "brain-place";

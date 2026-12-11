@@ -13623,6 +13623,35 @@ _PROJECT_WORKLIST_RX = re.compile(
     r"\s+(?:of|for|in))\s+(?P<name>.{1,90})$")
 
 
+#: "show the Atlas project", "show my projects", "go to my projects screen"
+#: (2026-12-11). "open ..." sentences naming only the screen ("open projects")
+#: are jarvis_open's; this adds the verbs it does not take and a project NAME.
+_PROJECT_OPEN_RX = re.compile(
+    r"^(?:so\s+)?(?:please\s+)?(?:(?:show|display|go\s+to|take\s+me\s+to|switch\s+to|open|pull\s+up)"
+    r"(?:\s+me)?)\s+(?P<name>(?:(?:the|my|all(?:\s+(?:my|the))?)\s+)?(?:[\w .'-]{1,60}?\s+)?"
+    r"projects?)(?:\s+(?:screen|page|tab|board|window))?$")
+
+
+def _project_by_words(name: str):
+    """The one project whose name is `name` (whole name first, then a part of
+    it), or None: no store, no match and two matches are all "not a project"."""
+    try:
+        import jarvis_projects as PJ
+        store = PJ.get()
+        if not store.exists():
+            return None
+        wanted = " ".join(str(name or "").split()).casefold()
+        if not wanted:
+            return None
+        projects = store.list()
+        hits = [p for p in projects if str(p.get("name") or "").casefold() == wanted]
+        if not hits:
+            hits = [p for p in projects if wanted in str(p.get("name") or "").casefold()]
+        return hits[0] if len(hits) == 1 else None
+    except Exception:                       # noqa: BLE001 - never a chat crash
+        return None
+
+
 def _projects_question(raw) -> Optional[Intent]:
     """The three project questions, as whole sentences only. A near miss
     ("my project is on the table", "that's blocking the door") is NOT ours and
@@ -13630,6 +13659,21 @@ def _projects_question(raw) -> Optional[Intent]:
     text = " ".join(str(raw or "").strip().lower().rstrip("?.!").split())
     text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?(?:jarvis|atlas)[,: ]+", "", text)
     if not text or len(text) > 200:
+        return None
+    found = _PROJECT_OPEN_RX.fullmatch(text)
+    if found and (_PROJECT_WORKLIST_RX.fullmatch(text) or _PROJECT_BLOCKING_RX.fullmatch(text)):
+        found = None
+    if found:
+        # "show the Atlas project" / "show my projects" (2026-12-11): open the
+        # Projects screen. A named project must really exist, else this is not
+        # ours and the sentence goes on exactly as before.
+        name = re.sub(r"^(?:the|my)\s+", "", (found.group("name") or "").strip())
+        name = re.sub(r"(?:^|\s+)(?:project|projects)$", "", name).strip()
+        if not name or name in ("my", "the", "all", "all my", "all the"):
+            return Intent("project_open", {})
+        hit = _project_by_words(name)
+        if hit is not None:
+            return Intent("project_open", {"name": str(hit.get("name") or name)})
         return None
     found = _PROJECT_BLOCKING_RX.fullmatch(text)
     if found:
@@ -13658,6 +13702,31 @@ def _projects_question(raw) -> Optional[Intent]:
     if _PROJECT_WORKING_RX.fullmatch(text):
         return Intent("project_working")
     return None
+
+
+def _run_project_open(f: dict, peer, local) -> Result:
+    """Open the Brain's Projects screen (2026-12-11). Navigation only, no
+    card. The PC's apps read `open_brain: "projects"`; the phone reads
+    `open_place: "projects"` (OpenPlace.kt already maps it to Brain ->
+    Projects). The named project, if any, is only said back: the screen
+    shows all of them."""
+    name = str((f or {}).get("name") or "").strip()
+    said = f'Opening your projects ("{name}" is on the list.)' if name else "Opening your projects."
+    asked_from_phone = False
+    try:
+        import jarvis_surface as S
+        surface = S.current()
+        if surface == S.PHONE:
+            asked_from_phone = True
+        elif surface != S.DESKTOP:
+            import jarvis_owner_check as OC
+            asked_from_phone = not bool(OC.from_this_pc(peer, local))
+    except Exception:                       # noqa: BLE001
+        asked_from_phone = False
+    if asked_from_phone:
+        return Result(said, "project_open", private=True,
+                      open_app_kind="jarvis", open_place="projects")
+    return Result(said, "project_open", private=True, open_brain="projects")
 
 
 def _run_project_answers(name: str, f: dict, sched, now: Optional[float]) -> Result:
@@ -42091,6 +42160,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
             # The scoped sentence with no project named: the model asks which,
             # exactly as before this lane existed (the #1411 control).
             return None
+    if n == "project_open":
+        return _run_project_open(f, peer, local)
     if n in _PROJECT_INTENTS:
         # The project store's three reads (2026-11-19, PM1): projects.db, the
         # goals store and the one scheduler, read and nothing else. No card,
@@ -43792,7 +43863,7 @@ READ_ONLY_INTENTS = frozenset({
     # services and a local cache, opens no card and changes nothing, so it must
     # not clear what "cancel that" would take back.
     "parking_calendar", "parking_lookup",
-    "open_app", "open_chat", "pc_help", "personality_create",
+    "open_app", "project_open", "open_chat", "pc_help", "personality_create",
     "personality_create_failed", "personality_create_help",
     "personality_create_refused", "personality_describe", "personality_refine",
     "personality_refine_failed", "personality_show", "personality_show_missing",
