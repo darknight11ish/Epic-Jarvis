@@ -484,9 +484,6 @@ data class VoiceEngine(
 )
 
 @Serializable
-data class VoiceDictate(val available: Boolean = false)
-
-@Serializable
 data class VoiceAudioIn(
     val format: String = "WAV, 16-bit mono PCM",
     @SerialName("sample_rate") val sampleRate: Int = 16_000,
@@ -678,3 +675,7 @@ data class Heard(
         const val TOO_SHORT = "That was too short to be sure it was you. Say a little more."
     }
 }
+
+/** `dictate` in `/api/voice/status` (2026-12-10): the PC understands `source=dictate`. */
+@Serializable
+data class VoiceDictate(val available: Boolean = false)
