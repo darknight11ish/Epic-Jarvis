@@ -6467,8 +6467,10 @@ function joinDictated(existing, words) {
 async function showDictateIfOffered() {
   if (!dom.dictate || !IS_TAURI) return;
   try {
-    const status = await invokeStrict("get_voice_status");
-    dom.dictate.hidden = !(status && status.dictate && status.dictate.available === true);
+    // The flow answer carries `dictate` (voice_flow.rs flow_answer): the bar
+    // may not read the whole voice status, only Settings may.
+    const flow = await invokeStrict("get_voice_flow");
+    dom.dictate.hidden = !(flow && flow.dictate === true);
   } catch {
     dom.dictate.hidden = true;
   }

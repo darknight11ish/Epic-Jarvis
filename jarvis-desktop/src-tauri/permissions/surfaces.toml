@@ -198,9 +198,6 @@ permissions = [
   "allow-start-voice-capture",
   "allow-stop-voice-capture",
   "allow-cancel-voice-capture",
-  # Dictate (2026-12-10): the bar reads `dictate` from the voice status to
-  # decide whether to show its Dictate button. A read; records nothing.
-  "allow-get-voice-status",
   "allow-start-automatic-listening",
   "allow-stop-automatic-listening",
   "allow-speak-reply",
