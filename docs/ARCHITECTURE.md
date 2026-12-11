@@ -3069,6 +3069,13 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **Home-screen widget slots are phone-only: six of them** (2026-12-11, up from three). A
+  slot is an Android widget class and a manifest receiver, a thing only a phone has; the
+  desktop shows ONE saved widget in its own widget window, chosen under Brain, Widgets. What
+  both sides share is the part that matters: the same saved widgets, the same sources (the
+  three added the same day, `events`, `habits_today` and `jobs_tracked`, are in both apps'
+  lists and in the shared cases) and the same hiding of private ones. If the owner wants
+  several widgets at once on the desktop, that is a separate decision.
 - **Reading a job page is a chat phrase with one approval card, and has no screen in either
   app yet** (2026-12-11). "Read this job page: <https address>" raises ONE `job_page_read`
   card (tier "ask", one page per card, the address in full, nothing fetched before the yes)

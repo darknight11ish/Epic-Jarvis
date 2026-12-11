@@ -381,8 +381,11 @@ def t_that_drift_guard_bites():
     old_js = {"current_task", "now_playing", "reminders", "timers", "today", "todo",
               "disk_free", "email_count", "events_count", "focus", "reminders_count",
               "todo_count"}
+    # The three sources added 2026-12-11 (events, habits_today, jobs_tracked)
+    # were not in that old list either, so they are named too.
     check("BITE: the guard names the three the desktop was missing",
-          _unlisted(menu, old_js) == ["approvals_count", "gpu_memory", "tokens_per_second"],
+          _unlisted(menu, old_js) == ["approvals_count", "events", "gpu_memory",
+                                       "habits_today", "jobs_tracked", "tokens_per_second"],
           _unlisted(menu, old_js))
     check("... and nothing is reported once they are in", _unlisted(menu, menu) == [])
 
@@ -420,6 +423,113 @@ def t_the_shared_cases_cover_the_three_sources():
 
 
 # --------------------------------------------------------------------------
+#   The three sources added 2026-12-11: events, habits_today, jobs_tracked
+# --------------------------------------------------------------------------
+
+_NOW = 1790589600.0
+
+
+def _briefing_with(calendar):
+    sections = [{"key": "email", "state": "ok", "summary": "1 unread email.", "items": []}]
+    if calendar is not None:
+        sections.append(calendar)
+    return lambda: {"made": _NOW - 60, "sections": sections}
+
+
+def _readers_for_new(**kw):
+    class _NoSched:
+        def listed(self):
+            return []
+
+        def todos(self):
+            return []
+
+    base = dict(sched=_NoSched, now=lambda: _NOW, briefing=_briefing_with(None),
+                habits=lambda: (0, 0), jobs=lambda: 0)
+    base.update(kw)
+    return W.Readers(**base)
+
+
+def t_events_lists_todays_calendar_lines_and_is_private():
+    cal = {"key": "calendar", "state": "ok", "summary": "3 events today.",
+           "items": ["09:30 Dentist", "13:00 Lunch", "... and 1 more"]}
+    block = W.fill({"type": "list", "source": "events", "max": 5},
+                   _readers_for_new(briefing=_briefing_with(cal)))
+    texts = [i["text"] for i in block["items"]]
+    check("the event lines come through", texts == ["09:30 Dentist", "13:00 Lunch"], texts)
+    check("... the briefing's own 'and N more' tail is not an event",
+          not any(t.startswith("... and") for t in texts))
+    check("... and the block says it is private", block["private"] is True)
+    none = W.fill({"type": "list", "source": "events"}, _readers_for_new())
+    check("no calendar section says so instead of showing nothing quietly",
+          none["items"] == [] and "briefing" in none.get("note", "").lower(), none)
+    off = W.fill({"type": "list", "source": "events"}, _readers_for_new(
+        briefing=_briefing_with({"key": "calendar", "state": "off", "summary": "", "items": []})))
+    check("a calendar that is not in the briefing says so",
+          off["items"] == [] and off.get("note") == "Not in today's briefing.", off)
+
+
+def t_habits_today_is_a_count_never_a_name():
+    block = W.fill({"type": "progress", "source": "habits_today"},
+                   _readers_for_new(habits=lambda: (2, 3)))
+    check("two of three is a bar at 0.667", block["fraction"] == 0.667, block)
+    check("... with a count in words", block["value"] == "2 of 3 done", block)
+    check("... and it is not private", block["private"] is False)
+    none = W.fill({"type": "progress", "source": "habits_today"},
+                  _readers_for_new(habits=lambda: (0, 0)))
+    check("no habits is a note, not '0 of 0'",
+          none["value"] == "" and none.get("note") == W.NO_HABITS, none)
+    over = W.fill({"type": "progress", "source": "habits_today"},
+                  _readers_for_new(habits=lambda: (9, 3)))
+    check("a done count over the total is held at the total", over["fraction"] == 1.0, over)
+
+    def boom():
+        raise RuntimeError("the habits file is locked")
+    bad = W.fill({"type": "progress", "source": "habits_today"}, _readers_for_new(habits=boom))
+    check("an unreadable habits file gives the usual note and never raises",
+          "Could not read" in bad.get("note", ""), bad)
+    src = (HERE / "jarvis_widgets.py").read_text(encoding="utf-8")
+    check("the reader asks for counts only (no habit text is copied out)",
+          'h.get("text")' not in src and "habit_text" not in src)
+
+
+def t_jobs_tracked_is_a_private_count():
+    block = W.fill({"type": "number", "source": "jobs_tracked"},
+                   _readers_for_new(jobs=lambda: 5))
+    check("the count is 5", block["value"] == "5", block)
+    check("... and it is private, so it is hidden under App lock", block["private"] is True)
+
+    def boom():
+        raise RuntimeError("no tracker")
+    bad = W.fill({"type": "number", "source": "jobs_tracked"}, _readers_for_new(jobs=boom))
+    check("a tracker that cannot be read gives the usual note",
+          "Could not read" in bad.get("note", ""), bad)
+    src = (HERE / "jarvis_widgets.py").read_text(encoding="utf-8")
+    check("the reader is the job tracker's own list, counted",
+          "jarvis_job_hunt.track_list()" in src)
+
+
+def t_the_new_sources_are_on_the_menu_and_the_model_may_pick_them():
+    for key, block, private in (("events", "list", True), ("habits_today", "progress", False),
+                                ("jobs_tracked", "number", True)):
+        src = W.SOURCES.get(key)
+        check(f"{key} is on the PC's menu as a {block}",
+              src is not None and src.block == block, sorted(W.SOURCES))
+        if src:
+            check(f"... with private = {private}", src.private is private)
+    ok = W.validate({"name": "Day", "blocks": [
+        {"type": "list", "source": "events", "max": 3},
+        {"type": "progress", "source": "habits_today"},
+        {"type": "number", "source": "jobs_tracked"}]})
+    check("a description using all three passes the check", len(ok["blocks"]) == 3)
+    try:
+        W.validate({"name": "Bad", "blocks": [{"type": "number", "source": "events"}]})
+        check("a source shown as the wrong block is refused", False)
+    except W.Refused:
+        check("a source shown as the wrong block is refused", True)
+
+
+# --------------------------------------------------------------------------
 #   The suite's own registration (the trap the project has been bitten by)
 # --------------------------------------------------------------------------
 
@@ -454,6 +564,10 @@ if __name__ == "__main__":
         t_every_source_on_the_menu_is_known_to_both_apps,
         t_that_drift_guard_bites,
         t_the_shared_cases_cover_the_three_sources,
+        t_events_lists_todays_calendar_lines_and_is_private,
+        t_habits_today_is_a_count_never_a_name,
+        t_jobs_tracked_is_a_private_count,
+        t_the_new_sources_are_on_the_menu_and_the_model_may_pick_them,
         t_every_test_here_is_registered,
     )
     for fn in RUN:
