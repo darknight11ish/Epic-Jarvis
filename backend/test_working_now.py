@@ -124,12 +124,16 @@ for text in ("what are you doing right now", "how far along are you"):
     check("asked: " + text, got and got.name == "working_now", got)
 check("a bare question stays the model's", Q.match("what are you doing") is None)
 
-for text in ("how's it going", "how is it going?", "any update", "any updates?", "is it done yet",
+for text in ("how's that going", "how is this going?", "is it done yet",
              "are you done yet", "what's taking so long", "how's the download going",
              "how is that coming along", "status update", "are you still working",
              "any progress"):
     got = Q.match(text)
     check("asked (2026-12-11): " + text, got and got.name == "working_now", got)
+# The bare greeting and the app-update question keep their older answers.
+for text, want in (("how's it going", "wellbeing_now"), ("any updates?", "update_ask")):
+    got = Q.match(text)
+    check("older intent kept: " + text, got and got.name == want, got)
 for text in ("how is the weather going to be", "any update on my taxes please"):
     got = Q.match(text)
     check("not taken: " + text, not (got and got.name == "working_now"), got)
