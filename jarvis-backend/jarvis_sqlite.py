@@ -447,5 +447,11 @@ def idle_maintenance(config_dir=None, *, keep: int = TRACES_KEEP) -> dict:
                         out["trimmed"] = trimmed
         except sqlite3.Error as exc:
             out["errors"].append(f"{path.name}: {type(exc).__name__}")
+        except Exception as exc:                           # noqa: BLE001
+            # A file that is not a database, or a locked file whose key is not
+            # here, is reported and skipped - never fatal for the beat.
+            if type(exc).__name__ != "Locked":
+                raise
+            out["errors"].append(f"{path.name}: locked, left alone")
         out["databases"].append(row)
     return out
