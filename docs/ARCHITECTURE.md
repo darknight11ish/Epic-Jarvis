@@ -3072,11 +3072,14 @@ backend routes, in both directions; the rest are listed here only.
 - **The memory lock is PC-only on purpose** (2026-12-11, DEF-055). `memory.db` is locked
   as a whole file on the PC (`jarvis_sealed_db.py`, `[memory] encrypt`). The phone holds
   no copy of that database - it asks the PC over `JARVIS-API` and gets the same JSON as
-  before - so there is nothing to lock on the phone and it needs no key. What is still owed
-  to both apps is one line in Settings that says "Memory is locked on this PC" (read from
-  the PC), and a switch that raises an approval card; neither exists yet because the
-  backend route that would carry them is not built. Until it is, the switch is one line in
-  the settings file or `python jarvis_sealed_db.py lock`. The phone's own plain cache of
+  before - so there is nothing to lock on the phone and it needs no key. **Since
+  2026-12-11 (third pull request) both apps have the Settings line and the card**: Settings
+  (desktop, `lock-settings.js`) and Brain (phone, `LockFilesPlate.kt`) list the six lockable
+  files from `GET /api/lock` with the PC's own words, and ONE button each only ASKS
+  (`POST /api/lock {file, change}`). The PC raises one approval card (`lock_private_file`,
+  tier `ask`, never loosened) and changes nothing without a person's yes; an approved change is
+  written to `lock-pending.json` and made the next time Atlas starts, because nothing else has
+  the file open then. The phone holds no key and sends no file. The phone's own plain cache of
   upcoming reminders (`UpcomingCache`) is a separate item in the 2026-12-10 plan.
 
 - **The "Teaching" picker is desktop-only for now** (2026-12-09). Piece size, hints
