@@ -318,9 +318,21 @@ def t_the_shipped_rows():
     twin = (REPO / "jarvis-backend" / "jarvis-framework.toml").read_text(encoding="utf-8")
     check("both settings files carry the ask line",
           'lock_private_file        = "ask"' in toml and 'lock_private_file        = "ask"' in twin)
-    gate = (REPO / "jarvis-backend" / "jarvis_gate.py").read_text(encoding="utf-8")
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("base_gate_for_lock_card",
+                                                  str(REPO / "jarvis-backend" / "jarvis_gate.py"))
+    gate = importlib.util.module_from_spec(spec)
+    sys.path.insert(0, str(REPO / "jarvis-backend"))
+    sys.modules[spec.name] = gate
+    try:
+        spec.loader.exec_module(gate)
+    finally:
+        sys.modules.pop(spec.name, None)
+        sys.path.remove(str(REPO / "jarvis-backend"))
+    row = gate._RISK.get("lock_private_file")
     check("the base gate carries the risk row and the no-standing-rule entry",
-          '"lock_private_file": ("yes", "local",' in gate and '"lock_private_file",  # jarvis_lock_card.py' in gate)
+          row is not None and row[0] == "yes" and row[1] == "local"
+          and "lock_private_file" in gate._NO_RULE_FROM_DENIAL, row)
     plug = json.loads((REPO / "plugins" / "ready" / "lock-settings" / "plugin.json").read_text(encoding="utf-8"))
     check("the plug-in names this module", plug["module"] == "jarvis_lock_card" and plug["install"] == "handler")
 
