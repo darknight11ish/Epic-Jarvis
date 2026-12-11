@@ -1,0 +1,1 @@
+- **A private (Incognito) chat can no longer be answered by the cloud.** A field run found a private chat answered by the cloud with no click while "send hard questions without asking" was on. A private chat now gets no cloud lane, and that switch reads as off for it.
