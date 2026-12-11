@@ -1,0 +1,1 @@
+- **The "stuck repeating" check on a local answer is fast on long answers (2026-12-11).** It counted every word group against the whole answer, which took about 3 seconds at 10,000 words; it now counts in one pass, with the same verdicts (a test compares it with the old rule). The phone and desktop copies were already fast. Nothing else changed.

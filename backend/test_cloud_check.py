@@ -141,7 +141,30 @@ def t_twins():
         check(f"{a} and its twin are identical", (root / a).read_bytes() == (root / b).read_bytes())
 
 
-TESTS = [t_verdicts, t_what_leaves, t_router_self_check, t_words_first, t_config_can_turn_the_hold_off, t_twins]
+def t_loop_is_fast_and_unchanged():
+    import time
+    def old(text):  # the original quadratic rule, kept here as the yardstick
+        lines = [ln.strip().lower() for ln in text.splitlines() if len(ln.strip()) >= 8]
+        if len(lines) >= 4 and max(lines.count(x) for x in set(lines)) >= 4:
+            return True
+        words = text.lower().split()
+        if len(words) >= 40:
+            for size in (3, 4, 5):
+                grams = [" ".join(words[i:i + size]) for i in range(len(words) - size + 1)]
+                if grams and max(grams.count(g) for g in set(grams)) >= 8:
+                    return True
+        return False
+    samples = [VARIED, GOOD * 20, "same line here\n" * 6, "the answer is " * 30, "a b c " * 3,
+               "x " * 39, " ".join(f"w{i}" for i in range(300)), ("so " * 7 + "end ") * 6]
+    check("new loop rule agrees with the old one on every sample",
+          all(CC._loops(t) == old(t) for t in samples))
+    big = " ".join(f"word{i}" for i in range(20000))
+    t0 = time.perf_counter(); res = CC._loops(big); dt = time.perf_counter() - t0
+    check("a 20,000-word answer with no repeats is checked quickly (under 1 s; was ~12 s)",
+          res is False and dt < 1.0, f"took {dt:.2f}s, result {res}")
+
+
+TESTS = [t_loop_is_fast_and_unchanged, t_verdicts, t_what_leaves, t_router_self_check, t_words_first, t_config_can_turn_the_hold_off, t_twins]
 
 
 def main() -> int:
