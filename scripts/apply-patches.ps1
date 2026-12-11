@@ -2986,6 +2986,10 @@ $SHIPPED = @(
 # routes come from its own install(), called by plugins/ready/google-tasks, so
 # no patch of its own.
 'jarvis_google_tasks.py'
+# The preset advisor (2026-12-10): one suggestion that another preset would
+# suit the task better, with the recorded numbers; never a switch. Reached
+# through jarvis_quick's chat door, so no patch of its own.
+'jarvis_preset_advisor.py'
     # Connecting an account by talking to Jarvis (2026-10-28, the owner's ask:
     # "it should be able to connect all features just through me talking to
     # jarvis"). The service table, the ONE card, the real test per service and

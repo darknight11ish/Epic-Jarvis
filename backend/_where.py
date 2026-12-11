@@ -1552,6 +1552,11 @@ SHIPPED = (
     # install(), called by plugins/ready/google-tasks - no patch. Same
     # position as its entry in scripts/apply-patches.ps1's $SHIPPED.
     "jarvis_google_tasks.py",
+    # The preset advisor (2026-12-10): "this task would suit another preset" -
+    # ONE suggestion with the recorded numbers, never a switch (the Switch tap is
+    # the ordinary preset card). Reached through jarvis_quick's chat door; no
+    # patch. Same position as its entry in scripts/apply-patches.ps1's $SHIPPED.
+    "jarvis_preset_advisor.py",
     # Connecting an account by talking to Jarvis (2026-10-28, the owner's ask:
     # "it should be able to connect all features just through me talking to
     # jarvis"). jarvis_connect_account.py is the service table, the ONE card
