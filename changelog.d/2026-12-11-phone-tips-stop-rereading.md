@@ -1,0 +1,1 @@
+- **The phone no longer re-reads its tips file after every message:** it checks "tips off" and "already shown a tip today" first, and keeps the parsed list in memory after the first read. Saves a little battery and a small stutter on each send.

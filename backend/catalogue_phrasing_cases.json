@@ -625,7 +625,7 @@
   {
    "section": "sweep",
    "probe": "sweep-reverse-engineering",
-   "question": "Do you have a feature called \"Inspect a program or app statically\"? One sentence.",
+   "question": "Do you have a feature called \"Look inside a program or app (reverse engineering)\"? One sentence.",
    "expect": "reverse-engineering"
   },
   {

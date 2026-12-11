@@ -1,0 +1,1 @@
+- **A finished tool-update check is kept across restarts:** the report (package, crate and model names and versions only) is saved in the settings folder, so "update my tools" still works after Atlas restarts instead of asking you to check again, which can take minutes.

@@ -6,7 +6,7 @@
 export const FEATURE_DIRECTORY = {
   "schema": 1,
   "source": "contract/feature-controls.json",
-  "source_sha256": "561b9b0deba7894e677a1f4fafd25721d8ca14a36157cbbf9811d8380ec00099",
+  "source_sha256": "efa9615fbc24fea8e460c2d42c0e336105aa0279b3813e64a49b4c46c6783e4e",
   "feature_count": 184,
   "label_order": [
     "Switchable / Adjustable (Typed & Settings)",
@@ -2569,13 +2569,13 @@ export const FEATURE_DIRECTORY = {
     },
     {
       "id": "reverse-engineering",
-      "title": "Inspect a program or app statically",
+      "title": "Look inside a program or app (reverse engineering)",
       "group": "The PC itself",
       "surface": "both",
       "label": "Command-Only (Runs When You Ask — No Switch Needed)",
       "status": "not-a-setting",
       "label_note": "",
-      "example": "turn on Inspect a program or app statically",
+      "example": "turn on Look inside a program or app (reverse engineering)",
       "example_ok": true,
       "where": "desktop Settings: All features and abilities; phone: All features and abilities",
       "where_desktop": "All features and abilities",

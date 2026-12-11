@@ -1371,7 +1371,7 @@ _CONFIG_LINE_WORDS = re.compile(r"\[[a-z][a-z0-9_]*\]\s*[a-z][a-z0-9_]*\s*=\s*\S
 #: ...and the row's own claim that the switch is NOT in an app yet. Deliberately
 #: narrow: "switch it on in Settings" means an in-app switch exists, so a row
 #: that says that is never reworded. Reverse-engineering is the measured case -
-#: it needs `rea_investigate` in Settings AND `[rea] enabled = true`, so
+#: it needs `rea_investigate` in Settings AND `[rea] enabled = true` (one card writes both), so
 #: "config file only, no in-app switch yet" would be a new lie.
 _NO_IN_APP_SWITCH_WORDS = re.compile(r"\bno in-app switch\b|\bno screen yet\b",
                                      re.IGNORECASE)

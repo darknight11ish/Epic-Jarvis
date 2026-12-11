@@ -8650,31 +8650,31 @@
     },
     {
       "id": "reverse-engineering",
-      "name": "Inspect a program or app statically",
+      "name": "Look inside a program or app (reverse engineering)",
       "group": "The PC itself",
       "surface": "both",
-      "where": "Off by default; switch rea_investigate on in Settings, What asks first under \"Let the AI use this\" (it asks for one approval card and Windows Hello there), and set [rea] enabled = true in the settings file (jarvis-framework.toml) - the tool needs both, then ask.",
+      "where": "Off by default; switch rea_investigate on in Settings, What asks first under \"Let the AI use this\" (it asks for one approval card and Windows Hello there) (that one card also sets [rea] enabled = true in the settings file for you), then ask.",
       "control": {
         "type": "refused",
         "setting_keys": [],
-        "turn_on": "turn on Inspect a program or app statically",
-        "turn_off": "turn off Inspect a program or app statically",
+        "turn_on": "turn on Look inside a program or app (reverse engineering)",
+        "turn_off": "turn off Look inside a program or app (reverse engineering)",
         "adjust": [],
         "intent": "feature_switch_refused"
       },
       "desktop": {
         "section": null,
-        "location": "Off by default; switch rea_investigate on in Settings, What asks first under \"Let the AI use this\" (it asks for one approval card and Windows Hello there), and set [rea] enabled = true in the settings file (jarvis-framework.toml) - the tool needs both, then ask.",
+        "location": "Off by default; switch rea_investigate on in Settings, What asks first under \"Let the AI use this\" (it asks for one approval card and Windows Hello there) (that one card also sets [rea] enabled = true in the settings file for you), then ask.",
         "search": [
-          "Inspect a program or app statically"
+          "Look inside a program or app (reverse engineering)"
         ],
         "found": true
       },
       "phone": {
         "section": null,
-        "location": "Off by default; switch rea_investigate on in Settings, What asks first under \"Let the AI use this\" (it asks for one approval card and Windows Hello there), and set [rea] enabled = true in the settings file (jarvis-framework.toml) - the tool needs both, then ask.",
+        "location": "Off by default; switch rea_investigate on in Settings, What asks first under \"Let the AI use this\" (it asks for one approval card and Windows Hello there) (that one card also sets [rea] enabled = true in the settings file for you), then ask.",
         "search": [
-          "inspect a program or app statically"
+          "look inside a program or app (reverse engineering)"
         ],
         "found": false
       },
@@ -8683,7 +8683,7 @@
       "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
       "label": "Command-Only (Runs When You Ask — No Switch Needed)",
       "label_evidence": {
-        "example_phrase": "turn on Inspect a program or app statically",
+        "example_phrase": "turn on Look inside a program or app (reverse engineering)",
         "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
       },
       "command": {
