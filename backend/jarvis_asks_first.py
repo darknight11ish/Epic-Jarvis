@@ -3001,7 +3001,7 @@ def tool_enable_card(tool: str) -> str:
     ANOTHER switch must also be on for the tool to be offered at all - that
     switch is named, because otherwise "offered" would be a promise this card
     cannot keep. send-one-file keeps its own paragraph (its chat request is the
-    normal door), and REA its own separate opt-in.
+    normal door), and REA's second switch, which this same card turns on.
     """
     real = real_tool(tool)
     label = tool_label(tool)
@@ -3029,8 +3029,11 @@ def tool_enable_card(tool: str) -> str:
                   "this switch. This switch only lets the AI model pick it on its own.",
                   ""]
     if real == "rea_investigate":
-        lines += ["REA also needs its own separate opt-in: [rea] enabled = true in "
-                  "your settings file. This card alone does not start it.",
+        lines += ["REA has a second switch of its own, [rea] enabled in your settings "
+                  "file. Approving this card turns BOTH on in one change, so you do not "
+                  "edit the file by hand. Turning this ability off turns both off. "
+                  "It still approves no use: every call asks you first, and installing "
+                  "its helper is its own card.",
                   ""]
     if real == "web_search":
         lines += ["Web search also has its own switch, in Settings, Web search. While that "
@@ -3187,6 +3190,61 @@ def rewrite_tools(text: str, tool: str, on: bool, *, seed=()) -> str:
     b = _norm(before)
     b["tools"]["enabled"] = sorted(want)
     if _norm(after) != b:
+        raise TierFileError(TOOLS_HAND_EDIT)
+    return out
+
+
+_REA_HEADER = re.compile(r"^[ \t]*\[[ \t]*rea[ \t]*\][ \t]*(?:#.*)?$")
+_REA_ENABLED_LINE = re.compile(
+    r"^(?P<lead>[ \t]*enabled[ \t]*=[ \t]*)(?:true|false)(?P<rest>[ \t]*(?:#.*)?)$")
+REA_TOOL_NAME = "rea_investigate"
+
+
+def rewrite_rea_enabled(text: str, on: bool) -> str:
+    """`text` with `[rea] enabled` set to true (on) or false. Pure. Raises TierFileError.
+
+    The one-tap turn-on (2026-12-11): REA is offered only while BOTH
+    `rea_investigate` is in [tools].enabled AND `[rea] enabled = true`. The page's
+    ONE card for the tool now writes both, so nobody edits the file by hand. A
+    missing [rea] table is created; only that one value may change - the file is
+    parsed before and after and every other value must compare equal."""
+    before = _parse(text)
+    nl = "\r\n" if "\r\n" in text else "\n"
+    lines = text.split(nl)
+    heads = [i for i, line in enumerate(lines) if _REA_HEADER.match(line)]
+    if len(heads) > 1:
+        raise TierFileError(TOOLS_HAND_EDIT)
+    word = "true" if on else "false"
+    if not heads:
+        if not on:
+            return text  # no [rea] table already reads as off
+        lines.extend(["", "[rea]", f"enabled = true{_INSERTED_NOTE}"])
+    else:
+        start = heads[0] + 1
+        end = next((i for i in range(start, len(lines)) if _ANY_HEADER.match(lines[i])),
+                   len(lines))
+        keys = [i for i in range(start, end) if _KEY_LINE.match(lines[i])
+                and re.match(r"^[ \t]*enabled[ \t]*=", lines[i])]
+        if len(keys) > 1:
+            raise TierFileError(TOOLS_HAND_EDIT)
+        if keys:
+            m = _REA_ENABLED_LINE.match(lines[keys[0]])
+            if not m:
+                raise TierFileError(TOOLS_HAND_EDIT)
+            lines[keys[0]] = f"{m.group('lead')}{word}{m.group('rest')}"
+        else:
+            if not on:
+                return text
+            others = [i for i in range(start, end) if _KEY_LINE.match(lines[i])]
+            at = (others[-1] + 1) if others else start
+            lines.insert(at, f"enabled = true{_INSERTED_NOTE}")
+    out = nl.join(lines)
+    after = _parse(out)
+    if (after.get("rea") or {}).get("enabled") is not on:
+        raise TierFileError(TOOLS_HAND_EDIT)
+    b = json.loads(json.dumps(before, default=str))
+    b.setdefault("rea", {})["enabled"] = on
+    if json.loads(json.dumps(after, default=str)) != b:
         raise TierFileError(TOOLS_HAND_EDIT)
     return out
 
@@ -3455,6 +3513,12 @@ def set_tools_enabled(tool: str, on: bool, *, path: Optional[Path] = None) -> di
                 new = rewrite_tools(new, old, False)
         return new
 
+    if tool == REA_TOOL_NAME:
+        first = change
+
+        def change(text: str) -> str:           # noqa: F811 - one write, both switches
+            return rewrite_rea_enabled(first(text), on)
+
     return _write_tools_change(change, path=path)
 
 
@@ -3476,6 +3540,11 @@ def set_tools_enabled_many(tools, on: bool, *, path: Optional[Path] = None) -> d
     else:
         def change(text: str) -> str:
             return rewrite_tools_many(text, remove=names)
+    if REA_TOOL_NAME in names:
+        many = change
+
+        def change(text: str) -> str:           # noqa: F811 - one write, both switches
+            return rewrite_rea_enabled(many(text), on)
     return _write_tools_change(change, path=path)
 
 

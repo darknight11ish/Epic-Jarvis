@@ -525,6 +525,13 @@ _BRAIN_PLACES = {
     "tutorials": "tutorials",
     "tutorial": "tutorials",
     "faq": "tutorials",
+    # The Projects tab of the Brain (2026-12-11, "open my projects" was
+    # answered as a program called "projects"). Phone and PC both have it.
+    "projects": "projects",
+    "project": "projects",
+    "project board": "projects",
+    "projects board": "projects",
+    "my projects": "projects",
 }
 
 #: The words for the notes the Brain shows. There is no separate "notes"
@@ -780,7 +787,8 @@ def words(opened: Opened, *, this_pc: bool = True, can_open: bool = True) -> str
             return ON_PC
         what = {"brain": "the Brain",
                 "history": "your earlier chats",
-                "tutorials": "the tutorials and the FAQ"}.get(opened.target,
+                "tutorials": "the tutorials and the FAQ",
+                "projects": "your projects"}.get(opened.target,
                                                                "the Brain")
         line = f"Opening {what} on this PC."
         return f"{line} {opened.note}" if opened.note else line
