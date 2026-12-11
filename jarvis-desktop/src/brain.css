@@ -2108,6 +2108,15 @@ body {
   outline: var(--stroke-hair) solid var(--accent);
 }
 
+:root {
+  --mood-1: #c0392b;
+  --mood-2: #d97b29;
+  --mood-3: #7d8590;
+  --mood-4: #3f9d5a;
+  --mood-5: #1b6b36;
+  --mood-ink: #fff;
+}
+
 /* The mood colour grid (2026-12-11): one small square per day. Colour is never
    the only signal - each square carries its own number, and "nothing logged"
    is a dotted outline, not just a missing colour. */
@@ -2133,18 +2142,18 @@ body {
   border-radius: 3px;
   font-size: 9px;
   line-height: 1;
-  color: #fff;
+  color: var(--mood-ink);
   border: 1px dotted var(--text-faint);
 }
 .mood-grid[data-range="week"] .mood-cell, .mood-grid[data-range="month"] .mood-cell { font-size: 12px; }
 .mood-cell.pad { border-color: transparent; }
 .mood-cell.today { outline: 2px solid var(--accent); outline-offset: 1px; }
 .mood-cell:not([data-value="none"]):not(.pad) { border: 0; }
-.mood-cell[data-value="1"] { background: #c0392b; }
-.mood-cell[data-value="2"] { background: #d97b29; }
-.mood-cell[data-value="3"] { background: #7d8590; }
-.mood-cell[data-value="4"] { background: #3f9d5a; }
-.mood-cell[data-value="5"] { background: #1b6b36; }
+.mood-cell[data-value="1"] { background: var(--mood-1); }
+.mood-cell[data-value="2"] { background: var(--mood-2); }
+.mood-cell[data-value="3"] { background: var(--mood-3); }
+.mood-cell[data-value="4"] { background: var(--mood-4); }
+.mood-cell[data-value="5"] { background: var(--mood-5); }
 .mood-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: var(--text-xs); color: var(--text-faint); }
 .mood-legend-item { display: inline-flex; align-items: center; gap: 4px; }
 .mood-legend .mood-cell { --mood-cell: 16px; }
