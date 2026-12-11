@@ -1056,6 +1056,8 @@ CREATE TABLE IF NOT EXISTS voiceprint_trials (
 _ADDED_COLUMNS = (
     ("voiceprint_samples", "register", "TEXT NOT NULL DEFAULT ''"),
     ("voiceprint_samples", "change_pct", "REAL"),
+    ("voiceprint_trials", "voice_sim", "REAL"),
+    ("voiceprint_trials", "plain_sim", "REAL"),
 )
 
 
@@ -1438,6 +1440,166 @@ def _profile_for(slug: str) -> dict:
     return profile()
 
 
+
+# --------------------------------------------------------------------------
+#   Stage 2: a style model as a second ruler (off until it is installed AND on)
+# --------------------------------------------------------------------------
+#
+# StyleDistance (huggingface.co/StyleDistance/styledistance, MIT, about 0.1B
+# parameters, a roberta-base fine-tune) places two texts close together when
+# they are written in the same STYLE, whatever they are about. It is a second,
+# independent ruler beside the plain numbers above: the plain numbers are
+# explainable ("your sentences are longer than usual") and the model is
+# sensitive to what they cannot see (word choice, rhythm, tone).
+#
+# It runs as an ONNX file through onnxruntime on the CPU, the way the memory
+# search's own model does - no torch, no network at run time, nothing sent
+# anywhere. The file is NOT in this repository (it is large) and nothing here
+# downloads it: it is placed on this PC by the owner, after he has agreed to
+# it, in `<settings folder>/models/styledistance/` (`model.onnx`, `tokenizer.json`,
+# `manifest.json`; `tools/export_style_model.py` makes them and writes the
+# manifest with each file's sha256). The manifest's hashes are checked every
+# time the model is loaded: a file that does not match is not used.
+#
+# It is used only when ALL of these hold: `[voiceprint] style_model = true` in
+# jarvis-framework.toml, the files are there and match the manifest, and
+# onnxruntime, tokenizers and numpy import. Otherwise every route answers
+# exactly as before and says why in one plain sentence. Vectors are never
+# stored: a sample's vector is worked out when it is needed and kept in memory
+# until the process ends.
+
+STYLE_MODEL_DIR = ("models", "styledistance")
+STYLE_FILES = ("model.onnx", "tokenizer.json")
+STYLE_MANIFEST = "manifest.json"
+STYLE_MAX_TOKENS = 256
+
+#: The one seam the suites replace, so no model is needed to test the maths.
+_STYLE_BACKEND = {"backend": None}
+_STYLE_CACHE: dict = {}
+
+
+def style_model_dir() -> Path:
+    return _config_dir().joinpath(*STYLE_MODEL_DIR)
+
+
+def _sha256_of(path: Path) -> str:
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def style_model_status() -> dict:
+    """Whether the style model can be used, and if not, why in plain words.
+    A read: nothing is loaded and nothing is written."""
+    on = bool(_cfg("style_model", False))
+    folder = style_model_dir()
+    out = {"enabled": on, "installed": False, "usable": False, "folder": str(folder)}
+    if _STYLE_BACKEND["backend"] is not None:
+        out.update(installed=True, usable=on)
+        out["why"] = "" if on else "The style model is installed but switched off."
+        return out
+    manifest = folder / STYLE_MANIFEST
+    if not manifest.is_file() or not all((folder / f).is_file() for f in STYLE_FILES):
+        out["why"] = "The style model is not installed on this PC, so only the plain numbers are used."
+        return out
+    out["installed"] = True
+    if not on:
+        out["why"] = "The style model is installed but switched off."
+        return out
+    out["usable"] = True
+    out["why"] = ""
+    return out
+
+
+def _load_style_backend():
+    """The loaded model, or None. Checks the manifest's hashes first; never
+    raises. Cached for the life of the process."""
+    if _STYLE_BACKEND["backend"] is not None:
+        return _STYLE_BACKEND["backend"]
+    st = style_model_status()
+    if not st["usable"]:
+        return None
+    folder = style_model_dir()
+    try:
+        pins = json.loads((folder / STYLE_MANIFEST).read_text(encoding="utf-8")).get("sha256", {})
+        for name in STYLE_FILES:
+            if str(pins.get(name, "")).lower() != _sha256_of(folder / name).lower():
+                _audit("voiceprint.style_model_mismatch", {"file": name})
+                return None
+        import numpy as np
+        import onnxruntime as ort
+        from tokenizers import Tokenizer
+        tok = Tokenizer.from_file(str(folder / "tokenizer.json"))
+        tok.enable_truncation(max_length=STYLE_MAX_TOKENS)
+        tok.enable_padding()
+        opts = ort.SessionOptions()
+        sess = ort.InferenceSession(str(folder / "model.onnx"), providers=["CPUExecutionProvider"],
+                                    sess_options=opts)
+        names = {n.name for n in sess.get_inputs()}
+
+        class _Backend:
+            def embed(self, texts):
+                enc = tok.encode_batch(list(texts))
+                feed = {"input_ids": np.array([e.ids for e in enc], dtype=np.int64)}
+                mask = np.array([e.attention_mask for e in enc], dtype=np.int64)
+                if "attention_mask" in names:
+                    feed["attention_mask"] = mask
+                if "token_type_ids" in names:
+                    feed["token_type_ids"] = np.zeros_like(feed["input_ids"])
+                raw = sess.run(None, feed)[0]
+                if getattr(raw, "ndim", 0) == 3:      # mean over real tokens
+                    m = mask[..., None].astype("float32")
+                    raw = (raw * m).sum(axis=1) / np.maximum(m.sum(axis=1), 1e-9)
+                norm = np.maximum(np.linalg.norm(raw, axis=1, keepdims=True), 1e-12)
+                return [[float(x) for x in row] for row in (raw / norm)]
+        _STYLE_BACKEND["backend"] = _Backend()
+        return _STYLE_BACKEND["backend"]
+    except Exception as exc:                               # noqa: BLE001
+        _audit("voiceprint.style_model_unavailable", {"error": type(exc).__name__})
+        return None
+
+
+def _cosine(a, b) -> float:
+    dot = sum(x * y for x, y in zip(a, b))
+    na = sum(x * x for x in a) ** 0.5
+    nb = sum(y * y for y in b) ** 0.5
+    return dot / (na * nb) if na and nb else 0.0
+
+
+def style_similarity(text: str, slug: str = "") -> Optional[float]:
+    """How close `text` is in style to the owner's own samples, 0 to 1, or None
+    when the style model is not in use (or there is nothing to compare with).
+
+    The comparison is the cosine between the draft's vector and the AVERAGE
+    vector of his samples of this kind (the kind's own once it has
+    `MIN_PER_TYPE`, else all of them), rescaled so identical style is 1 and
+    unrelated style is 0. Nothing is stored."""
+    backend = _load_style_backend() if _STYLE_BACKEND["backend"] is None else _STYLE_BACKEND["backend"]
+    if backend is None or not str(text or "").strip():
+        return None
+    rows = samples(limit=MAX_LIMIT)
+    mine = [r for r in rows if (r.get("register") or "") == slug] if slug and slug != "general" else []
+    if len(mine) < MIN_PER_TYPE:
+        mine = rows
+    if not mine:
+        return None
+    try:
+        missing = [r for r in mine if r["id"] not in _STYLE_CACHE]
+        if missing:
+            for r, v in zip(missing, backend.embed([r["text"] for r in missing])):
+                _STYLE_CACHE[r["id"]] = v
+        vecs = [_STYLE_CACHE[r["id"]] for r in mine]
+        centre = [sum(col) / len(vecs) for col in zip(*vecs)]
+        draft = backend.embed([str(text)])[0]
+        return round(max(0.0, min(1.0, (_cosine(draft, centre) + 1.0) / 2.0)), 3)
+    except Exception as exc:                               # noqa: BLE001
+        _audit("voiceprint.style_model_failed", {"error": type(exc).__name__})
+        return None
+
+
 # --------------------------------------------------------------------------
 #   The guided training: prompts, fixed test tasks, blind picks
 # --------------------------------------------------------------------------
@@ -1590,13 +1752,15 @@ def make_trial(slug: str, task_index: int) -> dict:
     prof = _profile_for(slug)
     vs = score_style_compliance(voice, prof).get("score")
     ps = score_style_compliance(plain, prof).get("score")
+    vsim, psim = style_similarity(voice, slug), style_similarity(plain, slug)
     voice_is = "a" if _coin() else "b"
     trial_id = "tr" + uuid.uuid4().hex[:12]
     try:
         with closing(_connect()) as c:
             c.execute("INSERT INTO voiceprint_trials (id, created_at, task, register, voice_is,"
-                      " voice_score, plain_score, samples) VALUES (?,?,?,?,?,?,?,?)",
-                      (trial_id, time.time(), task_index, slug, voice_is, vs, ps, n))
+                      " voice_score, plain_score, samples, voice_sim, plain_sim)"
+                      " VALUES (?,?,?,?,?,?,?,?,?,?)",
+                      (trial_id, time.time(), task_index, slug, voice_is, vs, ps, n, vsim, psim))
     except Exception as exc:
         return {"ok": False, "error": type(exc).__name__, "message": "nothing was kept"}
     a, b = (voice, plain) if voice_is == "a" else (plain, voice)
@@ -1623,7 +1787,8 @@ def pick_trial(trial_id: str, pick: str) -> dict:
     won = None if pick == "neither" else (pick == row["voice_is"])
     _audit("voiceprint.trial", {"voice_picked": won})
     return {"ok": True, "voice_is": row["voice_is"], "picked_voice": won,
-            "voice_score": row["voice_score"], "plain_score": row["plain_score"]}
+            "voice_score": row["voice_score"], "plain_score": row["plain_score"],
+            "voice_similarity": row["voice_sim"], "plain_similarity": row["plain_sim"]}
 
 
 def _batch(rows: list) -> dict:
@@ -1660,6 +1825,10 @@ def trial_summary(slug: str = "") -> dict:
     ps = [r["plain_score"] for r in rows if r["plain_score"] is not None]
     out["avg_voice_score"] = round(sum(vs) / len(vs), 3) if vs else None
     out["avg_plain_score"] = round(sum(ps) / len(ps), 3) if ps else None
+    vsm = [r["voice_sim"] for r in rows if r.get("voice_sim") is not None]
+    psm = [r["plain_sim"] for r in rows if r.get("plain_sim") is not None]
+    out["avg_voice_similarity"] = round(sum(vsm) / len(vsm), 3) if vsm else None
+    out["avg_plain_similarity"] = round(sum(psm) / len(psm), 3) if psm else None
     out["edits"] = {"count": len(edits)}
     if len(edits) >= 4:
         half = min(5, len(edits) // 2)
@@ -1689,6 +1858,8 @@ def score_text(text: str, slug: str = "") -> dict:
         return {"ok": False, "error": "too_long", "message": WORDS["too_long"]}
     out = score_style_compliance(text, _profile_for(slug))
     out["ok"] = True
+    out["style_similarity"] = style_similarity(text, slug)
+    out["style_model"] = style_model_status()["why"] or "in use"
     return out
 
 
@@ -1711,6 +1882,7 @@ def _status() -> dict:
                  "learned in the background."),
         "calibration_prompts": list(CALIBRATION_PROMPTS),
         "types": all_types(),
+        "style_model": style_model_status(),
     }
 
 

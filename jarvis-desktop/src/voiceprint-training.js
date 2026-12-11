@@ -135,6 +135,12 @@ export function summaryLines(summary) {
         `${s.avg_plain_score.toFixed(2)} (1 is a perfect match).`,
     );
   }
+  if (Number.isFinite(s.avg_voice_similarity) && Number.isFinite(s.avg_plain_similarity)) {
+    out.push(
+      `Style model: voice drafts ${s.avg_voice_similarity.toFixed(2)}, plain drafts ` +
+        `${s.avg_plain_similarity.toFixed(2)} (1 is the same style).`,
+    );
+  }
   return out;
 }
 
@@ -149,6 +155,9 @@ export function scoreLines(result) {
   if (r.leaked_placeholder) out.push("It has a [name] or [number] left in it.");
   else if (off.length) out.push(`Furthest from you: ${String(off[0].measure || "").replaceAll("_", " ")}.`);
   else out.push("It reads close to you on every measure.");
+  if (Number.isFinite(r.style_similarity)) {
+    out.push(`The style model puts it at ${r.style_similarity.toFixed(2)} (1 is the same style).`);
+  }
   return out;
 }
 

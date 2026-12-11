@@ -294,6 +294,12 @@ object WriteLikeMe {
             out += "Atlas's own score: voice drafts ${"%.2f".format(java.util.Locale.US, v)}, " +
                 "plain drafts ${"%.2f".format(java.util.Locale.US, p)} (1 is a perfect match)."
         }
+        val vs = summary.num("avg_voice_similarity")
+        val ps = summary.num("avg_plain_similarity")
+        if (vs != null && ps != null) {
+            out += "Style model: voice drafts ${"%.2f".format(java.util.Locale.US, vs)}, " +
+                "plain drafts ${"%.2f".format(java.util.Locale.US, ps)} (1 is the same style)."
+        }
         return out
     }
 
@@ -311,6 +317,9 @@ object WriteLikeMe {
             off.isNotEmpty() -> "Furthest from you: " +
                 (off[0].str("measure") ?: "").replace('_', ' ') + "."
             else -> "It reads close to you on every measure."
+        }
+        result.num("style_similarity")?.let {
+            out += "The style model puts it at ${"%.2f".format(java.util.Locale.US, it)} (1 is the same style)."
         }
         return out
     }

@@ -25986,6 +25986,19 @@ paired phone may now ADD a sample, an edit of a draft and a new kind. Deleting
 stays this PC only (audit 2C, kept): forgetting a sample and removing a kind
 still come back from the PC as "this PC only" on the phone.
 
+**Stage 2: an optional style model (2026-12-10).** A second ruler beside the plain
+numbers: StyleDistance (MIT, about 0.1B parameters) run as an int8 ONNX file through
+onnxruntime on the CPU. **Off and absent by default.** It is used only when
+`[voiceprint] style_model = true`, the three files are in
+`<settings folder>/models/styledistance/` (`model.onnx`, `tokenizer.json`,
+`manifest.json`, made by `tools/export_style_model.py`, which the owner agrees to
+before anyone runs it) and every file matches the manifest's sha256. Otherwise the
+status block's `style_model` says why in one sentence and nothing else changes.
+It adds `style_similarity` (0 to 1) to `POST /api/voiceprint/score`, and
+`voice_similarity` / `plain_similarity` to a pick's reveal and `avg_voice_similarity` /
+`avg_plain_similarity` to the summary. A sample's vector is worked out when needed and
+held in memory only; no vector is ever written to the store.
+
 **V2 UI slice (2026-10-20; PR #665, wired).** The desktop page
 (`jarvis-desktop/src/voiceprint-settings.js`) and its Rust bridge
 (`src-tauri/src/voiceprint.rs`: status/add/forget/set-enabled, every request
