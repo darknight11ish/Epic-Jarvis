@@ -102,12 +102,14 @@ def t_not_sent_list_and_limits_match():
     kt = _strings_in_block(kt_text, "val NOT_SENT = listOf(")
     check("the 'not sent' list is the same in Python and the desktop", py == js, f"{py} vs {js}")
     check("the 'not sent' list is the same in Python and the phone", py == kt, f"{py} vs {kt}")
-    py_src = (HERE / "jarvis_cloud_check.py").read_text(encoding="utf-8")
-    for name, pat_py, pat_other in (("short-answer limit", r"_SHORT\s*=\s*(\d+)", r"SHORT\s*=\s*(\d+)"),
-                                    ("head size", r"_HEAD\s*=\s*(\d+)", r"HEAD\s*=\s*(\d+)")):
-        p = re.search(pat_py, py_src); j = re.search(pat_other, JS.read_text(encoding="utf-8"))
+    # The Python side is read from the imported module (its real value), not from its source text.
+    js_text = JS.read_text(encoding="utf-8")
+    for name, py_val, pat_other in (("short-answer limit", CC._SHORT, r"SHORT\s*=\s*(\d+)"),
+                                    ("head size", CC._HEAD, r"HEAD\s*=\s*(\d+)")):
+        j = re.search(pat_other, js_text)
         k = re.search(pat_other, kt_text)
-        check(f"the {name} is the same in all three", bool(p and j and k) and p.group(1) == j.group(1) == k.group(1))
+        check(f"the {name} is the same in all three",
+              bool(j and k) and str(py_val) == j.group(1) == k.group(1))
 
 
 TESTS = [t_python_gives_every_recorded_verdict, t_the_file_is_well_formed_and_covers_the_edges,
