@@ -1140,17 +1140,21 @@ if (-not $SkipPatches) {
             Info "would run: py -3 -B `"$deployTool`" --repo `"$RepoRoot`" --backend `"$BackendPath`" --mode responsive"
             Finish-Run 'print'
         }
-        # The brief names `py -3`, not Find-Python: this route is the one the
-        # deploy tool documents, and -B keeps Python from writing __pycache__
-        # into the repository folder.
-        $launcher = Get-Command 'py' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-        if (-not $launcher) {
-            Bad "the py launcher is not on PATH, so tools\update_backend.py cannot be run"
-            Add-Problem 'the backend is deploy-managed, but the py launcher needed to run tools\update_backend.py is not on PATH'
+        # 2026-12-11: this used to need the `py` launcher on PATH and stopped
+        # without it - which is what the owner's PC did when an update was
+        # started from inside Atlas (the app's own process has a thinner PATH
+        # than a terminal). Find-Python tries py -3, python and python3, RUNS
+        # each, and hands back the interpreter's full path. -B still keeps
+        # Python from writing __pycache__ into the repository folder.
+        $py = Find-Python
+        if (-not $py) {
+            Bad "no working Python was found (tried py -3, python, python3), so tools\update_backend.py cannot be run"
+            Add-Problem 'the backend is deploy-managed, but no working Python was found to run tools\update_backend.py'
             Finish-Run 'stopped'
         }
+        Info "python: $($py.Exe) (found via $($py.Via))"
         Say ""
-        $code = Invoke-NativeLogged 'py' @('-3', '-B', $deployTool, '--repo', $RepoRoot, '--backend', $BackendPath, '--mode', 'responsive') -LogTo $script:ChildLog
+        $code = Invoke-NativeLogged $py.Exe @('-B', $deployTool, '--repo', $RepoRoot, '--backend', $BackendPath, '--mode', 'responsive') -LogTo $script:ChildLog
         Say ""
         if ($code -ne 0) {
             Bad "tools\update_backend.py exited $code - read its own screen above"
