@@ -7458,16 +7458,29 @@ _SCREENSHOT_BLOCK = re.compile(
     r"|why (?:is|are|does) (?:the |my )?(?:atlas |jarvis )?(?:app |screen )?(?:black|blank|blocking|blocked)"
     r"(?: (?:in|on|when|for|taking))?(?: a| the| my)? ?" + _SHOT + r"?(?: " + _ATLAS + r")?"
     r"|why (?:is|are|does) (?:atlas|jarvis) (?:block|blocking|blocks|stopping|stop|preventing|prevent) " + _SHOT
-    + r"|(?:how (?:do|can|could) i|can i|let me|i want to|allow|enable) (?:allow |enable |take |make |turn on |"
-    r"capture )?(?:a |any )?" + _SHOT + r"(?: " + _ATLAS + r")?"
-    r"|(?:turn off|disable|stop|remove|unblock|switch off) (?:the )?(?:" + _SHOT + r" (?:block|blocking|blocker|protection|lock)"
-    r"|(?:block(?:ing)?|blocked) (?:on |of |for )?" + _SHOT + r"|(?:atlas |jarvis )?(?:blocking|blocks) " + _SHOT + r"))"
+    + r"|(?:how (?:do|can|could) i|can i) (?:allow |enable |take |make |capture )?(?:a |any )?" + _SHOT + r"(?: " + _ATLAS + r")?)"
     r"(?: please)?\??")
+
+
+_SCREENSHOT_ALLOW = re.compile(
+    r"(?:(?:please )?(?:allow|enable|permit|unblock) " + _SHOT + r"(?: " + _ATLAS + r")?"
+    r"|(?:please )?let me (?:take |make |capture )?" + _SHOT + r"(?: " + _ATLAS + r")?"
+    r"|(?:please )?(?:turn off|disable|stop|remove|switch off) (?:the )?(?:" + _SHOT + r" (?:block|blocking|blocker|protection)"
+    r"|(?:block(?:ing)?|blocked) (?:on |of |for )?" + _SHOT + r"|(?:atlas |jarvis )?(?:blocking|blocks) " + _SHOT + r"))"
+    r"(?: please)?")
+_SCREENSHOT_REBLOCK = re.compile(
+    r"(?:please )?(?:(?:block|stop) " + _SHOT + r"(?: " + _ATLAS + r")?(?: again)?"
+    r"|(?:turn on|enable|switch on) (?:the )?" + _SHOT + r" (?:block|blocking|protection)(?: again)?"
+    r"|(?:turn|switch) (?:the )?(?:" + _SHOT + r" )?(?:block|blocking) back on)(?: please)?")
 
 
 def _screenshot_block(s: str) -> Optional[Intent]:
     if _SCREENSHOT_BLOCK.fullmatch(s):
         return Intent("screenshot_block", {})
+    if _SCREENSHOT_ALLOW.fullmatch(s):
+        return Intent("screenshot_set", {"allow": True})
+    if _SCREENSHOT_REBLOCK.fullmatch(s):
+        return Intent("screenshot_set", {"allow": False})
     return None
 
 
@@ -7489,11 +7502,31 @@ SCREENSHOT_BLOCK_WORDS = (
     "On the PC, the switch is Settings, Security, \"Hide Atlas from screen "
     "capture\" (off unless you turned it on). You can say \"turn off screen "
     "hiding\" there; Windows Hello confirms it.\n\n"
-    "I won't switch the phone's lock off from chat: turning off App lock or "
-    "the hidden lists loosens your security, so it needs your fingerprint or "
-    "PIN on the phone itself. I've opened Security settings for you - turn "
-    "off App lock or \"Hide memory lists and chat history\" there, then try "
-    "the screenshot again.")
+    "To let screenshots through without turning App lock off, say \"allow "
+    "screenshots\". Your phone asks for your fingerprint or PIN first, and "
+    "\"block screenshots again\" undoes it. I've also opened Security "
+    "settings for you.")
+
+
+def _run_screenshot_set(f: dict) -> Result:
+    """"Allow screenshots" / "block screenshots again". The phone's own switch
+    ("Allow screenshots while locked", Security.allowCapture) is applied BY THE
+    PHONE from the route field, and allowing asks for its fingerprint or PIN
+    first (it loosens security). This PC changes nothing and cannot read the
+    phone's state, so the words say what will be asked, never "done"."""
+    allow = bool(f["allow"])
+    if allow:
+        words = ("On your phone, Atlas is asking for your fingerprint or PIN to "
+                 "let screenshots through while App lock or hidden lists are on. "
+                 "Nothing changes unless you confirm there. A pairing code, a "
+                 "recovery code or a \"Solve it here\" window still can't be "
+                 "captured. Say \"block screenshots again\" to undo it. On the "
+                 "PC, say \"turn off screen hiding\" instead.")
+    else:
+        words = ("Blocking screenshots again on your phone now. That tightens "
+                 "security, so it needs no fingerprint. Say \"allow screenshots\" "
+                 "to let them through again.")
+    return Result(words, "screenshot_set", screenshots="allow" if allow else "block")
 
 
 def _run_screenshot_block(f: dict) -> Result:
@@ -39152,6 +39185,10 @@ class Result:
     # "hide atlas from screen capture" (2026-12-03): True/False for the PC app
     # that heard it to apply. None for every other answer.
     screen_hiding: Optional[bool] = None
+    # "allow screenshots" / "block screenshots again" (2026-12-11): "allow" or
+    # "block", for the PHONE that heard it to apply to its own Security
+    # setting (allowing asks its fingerprint or PIN). None otherwise.
+    screenshots: Optional[str] = None
     # Sharpness or frame rate asked for by voice or chat (2026-09-28): one of
     # jarvis_animal.DEVICE_CHANGES. Per device, so the PC changes nothing -
     # the app that asked applies it to itself (jarvis_animal.step_device).
@@ -42327,6 +42364,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_screen_hiding(f)
     if n == "screenshot_block":
         return _run_screenshot_block(f)
+    if n == "screenshot_set":
+        return _run_screenshot_set(f)
     if n == "menu_visibility":
         return _run_menu_visibility(f)
     if n == "settings_bool":
@@ -45435,6 +45474,8 @@ def route_fields(res: Result) -> dict:
             out["open_app_note"] = res.open_app_note
     if res.screen_hiding is not None:
         out["screen_hiding"] = res.screen_hiding
+    if res.screenshots is not None:
+        out["screenshots"] = res.screenshots
     if res.menu_visibility:
         # "Hide the finance menu" (jarvis_menus.py, 2026-09-30): per device, so each
         # app that hears this applies it to its own menu list. Additive, like

@@ -944,6 +944,15 @@ capture" or "turn off screen hiding". The setting is the PC app's own: the
 desktop applies it, asking Windows Hello before turning it off. The phone
 ignores the field.
 
+**`screenshots` in `X-Jarvis-Route`** (2026-12-11): `"allow"` or `"block"` on a
+fast-path answer (`"quick": "screenshot_set"`) to "allow screenshots" or "block
+screenshots again". The phone applies it to its own Security setting "Allow
+screenshots while locked" (`Security.allowCapture`, off by default) through the
+same checked path as the Security screen: allowing loosens, so it asks the
+fingerprint or PIN first and says so; blocking is instant. The PC ignores the
+field (its switch is `screen_hiding`). "Why can't I take screenshots?" is
+`"quick": "screenshot_block"`, words only.
+
 **`where` in `X-Jarvis-Route`** (`chat-stream.patch`): `"local"` or
 `"cloud"` - where the answer was made - with `lane` set to the lane that
 really answered. The apps' Local/Cloud badge reads it (an older backend

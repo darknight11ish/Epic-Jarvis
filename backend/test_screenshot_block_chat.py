@@ -24,8 +24,7 @@ def check(name, ok):
 for said in ("why can't I take screenshots of the Atlas app",
              "why cant i screenshot atlas",
              "why is atlas blocking screenshots",
-             "how do I allow screenshots",
-             "turn off screenshot blocking"):
+             "how do I allow screenshots"):
     got = Q.match(said)
     check(said, got is not None and got.name == "screenshot_block")
 
@@ -41,18 +40,32 @@ words = res.reply
 check("names FLAG_SECURE", "FLAG_SECURE" in words)
 check("names App lock and hidden lists", "App lock" in words and "Hide memory lists and chat history" in words)
 check("names the PC switch", "Hide Atlas from screen capture" in words)
-check("does not claim to have changed anything", "I won't switch" in words)
+check("offers the checked way", "allow screenshots" in words and "fingerprint or PIN" in words)
 check("opens Security settings", Q.route_fields(res)["open_settings"] == "security")
 check("no AI model", Q.route_fields(res)["lane"] == "no AI model")
+
+for said, allow in (("allow screenshots", True), ("turn off screenshot blocking", True),
+                    ("let me take screenshots", True), ("block screenshots again", False),
+                    ("turn on screenshot blocking", False)):
+    got = Q.match(said)
+    check("set: " + said, got is not None and got.name == "screenshot_set" and got.f["allow"] is allow)
+up = Q._run_screenshot_set({"allow": True})
+dn = Q._run_screenshot_set({"allow": False})
+check("allow names the fingerprint check and never says done",
+      "fingerprint or PIN" in up.reply and "Nothing changes unless you confirm" in up.reply)
+check("route carries allow / block", Q.route_fields(up)["screenshots"] == "allow"
+      and Q.route_fields(dn)["screenshots"] == "block")
+check("other answers carry no screenshots field", "screenshots" not in Q.route_fields(Q._run_screen_hiding({"on": True})))
 
 # The words must stay true to the phone's rule: read Security.kt itself.
 kt = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "jarvis-client", "app", "src",
                   "main", "java", "com", "jarvis", "client", "data", "Security.kt")
 if os.path.exists(kt):
     src = open(kt, encoding="utf-8").read()
-    rule = re.search(r"fun blockScreenCapture\(.*?\): Boolean =\s*(.*?)\n", src, re.S)
+    rule = re.search(r"fun blockScreenCapture\(.*?\): Boolean =\s*(.*?)\n\n", src, re.S)
     check("phone rule still names app lock and private lists",
           bool(rule) and "s.appLock" in rule.group(1) and "s.privateLists" in rule.group(1))
+    check("phone keeps the allow switch", "allowCapture" in rule.group(1) or "allowCapture" in src)
     for part in ("keyShown", "handoffShown", "formPictureShown", "codeShown"):
         check("phone rule still has " + part, part in rule.group(1))
 
