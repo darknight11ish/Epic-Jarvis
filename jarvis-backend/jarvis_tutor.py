@@ -70,9 +70,15 @@ SAY_SENTENCES_VOICE = 3
 SAY_SENTENCES_TEXT = 5
 ANSWER_MAX = 2000
 TEXT_MAX = 12000
-MAX_CHUNKS = 12
+MAX_CHUNKS = 20          # the most parts one lesson can have ("deep"); "normal" is 12, as before
 
-DEFAULTS = {"source": "text", "chunk": "short", "hints": MAX_HINTS, "depth": "normal", "voice": True}
+LENGTHS = ("quick", "normal", "deep")
+#: How many parts a lesson teaches at each "how much to cover" choice (Settings -> Teaching).
+LENGTH_PARTS = {"quick": 5, "normal": 12, "deep": MAX_CHUNKS}
+#: A lesson from my own knowledge (no source text) was always 4 parts; "normal" keeps that.
+GENERAL_PARTS = {"quick": 2, "normal": 4, "deep": 8}
+DEFAULTS = {"source": "text", "chunk": "short", "hints": MAX_HINTS, "depth": "normal",
+            "length": "normal", "voice": True}
 
 WORDS = {
     "off": "Teaching mode is switched off in the settings file, so I cannot start a lesson.",
@@ -137,6 +143,8 @@ def settings(framework: Optional[dict] = None, **override: Any) -> dict:
         out["chunk"] = str(cfg["chunk"]).lower()
     if str(cfg.get("depth", "")).lower() in DEPTHS:
         out["depth"] = str(cfg["depth"]).lower()
+    if str(cfg.get("length", "")).lower() in LENGTHS:
+        out["length"] = str(cfg["length"]).lower()
     try:
         out["hints"] = max(0, min(MAX_HINTS, int(cfg.get("hints", MAX_HINTS))))
     except (TypeError, ValueError):
@@ -568,7 +576,7 @@ def _present(s: _Session, lead: str = "") -> dict:
     s.idx += 1
     if s.source != "general" and s.idx >= len(s.chunks):
         return _wrap(s, lead)
-    if s.source == "general" and s.idx >= min(MAX_CHUNKS, 4):
+    if s.source == "general" and s.idx >= GENERAL_PARTS[s.cfg.get("length", "normal")]:
         return _wrap(s, lead)
     try:
         s.cur = _teach_chunk(s)
@@ -617,7 +625,7 @@ def start(args: dict, framework: Optional[dict] = None) -> dict:
     if not enabled(framework):
         return _fail(WORDS["off"], off=True)
     args = args if isinstance(args, dict) else {}
-    cfg = settings(framework, **{k: args.get(k) for k in ("source", "chunk", "hints", "depth", "voice")})
+    cfg = settings(framework, **{k: args.get(k) for k in ("source", "chunk", "hints", "depth", "length", "voice")})
     text, topic = str(args.get("text") or "").strip(), str(args.get("topic") or "").strip()
     source = cfg["source"]
     if text and source == "general":
@@ -634,6 +642,7 @@ def start(args: dict, framework: Optional[dict] = None) -> dict:
             text = text[:TEXT_MAX]
         text, dropped = defang(text)
     chunks = [] if source == "general" else _make_chunks(text, cfg["chunk"])
+    chunks = chunks[:LENGTH_PARTS[cfg["length"]]]
     if source != "general" and (len(_units(text)) < 2 or not chunks):
         return _fail(WORDS["too_short"])
     if source != "general":
