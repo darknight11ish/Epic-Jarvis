@@ -652,6 +652,9 @@ pub async fn open_fix_place(app: AppHandle, place: String) -> Result<(), String>
         // hides the Reminders panel (Simple does), Open goes to the Brain's
         // Work view, which carries the same Coming up list. Navigation only.
         "work" => crate::windows::show_brain_at(&app, "work"),
+        // "Open my projects" said in chat (2026-12-11): the Brain, on its
+        // Projects tab. Navigation only.
+        "projects" => crate::windows::show_brain_at(&app, "projects"),
         // "What's new in Jarvis" (Task-50, Wave 12): Settings, at the Updates
         // card. The same destination and the same App lock as the tray's own
         // door; nothing is checked, installed or changed by opening it.
@@ -982,6 +985,7 @@ mod tests {
             // 2026-12-01: the main screen's Coming up card, when the layout
             // hides the Reminders panel.
             "work",
+            "projects",
         ] {
             assert!(
                 body.contains(&format!("\"{place}\" =>")),

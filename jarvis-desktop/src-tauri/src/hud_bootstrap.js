@@ -1216,7 +1216,7 @@
     // The Brain window and its own places: `open_brain` is the field the apps
     // already read for "Earlier chats" and "Forget a time frame".
     var brain = route.open_brain;
-    if (brain === "brain" || brain === "history" || brain === "tutorials") {
+    if (brain === "brain" || brain === "history" || brain === "tutorials" || brain === "projects") {
       shellInvoke("open_fix_place", { place: brain }).catch(function () {});
     }
   }

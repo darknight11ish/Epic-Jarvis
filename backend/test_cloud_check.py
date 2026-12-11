@@ -141,7 +141,16 @@ def t_twins():
         check(f"{a} and its twin are identical", (root / a).read_bytes() == (root / b).read_bytes())
 
 
-TESTS = [t_verdicts, t_what_leaves, t_router_self_check, t_words_first, t_config_can_turn_the_hold_off, t_twins]
+def t_long_answer_is_quick():
+    import time
+    words = " ".join(f"w{i % 3000}x{i // 3000}" for i in range(12000))
+    t0 = time.time()
+    v = CC.answer_verdict("q", words)
+    check("a 12,000-word answer is judged in under a second (no repeat counting per word)",
+          time.time() - t0 < 1.0 and v.ok, f"{time.time() - t0:.2f}s ok={v.ok}")
+
+
+TESTS = [t_long_answer_is_quick, t_verdicts, t_what_leaves, t_router_self_check, t_words_first, t_config_can_turn_the_hold_off, t_twins]
 
 
 def main() -> int:

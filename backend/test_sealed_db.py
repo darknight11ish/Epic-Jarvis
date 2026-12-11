@@ -495,7 +495,25 @@ def t_seal_an_empty_or_missing_file():
     check("nothing to lock yet is said plainly", not r["ok"] and "no memory file" in r["message"].lower(), str(r))
 
 
-TESTS = [t_state_reads_the_header_only, t_no_library_says_so_plainly, t_seal_an_empty_or_missing_file,
+def t_the_key_is_read_from_windows_once():
+    calls = []
+    real = S.existing_key
+    S._KEY_CACHE.clear()
+    S.existing_key = lambda factory=None, path=None: (calls.append(1) or b"k" * 32)
+    try:
+        a, b = S.key_for("memory.db"), S.key_for("memory.db")
+        S.key_for("mood.db")
+        check("the same file's key is asked for once, another file's separately",
+              a == b and len(calls) == 2, str(calls))
+        S.forget_cached_keys()
+        S.key_for("memory.db")
+        check("forgetting the keys asks again", len(calls) == 3, str(calls))
+    finally:
+        S.existing_key = real
+        S._KEY_CACHE.clear()
+
+
+TESTS = [t_the_key_is_read_from_windows_once, t_state_reads_the_header_only, t_no_library_says_so_plainly, t_seal_an_empty_or_missing_file,
          t_lock_hides_every_word, t_the_store_works_on_a_locked_file, t_fail_closed,
          t_swap_back_when_the_new_file_will_not_open,
          t_failure_before_the_swap_changes_nothing, t_unlock_gives_the_rows_back,
@@ -508,7 +526,7 @@ def main() -> int:
     if not S.available():
         # The checks that need no library still run and count; the rest are
         # SKIPPED out loud, never passed.
-        for t in (t_state_reads_the_header_only, t_the_switch_is_off_by_default,
+        for t in (t_the_key_is_read_from_windows_once, t_state_reads_the_header_only, t_the_switch_is_off_by_default,
                   t_no_library_says_so_plainly):
             print(f"\n--- {t.__name__} ---")
             t()
