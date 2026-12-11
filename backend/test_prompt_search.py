@@ -111,5 +111,53 @@ status = subprocess.run(["git", "status", "--porcelain"], cwd=REPO, capture_outp
                         text=True).stdout
 check("the repository is untouched by a search", "prompt_search_report" not in status)
 
+# --- 2026-12-11: held-out cases and rounds ---------------------------------
+# the held-out choice is fixed, the same on every call, and about the share asked
+keys = [f"behaviour:case{i}" for i in range(1000)]
+share = sum(P.is_held_out(k, 0.3) for k in keys) / 1000
+check("held-out choice is stable and near 30%", 0.2 < share < 0.4 and
+      [P.is_held_out(k, 0.3) for k in keys] == [P.is_held_out(k, 0.3) for k in keys], str(share))
+check("holdout 0 sets nothing aside", not any(P.is_held_out(k, 0) for k in keys))
+
+# a sentence that only fixes a held-out case is not counted as a fix on the
+# cases it was chosen on, but is reported as also fixing unseen ones
+_real_held = P.is_held_out
+P.is_held_out = lambda key, holdout=0.3: holdout > 0 and key.endswith(ids[2])   # pin the split
+try:
+    held, seen = [ids[2]], [ids[0], ids[1]]
+    rep = P.search(model_with(GOOD, {seen[0], held[0]}), [GOOD], ("behaviour",), cases, holdout=0.5)
+    row = rep["candidates"][0]
+    check("seen fixes and unseen fixes are told apart",
+          row["fixed"] == ["behaviour:" + seen[0]] and row["held_out_fixed"] == ["behaviour:" + held[0]], str(row))
+    rep = P.search(model_with(GOOD, {held[0]}), [GOOD], ("behaviour",), cases, holdout=0.5)
+    check("a sentence that fixes only unseen cases is not 'worth a look'",
+          rep["candidates"][0]["verdict"] == "no change", str(rep["candidates"][0]))
+finally:
+    P.is_held_out = _real_held
+
+# rounds: the second round builds on the first winner, and stops when nothing is found
+G1, G2 = "Say plainly when you do not know.", "Keep spoken answers short."
+def two_step(messages, tools):
+    system = messages[0]["content"]
+    user = [m for m in messages if m["role"] == "user"][-1]["content"]
+    case = by_user[user]
+    n = (G1 in system) + (G2 in system)
+    want = {ids[0]: G1 in system, ids[1]: G1 in system and G2 in system, ids[2]: False}[case["id"]]
+    return case["good"] if want else case["bad"]
+calls = []
+def ask2(messages):
+    calls.append(1)
+    return "- " + (G1 if len(calls) == 1 else G2)
+rep = P.search(E.scripted(two_step), [], ("behaviour",), cases, ask=ask2, propose_n=1, rounds=3)
+check("round 2 keeps the round 1 winner and adds to it",
+      rep["stacked"] == [G1, G2] and rep["baseline_passes"] == 0 and rep["final_passes"] == 2, str(rep))
+check("the search stops after a round that finds nothing", len(rep["rounds"]) == 3 and
+      rep["rounds"][-1]["kept"] is None, str(rep["rounds"]))
+check("the stacked sentences appear in the report", G1 in P.render(rep) and "0 -> 2" in P.render(rep))
+check("the eval's own instructions are still put back", E.SYSTEM == before)
+
+# the 'pick' family can be searched too (the biggest gap in the last real run)
+check("the search accepts the pick suite", "pick" in E.SUITES)
+
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)
