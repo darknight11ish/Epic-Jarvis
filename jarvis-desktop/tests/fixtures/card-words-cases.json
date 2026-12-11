@@ -331,6 +331,10 @@
       "title": "Atlas wants to bring your Notion export into your vault"
     },
     {
+      "action": "job_page_read",
+      "title": "Atlas wants to read one job page to check it"
+    },
+    {
       "action": "learning_auto_enable",
       "title": "Atlas wants to turn on automatic learning"
     },
@@ -1605,6 +1609,18 @@
       "notice": {
         "title": "Atlas wants to bring your Notion export into your vault",
         "summary": "Atlas wants to bring your Notion export in.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "job_page_read",
+      "notice": {
+        "title": "Atlas wants to read one job page to check it",
+        "summary": "Atlas wants to read one job page to check it.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",

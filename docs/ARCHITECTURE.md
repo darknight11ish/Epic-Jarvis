@@ -3069,6 +3069,16 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **Reading a job page is a chat phrase with one approval card, and has no screen in either
+  app yet** (2026-12-11). "Read this job page: <https address>" raises ONE `job_page_read`
+  card (tier "ask", one page per card, the address in full, nothing fetched before the yes)
+  and then `jarvis_job_read.py` makes one guarded GET and answers in plain words, never
+  "verified". The phone and the desktop reach it the same way: by typing or saying the
+  phrase in chat, and both apps already show every approval card, so there is nothing to
+  add to either. The job helper's own screens (vault, tracker, shortlist, the switches) are
+  step 4 of the owner's job-helper build order and land in both apps together, so this is
+  "not built yet in either", not a one-sided gap. Off until `[jobs] enabled` is "on", and
+  it stays off a private chat (it goes out to a website).
 - **The memory lock is PC-only on purpose** (2026-12-11, DEF-055). `memory.db` is locked
   as a whole file on the PC (`jarvis_sealed_db.py`, `[memory] encrypt`). The phone holds
   no copy of that database - it asks the PC over `JARVIS-API` and gets the same JSON as
