@@ -1092,7 +1092,9 @@ def t_the_tool_is_offered_only_with_a_folder():
     # short notes. Measured with AG.estimate_tokens on this tree: 430, so the
     # 330 had no room at all. test_tool_text.py's own my_files pin moved with it
     # (340 -> 445), which is where the measurement's note lives.
-    check("its words fit the tool budget", AG.estimate_tokens(tool.schema()) <= 445,
+    # RAISED 445 -> 605 on 2026-12-11 for the office files (`make_file`); measured
+    # 593. test_tool_text.py's my_files pin moved with it, and says why.
+    check("its words fit the tool budget", AG.estimate_tokens(tool.schema()) <= 605,
           AG.estimate_tokens(tool.schema()))
     check("it is a reading tool (outside text)", "my_files" not in AG._NOT_READING)
     fresh()
