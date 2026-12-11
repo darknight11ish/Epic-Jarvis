@@ -1,0 +1,1 @@
+- **Spotting bills in unread mail asks the mail server once, not up to 20 times:** the headers of the newest unread messages are fetched in one request instead of one request each. Same lines, same limits, still headers only with PEEK.
