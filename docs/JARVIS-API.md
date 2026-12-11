@@ -13254,6 +13254,12 @@ crates.io's crate answer already carry it. The advisory list is ONE extra
 `pypi.org` request per outdated Python package; no other host is contacted,
 and nothing is applied - this stays a report.
 
+### 53.6 Updating (added 2026-12-11) - one card per update
+
+The check above still only reports. `POST /api/tool_updates/apply` `{"kind": "python"|"model"|"all", "name": "<optional>"}` now updates what the LAST check listed as outdated, and nothing else, behind one approval card per update, raised one after another in the background (answer 202 `{ok, waiting, cards, skipped, not_updated}`; 409 when the check has not run or nothing matches; 400 for a bad kind). Each card is the existing action for that change - `modify_own_code` for a Python package (`pip install name==target` in Jarvis's own Python, no shell), `download_model` for an Ollama model (a re-pull of the same name). A no, or a tier that is not `ask`, runs nothing and ends the run. A Python package released under seven days ago (or on an unknown date) is held back and said so. Nothing is remembered: every update asks again. Rust crates, Ollama itself, skills and connectors are never updated here - there is nothing Atlas can compare them with (skills are copied from a folder the owner picks; MCP servers are installed once by hand and `jarvis_mcp` refuses npx/uvx).
+
+`POST /api/tool_updates/check` `{"models": true}` checks the installed Ollama models against `registry.ollama.ai` (a fourth website, so it has its own one-time card; flag `models_approved` in `tool_updates.json`) and adds an "Ollama models" group to the report. `GET /api/tool_updates` now also carries `apply` (`running`, `queue`, `results`) and `models_approved`. Chat: "update my tools / models / packages" starts the cards; it is the same on the phone and the desktop because both talk to the same chat.
+
 ## 54. "Who are you?" (added 2026-09-27)
 
 Feasibility idea I131: "Instant, honest, no model. Fixed text; no
