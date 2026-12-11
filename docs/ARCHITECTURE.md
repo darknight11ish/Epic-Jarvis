@@ -2106,7 +2106,7 @@ was kept (docs/MEMORY-SCOREBOARD.md):
   one place automatic learning retires a fact; it is limited to the same
   thing's place, and the retired place stays in the history.
 - **The overnight tidy raises cards and nothing else** (`jarvis_tidy.py`).
-  It is off unless the owner's "Overnight memory tidying" switch is on; one
+  It is ON in a fresh install (since 2026-12-11) and off on an existing PC until the owner's "Overnight memory tidying" switch is turned on; one
   job on the one scheduler, at most once a day, paced by the back-off, at
   most five cards a night. "Still true?" (an end date that passed) and
   "Which is true now?" (two facts that may clash, found with the learner's
