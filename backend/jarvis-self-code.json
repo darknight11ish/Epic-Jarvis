@@ -2,8 +2,8 @@
  "schema": 1,
  "repo": "darknight11ish/Epic-Jarvis",
  "public": true,
- "ref": "37c4ca1fbd53ac803a422a23414f08efc72d6692",
- "built_at": "2026-12-11T11:16:28+00:00",
+ "ref": "0cde048ba65930e6cd7bffecfbd2b33cf7d74b22",
+ "built_at": "2026-12-11T12:29:19+00:00",
  "version": "0.2.0",
  "generated_by": "tools/gen_self_code_map.py",
  "about": "A map of Jarvis's own code as it stood at this commit: the major parts, the files each part owns, the module to start reading for each, and the suites and documents that go with it. It names code; it does not hold code and it runs nothing.",
@@ -4019,6 +4019,7 @@
     "backend/grade-peers.py",
     "backend/memory_embed_golden.json",
     "backend/notes-edit-cases.json",
+    "backend/patch-stamps.json",
     "backend/peer-stats.json",
     "backend/quiz_grader_cases.json",
     "backend/run_phrase_tests.py",
@@ -4235,6 +4236,7 @@
     "backend/test_feedback_v2.py",
     "backend/test_field_battery.py",
     "backend/test_field_fixes_2026_12_03.py",
+    "backend/test_field_log.py",
     "backend/test_field_test_binaries.py",
     "backend/test_fieldtest_run.py",
     "backend/test_file_guardian.py",
@@ -4498,6 +4500,7 @@
     "backend/test_past_time_zones.py",
     "backend/test_paste_guard.py",
     "backend/test_patch_delta_coverage.py",
+    "backend/test_patch_health.py",
     "backend/test_patch_history.py",
     "backend/test_patch_original_text.py",
     "backend/test_patch_wellformed.py",
@@ -4859,7 +4862,7 @@
     "contract/personalities.json",
     "contract/schedule-cases.json"
    ],
-   "file_count": 889,
+   "file_count": 892,
    "key_modules": [
     {
      "path": "backend/_where.py",
@@ -5036,12 +5039,14 @@
     "changelog.d/2026-12-11-dictate-into-chat-box-and-notes.md",
     "changelog.d/2026-12-11-edit-an-issue-by-chat.md",
     "changelog.d/2026-12-11-field-test-three-fixes.md",
+    "changelog.d/2026-12-11-gemma-drafter-measurement-script.md",
     "changelog.d/2026-12-11-gentle-ability-tips.md",
     "changelog.d/2026-12-11-lockdown-stops-phone-pushes.md",
     "changelog.d/2026-12-11-measure-general-on-fewer-cards.md",
     "changelog.d/2026-12-11-memory-file-lock.md",
     "changelog.d/2026-12-11-model-comparison-chat.md",
     "changelog.d/2026-12-11-office-files-chat-door.md",
+    "changelog.d/2026-12-11-patch-health-check.md",
     "changelog.d/2026-12-11-phone-skill-toggle-and-skills-answer.md",
     "changelog.d/2026-12-11-preset-loading-bar-follows-the-model.md",
     "changelog.d/2026-12-11-prompt-search-holdout-rounds.md",
@@ -5180,6 +5185,7 @@
     "decisions.d/2026-12-11-model-comparison-chat-door.md",
     "decisions.d/2026-12-11-model-question-reads-the-loaded-lane.md",
     "decisions.d/2026-12-11-office-files-chat-door.md",
+    "decisions.d/2026-12-11-patch-health-check-before-retiring.md",
     "decisions.d/2026-12-11-phone-skill-toggle-no-longer-deliberate.md",
     "decisions.d/2026-12-11-preset-load-estimate-is-for-one-model-and-window.md",
     "decisions.d/2026-12-11-prompt-search-holdout-and-rounds.md",
@@ -5323,6 +5329,7 @@
     "docs/FIELD-TEST-MATRIX-2026-11-09.md",
     "docs/FIELD-TEST-MATRIX-2026-11-14.md",
     "docs/FIELD-TEST-PLAN-2026-10-14.md",
+    "docs/FIELD-TEST-PLAN-2026-12-11.md",
     "docs/FILE-GUARDIAN-DESIGN.md",
     "docs/FINANCE-DESIGN.md",
     "docs/FLAKE-2026-10-11-chat-thread-crisis-pair.md",
@@ -5587,6 +5594,7 @@
     "docs/feasibility-2026-09-26/security.md",
     "docs/feasibility-2026-09-26/upkeep.md",
     "docs/field-tests/2026-11-29-summary.md",
+    "docs/field-tests/field-test-0.2.682-results.md",
     "docs/handoff-2026-09-27/HANDOFF.md",
     "docs/handoff-2026-09-27/tools/build-main.sh",
     "docs/handoff-2026-09-27/tools/quickchecks.sh",
@@ -5710,7 +5718,7 @@
     "field-test-archive/2026-11/WAVE17-DEPLOY-2026-11-11/README-ACCEPTANCE-WAVE17.md",
     "field-test-archive/2026-11/WAVE17-DEPLOY-2026-11-11/ROLLBACK-WAVE17.md"
    ],
-   "file_count": 810,
+   "file_count": 815,
    "key_modules": [],
    "tests": [
     "backend/test_docs_map_generator.py",
@@ -5970,6 +5978,7 @@
     "scripts/install-backend.ps1",
     "scripts/list-plugins.ps1",
     "scripts/measure-cards.ps1",
+    "scripts/measure-gemma-drafter.ps1",
     "scripts/measure-general-gpu-pairs.ps1",
     "scripts/measure-image-options.ps1",
     "scripts/move-models-to-d.ps1",
@@ -6032,6 +6041,7 @@
     "tools/check_package_install_context.py",
     "tools/check_package_manager_temp_artifacts.py",
     "tools/check_parity.py",
+    "tools/check_patch_health.py",
     "tools/check_patch_original_text.py",
     "tools/check_personalities.py",
     "tools/check_plugins.py",
@@ -6060,6 +6070,7 @@
     "tools/eval_tool_routing_ab.py",
     "tools/export_style_model.py",
     "tools/field_battery.py",
+    "tools/field_log.py",
     "tools/fieldtest_run.py",
     "tools/find-flat-regions.ps1",
     "tools/find-grey-regions.ps1",
@@ -6327,7 +6338,7 @@
     "tools/voicestudio_sidecar.ps1",
     "tools/zero-jargon-allow.txt"
    ],
-   "file_count": 593,
+   "file_count": 596,
    "key_modules": [
     {
      "path": "tools/gen_self_code_map.py",
@@ -6928,6 +6939,21 @@
  ],
  "recent_commits": [
   {
+   "sha": "0cde048ba65930e6cd7bffecfbd2b33cf7d74b22",
+   "date": "2026-12-11",
+   "subject": "Field-test plan and results log for everything shipped since 0.2.682 (#1935)"
+  },
+  {
+   "sha": "fe0010b55614c5f1310b8e93299fbeed407a17df",
+   "date": "2026-12-11",
+   "subject": "Add Gemma 4 drafter (speculative decoding) measurement script and plan (#1944)"
+  },
+  {
+   "sha": "72fb90146358af13d033b73690ba59bf4d7f11c7",
+   "date": "2026-12-11",
+   "subject": "Patch health check: how much of each patch the base already has (#1943)"
+  },
+  {
    "sha": "37c4ca1fbd53ac803a422a23414f08efc72d6692",
    "date": "2026-12-11",
    "subject": "Prompt search: held-out cases, rounds, pick family (#1946)"
@@ -7011,28 +7037,13 @@
    "sha": "3bc7a0b2ea136ef361f725b87615c2bc27bd9709",
    "date": "2026-12-11",
    "subject": "Job helper: Greenhouse form prefill core (types, never submits) (#1887)"
-  },
-  {
-   "sha": "807159c4a3f10d826ab4afc69b0b4f83437a4c87",
-   "date": "2026-12-11",
-   "subject": "Dictate into Atlas's own boxes from the phone and the desktop (#1927)"
-  },
-  {
-   "sha": "09d79c082e32c6282dd4e374f8d274308e6c5d97",
-   "date": "2026-12-11",
-   "subject": "Preset loading bar: estimate follows the model, window and lane; no 'about 0 s left' (#1929)"
-  },
-  {
-   "sha": "ad747c9249ea25e26508cbefaff6263ffe1f0c8b",
-   "date": "2026-12-11",
-   "subject": "Office helpers core: make new spreadsheet, document and slide files after an approved preview (#1878)"
   }
  ],
  "top_level": [
   {
    "path": "backend/",
    "line": "the Python modules, patches and tests this repository installs on the PC",
-   "files": 1702
+   "files": 1705
   },
   {
    "path": "jarvis-desktop/",
@@ -7047,7 +7058,7 @@
   {
    "path": "docs/",
    "line": "the documentation, the audits and the records",
-   "files": 511
+   "files": 513
   },
   {
    "path": "jarvis-backend/",
@@ -7057,7 +7068,7 @@
   {
    "path": "tools/",
    "line": "the generators and checkers that keep the records true",
-   "files": 344
+   "files": 346
   },
   {
    "path": "videos/",
@@ -7067,12 +7078,12 @@
   {
    "path": "changelog.d/",
    "line": "one bullet per pull request, rolled into CHANGELOG.md",
-   "files": 146
+   "files": 148
   },
   {
    "path": "decisions.d/",
    "line": "one dated decision per pull request, rolled into DECISIONS.md",
-   "files": 138
+   "files": 139
   },
   {
    "path": "plugins/",
@@ -7097,7 +7108,7 @@
   {
    "path": "scripts/",
    "line": "the installer, the patch applier and the Windows checks",
-   "files": 26
+   "files": 27
   },
   {
    "path": ".claude/",
@@ -7151,8 +7162,8 @@
   }
  ],
  "coverage": {
-  "tracked_files": 6248,
-  "covered": 5753,
+  "tracked_files": 6259,
+  "covered": 5764,
   "excluded": 495,
   "subsystems": 27
  },
