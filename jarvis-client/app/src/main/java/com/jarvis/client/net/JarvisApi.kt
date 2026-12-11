@@ -4928,6 +4928,9 @@ class JarvisApi(
         val JOB_KEYS = listOf("jobs", "items")
 
         const val SOURCE_PUSH_TO_TALK = "push_to_talk"
+
+        /** Dictation into a text box (2026-12-10): words only, never a chat turn. */
+        const val SOURCE_DICTATE = "dictate"
         const val SOURCE_WAKE_WORD = "wake_word"
 
         /** A Jarvis Live clip (docs/LIVE-DESIGN.md): no wake word, the voice checked first as ever. */

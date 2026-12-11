@@ -411,6 +411,7 @@ const dom = {
   approvalOptionsWhy: $("approval-options-why"),
   offlineRetry: $("offline-retry"),
   mic: $("mic"),
+  dictate: $("dictate"),
   voiceAuto: $("voice-auto"),
   liveToggle: $("jarvis-live-toggle"),
   watchToggle: $("watch-toggle"),
@@ -6444,6 +6445,71 @@ dom.mic.addEventListener("keyup", (event) => {
   event.preventDefault();
   stopPushToTalk();
 });
+
+/* ==========================================================================
+   Dictate (2026-12-10; the owner's "phone mic to PC", desktop half)
+   Speak, and the words are written into the chat box - never sent. Same
+   microphone and the same PC-side speech-to-text as push-to-talk, but the
+   clip goes as `source=dictate`, which the PC answers with words only: not a
+   chat turn, nothing read aloud, nothing kept. Click to start, click to
+   finish. The button is shown only when the PC says it understands it.
+   ========================================================================== */
+let dictating = false;
+
+/** How dictated words meet what is already typed. */
+function joinDictated(existing, words) {
+  const w = String(words || "").trim();
+  if (!w) return existing;
+  if (!existing) return w;
+  return /\s$/.test(existing) ? existing + w : `${existing} ${w}`;
+}
+
+async function showDictateIfOffered() {
+  if (!dom.dictate || !IS_TAURI) return;
+  try {
+    const status = await invokeStrict("get_voice_status");
+    dom.dictate.hidden = !(status && status.dictate && status.dictate.available === true);
+  } catch {
+    dom.dictate.hidden = true;
+  }
+}
+
+async function toggleDictate() {
+  if (dictating) {
+    dictating = false;
+    dom.dictate.setAttribute("aria-pressed", "false");
+    dom.dictate.disabled = true;
+    try {
+      const heard = await invokeStrict("stop_voice_capture", { source: "dictate" });
+      if (heard.silent || !heard.available || heard.tooShort || !heard.isOwner) {
+        announce(heard.reason || "That did not sound like you, so nothing was written.", "assertive");
+        return;
+      }
+      const text = String(heard.text || "").trim();
+      if (!text) { announce("Nothing was heard."); return; }
+      $("input").value = joinDictated($("input").value, text);
+      $("input").dispatchEvent(new Event("input", { bubbles: true }));
+      $("input").focus();
+    } catch (error) {
+      announce(String((error && error.message) || error), "assertive");
+    } finally {
+      dom.dictate.disabled = false;
+    }
+    return;
+  }
+  if (micRecording || state.autoListening) return;
+  try {
+    await invokeStrict("start_voice_capture");
+    dictating = true;
+    dom.dictate.setAttribute("aria-pressed", "true");
+  } catch (error) {
+    announce(String((error && error.message) || error), "assertive");
+  }
+}
+if (dom.dictate) {
+  dom.dictate.addEventListener("click", toggleDictate);
+  showDictateIfOffered();
+}
 dom.voiceAuto.addEventListener("click", () => setAutoListening(!state.autoListening));
 
 /**

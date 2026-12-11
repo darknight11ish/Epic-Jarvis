@@ -343,7 +343,13 @@ private fun NoteEditor(
         singleLine = false,
         maxLines = 14,
     )
-    Gap(8)
+    Gap(4)
+    // Speak instead of typing (2026-12-10): the PC writes the words down and
+    // they are added at the end of the note text. Nothing is saved by this.
+    com.jarvis.client.ui.parts.DictateButton(
+        onWords = { onDraft(com.jarvis.client.ui.parts.DictateWords.join(draft, it)) },
+    )
+    Gap(4)
     Text(
         "${draft.length} character${if (draft.length == 1) "" else "s"}",
         style = MaterialTheme.typography.labelSmall,

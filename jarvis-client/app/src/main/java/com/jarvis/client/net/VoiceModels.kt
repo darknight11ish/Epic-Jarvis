@@ -65,7 +65,17 @@ data class VoiceStatus(
      * which would treat it as push-to-talk and transcribe it.
      */
     val flow: FlowStatus = FlowStatus(),
+    /**
+     * Dictation into the apps' own text boxes (2026-12-10). A PC without it
+     * sends no `dictate` key, the default says no, and the phone then does not
+     * offer the Dictate button - an older PC would treat `source=dictate` as
+     * push-to-talk.
+     */
+    val dictate: VoiceDictate = VoiceDictate(),
 ) {
+    /** May the Dictate button be offered? Only when the PC says it understands `dictate`. */
+    val dictateUsable: Boolean get() = canPushToTalk && dictate.available
+
     /** May a clip heard over a reply be sent as `source=barge_in`? Only when the PC says so. */
     val bargeInUsable: Boolean get() = flow.bargeInUsable
 
@@ -472,6 +482,9 @@ data class VoiceEngine(
     /** Only meaningful on `tts`: whether the client may speak with its own voice. */
     @SerialName("client_fallback_ok") val clientFallbackOk: Boolean = false,
 )
+
+@Serializable
+data class VoiceDictate(val available: Boolean = false)
 
 @Serializable
 data class VoiceAudioIn(

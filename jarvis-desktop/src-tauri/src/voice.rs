@@ -1219,6 +1219,7 @@ pub fn start_voice_capture(
 pub async fn stop_voice_capture(
     app: AppHandle,
     state: State<'_, VoiceCaptureState>,
+    source: Option<String>,
 ) -> Result<HeardReply, String> {
     let ActiveCapture {
         stop_tx,
@@ -1258,7 +1259,27 @@ pub async fn stop_voice_capture(
     // deliberate act, unlike the room audio the wake-word listener sends.
     let base = jarvis_base(&app);
     let waited = crate::voice_flow::trailing_quiet(spec, &raw_samples);
-    post_utterance(&app, &base, spec, &raw_samples, "push_to_talk", waited).await
+    post_utterance(
+        &app,
+        &base,
+        spec,
+        &raw_samples,
+        capture_source(source.as_deref()),
+        waited,
+    )
+    .await
+}
+
+/// The `source` a stopped push-to-talk clip is sent as. Only two are ever
+/// possible from the chat box's microphone: the talk button's own
+/// `push_to_talk`, and (2026-12-10) `dictate`, the words-into-the-box mode
+/// that is never a chat turn. Anything else, from a page that asked for
+/// something stranger, is the talk button's - never a source the page chose.
+pub(crate) fn capture_source(asked: Option<&str>) -> &'static str {
+    match asked {
+        Some("dictate") => "dictate",
+        _ => "push_to_talk",
+    }
 }
 
 impl VoiceCaptureState {
@@ -3561,5 +3582,21 @@ mod mic_recovery_tests {
         let stereo48 = spec(48_000, 2);
         assert_eq!(samples_in(&stereo48, PREROLL), 28_800); // 300 ms x 48000 x 2
         assert_eq!(samples_in(&spec(16_000, 1), ZERO_PROBE), 6_400); // 400 ms
+    }
+}
+
+#[cfg(test)]
+mod capture_source_tests {
+    use super::capture_source;
+
+    /// The page may ask for exactly one other source than the talk button's
+    /// own, and nothing else it names is ever sent to the PC.
+    #[test]
+    fn only_dictate_is_a_second_source() {
+        assert_eq!(capture_source(None), "push_to_talk");
+        assert_eq!(capture_source(Some("dictate")), "dictate");
+        assert_eq!(capture_source(Some("wake_word")), "push_to_talk");
+        assert_eq!(capture_source(Some("live")), "push_to_talk");
+        assert_eq!(capture_source(Some("")), "push_to_talk");
     }
 }
