@@ -396,6 +396,9 @@ SHIPPED = (
     # Model comparison (2026-12-10): speed, context-size accuracy, plain answers and tool use for several
     # local models, saved dated; nothing calls it yet - no patch
     "jarvis_model_compare.py",
+    # Office helpers core (2026-12-09): new .xlsx/.docx/.pptx from text, preview then approved write; off
+    # unless `[office] enabled` is "on"; nothing calls it yet - no patch
+    "jarvis_office.py",
     # Job-application prefill core (2026-12-09): Greenhouse only, needs `[jobs] prefill` "on" too; types, never submits;
     # nothing calls it yet - no patch
     "jarvis_job_prefill.py",

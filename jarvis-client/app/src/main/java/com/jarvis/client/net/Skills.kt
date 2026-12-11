@@ -31,6 +31,12 @@ object Skills {
     const val PATH = "/api/skills"
     const val DECIDE_PATH = "/api/skills/decide"
 
+    /** The PC's skills menu read: installed AND turned-off skills (JARVIS-API section 178). */
+    const val MENU_PATH = "/api/skills/menu"
+
+    /** Turn one skill off or back on. */
+    const val STATE_PATH = "/api/skills/state"
+
     data class Skill(
         /** Shown. "(unnamed)" when the PC sent neither a name nor an id. */
         val title: String,
@@ -73,6 +79,50 @@ object Skills {
                     notes.map { "Atlas's note: “$it”" },
             )
         }
+    }
+
+    /** A skill that is turned off: kept on the PC, not offered to the model. */
+    data class OffSkill(val name: String, val description: String?)
+
+    /**
+     * The turned-off skills from `GET /api/skills/menu`'s `off` list, or an
+     * empty list when the answer holds none (an older PC with no menu route
+     * simply shows no "turned off" section).
+     */
+    fun readOff(answer: JsonObject?): List<OffSkill> {
+        val list = (answer?.get("off") as? JsonArray) ?: return emptyList()
+        return list.mapNotNull { el ->
+            val o = el as? JsonObject ?: return@mapNotNull null
+            val name = o.text("name") ?: return@mapNotNull null
+            OffSkill(name, o.text("description"))
+        }
+    }
+
+    /** The body the PC's own menu sends: `{"name": ..., "on": true|false}`. Never `remove`. */
+    fun stateBody(name: String, on: Boolean): String = buildJsonObject {
+        put("name", name)
+        put("on", on)
+    }.toString()
+
+    /** What to say after asking the PC to turn [name] off or on. */
+    fun stateSaid(name: String, on: Boolean, o: DesktopWrite.Outcome): String = when (o) {
+        is DesktopWrite.Outcome.Done ->
+            o.said ?: if (on) "$name is on again."
+            else "$name is off. Atlas will not use it, and nothing was deleted."
+        is DesktopWrite.Outcome.Waiting ->
+            "Waiting for your approval to turn $name on. ${Approvals.WHERE} It stays off until you do."
+        is DesktopWrite.Outcome.Refused ->
+            "${if (on) "Not turned on" else "Not turned off"}. ${o.why}"
+    }
+
+    /** Shown before Turn on: the PC scans the skill again and asks first. */
+    const val TURN_ON_NOTE =
+        "Turning a skill back on makes Atlas scan it again and ask for your approval on the PC first."
+
+    fun stateFailure(e: ApiError): String? = when (e) {
+        ApiError.NotFound, ApiError.NotAvailable ->
+            "Your PC's Atlas cannot turn skills on or off from here (no /api/skills/state there)."
+        else -> null
     }
 
     fun removeBody(name: String): String = buildJsonObject {
