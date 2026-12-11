@@ -33064,6 +33064,29 @@ def _run_model_before() -> Result:
     return Result(said, "model_before")
 
 
+def _loaded_chat_model() -> str:
+    """The model Ollama really holds on the chat lane right now, or "".
+
+    The record (`_model_record`) is what was last CHOSEN; the lane's own
+    `/api/ps` is what is loaded and so what answers (field test 0.2.770: "which
+    model are you" said qwen3.5:9b while General / gemma4:26b was chosen).
+    Never raises; "" when nothing can be read or nothing is loaded.
+    """
+    try:
+        read = _chat_ollama_read()
+        if not read.get("url"):
+            return ""
+        import jarvis_bench as B
+        rows = [r for r in (B.ps_models(read["url"]) or []) if isinstance(r, dict)]
+        for r in rows:
+            name = str(r.get("name") or r.get("model") or "").strip()
+            if name:
+                return name
+    except Exception:                       # noqa: BLE001 - said as unknown
+        pass
+    return ""
+
+
 def _run_model_current() -> Result:
     model = _model_record()
     try:
@@ -33071,21 +33094,29 @@ def _run_model_current() -> Result:
         preset = K.current_preset()
     except Exception:
         preset = None
+    # What is REALLY loaded beats what was last chosen; when they differ, say so.
+    loaded = _loaded_chat_model()
+    differs = ""
+    if loaded and model and loaded != model:
+        differs = (f" The record says {model}, but {loaded} is what is loaded and "
+                   "answering right now, so that is the one I am running on.")
+    if loaded:
+        model = loaded
     if not model and not preset:
         return Result(MODEL_CURRENT_UNKNOWN, "model_current")
     if model and preset:
-        # "SET TO USE", not "running" (the awareness audit, 2026-11-15): the
-        # model is a CONFIGURED choice, and `ollama ps` showed nothing loaded at
-        # the moment this answer claimed to be running it. The audit's rule is
-        # the project's own: do not claim more than the evidence supports.
-        said = (f'Jarvis is set to use {model} on this PC, under the "{preset.get("title")}" '
-                "preset. That is the model it answers with: Ollama loads it when you talk "
+        # "SET TO USE", not "running" (the awareness audit, 2026-11-15) - unless the
+        # lane itself showed the model loaded, which is then said as loaded.
+        verb = "am running on" if loaded else "am set to use"
+        said = (f'I am Atlas, and I {verb} {model} on this PC, under the "{preset.get("title")}" '
+                "preset. Ollama loads it when you talk "
                 "to it and unloads it when it sits idle. Brain, Models lists every "
-                "installed model and its measured speed.")
+                "installed model and its measured speed." + differs)
     elif model:
-        said = (f"Jarvis is set to use {model} on this PC - the model it answers with, "
-                "loaded when you talk to it and unloaded when idle. Brain, Models lists "
-                "every installed model and its measured speed.")
+        verb = "am running on" if loaded else "am set to use"
+        said = (f"I am Atlas, and I {verb} {model} on this PC - the model I answer with, "
+                "loaded when you talk to me and unloaded when idle. Brain, Models lists "
+                "every installed model and its measured speed." + differs)
     elif preset.get("model"):
         said = (f'The preset chosen on this PC is "{preset.get("title")}", which uses '
                 f'{preset.get("model")} - but this PC does not record which model is '
@@ -33239,7 +33270,7 @@ def _run_models_loaded() -> Result:
             # "SET TO USE", never "running": the configured choice is not a
             # loaded model, and this PC's keep-alive can keep one resident for
             # days, so the answer claims neither.
-            said += (f" Jarvis is set to use {current}; that is the configured "
+            said += (f" Atlas is set to use {current}; that is the configured "
                      "choice, not proof it is loaded.")
         return Result(said, "models_loaded")
     shown = loaded[:4]
