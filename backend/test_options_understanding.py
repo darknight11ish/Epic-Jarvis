@@ -709,7 +709,8 @@ def t_auto_escalation_needs_the_switch_and_still_respects_every_gate():
     import jarvis_router as RT
     lanes = [RT.CLOUD_LANE]
     local = "jarvis-primary"
-    base = dict(local_model=local, lanes=list(lanes), budget=RT.Budget(path=None))
+    base = dict(local_model=local, lanes=list(lanes), budget=RT.Budget(path=None),
+                words_shown=True)  # 2026-12-11: this suite tests the gates, not the words card (test_cloud_check.py does)
     real_standing, real_lockdown = RT.standing_escalation, RT.lockdown_on
     refused_autos = []
     try:
