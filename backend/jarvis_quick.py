@@ -43759,7 +43759,8 @@ _MULTI_LEADS = (
     r"start|stop|open|check|read|play|how\s+much|how\s+many|when|where|who|"
     r"create|make|put|pause|resume|mute|unmute|snooze|clear|list|find|search|enable|disable")
 _MULTI_SPLIT_RX = re.compile(
-    r"\s*(?:[;]|,?\s+and\s+then\s+|,\s*then\s+|\s+then\s+|,\s+and\s+|,\s*|\s+and\s+|\s+also\s+)"
+    r"\s*(?:[;]|\.\s+|\s+\d{1,2}[.)]\s+|,?\s+(?:and\s+)?(?:also|after\s+that|afterwards|next|finally)[,\s]+"
+    r"|,?\s+and\s+then\s+|,\s*then\s+|\s+then\s+|,\s+and\s+|,\s*|\s+and\s+)"
     r"(?=(?:please\s+)?(?:" + _MULTI_LEADS + r")\b)", re.I)
 #: More than this and the message goes to the model, which can plan it as one.
 MULTI_REQUEST_CAP = 4
@@ -43773,7 +43774,9 @@ def _multi_clauses(text) -> list:
     t = " ".join(str(text or "").split())
     if len(t) < 12 or len(t) > 600:
         return []
-    parts = [p.strip(" ,;.") for p in _MULTI_SPLIT_RX.split(t)]
+    t = re.sub(r"^\d{1,2}[.)]\s+", "", t)
+    parts = [re.sub(r"^(?:\d{1,2}[.)]\s+|(?:first|firstly|first of all|then|next)[,\s]+)", "",
+                    p.strip(" ,;."), flags=re.I).strip() for p in _MULTI_SPLIT_RX.split(t)]
     parts = [p for p in parts if p]
     # "no, cancel that alarm" / "ok, set a timer": a one-word lead-in is not a request.
     if any(len(p.split()) < 2 for p in parts):
