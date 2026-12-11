@@ -468,13 +468,34 @@ def t_the_other_private_files_lock_the_same_way():
             os.environ.pop(k, None)
 
 
+def t_no_library_says_so_plainly():
+    """Runs WITHOUT sqlcipher3: a locked-looking file is refused in plain words."""
+    d = fresh("nolib")
+    (d / "memory.db").write_bytes(b"\x8a" * 4096)
+    lib = S._cipher
+    S._cipher = None
+    try:
+        try:
+            S.connect(d / "memory.db")
+            check("no library: a locked file is refused", False)
+        except S.Locked as exc:
+            check("no library: a locked file is refused in plain words", "not installed" in str(exc), str(exc))
+        check("no library: nothing is written", (d / "memory.db").read_bytes() == b"\x8a" * 4096)
+        r = S.seal(d / "plain.db")
+        check("no library: seal changes nothing and says so", not r["changed"])
+        check("no library: the status says the library is missing",
+              S.status(d / "memory.db")["library"] is False)
+    finally:
+        S._cipher = lib
+
+
 def t_seal_an_empty_or_missing_file():
     d = fresh("nothing")
     r = S.seal(d / "memory.db")
     check("nothing to lock yet is said plainly", not r["ok"] and "no memory file" in r["message"].lower(), str(r))
 
 
-TESTS = [t_state_reads_the_header_only, t_seal_an_empty_or_missing_file,
+TESTS = [t_state_reads_the_header_only, t_no_library_says_so_plainly, t_seal_an_empty_or_missing_file,
          t_lock_hides_every_word, t_the_store_works_on_a_locked_file, t_fail_closed,
          t_swap_back_when_the_new_file_will_not_open,
          t_failure_before_the_swap_changes_nothing, t_unlock_gives_the_rows_back,
@@ -485,10 +506,17 @@ TESTS = [t_state_reads_the_header_only, t_seal_an_empty_or_missing_file,
 
 def main() -> int:
     if not S.available():
-        print("skip  sqlcipher3 is not installed on this machine: the lock was NOT "
-              "exercised and nothing here passed")
+        # The checks that need no library still run and count; the rest are
+        # SKIPPED out loud, never passed.
+        for t in (t_state_reads_the_header_only, t_the_switch_is_off_by_default,
+                  t_no_library_says_so_plainly):
+            print(f"\n--- {t.__name__} ---")
+            t()
+        print("skip  sqlcipher3 is not installed on this machine: the lock itself was NOT "
+              "exercised, and only the library-free checks above passed")
         SKIPPED.append("sqlcipher3 missing")
-        return 0
+        print(f"\n{len(PASSED)} passed, {len(FAILED)} failed, {len(SKIPPED)} skipped")
+        return 1 if FAILED else 0
     for t in TESTS:
         print(f"\n--- {t.__name__} ---")
         try:
