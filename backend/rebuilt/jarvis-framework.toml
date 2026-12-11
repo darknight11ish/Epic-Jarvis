@@ -1317,6 +1317,12 @@ vault_directory = ""
 embedding_model = "BAAI/bge-small-en-v1.5"
 # One-time import of the old memory_facts.jsonl into the temporal store.
 import_legacy_on_start = true
+# Lock memory.db as a whole file (SQLCipher, jarvis_sealed_db.py, DEF-055,
+# 2026-12-11). OFF until you turn it on. When on, the next start keeps a
+# verified plain copy, locks the file, and swaps it in; the key lives in
+# Windows Credential Manager ("Jarvis Backend/memory key"), never in this file.
+# Lose the key and the locked file cannot be opened - keep a backup.
+encrypt = false
 
 [memory.extraction]
 # mem0-style: watch conversations and propose durable facts by itself.

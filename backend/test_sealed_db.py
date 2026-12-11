@@ -1,0 +1,418 @@
+"""test_sealed_db.py - memory.db can be LOCKED as a whole file (DEF-055).
+
+    python3 backend/test_sealed_db.py
+
+The owner's choice of 2026-12-11: lock the whole memory file with SQLCipher.
+jarvis_sealed_db.py does the locking; rebuilt/jarvis_memory.py opens through it;
+jarvis_backup.py and jarvis_data_health.py know a locked file when they meet one.
+
+Proved here, against real files in a temp folder, with a fake key store (the
+suite never touches the real Credential Manager):
+
+  * a plain memory file is locked by seal(): the raw bytes then hold none of the
+    words (not in the file and not in its -wal), and the file no longer starts
+    with SQLite's header;
+  * everything still works through MemoryStore afterwards: the rows, keyword
+    search (facts_fts) and meaning search (facts_vec) answer as before;
+  * FAIL CLOSED: no key, a wrong key and a missing library each say why in
+    plain words and write nothing - and never start a fresh empty file;
+  * a key is never made over a locked file;
+  * the safe lock: a failure before the swap leaves the original byte for
+    byte, and a locked file that will not open is swapped back;
+  * unseal() gives the same rows back;
+  * the switch: `[memory] encrypt` is off by default and a store does not lock
+    anything until it is on;
+  * the plain copy is listed, and deleting it is refused while memory is plain;
+  * the backup snapshot of a locked file is a readable plain copy, so a backup
+    never silently drops memory.
+
+No pytest, no network, no model. Skipped (said out loud, never passed) when
+sqlcipher3 is not installed on this machine.
+"""
+from __future__ import annotations
+
+import base64
+import os
+import sqlite3
+import sys
+import tempfile
+import traceback
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+_TMP = Path(tempfile.mkdtemp(prefix="jarvis-sealed-"))
+os.environ["OPENJARVIS_CONFIG_DIR"] = str(_TMP / "cfg")
+os.environ.pop("JARVIS_MEMORY_ENCRYPT", None)
+
+from _where import REPO, require_shipped  # noqa: E402
+
+require_shipped("rebuilt/jarvis_memory.py", "jarvis_sealed_db.py", "jarvis_chat_log.py",
+                "jarvis_backup.py", "jarvis_data_health.py")
+
+try:
+    import jarvis_memory as M
+except ImportError:
+    sys.path.append(str(REPO / "backend" / "rebuilt"))
+    import jarvis_memory as M
+import jarvis_sealed_db as S  # noqa: E402
+
+PASSED, FAILED, SKIPPED = [], [], []
+SECRET = "Zorblaxine"
+
+
+def check(name, cond, detail=""):
+    (PASSED if cond else FAILED).append(name)
+    print(f"{'ok   ' if cond else 'FAIL '} {name}"
+          + (f"\n        {detail}" if detail and not cond else ""))
+
+
+class FakeStore:
+    """Stands in for jarvis_token_store.WindowsStore: one text value in memory."""
+
+    def __init__(self, shared: dict):
+        self.d = shared
+
+    def read(self):
+        return self.d.get("v")
+
+    def write(self, text):
+        self.d["v"] = text
+
+
+def keystore():
+    shared: dict = {}
+    return shared, (lambda: FakeStore(shared))
+
+
+class Emb(M.Embedder):
+    name, dim, semantic = "sealed-test-v1", 8, True
+
+    def embed(self, texts):
+        return [[1.0 + ((hash(t) >> i) & 1) for i in range(self.dim)] for t in texts]
+
+
+_N = [0]
+
+
+def fresh(name):
+    _N[0] += 1
+    d = _TMP / f"{name}-{_N[0]}"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def make_store(d, factory=None):
+    st = M.MemoryStore(path=d / "memory.db", embedder=Emb())
+    M._store = st
+    return st
+
+
+def fill(st):
+    st.add(f"The owner is allergic to {SECRET} and keeps the pills in the blue drawer")
+    for i in range(30):
+        st.add(f"filler fact number {i} about tea and biscuits")
+
+
+def raw_hits(path: Path, needle: str) -> int:
+    n = 0
+    for suffix in ("", "-wal", "-shm"):
+        f = Path(str(path) + suffix)
+        if f.is_file():
+            n += f.read_bytes().lower().count(needle.lower().encode())
+    return n
+
+
+def rows(path, factory=None) -> list:
+    c = S.connect(path, store_factory=factory)
+    try:
+        return [tuple(r) for r in c.execute("SELECT id, text FROM facts ORDER BY id")]
+    finally:
+        c.close()
+
+
+def close_store(st):
+    # the store keeps no connection open between calls; nothing to close
+    pass
+
+
+# --------------------------------------------------------------------- tests
+
+def t_state_reads_the_header_only():
+    d = fresh("state")
+    check("a missing file is 'missing'", S.state(d / "nope.db") == "missing")
+    (d / "plain.db").write_bytes(S.PLAIN_HEADER + b"x" * 100)
+    check("a SQLite header is 'plain'", S.state(d / "plain.db") == "plain")
+    (d / "empty.db").write_bytes(b"")
+    check("an empty file is 'plain' (a store about to be made)", S.state(d / "empty.db") == "plain")
+    (d / "odd.db").write_bytes(b"\x8a" * 64)
+    check("random bytes are 'locked'", S.state(d / "odd.db") == "locked")
+
+
+def t_lock_hides_every_word():
+    d = fresh("lock")
+    shared, fac = keystore()
+    st = make_store(d)
+    fill(st)
+    before = rows(d / "memory.db")
+    check("the secret words are in the plain file first", raw_hits(d / "memory.db", SECRET) > 0)
+    r = S.seal(d / "memory.db", store_factory=fac)
+    check("seal() reports success", r.get("ok") and r.get("changed"), str(r))
+    check("the live file is locked", S.state(d / "memory.db") == "locked")
+    check("the live file holds none of the words", raw_hits(d / "memory.db", SECRET) == 0)
+    check("the key was kept by the key store, 32 bytes",
+          len(base64.b64decode(shared.get("v", ""))) == 32)
+    after = rows(d / "memory.db", fac)
+    check("every row is still there, word for word", after == before, f"{len(after)} vs {len(before)}")
+    check("the kept plain copy is listed", len(S.plain_copies(d / "memory.db")) == 1)
+    return d, fac, shared
+
+
+def t_the_store_works_on_a_locked_file():
+    d, fac, shared = t_lock_hides_every_word()
+    # Point the key lookup at the fake store for the whole store.
+    S._default_factory = fac
+    try:
+        st = M.MemoryStore(path=d / "memory.db", embedder=Emb())
+        M._store = st
+        hit = st.search("allergic pills blue drawer", k=5)
+        texts = " ".join(str(getattr(h, "text", None) or (h.get("text") if isinstance(h, dict) else h)) for h in hit)
+        check("keyword/meaning search finds the fact in the locked file", SECRET in texts, texts[:200])
+        before = st.status().get("facts")
+        st.add("A brand new fact added after the lock about kayaks")
+        check("a new fact can be added", st.status().get("facts") == (before or 0) + 1)
+        check("still no plain words on disk after the write", raw_hits(d / "memory.db", "kayaks") == 0
+              and raw_hits(d / "memory.db", SECRET) == 0)
+        c = st._connect()
+        try:
+            n = c.execute("SELECT count(*) FROM facts_fts WHERE facts_fts MATCH 'kayaks'").fetchone()[0]
+            v = c.execute("SELECT count(*) FROM facts_vec").fetchone()[0] if st._vec_ok else None
+        finally:
+            c.close()
+        check("the keyword index (facts_fts) answers inside the locked file", n == 1, str(n))
+        if st._vec_ok:
+            check("the meaning index (facts_vec) is populated inside the locked file", (v or 0) > 0, str(v))
+        else:
+            SKIPPED.append("sqlite-vec is not installed here: meaning search not exercised")
+            print("skip  sqlite-vec is not installed here: meaning search not exercised")
+    finally:
+        S._default_factory = None
+
+
+def t_fail_closed():
+    d, fac, shared = t_lock_hides_every_word()
+    p = d / "memory.db"
+    size = p.stat().st_size
+    blob = p.read_bytes()
+    # no key at all
+    _, empty = keystore()
+    try:
+        S.connect(p, store_factory=empty)
+        check("no key: connect refuses", False)
+    except S.Locked as exc:
+        check("no key: connect refuses in plain words", "key is not on this PC" in str(exc), str(exc))
+    # a wrong key
+    wrong, wfac = keystore()
+    wrong["v"] = base64.b64encode(b"\x07" * 32).decode()
+    try:
+        S.connect(p, store_factory=wfac)
+        check("wrong key: connect refuses", False)
+    except S.Locked as exc:
+        check("wrong key: connect refuses in plain words", "does not open it" in str(exc), str(exc))
+    check("neither refusal wrote a byte", p.read_bytes() == blob and p.stat().st_size == size)
+    # a key is never made over a locked file
+    made, mfac = keystore()
+    try:
+        S.key_for(p, mfac)
+    except S.Locked:
+        pass
+    check("a key is never made for a locked file", "v" not in made)
+    # the library missing
+    lib = S._cipher
+    S._cipher = None
+    try:
+        try:
+            S.connect(p, store_factory=fac)
+            check("no library: connect refuses", False)
+        except S.Locked as exc:
+            check("no library: connect refuses in plain words", "not installed" in str(exc), str(exc))
+        r = S.seal(d / "other-missing.db", store_factory=fac)
+        check("no library: seal changes nothing", not r["changed"])
+    finally:
+        S._cipher = lib
+    # the store must not turn a locked file with no key into a fresh empty memory
+    S._default_factory = empty
+    try:
+        raised = False
+        try:
+            M.MemoryStore(path=p, embedder=Emb())
+        except Exception as exc:  # noqa: BLE001
+            raised = True
+            check("the store refuses a locked file with no key (Locked)", isinstance(exc, S.Locked), repr(exc))
+        check("the store raised rather than starting empty", raised)
+        check("the locked file is untouched", p.read_bytes() == blob)
+    finally:
+        S._default_factory = None
+
+
+def t_swap_back_when_the_new_file_will_not_open():
+    d = fresh("swapback")
+    shared, fac = keystore()
+    st = make_store(d)
+    fill(st)
+    p = d / "memory.db"
+    original = p.read_bytes()
+    real = S.connect
+    S.connect = lambda *a, **k: (_ for _ in ()).throw(S.Locked("pretend"))
+    try:
+        r = S.seal(p, store_factory=fac)
+    finally:
+        S.connect = real
+    check("a locked file that will not open is reported", not r["ok"], str(r))
+    check("the original is put back, byte for byte", p.read_bytes() == original)
+    check("the file is plain again", S.state(p) == "plain")
+
+
+def t_failure_before_the_swap_changes_nothing():
+    d = fresh("early")
+    shared, fac = keystore()
+    st = make_store(d)
+    fill(st)
+    p = d / "memory.db"
+    sidecar_free = S.state(p) == "plain"
+    orig = S._export
+    S._export = lambda *a, **k: (_ for _ in ()).throw(sqlite3.OperationalError("disk full"))
+    try:
+        r = S.seal(p, store_factory=fac)
+    finally:
+        S._export = orig
+    check("a failed export reports and changes nothing", not r["ok"] and not r["changed"], str(r))
+    check("the file is still plain and readable", sidecar_free and len(rows(p)) == 31)
+    check("no half-made file is left behind", not (d / ("memory.db" + S.TMP_SUFFIX)).exists())
+
+
+def t_unlock_gives_the_rows_back():
+    d, fac, shared = t_lock_hides_every_word()
+    p = d / "memory.db"
+    before = rows(p, fac)
+    r = S.unseal(p, store_factory=fac)
+    check("unseal() reports success", r.get("ok") and r.get("changed"), str(r))
+    check("the file is plain again", S.state(p) == "plain")
+    check("the rows are identical", rows(p) == before)
+
+
+def t_the_switch_is_off_by_default():
+    d = fresh("switch")
+    st = make_store(d)
+    fill(st)
+    os.environ.pop("JARVIS_MEMORY_ENCRYPT", None)
+    check("the switch is off with nothing set", S.wanted() is False)
+    M.MemoryStore(path=d / "memory.db", embedder=Emb())
+    check("a store does not lock anything while it is off", S.state(d / "memory.db") == "plain")
+    toml = (REPO / "backend" / "rebuilt" / "jarvis-framework.toml").read_text(encoding="utf-8")
+    check("the shipped settings file has the line, set to false",
+          "encrypt = false" in toml.split("[memory]", 1)[1].split("[memory.extraction]", 1)[0])
+    os.environ["JARVIS_MEMORY_ENCRYPT"] = "1"
+    try:
+        check("the environment can turn it on (tests, quick off-switch)", S.wanted() is True)
+        os.environ["JARVIS_MEMORY_ENCRYPT"] = "0"
+        check("... and off", S.wanted() is False)
+    finally:
+        os.environ.pop("JARVIS_MEMORY_ENCRYPT", None)
+
+
+def t_plain_copies_and_their_deletion():
+    d, fac, shared = t_lock_hides_every_word()
+    p = d / "memory.db"
+    s = S.status(p, store_factory=fac)
+    check("status says locked and names the plain copy", s["locked"] and s["plain_copies"], str(s))
+    check("status says it in plain words", "plain cop" in s["message"], s["message"])
+    r = S.delete_plain_copies(p)
+    check("the owner can delete the plain copy", r["ok"] and r["deleted"] == 1, str(r))
+    check("no plain copy is left", S.plain_copies(p) == [])
+    check("no word of memory is left outside the locked file",
+          not any(SECRET.lower().encode() in f.read_bytes().lower() for f in d.iterdir() if f.is_file()))
+    # refused on a plain file
+    d2 = fresh("refuse")
+    make_store(d2).add("one fact")
+    r2 = S.delete_plain_copies(d2 / "memory.db")
+    check("deleting is refused while memory is plain", not r2["ok"], str(r2))
+
+
+def t_backup_snapshot_of_a_locked_file():
+    d, fac, shared = t_lock_hides_every_word()
+    p = d / "memory.db"
+    dest = d / "snap.db"
+    S._default_factory = fac
+    try:
+        ok = S.plain_snapshot(p, dest)
+    finally:
+        S._default_factory = None
+    check("a locked file can be snapshotted for a backup", ok and dest.is_file())
+    check("the snapshot is a plain, readable file", S.state(dest) == "plain" and len(rows(dest)) == 31)
+    S._default_factory = keystore()[1]
+    try:
+        check("a snapshot with no key is False, not an exception, and not an empty file",
+              S.plain_snapshot(p, d / "snap2.db") is False and not (d / "snap2.db").exists())
+    finally:
+        S._default_factory = None
+
+
+def t_backup_and_health_know_a_locked_file():
+    import jarvis_backup as B
+    import jarvis_data_health as H
+    d, fac, shared = t_lock_hides_every_word()
+    p = d / "memory.db"
+    S._default_factory = fac
+    try:
+        dest = d / "from-backup.db"
+        check("the backup's own snapshot step keeps a locked memory file",
+              B._snapshot_db(p, dest) and len(rows(dest)) == 31)
+        check("the health check says nothing is wrong with a locked file that opens",
+              H._sqlite_problem(p) is None)
+    finally:
+        S._default_factory = None
+    S._default_factory = keystore()[1]
+    try:
+        why = H._sqlite_problem(p)
+        check("the health check names the missing key, not 'damaged'", why and "key" in why, str(why))
+        check("a backup with no key leaves the file out rather than faking it",
+              B._snapshot_db(p, d / "x.db") is False)
+    finally:
+        S._default_factory = None
+
+
+def t_seal_an_empty_or_missing_file():
+    d = fresh("nothing")
+    r = S.seal(d / "memory.db")
+    check("nothing to lock yet is said plainly", not r["ok"] and "no memory file" in r["message"].lower(), str(r))
+
+
+TESTS = [t_state_reads_the_header_only, t_seal_an_empty_or_missing_file,
+         t_lock_hides_every_word, t_the_store_works_on_a_locked_file, t_fail_closed,
+         t_swap_back_when_the_new_file_will_not_open,
+         t_failure_before_the_swap_changes_nothing, t_unlock_gives_the_rows_back,
+         t_the_switch_is_off_by_default, t_plain_copies_and_their_deletion,
+         t_backup_snapshot_of_a_locked_file, t_backup_and_health_know_a_locked_file]
+
+
+def main() -> int:
+    if not S.available():
+        print("skip  sqlcipher3 is not installed on this machine: the lock was NOT "
+              "exercised and nothing here passed")
+        SKIPPED.append("sqlcipher3 missing")
+        return 0
+    for t in TESTS:
+        print(f"\n--- {t.__name__} ---")
+        try:
+            t()
+        except Exception:  # noqa: BLE001
+            traceback.print_exc()
+            check(f"{t.__name__} ran without raising", False)
+    print(f"\n{len(PASSED)} passed, {len(FAILED)} failed, {len(SKIPPED)} skipped")
+    return 1 if FAILED else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

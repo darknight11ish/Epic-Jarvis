@@ -101,6 +101,19 @@ import math
 import os
 import re
 import sqlite3
+
+try:
+    # Whole-file lock for memory.db (DEF-055, 2026-12-11). Optional the way the
+    # framework is: without it the store opens a plain file exactly as before.
+    import jarvis_sealed_db as _sealed
+except Exception:
+    _sealed = None  # type: ignore
+
+#: What `except` must catch for a database error: sqlite3's own, plus the lock
+#: library's (separate classes), because a locked memory.db is read through it.
+_DB_ERRORS = _sealed.db_errors() if _sealed is not None else (sqlite3.Error,)
+_DB_OPERATIONAL = (_sealed.operational_errors() if _sealed is not None
+                   else (sqlite3.OperationalError,))
 import struct
 import sys
 import threading
@@ -1993,7 +2006,7 @@ def topic_blocked(c, kind: str = "use") -> frozenset:
             out |= {r[0] for r in c.execute(
                 "SELECT id FROM facts WHERE id NOT IN (SELECT fact_id FROM fact_topics)")}
         return frozenset(out)
-    except sqlite3.Error:
+    except _DB_ERRORS:
         return frozenset()
 
 
@@ -2028,11 +2041,15 @@ class MemoryStore:
         self._fuzzy_index: Optional[dict] = None
         self._entity_errors = 0
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        if _sealed is not None:
+            # The switch is `[memory] encrypt` (off by default). Nothing has
+            # the file open yet, so this is the one safe moment to lock it.
+            _sealed.lock_if_wanted(self.path)
         self._init()
 
     # ---- plumbing ---------------------------------------------------------
 
-    def _connect(self) -> sqlite3.Connection:
+    def _connect(self):
         # isolation_level=None - AUTOCOMMIT, and this is not a preference.
         #
         # jarvis_extract owns the review queue but not its own database: it
@@ -2047,15 +2064,21 @@ class MemoryStore:
         # harmless no-ops. Making the caller commit instead would mean editing
         # a module that is not in this repository, on the owner's machine, to
         # match a rebuild - which is backwards.
-        c = sqlite3.connect(self.path, timeout=30, isolation_level=None)
-        c.row_factory = sqlite3.Row
+        if _sealed is not None:
+            # A plain file gets the ordinary sqlite3 connection (and its Row);
+            # a LOCKED one gets a keyed SQLCipher connection, or `Locked` with
+            # a plain-words reason - never a fresh empty file.
+            c = _sealed.connect(self.path, timeout=30, isolation_level=None)
+        else:
+            c = sqlite3.connect(self.path, timeout=30, isolation_level=None)
+            c.row_factory = sqlite3.Row
         # WAL so a read during a write does not raise "database is locked" -
         # the HUD reads this on the request thread while the extractor writes
         # on another.
         try:
             c.execute("PRAGMA journal_mode=WAL")
             c.execute("PRAGMA synchronous=NORMAL")
-        except sqlite3.Error:
+        except _DB_ERRORS:
             pass
         # EVERY connection, not just the one that built the table.
         #
@@ -2077,7 +2100,7 @@ class MemoryStore:
         return c
 
     @staticmethod
-    def _load_vec(c: sqlite3.Connection) -> bool:
+    def _load_vec(c) -> bool:
         try:
             import sqlite_vec  # type: ignore
             c.enable_load_extension(True)
@@ -2087,7 +2110,7 @@ class MemoryStore:
         except Exception:
             return False
 
-    def _try_vec(self, c: sqlite3.Connection) -> bool:
+    def _try_vec(self, c) -> bool:
         """Does vector search actually WORK on this connection?
 
         Not "is sqlite_vec importable" - that was the old test and it was true
@@ -2149,7 +2172,7 @@ class MemoryStore:
             if "retired_at" not in have:
                 try:
                     c.execute("ALTER TABLE facts ADD COLUMN retired_at REAL")
-                except sqlite3.OperationalError as e:
+                except _DB_OPERATIONAL as e:
                     # NOTHING HOLDS A LOCK between the PRAGMA above and this
                     # ALTER, so two processes opening the same pre-retired_at
                     # store can both read "no retired_at" and both try to add
@@ -2182,7 +2205,7 @@ class MemoryStore:
                 # retired_at above.
                 try:
                     c.execute("ALTER TABLE facts ADD COLUMN erased_at REAL")
-                except sqlite3.OperationalError as e:
+                except _DB_OPERATIONAL as e:
                     if "duplicate column name" not in str(e).lower():
                         raise
             c.execute("CREATE INDEX IF NOT EXISTS ix_facts_valid ON facts(valid_to, valid_from)")
@@ -2514,7 +2537,7 @@ class MemoryStore:
             try:
                 waiting = c.execute("SELECT 1 FROM entity_merge_asks"
                                     " WHERE state='waiting' LIMIT 1").fetchone()
-            except sqlite3.Error:
+            except _DB_ERRORS:
                 waiting = None
         if waiting:
             self.raise_merge_cards()
@@ -2792,7 +2815,7 @@ class MemoryStore:
             # Before any write on this connection: freed space is zeroed.
             try:
                 c.execute("PRAGMA secure_delete=ON")
-            except sqlite3.Error:
+            except _DB_ERRORS:
                 pass
             c.execute("BEGIN IMMEDIATE")
             try:
@@ -2824,7 +2847,7 @@ class MemoryStore:
                 if self._vec_ok:
                     try:
                         c.execute("DELETE FROM facts_vec WHERE fact_id=?", (fid,))
-                    except sqlite3.Error:
+                    except _DB_ERRORS:
                         pass
                 copies = _erase_copies(c, fid, old_text if not already else "", now)
                 # The entity layer: this fact's links and the aliases it
@@ -2839,7 +2862,7 @@ class MemoryStore:
             except Exception:
                 try:
                     c.execute("ROLLBACK")
-                except sqlite3.Error:
+                except _DB_ERRORS:
                     pass
                 raise
             file_clean = _scrub_file(c)
@@ -3253,7 +3276,7 @@ class MemoryStore:
                     c, terms, rows, _MIN_WORD_SHARE if word_floor is None else word_floor)
                 for r, row in enumerate(rows, 1):
                     ranks[row["rowid"]] = ranks.get(row["rowid"], 0) + 1.0 / (60 + r)
-            except sqlite3.OperationalError:
+            except _DB_OPERATIONAL:
                 pass
             # meaning
             if self._vec_ok and self.embedder.semantic:
@@ -3645,7 +3668,7 @@ class MemoryStore:
                             break
                     out[fid] = pick
                 return out
-        except sqlite3.Error:
+        except _DB_ERRORS:
             return {}
 
     # ---- "Forget a time frame" (jarvis_forget_range.py, 2026-09-28) -------
@@ -3841,7 +3864,7 @@ class MemoryStore:
             except Exception:
                 try:
                     c.execute("ROLLBACK")
-                except sqlite3.Error:
+                except _DB_ERRORS:
                     pass
                 raise
         if out["changed"]:
@@ -3929,7 +3952,7 @@ class MemoryStore:
             except Exception:
                 try:
                     c.execute("ROLLBACK")
-                except sqlite3.Error:
+                except _DB_ERRORS:
                     pass
                 raise
         if out["changed"]:
@@ -3988,7 +4011,7 @@ class MemoryStore:
             except Exception:
                 try:
                     c.execute("ROLLBACK")
-                except sqlite3.Error:
+                except _DB_ERRORS:
                     pass
                 raise
         if retire_it:
@@ -4194,7 +4217,7 @@ class MemoryStore:
         except Exception:
             try:
                 c.execute("ROLLBACK")
-            except sqlite3.Error:
+            except _DB_ERRORS:
                 pass
             raise
         return n
@@ -4564,7 +4587,7 @@ def _tidy_ending(c, fact_id: int, now: float):
             " WHERE t.fact_id=? AND p.state='accepting' AND p.source=?"
             " AND p.replaces_id=? ORDER BY t.proposal_id DESC LIMIT 1",
             (fact_id, _RETIRE_SOURCE, fact_id)).fetchone()
-    except sqlite3.Error:
+    except _DB_ERRORS:
         return None
     if row is None:
         return None
@@ -4832,7 +4855,7 @@ def _scrub_file(c) -> bool:
     """
     try:
         c.execute("INSERT INTO facts_fts(facts_fts) VALUES('optimize')")
-    except sqlite3.Error:
+    except _DB_ERRORS:
         pass
     # A VACUUM waits on another connection through the busy handler, which
     # _connect() sets to 30 seconds, and a TRUNCATE checkpoint does the same;
@@ -4841,17 +4864,17 @@ def _scrub_file(c) -> bool:
     # in all; the caller says when it did not work.
     try:
         c.execute("PRAGMA busy_timeout=200")
-    except sqlite3.Error:
+    except _DB_ERRORS:
         pass
     vacuumed = True
     try:
         c.execute("VACUUM")
-    except sqlite3.Error:
+    except _DB_ERRORS:
         vacuumed = False
     for attempt in range(5):
         try:
             busy = c.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0]
-        except sqlite3.Error:
+        except _DB_ERRORS:
             busy = 1
         if not busy:
             return vacuumed
