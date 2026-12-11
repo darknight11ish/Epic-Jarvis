@@ -3,7 +3,7 @@
 The owner's feature list, as data: 184 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 9f5f5704789b7cd1cc590b6ce701fa265325756ce172ce0613e1dd9e12c3a2a0); the apps' Features pages read their own
+`features/features.json` (sha256 55fdc8ffc48ae47ac54f36eb445b623c01408db21ffe36dc033b14a26af8f5e6); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "9f5f5704789b7cd1cc590b6ce701fa265325756ce172ce0613e1dd9e12c3a2a0"
+SOURCE_SHA256 = "55fdc8ffc48ae47ac54f36eb445b623c01408db21ffe36dc033b14a26af8f5e6"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -1919,7 +1919,7 @@ FEATURES = (
         "group": "The PC itself",
         "title": "Look inside a program or app (reverse engineering)",
         "what": "Inspect, debug, patch or instrument a program or app on this PC with the REA helper, and read your own phone with the same helper.",
-        "where": "Off by default; switch rea_investigate on in Settings, What asks first under \"Let the AI use this\" (it asks for one approval card and Windows Hello there), and set [rea] enabled = true in the settings file (jarvis-framework.toml) - the tool needs both, then ask.",
+        "where": "Off by default; switch rea_investigate on in Settings, What asks first under \"Let the AI use this\" (it asks for one approval card and Windows Hello there) (that one card also sets [rea] enabled = true in the settings file for you), then ask.",
         "asks": "Off until both are on; every step is one approved call, and so is installing the helper.",
         "limit": "Off by default; everything it does stays on this PC, so a web address is refused as a target. A packed or protected program may tell it little, and attaching a debugger or instrumenting a running program needs those separate tools installed (the debugger it knows is Linux-only, so not on this PC).",
         "surface": "both",

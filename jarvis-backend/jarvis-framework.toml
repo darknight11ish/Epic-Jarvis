@@ -2624,7 +2624,9 @@ allowed_packages = []
 #
 # OFF by default, and a settings file with no [rea] table behaves exactly as
 # OFF. Two switches must both say yes before the model is even offered the
-# tool: this one, and `rea_investigate` in [tools].enabled below. Nothing is
+# tool: this one, and `rea_investigate` in [tools].enabled below. Since
+# 2026-12-11 the ONE card for `rea_investigate` on the What-asks-first page
+# writes both, so no hand edit is needed. Nothing is
 # downloaded until the owner approves the tool's own `install` action (one
 # card), which installs the pinned version only. The `doctor` action says what
 # this PC can do (APK and native decompile need JADX / Ghidra, which the owner

@@ -8642,7 +8642,7 @@
       "name": "Look inside a program or app (reverse engineering)",
       "group": "The PC itself",
       "surface": "both",
-      "where": "Off by default; switch rea_investigate on in Settings, What asks first under \"Let the AI use this\" (it asks for one approval card and Windows Hello there), and set [rea] enabled = true in the settings file (jarvis-framework.toml) - the tool needs both, then ask.",
+      "where": "Off by default; switch rea_investigate on in Settings, What asks first under \"Let the AI use this\" (it asks for one approval card and Windows Hello there) (that one card also sets [rea] enabled = true in the settings file for you), then ask.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -8653,7 +8653,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "Off by default; switch rea_investigate on in Settings, What asks first under \"Let the AI use this\" (it asks for one approval card and Windows Hello there), and set [rea] enabled = true in the settings file (jarvis-framework.toml) - the tool needs both, then ask.",
+        "location": "Off by default; switch rea_investigate on in Settings, What asks first under \"Let the AI use this\" (it asks for one approval card and Windows Hello there) (that one card also sets [rea] enabled = true in the settings file for you), then ask.",
         "search": [
           "Look inside a program or app (reverse engineering)"
         ],
@@ -8661,7 +8661,7 @@
       },
       "phone": {
         "section": null,
-        "location": "Off by default; switch rea_investigate on in Settings, What asks first under \"Let the AI use this\" (it asks for one approval card and Windows Hello there), and set [rea] enabled = true in the settings file (jarvis-framework.toml) - the tool needs both, then ask.",
+        "location": "Off by default; switch rea_investigate on in Settings, What asks first under \"Let the AI use this\" (it asks for one approval card and Windows Hello there) (that one card also sets [rea] enabled = true in the settings file for you), then ask.",
         "search": [
           "look inside a program or app (reverse engineering)"
         ],
