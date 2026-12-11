@@ -109,7 +109,8 @@ def t_router_self_check():
 def t_words_first():
     with Stub(lockdown_on=lambda: False, standing_escalation=lambda: True):
         d = choose(HARD)
-        check("standing switch, caller unaware (None): sends as before", d.gate == "escalate" and d.auto, d.gate)
+        check("standing switch, caller silent (None): held too, the owner's ruling is 'always'",
+              d.gate == "offer" and d.show_words, d.gate)
         d = choose(HARD, words_shown=False)
         check("standing switch, words NOT yet shown: held as an offer", d.gate == "offer" and d.show_words and d.lane == LOCAL, d.gate)
         check("route detail carries show_words only then", d.as_dict().get("show_words") is True
@@ -122,6 +123,17 @@ def t_words_first():
         check("typing 'send this to the cloud' also waits for the words", d.gate == "offer" and d.show_words, d.gate)
 
 
+def t_config_can_turn_the_hold_off():
+    real = RT._cfg
+    RT._cfg = lambda sec, key, default=None: False if (sec, key) == ("routing", "show_words_first") else real(sec, key, default)
+    try:
+        with Stub(lockdown_on=lambda: False, standing_escalation=lambda: True):
+            d = choose(HARD)
+            check("[routing] show_words_first = false: the old automatic send", d.gate == "escalate" and d.auto, d.gate)
+    finally:
+        RT._cfg = real
+
+
 def t_twins():
     root = HERE.parent
     for a, b in (("backend/rebuilt/jarvis_router.py", "jarvis-backend/jarvis_router.py"),
@@ -129,7 +141,7 @@ def t_twins():
         check(f"{a} and its twin are identical", (root / a).read_bytes() == (root / b).read_bytes())
 
 
-TESTS = [t_verdicts, t_what_leaves, t_router_self_check, t_words_first, t_twins]
+TESTS = [t_verdicts, t_what_leaves, t_router_self_check, t_words_first, t_config_can_turn_the_hold_off, t_twins]
 
 
 def main() -> int:

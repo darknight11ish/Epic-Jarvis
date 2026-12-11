@@ -267,6 +267,7 @@ import { mountFormReview } from "./form-review.js";
 // (item 10, UI-AUDIT-2026-09-26.md).
 import { stepText } from "./step-words.js";
 import { DEVICE_CHANGES, stepTuning } from "./animal-shared.js";
+import { answerVerdict, NOT_SENT } from "./cloud-check.js";
 import { loadFaceTuning, saveFaceTuning } from "./face-tuning.js";
 import {
   apply as applyMenuVisibility,
@@ -408,6 +409,11 @@ const dom = {
   answerChoices: $("answer-choices"),
   cloudOfferTry: $("cloud-offer-try"),
   cloudOfferDismiss: $("cloud-offer-dismiss"),
+  cloudConfirm: $("answer-cloud-confirm"),
+  cloudConfirmWords: $("cloud-confirm-words"),
+  cloudConfirmNotSent: $("cloud-confirm-notsent"),
+  cloudConfirmSend: $("cloud-confirm-send"),
+  cloudConfirmCancel: $("cloud-confirm-cancel"),
   approvalOptionsWhy: $("approval-options-why"),
   offlineRetry: $("offline-retry"),
   mic: $("mic"),
@@ -795,6 +801,10 @@ const state = {
    *  gate "offer"): the lane name it would use, or null when this answer
    *  carries no offer. Cleared on every new turn and once acted on. */
   cloudOffer: null,
+  /** True when the PC HELD an automatic cloud send only so the words can be
+   *  shown (`show_words` on X-Jarvis-Route): the owner asked for the cloud, so
+   *  the offer is shown whatever the local answer looked like. */
+  cloudOfferHeld: false,
   choices: [],
   /** The previous turn's `{ prompt, buffer }`, once a new one starts — one
    *  level of scrollback, shown folded in the card until dismissed. */
@@ -1841,6 +1851,7 @@ function cloudOfferFromRoute(route) {
     route && route.gate === "offer" && typeof route.offer === "string" && route.offer
       ? route.offer
       : null;
+  state.cloudOfferHeld = Boolean(state.cloudOffer && route.show_words === true);
 }
 
 /**
@@ -4449,6 +4460,7 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   // A new question starts with no cloud offer until the route header (if
   // any) says otherwise - the last answer's offer does not carry over.
   state.cloudOffer = null;
+  state.cloudOfferHeld = false;
   paintCloudOffer();
   state.choices = [];
   paintChoices();
@@ -4725,18 +4737,43 @@ function paintChoices() {
 /** Shows or hides "A cloud model could give this one a second look." */
 function paintCloudOffer() {
   if (!dom.answerCloudOffer) return;
-  const show = Boolean(state.cloudOffer) && state.phase === "done";
+  // The owner's choice of 2026-12-11, "local self-check first": an offer that
+  // only LOOKED hard is shown when the local answer FAILED its quick check
+  // (cloud-check.js, the same rule as the PC's), or when the owner asked for
+  // the cloud (a held send). A good local answer simply stands.
+  const worth = state.cloudOfferHeld
+    || !answerVerdict(state.lastPrompt, state.buffer, "").ok;
+  const show = Boolean(state.cloudOffer) && state.phase === "done" && worth;
   dom.answerCloudOffer.hidden = !show;
+  if (!show && dom.cloudConfirm) dom.cloudConfirm.hidden = true;
 }
 
 /** "Try the cloud model": the owner's yes for this one question only -
  *  resends the same words that earned the offer, with `cloud_yes: true`. */
 function tryCloudModel() {
+  // The words come first (2026-12-11): this tap only OPENS the card that shows
+  // the exact text; "Send it" below is the owner's yes for this one question.
+  if (!state.lastPrompt || !dom.cloudConfirm) return;
+  dom.cloudConfirmWords.textContent = state.lastPrompt;
+  dom.cloudConfirmNotSent.textContent = "Not sent: " + NOT_SENT.join(", ") + ".";
+  dom.answerCloudOffer.hidden = true;
+  dom.cloudConfirm.hidden = false;
+}
+
+/** "Send it" on the card: the owner's yes for this one question. */
+function sendToCloud() {
   const again = state.lastPrompt;
   const asked = state.lastAsked || "typed";
   state.cloudOffer = null;
+  state.cloudOfferHeld = false;
   paintCloudOffer();
   if (again) send(again, asked, { cloudYes: true });
+}
+
+/** "Cancel" on the card: nothing was sent; the offer is back. */
+function cancelCloudSend() {
+  if (dom.cloudConfirm) dom.cloudConfirm.hidden = true;
+  paintCloudOffer();
 }
 
 /** "Not now": the offer was seen and declined, for this answer only. */
@@ -4747,6 +4784,8 @@ function dismissCloudOffer() {
 
 if (dom.cloudOfferTry) dom.cloudOfferTry.addEventListener("click", tryCloudModel);
 if (dom.cloudOfferDismiss) dom.cloudOfferDismiss.addEventListener("click", dismissCloudOffer);
+if (dom.cloudConfirmSend) dom.cloudConfirmSend.addEventListener("click", sendToCloud);
+if (dom.cloudConfirmCancel) dom.cloudConfirmCancel.addEventListener("click", cancelCloudSend);
 
 function finishStream(phase, statusText) {
   state.abort = null;
