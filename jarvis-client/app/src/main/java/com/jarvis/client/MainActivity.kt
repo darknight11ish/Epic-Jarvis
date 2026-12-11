@@ -2733,7 +2733,7 @@ class MainActivity : FragmentActivity() {
             shortcutQuestion.value = null
             nav.resetTo(Screen.HOME)
             if (paired && !repairing) {
-                scope.launch { JarvisRuntime.sendTypedChat(question, provenance = Provenance.TYPED) }
+                scope.launch { JarvisRuntime.sendTypedChatThenQueue(question, provenance = Provenance.TYPED) }
             }
         }
 
@@ -4685,7 +4685,7 @@ class MainActivity : FragmentActivity() {
                                         // not re-sent (nothing about it is kept).
                                         attachedFile.value = null
                                         scope.launch {
-                                            val answer = JarvisRuntime.sendTypedChat(
+                                            val answer = JarvisRuntime.sendTypedChatThenQueue(
                                                 text, provenance = tag, shared = shared, attachment = doc,
                                             )
                                             // A failure here is the owner's
@@ -4711,7 +4711,7 @@ class MainActivity : FragmentActivity() {
                                                 if (sharedHeld == shared) sharedHeld = null
                                                 picture.value = null
                                                 attachedFile.value = null
-                                                val answer = JarvisRuntime.sendTypedChat(
+                                                val answer = JarvisRuntime.sendTypedChatThenQueue(
                                                     text, picture = pic.dataUri, provenance = tag,
                                                     shared = shared, attachment = doc,
                                                 )
@@ -4785,11 +4785,7 @@ class MainActivity : FragmentActivity() {
                                 onFindDateInPicture = ::findDateInPicture,
                                 onInterrupt = { chat.cancel() },
                                 // Said on Home, and read out by TalkBack (the chat audit).
-                                onNewConversation = {
-                                    // A fresh conversation takes its waiting messages with it.
-                                    JarvisRuntime.followUps.clear()
-                                    chat.newConversationSaid()
-                                },
+                                onNewConversation = { chat.newConversationSaid() },
                                 onEarlierChats = { nav.go(Screen.HISTORY) },
                                 onDismissChatNote = { chat.dismissChatNote() },
                                 // A temporary chat: no card and no hold - it only

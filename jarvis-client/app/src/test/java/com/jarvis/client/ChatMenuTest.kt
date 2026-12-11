@@ -439,7 +439,7 @@ class ChatMenuTest {
         assertTrue("the coach's Send mine sends by a path of its own", composer.contains("sendMine = { sendNow() }"))
         assertTrue("the button no longer shares the one action", composer.contains("val sendPress: () -> Unit"))
         // The button's two jobs stay: Send, and Stop while an answer arrives.
-        assertTrue(composer.contains("if (state.streaming) actions.onInterrupt else sendNow()"))
+        assertTrue(composer.contains("if (state.streaming) actions.onInterrupt() else sendNow()"))
         // The menu branch opens the menu and sends nothing.
         val branch = composer.substringAfter("Decision.OPEN_MENU ->").substringBefore("Decision.NEEDS_ANSWER")
         assertTrue("the menu never opens", branch.contains("onOpenAnswerMenu()"))

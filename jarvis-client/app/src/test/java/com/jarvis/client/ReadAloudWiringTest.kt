@@ -123,7 +123,7 @@ class ReadAloudWiringTest {
         assertEquals(
             "a typed send still calls the session directly",
             3,
-            activity.split("JarvisRuntime.sendTypedChat(").size - 1,
+            Regex("JarvisRuntime\\.sendTypedChat(ThenQueue)?\\(").findAll(activity).count(),
         )
         assertEquals(
             "a direct typed send remains in MainActivity",

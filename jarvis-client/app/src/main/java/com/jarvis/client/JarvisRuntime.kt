@@ -1343,6 +1343,7 @@ object JarvisRuntime {
         _modelsCache.value = modelsStore.load(clientSettings.host.value)
         updates = UpdateChecker(clientSettings)
         chat = chatSession
+        chatSession.onFreshConversation = { followUps.clear() }
         voice = voiceSession
         // Jarvis Live: a call ringing or starting while Jarvis talks takes
         // the audio focus - Jarvis stops, and Live pauses for the call.
@@ -10529,24 +10530,17 @@ object JarvisRuntime {
     }
 
     /**
-     * One TYPED question, with the read-aloud facts recorded. A wrapper for
-     * [com.jarvis.client.net.ChatSession.send] so the phone knows which tool
-     * runs belonged to THIS answer - the facts the voice path gets from its
-     * own utterance reply. The watch is read before the send and after it
-     * returns, so a tool run between them fails the gate closed.
-     *
-     * [attachment] is the one document attached to this question
-     * ([com.jarvis.client.net.AttachFile]): read on the PC within this turn,
-     * never kept. The bytes are held by the caller only until this returns.
+     * [sendTypedChat], then hands the waiting follow-up messages over (or holds
+     * them if this answer failed or was stopped). The typed chat box calls this.
      */
-    suspend fun sendTypedChat(
+    suspend fun sendTypedChatThenQueue(
         message: String,
         picture: String? = null,
         provenance: String = com.jarvis.client.net.Provenance.TYPED,
         shared: String? = null,
         attachment: com.jarvis.client.net.AttachFile.Ready? = null,
     ): String? {
-        val answer = sendTypedChatNow(message, picture, provenance, shared, attachment)
+        val answer = sendTypedChat(message, picture, provenance, shared, attachment)
         afterTypedAnswer(answer)
         return answer
     }
@@ -10593,7 +10587,7 @@ object JarvisRuntime {
                     return
                 }
                 val next = followUps.takeNext() ?: return
-                val answer = sendTypedChatNow(next.text, provenance = next.provenance)
+                val answer = sendTypedChat(next.text, provenance = next.provenance)
                 if (answer.isNullOrBlank()) {
                     followUps.pause(
                         if (chat.error.value != null) com.jarvis.client.net.FollowUpQueue.Pause.FAILED
@@ -10607,7 +10601,18 @@ object JarvisRuntime {
         }
     }
 
-    private suspend fun sendTypedChatNow(
+    /**
+     * One TYPED question, with the read-aloud facts recorded. A wrapper for
+     * [com.jarvis.client.net.ChatSession.send] so the phone knows which tool
+     * runs belonged to THIS answer - the facts the voice path gets from its
+     * own utterance reply. The watch is read before the send and after it
+     * returns, so a tool run between them fails the gate closed.
+     *
+     * [attachment] is the one document attached to this question
+     * ([com.jarvis.client.net.AttachFile]): read on the PC within this turn,
+     * never kept. The bytes are held by the caller only until this returns.
+     */
+    suspend fun sendTypedChat(
         message: String,
         picture: String? = null,
         provenance: String = com.jarvis.client.net.Provenance.TYPED,
