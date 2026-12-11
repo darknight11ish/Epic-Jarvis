@@ -234,10 +234,39 @@ def t_not_a_model_tool_and_not_learned():
           not _imports("jarvis_agent.py", "jarvis_briefing"))
 
 
+def t_bills_from_mail():
+    import jarvis_email as M
+    check("labels", M.bill_label("Your electricity bill is ready") == "new bill"
+          and M.bill_label("Payment due on 3 Jan") == "payment due"
+          and M.bill_label("FINAL NOTICE: invoice overdue") == "overdue"
+          and M.bill_label("Lunch on Friday?") == "")
+    heads = [b"From: Power Co <a@power.example>\r\nSubject: Payment due on 3 Jan SECRETWORD\r\n\r\n",
+             b"From: Alex <alex@x.example>\r\nSubject: Lunch?\r\n\r\n",
+             b"From: Power Co <a@power.example>\r\nSubject: Amount due\r\n\r\n",
+             b"From: Bank <b@bank.example>\r\nSubject: Your statement is ready\r\n\r\n"]
+    p = SimpleNamespace(configured=True, reason_empty="")
+    out = M.bill_lines(p, fetch=lambda pl, n: heads, approved=True)
+    check("only bill mail, each once, label only",
+          out["ok"] and out["lines"] == ["Power Co: payment due", "Bank: new bill"]
+          and "SECRETWORD" not in str(out), str(out))
+    check("not approved reads nothing", not M.bill_lines(p, fetch=lambda pl, n: heads)["ok"])
+    check("a failure says only its name",
+          M.bill_lines(p, fetch=lambda pl, n: 1 / 0, approved=True)["reason"].endswith("(ZeroDivisionError)"))
+    prev = {"bills": ["Bank: new bill"]}
+    cur = {"bills": ["Bank: new bill", "Power Co: payment due"]}
+    check("only NEW bill mail is a change",
+          B.changes_between(prev, cur) == ["New bill mail: Power Co: payment due"],
+          str(B.changes_between(prev, cur)))
+    snap = B._snapshot_of([sec("bills", ["Bank: new bill"]), sec("bills", [], state="failed")])
+    check("a failed read is left out", "bills" not in B._snapshot_of([sec("bills", [], state="failed")]))
+    check("a good read is kept", snap.get("bills") == []  or snap.get("bills") == ["Bank: new bill"], str(snap))
+    check("the card says what is read", "never the subject" in B.CHANGES_CARD)
+
+
 def main():
     for fn in (t_off_by_default_writes_nothing, t_the_comparison,
                t_snapshot_is_sealed_and_compared_next_day, t_no_key_keeps_nothing,
-               t_on_needs_a_card_off_forgets, t_a_real_build_carries_the_section, t_phrases,
+               t_on_needs_a_card_off_forgets, t_a_real_build_carries_the_section, t_phrases, t_bills_from_mail,
                t_not_a_model_tool_and_not_learned):
         print("\n-- " + fn.__name__ + " " + "-" * 40)
         try:
