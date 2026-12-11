@@ -17012,7 +17012,7 @@ waiting at once:
    an ordinary stop-using (a Forget), because the fact was never true. Facts
    without a kept sentence are never sent to the model.
 4. **"Said twice?"** (the duplicate look, added 2026-12-08, **its own switch,
-   off by default**: `[memory] tidy_duplicates = "on"` in
+   on in a fresh install since 2026-12-11, off on an existing PC until its file is changed**: `[memory] tidy_duplicates = "on"` in
    `jarvis-framework.toml`, on top of the "Overnight memory tidying" switch).
    No model: two current facts that share at least 85% of their words, with the
    same numbers and neither (or both) saying "not", raise ONE card about the

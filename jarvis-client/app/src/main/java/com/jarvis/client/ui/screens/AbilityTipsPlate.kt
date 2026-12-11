@@ -30,12 +30,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** Reads the catalogue from this app's assets; empty when it cannot be read (then no tips). */
-private suspend fun readTips(context: android.content.Context): List<AbilityTips.Tip> =
-    withContext(Dispatchers.IO) {
+/** The parsed tips, kept for the life of the app: the file never changes while it runs. */
+@Volatile private var cachedTips: List<AbilityTips.Tip>? = null
+
+private suspend fun readTips(context: android.content.Context): List<AbilityTips.Tip> {
+    cachedTips?.let { return it }
+    return withContext(Dispatchers.IO) {
         runCatching {
             AbilityTips.read(context.assets.open(AbilityTips.ASSET).bufferedReader().use { it.readText() })
         }.getOrDefault(emptyList())
-    }
+    }.also { if (it.isNotEmpty()) cachedTips = it }
+}
 
 /**
  * Settings: the off switch for gentle tips, and "start again". This phone only
@@ -103,6 +108,10 @@ internal fun AbilityTipLine(said: String?, streaming: Boolean) {
     LaunchedEffect(said, streaming) {
         if (said.isNullOrBlank() || streaming) return@LaunchedEffect
         val today = java.time.LocalDate.now().toString()
+        // Cheap checks first (the same two AbilityTips.pick makes): tips off, or one already
+        // shown today, means nothing to read or parse.
+        val now = prefs.state.value
+        if (!now.enabled || now.lastDay == today) return@LaunchedEffect
         val pick = AbilityTips.pick(readTips(context), prefs.state.value, said, today) ?: return@LaunchedEffect
         // Remember it was shown BEFORE drawing it: a crash must not make it repeat.
         if (prefs.update { AbilityTips.markShown(it, pick.id, today) }) tip = pick
