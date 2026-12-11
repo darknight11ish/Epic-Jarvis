@@ -60,13 +60,39 @@ which cards the General lane sees (a per-preset card list in
 
 ## Faster answers by guessing ahead ("speculative decoding")
 
-The research note said a Gemma 4 "drafter" could give up to 3x. **That is not
-verified here**: nothing in this repository loads a draft model, and I have not
-confirmed that Ollama supports Gemma 4's drafter. What *is* supported today is
-`LLAMA_ARG_SPEC_TYPE=ngram-mod` (see `docs/MODEL-TOPOLOGY.md`), which guesses
-from words already in the chat and needs no second model. To test it, run the
-measurement a second time with `-SpecType ngram-mod` and compare the `tidy t/s`
-column (rewriting a note, where it should help) against `fresh t/s`.
+The research note said a Gemma 4 "drafter" could give up to 3x. That is Google's
+own claim and nobody independent has confirmed it for this PC. What the web said
+on 2026-12-11 (blogs and issue threads, **not checked on your hardware**):
+
+- Google published small "drafter" add-ons for Gemma 4, including one for
+  26B-A4B (`google/gemma-4-26B-A4B-it-assistant`). They guess a few words ahead
+  and the big model only checks them.
+- **llama.cpp** can use them (`--spec-type draft-mtp`, merged in 2026). One
+  reporter saw **no** speed-up on the 26B mixture model. Atlas talks to Ollama,
+  not llama.cpp directly, so this route is bigger work and is not tried first.
+- **Ollama** shipped it on Macs first (0.32). Version 0.34 reportedly bundles it
+  into the model's own default settings (`draft_num_predict 3`) for some models,
+  CUDA included, and a blog measured `gemma4:26b` at 1.9x on an RTX 4090. The
+  switch-off is the option `draft_num_predict = 0`. **I could not confirm that
+  your tag, `gemma4:26b-a4b-it-qat`, carries a drafter.** A quantised ("QAT")
+  model needs a matching quantised drafter, so it may not.
+- `LLAMA_ARG_SPEC_TYPE=ngram-mod` (see `docs/MODEL-TOPOLOGY.md`) is a different,
+  weaker trick: it guesses from words already in the chat and needs no second
+  model.
+
+**How to find out, on your PC:** `scripts\measure-gemma-drafter.ps1`. Start with
+`.\scripts\measure-gemma-drafter.ps1 -Print`: it shows your Ollama version and
+whether the model lists `draft_num_predict`. Then run it with no options. It
+compares guessing-ahead off, the model's default, and 2, 3 and 4 guessed words,
+plus `ngram-mod`, on three prompts (writing, tidying a note, fixing code) and
+counts how many answers changed. A setting is worth keeping if it is at least
+1.3x faster than `off` on both writing and code, nothing spills, and the answers
+stay the same. If all columns read the same, the model has no drafter here and
+the next step is the llama.cpp route. Same rules as above: one private Ollama on
+port 11451, nothing changed, one results file.
+
+The older `measure-general-gpu-pairs.ps1 -SpecType ngram-mod` still works for the
+card-pair question.
 
 ## Phone parity
 

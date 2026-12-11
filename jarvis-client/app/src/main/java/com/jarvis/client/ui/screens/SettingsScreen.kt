@@ -682,6 +682,10 @@ fun SettingsScreen(
                     // the two apps' settings are meant to read alike.
                     AntislopPlate(canAct = canAct)
                     Gap(16)
+                    // "Teaching" (2026-12-11, jarvis_tutor_prefs.py): the desktop keeps
+                    // it in this same card, so the phone does too - no row of its own.
+                    TeachingSection(canAct = canAct)
+                    Gap(16)
                     ThinkingSection(canAct = canAct)
                     // Gentle tips: this phone only, no card (AbilityTipsPlate.kt).
                     AbilityTipsPlate()
