@@ -2,8 +2,8 @@
  "schema": 1,
  "repo": "darknight11ish/Epic-Jarvis",
  "public": true,
- "ref": "0cde048ba65930e6cd7bffecfbd2b33cf7d74b22",
- "built_at": "2026-12-11T12:29:19+00:00",
+ "ref": "ee47deab74a582fbd29414b75972e34529d5fc4c",
+ "built_at": "2026-12-11T14:14:31+00:00",
  "version": "0.2.0",
  "generated_by": "tools/gen_self_code_map.py",
  "about": "A map of Jarvis's own code as it stood at this commit: the major parts, the files each part owns, the module to start reading for each, and the suites and documents that go with it. It names code; it does not hold code and it runs nothing.",
@@ -1319,6 +1319,7 @@
     "jarvis-client/app/src/main/java/com/jarvis/client/net/Thinking.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/net/Today.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/net/Topics.kt",
+    "jarvis-client/app/src/main/java/com/jarvis/client/net/TutorSettings.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/net/Tutorials.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/net/Upcoming.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/net/UpdateCheck.kt",
@@ -1505,6 +1506,7 @@
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/SupportPlate.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/TaskDiffScreen.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/TasksPlate.kt",
+    "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/TeachingPlate.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/ThinkingPlate.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/TodayPlate.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/TodoCarryoverPlate.kt",
@@ -1915,6 +1917,7 @@
     "jarvis-client/app/src/test/java/com/jarvis/client/TopicsLookTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/TopicsTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/TouchTargetAndInsetsTest.kt",
+    "jarvis-client/app/src/test/java/com/jarvis/client/TutorSettingsTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/TutorialsTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/UndoNoticeTimeoutTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/UpcomingTest.kt",
@@ -2068,7 +2071,7 @@
     "server/jarvis_mobile_ws.py",
     "server/test_jarvis_mobile_ws.py"
    ],
-   "file_count": 1104,
+   "file_count": 1107,
    "key_modules": [
     {
      "path": "backend/jarvis_android_control.py",
@@ -5048,6 +5051,7 @@
     "changelog.d/2026-12-11-office-files-chat-door.md",
     "changelog.d/2026-12-11-patch-health-check.md",
     "changelog.d/2026-12-11-phone-skill-toggle-and-skills-answer.md",
+    "changelog.d/2026-12-11-phone-teaching-choices.md",
     "changelog.d/2026-12-11-preset-loading-bar-follows-the-model.md",
     "changelog.d/2026-12-11-prompt-search-holdout-rounds.md",
     "changelog.d/2026-12-11-several-requests-in-one-message.md",
@@ -5187,6 +5191,7 @@
     "decisions.d/2026-12-11-office-files-chat-door.md",
     "decisions.d/2026-12-11-patch-health-check-before-retiring.md",
     "decisions.d/2026-12-11-phone-skill-toggle-no-longer-deliberate.md",
+    "decisions.d/2026-12-11-phone-teaching-picker.md",
     "decisions.d/2026-12-11-preset-load-estimate-is-for-one-model-and-window.md",
     "decisions.d/2026-12-11-prompt-search-holdout-and-rounds.md",
     "decisions.d/2026-12-11-several-requests-in-one-message.md",
@@ -5718,7 +5723,7 @@
     "field-test-archive/2026-11/WAVE17-DEPLOY-2026-11-11/README-ACCEPTANCE-WAVE17.md",
     "field-test-archive/2026-11/WAVE17-DEPLOY-2026-11-11/ROLLBACK-WAVE17.md"
    ],
-   "file_count": 815,
+   "file_count": 817,
    "key_modules": [],
    "tests": [
     "backend/test_docs_map_generator.py",
@@ -6939,6 +6944,11 @@
  ],
  "recent_commits": [
   {
+   "sha": "ee47deab74a582fbd29414b75972e34529d5fc4c",
+   "date": "2026-12-11",
+   "subject": "Phone: Teaching picker (piece size, hints, depth, how much to cover) (#1948)"
+  },
+  {
    "sha": "0cde048ba65930e6cd7bffecfbd2b33cf7d74b22",
    "date": "2026-12-11",
    "subject": "Field-test plan and results log for everything shipped since 0.2.682 (#1935)"
@@ -7032,11 +7042,6 @@
    "sha": "5eabd35991fc583f40ebbd84fdc02b53bf27a04a",
    "date": "2026-12-11",
    "subject": "Fix field-test rough edges (0.2.757): task-to-note, colon titles, layout replies, chats by day, tutor marker (#1911)"
-  },
-  {
-   "sha": "3bc7a0b2ea136ef361f725b87615c2bc27bd9709",
-   "date": "2026-12-11",
-   "subject": "Job helper: Greenhouse form prefill core (types, never submits) (#1887)"
   }
  ],
  "top_level": [
@@ -7053,7 +7058,7 @@
   {
    "path": "jarvis-client/",
    "line": "the Android app that talks to the backend, in Kotlin",
-   "files": 1065
+   "files": 1068
   },
   {
    "path": "docs/",
@@ -7078,12 +7083,12 @@
   {
    "path": "changelog.d/",
    "line": "one bullet per pull request, rolled into CHANGELOG.md",
-   "files": 148
+   "files": 149
   },
   {
    "path": "decisions.d/",
    "line": "one dated decision per pull request, rolled into DECISIONS.md",
-   "files": 139
+   "files": 140
   },
   {
    "path": "plugins/",
@@ -7162,8 +7167,8 @@
   }
  ],
  "coverage": {
-  "tracked_files": 6259,
-  "covered": 5764,
+  "tracked_files": 6264,
+  "covered": 5769,
   "excluded": 495,
   "subsystems": 27
  },
