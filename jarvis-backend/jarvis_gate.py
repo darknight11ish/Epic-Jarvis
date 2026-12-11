@@ -4352,3 +4352,13 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "office_create_file": ("yes", "local", "writes ONE new spreadsheet, document or slide file in a folder you listed, with exactly the text the card shows; no existing file is changed or overwritten (a new name is used instead), nothing is sent anywhere, and the new file can be deleted again, which is the whole change"),
 })
+
+# --------------------------------------------------------------------------
+#   Comparing the local models (jarvis_model_compare.py, 2026-12-11)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + the repair tool,
+# never a new patch). ONE card before a comparison starts: it loads each model
+# on the graphics cards in turn, which slows everything else for a long while.
+_RISK.update({
+    "model_compare_run": ("yes", "local", "loads each model you have installed, one after another, on the graphics cards in this PC and asks it test questions, so Atlas may answer slowly or not at all until it finishes; it never changes which model Atlas uses, and the dated results are saved on this PC only"),
+})

@@ -2002,7 +2002,25 @@ SEND_MESSAGE_TOOL_ACTION = Repair(
 )
 
 
-REPAIRS = {r.name: r for r in (SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
+#: Comparing the local models (jarvis_model_compare.py, 2026-12-11). The published
+#: base carries the row in an end-of-file update block; a live install predates
+#: it, so without this the comparison's card would read "Unclassified action".
+#: Row text is copied from jarvis-backend/jarvis_gate.py.
+MODEL_COMPARE_RISK = Repair(
+    name="model-compare-risk",
+    filename="jarvis_gate.py",
+    probes=('"model_compare_run": ("yes", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-11): comparing local models.\n"
+        '    "model_compare_run": ("yes", "local", "loads each model you have installed, one after another, on the graphics cards in this PC and asks it test questions, so Atlas may answer slowly or not at all until it finishes; it never changes which model Atlas uses, and the dated results are saved on this PC only"),\n'
+    ),
+    why="without this row the model comparison's card is classified as an unclassified action",
+)
+
+
+REPAIRS = {r.name: r for r in (MODEL_COMPARE_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,
                               EMPTY_TRASH_RISK, EMPTY_TRASH_NO_RULE,
