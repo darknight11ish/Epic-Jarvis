@@ -500,6 +500,21 @@ def _read_product_check():
     return M.enabled() is True
 
 
+def _read_vault_organizer():
+    """The vault organizer's one switch (2026-12-11). Read from the module itself:
+    `enabled()` is OFF unless someone said so, so a damaged file can never teach
+    this answer that the organizer is on."""
+    import jarvis_vault_organizer as M
+    return M.enabled() is True
+
+
+def _read_timeline(source):
+    """One timeline source's switch (2026-12-11, jarvis_timeline.py). Off unless
+    the file says true; a damaged file reads as everything off."""
+    import jarvis_timeline as M
+    return M.switches().get(source) is True
+
+
 def _read_antislop():
     """The Anti-Slop filter's master switch (2026-10-28).
 
@@ -722,6 +737,10 @@ STATE_READERS = {
     "handsfree": _read_handsfree,
     "price_radar": _read_price_radar,
     "product_check": _read_product_check,
+    "vault_organizer": _read_vault_organizer,
+    "timeline_chats": lambda: _read_timeline("chats"),
+    "timeline_habits": lambda: _read_timeline("habits"),
+    "timeline_mood": lambda: _read_timeline("mood"),
     "talk_to_type": _read_talk_to_type,
     "antislop": _read_antislop,
     "jarvis_calendar": _read_jarvis_calendar,
@@ -3023,7 +3042,6 @@ NO_COMMAND_REASON = {
     # to turn on or off, and its Settings row is the folder list that already
     # has its own row.
     "document-from-phone": ("not-a-setting", "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.", "none-needed"),
-    "vault-organizer": ("not-a-setting", "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.", "none-needed"),
     # The three planned Switchable rows (2026-10-23) still need an allowlist
     # reason for matrix_rows_without_reason(); their label stays Switchable and
     # their row status stays planned, so this reason is reported, not a hidden pass.
@@ -3274,6 +3292,9 @@ EXTRA_CONTROLS = {
     # The product check's switch (2026-12-03): the row names the one chat phrase
     # in its `where`, not a Settings card, so the link cannot come from `covers`.
     "product-check": ("product_check",),
+    # The vault organizer's switch (2026-12-11, settings-by-chat audit): ON is ONE
+    # card, OFF is instant; the row names the sentence in its `where`.
+    "vault-organizer": ("vault_organizer",),
 }
 
 #: Features that ARE command-controllable but have NO desktop Settings control
@@ -3322,6 +3343,12 @@ SETTINGS_GAPS = {
                       "reason": ("The typed switch is real, but neither app draws a "
                                  "product-check control yet - the next slice adds "
                                  "it to Settings on both apps.")},
+    # The vault organizer (2026-12-11): the same state as the radar above.
+    "vault-organizer": {"controls": ("vault_organizer",),
+                        "desktop": "setup-ui", "phone": "setup-ui",
+                        "reason": ("The typed switch is real, but neither app draws a "
+                                   "vault-organizer control yet - the next slice adds "
+                                   "it to Settings on both apps.")},
 }
 
 #: Feature ids whose ADJUST phrase does not sit behind a `settings.<id>` cover
@@ -3963,6 +3990,9 @@ CARD_ON_LOOSENING = frozenset({
     # The product check (2026-12-03): ON is ONE `product_check_enable` card and
     # nothing is read until it is approved; OFF is instant and cardless.
     "product_check",
+    # The vault organizer and the timeline's three sources (2026-12-11): ON is
+    # ONE approval card, OFF is instant - the module's own request function.
+    "vault_organizer", "timeline_chats", "timeline_habits", "timeline_mood",
 })
 #: ...and the five whose setter says it never asks. `humour` is the row the
 #: semantic read caught: `set_humor` - "At once either way - it changes wording

@@ -154,6 +154,9 @@ STALE_PLANNED = {
     # 2026-12-03: NEW, the same recorded state as the radar above: the typed
     # switch landed before its Settings card.
     "product-check",        # 'turn on the product check' -> settings_bool
+    # 2026-12-11 (settings-by-chat audit): NEW, the same recorded state: the
+    # vault organizer's switch is a registry row before it has a Settings card.
+    "vault-organizer",      # 'turn on the vault organizer switch' -> settings_bool
     "second-card",          # 'turn on one bigger model on both cards' -> settings_bool
     "topics",               # 'stop using my work topic' -> topic_mode
     "weather-sky",          # 'turn on the sun and moon' -> animal_sky
@@ -769,9 +772,13 @@ def main(argv=None):
     # Command-Only for Switchable/Adjustable when its ONE `product_check_enable`
     # card landed, the same correction as the radar's above. 46 + 1 -> 47
     # Switchable, 106 -> 105 Command-Only; 184 features. Measured, not chosen.
+    # 2026-12-11 (settings-by-chat audit): the vault organizer's row LEFT
+    # Command-Only for Switchable/Adjustable when its switch joined the
+    # registry (ON is its ONE card). 47 + 1 -> 48 Switchable, 105 -> 104
+    # Command-Only; 184 features. Measured, not chosen.
     expected_label_counts = {
-        LAB_SWITCH: 47, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 18,
-        LAB_COMMAND: 105, LAB_ALWAYS: 12,
+        LAB_SWITCH: 48, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 18,
+        LAB_COMMAND: 104, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,
     # finding 4). The two literals that used to sit in the messages below said
