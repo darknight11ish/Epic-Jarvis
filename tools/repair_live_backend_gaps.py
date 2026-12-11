@@ -1981,7 +1981,7 @@ JOB_PAGE_READ_RISK = Repair(
     replace_with=(
         "_RISK: dict[str, tuple[str, str, str]] = {\n"
         "    # tools/repair_live_backend_gaps.py (2026-12-11): reading one job page.\n"
-        '    "job_page_read": ("no", "outbound", "makes this PC fetch the one web page named on the card, to check a job posting for the warning signs of a fake job; that website will see this PC's address and the request cannot be taken back; nothing of yours (resume, email, files, memory) goes with it, and no link on the page is followed"),\n'
+        '    "job_page_read": ("no", "outbound", "makes this PC fetch the one web page named on the card, to check a job posting for the warning signs of a fake job; that website will see the address of this PC and the request cannot be taken back; nothing of yours (resume, email, files, memory) goes with it, and no link on the page is followed"),\n'
     ),
     why="without this row the job page card is classified as an unclassified action",
 )
