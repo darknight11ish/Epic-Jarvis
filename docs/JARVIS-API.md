@@ -11683,8 +11683,7 @@ non-negotiable rules (`CLAUDE.md`) and the shape below.
   `send_file_to_phone`.
 - **Raw and powerful:** `shell_exec`, `control_computer`, `control_phone`,
   `browser_control`, `read_web_page`, `connect_account`, `rea_investigate` -
-  the raw Tier C set, switchable since 2026-11-04. REA also needs its own
-  `[rea] enabled = true`; browser control also needs its own switch (the
+  the raw Tier C set, switchable since 2026-11-04. REA's second switch, `[rea] enabled = true`, is written by the same card; browser control also needs its own switch (the
   second card's browser lane, or the headless browser); `web_search` also needs
   Settings, Web search on. Each card says which.
 - **Everyday helpers:** `calculator`, `memory_search`, `file_read`,
@@ -11832,8 +11831,8 @@ never just a name. Where that description is a NAME rather than an action -
 saying what using it means ("it can tap and type on your phone over the cable,
 one approved plan at a time"), so nobody is asked to switch on a phrase they
 cannot picture (`jarvis_asks_first.CARD_USES`). Where another switch must also
-be on, the card adds a paragraph naming it - `rea_investigate` its
-`[rea] enabled = true`, `web_search` its Settings, Web search switch,
+be on, the card adds a paragraph naming it - `rea_investigate` says its
+`[rea] enabled = true` is turned on by that same card, `web_search` its Settings, Web search switch,
 `browser_control` its second-card browser lane or the headless browser - because
 otherwise "offered" would be a promise the card cannot keep.
 `send_file_to_phone` keeps its own paragraph: off by default on purpose, asking
@@ -28897,7 +28896,10 @@ inspection-family tools claim `readOnlyHint`.
 
 **Two switches, both off by default.** `[rea] enabled = false` in the template, and the tool must
 also be named in `[tools].enabled`. With either missing the tool costs no tokens and is not
-offered.
+offered. **One tap since 2026-12-11:** the page's ONE card for `rea_investigate` (Settings, What
+asks first, either app) writes BOTH in a single atomic change (`jarvis_asks_first.rewrite_rea_enabled`
+beside `rewrite_tools`), and turning the tool off sets `[rea] enabled = false` too. The card says so.
+No new route and no new gate row; the card still approves no USE - every call raises its own card.
 
 **The one tool, and its 200 actions.** Arguments: `action`, `target` (a full path inside "Folders
 Jarvis may look in", when the action takes a file or folder), `arguments` (that action's own
@@ -36687,7 +36689,10 @@ other tool, and §184.10 says what the shipped list names on this tree.
   behind its ONE `conversation_clear` card. The explainer and `open_area` from
   the first sketch are still NOT built; the portrait's routes and the existing
   `feature_guide` answer that side.
-- **The storage routes have no chat tools and no app screen yet**, on the tree
+- **The storage routes have one chat start and no app screen yet** (2026-12-11:
+  "clear my temp files" in chat raises the same ONE `storage_cleanup` card
+  through `POST /api/storage/cleanup`, never anything on its own; no model tool
+  and no app page yet), on the tree
   this was written from: `/api/storage/scan`, `/api/storage/cleanup/plan` and
   `/api/storage/cleanup` answer and are fully tested, but no `storage_scan`/
   `storage_cleanup` model tool is registered and neither app draws a storage
@@ -43140,3 +43145,12 @@ No new route, and no new field in any answer. Atlas can send short progress line
 - **Stops** while Lockdown is on or a chat is private (an unreadable state counts as on). At most one line per 15 seconds (finish, problem and waiting lines skip the gap) and 30 per hour.
 - **Where it fires from:** each time a background task (`jarvis_tasks.py`) checkpoints a step, finishes, fails or waits.
 - **Chat:** "are progress updates on?" says whether it is ready and, if not, the setup steps in plain words. "Send a test update to my phone" sends one fixed line, and still obeys the private-network rule. Both phone and desktop chat reach it the same way; there is no screen for it in either app yet (ARCHITECTURE section 8).
+
+## Open the Projects screen by chat (2026-12-11)
+
+"Open my projects", "open projects", "open the project board", "show my projects" and "show the Atlas project" (the name must be a project in projects.db; otherwise the sentence is not claimed and goes on as before) open the Brain's Projects tab. They never reach the model, raise no card and change nothing. `X-Jarvis-Route` carries `quick: "open_app"` (for "open ...") or `quick: "project_open"` (for "show ...") plus:
+
+* **From the PC:** `open_brain: "projects"`. The desktop opens the Brain on its Projects tab (`open_fix_place` place `projects`, `windows::BRAIN_PLACES`); the HUD page's injected bootstrap does the same.
+* **From the phone:** `open_app_kind: "jarvis"` and `open_place: "projects"`. The phone's existing `OpenPlace` table maps it to Brain -> Projects. (Plain "open my projects" typed on the phone follows the same path as "open the Brain": the phone is told the PC's answer in words.)
+
+A named project is only said back ("Opening your projects (\"Atlas\" is on the list.)"); the screen shows every project. Not field-tested on a real PC or phone.
