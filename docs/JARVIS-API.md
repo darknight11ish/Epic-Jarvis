@@ -11683,8 +11683,7 @@ non-negotiable rules (`CLAUDE.md`) and the shape below.
   `send_file_to_phone`.
 - **Raw and powerful:** `shell_exec`, `control_computer`, `control_phone`,
   `browser_control`, `read_web_page`, `connect_account`, `rea_investigate` -
-  the raw Tier C set, switchable since 2026-11-04. REA also needs its own
-  `[rea] enabled = true`; browser control also needs its own switch (the
+  the raw Tier C set, switchable since 2026-11-04. REA's second switch, `[rea] enabled = true`, is written by the same card; browser control also needs its own switch (the
   second card's browser lane, or the headless browser); `web_search` also needs
   Settings, Web search on. Each card says which.
 - **Everyday helpers:** `calculator`, `memory_search`, `file_read`,
@@ -11832,8 +11831,8 @@ never just a name. Where that description is a NAME rather than an action -
 saying what using it means ("it can tap and type on your phone over the cable,
 one approved plan at a time"), so nobody is asked to switch on a phrase they
 cannot picture (`jarvis_asks_first.CARD_USES`). Where another switch must also
-be on, the card adds a paragraph naming it - `rea_investigate` its
-`[rea] enabled = true`, `web_search` its Settings, Web search switch,
+be on, the card adds a paragraph naming it - `rea_investigate` says its
+`[rea] enabled = true` is turned on by that same card, `web_search` its Settings, Web search switch,
 `browser_control` its second-card browser lane or the headless browser - because
 otherwise "offered" would be a promise the card cannot keep.
 `send_file_to_phone` keeps its own paragraph: off by default on purpose, asking
@@ -28896,7 +28895,10 @@ inspection-family tools claim `readOnlyHint`.
 
 **Two switches, both off by default.** `[rea] enabled = false` in the template, and the tool must
 also be named in `[tools].enabled`. With either missing the tool costs no tokens and is not
-offered.
+offered. **One tap since 2026-12-11:** the page's ONE card for `rea_investigate` (Settings, What
+asks first, either app) writes BOTH in a single atomic change (`jarvis_asks_first.rewrite_rea_enabled`
+beside `rewrite_tools`), and turning the tool off sets `[rea] enabled = false` too. The card says so.
+No new route and no new gate row; the card still approves no USE - every call raises its own card.
 
 **The one tool, and its 200 actions.** Arguments: `action`, `target` (a full path inside "Folders
 Jarvis may look in", when the action takes a file or folder), `arguments` (that action's own
