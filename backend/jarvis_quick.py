@@ -43763,6 +43763,8 @@ _MULTI_SPLIT_RX = re.compile(
     r"(?=(?:please\s+)?(?:" + _MULTI_LEADS + r")\b)", re.I)
 #: More than this and the message goes to the model, which can plan it as one.
 MULTI_REQUEST_CAP = 4
+#: Intents that read a whole multi-clause sentence on purpose.
+_MULTI_WHOLE_OWNERS = frozenset({"note_create"})
 
 
 def _multi_clauses(text) -> list:
@@ -43811,6 +43813,24 @@ def _answer_multi(text, *, now, conversation, private, kw) -> "Optional[Result]"
     clauses = _multi_clauses(text)
     if not clauses:
         return None
+    # A sentence one lane already owns whole ("create a note called X, pin it, and
+    # add Y" is one note_create) is never split.
+    try:
+        whole = match(text, now, conversation, said=newest_jarvis_words(kw.get("messages")))
+    except Exception:                           # noqa: BLE001
+        whole = None
+    if whole is not None and (whole.name in _MULTI_WHOLE_OWNERS or whole.name.startswith("note")):
+        # The notes lane reads whole sentences with "and also ..." tails ("move X
+        # into Y and create the folder"). Split only when a later part is plainly
+        # something else's (a reminder, a setting, a calendar read).
+        def _other(c):
+            try:
+                it = match(c, now, conversation, said=newest_jarvis_words(kw.get("messages")))
+            except Exception:                   # noqa: BLE001
+                return False
+            return it is not None and not it.name.startswith("note")
+        if not any(_other(c) for c in clauses[1:]):
+            return None
     uniq = []
     for c in clauses:
         if c.lower() not in [u.lower() for u in uniq]:

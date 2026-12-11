@@ -60,6 +60,12 @@ check("single request unchanged", r is not None and r.intent == "reminder_set", 
 r = q.answer("remind me at 5pm to call mum and add milk to my shopping note", now=NOW, conversation="m6", private=True)
 check("private chat not multi", r is None or r.intent != "multi_request", repr(r))
 
+# a notes sentence with a tail is one notes request, not several
+r = q.answer("move my Welcome note into Archive and create the folder", now=NOW, conversation="m8")
+check("notes tail is not split", r is None or r.intent != "multi_request", repr(r))
+r = q.answer("create a new note called Workout Log, pin it, and add using todays date that i used the punching bag", now=NOW, conversation="m9")
+check("note_create sentence is not split", r is None or r.intent != "multi_request", repr(r))
+
 # cap
 r = q.answer("remind me at 1am to a, remind me at 2am to b, remind me at 3am to c, remind me at 4am to d, remind me at 5am to e", now=NOW, conversation="m7")
 check("over the cap goes to the model", r is None, repr(r))
