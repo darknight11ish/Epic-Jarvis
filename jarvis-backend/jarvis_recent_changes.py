@@ -19,11 +19,11 @@ from pathlib import Path
 #: The newest user-visible changes on record, newest first. Each is the
 #: record's own bold title, with its trailing date removed.
 BULLETS = (
-    'A wrong answer you keep as a test can now also be saved as a private example',
-    'Atlas now names the model that is really answering',
-    'Atlas can update its tools, one card at a time',
-    'A quiz or lesson can end by offering study notes, and you choose Quick, Normal or Deep',
-    'Five starter skills ship with Atlas',
+    'A finished tool-update check is kept across restarts',
+    'Turning on "reverse engineering" is now one tap',
+    '"Reverse engineer anything" now describes what it really does',
+    'Field-test rows for Reverse Engineer Anything',
+    'The phone no longer re-reads its tips file after every message',
 )
 
 
