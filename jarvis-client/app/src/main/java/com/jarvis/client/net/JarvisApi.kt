@@ -3232,6 +3232,13 @@ class JarvisApi(
      */
     suspend fun handoffModeSettings(): ApiResult<JsonObject> = probe(HandoffMode.PATH)
 
+    /** `GET /api/tutor-settings` (the Teaching choices). A read. */
+    suspend fun tutorSettings(): ApiResult<JsonObject> = probe(TutorSettings.PATH)
+
+    /** ONE Teaching choice: a body [TutorSettings.body] made, never anything else. */
+    suspend fun setTutorSettings(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(TutorSettings.PATH, body)
+
     /**
      * The choice. "Keep offering it" answers 202 waiting while its approval
      * card is up; "Stop early" is immediate, and withdraws a card still

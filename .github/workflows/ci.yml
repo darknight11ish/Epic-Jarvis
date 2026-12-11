@@ -2501,6 +2501,10 @@ jobs:
       # ---------------------------------------------------------------------
       - name: Every shipped backend module matches the repository's twin
         run: python3 ../../tools/check_stale_twins.py
+      # Read-only: says how much of each patch the published base already has, and
+      # fails only for a patch in the apply list with no stamp (tools/check_patch_health.py).
+      - name: Every patch in the apply list has a health stamp
+        run: python3 ../../tools/check_patch_health.py
       - name: Every feature the feature list claims is really there
         run: python3 ../../tools/check_feature_list.py
       - name: The model lanes and the models they name agree

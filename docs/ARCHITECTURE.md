@@ -3082,18 +3082,13 @@ backend routes, in both directions; the rest are listed here only.
   the file open then. The phone holds no key and sends no file. The phone's own plain cache of
   upcoming reminders (`UpcomingCache`) is a separate item in the 2026-12-10 plan.
 
-- **The "Teaching" picker is desktop-only for now** (2026-12-09). Piece size, hints
-  before the answer and depth for "teach me" are one PC-wide setting
-  (`GET/POST /api/tutor-settings`, `jarvis_tutor_prefs.py`) with a picker in the
-  desktop's Settings. The phone has no picker yet, but a lesson started from the
-  phone uses the same saved choices and takes the same per-lesson words ("slower",
-  "hint"); a phone picker is the remaining slice, not a decision against one.
-  **Since 2026-12-11 the same picker also holds "How much to cover"** (Quick, Normal
-  or Deep: 3, 5 or 10 quiz questions, 5, 12 or 20 lesson parts, brief, standard or
-  detailed study notes). The phone gets the whole feature through chat - saying
-  "quick quiz" or "deep" works, the end-of-quiz "make study notes?" offer is the
-  backend's, and the save uses the usual `vault_write` approval card - but not the
-  picker, for the same reason as above.
+- **The "Teaching" picker is on both apps** (desktop 2026-12-09, phone 2026-12-11).
+  Piece size, hints before the answer, depth and "How much to cover" (Quick, Normal
+  or Deep) for "teach me", quizzes and study notes are one PC-wide setting
+  (`GET/POST /api/tutor-settings`, `jarvis_tutor_prefs.py`). The desktop's Settings
+  and the phone's "How Jarvis talks" card draw the PC's own choices and post one key
+  per tap (`net/TutorSettings.kt`, `TeachingPlate.kt`). Nothing is one-sided. Not yet
+  driven on a real phone.
 - **Goals on the phone's Today card are a phone-only switch** (2026-12-10). "Show goals" (off by default, one flag on the phone, `TodayGoalsPrefs`) adds the briefing's goals section to the Today card's "From your briefing" parts. The desktop already shows that section in its briefing and lists each goal's next step on its Today board, so it gets no second switch.
 
 - **Editing the "About you" style card is desktop-only** (2026-12-06). The card's
