@@ -1970,7 +1970,24 @@ MODEL_COMPARE_RISK = Repair(
 )
 
 
-REPAIRS = {r.name: r for r in (MODEL_COMPARE_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
+#: Reading ONE job page (jarvis_job_read.py, 2026-12-11). Same shape as the model
+#: comparison row above: the base carries it at the end of jarvis_gate.py, a live
+#: install predates it, and without it the card reads "Unclassified action".
+JOB_PAGE_READ_RISK = Repair(
+    name="job-page-read-risk",
+    filename="jarvis_gate.py",
+    probes=('"job_page_read": ("no", "outbound",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-11): reading one job page.\n"
+        '    "job_page_read": ("no", "outbound", "makes this PC fetch the one web page named on the card, to check a job posting for the warning signs of a fake job; that website will see this PC's address and the request cannot be taken back; nothing of yours (resume, email, files, memory) goes with it, and no link on the page is followed"),\n'
+    ),
+    why="without this row the job page card is classified as an unclassified action",
+)
+
+
+REPAIRS = {r.name: r for r in (JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,
                               EMPTY_TRASH_RISK, EMPTY_TRASH_NO_RULE,
