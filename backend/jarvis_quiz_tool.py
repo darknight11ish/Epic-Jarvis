@@ -212,7 +212,7 @@ def notes(args: Optional[dict] = None) -> dict:
     res = {"ok": True, "notes_id": out["proposal_id"], "path": out["suggested_path"],
            "title": out["title"], "kept": kept, "dropped": dropped,
            "preview": out["markdown_preview"], "say": said,
-           "next": "Call vault_write op=create with study_notes_id set to notes_id."}
+           "next": "Next: create the note with the vault writer, passing this id as the study notes id."}
     if _LAST_SOURCE.get("tainted"):
         res["outside_text"] = True
     return res
