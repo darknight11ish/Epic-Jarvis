@@ -44326,6 +44326,10 @@ def _multi_clauses(text) -> list:
     if len(t) < 12 or len(t) > 600:
         return []
     t = re.sub(r"^\d{1,2}[.)]\s+", "", t)
+    # "Hey Jarvis, where am I talking from?": the name said first is the wake
+    # phrase, not a request of its own, so its comma must not split the sentence.
+    t = re.sub(r"^(?:(?:hey|hi|hello|ok|okay|yo)[,\s]+)?(?:jarvis|atlas)\b[,\s]+", "", t,
+               flags=re.I)
     parts = [re.sub(r"^(?:\d{1,2}[.)]\s+|(?:first|firstly|first of all|then|next)[,\s]+)", "",
                     p.strip(" ,;."), flags=re.I).strip() for p in _MULTI_SPLIT_RX.split(t)]
     parts = [p for p in parts if p]

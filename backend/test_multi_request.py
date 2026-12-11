@@ -37,6 +37,7 @@ c = q._multi_clauses("set a reminder for 5pm to call mum, add milk to my shoppin
 check("three requests split", len(c) == 3, str(c))
 check("one request is one", q._multi_clauses("remind me to buy salt and pepper at 9pm") == [])
 check("a one-word lead-in is not a request", q._multi_clauses("no, cancel that alarm") == [])
+check("the wake phrase is not a request of its own", q._multi_clauses("Hey Jarvis, where am I talking from?") == [] and q._multi_clauses("Hey Atlas, what time is it") == [])
 check("then / after that / also / numbered", q._multi_clauses("first remind me at 5 to stretch, then add eggs to my shopping note") == ["remind me at 5 to stretch", "add eggs to my shopping note"]
       and len(q._multi_clauses("remind me at 5 to stretch, after that what's on my calendar tomorrow")) == 2
       and len(q._multi_clauses("remind me at 5 to stretch and also what's the time")) == 2
