@@ -74,5 +74,10 @@ check("note_create sentence is not split", r is None or r.intent != "multi_reque
 r = q.answer("remind me at 1am to a, remind me at 2am to b, remind me at 3am to c, remind me at 4am to d, remind me at 5am to e", now=NOW, conversation="m7")
 check("over the cap goes to the model", r is None, repr(r))
 
+import jarvis_agent as A  # noqa: E402
+h = A.multi_request_hint("what is 12 times 12, what's the capital of France, and how many tokens are in this sentence")
+check("model path gets a several-requests line", "3 separate requests" in h and "(3) how many tokens" in h, h)
+check("one request gets no line", A.multi_request_hint("what's the weather") == "")
+
 print("\n%d failed" % len(FAILS) if FAILS else "\nall passed")
 sys.exit(1 if FAILS else 0)
