@@ -43746,7 +43746,155 @@ def _run_briefing(intent: Intent, sched, now: float) -> Result:
                   nouns=("briefing",))
 
 
+# --------------------------------------------------------------------------
+#   Several requests in one message (2026-12-10)
+# --------------------------------------------------------------------------
+
+#: Words that START a new command or question. A second clause has to open with
+#: one of these before a message is read as several requests - "remind me to buy
+#: salt and pepper" is one request, "remind me at 5 to call mum and add milk to
+#: my shopping note" is two.
+_MULTI_LEADS = (
+    r"remind|set|add|turn|switch|what|what's|whats|show|tell|cancel|delete|remove|"
+    r"start|stop|open|check|read|play|how\s+much|how\s+many|when|where|who|"
+    r"create|make|put|pause|resume|mute|unmute|snooze|clear|list|find|search|enable|disable")
+_MULTI_SPLIT_RX = re.compile(
+    r"\s*(?:[;]|,?\s+and\s+then\s+|,\s*then\s+|\s+then\s+|,\s+and\s+|,\s*|\s+and\s+|\s+also\s+)"
+    r"(?=(?:please\s+)?(?:" + _MULTI_LEADS + r")\b)", re.I)
+#: More than this and the message goes to the model, which can plan it as one.
+MULTI_REQUEST_CAP = 4
+
+
+def _multi_clauses(text) -> list:
+    """The separate requests in one message, in the order spoken, or [] when it
+    is one request. Pure: it reads nothing and changes nothing."""
+    t = " ".join(str(text or "").split())
+    if len(t) < 12 or len(t) > 600:
+        return []
+    parts = [p.strip(" ,;.") for p in _MULTI_SPLIT_RX.split(t)]
+    parts = [p for p in parts if p]
+    # "no, cancel that alarm" / "ok, set a timer": a one-word lead-in is not a request.
+    if any(len(p.split()) < 2 for p in parts):
+        return []
+    return parts if len(parts) >= 2 else []
+
+
+def _multi_conflict(intents: list) -> Optional[str]:
+    """Two clauses that ask for opposite things on the same switch. Returns the
+    question to ask, or None. Nothing has run when this is asked."""
+    seen = {}
+    for it in intents:
+        key = (it.name, str((it.f or {}).get("key") or (it.f or {}).get("name") or ""))
+        if not key[1] or "on" not in (it.f or {}):
+            continue
+        if key in seen and seen[key] != bool(it.f["on"]):
+            return ("You asked me to turn \"%s\" both on and off in one message, so I "
+                    "have changed nothing. Which do you want: on, or off?" % key[1].replace("_", " "))
+        seen[key] = bool(it.f["on"])
+    return None
+
+
+def _answer_multi(text, *, now, conversation, private, kw) -> "Optional[Result]":
+    """Run each request of a message on its own and say what happened to each.
+
+    Rules, so nothing is silently dropped or half done:
+    * Only when EVERY part is something the fast path understands. If one part is
+      not (a question for the model, a calendar read), the whole message goes to
+      the model untouched, so nothing runs twice and nothing is skipped.
+    * Opposite orders on one switch are asked about first, before anything runs.
+    * The exact same part twice runs once. More than MULTI_REQUEST_CAP parts go to
+      the model.
+    * Each part keeps its own permission card and its own undo; nothing here
+      approves anything.
+    Returns a Result, or None meaning "not a clean several-request message": the
+    caller then does exactly what it did before."""
+    clauses = _multi_clauses(text)
+    if not clauses:
+        return None
+    uniq = []
+    for c in clauses:
+        if c.lower() not in [u.lower() for u in uniq]:
+            uniq.append(c)
+    if len(uniq) < 2:
+        return None
+    if len(uniq) > MULTI_REQUEST_CAP:
+        return _MULTI_TO_MODEL
+    said = kw.get("messages")
+    intents = []
+    for c in uniq:
+        try:
+            it = match(c, now, conversation, said=newest_jarvis_words(said))
+        except Exception:                       # noqa: BLE001 - never a failed turn
+            it = None
+        intents.append(it)
+    matched = [it for it in intents if it is not None]
+    if not matched:
+        return None
+    if len(matched) != len(uniq):
+        # Some part is not the fast path's. Hand the whole message to the model
+        # so nothing is dropped; a single swallowing match is the old bug.
+        return _MULTI_TO_MODEL
+    ask = _multi_conflict(matched)
+    if ask:
+        return Result(ask, "multi_conflict")
+    results = []
+    for c in uniq:
+        r = _answer_one(c, **kw)
+        if r is None:
+            r = Result("I could not do that part.", "multi_part_failed")
+        results.append((c, r))
+    import dataclasses as _dc
+    out = Result("", "multi_request")
+    lines = []
+    for n, (c, r) in enumerate(results, 1):
+        lines.append("%d. %s" % (n, str(r.reply or "").strip()))
+        for f in _dc.fields(Result):
+            if f.name in ("reply", "intent"):
+                continue
+            v = getattr(r, f.name)
+            cur = getattr(out, f.name)
+            if isinstance(v, list):
+                setattr(out, f.name, list(cur) + v)
+            elif isinstance(v, tuple):
+                setattr(out, f.name, tuple(cur) + v)
+            elif isinstance(v, str):
+                setattr(out, f.name, (cur + (" " if cur and v else "") + v) if v else cur)
+            elif v and not cur:
+                setattr(out, f.name, v)
+    out.reply = ("That was %d requests. Here is each one:\n" % len(results)) + "\n".join(lines)
+    return out
+
+
+#: Returned by `_answer_multi` for "the model should read the whole message".
+_MULTI_TO_MODEL = object()
+
+
 def answer(text, *, sched=None, now: Optional[float] = None,
+           conversation: Optional[str] = None, seen: Optional[float] = None,
+           temporary: bool = False, private: bool = False, peer=None, local=None,
+           messages=None, desktop=None,
+           client_surface: Optional[str] = None,
+           live: bool = False, project=None) -> Optional[Result]:
+    """The fast path, now aware of messages that hold several requests (see
+    `_answer_multi`). One request: exactly `_answer_one`, byte for byte."""
+    kw = dict(sched=sched, seen=seen, temporary=temporary, private=private, peer=peer,
+              local=local, messages=messages, desktop=desktop,
+              client_surface=client_surface, live=live, project=project)
+    t = time.time() if now is None else now
+    if not private and _multi_clauses(text):
+        try:
+            multi = _answer_multi(text, now=t, conversation=conversation, private=private,
+                                  kw=dict(kw, now=t, conversation=conversation))
+        except Exception:                           # noqa: BLE001 - never a failed turn
+            multi = None
+        if multi is _MULTI_TO_MODEL:
+            return None
+        if multi is not None:
+            return multi
+    return _answer_one(text, now=now, conversation=conversation, **kw)
+
+
+def _answer_one(text, *, sched=None, now: Optional[float] = None,
            conversation: Optional[str] = None, seen: Optional[float] = None,
            temporary: bool = False, private: bool = False, peer=None, local=None,
            messages=None, desktop=None,
