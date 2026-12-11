@@ -396,6 +396,9 @@ SHIPPED = (
     # Model comparison (2026-12-10): speed, context-size accuracy, plain answers and tool use for several
     # local models, saved dated; nothing calls it yet - no patch
     "jarvis_model_compare.py",
+    # Office helpers core (2026-12-09): new .xlsx/.docx/.pptx from text, preview then approved write; off
+    # unless `[office] enabled` is "on"; nothing calls it yet - no patch
+    "jarvis_office.py",
     # --- 2026-10-18: the voice-training redesign (phrases, condition rounds,
     # live adaptation rules, per-condition measured thresholds, held-out
     # EER/FRR). Local numbers only; the apps' training screens read it via
