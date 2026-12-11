@@ -36,6 +36,9 @@ class OpenPlaceTest {
             // carries the hidden-lists guard itself.
             "galaxy" to "people-and-things",
             "brain.tab.galaxy" to "people-and-things",
+            // "open my projects" / "show the Atlas project" (2026-12-11): the PC
+            // now sends open_place "projects" for it.
+            "projects" to "projects",
         )) {
             assertEquals(id, OpenPlace.Where.Go(Screen.BRAIN, key), OpenPlace.whereFor(id))
         }
