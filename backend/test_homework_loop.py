@@ -144,7 +144,7 @@ def t_replay_is_the_matcher_return_value():
           got.intent == "note_merge_ask" and got.kind == "claimed", got)
 
     fake = FakeMatcher(None)
-    got = H.replay("combine my notes", match=fake)
+    got = H.replay("shuffle my notes around", match=fake)
     check("a matcher that returns None is reported as no route, not as a guess",
           got.intent is None and got.kind == "unclaimed", got)
 
@@ -190,7 +190,7 @@ def t_the_real_matcher_on_this_tree():
         ("can you merge two notes", "note_merge_ask", "claimed"),
         ("which github tools do you have", "tools_in_category", "claimed"),
         ("show me the email tools", "tools_in_category", "claimed"),
-        ("combine my notes", None, "unclaimed"),
+        ("shuffle my notes around", None, "unclaimed"),
         # THE SENTENCE THIS LANE EXISTS FOR. Measured BEFORE this pull request:
         # `start homework about the note merge` reached `open_app` - the "start
         # <program>" grammar - and so never reached a note lane at all. It is
@@ -202,7 +202,7 @@ def t_the_real_matcher_on_this_tree():
         got = H.replay(text, now=NOW)
         check(f"real matcher: {text!r} -> {want!r} ({kind})",
               got.found and got.intent == want and got.kind == kind, got)
-    got = H.replay("combine my notes", now=NOW)
+    got = H.replay("shuffle my notes around", now=NOW)
     check("... and an unclaimed sentence names the routes it looks like",
           bool(got.looks_like) and all("note" in one for one in got.looks_like),
           got.looks_like)
@@ -342,7 +342,7 @@ def t_the_diagnosis_is_passed_through_unchanged():
         return SI.Diagnosis(question=question, found=False,
                             why="the model named no line it had read")
 
-    got = H.explain("combine my notes", diagnose=cannot)
+    got = H.explain("shuffle my notes around", diagnose=cannot)
     check("a diagnosis that cannot establish the cause says exactly that",
           not got.found and got.text.startswith("Could not establish this:"), got)
     check("... and carries NO file:line, which would read as an answer",
@@ -355,7 +355,7 @@ def t_the_diagnosis_is_passed_through_unchanged():
                             answer="the note merge grammar needs the word 'merge'.",
                             citations=(cite,))
 
-    got = H.explain("combine my notes", diagnose=found)
+    got = H.explain("shuffle my notes around", diagnose=found)
     check("a diagnosis with a citation is shown with its file:line",
           got.found and CITED in got.text and got.where == (CITED,), got)
     check("... and the question it was asked names the routing fact",
@@ -364,12 +364,12 @@ def t_the_diagnosis_is_passed_through_unchanged():
     def boom(question):
         raise RuntimeError("model not running")
 
-    got = H.explain("combine my notes", diagnose=boom)
+    got = H.explain("shuffle my notes around", diagnose=boom)
     check("a diagnosis that raises is one honest sentence",
           not got.found and got.text.startswith("Could not establish this:")
           and "RuntimeError" in got.text, got)
 
-    got = H.explain("combine my notes", diagnose=lambda q: SI.Diagnosis(question=q,
+    got = H.explain("shuffle my notes around", diagnose=lambda q: SI.Diagnosis(question=q,
                                                                         found=False))
     check("a diagnosis with no words at all still refuses rather than inventing",
           not got.found and "Could not establish this" in got.text, got)
@@ -404,7 +404,7 @@ def t_a_missing_coder_lane_is_answered_at_once_not_after_a_minute():
     try:
         H._coder_lane_now = lambda: (
             False, "the pooled lane on port 11450 is not holding a model")
-        got = H.explain("combine my notes")
+        got = H.explain("shuffle my notes around")
         check("no coder lane: the source is not diagnosed off the wrong model",
               calls == [], calls)
         check("... the answer names the Coder preset and its port",
@@ -417,7 +417,7 @@ def t_a_missing_coder_lane_is_answered_at_once_not_after_a_minute():
               not got.found, got)
 
         H._coder_lane_now = lambda: (True, "")
-        H.explain("combine my notes")
+        H.explain("shuffle my notes around")
         check("with the coder lane up the diagnosis still runs", len(calls) == 1,
               calls)
     finally:
@@ -447,22 +447,22 @@ def _proposal(**kw):
 
 
 def t_the_draft_is_a_draft_and_a_refusal_stays_a_refusal():
-    got = H.draft_fix("combine my notes", draft=lambda q: _proposal())
+    got = H.draft_fix("shuffle my notes around", draft=lambda q: _proposal())
     check("a drafted pair comes back as words the owner can read",
           got.ok and got.text and got.code_diff and got.test_diff, got)
     refused = _proposal(ok=False, code_diff="", test_diff="",
                         refusal="a test file may not be edited by a draft")
-    got = H.draft_fix("combine my notes", draft=lambda q: refused)
+    got = H.draft_fix("shuffle my notes around", draft=lambda q: refused)
     check("a refusal from the drafting boundary is repeated, not argued with",
           not got.ok and "will not draft" in got.text and "test file" in got.why, got)
-    got = H.draft_fix("combine my notes", draft=lambda q: None)
+    got = H.draft_fix("shuffle my notes around", draft=lambda q: None)
     check("a draft that returns nothing is said to have returned nothing",
           not got.ok and "nothing" in got.text, got)
 
     def boom(question):
         raise RuntimeError("ollama is down")
 
-    got = H.draft_fix("combine my notes", draft=boom)
+    got = H.draft_fix("shuffle my notes around", draft=boom)
     check("a drafting failure is one honest sentence",
           not got.ok and "RuntimeError" in got.text, got)
 
@@ -694,16 +694,16 @@ def t_the_dispatch_answers_it_without_a_model():
         found=False, text="Could not establish this: the suite said so.")
     try:
         got = Q._run_homework(Q.Intent("homework_loop", {"ref": "", "draft": False}),
-                              messages=[{"role": "user", "content": "combine my notes"},
+                              messages=[{"role": "user", "content": "shuffle my notes around"},
                                         {"role": "assistant",
                                          "content": "Do you mean pull requests?"}])
         check("the runner answers from the loop's own words",
-              got.intent == "homework_loop" and "combine my notes" in got.reply
+              got.intent == "homework_loop" and "shuffle my notes around" in got.reply
               and "Could not establish this" in got.reply, got.reply)
         check("... and marks the answer private, because it quotes his chat",
               got.private is True, got)
         ran = Q.run(Q.Intent("homework_loop", {"ref": "", "draft": False}), None,
-                    NOW, messages=[{"role": "user", "content": "combine my notes"},
+                    NOW, messages=[{"role": "user", "content": "shuffle my notes around"},
                                    {"role": "assistant", "content": "No idea."}])
         check("run() reaches the homework runner, not a fallback",
               ran is not None and ran.intent == "homework_loop",

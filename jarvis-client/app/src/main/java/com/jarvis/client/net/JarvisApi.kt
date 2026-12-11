@@ -3413,6 +3413,18 @@ class JarvisApi(
     suspend fun forgetVoiceprint(json: String): ApiResult<JsonObject> =
         postExplained(WriteLikeMe.FORGET_PATH, json)
 
+    /** `GET /api/voiceprint/training?type=` - the guided plan for one kind of writing. */
+    suspend fun voiceprintTraining(kind: String): ApiResult<JsonObject> =
+        probe(WriteLikeMe.trainingPath(kind))
+
+    /**
+     * ONE guided-training change on a route from [WriteLikeMe]'s own list: two
+     * drafts, a pick, a score, an edit, a kind added or removed. The answer is
+     * the PC's, `ok` or a plain-words `message`.
+     */
+    suspend fun voiceprintAction(path: String, json: String): ApiResult<JsonObject> =
+        postExplained(path, json)
+
     /** `POST /api/voiceprint/enabled` - the local ON/OFF switch. */
     suspend fun setVoiceprintEnabled(json: String): ApiResult<JsonObject> =
         postExplained(WriteLikeMe.ENABLED_PATH, json)

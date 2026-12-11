@@ -4513,6 +4513,32 @@ object JarvisRuntime {
         return com.jarvis.client.net.WriteLikeMe.forgottenLine(api.forgetVoiceprint(body))
     }
 
+    // ----------------------------------- write like me: guided training ----
+    // The guided training under "Write like me" (JARVIS-API section 133, "Kinds
+    // of writing, guided training and before/after"): the plan for one kind of
+    // writing, two drafts of a fixed task, a pick, a score, learning from an
+    // edit, and adding or removing a kind. No approval card anywhere. The read
+    // is never held; every change is held on a stale link ([actionBlocker]) and
+    // again on the PC. Adding a sample, a kind or an edit is allowed from his paired
+    // phone (his decision, 2026-12-10); forgetting and removing a kind stay this-PC-only
+    // (audit 2C) and come back as the PC's own sentence.
+
+    /** `GET /api/voiceprint/training`. A read: never held. */
+    suspend fun voiceprintTraining(kind: String): ApiResult<JsonObject> = api.voiceprintTraining(kind)
+
+    /** Keep ONE sample under a kind of writing; held on a stale link. */
+    suspend fun addVoiceprintTo(text: String, prompt: String, kind: String): com.jarvis.client.net.WriteLikeMe.Outcome =
+        voiceprintAction(
+            com.jarvis.client.net.WriteLikeMe.SAMPLE_PATH,
+            com.jarvis.client.net.WriteLikeMe.addBody(text, prompt, kind),
+        )
+
+    /** ONE guided-training change; held on a stale link. */
+    suspend fun voiceprintAction(path: String, json: String): com.jarvis.client.net.WriteLikeMe.Outcome {
+        actionBlocker()?.let { return com.jarvis.client.net.WriteLikeMe.Outcome(null, it) }
+        return com.jarvis.client.net.WriteLikeMe.outcome(api.voiceprintAction(path, json))
+    }
+
     // ------------------------------------------ thinking levels (5.5) ----
 
     /** `GET /api/thinking`. A read: never held. */
