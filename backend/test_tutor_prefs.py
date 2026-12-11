@@ -25,17 +25,21 @@ def check(name, cond, detail=""):
 
 os.environ["JARVIS_CONFIG_DIR"] = tempfile.mkdtemp()
 check("a fresh install has no saved choice and reads as the defaults",
-      P.load() == {} and P.current() == P.DEFAULTS and P.DEFAULTS == {"chunk": "short", "hints": 2, "depth": "normal"})
+      P.load() == {} and P.current() == P.DEFAULTS and P.DEFAULTS == {"chunk": "short", "hints": 2, "depth": "normal", "length": "normal"})
 st = P.state()
-check("the state lists three settings with plain labels and the one in force",
-      [s["key"] for s in st["settings"]] == ["chunk", "hints", "depth"]
+check("the state lists four settings with plain labels and the one in force",
+      [s["key"] for s in st["settings"]] == ["chunk", "hints", "depth", "length"]
       and all(c["label"] for s in st["settings"] for c in s["choices"])
-      and {s["key"]: s["value"] for s in st["settings"]} == {"chunk": "short", "hints": "2", "depth": "normal"})
+      and {s["key"]: s["value"] for s in st["settings"]} == {"chunk": "short", "hints": "2", "depth": "normal", "length": "normal"})
 code, out = P.handle_post(P.STATE_PATH, {"chunk": "long", "hints": "1"})
 check("a save returns the new state and says when it applies",
       code == 200 and out["chunk"] == "long" and out["hints"] == 1 and "next lesson" in out["said"], str(out)[:200])
 check("it is on disk, and a second setting does not reset the first",
       P.save({"depth": "beginner"})["chunk"] == "long" and json.loads(P.path().read_text())["depth"] == "beginner")
+check("the length choice saves and a made-up one is refused",
+      P.save({"length": "deep"})["length"] == "deep" and P.normalize("length", "huge") is None
+      and P.handle_post(P.STATE_PATH, {"length": "huge"})[0] == 400)
+P.save({"length": "normal"})
 for bad in ({"chunk": "huge"}, {"hints": 3}, {"hints": True}, {"hints": "x"}, {"depth": ""},
             {"colour": "red"}, {}, []):
     code, out = P.handle_post(P.STATE_PATH, bad)

@@ -1144,7 +1144,8 @@ def _phone_push(ctx: Ctx) -> dict:
             "lives) to turn phone notifications on.")
     return _row("phone_push", name, "on", where_words(host_of(server)), ASK_NA,
                 "When a card waits, it pushes \"Jarvis wants to ...\" to your phone - never the "
-                "details, and never while the conversation holds private text.")
+                "details, and never while the conversation holds private text or while Lockdown "
+                "is on.")
 
 
 def _control(tool: str, id_: str, name: str, where: str, line: str):

@@ -1,0 +1,265 @@
+{
+  "schema": 1,
+  "max_per_day": 1,
+  "tips": [
+    {
+      "id": "reminder-question",
+      "feature": "reminder-asks",
+      "title": "A reminder can ask you something",
+      "text": "When a reminder goes off it can ask you a question with up to three buttons you wrote, and record your answer.",
+      "try": "Brain, Work, Coming up: use \"Then: Ask me a question\" when you add one.",
+      "words": [
+        "remind",
+        "reminder",
+        "reminders",
+        "alarm"
+      ],
+      "surface": "both"
+    },
+    {
+      "id": "timer-focus",
+      "feature": "focus",
+      "title": "Quiet time while you work",
+      "text": "A focus session is a timer plus Quiet. Atlas can name a distraction out loud and give you a report at the end.",
+      "try": "Brain, Focus session (on the phone: Brain, What Atlas is doing).",
+      "words": [
+        "timer",
+        "focus",
+        "deadline",
+        "concentrate",
+        "study"
+      ],
+      "surface": "both"
+    },
+    {
+      "id": "note-this",
+      "feature": "notes-write",
+      "title": "Say \"note this\"",
+      "text": "Atlas can file a note straight into Obsidian, Logseq or Joplin while you talk.",
+      "try": "Say \"note this\" in chat.",
+      "words": [
+        "note",
+        "notes",
+        "jot",
+        "obsidian",
+        "joplin",
+        "logseq"
+      ],
+      "surface": "both"
+    },
+    {
+      "id": "look-at-this",
+      "feature": "look-at-this",
+      "title": "Show Atlas what is on your screen",
+      "text": "Atlas can look at the window in front of you, once, and answer about it, such as a chart or an error message.",
+      "try": "Say \"look at this\" (PC shortcut: Alt+Shift+S).",
+      "words": [
+        "error",
+        "chart",
+        "screenshot",
+        "screen",
+        "window",
+        "graph"
+      ],
+      "surface": "both"
+    },
+    {
+      "id": "ask-a-document",
+      "feature": "documents",
+      "title": "Ask about a file",
+      "text": "Point Atlas at a PDF, a Word file or a Notion page and ask questions about what is in it.",
+      "try": "Attach the file to your question, then ask.",
+      "words": [
+        "pdf",
+        "document",
+        "paper",
+        "report",
+        "contract",
+        "word",
+        "docx",
+        "file"
+      ],
+      "surface": "both"
+    },
+    {
+      "id": "search-the-past",
+      "feature": "history-search",
+      "title": "Find something you said before",
+      "text": "History has a search box for your own past chats, so you do not have to scroll.",
+      "try": "Open History and type in the search box.",
+      "words": [
+        "earlier",
+        "yesterday",
+        "before",
+        "remember",
+        "said",
+        "last"
+      ],
+      "surface": "both"
+    },
+    {
+      "id": "keep-in-mind",
+      "feature": "pinned-facts",
+      "title": "Make Atlas always remember something",
+      "text": "Pinned facts go into every answer, so a rule such as how you like things written never gets lost.",
+      "try": "Brain, Memory, Always keep in mind.",
+      "words": [
+        "always",
+        "never",
+        "prefer",
+        "preference",
+        "rule"
+      ],
+      "surface": "both"
+    },
+    {
+      "id": "private-chat",
+      "feature": "temporary-chat",
+      "title": "Chat without leaving a trace",
+      "text": "An Incognito chat keeps nothing and uses nothing you saved, for the things you would rather not file away.",
+      "try": "Choose Incognito chat in the Atlas bar.",
+      "words": [
+        "secret",
+        "private",
+        "personal",
+        "embarrassing",
+        "confidential"
+      ],
+      "surface": "both"
+    },
+    {
+      "id": "settings-by-asking",
+      "feature": "settings-by-asking",
+      "title": "Change a setting just by asking",
+      "text": "You do not need to find the switch. Say what you want changed, in your own words, and Atlas changes it.",
+      "try": "Say \"what can I change?\" to see every switch it can reach.",
+      "words": [
+        "setting",
+        "settings",
+        "switch",
+        "turn",
+        "disable",
+        "enable",
+        "quiet"
+      ],
+      "surface": "both"
+    },
+    {
+      "id": "draft-reply",
+      "feature": "email-drafts",
+      "title": "Let Atlas draft the reply",
+      "text": "A written reply can be put in your own Drafts folder for you to finish and send yourself.",
+      "try": "Ask Atlas to draft it, then answer the card.",
+      "words": [
+        "email",
+        "mail",
+        "inbox",
+        "reply",
+        "message",
+        "sender"
+      ],
+      "surface": "both"
+    },
+    {
+      "id": "morning-brief",
+      "feature": "briefing",
+      "title": "A short morning brief",
+      "text": "One brief with your calendar, your new email and the weather, ready when you start the day.",
+      "try": "PC: Settings, Morning briefing. Phone: Brain, Money and time.",
+      "words": [
+        "calendar",
+        "schedule",
+        "meeting",
+        "agenda",
+        "weather",
+        "morning"
+      ],
+      "surface": "both"
+    },
+    {
+      "id": "quiz-me",
+      "feature": "quiz",
+      "title": "Turn what you read into a quiz",
+      "text": "Paste some text, or a YouTube video, and Atlas writes questions on it so it sticks.",
+      "try": "PC: Brain, Work, Quiz me on a text. Phone: Brain, Your learning.",
+      "words": [
+        "learn",
+        "exam",
+        "test",
+        "revise",
+        "memorise",
+        "memorize",
+        "lecture",
+        "course"
+      ],
+      "surface": "both"
+    },
+    {
+      "id": "flight-prices",
+      "feature": "price-radar",
+      "title": "Watch flight prices",
+      "text": "The price radar reads a route's public prices and keeps a history with target prices. It never books anything.",
+      "try": "Say \"turn on the price radar\"; one card asks first.",
+      "words": [
+        "flight",
+        "flights",
+        "airfare",
+        "ticket",
+        "tickets",
+        "hotel",
+        "trip",
+        "travel"
+      ],
+      "surface": "both"
+    },
+    {
+      "id": "think-deeper",
+      "feature": "thinking-levels",
+      "title": "Choose how hard Atlas thinks",
+      "text": "Quick, Deep or Auto thinking decides how much it reasons before answering. Deep is slower but better for hard questions.",
+      "try": "Say \"think deeply\" or \"quick answer\".",
+      "words": [
+        "difficult",
+        "complicated",
+        "puzzle",
+        "prove",
+        "hard",
+        "complex",
+        "analyse",
+        "analyze"
+      ],
+      "surface": "both"
+    },
+    {
+      "id": "past-belief",
+      "feature": "memory-as-of",
+      "title": "What did Atlas believe back then?",
+      "text": "You can ask what a saved fact said on a past day, and see the answer it gave before.",
+      "try": "Brain, Memory, What did I believe on this date?",
+      "words": [
+        "changed",
+        "used",
+        "update",
+        "outdated",
+        "wrong"
+      ],
+      "surface": "both"
+    },
+    {
+      "id": "undo-shelf",
+      "feature": "undo",
+      "title": "Undo a recent change",
+      "text": "Changes Atlas made for you can be undone from the Undo shelf, while they are still on it.",
+      "try": "Brain, Work, Undo shelf (on the phone: Jobs and approvals).",
+      "words": [
+        "undo",
+        "oops",
+        "mistake",
+        "revert",
+        "accident",
+        "deleted"
+      ],
+      "surface": "both"
+    }
+  ]
+}

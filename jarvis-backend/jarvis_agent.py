@@ -1730,6 +1730,9 @@ FILES_TOOL = "my_files"
 #: back" for a write would be a lie. The shipped settings line (both copies) is
 #: "ask"; the module's prepare() refuses any other tier as a belt under the card.
 FILES_CONVERT_ACTION = "convert_images"
+#: The one write of `make_file` (jarvis_office.py, 2026-12-11): a NEW spreadsheet,
+#: document or slide file inside a listed folder, one card each.
+FILES_OFFICE_ACTION = "office_create_file"
 #: One answer reads at most this many parts of documents - a part is at most
 #: jarvis_documents.PART_TOKENS (1,200), and the 8 GB card's whole working
 #: memory is about 8,000 tokens (docs/feasibility-2026-09-26/hardware.md).
@@ -1937,6 +1940,16 @@ def _prepare_my_files(args: dict):
         except Exception as exc:                  # noqa: BLE001
             return None, f"Convert a picture (unavailable: {type(exc).__name__})"
         return CONVERT.prepare(args)
+    if action == "make_file":
+        # The other WRITE action (jarvis_office.py, 2026-12-11): ONE new
+        # spreadsheet, document or slide file in a listed folder. prepare() checks
+        # everything and returns the FULL text for the card; nothing is written
+        # until the ordinary card says yes.
+        try:
+            import jarvis_office as OFFICE
+        except Exception as exc:                  # noqa: BLE001
+            return None, f"Make an office file (unavailable: {type(exc).__name__})"
+        return OFFICE.prepare(args)
     try:
         import jarvis_documents as DOCS
     except Exception as exc:
@@ -2026,6 +2039,16 @@ def _run_my_files(args: dict, plan_obj, **_) -> dict:
             return {"ok": False, "error": "that conversion was not worked out, so "
                                           "nothing was written."}
         return CONVERT.convert(state)
+    if action == "make_file":
+        try:
+            import jarvis_office as OFFICE
+        except Exception as exc:                  # noqa: BLE001
+            return {"ok": False, "error": f"making office files is not available here "
+                                          f"({type(exc).__name__})"}
+        state = plan_obj if isinstance(plan_obj, dict) else None
+        if not state:
+            return {"ok": False, "error": "that file was not worked out, so nothing was written."}
+        return OFFICE.make(state)
     try:
         import jarvis_documents as DOCS
     except Exception as exc:                      # noqa: BLE001
@@ -2605,6 +2628,20 @@ def _prepare_vault_write(args: dict):
     op = str(arg.get("op") or "").strip().lower()
     if op not in _VAULT_WRITE_OPS:
         return None, "Change a note: op must be one of " + ", ".join(_VAULT_WRITE_OPS) + "."
+    if op == "create" and str(arg.get("study_notes_id") or "").strip():
+        # Checked study notes (quiz_me op=notes): the words come from the held proposal,
+        # byte for byte, never from the model's retelling; the card shows them in full.
+        try:
+            import jarvis_study_notes as _sn
+            held = _sn.get_proposal(str(arg["study_notes_id"]).strip())
+        except Exception:                                  # noqa: BLE001
+            held = None
+        if not held:
+            return None, ("Change a note: those study notes are no longer held. Ask quiz_me "
+                          "for notes again.")
+        arg["text"] = held["markdown_preview"]
+        if not str(arg.get("path") or "").strip():
+            arg["path"] = _sn.note_path(held["title"])
     missing = [k for k in _VAULT_NEEDS[op] if not str(arg.get(k) or "").strip()]
     if missing:
         return None, f"Change a note: op={op} needs {', '.join(missing)}."
@@ -2693,9 +2730,12 @@ def _prepare_quiz_me(args: dict):
     if not op:
         op = "start" if any(str(arg.get(k) or "").strip()
                             for k in ("notes", "video", "text", "topic", "transcript")) else "status"
-    if op not in ("start", "answer", "skip", "status", "finish"):
-        return None, ("Quiz: op must be start, answer, skip, status or finish "
+    if op not in ("start", "answer", "skip", "status", "finish", "notes"):
+        return None, ("Quiz: op must be start, answer, skip, status, finish or notes "
                       f"(got {op!r}).")
+    length = str(arg.get("length") or "").strip().lower()
+    if length and length not in ("quick", "normal", "deep"):
+        return None, f"Quiz: length must be quick, normal or deep (got {length!r})."
     arg["op"] = op
     mode = str(arg.get("mode") or "").strip().lower()
     if mode not in ("", "quiz", "teach"):
@@ -2716,11 +2756,15 @@ def _prepare_quiz_me(args: dict):
                           "about), video (a YouTube link) or text (the words themselves).")
     if op == "answer" and not str(arg.get("answer") or "").strip():
         return None, "Quiz: answer needs the owner's answer to the question being asked."
-    if mode == "teach":
+    if mode == "teach" and op != "notes":
         return {"op": op, "args": arg}, "No card for this step: " + {
             "start": "start a lesson", "answer": "mark the owner's answer in the lesson",
             "skip": "skip this lesson step", "status": "check where the lesson is",
             "finish": "end the lesson and sum it up"}[op]
+    if op == "notes":
+        return {"op": op, "args": arg}, ("No card for this step: make study notes from the "
+                                         "quiz or lesson just done (nothing is saved until "
+                                         "vault_write's own card)")
     words = {"start": "start a quiz",
              "answer": "mark the owner's answer to the quiz question",
              "skip": "skip this quiz question",
@@ -7869,10 +7913,11 @@ TOOLS: dict = {
         "map: a folder's files and symbols, ranked for the question. "
         "read_media: one recording's words. search_media: stored spoken and "
         "on-screen recording words. convert: pictures to one PDF, or one "
-        "picture to another format.",
+        "picture to another format. make_file: a NEW spreadsheet, document or "
+        "slides file.",
         {"type": "object", "properties": {
             "action": {"type": "string", "enum": ["find", "search", "read", "map", "read_media",
-                                                  "search_media", "convert"]},
+                                                  "search_media", "convert", "make_file"]},
             "words": {"type": "string", "description": "a few words; for read, the part; for map, "
                                                        "the question"},
             "path": {"type": "string", "description": "read / read_media: the full path; map: a "
@@ -7881,12 +7926,21 @@ TOOLS: dict = {
             "paths": {"type": "array", "items": {"type": "string"},
                       "description": "convert: the pictures, in order"},
             "to": {"type": "string", "enum": ["pdf", "png", "jpeg", "webp", "avif", "tiff"],
-                   "description": "convert: the target"}},
+                   "description": "convert: the target"},
+            "kind": {"type": "string", "enum": ["spreadsheet", "document", "slides"]},
+            "title": {"type": "string", "description": "make_file: file name"},
+            "rows": {"type": "array", "items": {"type": "array", "items": {"type": "string"}},
+                     "description": "spreadsheet rows"},
+            "text": {"type": "string", "description": "document text"},
+            "slides": {"type": "array", "items": {"type": "object"},
+                       "description": "[{title, bullets}]"}},
          "required": ["action"]},
         _prepare_my_files, _run_my_files,
         gate_lookup_name=lambda args: (
             FILES_CONVERT_ACTION
             if str((args or {}).get("action") or "").strip().lower() == "convert"
+            else FILES_OFFICE_ACTION
+            if str((args or {}).get("action") or "").strip().lower() == "make_file"
             else "file_read"),
         instead={"notes_search": "For Obsidian or Joplin notes, use notes_search.",
                  "file_read": "For a PDF or Word file, use this, not file_read."}),
@@ -8115,19 +8169,20 @@ TOOLS: dict = {
                                  "notes_search; this is for reading or listing."}),
     "quiz_me": Tool(
         "quiz_me",
-        "Quiz the owner one question at a time, marking each answer against its own "
-        "passage. `op` start (ONE of `notes` = what their notes are about, `video` = "
-        "a YouTube link, `text` = pasted words), answer, skip, status or finish. Say "
-        "each `say` as it stands. \"Teach me\": `mode` teach (one of those, or "
-        "`transcript`, `topic`); then pass every word the owner says as `answer`.",
+        "Quiz the owner one question at a time. `op` start (ONE of `notes` = what "
+        "their notes are about, `video` = YouTube link, `text`), answer, skip, status, "
+        "finish; `notes` = study notes after (then vault_write `study_notes_id`). Say "
+        "each `say` as is. \"Teach me\": `mode` teach (those, or `transcript`, "
+        "`topic`); pass every word they say as `answer`.",
         {"type": "object", "properties": {
-            "op": {"type": "string", "enum": ["start", "answer", "skip", "status", "finish"]},
-            "notes": {"type": "string", "description": "what the notes are about"},
-            "video": {"type": "string", "description": "a YouTube link"},
-            "text": {"type": "string", "description": "the words to quiz on"},
+            "op": {"type": "string", "enum": ["start", "answer", "skip", "status", "finish", "notes"]},
+            "length": {"type": "string", "enum": ["quick", "normal", "deep"]},
+            "notes": {"type": "string"},
+            "video": {"type": "string"},
+            "text": {"type": "string"},
             "mode": {"type": "string", "enum": ["quiz", "teach"]},
-            "topic": {"type": "string", "description": "teach: a topic"},
-            "transcript": {"type": "string", "description": "teach: a pasted transcript"},
+            "topic": {"type": "string"},
+            "transcript": {"type": "string"},
             "answer": {"type": "string", "description": "the owner's answer"},
             "count": {"type": "integer", "description": "questions, 1 to 10"}},
          "required": []},
@@ -8135,9 +8190,9 @@ TOOLS: dict = {
         gate_lookup_name=lambda args: "quiz_me"),
     "vault_write": Tool(
         "vault_write",
-        "Change ONE place in the owner's Obsidian vault: `op` create, append, "
-        "edit (replace), tag, rename, move or copy. ONE approval card first; "
-        "append/edit/tag need the sha256 a read returned.",
+        "Change ONE place in the owner's vault: `op` create, append, "
+        "edit, tag, rename, move, copy. One approval card first; append/edit/tag "
+        "need read's sha256.",
         {"type": "object", "properties": {
             "op": {"type": "string",
                    "enum": ["create", "append", "edit", "tag", "rename", "move", "copy"]},
@@ -8150,7 +8205,8 @@ TOOLS: dict = {
             "tag": {"type": "string"},
             "tag_action": {"type": "string", "enum": ["add", "remove"]},
             "where": {"type": "string", "enum": ["auto", "frontmatter", "line"]},
-            "as": {"type": "string"}},
+            "as": {"type": "string"},
+            "study_notes_id": {"type": "string"}},
          "required": ["op"]},
         _prepare_vault_write, _run_vault_write,
         gate_lookup_name=lambda args: "vault_write",
@@ -10847,6 +10903,24 @@ def _identical_call_refusal(call: dict, convo: list, steps: list, say_step) -> N
 #: short system line, once per turn. It names only tools already shown to the
 #: model in this turn, never invents a call, and never overrides a genuine
 #: final answer or a refusal (see announcement_shape / _REFUSAL_GUARD).
+def multi_request_hint(text: str) -> str:
+    """One system line when the owner's message holds several requests, else "".
+    Pure; reads only the words. Never grants a tool or an approval."""
+    try:
+        import jarvis_quick as _q
+        parts = _q._multi_clauses(text)
+    except Exception:                               # noqa: BLE001 - a hint, never a failed turn
+        return ""
+    if len(parts) < 2:
+        return ""
+    listed = "; ".join("(%d) %s" % (i, p) for i, p in enumerate(parts[:6], 1))
+    return ("The owner's message holds %d separate requests: %s. Do every one, in the "
+            "order given, skipping none. Use the same tools and approval cards you "
+            "would for each alone. If two of them conflict or one is unclear, ask "
+            "about that one before doing it, and still do the others. Finish by "
+            "saying plainly what happened to each." % (len(parts), listed))
+
+
 CONTINUATION_NUDGE = (
     "Do it now, not describe it. You already have the tool result above; you have "
     "{tools}. Call the right one in this round. Do not ask permission or promise the "
@@ -10904,7 +10978,7 @@ _NUDGE_TOOL_WORDS = {
     "calendar_read": ("calendar", "appointment", "meeting", "schedule"),
     "email_check": ("email", "inbox", "messages", "mail"),
     "notes_search": ("notes", "search", "find", "jot"),
-    "my_files": ("files", "document", "folder", "find"),
+    "my_files": ("files", "document", "folder", "find", "spreadsheet", "slides"),
     "home_control": ("light", "turn off", "switch", "dim", "lock", "unlock"),
     "home_read": ("light", "door", "thermostat", "locked", "state"),
     "todo_add": ("to-do", "todo", "task", "list"),
@@ -14563,7 +14637,9 @@ TOOL_HINTS = {
     "notes_search": (r"\bnotes?\b", r"\bobsidian\b", r"\bjoplin\b", r"\blogseq\b",
                      r"\bjott", r"\bwrote\b", r"\bwritten\b", r"\bnoted\b"),
     "my_files": (r"\bfiles?\b", r"\bdocuments?\b", r"\bfolder\b", r"\bfind\b",
-                 r"\binvoice\b", r"\bpdf\b", r"\blease\b", r"\bagreement\b", r"where is"),
+                 r"\binvoice\b", r"\bpdf\b", r"\blease\b", r"\bagreement\b", r"where is",
+                 r"\bspreadsheet\b", r"\bexcel\b", r"\bslides?\b", r"\bslide deck\b",
+                 r"\bpowerpoint\b", r"\bword (doc|document)\b"),
     "send_file_to_phone": (r"\bsend\b.*\bfiles?\b", r"\bfiles?\b.*\bphone\b",
                            r"\bdownload\b", r"\bview (it|the file)\b",
                            r"\bto my phone\b"),
@@ -17922,6 +17998,13 @@ def warm_everyday(ollama_url: Optional[str] = None, model: Optional[str] = None)
         _active = _P._persisted_lane_url()
         if (_active and _P._port_of_url(_active) == _P._pooled_port()
                 and _P._lane_listening(_active)):
+            # Asking the pooled server itself (Live on the preset's model,
+            # 2026-12-05): nothing is loaded, but the start of a turn can
+            # still be read ahead - warm_prefix never loads a model.
+            if url == _active.rstrip("/"):
+                return warm_prefix(name, ollama_url=url,
+                                   enabled_tools=enabled_tools_for_turn(),
+                                   why="live").get("state") == "warmed"
             return False
         if _P.is_pooled_model(name):
             return False
@@ -20408,21 +20491,22 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                                 + list(messages))
         except Exception:
             pass
-    # Jarvis Live's own speed slice (2026-10-18): the Live-only model from
-    # `[live]`, the one injected lane URL (the preset-lane patch supplies
-    # :11435 later - jarvis_model_lanes.py is not edited here) and a 16K
-    # context. Its tool list is no longer shorter (2026-11-01: the Live limit is
-    # a floor, typed chat is the baseline), so typed chat is untouched.
+    # Jarvis Live uses typed chat's own model, server and memory size
+    # (2026-12-05): turn_overrides answers None, so nothing second is loaded.
+    # Only with `[live] own_model = true` does it answer the 2026-10-18 set
+    # (`[live] model`, its own server, a 16K context). The tool list is never
+    # shorter than typed chat's (2026-11-01), and typed chat is untouched.
     live_turn = bool(getattr(watch, "live", False))
     if live_turn:
         try:
             import jarvis_live
             _ov = jarvis_live.turn_overrides(model, ollama_url, context_length)
-            model, ollama_url = _ov["model"], _ov["ollama_url"]
-            context_length = _ov["context_length"]
-            # Live's lane is the one injected value; do not let the typed
-            # chat's second-card choice move this turn to another lane.
-            lane_choice = None
+            if _ov:
+                model, ollama_url = _ov["model"], _ov["ollama_url"]
+                context_length = _ov["context_length"]
+                # Live's own lane is the one injected value; do not let the
+                # typed chat's second-card choice move this turn elsewhere.
+                lane_choice = None
         except Exception:
             pass
     # The owner's manner (jarvis_manner.py): "auto" reads the setting, or a
@@ -20452,6 +20536,14 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                                    enabled=set(offered_tools(enabled_tools)))
         if _off_hint:
             convo = list(convo) + [{"role": "system", "content": _off_hint}]
+    # SEVERAL REQUESTS IN ONE MESSAGE (2026-12-11): the quick path hands a message
+    # here whole when any part is not its own. One plain line so the model does
+    # every part, in the order spoken, and says what happened to each - and asks
+    # when two parts conflict - instead of answering the first and dropping the rest.
+    if not watch.crisis:
+        _multi_hint = multi_request_hint(_newest_user_text(messages))
+        if _multi_hint:
+            convo = list(convo) + [{"role": "system", "content": _multi_hint}]
     _seen_ok = (not private and not _looks_temporary(request)
                 and not _is_cloud_model(model))
     if _seen_ok:
