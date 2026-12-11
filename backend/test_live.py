@@ -304,7 +304,8 @@ def t_the_warm_up_uses_the_model_chat_uses():
     sys.modules["jarvis_agent"], sys.modules["jarvis_speech"] = agent, speech
     old_models, old_cfg = L._installed_models, L._live_cfg
     L._installed_models = lambda url=None: {"switched-model:8b"}
-    L._live_cfg = lambda key, default=None: ({"model": "switched-model:8b"}.get(key, default))
+    L._live_cfg = lambda key, default=None: (
+        {"own_model": True, "model": "switched-model:8b"}.get(key, default))
     try:
         L._default_warm()
         for th in [x for x in threading.enumerate() if x.name == "jarvis-live-warm"]:
@@ -316,13 +317,55 @@ def t_the_warm_up_uses_the_model_chat_uses():
                 sys.modules.pop(n, None)
             else:
                 sys.modules[n] = m
-    check("Live warms `[live] model` on the one injected lane URL",
+    check("with own_model on, Live warms `[live] model` on the one injected lane URL",
           seen and seen[0].get("model") == "switched-model:8b"
           and seen[0].get("ollama_url") == L.lane_url(), seen)
     check("...and pre-warms STT, TTS and VAD at the same start", prewarmed == [True], prewarmed)
-    choice = L.live_model_choice()
+    old_cfg = L._live_cfg
+    L._live_cfg = lambda key, default=None: True if key == "own_model" else default
+    try:
+        choice = L.live_model_choice()
+    finally:
+        L._live_cfg = old_cfg
     check("the fallback is a setting too (and a plain line), not a guessed name",
           choice["model"] in ("qwen3:8b", "switched-model:8b"), choice)
+
+
+def t_live_warms_the_chats_own_model_by_default():
+    """own_model off (2026-12-05): Start Live warms the chat's own model on its
+    own server - warm_everyday picks the name - and never `[live] model`."""
+    import threading
+    seen = []
+    saved = {n: sys.modules.get(n) for n in ("jarvis_agent", "jarvis_speech")}
+    agent = types.ModuleType("jarvis_agent")
+    agent.warm_everyday = lambda **kw: seen.append(kw) or True
+    speech = types.ModuleType("jarvis_speech")
+    speech.prewarm = lambda: {"ok": True}
+    sys.modules["jarvis_agent"], sys.modules["jarvis_speech"] = agent, speech
+    old = L._live_cfg, L.chat_lane_url, L._chat_model
+    L._live_cfg = lambda key, default=None: {"model": "second:8b"}.get(key, default)
+    L.chat_lane_url = lambda: "http://127.0.0.1:11450"
+    L._chat_model = lambda: "preset-model:26b"
+    try:
+        L._default_warm()
+        for th in [x for x in threading.enumerate() if x.name == "jarvis-live-warm"]:
+            th.join(5)
+        choice = L.live_model_choice()
+        ov = L.turn_overrides("preset-model:26b", "http://127.0.0.1:11450", 32768)
+    finally:
+        L._live_cfg, L.chat_lane_url, L._chat_model = old
+        for n, m in saved.items():
+            if m is None:
+                sys.modules.pop(n, None)
+            else:
+                sys.modules[n] = m
+    check("by default Start Live warms the chat's own model on its own server",
+          seen == [{"ollama_url": "http://127.0.0.1:11450", "model": None}], seen)
+    check("...the status names the chat's model, with no fallback line",
+          choice["model"] == "preset-model:26b" and not choice["fallback"]
+          and not choice["line"], choice)
+    check("...and a Live turn changes nothing about the model, server or window",
+          ov is None, ov)
 
 
 def t_no_live_without_a_real_voice_check():
@@ -1469,6 +1512,7 @@ def t_live_model_fallback_and_limits_are_one_injected_value():
     old_cfg, old_models = L._live_cfg, L._installed_models
     old_warm = getattr(L.ENGINE, "_warm", {})
     L._live_cfg = lambda key, default=None: {
+        "own_model": True,
         "model": "missing:8b", "fallback_model": "qwen3.5:9b",
         "context_tokens": 16384, "tool_limit": 6,
     }.get(key, default)

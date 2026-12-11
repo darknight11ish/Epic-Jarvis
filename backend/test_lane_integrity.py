@@ -202,6 +202,18 @@ def the_warm_never_loads_the_pooled_model_on_the_everyday_lane() -> None:
     finally:
         _restore(real)
 
+    # Live asking the pooled server itself: the start of a turn is read
+    # ahead there; no load request is sent anywhere.
+    seen, real = _warm_harness()
+    try:
+        _lane(POOLED)
+        got = AG.warm_everyday(ollama_url=POOLED, model=POOLED_MODEL)
+        check("Q6a: asked on the pooled lane itself, only its prefix is warmed",
+              got is True and seen == [("warm_prefix", POOLED, POOLED_MODEL)],
+              (got, seen))
+    finally:
+        _restore(real)
+
     # (b) on the everyday lane, the pooled 30B name is refused before any request.
     seen, real = _warm_harness()
     try:
