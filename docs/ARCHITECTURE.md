@@ -3069,6 +3069,14 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **The job helper's cover letter and Word files are chat phrases with no screen in either app yet**
+  (2026-12-11). "Write a cover letter for this job: ..." drafts on the local model behind the same
+  truth guard as the tailored resume; "save my tailored resume (or cover letter) as a Word file" raises
+  the office module's own `office_create_file` card, which shows every word and the folder, and writes
+  one new .docx only in a folder listed under "Folders Jarvis may look in". A draft the guard still
+  flags is not saved. Both apps reach it by chat and show the card; the job helper's screens are
+  step 4 of the build order, in both apps together, so this is "not built yet in either".
+
 - **Reading a job page is a chat phrase with one approval card, and has no screen in either
   app yet** (2026-12-11). "Read this job page: <https address>" raises ONE `job_page_read`
   card (tier "ask", one page per card, the address in full, nothing fetched before the yes)
@@ -7109,7 +7117,7 @@ route that writes from this module is the carded conversation clear (§13.4).
   `open_area` from the first sketch are still not built; the portrait's routes
   and the existing `feature_guide` cover the plain-words side. JARVIS-API
   §184.10 says the same.
-- **No storage tool and no storage screen, on the tree this was written from.**
+- **No storage model tool and no storage screen, on the tree this was written from** (chat can start the ONE cleanup card with "clear my temp files" since 2026-12-11; the phone's chat reaches it the same way, as it is the PC's fast path).
   The storage routes and their ONE card are built and tested, but no
   `storage_scan`/`storage_cleanup` model tool is registered and neither app
   draws a storage page. The module carries the exact tool names its wiring

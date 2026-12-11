@@ -262,6 +262,34 @@ def t_bills_from_mail():
     check("a good read is kept", snap.get("bills") == []  or snap.get("bills") == ["Bank: new bill"], str(snap))
     check("the card says what is read", "never the subject" in B.CHANGES_CARD)
 
+    # The real reader asks the server ONCE for all the messages, and returns newest first.
+    import imaplib
+    calls = []
+
+    class FakeConn:
+        def __init__(self, *a, **k): pass
+        def login(self, *a): return ("OK", [])
+        def select(self, *a, **k): return ("OK", [])
+        def search(self, *a): return ("OK", [b"2 5 9"])
+        def fetch(self, ids, what):
+            calls.append(ids)
+            return ("OK", [(b"2 (BODY[HEADER.FIELDS (FROM SUBJECT)] {10}", b"H2"), b")",
+                           (b"5 (BODY[HEADER.FIELDS (FROM SUBJECT)] {10}", b"H5"), b")",
+                           (b"9 (BODY[HEADER.FIELDS (FROM SUBJECT)] {10}", b"H9"), b")"])
+        def close(self): pass
+        def logout(self): pass
+    real_ssl, real_cfg = imaplib.IMAP4_SSL, (M.imap_user, M.imap_password)
+    imaplib.IMAP4_SSL = FakeConn
+    M.imap_user, M.imap_password = (lambda: "u"), (lambda: "p")
+    try:
+        pl = SimpleNamespace(host="h", port=993, mailbox="INBOX", criterion="UNSEEN")
+        got = M._default_bill_heads(pl, 20)
+    finally:
+        imaplib.IMAP4_SSL = real_ssl
+        M.imap_user, M.imap_password = real_cfg
+    check("bill headers: one FETCH, newest first", calls == ["2,5,9"] and got == [b"H9", b"H5", b"H2"],
+          f"{calls} {got}")
+
 
 def main():
     for fn in (t_off_by_default_writes_nothing, t_the_comparison,

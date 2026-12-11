@@ -22,7 +22,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DESK = join(HERE, "..");
@@ -81,6 +81,25 @@ check("the page paints the chosen row as a rectangle in the HUD's own tokens", (
     "the chosen rectangle does not use the HUD's --ice token");
   assert.match(rule, /background:rgb\(var\(--accent-rgb\)/,
     "the chosen row has no tint");
+});
+
+const { chosenPresetWords, presetMemoryWords, presetContextTokens } =
+  await import(pathToFileURL(join(SRC, "hud-presets.js")).href);
+
+check("the menu says the chosen preset AND its memory size (2026-12-11), as the phone does", () => {
+  const fixture = JSON.parse(text(join(ROOT, "backend", "fixtures", "work_presets.json")));
+  const body = (id) => ({ ...fixture, chosen_preset: id });
+  // General has a slider: the saved choice (64K) wins over its 32,768 default.
+  assert.equal(chosenPresetWords(body("general")), "In use now: General \u00b7 64K memory");
+  // Coding has none: its own `context` (49,152) is the size.
+  assert.equal(chosenPresetWords(body("coding")), "In use now: Coding \u00b7 48K memory");
+  assert.equal(chosenPresetWords(body("")), "");
+  assert.equal(chosenPresetWords(null), "");
+  // A PC that sends no size says nothing about one.
+  assert.equal(presetContextTokens({ id: "x" }), 0);
+  assert.equal(presetMemoryWords({ id: "x" }), "");
+  assert.equal(chosenPresetWords({ chosen_preset: "x", presets: [{ id: "x", title: "X" }] }), "In use now: X");
+  assert.ok(js.includes("chosenPresetWords(pcPresets)"), "the menu no longer draws the line");
 });
 
 check("the three copies of the HUD page stay byte-identical", () => {

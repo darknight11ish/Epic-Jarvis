@@ -1966,7 +1966,13 @@ function openBrainFromRoute(route) {
   // tutorials" / "open the FAQ" its own Tutorials tab. Both are places
   // `open_fix_place` already opens, and the answer has already named which
   // one, so there is nothing to add here.
-  if (route.open_brain === "brain" || route.open_brain === "tutorials") {
+  // "open my projects" / "show the Atlas project" (2026-12-11): the Brain's
+  // Projects tab, another place `open_fix_place` opens.
+  if (
+    route.open_brain === "brain" ||
+    route.open_brain === "tutorials" ||
+    route.open_brain === "projects"
+  ) {
     invoke("open_fix_place", { place: route.open_brain });
     return;
   }
