@@ -357,8 +357,9 @@ def t_a_denial_is_said_even_when_nothing_was_dropped():
                  "The issue wasn't created."):
         check(f"denied: not said twice after {said!r}",
               C.denial_line_owed(said, denied, waiting=0) == "")
-    check("denied: another card waiting adds nothing",
-          C.denial_line_owed(live, denied, waiting=1) == "")
+    # 2026-12-11: an unrelated card left in the queue does not hide the Deny.
+    check("denied: another card in the queue does not hide the Deny",
+          C.denial_line_owed(live, denied, waiting=1) == C.CARD_DENIED_LINE)
     check("denied: a later approved card adds nothing",
           C.denial_line_owed(live, denied + [{"outcome": "approved"}], waiting=0) == "")
     check("denied: no card, no line", C.denial_line_owed(live, [], waiting=0) == "")
@@ -384,12 +385,42 @@ def t_an_answered_card_is_not_said_to_be_waiting():
                  "If you ask again, it needs your approval."):
         check("left alone: " + text,
               C.strip_answered_card_claim(text, denied, waiting=0) == (text, 0))
-    check("a card still waiting is left alone",
-          C.strip_answered_card_claim(live, denied, waiting=1)[1] == 0)
-    check("an unreadable list is left alone",
-          C.strip_answered_card_claim(live, denied, waiting=None)[1] == 0)
+    check("an unrelated card in the queue does not keep the false line",
+          C.strip_answered_card_claim(live, denied, waiting=1)[1] == 1)
+    check("an unreadable queue does not keep the false line",
+          C.strip_answered_card_claim(live, denied, waiting=None)[1] == 1)
     check("no refused card, nothing changes",
           C.strip_answered_card_claim(live, [], waiting=0)[1] == 0)
+
+
+def t_field_test_2026_12_11_wording():
+    denied = [{"tool": "github_edit_pr", "ran": False, "ok": False, "outcome": "denied"}]
+    for said in ("Waiting for your approval.",
+                 "Please review and approve the card on your screen.",
+                 "Tap Approve on the card."):
+        check("denied: dropped: " + said,
+              C.strip_answered_card_claim(said, denied, waiting=0)[1] == 1, said)
+        check("no card raised: dropped: " + said,
+              C.strip_false_card_claim(said, 0, waiting=0)[1] == 1, said)
+    for said in ("Nothing is waiting for your approval.",
+                 "Please review the results.",
+                 "If you want, I can wait for your approval."):
+        check("left alone: " + said,
+              C.strip_false_card_claim(said, 0, waiting=0)[1] == 0, said)
+    # "Issue 2 is closed" after Deny, with nothing read from GitHub.
+    state = "I can't close that issue. Issue 2 is closed."
+    kept, n = C.strip_denied_state_claim(state, denied)
+    check("denied: the state sentence is dropped, the refusal stays",
+          n == 1 and "can't close" in kept and "is closed" not in kept, (kept, n))
+    check("a GitHub read in the answer keeps the state sentence",
+          C.strip_denied_state_claim(
+              state, [{"tool": "github_list", "ran": True, "ok": True, "outcome": "auto"}] + denied)[1] == 0)
+    check("no denial, nothing dropped", C.strip_denied_state_claim(state, [])[1] == 0)
+    check("approved later keeps it",
+          C.strip_denied_state_claim(state, denied + [
+              {"tool": "github_issue_state", "ran": True, "ok": True, "outcome": "approved"}])[1] == 0)
+    check("a negated sentence is left alone",
+          C.strip_denied_state_claim("Issue 2 was not closed.", denied)[1] == 0)
 
 
 def t_the_owners_own_ask_gets_the_call_when_the_model_only_talks():
@@ -427,6 +458,7 @@ if __name__ == "__main__":
                t_an_honest_turn_is_untouched,
                t_the_gate_keeps_a_claim_when_a_card_was_really_raised,
                t_an_answered_card_is_not_said_to_be_waiting,
+               t_field_test_2026_12_11_wording,
                t_a_denial_is_said_even_when_nothing_was_dropped,
                t_a_proposed_reminder_change_with_nothing_done,
                t_a_proposed_scan_is_a_card_claim):
