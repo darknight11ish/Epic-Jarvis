@@ -10847,6 +10847,24 @@ def _identical_call_refusal(call: dict, convo: list, steps: list, say_step) -> N
 #: short system line, once per turn. It names only tools already shown to the
 #: model in this turn, never invents a call, and never overrides a genuine
 #: final answer or a refusal (see announcement_shape / _REFUSAL_GUARD).
+def multi_request_hint(text: str) -> str:
+    """One system line when the owner's message holds several requests, else "".
+    Pure; reads only the words. Never grants a tool or an approval."""
+    try:
+        import jarvis_quick as _q
+        parts = _q._multi_clauses(text)
+    except Exception:                               # noqa: BLE001 - a hint, never a failed turn
+        return ""
+    if len(parts) < 2:
+        return ""
+    listed = "; ".join("(%d) %s" % (i, p) for i, p in enumerate(parts[:6], 1))
+    return ("The owner's message holds %d separate requests: %s. Do every one, in the "
+            "order given, skipping none. Use the same tools and approval cards you "
+            "would for each alone. If two of them conflict or one is unclear, ask "
+            "about that one before doing it, and still do the others. Finish by "
+            "saying plainly what happened to each." % (len(parts), listed))
+
+
 CONTINUATION_NUDGE = (
     "Do it now, not describe it. You already have the tool result above; you have "
     "{tools}. Call the right one in this round. Do not ask permission or promise the "
@@ -20452,6 +20470,14 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                                    enabled=set(offered_tools(enabled_tools)))
         if _off_hint:
             convo = list(convo) + [{"role": "system", "content": _off_hint}]
+    # SEVERAL REQUESTS IN ONE MESSAGE (2026-12-11): the quick path hands a message
+    # here whole when any part is not its own. One plain line so the model does
+    # every part, in the order spoken, and says what happened to each - and asks
+    # when two parts conflict - instead of answering the first and dropping the rest.
+    if not watch.crisis:
+        _multi_hint = multi_request_hint(_newest_user_text(messages))
+        if _multi_hint:
+            convo = list(convo) + [{"role": "system", "content": _multi_hint}]
     _seen_ok = (not private and not _looks_temporary(request)
                 and not _is_cloud_model(model))
     if _seen_ok:
