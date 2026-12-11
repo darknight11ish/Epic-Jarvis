@@ -7121,6 +7121,34 @@ object JarvisRuntime {
     /** `GET /api/chatbot/handoff_mode`. */
     suspend fun handoffModeSettings(): ApiResult<JsonObject> = api.handoffModeSettings()
 
+    /** `GET /api/tutor-settings`: the Teaching choices ([com.jarvis.client.net.TutorSettings]). */
+    suspend fun tutorSettings(): ApiResult<JsonObject> = api.tutorSettings()
+
+    /**
+     * ONE Teaching choice. No approval card (it only paces a lesson), but held on a
+     * stale link like every change sent to the PC ([actionBlocker], rule 4).
+     * @return the sentence to show under the choices.
+     */
+    suspend fun setTutorSetting(
+        view: com.jarvis.client.net.TutorSettings.View,
+        key: String,
+        value: String,
+    ): String {
+        actionBlocker()?.let { return it }
+        val body = com.jarvis.client.net.TutorSettings.body(view, key, value)
+            ?: return "That is not one of the choices."
+        return when (val r = api.setTutorSettings(body)) {
+            is ApiResult.Ok -> when (val o = r.value) {
+                is com.jarvis.client.net.DesktopWrite.Outcome.Refused -> "Not changed. " + o.why
+                is com.jarvis.client.net.DesktopWrite.Outcome.Done ->
+                    o.said ?: com.jarvis.client.net.TutorSettings.DONE
+                is com.jarvis.client.net.DesktopWrite.Outcome.Waiting ->
+                    o.said ?: com.jarvis.client.net.TutorSettings.DONE
+            }
+            is ApiResult.Failed -> "Not changed. " + describe(r.error)
+        }
+    }
+
     /**
      * The choice. "Keep offering it" is held on a stale link (rule 4) and
      * raises an approval card on the PC; "Stop early" is NEVER held - it only
