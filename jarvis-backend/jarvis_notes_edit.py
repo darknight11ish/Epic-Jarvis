@@ -507,7 +507,8 @@ def note_parts(raw) -> tuple:
         if p.startswith("."):
             return [], "hidden folders and files are not part of the vault editor"
         if ":" in p:
-            return [], "the note path contains a character a filename cannot hold"
+            return [], ("the note path contains a colon, and a file name cannot hold one; "
+                        "leave the colon out of the title")
     if not parts[-1].lower().endswith(TEXT_SUFFIXES):
         return [], "only .md and .txt notes can be opened here"
     return parts, ""

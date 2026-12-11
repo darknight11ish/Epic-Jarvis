@@ -254,6 +254,10 @@ def main():
         has=("- [ ] call mum",))
     row("add a checkbox call mum to Shopping", "note_appended", "Shopping.md",
         has=("- [ ] call mum",))
+    row("add a task to Shopping to call mum", "note_appended", "Shopping.md",
+        has=("- [ ] call mum",))
+    row("add a to-do to my Shopping note to buy stamps", "note_appended", "Shopping.md",
+        has=("- [ ] buy stamps",))
     row("add a task buy stamps to my Shopping note", "note_appended", "Shopping.md",
         has=("- [ ] buy stamps",))
     row("add eggs as a bullet to Shopping", "note_appended", "Shopping.md", has=("- eggs",))
@@ -310,6 +314,13 @@ def main():
     res = ask("add oat to the milk line in Shopping")
     check("two matching lines: refused, nothing written",
           snapshot() == before and "2 lines" in said(res), said(res)[:160])
+    # a title with a colon is made safe and the reply says so (2026-12-10 field test)
+    row("make a note named zz test: buy birdseed", "note_created", "zz test - buy birdseed.md",
+        cards=None)
+    seed()
+    res = ask("create a note called Plans: Spring saying buy seeds")
+    check("a colon in a title is swapped and said",
+          here("Plans - Spring.md") and "changed the title" in said(res), said(res)[:200])
     # --- update vs add: replace, tag, link ------------------------------------
     row("change milk to oat milk in Shopping", "note_replaced", "Shopping.md",
         has=("oat milk",))

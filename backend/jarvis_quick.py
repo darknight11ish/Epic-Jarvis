@@ -26795,6 +26795,17 @@ def _run_note_create(f: dict, conversation=None, now: Optional[float] = None) ->
     # with the same sentence the `note_create_ask` answer uses.
     if name and not _note_title_sane(name):
         return Result(NOTE_CREATE_ASK_SAID, "note_create_refused")
+    # A title with a colon (or ? * " < > |) cannot be a file name on Windows. Swap
+    # the letter and SAY so, instead of refusing in file-system words (2026-12-10).
+    swapped = ""
+    if name and re.search(r'[:*?"<>|]', name):
+        fixed = re.sub(r"\s*:\s*", " - ", name)
+        fixed = re.sub(r'[*?"<>|]', "", fixed)
+        fixed = re.sub(r"\s{2,}", " ", fixed).strip(" -")
+        if fixed and fixed != name:
+            swapped = (f" I changed the title to \"{fixed}\" because a file name cannot "
+                       "hold : * ? \" < > or |.")
+            name = fixed
     # A name that already names a FOLDER ("Gym/Log") keeps its own path; only a
     # bare name borrows the folder of the note it already points at.
     folder = (_note_folder_for_new(name)
@@ -26852,6 +26863,7 @@ def _run_note_create(f: dict, conversation=None, now: Optional[float] = None) ->
             return Result(NOTE_CREATE_HIDDEN_SAID, "note_created")
         said = str(body.get("message") or "").strip()
         said = said or f"Created {filed} in your Obsidian vault. You can undo it."
+        said = said + swapped
         # The module's own sentence, then ONE added fact when the owner asked
         # for a pin and/or a date ("It is pinned, dated 2026-11-09."). The
         # hidden-lists reply above is untouched: it names no title.
@@ -28416,6 +28428,13 @@ def _note_dest_first(rest: str, exists):
         if text and _note_loose_exists(name, exists):
             sep = (sp.group("sep") or ("," if sp.group(0).strip() == "," else ":")).strip()
             return re.sub(r"\s+note$", "", name).strip(), sep, text
+    # "add a task to zz two to call mum": the note's name, then "to", then the words
+    # (2026-12-10 field test: this was read as a calendar event).
+    for sp in re.finditer(r"\s+to\s+(?=\S)", tail):
+        name = tail[:sp.start()].strip()
+        text = tail[sp.end():].strip()
+        if text and _note_loose_exists(name, exists):
+            return re.sub(r"\s+note$", "", name).strip(), "", text
     return None
 
 

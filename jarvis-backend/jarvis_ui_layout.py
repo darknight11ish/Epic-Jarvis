@@ -662,7 +662,17 @@ def _what(cmd: dict, device: str = "desktop") -> str:
     return "redone the layout change"
 
 
-def words_for(cmd: dict, *, waited: bool = True) -> str:
+def _hint_for(cmd: dict, done: list) -> str:
+    """The one line that says how to take the change back, naming the device(s)."""
+    where = " and ".join(done)
+    if cmd.get("verb") == "undo":
+        return f"Say \"redo that layout change\" to do it again on your {where}."
+    if cmd.get("verb") == "redo":
+        return f"Say \"undo that layout change\" to take it back on your {where}."
+    return f"Say \"undo that layout change\" to put it back on your {where}."
+
+
+def words_for(cmd: dict, *, waited: bool = True, hint: bool = True) -> str:
     """What chat says, from the devices' own answers - never from the request."""
     results = cmd.get("results") or {}
     done = sorted(d for d, r in results.items() if r.get("ok"))
@@ -676,8 +686,13 @@ def words_for(cmd: dict, *, waited: bool = True) -> str:
         else:
             parts.append("Done - " + "; ".join(f"I've {_what(cmd, d)} on your {d}" for d in done)
                          + ".")
-        parts.append("Say \"undo that layout change\" to put it back.")
+        if hint:
+            parts.append(_hint_for(cmd, done))
     for d, why in refused:
+        if cmd.get("verb") in ("undo", "redo") and "no layout change" in str(why):
+            parts.append(f"Your {d} had no change of mine to "
+                         f"{'put back' if cmd.get('verb') == 'undo' else 'do again'}, so it stayed as it is.")
+            continue
         parts.append(f"Your {d} said no: {why}")
     if waiting:
         names = " and ".join(waiting)
@@ -722,8 +737,15 @@ def handle(text: str, *, wait: float = WAIT_S) -> Optional[str]:
     except ValueError as exc:
         return f"I can't do that: {exc}."
     done = wait_for(row["id"], timeout=wait) if wait else row
-    said = words_for(done or row)
-    return " ".join([said] + notes)
+    final = done or row
+    said = words_for(final, hint=False)
+    hint = ""
+    ok_on = sorted(d for d, r in (final.get("results") or {}).items() if r.get("ok"))
+    if ok_on:
+        hint = _hint_for(final, ok_on)
+    # What was left alone comes BEFORE how to take it back, so the last line is
+    # always the undo (2026-12-10 field test: the reply read as a jumble).
+    return " ".join(x for x in [said] + notes + [hint] if x)
 
 
 # --------------------------------------------------------------------------
