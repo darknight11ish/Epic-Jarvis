@@ -42321,6 +42321,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_job_hunt(intent.f)
     if n == "job_page":
         return _run_job_page(intent.f)
+    if n == "job_file":
+        return _run_job_file(intent.f)
     if n == "gtasks":
         return _run_gtasks(intent.f)
     if n == "voicestudio_state":
@@ -47557,6 +47559,13 @@ _JH_SAVE = re.compile(r"^\W*(?:save|store|keep)\s+(?:this\s+as\s+)?my\s+(?:maste
 _JH_TAILOR = re.compile(
     r"^\W*(?:tailor|adapt|tweak|rewrite)\s+my\s+(?:master\s+)?(?:resume|cv)\s+(?:to|for)\s+(?:this|the)\s+"
     r"(?:job|role|posting|post|vacancy|ad)\s*[:\-]\s*(.{40,})$", re.I | re.S)
+_JH_COVER = re.compile(
+    r"^\W*(?:please\s+)?(?:write|draft|make)\s+(?:me\s+)?a\s+cover\s+letter\s+(?:for|to)\s+(?:this|the)\s+"
+    r"(?:job|role|posting|post|vacancy|ad)\s*[:\-]\s*(.{40,})$", re.I | re.S)
+_JH_SAVEFILE = re.compile(
+    r"^\W*(?:please\s+)?(?:save|make|export)\s+my\s+(tailored\s+resume|tailored\s+cv|cover\s+letter)\s+(?:as|in|to)\s+(?:a\s+)?"
+    r"(?:word|docx)(?:\s+(?:file|document|doc))?[\s.!]*$", re.I)
+_JH_FILESTATUS = re.compile(r"^\W*(?:show|what(?:'s|\s+is))\s+(?:me\s+)?(?:the\s+)?job\s+file\s+status[\s?.!]*$", re.I)
 _JH_PROFILE = re.compile(
     r"^\W*set\s+my\s+job\s+(roles|keywords|avoid(?:\s+(?:list|words))?)\s*(?:to|as|:)\s*:?\s*(.{1,400})$", re.I)
 _JH_RANK = re.compile(r"^\W*(?:rank|shortlist|sort)\s+these\s+(?:jobs|postings|posts)\s*[:\-]\s*(.{20,})$", re.I | re.S)
@@ -47583,8 +47592,17 @@ def _job_hunt_phrase(text) -> Optional[Intent]:
         if m:        m = _JH_TAILOR.match(head)
         if m:
             return Intent("job_hunt", {"do": "tailor", "posting": m.group(1).strip()})
+        m = _JH_COVER.match(head)
+        if m:
+            return Intent("job_hunt", {"do": "cover", "posting": m.group(1).strip()})
         if len(head) > 300:
             return None
+        m = _JH_SAVEFILE.match(head)
+        if m:
+            return Intent("job_file", {"do": "save",
+                                       "kind": "cover" if "cover" in m.group(1).lower() else "resume"})
+        if _JH_FILESTATUS.match(head):
+            return Intent("job_file", {"do": "status"})
         m = _JH_PROFILE.match(head)
         if m:
             key = m.group(1).lower().split()[0]
@@ -47650,6 +47668,18 @@ def _job_page_phrase(text) -> Optional[Intent]:
     except Exception:                                        # noqa: BLE001
         return None
     return None
+
+
+def _run_job_file(f: dict) -> Result:
+    """Save the last tailored resume or cover letter as a Word file behind the office card. Writes nothing before the yes."""
+    try:
+        import jarvis_job_files as JF
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Saving job files is not on this backend yet, so nothing was written.", "job_file", private=True)
+    f = f or {}
+    if f.get("do") == "status":
+        return Result(JF.status(), "job_file", private=True)
+    return Result(JF.save_start(f.get("kind") or "resume"), "job_file", private=True)
 
 
 def _run_job_page(f: dict) -> Result:
@@ -47770,7 +47800,16 @@ def _run_job_hunt(f: dict) -> Result:
             posts = [{"text": t} for t in JS.split_postings(f.get("text"))]
             return Result(JS.render(JS.rank(posts, JH.vault_get()["profile"])), "job_hunt", private=True)
         if do == "tailor":
-            return Result(JH.render_tailored(JH.tailor(f.get("posting"), JH.local_model)),
+            r = JH.tailor(f.get("posting"), JH.local_model)
+            try:
+                import jarvis_job_files as JF
+                JF.remember("resume", r)
+            except Exception:                                # noqa: BLE001 - the draft still shows
+                pass
+            return Result(JH.render_tailored(r), "job_hunt", private=True)
+        if do == "cover":
+            import jarvis_job_files as JF
+            return Result(JF.render_cover(JF.cover_letter(f.get("posting"), JH.local_model)),
                           "job_hunt", private=True)
         if do == "add":
             return Result(JH.track_add(f.get("company"), f.get("role"), f.get("status") or "found")["message"],

@@ -2106,7 +2106,7 @@ was kept (docs/MEMORY-SCOREBOARD.md):
   one place automatic learning retires a fact; it is limited to the same
   thing's place, and the retired place stays in the history.
 - **The overnight tidy raises cards and nothing else** (`jarvis_tidy.py`).
-  It is off unless the owner's "Overnight memory tidying" switch is on; one
+  It is ON in a fresh install (since 2026-12-11) and off on an existing PC until the owner's "Overnight memory tidying" switch is turned on; one
   job on the one scheduler, at most once a day, paced by the back-off, at
   most five cards a night. "Still true?" (an end date that passed) and
   "Which is true now?" (two facts that may clash, found with the learner's
@@ -3076,6 +3076,15 @@ backend routes, in both directions; the rest are listed here only.
   three added the same day, `events`, `habits_today` and `jobs_tracked`, are in both apps'
   lists and in the shared cases) and the same hiding of private ones. If the owner wants
   several widgets at once on the desktop, that is a separate decision.
+
+- **The job helper's cover letter and Word files are chat phrases with no screen in either app yet**
+  (2026-12-11). "Write a cover letter for this job: ..." drafts on the local model behind the same
+  truth guard as the tailored resume; "save my tailored resume (or cover letter) as a Word file" raises
+  the office module's own `office_create_file` card, which shows every word and the folder, and writes
+  one new .docx only in a folder listed under "Folders Jarvis may look in". A draft the guard still
+  flags is not saved. Both apps reach it by chat and show the card; the job helper's screens are
+  step 4 of the build order, in both apps together, so this is "not built yet in either".
+
 - **Reading a job page is a chat phrase with one approval card, and has no screen in either
   app yet** (2026-12-11). "Read this job page: <https address>" raises ONE `job_page_read`
   card (tier "ask", one page per card, the address in full, nothing fetched before the yes)
