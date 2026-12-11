@@ -128,6 +128,20 @@ check("a crashing runner never wedges the worker",
       not TU.apply_view()["running"] and len(TU.apply_view()["results"]) == 2)
 check("the view carries the apply state", "apply" in TU.view())
 
+import subprocess  # noqa: E402
+_calls = []
+_real = subprocess.run
+subprocess.run = lambda cmd, **kw: (_calls.append((cmd, kw)) or NS(returncode=0, stdout="", stderr=""))
+_iv = TU._installed_version
+TU._installed_version = lambda n: "3.1.0"
+try:
+    res = TU._default_runner({"kind": "python", "name": "filelock", "target": "3.1.0"})
+finally:
+    subprocess.run, TU._installed_version = _real, _iv
+check("the runner pins the exact version, as a list, with no shell",
+      res["ok"] and _calls[0][0][-1] == "filelock==3.1.0" and _calls[0][0][1:4] == ["-m", "pip", "install"]
+      and _calls[0][1].get("shell") is False)
+
 # 4. model check
 TU._reset_for_tests()
 loc = lambda: [{"name": "a:1", "digest": "d1" * 32}, {"name": "hf.co/x/y", "digest": "z"},

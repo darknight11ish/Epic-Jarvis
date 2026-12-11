@@ -375,7 +375,6 @@ def t_never_says_vulnerable_or_can_execute_anything():
     check("no subprocess, os.system or os.popen outside the one update runner a card's "
           "yes reaches - the check itself only ever SHOWS a command, never runs one",
           "subprocess" not in outside and "os.system" not in src and "os.popen" not in src)
-    check("the runner never uses a shell", "shell=False" in _fn and "shell=True" not in src)
     check("the report language says plainly this never installs anything",
           "never install" in TU.DETAIL.lower() or "it never installs" in TU.CARD.lower())
 
