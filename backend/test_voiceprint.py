@@ -927,6 +927,61 @@ def t_the_new_routes_and_who_may_use_them():
         check(f"the paired phone may use the test routes ({route})", h.sent[0] != 403, h.sent)
 
 
+def t_the_style_model_is_a_second_ruler_that_is_off_until_installed_and_on():
+    _fresh_store()
+    import json as _json
+    V._STYLE_BACKEND["backend"] = None
+    V._STYLE_CACHE.clear()
+    real_cfg = V._cfg
+    try:
+        st = V.style_model_status()
+        check("not installed says so in plain words", st["installed"] is False and "not installed" in st["why"], st)
+        check("... and gives no similarity", V.style_similarity("hello there friend") is None)
+        # Installed files whose hashes do not match the manifest are NOT used.
+        folder = V.style_model_dir()
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "model.onnx").write_bytes(b"not a model")
+        (folder / "tokenizer.json").write_bytes(b"{}")
+        (folder / V.STYLE_MANIFEST).write_text(_json.dumps({"sha256": {"model.onnx": "0" * 64, "tokenizer.json": "0" * 64}}))
+        V._cfg = lambda key, default, _r=real_cfg: True if key == "style_model" else _r(key, default)
+        check("installed and on counts as usable until the hashes are checked", V.style_model_status()["usable"] is True)
+        check("a file that does not match its pinned hash is not used", V._load_style_backend() is None)
+        V._cfg = lambda key, default, _r=real_cfg: False if key == "style_model" else _r(key, default)
+        check("installed but off is reported as off", "switched off" in V.style_model_status()["why"])
+        check("... and nothing is loaded", V._load_style_backend() is None)
+        for f in folder.iterdir():
+            f.unlink()
+
+        # A stand-in model: vectors from how short and how lowercase the text is.
+        class Fake:
+            def embed(self, texts):
+                # Short and lowercase reads one way, long and formal the other.
+                out = []
+                for t in texts:
+                    x = min(1.0, len(t.split()) / 12.0)
+                    up = sum(1 for c in t if c.isupper()) / max(1, len(t))
+                    out.append([1.0 - x, x + 5 * up])
+                return out
+        V._STYLE_BACKEND["backend"] = Fake()
+        V._cfg = lambda key, default, _r=real_cfg: True if key == "style_model" else _r(key, default)
+        for t in ("hey running late, back soon", "yo you free sat? food?", "ok see you there",
+                  "cheers mate, nice one"):
+            V.add(V.KIND_SAMPLE, t, register="casual_text")
+        close = V.style_similarity("hey late, see you soon", "casual_text")
+        far = V.style_similarity("Dear Sir or Madam, I am writing to enquire regarding the aforementioned matter.", "casual_text")
+        check("a similarity is a number between 0 and 1", close is not None and 0.0 <= close <= 1.0, close)
+        check("a draft in his style scores closer than a formal one", close > far, (close, far))
+        check("nothing to compare with gives None", V.style_similarity("", "casual_text") is None)
+        check("the score route carries it", V.score_text("hey late soon", "casual_text").get("style_similarity") is not None)
+        check("the status block carries it", V.handle_get(V.LIST_PATH)[1]["status"]["style_model"]["usable"] is True)
+        # No vector is ever stored: the database holds no float array of 3 numbers.
+        check("no vector is written to the store", b"embedding" not in open(V.db_path(), "rb").read())
+    finally:
+        V._cfg = real_cfg
+        V._STYLE_BACKEND["backend"] = None
+        V._STYLE_CACHE.clear()
+
+
 if __name__ == "__main__":
     # The routes need the real wrapper in place for the two route tests.
     V.install(FakeHandler, origin_ok=lambda h: True, token_ok=lambda h: True,
@@ -963,7 +1018,8 @@ if __name__ == "__main__":
                t_the_owner_can_add_and_remove_a_kind_of_writing,
                t_habits_and_plain_words,
                t_the_guided_flow_blind_picks_and_before_after,
-               t_the_new_routes_and_who_may_use_them):
+               t_the_new_routes_and_who_may_use_them,
+               t_the_style_model_is_a_second_ruler_that_is_off_until_installed_and_on):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()

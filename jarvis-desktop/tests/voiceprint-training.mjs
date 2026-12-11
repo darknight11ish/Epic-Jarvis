@@ -63,13 +63,17 @@ test("the reveal and result words", () => {
   ok("edits fall from 61 to 22", s[1].includes("61%") && s[1].includes("22%"));
   ok("the score line says what 1 means", s[2].includes("1 is a perfect match"));
   ok("nothing yet says nothing", summaryLines({}).length === 0);
+  const sm = summaryLines({ avg_voice_similarity: 0.9, avg_plain_similarity: 0.6 });
+  ok("the style model line appears only when it has numbers", sm.length === 1 && sm[0].includes("Style model"));
 });
 
 test("the score lines are plain and never invent", () => {
   ok("no voiceprint", scoreLines({ score: null, note: "no voiceprint yet - write a few samples first" })[0].includes("no voiceprint"));
   ok("a score is shown to two places", scoreLines({ score: 0.6, off: [] })[0].includes("0.60"));
   ok("the furthest measure is named", scoreLines({ score: 0.4, off: [{ measure: "commas_per_100_words" }] })[1].includes("commas per 100 words"));
-  ok("a leaked placeholder is called out", scoreLines({ score: 0, leaked_placeholder: true })[1].includes("[name]"));
+  ok("the style model's number is shown when there is one",
+    scoreLines({ score: 0.6, off: [], style_similarity: 0.83 })[2].includes("0.83"));
+    ok("a leaked placeholder is called out", scoreLines({ score: 0, leaked_placeholder: true })[1].includes("[name]"));
 });
 
 // ---- a tiny DOM, enough to drive mount() through a round -------------------

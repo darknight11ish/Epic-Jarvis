@@ -91,6 +91,31 @@ check("unclear from either pass is unclear", T.combine(a, dict(a, level="unclear
 check("a hint that quotes the passage is dropped",
       T.combine(dict(a, level="partly", hint="Remember: " + QUOTE + "."), dict(a, level="partly"), P, [QUOTE])["hint"] == "")
 
+# ---- 2026-12-10 field test: quote repair, garbled answers, hints that give the answer away
+check("a paraphrased quote is repaired to the real passage sentence, still got_it",
+      (lambda r: r["level"] == "got_it" and T.quote_in_passage(r["quote"], P) and "quote_repaired" in r["notes"])(
+          T.combine(dict(a, quote=" ".join(QUOTE.split()[:-1]) + " " + "a bit changed"), a, P)))
+check("an invented quote is NOT repaired (one word of overlap)",
+      T.repair_quote("completely unrelated claim about whales", P) == "")
+check("repair never touches the level of a wrong answer",
+      T.combine(dict(a, level="not_yet"), dict(a, level="not_yet"), P)["level"] == "not_yet")
+for g in ("Uh... so the... mm... the thing with the... yeah.",
+          "Hmm. I, uh... sorry, what was... the, the...",
+          "...so it's the... mm, the... uh, you know...",
+          "Um, the... [unintelligible] ... and then the, uh..."):
+    check("garbled -> unclear with no model call: " + g[:28], T._garbled(g))
+for ok in ("I don't know, I can't remember that bit.", "No idea, I haven't got that one.",
+           "Not sure at all, sorry.", "It gets added to the balance."):
+    check("not garbled: " + ok[:28], not T._garbled(ok))
+check("a hint that uses a key-point word the question never said is dropped",
+      T.combine(dict(a, level="partly", hint="Think about the middle of the list."),
+                dict(a, level="partly"), P, key_points=["it checks the middle of a sorted list"],
+                question="How does it find items fast?", answer="it is quick")["hint"] == "")
+check("a hint made of the question's own words is kept",
+      T.combine(dict(a, level="partly", hint="What does the question say about finding items fast?"),
+                dict(a, level="partly"), P, key_points=["it checks the middle of a sorted list"],
+                question="How does it find items fast?", answer="it is quick")["hint"] != "")
+
 # ---- mark_answer
 M.marks = {"added": ("got_it", "got_it"), "half": ("got_it", "partly"), "garble": ("unclear", "unclear")}
 r = T.mark_answer(P, "q", ["k"], "it gets added to the balance so interest is on more")

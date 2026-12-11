@@ -2327,6 +2327,9 @@ $SHIPPED = @(
     'jarvis_messaging.py'        # draft-only messaging core (2026-12-09): off unless [messaging] enabled is on; nothing calls it yet
     'jarvis_job_hunt.py'         # job-search helper core (2026-12-09): off unless [jobs] enabled is on; nothing calls it yet
     'jarvis_job_shortlist.py'    # job shortlist (2026-12-10): ranks pasted postings; feed parsers only; off unless [jobs] shortlist is set
+    'jarvis_model_compare.py'    # model comparison (2026-12-10): speed, context accuracy, plain answers, tool use; saved dated; nothing calls it yet
+    'jarvis_office.py'           # office helpers core (2026-12-09): off unless [office] enabled is on; nothing calls it yet
+    'jarvis_job_prefill.py'      # job-form prefill core (2026-12-09): Greenhouse only, types never submits; nothing calls it yet
 # --- 2026-10-18: the voice-training redesign's one backend module:
 # diverse phrases + free speech prompts, four condition rounds,
 # live-adaptation rules/caps/re-anchor, per-condition measured
@@ -2986,6 +2989,10 @@ $SHIPPED = @(
 # routes come from its own install(), called by plugins/ready/google-tasks, so
 # no patch of its own.
 'jarvis_google_tasks.py'
+# The preset advisor (2026-12-10): one suggestion that another preset would
+# suit the task better, with the recorded numbers; never a switch. Reached
+# through jarvis_quick's chat door, so no patch of its own.
+'jarvis_preset_advisor.py'
     # Connecting an account by talking to Jarvis (2026-10-28, the owner's ask:
     # "it should be able to connect all features just through me talking to
     # jarvis"). The service table, the ONE card, the real test per service and

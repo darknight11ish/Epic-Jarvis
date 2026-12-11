@@ -174,6 +174,16 @@ class WriteLikeMeTest {
     }
 
     @Test
+    fun the_style_model_adds_a_line_only_when_it_has_a_number() {
+        assertEquals(0, WriteLikeMe.summaryLines(obj("""{"avg_voice_similarity":null}""")).size)
+        val lines = WriteLikeMe.summaryLines(obj("""{"avg_voice_similarity":0.9,"avg_plain_similarity":0.6}"""))
+        assertTrue(lines.single().contains("Style model") && lines.single().contains("0.90"))
+        assertTrue(WriteLikeMe.scoreLines(obj("""{"score":0.6,"off":[],"style_similarity":0.83}"""))[2]
+            .contains("0.83"))
+        assertEquals(2, WriteLikeMe.scoreLines(obj("""{"score":0.6,"off":[],"style_similarity":null}""")).size)
+    }
+
+    @Test
     fun the_noticed_lines_come_from_the_kind_or_the_whole_voiceprint() {
         val body = obj("""{"lines":["whole"],"profiles":[{"slug":"casual_text","lines":["short"]}]}""")
         assertEquals(listOf("short"), WriteLikeMe.noticedLines(body, "casual_text"))

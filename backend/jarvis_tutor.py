@@ -229,6 +229,66 @@ def _nothing_said(text: str) -> bool:
     return not re.search(r"[A-Za-z0-9]", rest)
 
 
+_STOP = frozenset((
+    "a an the and or but so then than that this these those it its it's is are was were be been am i i'm "
+    "i'd i'll i've my me we you your they he she him her them of to in on at for from by with as if "
+    "do does did done not no yes what which who how why when where there here just really very "
+    "thing things stuff sort kind bit sorry mean say said saying think thought know knew guess "
+    "can could would should will have has had get got go going about into out up down over also "
+    "one some any all more most much many".split()))
+_DONT_KNOW = re.compile(
+    r"\b(?:don'?t|do not|dont|no|not|never|can'?t|cannot|haven'?t)\b.{0,12}\b(?:know|idea|sure|remember|recall|got)\b"
+    r"|\bno idea\b|\bnot sure\b|\bforgot(?:ten)?\b|\bi give up\b", re.I)
+
+
+def _content_words(text: Any) -> list:
+    return [w for w in _norm(text).split() if w not in _STOP and len(w) > 1]
+
+
+def _garbled(text: str) -> bool:
+    """True when the answer has no content words at all once filler, stop words and
+    brackets are taken out ("Uh... so the... mm... the thing with the... yeah."), and it
+    is not an honest "I don't know" (that is a not_yet, so the hint ladder starts)."""
+    rest = re.sub(r"\[[^\]]*\]|\([^)]*\)", " ", str(text or ""))
+    if _DONT_KNOW.search(rest):
+        return False
+    rest = _FILLER.sub(" ", rest)
+    return not _content_words(rest)
+
+
+def _hint_gives_away(hint: str, key_points, quotes, question: str, answer: str) -> bool:
+    """A hint may use the question's own words and the learner's own words. A content
+    word that appears in the key points or quotes and in neither of those is the answer
+    being handed over ("check the middle" for a question that never said "middle")."""
+    secret = set()
+    for t in list(key_points or ()) + list(quotes or ()):
+        secret.update(_content_words(t))
+    secret -= set(_content_words(question)) | set(_content_words(answer))
+    if not secret:
+        return False
+    stem = lambda w: w[:-1] if len(w) > 3 and w.endswith("s") else w   # noqa: E731
+    secret = {stem(w) for w in secret}
+    return any(stem(w) in secret for w in _content_words(hint))
+
+
+def repair_quote(quote: Any, passage: str) -> str:
+    """The quote itself when it is in the passage; else the ONE passage sentence that
+    most of the quote's content words come from (at least 60%, and at least two words);
+    else ''. A model that paraphrases a sentence it really relied on is repaired to the
+    real sentence; one that invents a source is not."""
+    if quote_in_passage(quote, passage):
+        return str(quote)
+    qw = set(_content_words(quote))
+    if len(qw) < 2:
+        return ""
+    best, best_score = "", 0.0
+    for u in _units(passage):
+        score = len(qw & set(_content_words(u))) / len(qw)
+        if score > best_score:
+            best, best_score = u, score
+    return best if best_score >= 0.6 else ""
+
+
 def _leaks(hint: str, quotes) -> bool:
     h = _norm(hint)
     return any(len(_norm(q).split()) >= 4 and _norm(q) in h for q in quotes if q)
@@ -292,12 +352,18 @@ def _ask_mark(system: str, passage: str, question: str, key_points, answer: str)
             "hint": Q._clean_line(out.get("hint"), 300)}
 
 
-def combine(a: dict, b: dict, passage: str, quotes=()) -> dict:
+def combine(a: dict, b: dict, passage: str, quotes=(), *, key_points=(), question="",
+            answer="") -> dict:
     """Two passes into one mark. Pure: the strictness lives here, in code."""
     notes = []
     fixed = []
     for p in (a, b):
         p = dict(p)
+        if p["level"] in ("got_it", "partly") and not quote_in_passage(p["quote"], passage):
+            repaired = repair_quote(p["quote"], passage)
+            if repaired:
+                p["quote"] = repaired
+                notes.append("quote_repaired")
         if p["level"] == "got_it" and not quote_in_passage(p["quote"], passage):
             p["level"] = "partly"            # a got_it without a real quote is not accepted
             notes.append("quote_not_found")
@@ -314,10 +380,15 @@ def combine(a: dict, b: dict, passage: str, quotes=()) -> dict:
     quote = next((p["quote"] for p in (a, b) if quote_in_passage(p["quote"], passage)), "")
     hint = ""
     if level in ("partly", "not_yet"):
+        pool = list(quotes) + [p["quote"] for p in (a, b) if p["quote"]]
         for p in (a, b):
-            if p["hint"] and not _leaks(p["hint"], quotes):
+            if (p["hint"] and not _leaks(p["hint"], quotes)
+                    and not _hint_gives_away(p["hint"], key_points, pool, question, answer)):
                 hint = p["hint"]
                 break
+        if not hint and any(p["hint"] for p in (a, b)):
+            notes.append("hint_dropped")      # the model's hint gave the answer away; the
+                                              # session falls back to its own canned hint
     comment = pick["comment"] if pick["level"] == level else (
         "That is part of it, but not all of it yet.")
     if level == "unclear":
@@ -330,7 +401,7 @@ def mark_answer(passage: str, question: str, key_points, answer: str, *, quotes=
     """Mark one answer: two differently worded passes on the everyday model, combined
     strictly. Nothing but filler sounds is `unclear` without asking a model. Raises
     jarvis_quiz.QuizError('model_unavailable') if the model does not answer."""
-    if _nothing_said(answer):
+    if _nothing_said(answer) or _garbled(answer):
         return {"level": "unclear", "quote": "", "comment": WORDS["unclear"], "hint": "",
                 "notes": ["nothing_said"], "model": ""}
     Q = _quiz()
@@ -339,7 +410,8 @@ def mark_answer(passage: str, question: str, key_points, answer: str, *, quotes=
                 "notes": ["orders_the_mark"], "model": ""}
     a = _ask_mark(_MARK_A, passage, question, key_points, answer)
     b = _ask_mark(_MARK_B, passage, question, key_points, answer)
-    out = combine(a, b, passage, quotes)
+    out = combine(a, b, passage, quotes, key_points=list(key_points or ()),
+                  question=question, answer=answer)
     out["model"] = Q._last_model() if hasattr(Q, "_last_model") else ""
     return out
 
@@ -347,7 +419,10 @@ def mark_answer(passage: str, question: str, key_points, answer: str, *, quotes=
 def mark_for_eval(passage: str, question: str, key_points, answer: str) -> dict:
     """The marker tools/tutor_eval/tutor_marking_eval.py scores:
     `--marker jarvis_tutor:mark_for_eval`."""
-    return mark_answer(passage, question, key_points, answer)
+    out = mark_answer(passage, question, key_points, answer)
+    if not out.get("quote"):
+        out.pop("quote", None)      # no source relied on = no quote given (not an invented one)
+    return out
 
 
 # ------------------------------------------------------------- the commands -----

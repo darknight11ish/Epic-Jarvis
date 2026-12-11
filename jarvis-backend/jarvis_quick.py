@@ -2657,6 +2657,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if _SAYABLE.fullmatch(s):
         return Intent("sayable_help")
 
+    # --- "what skills and connectors do you have?" (2026-12-11) -----------------
+    # Read from the skills index and the [mcp] settings, never from the model.
+    if _SKILLS_CONNECTORS.fullmatch(s):
+        return Intent("skills_connectors")
+
     # --- "what can you reach?" (jarvis_reach.py) -----------------------------------
     if _REACH.fullmatch(s):
         return Intent("reach_list")
@@ -3155,6 +3160,14 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # returns None for anything it does not own, and its absence (an older PC,
     # or this branch before the lane merges) falls straight through to the model
     # exactly as before - see `_model_recommender_question`.
+    # --- the preset advisor's chat door (2026-12-10, the owner's ask) ------------
+    # "should I switch presets?", "is this the right preset for this?" and the two
+    # sentences that turn the suggestions off and on. Just before the hardware
+    # recommender, after every older door, so it only claims a sentence nothing
+    # else owns. See `_preset_advice_door`.
+    got = _preset_advice_door(text)
+    if got is not None:
+        return got
     got = _model_recommender_question(text)
     if got is not None:
         return got
@@ -3907,6 +3920,104 @@ def _run_model_lab_bench(f: dict, name: str) -> Result:
                  'benchmark" for the five suites - both already exist and ask for '
                  "the eviction they need. This door only reports what is stored.")
     return Result("\n".join(lines), name)
+
+
+def _preset_advice_door(raw: str) -> Optional[Intent]:
+    """The preset advisor's chat door (`jarvis_preset_advisor.py`), or None.
+
+    Lazy and wrapped like `_model_recommender_question`: a PC without the
+    module, or a failure inside it, answers None and the sentence reaches the
+    model exactly as before.
+    """
+    try:
+        import jarvis_preset_advisor as PA
+        kind = PA.door(raw)
+    except Exception:                         # noqa: BLE001 - older PC: no module
+        return None
+    if kind is None:
+        return None
+    if kind in ("off", "on"):
+        return Intent("preset_advice_setting", {"kind": kind})
+    return Intent("preset_advice", {"kind": kind, "text": raw})
+
+
+def _newest_owner_words(body, skip: str = "") -> str:
+    """The newest plain words the OWNER wrote before `skip` (the question being
+    answered), or "" - the task "is this the right preset for this?" points at."""
+    msgs = body.get("messages") if isinstance(body, dict) else None
+    if not isinstance(msgs, list):
+        return ""
+    skip = " ".join(str(skip or "").split()).lower()
+    for m in reversed(msgs):
+        if not isinstance(m, dict) or m.get("role") != "user":
+            continue
+        content = m.get("content")
+        if isinstance(content, list):
+            content = " ".join(str(p.get("text") or "") for p in content
+                               if isinstance(p, dict) and p.get("type") in (None, "text"))
+        if not isinstance(content, str) or not content.strip():
+            continue
+        if " ".join(content.split()).lower() == skip:
+            continue
+        return content
+    return ""
+
+
+def _run_preset_advice(intent: Intent, now: float, conversation, messages,
+                       text: str = "") -> Result:
+    """Answer the door: say the one suggestion (with tappable choices), or say
+    there is none. The Switch choice is the ordinary preset change - its own
+    approval card - and nothing is switched here."""
+    import jarvis_preset_advisor as PA
+    task = _newest_owner_words(messages, text)
+    if not task.strip():
+        return Result("Tell me what you are about to do, then ask again, and I will say "
+                      "whether another preset would suit it better. Nothing was changed.",
+                      "preset_advice")
+    got = PA.advise(task, conversation=conversation, now=now, respect_spacing=False)
+    if not got.get("offered"):
+        return Result(PA.nothing_to_say(str(got.get("why") or "")), "preset_advice")
+    target, reason = got["target"], got["reason"]
+    options = [
+        (got["choices"][0]["label"], got["choices"][0]["description"],
+         Intent("settings_choice", {"key": "focus_preset", "value": target})),
+        (got["choices"][1]["label"], got["choices"][1]["description"],
+         Intent("preset_advice_answer", {"act": "not_now", "target": target,
+                                          "reason": reason})),
+        (got["choices"][2]["label"], got["choices"][2]["description"],
+         Intent("preset_advice_answer", {"act": "never", "target": target,
+                                          "reason": reason})),
+    ]
+    res = _ask_choice(conversation, got["line"] + "\n" + got["why"], options, now,
+                      intent="preset_advice")
+    return res
+
+
+def _run_preset_advice_setting(intent: Intent) -> Result:
+    import jarvis_preset_advisor as PA
+    off = str((intent.f or {}).get("kind")) == "off"
+    if not PA.set_on(not off):
+        return Result("I could not save that choice just now, so nothing changed.",
+                      "preset_advice_setting")
+    return Result('Okay, I will stop suggesting presets. Say "suggest presets again" '
+                  "any time." if off else
+                  "Okay, I will suggest a preset again when one would suit the task better.",
+                  "preset_advice_setting")
+
+
+def _run_preset_advice_answer(intent: Intent, now: float, conversation) -> Result:
+    import jarvis_preset_advisor as PA
+    f = intent.f or {}
+    target, reason = str(f.get("target") or ""), str(f.get("reason") or "")
+    if f.get("act") == "never":
+        if not PA.never_again(target, reason):
+            return Result("I could not save that just now, so I may suggest it again.",
+                          "preset_advice_answer")
+        return Result("Okay, I will not suggest that preset for that kind of task again. "
+                      "Nothing was switched.", "preset_advice_answer")
+    PA.not_now(conversation, target, reason, now)
+    return Result("Okay, staying on this preset. Nothing was switched.",
+                  "preset_advice_answer")
 
 
 def _model_recommender_question(raw: str) -> Optional[Intent]:
@@ -12496,6 +12607,9 @@ def _skill_menu_words() -> tuple:
 def _run_skill_menu_info() -> Result:
     """The real Skills menu, in the owner's words, beside the separate plugins."""
     root, note = _skill_menu_words()
+    # "What skills do you have?" lands here too, so the answer also LISTS them
+    # (2026-12-11), and the connectors beside them, when there are any.
+    listed = _skills_connectors_words(when_empty=False)
     return Result(
         "Yes - there is a real Skills menu on this PC: Settings, Skills. It installs "
         "a SKILL.md from a folder or a .zip, imports Hermes skills from " + root +
@@ -12505,7 +12619,8 @@ def _run_skill_menu_info() -> Result:
         "nothing is downloaded from a store, and nothing installs automatically. "
         "Plugins are separate: they are folders under jarvis_plugins beside "
         "jarvis_hud.py, added with scripts/add-plugin.ps1 -Name <name> and a restart, "
-        "and the loader raises no card of its own. Nothing was changed by this answer.",
+        "and the loader raises no card of its own. Nothing was changed by this answer."
+        + ("\n" + listed if listed else ""),
         "skill_menu_info")
 
 # --------------------------------------------------------------------------
@@ -19029,6 +19144,18 @@ _SAYABLE = re.compile(
     r"|(?:show|list|tell)\s+me\s+what\s+(?:i\s+can\s+say|you\s+can\s+do)"
     r"|help(?:\s+me)?")
 
+#: "What skills and connectors do you have?" (2026-12-11, the skills/connectors
+#: follow-up): the installed skills and the connectors listed in `[mcp]`, in
+#: plain words. Whole sentences only, so "what skills do I need for a job"
+#: still goes to the model.
+_SKILLS_CONNECTORS = re.compile(
+    r"(?:what|which)\s+(?:skills?|connectors?|plug-?ins?)"
+    r"(?:\s+and\s+(?:skills?|connectors?|plug-?ins?))?"
+    r"\s+(?:do\s+you|does\s+(?:jarvis|atlas)|have\s+you|are\s+(?:installed|set\s+up|turned\s+on))"
+    r"(?:\s+(?:have|got|installed|use|know))?(?:\s+(?:installed|right\s+now|now|set\s+up))?"
+    r"|(?:what|which)\s+(?:skills?|connectors?)\s+(?:and\s+(?:skills?|connectors?)\s+)?are\s+(?:installed|set\s+up|turned\s+on)"
+    r"|(?:list|show)\s+(?:me\s+)?(?:all\s+)?(?:of\s+)?(?:my|your|the)\s+(?:installed\s+)?(?:skills?|connectors?)(?:\s+and\s+(?:skills?|connectors?))?")
+
 #: "What can you reach?" and close phrasings (the Muse audit, 2026-09-25):
 #: answered from jarvis_reach.py's list - the PC's settings, not the model.
 #: Whole sentences only: "what can you reach on the top shelf" goes to the
@@ -24360,8 +24487,34 @@ def _note_part_name(name: str) -> str:
     return name
 
 
+_NOTE_COUNT_WORDS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
+                     "eight": 8, "nine": 9, "ten": 10}
+#: "what's under the Pasta heading in Recipes" = the same read as "the Pasta section".
+_NOTE_PART_UNDER = re.compile(
+    r"(?:(?:please\s+)?(?:read|show)(?:\s+me)?|what(?:'s|\s+is)|tell\s+me\s+what(?:'s|\s+is))\s+"
+    r"(?:what(?:'s|\s+is)\s+)?(?:under|beneath|below)\s+(?:the\s+)?(?P<section>.+?)\s+"
+    r"(?:heading|header|title)\s+(?:in|of|on)\s+(?:my\s+|the\s+)?(?P<name>.+?)(?:\s+note)?\s*[.!?]?$", re.I)
+#: "show the last 3 lines of my Recipes note".
+_NOTE_PART_LASTN = re.compile(
+    r"(?:(?:please\s+)?(?:read|show)(?:\s+me)?|what\s+are)\s+(?:the\s+)?last\s+"
+    r"(?P<n>\d+|two|three|four|five|six|seven|eight|nine|ten)\s+(?P<unit>lines|paragraphs)\s+"
+    r"(?:of|in|from)\s+(?:my\s+|the\s+)?(?P<name>.+?)(?:\s+note)?\s*[.!?]?$", re.I)
+
+
 def _note_part_asking(s: str):
     """One part of a note, or "read my note called X". None for anything else."""
+    m = _NOTE_PART_UNDER.fullmatch(s)
+    if m and _note_there(m.group("name").strip()):
+        return Intent("note_read_part", {"title": m.group("name").strip(), "section": m.group("section").strip(),
+                                         "unit": "", "ord": ""})
+    m = _NOTE_PART_LASTN.fullmatch(s)
+    if m and _note_there(m.group("name").strip()):
+        raw = m.group("n").lower()
+        n = int(raw) if raw.isdigit() else _NOTE_COUNT_WORDS.get(raw, 0)
+        if 1 <= n <= 50:
+            return Intent("note_read_part", {"title": m.group("name").strip(), "section": "",
+                                             "unit": m.group("unit").lower().rstrip("s"),
+                                             "ord": "last", "count": n})
     m = _NOTE_PART.fullmatch(s)
     if m:
         name = m.group("name")
@@ -24451,8 +24604,14 @@ def _run_note_read_part(f: dict) -> Result:
             return Result('"{0}" has {1} {2}{3}.'.format(
                 name, len(rows), unit, "" if len(rows) == 1 else "s"),
                 "note_read", read=["notes_search"])
-        said = 'The {0} {1} of "{2}"'.format(which, unit, name)
-        text = rows[n - 1] if n > 0 else rows[-1]
+        count = int(f.get("count") or 0)
+        if count > 1:
+            picked = rows[-count:]
+            said = 'The last {0} {1}s of "{2}"'.format(len(picked), unit, name)
+            text = "\n".join(picked)
+        else:
+            said = 'The {0} {1} of "{2}"'.format(which, unit, name)
+            text = rows[n - 1] if n > 0 else rows[-1]
     if not text:
         return Result(said + " is empty.", "note_read", read=["notes_search"])
     most = 4000
@@ -26182,7 +26341,8 @@ _NOTE_READ_BARE = re.compile(
 _NOTE_LIST_WORDS = re.compile(
     r"(?:what|which)\s+notes\s+(?:do\s+i\s+have|do\s+you\s+have|have\s+you\s+got|"
     r"are\s+there|you\s+have)"
-    r"|(?:list|show)\s+(?:me\s+)?(?:my|all|the)\s+notes"
+    r"|(?:list|show)\s+(?:me\s+)?(?:my|all|the)\s+(?:(?:recent|latest|newest|last)\s+)?notes"
+    r"|what\s+are\s+my\s+(?:recent|latest|newest)\s+notes"
     r"|my\s+notes\s+list\s*[.!?]?$", re.I)
 #: A LINE inside a note is still not deletable (2026-11-23): only a WHOLE note
 #: is, so "delete this line" and a delete that named nothing get two different
@@ -26635,6 +26795,17 @@ def _run_note_create(f: dict, conversation=None, now: Optional[float] = None) ->
     # with the same sentence the `note_create_ask` answer uses.
     if name and not _note_title_sane(name):
         return Result(NOTE_CREATE_ASK_SAID, "note_create_refused")
+    # A title with a colon (or ? * " < > |) cannot be a file name on Windows. Swap
+    # the letter and SAY so, instead of refusing in file-system words (2026-12-10).
+    swapped = ""
+    if name and re.search(r'[:*?"<>|]', name):
+        fixed = re.sub(r"\s*:\s*", " - ", name)
+        fixed = re.sub(r'[*?"<>|]', "", fixed)
+        fixed = re.sub(r"\s{2,}", " ", fixed).strip(" -")
+        if fixed and fixed != name:
+            swapped = (f" I changed the title to \"{fixed}\" because a file name cannot "
+                       "hold : * ? \" < > or |.")
+            name = fixed
     # A name that already names a FOLDER ("Gym/Log") keeps its own path; only a
     # bare name borrows the folder of the note it already points at.
     folder = (_note_folder_for_new(name)
@@ -26692,6 +26863,7 @@ def _run_note_create(f: dict, conversation=None, now: Optional[float] = None) ->
             return Result(NOTE_CREATE_HIDDEN_SAID, "note_created")
         said = str(body.get("message") or "").strip()
         said = said or f"Created {filed} in your Obsidian vault. You can undo it."
+        said = said + swapped
         # The module's own sentence, then ONE added fact when the owner asked
         # for a pin and/or a date ("It is pinned, dated 2026-11-09."). The
         # hidden-lists reply above is untouched: it names no title.
@@ -26968,6 +27140,11 @@ def _note_control_asking(s: str) -> Optional[Intent]:
         return Intent("note_empty_trash", {"ask": True})
     if _NOTE_TRASH_EMPTY.fullmatch(s):
         return Intent("note_empty_trash", {"ask": False})
+    # --- tidying a pile of notes (2026-12-10): no names, so scan and PROPOSE ----
+    if _NOTE_CONSOLIDATE.fullmatch(s) and not _NOTE_CONSOLIDATE_NOT.search(s) \
+            and not re.fullmatch(r"merge\s+(?:my\s+|the\s+)?notes?\s*[.!?]?", s, re.I) \
+            and not _GITHUB_MERGE_NOUN.search(s):
+        return Intent("note_consolidate")
     # --- merging notes (never a pull request) ------------------------------
     if _NOTE_MERGE_VERB.search(s) and not _GITHUB_MERGE_NOUN.search(s):
         m = _NOTE_MERGE_INTO.fullmatch(s)
@@ -27382,6 +27559,12 @@ _NOTE_FORMAT_ADD = re.compile(
 _NOTE_FORMAT_REMOVE = re.compile(
     r"(?:remove\s+(?:the\s+)?(?P<style>bold|italic|strikethrough|strike|code)\s+from|un(?P<style2>bold|italic))"
     r"\s+(?P<target>.+?)\s+in\s+(?:my|the)\s+(?P<name>.+?)\s*$")
+_NOTE_REMOVE_WORDS = re.compile(
+    r"(?:please\s+)?(?:remove|delete|erase|take\s+out|cross\s+out|get\s+rid\s+of)\s+(?P<what>.+?)\s+"
+    r"(?:from|out\s+of|in|of)\s+(?:my\s+|the\s+)(?P<name>.+?)(?:\s+note)?\s*[.!?]?$", re.I)
+_NOTE_REMOVE_STRUCTURAL = re.compile(
+    r"^(?:the\s+)?(?:last|first|top|bottom|\d+(?:st|nd|rd|th)|whole|entire|all|everything|every)\b|"
+    r"\b(?:line|lines|section|heading|paragraph|sentence|bullet|everything)$", re.I)
 _NOTE_REPLACE = re.compile(
     r"(?:replace|change)\s+(?P<old>.+?)\s+(?:with|to)\s+(?P<new>.+?)"
     r"\s+in\s+(?:my|the)\s+(?P<name>.+?)\s*$")
@@ -27473,7 +27656,7 @@ def _run_note_replace(f: dict) -> Result:
         return Result(why, "note_replace_refused")
     old = str(f.get("old") or "")
     new = str(f.get("new") or "")
-    if not old or not new:
+    if not old or (not new and not f.get("remove")):
         return Result('Say it as "replace squats with lunges in my workout log".',
                       "note_replace_refused")
     try:
@@ -27487,7 +27670,10 @@ def _run_note_replace(f: dict) -> Result:
     if code not in (200, 202):
         said = str((body or {}).get("error") or "Nothing was changed.") if isinstance(body, dict) else "Nothing was changed."
         return Result(said, "note_replace_refused")
-    return _note_write_result(body, "note_replaced", "note_replace_waiting", "note_replace_refused")
+    res = _note_write_result(body, "note_replaced", "note_replace_waiting", "note_replace_refused")
+    if f.get("remove") and res.intent == "note_replaced":
+        res = Result(f'Removed "{old}" from {path}. You can undo it.', "note_replaced")
+    return res
 
 
 
@@ -28242,6 +28428,13 @@ def _note_dest_first(rest: str, exists):
         if text and _note_loose_exists(name, exists):
             sep = (sp.group("sep") or ("," if sp.group(0).strip() == "," else ":")).strip()
             return re.sub(r"\s+note$", "", name).strip(), sep, text
+    # "add a task to zz two to call mum": the note's name, then "to", then the words
+    # (2026-12-10 field test: this was read as a calendar event).
+    for sp in re.finditer(r"\s+to\s+(?=\S)", tail):
+        name = tail[:sp.start()].strip()
+        text = tail[sp.end():].strip()
+        if text and _note_loose_exists(name, exists):
+            return re.sub(r"\s+note$", "", name).strip(), "", text
     return None
 
 
@@ -28731,6 +28924,15 @@ def _note_asking(s: str, now: Optional[float] = None) -> Optional[Intent]:
         return Intent("note_replace", {"name": m.group("name").strip(),
                                        "old": m.group("old").strip(),
                                        "new": m.group("new").strip()})
+    # "remove milk from my shopping note" is words taken OUT of a note, never
+    # "delete a note called 'milk from my shopping'" (2026-12-10).
+    m = _NOTE_REMOVE_WORDS.fullmatch(s)
+    if m and _named_note_exists(m.group("name").strip()):
+        what = m.group("what").strip(" \"'")
+        if _NOTE_REMOVE_STRUCTURAL.search(what):
+            return Intent("note_remove_ask", {"name": m.group("name").strip()})
+        return Intent("note_replace", {"name": m.group("name").strip(), "old": what,
+                                       "new": "", "remove": True})
     # Only a sentence that actually says "note" is a note append: the same
     # shape is the timer ("add 5 minutes to the timer"), the scheduler
     # ("add a reminder to my phone") and the focus session's ("add 15 minutes
@@ -29638,6 +29840,26 @@ def _run_note_read(title: str) -> Result:
         return Result(NOTES_READ_HIDDEN, "note_read")
     if not str(title or "").strip():
         return _note_choices_said("")
+    key = _note_name_key(title)
+    lead = ""
+    if key in ("latest", "last", "newest", "most recent", "recent", "latest one", "last one",
+               "newest one", "most recent one"):
+        near = _note_nearest("note", 1)            # the notes changed most recently
+        if not near:
+            return _note_choices_said("")
+        title, lead = near[0][0], "Your most recent note is " + near[0][1] + ". "
+    elif key in ("that", "it", "this", "that one", "this one", "back", "back my", "that back",
+                 "that to me", "it back", "that back to me"):
+        recent = _recent_note_name(30 * 60)
+        if recent:
+            title = recent
+        else:
+            return Result("Which note should I read back? These changed most recently.\n"
+                          + "\n".join(f"- {t}" for _p, t in _note_nearest("note", 3))
+                          + '\nSay "read my <name> note".', "note_read")
+    elif key in ("all", "all my", "everything", "every", "all of my", "all of them", "back my notes"):
+        return Result("I won't read every note out at once. " + _note_choices_said("").reply,
+                      "note_read")
     try:
         import jarvis_notes_edit as NE
         code, body = NE.chat_read_note(title)
@@ -29649,7 +29871,7 @@ def _run_note_read(title: str) -> Result:
         return Result(_note_no_match(title), "note_read")
     if code != 200:
         return Result(_note_unreadable(body), "note_read")
-    said = '"{0}" says:\n\n{1}'.format(body["title"], body["text"])
+    said = lead + '"{0}" says:\n\n{1}'.format(body["title"], body["text"])
     if body.get("more"):
         said += "\n\n\u2026and {0} more characters.".format(body["more"])
     # The reply QUOTES a file on this PC, so it carries the outside-text fact
@@ -29934,6 +30156,234 @@ def _duplicates_said(body: dict) -> str:
                 int(body.get("shown") or 0), count)
         said += "\n\n" + DUP_OFFER_SAID.format(most=_notes_delete_max())
     return said
+
+
+# ---------------------------------------------------------------------------
+#   Asking instead of guessing, and tidying a pile of notes (2026-12-10)
+# ---------------------------------------------------------------------------
+#: Words that are a placeholder for a note, never a note's name. "add a task to
+#: my note" used to look for a note called "note", and "move my note to Archive"
+#: for one called "my" - answers that read like a broken lookup. They now ask
+#: WHICH note, with the most recently changed ones as tappable choices.
+_NOTE_PLACEHOLDER_NAMES = frozenset({
+    "", "note", "notes", "my", "the", "a", "an", "it", "this", "that", "one",
+    "some", "any", "my note", "the note", "a note", "this note", "that note"})
+_NOTE_NOT_FOUND_RE = re.compile(
+    r'could not find a note called "(?P<name>[^"]*)"|^"(?P<name2>[^"]+)" matches \d+ notes'
+    r'|^That name matches \d+ notes')
+#: Intents whose one note is in `f["name"]` (or `f["title"]`) and whose runner
+#: can be asked again with that name replaced by a full path.
+_NOTE_ASK_AGAIN = frozenset({
+    "note_append", "note_tag", "note_rewrite", "note_section_delete", "note_copy",
+    "note_rename", "note_move", "note_replace", "note_insert", "note_format",
+    "note_customize", "note_read", "note_open", "note_read_part"})
+
+
+def _note_name_key(text: str) -> str:
+    t = " ".join(str(text or "").lower().replace("-", " ").replace("_", " ").split())
+    t = re.sub(r"^(?:my|the|a|an)\s+", "", t)
+    t = re.sub(r"\s+notes?$", "", t)
+    return t.strip()
+
+
+def _note_nearest(name: str, limit: int = CHOICE_MOST) -> list:
+    """`[(path, title)]` - notes the owner may have meant by `name`, best first.
+
+    Read-only: one listing, no note text. A placeholder ("my note") yields the
+    notes changed most recently; otherwise a note whose title contains the name,
+    starts with a word of it, or is a close spelling of it (a typo).
+    """
+    try:
+        import jarvis_notes_edit as E
+        code, body = E.handle_list("")
+    except Exception:                       # noqa: BLE001 - no listing, no question
+        return []
+    if code != 200 or not isinstance(body, dict):
+        return []
+    rows = [r for r in (body.get("notes") or [])
+            if isinstance(r, dict) and r.get("path") and not str(r.get("path")).startswith(".")]
+    key = _note_name_key(name)
+    if key in _NOTE_PLACEHOLDER_NAMES:
+        return [(str(r["path"]), str(r.get("title") or "")) for r in rows[:limit]]
+    import difflib
+    scored = []
+    for r in rows:
+        title = _note_name_key(str(r.get("title") or ""))
+        if not title:
+            continue
+        if key == title:
+            score = 1.0
+        elif key in title or title in key and len(title) >= 4:
+            score = 0.9
+        else:
+            score = difflib.SequenceMatcher(None, key, title).ratio()
+            words = title.split()
+            if any(w.startswith(key) or key.startswith(w) and len(w) >= 4 for w in words):
+                score = max(score, 0.8)
+        if score >= 0.72:
+            scored.append((-score, str(r["path"]), str(r.get("title") or "")))
+    scored.sort()
+    return [(p, t) for _s, p, t in scored[:limit]]
+
+
+def _note_ask_which_for(intent, res, conversation, now: float):
+    """Turn a "could not find / matches several" refusal into ONE tappable question.
+
+    Only for a refusal that wrote nothing, only when the sentence named one note
+    in `f["name"]`/`f["title"]`, and only when there are 1-3 plausible notes.
+    The answer re-runs the SAME intent with the chosen note's full path, so a
+    delete still raises its card and a write still raises its own - choosing a
+    note never skips an approval. None (the old words stand) when it cannot help.
+    """
+    if not conversation or res is None or not str(getattr(intent, "name", "")).startswith("note_"):
+        return None
+    reply = str(getattr(res, "reply", "") or "")
+    m = _NOTE_NOT_FOUND_RE.search(reply)
+    if not m:
+        return None
+    f = dict(getattr(intent, "f", None) or {})
+    n = intent.name
+    key = "name" if "name" in f else ("title" if "title" in f else "")
+    if n == "note_delete":
+        tries = [t for t in (f.get("tries") or []) if isinstance(t, list) and len(t) == 1]
+        if len(tries) != 1 or len(f.get("tries") or []) > 2:
+            return None
+        said_name = str(tries[0][0])
+    elif key and (n in _NOTE_ASK_AGAIN):
+        said_name = str(f.get(key) or "")
+    else:
+        return None
+    near = _note_nearest(said_name)
+    if not near:
+        return None
+    placeholder = _note_name_key(said_name) in _NOTE_PLACEHOLDER_NAMES
+    options = []
+    for path, title in near:
+        if n == "note_delete":
+            again = Intent(n, dict(f, tries=[[path]]))
+        else:
+            again = Intent(n, dict(f, **{key: path}))
+        folder = path.rsplit("/", 1)[0] if "/" in path else ""
+        options.append((path, f"The note in {folder}" if folder else "A note at the top of your vault", again))
+    if "matches" in reply and "could not find" not in reply:
+        q = f"{len(near)} notes match that name. Which one? Nothing has been changed."
+    elif placeholder:
+        q = "Which note do you mean? Nothing has been changed."
+    else:
+        q = f'I could not find a note called "{said_name}". Did you mean one of these? Nothing has been changed.'
+    return _ask_choice(conversation, q, options, now)
+
+
+#: "tidy up / consolidate / combine / merge ... notes" with no names: the batch.
+_NOTE_CONSOLIDATE = re.compile(
+    r"(?:please\s+)?(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?)?"
+    r"(?:merge|consolidate|combine|dedupe|de-duplicate|deduplicate|tidy(?:\s+up)?|"
+    r"get\s+rid\s+of|clear\s+out|sort\s+out)\s+"
+    r"(?:(?:all|any|every|of|my|the|those|these|duplicate|duplicated|repeated|identical|"
+    r"similar|copies\s+of|extra|double|doubled)\s+)*"
+    r"(?:notes?|note\s+files?|copies|duplicates)(?:\s+(?:for\s+me|please|in\s+(?:my\s+)?(?:obsidian|vault)))?\s*[.!?]?", re.I)
+_NOTE_CONSOLIDATE_NOT = re.compile(r"\b(?:two|2|three|3|these\s+two|into|pull|branch|trash|bin|section)\b", re.I)
+
+
+def _note_consolidate_plan(body: dict) -> dict:
+    """What a batch tidy would do, from the duplicate scan's own groups. No writes.
+
+    exact copies  -> keep the oldest, the others go to the vault's .trash (one card)
+    near copies   -> fold the others into the oldest (one merge card per group)
+    same title in different folders -> never touched: the content may differ
+    """
+    exact, near, same = [], [], []
+    for g in (body.get("groups") or []):
+        paths = [str(x) for x in (g.get("paths") or [])]
+        keep = str(g.get("keep") or (paths[0] if paths else ""))
+        extras = [x for x in paths if x != keep]
+        if not keep or not extras:
+            continue
+        kind = str(g.get("kind") or "")
+        if kind == "identical":
+            exact.append({"keep": keep, "extras": extras})
+        elif kind == "near":
+            near.append({"keep": keep, "extras": extras, "similarity": g.get("similarity")})
+        else:
+            same.append({"paths": paths})
+    return {"exact": exact, "near": near, "same": same}
+
+
+def _run_note_consolidate(f: dict, conversation=None, now: Optional[float] = None) -> Result:
+    """"consolidate my notes": scan, SHOW the plan, ask, and only then raise cards."""
+    if _notes_hidden():
+        return Result(NOTES_SEARCH_HIDDEN, "note_consolidate")
+    now = time.time() if now is None else now
+    try:
+        import jarvis_notes_edit as NE
+        code, body = NE.chat_find_duplicates()
+    except Exception:                       # noqa: BLE001 - module absent
+        return Result(DUP_SCAN_FAILED_SAID, "note_consolidate")
+    if code != 200:
+        return Result(_note_unreadable(body), "note_consolidate")
+    body = body if isinstance(body, dict) else {}
+    plan = _note_consolidate_plan(body)
+    most = _notes_delete_max()
+    exact = [g for g in plan["exact"]][:6]
+    near = [g for g in plan["near"]][:6]
+    if not exact and not near:
+        said = "I looked through your notes and found no copies to tidy, so nothing was changed."
+        if plan["same"]:
+            said += (" " + str(len(plan["same"])) + " title"
+                     + ("s are" if len(plan["same"]) > 1 else " is")
+                     + " used in more than one folder (" + "; ".join(
+                         " and ".join(g["paths"][:3]) for g in plan["same"][:3])
+                     + "); their words may differ, so I will only merge those if you name them.")
+        return Result(said, "note_consolidate")
+    lines = ["Here is what I would tidy. Nothing has been changed yet."]
+    for g in exact:
+        lines.append(f'- Exact copies: keep {g["keep"]}; move {", ".join(g["extras"])} to the vault trash.')
+    for g in near:
+        sim = g.get("similarity")
+        pct = f" (about {int(round(float(sim) * 100))}% the same)" if sim else ""
+        lines.append(f'- Near copies{pct}: fold {", ".join(g["extras"])} into {g["keep"]}; the originals go to the trash.')
+    if plan["same"]:
+        lines.append("- Left alone: " + str(len(plan["same"])) + " same-title note"
+                     + ("s" if len(plan["same"]) > 1 else "")
+                     + " in different folders, because their words may differ.")
+    lines.append("Every change waits on its own approval card, and the originals stay recoverable in the vault's .trash folder.")
+    options = []
+    extras_all = [p for g in exact for p in g["extras"]]
+    if extras_all and len(extras_all) <= most:
+        options.append(("Trash the exact copies", f"{len(extras_all)} identical note(s), one card",
+                        Intent("note_delete", {"tries": [extras_all]})))
+    merges = [Intent("note_merge", {"tries": [[g["keep"]] + g["extras"]], "into": g["keep"]}) for g in near]
+    if merges:
+        options.append(("Merge the near copies", f"{len(merges)} merge card(s), one at a time",
+                        Intent("note_consolidate_go", {"merges": [m.f for m in merges]})))
+    if len(options) == 2:
+        options.insert(0, ("Do all of it", "exact copies first, then the merges",
+                           Intent("note_consolidate_go", {"delete": extras_all,
+                                                          "merges": [m.f for m in merges]})))
+    if not options:
+        return Result("\n".join(lines[:-1]) + "\nThere are too many to do at once - ask me about a smaller set.",
+                      "note_consolidate")
+    res = _ask_choice(conversation, "\n".join(lines) + "\nWhat should I do?", options, now,
+                      intent="note_consolidate")
+    return res
+
+
+def _run_note_consolidate_go(f: dict) -> Result:
+    """Raise the cards for a plan the owner just picked. Each card is its own yes."""
+    parts, waiting = [], 0
+    dele = [str(x) for x in (f.get("delete") or []) if x]
+    if dele:
+        r = _run_note_delete({"tries": [dele]})
+        parts.append(r.reply)
+        waiting += 1 if r.intent == "note_delete_waiting" else 0
+    for m in (f.get("merges") or [])[:3]:
+        r = _run_note_merge(m)
+        parts.append(r.reply)
+        waiting += 1 if r.intent == "note_merge_waiting" else 0
+    if waiting:
+        parts.append(f"{waiting} approval card{'s are' if waiting > 1 else ' is'} waiting; nothing changes until you approve.")
+    return Result("\n\n".join(p for p in parts if p) or "Nothing was changed.", "note_consolidate_go")
+
 
 
 def _run_note_duplicates(f: dict) -> Result:
@@ -40763,13 +41213,93 @@ def _run_feature_difference(f: dict) -> Result:
     return Result(str(out.get("words") or ""), "feature_difference")
 
 
+def _installed_skills_connectors() -> tuple:
+    """(skills, turned_off, connectors, problem) - names only, never a body.
+
+    `skills` and `turned_off` are lists of (name, description); `connectors` a
+    list of names from `[mcp]`; `problem` the plain reason the connector settings
+    could not be used ("" when fine). Every part reads on its own and never
+    raises, so one unreadable part cannot hide the others."""
+    skills, off, connectors, problem = [], [], [], ""
+    try:
+        import jarvis_skills as _sk
+        skills = [(str(c.get("name") or ""), str(c.get("description") or ""))
+                  for c in _sk.cards() if c.get("name")]
+    except Exception:                                   # noqa: BLE001
+        skills = []
+    try:
+        import jarvis_skill_menu as _menu
+        m = _menu.menu()
+        if m.get("ok"):
+            off = [(str(r.get("name") or ""), str(r.get("description") or ""))
+                   for r in (m.get("off") or []) if r.get("name")]
+    except Exception:                                   # noqa: BLE001
+        off = []
+    try:
+        import jarvis_mcp as _mcp
+        reach = _mcp.reach_status()
+        connectors = [str(n) for n in (reach.get("servers") or [])]
+        problem = str(reach.get("problem") or "")
+    except Exception:                                   # noqa: BLE001
+        connectors, problem = [], ""
+    return skills, off, connectors, problem
+
+
+def _skill_line(name: str, desc: str) -> str:
+    desc = " ".join(desc.split())
+    if len(desc) > 90:
+        desc = desc[:87].rstrip() + "..."
+    return f"{name}: {desc}" if desc else name
+
+
+def _skills_connectors_words(*, when_empty: bool) -> str:
+    """The installed skills and connectors, in plain words ("" when there is
+    nothing to say and [when_empty] is False - the overview then stays as it
+    was). A skill is a saved how-to Atlas may follow; a connector is a small
+    program on this PC that gives Atlas one more read-only tool."""
+    skills, off, connectors, problem = _installed_skills_connectors()
+    if not (skills or off or connectors) and not when_empty:
+        return ""
+    lines = []
+    if skills:
+        shown = skills[:12]
+        more = f" (and {len(skills) - len(shown)} more)" if len(skills) > len(shown) else ""
+        lines.append(f"Skills I can follow ({len(skills)}): "
+                     + "; ".join(_skill_line(n, d) for n, d in shown) + more + ".")
+    else:
+        lines.append("Skills I can follow: none installed yet.")
+    if off:
+        lines.append("Turned off (kept, not used): " + ", ".join(n for n, _ in off[:12])
+                     + ". Turning one on asks you first.")
+    if connectors:
+        lines.append(f"Connectors ({len(connectors)}): " + ", ".join(connectors)
+                     + ". Each is a read-only program on this PC, and every use asks you first.")
+    elif problem:
+        lines.append("Connectors: I could not use the connector settings - " + problem)
+    else:
+        lines.append("Connectors: none set up. They are off until you add one on the PC.")
+    lines.append("You can turn skills off and on in Settings on the PC, or in Mind on the phone.")
+    return "\n".join(lines)
+
+
+def _run_skills_connectors(intent: Intent) -> Result:
+    return Result(_skills_connectors_words(when_empty=True), intent.name)
+
+
 def _run_feature_overview(f: dict) -> Result:
     """"What can you do?" - the catalogue by group, capped, from the rows."""
     FG = _guide()
     if FG is None:
         return Result(FEATURE_MISSING, "feature_overview")
     out = FG.overview(f.get("words") or "")
-    return Result(str(out.get("words") or ""), "feature_overview")
+    words = str(out.get("words") or "")
+    if not (f.get("words") or "").strip():
+        # The whole overview also says which skills and connectors are
+        # installed (2026-12-11), when there are any. A named group does not.
+        extra = _skills_connectors_words(when_empty=False)
+        if extra:
+            words = words + "\n" + extra
+    return Result(words, "feature_overview")
 
 
 def _run_feature_detail(f: dict) -> Result:
@@ -41513,6 +42043,14 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_note_merge(f)
     if n == "note_merge_ask":
         return Result(NOTE_MERGE_ASK_SAID, "note_merge_ask")
+    if n == "note_remove_ask":
+        return Result('Say the words to take out, exactly as they appear, like "remove milk from my '
+                      + str(f.get("name") or "Shopping") + ' note". I do not guess which line you mean.',
+                      "note_remove_ask")
+    if n == "note_consolidate":
+        return _run_note_consolidate(f, conversation, now)
+    if n == "note_consolidate_go":
+        return _run_note_consolidate_go(f)
     if n == "note_empty_trash":
         return _run_note_empty_trash(f)
     if n == "note_pinned":
@@ -41905,6 +42443,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_search(intent)
     if n == "reach_list":
         return _run_reach(intent)
+    if n == "skills_connectors":
+        return _run_skills_connectors(intent)
     if n == "internet_access":
         return _run_internet_access(intent)
     if n == "tools_inventory":
@@ -42103,6 +42643,12 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         # "how long does it take to clear old chats if i batched a lot of them
         # together?" - answered from this PC's measured state, never the model.
         return _run_history_purge()
+    if n == "preset_advice":
+        return _run_preset_advice(intent, now, conversation, messages, text=str(intent.f.get("text") or ""))
+    if n == "preset_advice_answer":
+        return _run_preset_advice_answer(intent, now, conversation)
+    if n == "preset_advice_setting":
+        return _run_preset_advice_setting(intent)
     if n == "preset_models":
         return _run_preset_models()
     if n == "preset_best":
@@ -42802,6 +43348,9 @@ _ADDING_INTENTS = frozenset({
 })
 
 READ_ONLY_INTENTS = frozenset({
+    # The preset advisor's question (2026-12-10): reads the task and the preset
+    # rows, says one suggestion; the choices it offers are their own intents.
+    "preset_advice",
     # The model lab's three READS (2026-11-29, ruling Q4): "find me a model
     # for ..." reads the public Hugging Face catalogue, "does X fit" reads the
     # repository's own listing and this PC's measured cards, and "benchmark X"
@@ -43058,7 +43607,7 @@ READ_ONLY_INTENTS = frozenset({
     "personality_create_refused", "personality_describe", "personality_refine",
     "personality_refine_failed", "personality_show", "personality_show_missing",
     "personality_status", "project_log",
-    "reach_list", "sayable_help", "screen_status", "search_explain", "settings_choice_bad",
+    "reach_list", "skills_connectors", "sayable_help", "screen_status", "search_explain", "settings_choice_bad",
     # The self-questions docs/SELF-AWARENESS.md promises (2026-11-04): each only
     # reads a registry or a view, and the refresh re-reads the portrait without
     # changing or restarting anything - so none may take back what "cancel
@@ -44011,6 +44560,13 @@ def _answer_one(text, *, sched=None, now: Optional[float] = None,
     res = run(intent, sched, now, conversation=conversation, seen=seen, temporary=temporary,
              peer=peer, local=local, messages=messages, desktop=desktop,
              client_surface=client_surface, live=live, project=project)
+    if res is not None:
+        try:
+            _asked = _note_ask_which_for(intent, res, conversation, now)
+        except Exception:                   # noqa: BLE001 - the old words stand
+            _asked = None
+        if _asked is not None:
+            res = _asked
     if res is not None:
         try:
             sched.mark_command(text)

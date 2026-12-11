@@ -25986,6 +25986,19 @@ paired phone may now ADD a sample, an edit of a draft and a new kind. Deleting
 stays this PC only (audit 2C, kept): forgetting a sample and removing a kind
 still come back from the PC as "this PC only" on the phone.
 
+**Stage 2: an optional style model (2026-12-10).** A second ruler beside the plain
+numbers: StyleDistance (MIT, about 0.1B parameters) run as an int8 ONNX file through
+onnxruntime on the CPU. **Off and absent by default.** It is used only when
+`[voiceprint] style_model = true`, the three files are in
+`<settings folder>/models/styledistance/` (`model.onnx`, `tokenizer.json`,
+`manifest.json`, made by `tools/export_style_model.py`, which the owner agrees to
+before anyone runs it) and every file matches the manifest's sha256. Otherwise the
+status block's `style_model` says why in one sentence and nothing else changes.
+It adds `style_similarity` (0 to 1) to `POST /api/voiceprint/score`, and
+`voice_similarity` / `plain_similarity` to a pick's reveal and `avg_voice_similarity` /
+`avg_plain_similarity` to the summary. A sample's vector is worked out when needed and
+held in memory only; no vector is ever written to the store.
+
 **V2 UI slice (2026-10-20; PR #665, wired).** The desktop page
 (`jarvis-desktop/src/voiceprint-settings.js`) and its Rust bridge
 (`src-tauri/src/voiceprint.rs`: status/add/forget/set-enabled, every request
@@ -35018,6 +35031,8 @@ words and is a patch of its own - `backend/skill-install-note.patch`:
 | `POST /api/skills/install` | `{"path"}` a folder or `.zip` on this PC, or `{"hermes"}` a folder the scan named; `"dry_run": true` stops after the scanner; `"accept_warnings"` for a warning-level skill | **ONE** `modify_own_code` card |
 | `POST /api/skills/import/scan` | a READ-ONLY scan of `%USERPROFILE%\.hermes\skills`: every `SKILL.md`, its verdict, its `scripts/` count. Copies, moves and installs nothing | none |
 | `POST /api/skills/state` | `{"name", "on"}`: off moves the folder to `skills-off\` and drops its index row; on runs the scanner and the card again. `{"name", "remove": true}` deletes ONE skill that is ALREADY turned off - the parked copy `uninstall` cannot see - and refuses an installed name | on: **ONE**; off and remove: none |
+
+**Phone (2026-12-11):** the phone now calls `GET /api/skills/menu` (only its `off` list, to show turned-off skills) and `POST /api/skills/state` with `{name, on}` (Turn off / Turn on). It never sends `remove`. A failed menu read just hides the "Turned off" list. "What skills and connectors do you have?" is answered by `jarvis_quick.py` (`skills_connectors`) from the skills index, the menu's off list and `jarvis_mcp.reach_status()`.
 | `POST /api/skills/edit` | `{"name", "text"}`: the new `SKILL.md`, scanned and installed through the same path | **ONE** |
 
 `GET /api/skills` (the list) and `POST /api/skills/decide` (removal, with its

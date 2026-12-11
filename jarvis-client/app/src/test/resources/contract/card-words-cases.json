@@ -387,6 +387,10 @@
       "title": "Atlas wants to read web pages with a browser that has no window (Obscura)"
     },
     {
+      "action": "office_create_file",
+      "title": "Atlas wants to make a new spreadsheet, document or slide file"
+    },
+    {
       "action": "open_public_tunnel",
       "title": "Atlas wants to open this PC to the internet"
     },
@@ -1767,6 +1771,18 @@
         "summary": "Atlas wants to read web pages with a windowless browser.",
         "full": "lets Jarvis choose a browser with no window (Obscura, a program on this PC that Jarvis starts and stops) for plain web reading; the pages are on the internet and it looks like an ordinary Chrome, but every page, click and box it fills is still its own card first, it never types a password or solves a captcha and stops at a captcha or sign-in page it recognises, it cannot open your own network, and turning it off is instant. nothing has happened yet.",
         "body": "lets Jarvis choose a browser with no window (Obscura, a program on this PC that Jarvis starts and stops) for plain web reading; the pages are on the internet and it looks like an ordinary Chrome, but every page, click and box it fills is still its own card first, it never types a password or solves a captcha and stops at a captcha or sign-in page it recognises, it cannot open your own network, and turning it off is instant. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "office_create_file",
+      "notice": {
+        "title": "Atlas wants to make a new spreadsheet, document or slide file",
+        "summary": "Atlas wants to make a new spreadsheet, document or slide file.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false

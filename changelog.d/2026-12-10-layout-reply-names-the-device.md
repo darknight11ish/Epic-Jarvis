@@ -1,0 +1,1 @@
+- **Clearer replies to "hide the Coming up card" and "undo that layout change".** The reply now says which screen changed, ends with the undo line naming that screen, and no longer says the desktop "said no" when it simply had nothing of Atlas's to put back (an undo now offers "redo" instead).

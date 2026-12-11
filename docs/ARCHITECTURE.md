@@ -3632,6 +3632,12 @@ backend routes, in both directions; the rest are listed here only.
   editor, so a phone toggle for `/api/skills/state` is the one piece of this
   that could reasonably go on both apps next - `install` and `edit` should
   not, for the reasons above.
+  **Closed 2026-12-11:** the phone now has that toggle - a Turn off button on
+  each installed skill, and a "Turned off" list (read from
+  `GET /api/skills/menu`) with a Turn on button, both over `POST
+  /api/skills/state` with `{name, on}`. Turning on waits for the PC's one
+  approval card and says so; the phone never sends `remove`, and install and
+  edit stay PC-only. The phone's lack of a toggle is no longer deliberate.
 - **A turned-off skill can be removed on the PC only, and the phone must not
   remove one** (2026-11-05; JARVIS-API §178). The copy the PC's menu parks in
   `skills-off\` is deleted by `POST /api/skills/state {"remove": true}` - the
@@ -5261,6 +5267,8 @@ invented caller. What is NOT one-sided is the mark itself: `POST /api/feedback/m
 the phone still sends one mark per answer over it, and the desktop already
 files the same marks. No route, command or capability was added for either
 half, so `tools/check_parity.py` classifies nothing new.
+
+**The preset advisor is on both apps from its first step, by chat** (2026-12-10, `jarvis_preset_advisor.py`). "Should I switch presets?" is answered by the shared fast path, so the desktop and the phone get the same one-line suggestion and the same three taps (the `choices` header both apps already draw, the way "which note?" works). The unprompted nudge, which needs a route and a card in each app, comes in the next two steps; until both land, `tools/check_parity.py` has nothing to classify because no route was added.
 
 **Google Tasks (stages 1 and 2, 2026-12-09/10) has no app screen on either side, on purpose** (`jarvis_google_tasks.py`, JARVIS-API section 'Google Tasks'). Stage 1 is read-only with its own sign-in, off until the owner runs `py -3 jarvis_google_tasks.py enable`. For the same reason as Calendar, the phone never holds the refresh token and has no sign-in screen. Stage 2 gave it a chat door instead of a screen: "add X to my google tasks", "tick off X in my google tasks" and "what's on my google tasks" are answered by the PC's fast path, so the phone has the same abilities by typing or speaking to Atlas, and each write raises one `google_tasks_write` approval card. Not built: a Settings card (every Settings card is a Rust command), a task screen on the phone or the desktop, update or delete of a task. A tick-off by title needs a read of the lists in the last five minutes, which the chat door does itself.
 

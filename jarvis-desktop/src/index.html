@@ -195,6 +195,23 @@
             <span class="sr-only" id="mic-label">Hold to talk to Atlas - hold Space or Enter, speak, then let go</span>
           </button>
 
+          <!-- Dictate (2026-12-10): click, speak, click again - your words are
+               written in the box and NOT sent. Hidden until the PC says it
+               understands dictation (main.js showDictateIfOffered). -->
+          <button
+            id="dictate"
+            class="icon-button mode-chip"
+            type="button"
+            aria-pressed="false"
+            hidden
+            title="Dictate: speak, and your words are written in the box (not sent). Click again to finish."
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <path d="M3 13h2.6l7-7-2.6-2.6-7 7V13zM9.2 4.8l2 2" />
+            </svg>
+            <span class="chip-label" aria-hidden="true">Dictate</span>
+          </button>
+
           <!-- Switches #mic between push-to-talk and listening for "hey
                Jarvis". Off by default. The first time, turning it on asks
                for the approval card instead of opening the microphone (the
