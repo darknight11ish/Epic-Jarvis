@@ -3457,6 +3457,16 @@ html[data-hud-shell="split-stage"] .dock-label{
   .answer-cloud-offer{margin-top:8px;font-size:.85em;opacity:.9}
   .answer-cloud-offer p{margin:0 0 4px}
   .answer-cloud-words{margin:4px 0;padding:6px 8px;max-height:8em;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;border-left:2px solid currentColor}
+  .act[hidden]{display:none}
+  .followups{margin:0 0 6px;font-size:.85em}
+  .followups[hidden]{display:none}
+  .followups .fq-title{font-weight:600;opacity:.85}
+  .followups .fq-paused{margin:2px 0;color:var(--warn,#e0a040)}
+  .followups .fq-row{display:flex;align-items:center;gap:6px;margin:2px 0}
+  .followups .fq-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .followups button{font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:6px;padding:2px 8px;cursor:pointer}
+  .followups button:disabled{opacity:.4;cursor:default}
+  .followups .fq-note{opacity:.6}
   .answer-choices{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:8px}
   .answer-choices button{font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left}
 </style>
@@ -4205,6 +4215,8 @@ html[data-hud-shell="split-stage"] .dock-label{
                 aria-pressed="false" aria-controls="log">Show full history</button>
       </div>
 
+      <!-- Messages typed while Atlas is still answering wait here, in order. -->
+      <div class="followups" id="followups" hidden aria-live="polite"></div>
       <div class="composer">
         <textarea id="input" rows="1" placeholder="Speak, or type here…"
                   autocomplete="off" spellcheck="false"></textarea>
@@ -4214,7 +4226,10 @@ html[data-hud-shell="split-stage"] .dock-label{
             <path d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7"/>
           </svg>
         </button>
-        <button class="act primary" id="send" title="Send">
+        <button class="act" id="stop" hidden title="Stop this answer" aria-label="Stop this answer">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+        </button>
+        <button class="act primary" id="send" title="Send (while Atlas answers, the message waits in line)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
             <path d="M4 12h15M13 6l6 6-6 6"/>
           </svg>
@@ -8141,7 +8156,192 @@ function offerChoices(node, route){
   setTimeout(() => row.remove(), 5 * 60 * 1000);
 }
 
+/*FQ-PURE-BEGIN*/
+/* FOLLOW-UP QUEUE (2026-12-11; an idea from the Ares chat app). Messages typed
+ * while Atlas is still answering wait in a visible list and go out one at a
+ * time after an answer FINISHES. Same rules as the phone's FollowUpQueue.kt:
+ *  - Stop, a failed answer or a lost link HOLDS the list; only the owner's
+ *    "Send next" restarts it.
+ *  - A message leaves the list as it is handed over and is never put back or
+ *    sent twice ("nothing is resent if unsure").
+ *  - Plain typed words only, at most 5, at most 4000 characters each.
+ *  - Kept in this page's memory only; closing the window drops it. */
+const FQ_MAX_ITEMS = 5, FQ_MAX_CHARS = 4000;
+const FQ_WORDS = {
+  title: "Waiting to send",
+  notSaved: "Kept only while this window is open.",
+  full: "Five messages are already waiting. Wait for one to go, or remove one.",
+  tooLong: "That message is too long to wait in line. Send it when Atlas is done.",
+  onlyWords: "Only typed words can wait in line. Files go when Atlas is done.",
+  paused: {
+    stopped: "Paused because you pressed Stop. Nothing will send until you press Send next.",
+    failed: "Paused because the last answer did not finish. Nothing was sent. Press Send next when you are ready.",
+    offline: "Atlas is not connected, so the waiting messages were held. Nothing was sent."
+  }
+};
+function fqCreate(){
+  const q = { items: [], pause: "", running: false, nextId: 1 };
+  q.add = function(text, provenance){
+    const words = String(text || "").trim();
+    if(!words) return "empty";
+    if(words.length > FQ_MAX_CHARS) return "too-long";
+    if(q.items.length >= FQ_MAX_ITEMS) return "full";
+    q.items.push({ id: q.nextId++, text: words, provenance: provenance || "typed" });
+    return "added";
+  };
+  q.remove = function(id){
+    const i = q.items.findIndex(x => x.id === id);
+    if(i < 0) return null;
+    const hit = q.items.splice(i, 1)[0];
+    if(!q.items.length) q.pause = "";
+    return hit;
+  };
+  q.holdFor = function(why){          // pausing an empty list holds nothing back
+    q.running = false;
+    if(q.items.length) q.pause = why;
+  };
+  q.resume = function(){ q.pause = ""; };
+  q.clear = function(){ q.items = []; q.pause = ""; q.running = false; };
+  q.beginRun = function(){
+    if(q.running || !q.items.length || q.pause) return false;
+    q.running = true; return true;
+  };
+  q.takeNext = function(){
+    if(q.pause) return null;
+    return q.items.shift() || null;
+  };
+  q.endRun = function(){ q.running = false; };
+  return q;
+}
+/*FQ-PURE-END*/
+const FQ = fqCreate();
+/** "ok" | "failed" | "stopped" | null - how the newest sendTurn() ended. */
+let SEND_RESULT = null;
+let STOP_ASKED = false;
+
+function fqPaint(){
+  const box = $("followups"), stop = $("stop");
+  if(stop) stop.hidden = !SEND_INFLIGHT;
+  if(!box) return;
+  box.textContent = "";
+  box.hidden = FQ.items.length === 0;
+  if(!FQ.items.length) return;
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if(cls) n.className = cls;
+    if(text != null) n.textContent = text;
+    return n;
+  };
+  box.appendChild(el("div", "fq-title", FQ_WORDS.title + " (" + FQ.items.length + ")"));
+  if(FQ.pause && FQ_WORDS.paused[FQ.pause]) box.appendChild(el("div", "fq-paused", FQ_WORDS.paused[FQ.pause]));
+  const boxEmpty = !$("input").value.trim();
+  FQ.items.forEach((item, i) => {
+    const row = el("div", "fq-row");
+    row.appendChild(el("span", "fq-text", (i + 1) + ". " + item.text));
+    const edit = el("button", "", "Edit");
+    edit.type = "button";
+    edit.disabled = !boxEmpty;       // never overwrite a half-typed message
+    edit.setAttribute("aria-label", "Edit waiting message " + (i + 1));
+    edit.addEventListener("click", () => {
+      if($("input").value.trim()) return;
+      const hit = FQ.remove(item.id);
+      if(!hit) return;
+      $("input").value = hit.text;
+      S.inputTag = hit.provenance;
+      $("input").focus();
+      fqPaint();
+    });
+    const del = el("button", "", "Remove");
+    del.type = "button";
+    del.setAttribute("aria-label", "Remove waiting message " + (i + 1));
+    del.addEventListener("click", () => { FQ.remove(item.id); fqPaint(); });
+    row.append(edit, del);
+    box.appendChild(row);
+  });
+  if(FQ.pause){
+    const go = el("button", "", "Send next");
+    go.type = "button";
+    go.addEventListener("click", () => fqResume());
+    box.appendChild(go);
+  }
+  box.appendChild(el("div", "fq-note", FQ_WORDS.notSaved));
+}
+
+/** Hand the waiting messages over one at a time, each only after the one before it
+ *  came back with a real answer. */
+async function fqDrain(){
+  if(!FQ.beginRun()) return;
+  fqPaint();
+  try{
+    while(true){
+      if(S.online === false){ FQ.holdFor("offline"); break; }
+      const item = FQ.takeNext();       // leaves the list as it goes: never sent twice
+      if(!item) break;
+      fqPaint();
+      // sendTurn reads and empties the box before it waits, so the owner's own
+      // half-typed words are put back straight after - exactly as the choice
+      // buttons do.
+      const draft = $("input").value, tag = S.inputTag;
+      $("input").value = item.text;
+      S.inputTag = item.provenance;
+      SEND_RESULT = null;
+      const turn = sendTurn();
+      $("input").value = draft;
+      S.inputTag = tag;
+      await turn;
+      if(SEND_RESULT !== "ok"){
+        FQ.holdFor(SEND_RESULT === "stopped" ? "stopped" : "failed");
+        break;
+      }
+      if(FQ.pause) break;
+    }
+  }finally{
+    FQ.endRun();
+    fqPaint();
+  }
+}
+function fqResume(){
+  FQ.resume();
+  fqPaint();
+  if(!SEND_INFLIGHT) fqDrain();
+}
+function stopAnswer(){
+  if(!SEND_INFLIGHT) return;
+  STOP_ASKED = true;
+  FQ.holdFor("stopped");               // a held list never sends by itself
+  fqPaint();
+  SEND_INFLIGHT.abort();
+}
+
 async function send(){
+  const text = $("input").value.trim();
+  // Atlas is answering (or the list is handing over its next message): the new
+  // words wait in line instead of going out beside it. A "was this answer
+  // right?" is an answer mark, not a question, so it is left to the old path.
+  if(text && (SEND_INFLIGHT || FQ.running) && !answerMarkAsk(text)){
+    if(ATTACH){ addMessage("system", FQ_WORDS.onlyWords); return; }
+    const res = FQ.add(text, S.inputTag);
+    if(res === "full"){ addMessage("system", FQ_WORDS.full); return; }
+    if(res === "too-long"){ addMessage("system", FQ_WORDS.tooLong); return; }
+    if(res === "added"){
+      $("input").value = "";
+      S.inputTag = "typed";
+      $("input").style.height = "auto";
+      fqPaint();
+      // The answer may have ended while this click was being handled.
+      if(!SEND_INFLIGHT && !FQ.running) fqDrain();
+    }
+    return;
+  }
+  SEND_RESULT = null;
+  STOP_ASKED = false;
+  await sendTurn();
+  if(SEND_RESULT === "ok") await fqDrain();
+  else if(SEND_RESULT) FQ.holdFor(SEND_RESULT === "stopped" ? "stopped" : "failed");
+  fqPaint();
+}
+
+async function sendTurn(){
   const text = $("input").value.trim();
   if(!text) return;
   // The owner's field test, 2026-11-01: "was this answer right?" typed here
@@ -8193,6 +8393,7 @@ async function send(){
   if(SEND_INFLIGHT){ SEND_INFLIGHT.abort(); }
   const ctrl = new AbortController();
   SEND_INFLIGHT = ctrl;
+  fqPaint();
   // Silence, not duration: the clock restarts on every byte. The PC sends a
   // keepalive every 10 s even while an approval card waits, so two minutes
   // of nothing is a wedge; a long answer, or a long wait for you, is not.
@@ -8221,6 +8422,9 @@ async function send(){
   if(S.online === false){
     await new Promise(r => setTimeout(r, 700));
     addMessage("sample", sampleReply());
+    SEND_RESULT = "failed";
+    if(SEND_INFLIGHT === ctrl) SEND_INFLIGHT = null;
+    fqPaint();
     reactor.set("idle");
     tracePromise.then(t => { if(t){ attachRecall(userNode, t); showTrace(t); } });
     return;
@@ -8481,6 +8685,8 @@ async function send(){
       offerCloud(shownNode, turnRoute, text);
     }
     clearTimeout(watchdog); if(SEND_INFLIGHT === ctrl) SEND_INFLIGHT = null;
+    SEND_RESULT = "ok";
+    fqPaint();
     $("r-latency").textContent = Math.round(performance.now()-started) + " ms";
     // TYPED QUESTIONS ARE SILENT BY DEFAULT (the owner's refinement of
     // 2026-11-07: "if i write it with my keyboard I would like it not to be
@@ -8500,14 +8706,21 @@ async function send(){
     tracePromise.then(t => { if(t){ attachRecall(userNode, t); showTrace(t); } });
   }catch(err){
     clearTimeout(watchdog); if(SEND_INFLIGHT === ctrl) SEND_INFLIGHT = null;
+    const stoppedByOwner = STOP_ASKED && err && err.name === "AbortError";
+    STOP_ASKED = false;
+    SEND_RESULT = stoppedByOwner ? "stopped" : "failed";
+    fqPaint();
     // Do not leave a user turn with no answer in history: the next request
     // would carry two consecutive user messages upstream.
     const last = S.messages[S.messages.length - 1];
     if(last && last.role === "user" && last.content === text) S.messages.pop();
-    const why = err && err.name === "AbortError" ? "the request was cancelled or timed out" : (err.message || String(err));
+    const why = stoppedByOwner ? "you stopped it"
+      : err && err.name === "AbortError" ? "the request was cancelled or timed out" : (err.message || String(err));
     // The PC's own sentence (Ollama not running, a model not installed) is
     // not "could not reach": Jarvis was reached and said what is wrong.
-    addMessage("system", (err && err.fromServer ? "Atlas could not answer: " : "Could not reach Atlas: ") + why);
+    addMessage("system", stoppedByOwner
+      ? "You stopped this answer." + (FQ.items.length ? " The waiting messages are on hold." : "")
+      : (err && err.fromServer ? "Atlas could not answer: " : "Could not reach Atlas: ") + why);
     reactor.set("idle");
     return;
   }
@@ -8551,6 +8764,8 @@ document.querySelectorAll(".mode").forEach(b =>
   b.addEventListener("click", () => setView(b.dataset.view)));
 
 $("send").addEventListener("click", send);
+$("stop").addEventListener("click", stopAnswer);
+$("input").addEventListener("input", () => { if(FQ.items.length) fqPaint(); });
 $("input").addEventListener("keydown", e => {
   if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); send(); }
 });
@@ -16204,6 +16419,7 @@ window.hudHistoryHost = {
     // A chat that cannot be continued is READ here; the next message starts
     // a chat of its own, which is what the Brain's History tab does too.
     const record = c.continuable === false;
+    FQ.clear(); fqPaint();   // waiting messages belong to the chat they were typed in
     S.conversationId = record ? newConversationId() : String(c.id || newConversationId());
     // GEMINI RULING 5 (2026-10-31): a chat loaded from the ARCHIVED list is
     // kept, and the first new message must not be filed into a chat the
@@ -16243,6 +16459,7 @@ window.hudHistoryHost = {
     if (box) box.textContent = "";
     S.messages = [];
     S.dropped = 0;
+    FQ.clear(); fqPaint();
     S.conversationId = newConversationId();
     window.__jarvisArchivedContinue = "";
   },

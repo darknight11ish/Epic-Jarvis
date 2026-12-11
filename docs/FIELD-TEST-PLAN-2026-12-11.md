@@ -189,3 +189,14 @@ the settings-file switches.
 DEF-055 (memory.db and most personal databases not encrypted), Lockdown not covering
 the ntfy push, `setup-jarvis.ps1` still pulling `qwen3:8b`, and no published
 `atlas-v*` release. These are fixes, not field tests.
+
+## Added 2026-12-11: queued follow-up messages (NOT TESTED)
+
+Status: NOT TESTED on a real phone or PC. Built and covered by unit tests only.
+
+1. While Atlas is answering, type a second message and press Queue (phone) or Enter (PC). It should appear under "Waiting to send" and go out by itself after the answer finishes.
+2. Queue two messages, then press Stop. The list must say it is paused and send nothing until you press "Send next".
+3. Queue a message, then turn off the PC link or stop the model so the answer fails. Nothing must be sent when it comes back until you press "Send next".
+4. Edit (box must be empty) and Remove on a waiting message. A sixth message must be refused in words.
+5. Start a new conversation: the list must be empty. Close and reopen the app: the list is gone (by design).
+6. An approval card raised by an answer must still wait for your tap; a queued message must never approve anything.
