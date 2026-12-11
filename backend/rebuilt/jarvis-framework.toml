@@ -1317,6 +1317,13 @@ vault_directory = ""
 embedding_model = "BAAI/bge-small-en-v1.5"
 # One-time import of the old memory_facts.jsonl into the temporal store.
 import_legacy_on_start = true
+# "Said twice?" cards (jarvis_tidy.py), part of the overnight tidy below.
+# "on" lets the tidy notice two facts that say the same thing and ask
+# whether to stop using the older one. It only asks: you say yes on every
+# card, it never deletes, and it shares the five-cards-a-night limit.
+# ON in a fresh install (2026-12-11); an existing install keeps its own
+# file, so change this line there by hand. Any other word is off.
+tidy_duplicates = "on"
 
 [memory.extraction]
 # mem0-style: watch conversations and propose durable facts by itself.
@@ -1365,7 +1372,11 @@ model_pass = false
 # the learner's model on this PC). At most five cards a night. It merges
 # nothing and never retires or changes a fact by itself. There is still no
 # "deterministic part that runs either way": nothing runs while this is off.
-enabled = false
+# ON in a fresh install since 2026-12-11 (the owner's choice); the cards
+# still need your yes one by one, at most five a night. An existing install
+# keeps its own file: set this line to true there, or tap "turn on" on the
+# daily card in the Brain window's Memory tab / the phone's Brain screen.
+enabled = true
 # While disabled, a once-a-day card in the Brain window's Memory tab (and
 # on the phone's Brain screen) offers to switch it on. Set remind = false
 # to stop being asked.
