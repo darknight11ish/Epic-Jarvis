@@ -1860,6 +1860,11 @@ def status() -> dict:
             "confirm": _wake_confirm_state(),
         },
         "audio_in": dict(AUDIO_IN),
+        # Dictation into the apps' own text boxes (2026-12-10): True when this
+        # PC understands `source=dictate`. An older PC lacks the key, and the
+        # apps then do not offer the dictate button (an unknown source there
+        # is treated as push-to-talk).
+        "dictate": {"available": True, "source": "dictate"},
         # "Finished, or only paused?" - see _turn_state().
         "turn": _turn_state(),
         # Jarvis Live (2026-09-28): whether this PC has it, and the session.
@@ -1919,6 +1924,17 @@ SOURCE_TALK_TYPE = "talk_to_type"
 SOURCE_TALK_POLISHED = "talk_to_type_polished"
 SOURCE_TALK_POLISHED_REDO = "talk_to_type_polished_redo"
 _TALK_TYPE_SOURCES = (SOURCE_TALK_TYPE, SOURCE_TALK_POLISHED, SOURCE_TALK_POLISHED_REDO)
+#: Dictation into Atlas's OWN text boxes (the chat box and notes) on the phone
+#: or the desktop (the owner's choice, 2026-12-10: "phone mic to PC"). The
+#: clip is transcribed on this PC and the words go back to the app that sent
+#: it, once, to be put in a box - never a chat turn, never noted for chat
+#: history, nothing read aloud, nothing kept. Cleaned like talk-to-type, plus
+#: the owner's own words and spoken layout. No switch: the words go nowhere
+#: but back into a box the owner is looking at and can edit before sending,
+#: which is what typing is. The owner check is the push-to-talk rule: skipped
+#: for the phone's own mic (`mic=phone`, the 2026-11-02 request), run for the
+#: desktop mic. A clip that names no microphone is checked (fail closed).
+SOURCE_DICTATE = "dictate"
 TALK_TYPE_OFF_REASON = ("talk-to-type is switched off on this PC - turn it on in "
                         "Settings, Voice (it shows you an approval card first)")
 
@@ -2611,7 +2627,8 @@ QUICK_MESSAGE_MIC = "phone"
 def _is_quick_message(source: str, mic: str) -> bool:
     """Is this the phone's mic press - the one surface with no owner check?
     See `QUICK_MESSAGE_SOURCE` and `_QuickMessage`."""
-    return str(source or "") == QUICK_MESSAGE_SOURCE and str(mic or "") == QUICK_MESSAGE_MIC
+    return (str(source or "") in (QUICK_MESSAGE_SOURCE, SOURCE_DICTATE)
+            and str(mic or "") == QUICK_MESSAGE_MIC)
 
 
 def _memory_aloud() -> bool:
@@ -3408,8 +3425,8 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
         refused, check_only = _live_refusal(mic, source)
         if refused is not None:
             return refused
-    talk_type = source in _TALK_TYPE_SOURCES
-    if talk_type and not _talk_type_on():
+    talk_type = source in _TALK_TYPE_SOURCES or source == SOURCE_DICTATE
+    if source in _TALK_TYPE_SOURCES and not _talk_type_on():
         # Before the WAV is even read: with the owner's switch off, a
         # talk-to-type clip is not checked, not transcribed, not kept.
         return Heard(False, source=source, available=False, reason=TALK_TYPE_OFF_REASON)
@@ -3929,7 +3946,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
         quiet = {**common, "private_aloud": False, "memory_aloud": False,
                  "sensitive_aloud": False, "screen_aloud": False}
         cleaned = apply_dictation_words(clean_dictation(text))
-        if source != SOURCE_TALK_TYPE:
+        if source in (SOURCE_TALK_POLISHED, SOURCE_TALK_POLISHED_REDO):
             try:
                 import jarvis_polish
                 done = jarvis_polish.handle(cleaned, redo_ok=source == SOURCE_TALK_POLISHED_REDO)

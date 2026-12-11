@@ -234,11 +234,25 @@ pub(crate) fn flow_answer(status: u16, body: &str) -> serde_json::Value {
     if !(200..300).contains(&status) {
         return serde_json::Value::Null;
     }
-    serde_json::from_str::<serde_json::Value>(body)
-        .ok()
-        .and_then(|v| v.get("flow").cloned())
-        .filter(|f| f.is_object())
-        .unwrap_or(serde_json::Value::Null)
+    let status: serde_json::Value = match serde_json::from_str(body) {
+        Ok(v) => v,
+        Err(_) => return serde_json::Value::Null,
+    };
+    let mut flow = match status.get("flow").cloned() {
+        Some(f) if f.is_object() => f,
+        _ => return serde_json::Value::Null,
+    };
+    // Dictation (2026-12-10): whether this PC understands `source=dictate`,
+    // carried here so the bar needs no other status read (only Settings may
+    // read the whole voice status). Absent on an older PC, which is "no".
+    let dictate = status
+        .pointer("/dictate/available")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+    if let Some(map) = flow.as_object_mut() {
+        map.insert("dictate".to_string(), serde_json::Value::Bool(dictate));
+    }
+    flow
 }
 
 /// The "One moment." clip, `GET /api/voice/moment`, as a `data:audio/wav`
@@ -375,6 +389,12 @@ mod tests {
             true
         );
         assert!(flow_answer(200, r#"{"gate": {}}"#).is_null());
+        // Dictation rides in the flow answer: true only when the PC says so.
+        assert_eq!(
+            flow_answer(200, r#"{"flow": {}, "dictate": {"available": true}}"#)["dictate"],
+            true
+        );
+        assert_eq!(flow_answer(200, r#"{"flow": {}}"#)["dictate"], false);
         assert!(flow_answer(200, r#"{"flow": 3}"#).is_null());
         assert!(flow_answer(503, r#"{"flow": {}}"#).is_null());
     }

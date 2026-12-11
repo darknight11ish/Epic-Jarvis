@@ -400,6 +400,16 @@ check("Today on both screens: the phone acts, the desktop is told why not",
       and U.pending_for("desktop") == [])
 out = U.handle("move the coming up card to the left")
 check("a move of a fixed panel says it is fixed", "fixed panel" in out)
+w = U.words_for({"verb": "hide", "card": "x", "devices": ["phone"],
+                 "results": {"phone": {"ok": True, "said": ""}}})
+check("a phone-only hide names the phone in the done line and the undo line (2026-12-10)",
+      "on your phone" in w and w.endswith("to put it back on your phone."))
+w = U.words_for({"verb": "undo", "devices": ["desktop", "phone"],
+                 "results": {"phone": {"ok": True, "said": ""},
+                             "desktop": {"ok": False, "said": "I have no layout change of mine to take back."}}})
+check("an undo the desktop had nothing for is not 'said no', and offers redo",
+      "said no" not in w and "stayed as it is" in w and "redo that layout change" in w
+      and "to put it back" not in w)
 check("'show the calendar' still belongs to the calendar", P("show the calendar") is None)
 
 print(f"\n{len(PASSED)} passed, 0 skipped, {len(FAILS)} failed")
