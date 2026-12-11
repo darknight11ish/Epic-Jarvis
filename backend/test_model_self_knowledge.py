@@ -110,6 +110,17 @@ def main():
           r is not None and "qwen3.5:9b" in r.reply and "General" in r.reply
           and "set to use" in r.reply, getattr(r, "reply", None))
     r = ask("which model are you using?")
+    check("current: says Atlas, never Jarvis", r is not None and "Atlas" in r.reply
+          and "Jarvis" not in r.reply, getattr(r, "reply", None))
+    _old = Q._loaded_chat_model
+    Q._loaded_chat_model = lambda: "gemma4:26b-a4b-it-qat"
+    try:
+        r = ask("which model are you?")
+    finally:
+        Q._loaded_chat_model = _old
+    check("current: the model really loaded is the one named, and a mismatch is said",
+          r is not None and "gemma4:26b-a4b-it-qat" in r.reply and "running on" in r.reply
+          and "qwen3.5:9b" in r.reply, getattr(r, "reply", None))
     check("current: the other shape answers the same fact",
           r is not None and "qwen3.5:9b" in r.reply)
     r = ask("which model answered that?")

@@ -70,7 +70,7 @@ object PresetLoading {
     fun line(item: Item): String {
         val parts = mutableListOf(item.title)
         item.seconds?.let { parts += "${span(it)} so far" }
-        item.secondsLeft?.let {
+        item.secondsLeft?.takeIf { it >= 1.0 }?.let {
             parts += "about ${span(it)} left" + if (item.estimated) " (estimate)" else ""
         }
         return parts.joinToString(" · ")
