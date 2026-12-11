@@ -8333,7 +8333,9 @@ async function send(){
       if(routeRaw){
         const route = JSON.parse(routeRaw);
         turnRoute = route;
-        projectChat.confirmed(route);
+        // The project chat lives in the module script below; this classic
+        // script reaches it through window.hudProject (set there).
+        if(window.hudProject) window.hudProject.confirmed(route);
         // The owner's rule (2026-09-29, docs/DECISIONS.md): a crisis question
         // and its help answer show once and do NOT stay in the thread or in
         // what the model is re-sent. The PC still keeps the chat in History,
@@ -16346,6 +16348,7 @@ const projectChat = (function(){
     }
   };
 })();
+window.hudProject = projectChat;
 /* ── Text size (2026-10-27 accessibility audit, finding 3): this window never
  *    called `followZoom`, so Settings' Text-size choice and Ctrl+= / Ctrl+- /
  *    Ctrl+0 reached every other window and left the HUD at 14px. It is the
