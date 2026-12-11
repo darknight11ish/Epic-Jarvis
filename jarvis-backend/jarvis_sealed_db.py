@@ -223,6 +223,7 @@ def locked_connect(path, *, timeout: float = 30, isolation_level="",
     except sqlite3.Error:
         with contextlib.suppress(Exception):
             c.close()
+        _KEY_CACHE.pop(target_for(p), None)
         raise Locked(f"{_what(p)} is locked and the key on this PC does not open it "
                      "(it may belong to another copy). Nothing was changed and "
                      "nothing new was written.") from None
@@ -311,8 +312,25 @@ def _what(path) -> str:
         Path(path).name.lower(), Path(path).name)
 
 
+#: Keys already read from Credential Manager this run, by entry name. Every query opens
+#: a fresh connection, and asking Windows for the key each time is an operating-system
+#: call per query. Only used with the real store (no test factory), and dropped the
+#: moment a key fails to open its file, so a replaced key is read again.
+_KEY_CACHE: dict = {}
+_REAL_CREDENTIAL = _credential   # a suite that swaps the key store in is never cached
+
+
+def forget_cached_keys() -> None:
+    _KEY_CACHE.clear()
+
+
 def key_for(path, store_factory: Optional[Callable] = None) -> bytes:
     """The key that opens the locked file at `path`. Never makes one."""
+    use_cache = (store_factory is None and _default_factory is None
+                 and _credential is _REAL_CREDENTIAL)
+    name = target_for(path)
+    if use_cache and name in _KEY_CACHE:
+        return _KEY_CACHE[name]
     key = existing_key(store_factory, path)
     if key is None:
         raise Locked(
@@ -320,6 +338,8 @@ def key_for(path, store_factory: Optional[Callable] = None) -> bytes:
             "read. Nothing was changed and nothing new was written. Restore the "
             "key from a backup made on the PC that locked it, or restore the "
             f"plain copy kept beside {Path(path).name} if one still exists.")
+    if use_cache:
+        _KEY_CACHE[name] = key
     return key
 
 
@@ -357,6 +377,7 @@ def connect(path, *, timeout: float = 30, isolation_level=None,
     except _cipher.Error:
         with contextlib.suppress(Exception):
             c.close()
+        _KEY_CACHE.pop(target_for(p), None)
         raise Locked(f"{_what(p)} is locked and the key on this PC does not open it "
                      "(it may belong to another copy). Nothing was changed and "
                      "nothing new was written.") from None
