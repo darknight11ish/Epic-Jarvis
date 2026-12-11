@@ -219,6 +219,7 @@ TITLES = {
     # --- models and graphics cards
     "browse_model_catalog": "look up AI models online",
     "download_model": "download an AI model",
+    "model_compare_run": "compare your AI models on this PC",
     "switch_model": "switch to a different AI model",
     "rollback_model": "go back to the AI model you had before",
     "models_create": "make a tuned copy of an AI model",
@@ -551,6 +552,7 @@ SUMMARY = {
     # --- models and graphics cards
     "browse_model_catalog": "look up AI models online",
     "download_model": "download an AI model",
+    "model_compare_run": "compare your AI models on this PC",
     "switch_model": "switch to a different AI model",
     "rollback_model": "go back to the model you had before",
     "models_create": "make a tuned copy of a model",

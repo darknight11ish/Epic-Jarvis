@@ -135,6 +135,51 @@ check("no stored test is said plainly", "No context test" in C.context_detail([]
 check("one run at a time", (lambda: (C._STATE.update(run={"state": "running"}),
                                       C.start(["x"])["started"] is False)[1])())
 
+# ---- the chat door ---------------------------------------------------------
+ran = []
+asked = []
+def gate_yes(a, d, p):
+    asked.append((a, d, p)); return {"allowed": True}
+def gate_no(a, d, p):
+    asked.append((a, d, p)); return {"allowed": False, "reason": "you said no"}
+fk3 = Fake()
+C._STATE["run"] = None
+say = C.chat_start(("context",), models=["a:1", "b:2"], gate=gate_no, get=fk3.get,
+                   runner=lambda n, p: ran.append((n, p)), spawn=False)
+check("the card is asked first, naming the models and the action",
+      asked and asked[0][0] == "model_compare_run" and asked[0][1]["models"] == ["a:1", "b:2"]
+      and "a:1" in asked[0][2] and "never changes which model" in asked[0][2])
+check("a refused card runs nothing and says so", ran == [] and "not approved" in C.chat_progress()
+      and "you said no" in C.chat_progress())
+check("the chat sentence says a card was raised and nothing is tested before the yes",
+      "approval card" in say and "Nothing is tested until you approve" in say)
+C.chat_start(("context",), models=["a:1"], gate=gate_yes, get=fk3.get,
+             runner=lambda n, p: ran.append((n, p)), spawn=False)
+check("an approved card runs exactly the asked models and parts", ran == [(["a:1"], ["context"])])
+check("a busy Atlas is refused before any card",
+      (lambda: (asked.clear(), C.chat_start(models=["a:1"], gate=gate_yes, busy=lambda: "a chat answer is running",
+                                            spawn=False))[1])().startswith("Nothing was started: a chat answer")
+      and asked == [])
+check("a gate that cannot answer is a no",
+      C._ask_card(["a"], ["speed"], gate=lambda *a: 1 / 0)["allowed"] is False)
+check("chat never tests above 32k", C.CHAT_MAX_CTX == 32768)
+check("results in chat with nothing saved say so plainly",
+      "No model comparison has been saved" in (lambda: (setattr(C, "load_all", lambda d=None: []), C.chat_results())[1])())
+
+import jarvis_quick as Q  # noqa: E402
+def route(t):
+    r = Q.match(t)
+    return (r.name, (r.f or {}).get("do")) if r else None
+check("the sentences reach the comparison door",
+      route("benchmark the models") == ("model_compare", "run")
+      and route("compare my local models") == ("model_compare", "run")
+      and route("test the context size of my models") == ("model_compare", "context")
+      and route("how is the model comparison going") == ("model_compare", "progress")
+      and route("show the model comparison") == ("model_compare", "show"))
+check("older benchmark sentences keep their owners",
+      route("run a benchmark")[0] == "bench_run" and route("benchmark the coding model")[0] == "bench_run"
+      and route("run the benchmark suites")[0] == "bench_suites")
+
 src = (HERE / "jarvis_model_compare.py").read_text(encoding="utf-8")
 check("it never switches a model or preset",
       not any(w in src for w in ("jarvis_presets", "/api/pull", "switch_model", "ollama create")))

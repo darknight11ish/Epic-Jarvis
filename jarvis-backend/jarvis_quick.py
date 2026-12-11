@@ -42045,6 +42045,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_preset_current()
     if n == "bench_history":
         return _run_bench_history()
+    if n == "model_compare":
+        return _run_model_compare(intent.f)
     if n == "bench_run":
         return _run_bench_run(intent.f)
     if n == "bench_suites":
@@ -45077,6 +45079,26 @@ _AW_BENCH_HISTORY = re.compile(
 #: before the open/launch matcher, which used to read "start benchmarks" as
 #: "open the benchmarks app" and answer "I have asked this PC to open
 #: benchmarks." - a door that does not exist.
+#: Comparing SEVERAL local models (2026-12-11): "benchmark the models", "compare my
+#: models", "test the context size of my models". One approval card first; see
+#: jarvis_model_compare.py. Whole sentences only, so no older door loses a phrase.
+_MC_WHO = r"(?:all\s+)?(?:of\s+)?(?:the|my|your|our|all)?\s*(?:local\s+|installed\s+)?(?:ai\s+)?models"
+_MC_RUN = re.compile(
+    r"(?:please\s+)?(?:run\s+a\s+|do\s+a\s+|start\s+a\s+)?"
+    r"(?:benchmark|compare|test|bench|run\s+benchmarks?\s+on)\s+" + _MC_WHO
+    + r"(?:\s+against\s+each\s+other)?\s*[?.!]*$", re.I)
+_MC_CTX = re.compile(
+    r"(?:test|check|measure|benchmark|compare)\s+(?:the\s+)?context\s+(?:size|length|window)s?"
+    r"(?:\s+(?:of|on|for)\s+" + _MC_WHO + r")?\s*[?.!]*$"
+    r"|(?:test|check)\s+" + _MC_WHO + r"\s+(?:with|at)\s+(?:long|big|large)\s+context\s*[?.!]*$", re.I)
+_MC_PROGRESS = re.compile(
+    r"how(?:'s|\s+is)\s+the\s+(?:model\s+)?(?:comparison|model\s+benchmark)\s+(?:going|doing)"
+    r"|(?:model\s+)?comparison\s+(?:status|progress)", re.I)
+_MC_SHOW = re.compile(
+    r"(?:show|open|read|what\s+(?:are|were))\s+(?:me\s+)?(?:the\s+|my\s+)?(?:last\s+|latest\s+|newest\s+)?"
+    r"(?:model\s+(?:comparison|benchmark)s?(?:\s+results)?|results\s+of\s+the\s+model\s+comparison)"
+    r"\s*[?.!]*$", re.I)
+
 _AW_BENCH_PLURAL = re.compile(
     r"(?:start|run|do|take|begin)\s+(?:the\s+|some\s+|all\s+(?:of\s+)?the\s+)?"
     r"benchmarks\s*\??$", re.I)
@@ -45888,6 +45910,28 @@ def _run_bench_run(f: Optional[dict] = None) -> Result:
     said += (' The results will be kept in Brain, Model, Models - ask "what have '
              'you measured?" when it finishes.')
     return Result(said, "bench_run")
+
+
+def _run_model_compare(f: Optional[dict] = None) -> Result:
+    """Compare several local models: ONE approval card before anything runs."""
+    try:
+        import jarvis_model_compare as MC
+    except Exception:                                   # noqa: BLE001 - older PC
+        return Result("The model comparison is not on this backend yet, so nothing was "
+                      "tested.", "model_compare")
+    do = str((f or {}).get("do") or "run")
+    if do == "progress":
+        return Result(MC.chat_progress(), "model_compare")
+    if do == "show":
+        return Result(MC.chat_results(), "model_compare")
+    busy = None
+    try:
+        import jarvis_bench as B
+        busy = B.own_turn_hold
+    except Exception:                                   # noqa: BLE001
+        pass
+    parts = ("context",) if do == "context" else MC.PARTS
+    return Result(MC.chat_start(parts, busy=busy), "model_compare")
 
 
 def _run_bench_suites() -> Result:
@@ -47395,6 +47439,14 @@ def _awareness_chat(s: str, text: str) -> Optional[Intent]:
 
     if _AW_PRESET_CURRENT.fullmatch(low):
         return Intent("preset_current")
+    if _MC_CTX.fullmatch(low):
+        return Intent("model_compare", {"do": "context"})
+    if _MC_RUN.fullmatch(low):
+        return Intent("model_compare", {"do": "run"})
+    if _MC_PROGRESS.fullmatch(low):
+        return Intent("model_compare", {"do": "progress"})
+    if _MC_SHOW.fullmatch(low):
+        return Intent("model_compare", {"do": "show"})
     if _AW_BENCH_SUITES.fullmatch(low) or _AW_BENCH_PLURAL.fullmatch(low):
         return Intent("bench_suites")
     m = _AW_BENCH_TARGET.fullmatch(low)

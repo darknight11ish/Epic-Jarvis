@@ -4333,3 +4333,13 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "send_message": ("no", "outbound", "sends one message in your name to the Slack channel or phone app named on the card, word for word as the card shows it; a sent message cannot be unsent or edited from here, and other people will read it"),
 })
+
+# --------------------------------------------------------------------------
+#   Comparing the local models (jarvis_model_compare.py, 2026-12-11)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + the repair tool,
+# never a new patch). ONE card before a comparison starts: it loads each model
+# on the graphics cards in turn, which slows everything else for a long while.
+_RISK.update({
+    "model_compare_run": ("yes", "local", "loads each model you have installed, one after another, on the graphics cards in this PC and asks it test questions, so Atlas may answer slowly or not at all until it finishes; it never changes which model Atlas uses, and the dated results are saved on this PC only"),
+})
