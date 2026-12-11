@@ -1,0 +1,1 @@
+- **A script to measure whether Gemma 4's "guess ahead" drafter speeds up General** - `scripts\measure-gemma-drafter.ps1` compares guessing-ahead off, the model's default, and 2/3/4 guessed words (plus ngram-mod) on a private Ollama, changing nothing on your PC; the plan is in `docs/MEASURE-GENERAL-GPU-PAIRS.md`. Nothing is switched on until measured.
