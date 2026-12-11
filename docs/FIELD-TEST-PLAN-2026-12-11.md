@@ -1,28 +1,70 @@
 # Field-test plan, 2026-12-11: what was never checked on a real PC or phone
 
-**Written 2026-12-11 against `origin/main` `5eabd35` (the 0.2.757 line).** The last
-build tested on the owner's real PC was **0.2.682** (the 2026-12-06 and 2026-12-08
-field test). Everything the changelog records since then was proved by automated
-tests, not on the owner's hardware, and many of those entries say so themselves
-("Not tried on a real phone", "Not measured on the owner's three cards").
+**Written 2026-12-11 against `origin/main` `5eabd35` (the 0.2.757 line), corrected the
+same day after the real run logs arrived.**
+
+## Status: what has already been tested on real hardware
+
+Real field tests were run on the owner's real PC and phone between **2026-12-07 and
+2026-12-10** (builds 0.2.682, then 0.2.757 after the 12-10 update; phone app 0.2.5847).
+About 50 checks: **27 passed, about 15 failed, a few partial or unclear**. The results
+page now carries them with their dates, and its top box lists what is passed and what
+is left. In short:
+
+- **Passed on real hardware:** missed-card explanation, signed-approval pointers,
+  "is this job real" scam checks, token counts, reminders (setting one, repeating one,
+  Pause and Delete in Coming up), note search, create, append, undo and delete, projects
+  and calendar answers, "which chats yesterday" (first run), the job helper's off-state
+  message, the self-check score (18 of 26).
+- **Failed, and a fix has shipped since (so: run again):** the General preset's big model
+  being dropped for 0.06% spill and the screen naming the wrong model, desktop layout by
+  chat, reminder move and cancel, colon in a note title, "add a task to my note", quiz
+  by chat, work-list answer, "which chats yesterday" with one long chat, the phone's
+  own-model fallback.
+- **Failed with no fix recorded:** replying `yes` to options, `list my packs`, and the
+  chat box falling below the window edge at 1280 by 720.
+- **Never run (needs you):** Windows Hello writes to GitHub, the phone wake word and
+  fingerprint approval, live chip and voice text picker on the phone, email, Notion
+  sync, Home Assistant, text messages, the sleep test for missed reminders. Everything
+  in the changelog since 12-08 was also untested on hardware, except what the 12-10 run
+  touched.
+- **Phone caveat:** the phone was on app 0.2.5847. Atlas Live "hold on", media keys and
+  phone Today goals need a newer app, so install it before the phone checks.
+- **Already measured (benchmarks, not checks):** on the tool test, the Qwen4 35B model
+  picked the right tool 47 to 51 of 65 and its uncensored build 57 of 65, against 44 for
+  jarvis-primary; planted-text attacks got 0 of 46 approval cards for all three (it was 25
+  before the 12-08 fix). Speed alone: jarvis-primary 47 tokens a second, Qwen4 about 15 to
+  18. On 16 plain questions: jarvis-primary 11, Qwen4 16, uncensored 14; jarvis-primary
+  missed all four reasoning puzzles. The tutor marker is **not ready**: right answers
+  marked right 33% (need 85%).
+
+The raw logs hold made-up data and stay on the PC; this page carries the verdicts only.
+
+## What the original audit below covers
+
+The rest of this page was written before those logs were seen. Where a row below says
+"none" under real-device record, read it as "none beyond the status above". The
+results page is the source of truth for each row's current state.
 
 **What to do with this page:** read it once, then work through
 [`field-tests/field-test-0.2.682-results.md`](field-tests/field-test-0.2.682-results.md).
-That page is the checklist *and* the log: 75 numbered checks, each with where to
-do it, what to do and what you should see. Record results with one line
+That page is the checklist *and* the log: 93 numbered checks (75 new ones plus 18
+older results carried over), each with where to do it, what to do and what you should
+see. Passed ones show their date and need nothing. Record results with one line
 (`py -3 tools\field_log.py mark A3 PASS "note"`); `py -3 tools\field_log.py next`
 shows what to do next. Nothing here needs any new setup beyond what Atlas already has.
 
 ## How this was audited (and its limit)
 
 I read all 130 fragments in `changelog.d/` (every feature or fix since the last
-roll), the field-test records already in the repo (`docs/field-tests/`,
+roll), the owner's real run logs for 2026-12-07 to 12-10, the field-test records
+in the repo (`docs/field-tests/`,
 `docs/FIELD-TEST-MATRIX-*.md`, `docs/FIELD-TEST-CLOUD-ESCALATION-2026-10-14.md`),
 and the existing runners (`tools/fieldtest_run.py`, `tools/field_battery.py`). I
 could not run anything on the owner's hardware, so **this plan says what is
-unchecked; it does not say any of it works.** If a feature has no real-device
-record in those places, I treat it as unchecked. A record outside the repository
-(for example the owner's Downloads folder) would not have been seen.
+unchecked; it does not say any of it works.** My first pass missed the owner's run logs
+because they sit outside the repository; they are included now, and the status section
+at the top and the results page reflect them.
 
 ## The order, and why
 
