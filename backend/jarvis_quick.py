@@ -2923,6 +2923,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- "clear my temp files" (jarvis_storage_health.request_apply, 2026-12-11):
+    # starts the ONE existing cleanup approval card. Nothing is deleted or moved
+    # unless a person taps yes on that card; a spoken yes approves nothing.
+    got = _storage_cleanup(s)
+    if got is not None:
+        return got
+
     # --- "do I have a medical record stored": counts only, never contents
     # (jarvis_medical_advocate.status, 2026-12-08; the owner chose read-only
     # status). It latches the privacy switch first, like every read of that store.
@@ -5165,14 +5172,73 @@ def _run_storage_scan(intent: Intent) -> Result:
             lines.append("- {0}: {1} item(s), {2} - {3}".format(
                 cand.get("label") or "items", int(cand["count"]),
                 SH._size(cand.get("bytes") or 0), verb))
-        lines.append("This was a look only: nothing was deleted or moved. Clearing "
-                     "anything needs its own approval card, and I cannot start that "
-                     "from chat yet.")
+        lines.append("This was a look only: nothing was deleted or moved. To clear "
+                     "something, say \"clear my temp files\": that puts up an approval "
+                     "card listing every file, and nothing goes unless you approve it.")
         return Result("\n".join(lines), "storage_scan")
     except Exception as exc:                                    # noqa: BLE001
         return Result("I could not scan this PC's storage just now "
                       "({0}), so I will not guess.".format(type(exc).__name__),
                       "storage_scan")
+
+
+_STORAGE_CLEANUP = re.compile(
+    r"(?:please\s+)?(?:clear|clean\s*up|clean\s+out|delete|remove|empty)\s+"
+    r"(?:out\s+)?(?:all\s+)?(?:my\s+|the\s+|(?:jarvis|atlas)'?s?\s+)?"
+    r"(?:(?P<temp>temp(?:orary)?\s+files|temp\s+folder)|"
+    r"(?P<cache>(?:python\s+|\.?pyc\s+)?cache(?:\s+files)?|pycache)|"
+    r"(?P<logs>(?:old\s+)?(?:jarvis|atlas)?\s*log\s+files|old\s+logs)|"
+    r"(?P<snaps>old\s+(?:update\s+|deploy\s+)?backups)|"
+    r"(?P<all>(?:jarvis|atlas)\s+(?:storage|junk|clutter)|junk\s+files))"
+    r"(?:\s+(?:please|now))?")
+
+
+def _storage_cleanup(s: str) -> Optional[Intent]:
+    """Whole sentences only. A sentence that names no Atlas item ("delete my
+    files") is not ours, and the voice never picks a category it was not given."""
+    m = _STORAGE_CLEANUP.fullmatch(s)
+    if not m:
+        return None
+    cats = []
+    if m.group("temp"):
+        cats.append("temp_files")
+    if m.group("cache"):
+        cats.append("pycache")
+    if m.group("logs"):
+        cats.append("logs")
+    if m.group("snaps"):
+        cats.append("old_deploy_snapshots")
+    if m.group("all"):
+        cats = ["pycache", "temp_files"]
+    return Intent("storage_cleanup", {"categories": cats}) if cats else None
+
+
+def _run_storage_cleanup(intent: Intent) -> Result:
+    """Raises the ONE existing cleanup approval card and returns at once. It
+    deletes and moves nothing itself: only a person's tap on the card does."""
+    cats = list((intent.f or {}).get("categories") or [])
+    try:
+        import jarvis_storage_health as SH
+        status, out = SH.handle_post(SH.APPLY_PATH, {"categories": cats})
+    except Exception as exc:                                    # noqa: BLE001
+        return Result("I could not start a cleanup just now ({0}), so nothing "
+                      "was touched.".format(type(exc).__name__), "storage_cleanup")
+    if status == 202:
+        n = int(out.get("count") or 0)
+        reply = ("I put an approval card on your screen. It lists all {0} item(s), "
+                 "{1}, with their exact paths. Nothing is deleted or moved unless "
+                 "you tap approve on it.".format(n, SH._size(out.get("bytes") or 0)))
+        if out.get("quarantine_dir"):
+            reply += " Logs and old backups are set aside, not deleted, so you can put them back."
+        return Result(reply, "storage_cleanup")
+    if status == 200:
+        return Result("There is nothing safe to clear there right now. "
+                      "Nothing was touched.", "storage_cleanup")
+    if status == 409:
+        return Result("A cleanup card is already waiting for you. Answer that one first.",
+                      "storage_cleanup")
+    return Result("I could not start that cleanup: {0} Nothing was touched.".format(
+        str(out.get("error") or "it failed.").rstrip(".") + "."), "storage_cleanup")
 
 
 _MEDICAL_STATUS = re.compile(
@@ -42918,6 +42984,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_pc_facts(f)
     if n == "storage_scan":
         return _run_storage_scan(intent)
+    if n == "storage_cleanup":
+        return _run_storage_cleanup(intent)
     if n == "medical_status":
         return _run_medical_status(intent)
     if n in ("phone_ring", "phone_stop"):

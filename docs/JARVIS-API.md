@@ -36686,7 +36686,10 @@ other tool, and §184.10 says what the shipped list names on this tree.
   behind its ONE `conversation_clear` card. The explainer and `open_area` from
   the first sketch are still NOT built; the portrait's routes and the existing
   `feature_guide` answer that side.
-- **The storage routes have no chat tools and no app screen yet**, on the tree
+- **The storage routes have one chat start and no app screen yet** (2026-12-11:
+  "clear my temp files" in chat raises the same ONE `storage_cleanup` card
+  through `POST /api/storage/cleanup`, never anything on its own; no model tool
+  and no app page yet), on the tree
   this was written from: `/api/storage/scan`, `/api/storage/cleanup/plan` and
   `/api/storage/cleanup` answer and are fully tested, but no `storage_scan`/
   `storage_cleanup` model tool is registered and neither app draws a storage
