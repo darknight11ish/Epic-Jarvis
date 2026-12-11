@@ -42165,6 +42165,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_preset_current()
     if n == "bench_history":
         return _run_bench_history()
+    if n == "model_compare":
+        return _run_model_compare(intent.f)
     if n == "bench_run":
         return _run_bench_run(intent.f)
     if n == "bench_suites":
@@ -44295,7 +44297,190 @@ def _run_briefing(intent: Intent, sched, now: float) -> Result:
                   nouns=("briefing",))
 
 
+# --------------------------------------------------------------------------
+#   Several requests in one message (2026-12-10)
+# --------------------------------------------------------------------------
+
+#: Words that START a new command or question. A second clause has to open with
+#: one of these before a message is read as several requests - "remind me to buy
+#: salt and pepper" is one request, "remind me at 5 to call mum and add milk to
+#: my shopping note" is two.
+_MULTI_LEADS = (
+    r"remind|set|add|turn|switch|what|what's|whats|show|tell|cancel|delete|remove|"
+    r"start|stop|open|check|read|play|how\s+much|how\s+many|when|where|who|"
+    r"create|make|put|pause|resume|mute|unmute|snooze|clear|list|find|search|enable|disable")
+_MULTI_SPLIT_RX = re.compile(
+    r"\s*(?:[;]|\.\s+|\s+\d{1,2}[.)]\s+|,?\s+(?:and\s+)?(?:also|after\s+that|afterwards|next|finally)[,\s]+"
+    r"|,?\s+and\s+then\s+|,\s*then\s+|\s+then\s+|,\s+and\s+|,\s*|\s+and\s+)"
+    r"(?=(?:please\s+)?(?:" + _MULTI_LEADS + r")\b)", re.I)
+#: More than this and the message goes to the model, which can plan it as one.
+MULTI_REQUEST_CAP = 4
+#: Intents that read a whole multi-clause sentence on purpose.
+_MULTI_WHOLE_OWNERS = frozenset({"note_create", "chat_tag"})
+#: A part that deletes or asks for "all"/"every" is never run as one of several.
+_MULTI_BULK_RX = re.compile(r"\b(?:delete|remove|erase|wipe|clear|forget|all\s+(?:of\s+)?(?:my|the)|every|everything)\b", re.I)
+
+
+def _multi_clauses(text) -> list:
+    """The separate requests in one message, in the order spoken, or [] when it
+    is one request. Pure: it reads nothing and changes nothing."""
+    t = " ".join(str(text or "").split())
+    if len(t) < 12 or len(t) > 600:
+        return []
+    t = re.sub(r"^\d{1,2}[.)]\s+", "", t)
+    # "Hey Jarvis, where am I talking from?": the name said first is the wake
+    # phrase, not a request of its own, so its comma must not split the sentence.
+    t = re.sub(r"^(?:(?:hey|hi|hello|ok|okay|yo)[,\s]+)?(?:jarvis|atlas)\b[,\s]+", "", t,
+               flags=re.I)
+    parts = [re.sub(r"^(?:\d{1,2}[.)]\s+|(?:first|firstly|first of all|then|next)[,\s]+)", "",
+                    p.strip(" ,;."), flags=re.I).strip() for p in _MULTI_SPLIT_RX.split(t)]
+    parts = [p for p in parts if p]
+    # "no, cancel that alarm" / "ok, set a timer": a one-word lead-in is not a request.
+    if any(len(p.split()) < 2 for p in parts):
+        return []
+    return parts if len(parts) >= 2 else []
+
+
+def _multi_conflict(intents: list) -> Optional[str]:
+    """Two clauses that ask for opposite things on the same switch. Returns the
+    question to ask, or None. Nothing has run when this is asked."""
+    seen = {}
+    for it in intents:
+        key = (it.name, str((it.f or {}).get("key") or (it.f or {}).get("name") or ""))
+        if not key[1] or "on" not in (it.f or {}):
+            continue
+        if key in seen and seen[key] != bool(it.f["on"]):
+            return ("You asked me to turn \"%s\" both on and off in one message, so I "
+                    "have changed nothing. Which do you want: on, or off?" % key[1].replace("_", " "))
+        seen[key] = bool(it.f["on"])
+    return None
+
+
+def _answer_multi(text, *, now, conversation, private, kw) -> "Optional[Result]":
+    """Run each request of a message on its own and say what happened to each.
+
+    Rules, so nothing is silently dropped or half done:
+    * Only when EVERY part is something the fast path understands. If one part is
+      not (a question for the model, a calendar read), the whole message goes to
+      the model untouched, so nothing runs twice and nothing is skipped.
+    * Opposite orders on one switch are asked about first, before anything runs.
+    * The exact same part twice runs once. More than MULTI_REQUEST_CAP parts go to
+      the model.
+    * Each part keeps its own permission card and its own undo; nothing here
+      approves anything.
+    Returns a Result, or None meaning "not a clean several-request message": the
+    caller then does exactly what it did before."""
+    clauses = _multi_clauses(text)
+    if not clauses:
+        return None
+    # A sentence one lane already owns whole ("create a note called X, pin it, and
+    # add Y" is one note_create) is never split.
+    try:
+        whole = match(text, now, conversation, said=newest_jarvis_words(kw.get("messages")))
+    except Exception:                           # noqa: BLE001
+        whole = None
+    if whole is not None and (whole.name in _MULTI_WHOLE_OWNERS
+                              or whole.name.startswith(("feature_", "capab"))):
+        return None
+    if whole is not None and whole.name.startswith("note"):
+        # The notes lane reads whole sentences with "and also ..." tails ("move X
+        # into Y and create the folder"). Split only when a later part is plainly
+        # something else's (a reminder, a setting, a calendar read).
+        def _other(c):
+            try:
+                it = match(c, now, conversation, said=newest_jarvis_words(kw.get("messages")))
+            except Exception:                   # noqa: BLE001
+                return False
+            return it is not None and not it.name.startswith("note")
+        if not any(_other(c) for c in clauses[1:]):
+            return None
+    uniq = []
+    for c in clauses:
+        if c.lower() not in [u.lower() for u in uniq]:
+            uniq.append(c)
+    if len(uniq) < 2:
+        return None
+    if len(uniq) > MULTI_REQUEST_CAP:
+        return _MULTI_TO_MODEL
+    said = kw.get("messages")
+    intents = []
+    for c in uniq:
+        try:
+            it = match(c, now, conversation, said=newest_jarvis_words(said))
+        except Exception:                       # noqa: BLE001 - never a failed turn
+            it = None
+        intents.append(it)
+    if any(_MULTI_BULK_RX.search(c) for c in uniq) or any(
+            it is not None and it.name in ("forget_range", "forget_all", "chat_tag") for it in intents):
+        return None
+    matched = [it for it in intents if it is not None]
+    if not matched:
+        return None
+    if len(matched) != len(uniq):
+        # Some part is not the fast path's. Hand the whole message to the model
+        # so nothing is dropped; a single swallowing match is the old bug.
+        return _MULTI_TO_MODEL
+    ask = _multi_conflict(matched)
+    if ask:
+        return Result(ask, "multi_conflict")
+    results = []
+    for c in uniq:
+        r = _answer_one(c, **kw)
+        if r is None:
+            r = Result("I could not do that part.", "multi_part_failed")
+        results.append((c, r))
+    import dataclasses as _dc
+    out = Result("", "multi_request")
+    lines = []
+    for n, (c, r) in enumerate(results, 1):
+        lines.append("%d. %s" % (n, str(r.reply or "").strip()))
+        for f in _dc.fields(Result):
+            if f.name in ("reply", "intent"):
+                continue
+            v = getattr(r, f.name)
+            cur = getattr(out, f.name)
+            if isinstance(v, list):
+                setattr(out, f.name, list(cur) + v)
+            elif isinstance(v, tuple):
+                setattr(out, f.name, tuple(cur) + v)
+            elif isinstance(v, str):
+                setattr(out, f.name, (cur + (" " if cur and v else "") + v) if v else cur)
+            elif v and not cur:
+                setattr(out, f.name, v)
+    out.reply = ("That was %d requests. Here is each one:\n" % len(results)) + "\n".join(lines)
+    return out
+
+
+#: Returned by `_answer_multi` for "the model should read the whole message".
+_MULTI_TO_MODEL = object()
+
+
 def answer(text, *, sched=None, now: Optional[float] = None,
+           conversation: Optional[str] = None, seen: Optional[float] = None,
+           temporary: bool = False, private: bool = False, peer=None, local=None,
+           messages=None, desktop=None,
+           client_surface: Optional[str] = None,
+           live: bool = False, project=None) -> Optional[Result]:
+    """The fast path, now aware of messages that hold several requests (see
+    `_answer_multi`). One request: exactly `_answer_one`, byte for byte."""
+    kw = dict(sched=sched, seen=seen, temporary=temporary, private=private, peer=peer,
+              local=local, messages=messages, desktop=desktop,
+              client_surface=client_surface, live=live, project=project)
+    t = time.time() if now is None else now
+    if not private and _multi_clauses(text):
+        try:
+            multi = _answer_multi(text, now=t, conversation=conversation, private=private,
+                                  kw=dict(kw, now=t, conversation=conversation))
+        except Exception:                           # noqa: BLE001 - never a failed turn
+            multi = None
+        if multi is _MULTI_TO_MODEL:
+            return None
+        if multi is not None:
+            return multi
+    return _answer_one(text, now=now, conversation=conversation, **kw)
+
+
+def _answer_one(text, *, sched=None, now: Optional[float] = None,
            conversation: Optional[str] = None, seen: Optional[float] = None,
            temporary: bool = False, private: bool = False, peer=None, local=None,
            messages=None, desktop=None,
@@ -45199,6 +45384,26 @@ _AW_BENCH_HISTORY = re.compile(
 #: before the open/launch matcher, which used to read "start benchmarks" as
 #: "open the benchmarks app" and answer "I have asked this PC to open
 #: benchmarks." - a door that does not exist.
+#: Comparing SEVERAL local models (2026-12-11): "benchmark the models", "compare my
+#: models", "test the context size of my models". One approval card first; see
+#: jarvis_model_compare.py. Whole sentences only, so no older door loses a phrase.
+_MC_WHO = r"(?:all\s+)?(?:of\s+)?(?:the|my|your|our|all)?\s*(?:local\s+|installed\s+)?(?:ai\s+)?models"
+_MC_RUN = re.compile(
+    r"(?:please\s+)?(?:run\s+a\s+|do\s+a\s+|start\s+a\s+)?"
+    r"(?:benchmark|compare|test|bench|run\s+benchmarks?\s+on)\s+" + _MC_WHO
+    + r"(?:\s+against\s+each\s+other)?\s*[?.!]*$", re.I)
+_MC_CTX = re.compile(
+    r"(?:test|check|measure|benchmark|compare)\s+(?:the\s+)?context\s+(?:size|length|window)s?"
+    r"(?:\s+(?:of|on|for)\s+" + _MC_WHO + r")?\s*[?.!]*$"
+    r"|(?:test|check)\s+" + _MC_WHO + r"\s+(?:with|at)\s+(?:long|big|large)\s+context\s*[?.!]*$", re.I)
+_MC_PROGRESS = re.compile(
+    r"how(?:'s|\s+is)\s+the\s+(?:model\s+)?(?:comparison|model\s+benchmark)\s+(?:going|doing)"
+    r"|(?:model\s+)?comparison\s+(?:status|progress)", re.I)
+_MC_SHOW = re.compile(
+    r"(?:show|open|read|what\s+(?:are|were))\s+(?:me\s+)?(?:the\s+|my\s+)?(?:last\s+|latest\s+|newest\s+)?"
+    r"(?:model\s+(?:comparison|benchmark)s?(?:\s+results)?|results\s+of\s+the\s+model\s+comparison)"
+    r"\s*[?.!]*$", re.I)
+
 _AW_BENCH_PLURAL = re.compile(
     r"(?:start|run|do|take|begin)\s+(?:the\s+|some\s+|all\s+(?:of\s+)?the\s+)?"
     r"benchmarks\s*\??$", re.I)
@@ -46010,6 +46215,28 @@ def _run_bench_run(f: Optional[dict] = None) -> Result:
     said += (' The results will be kept in Brain, Model, Models - ask "what have '
              'you measured?" when it finishes.')
     return Result(said, "bench_run")
+
+
+def _run_model_compare(f: Optional[dict] = None) -> Result:
+    """Compare several local models: ONE approval card before anything runs."""
+    try:
+        import jarvis_model_compare as MC
+    except Exception:                                   # noqa: BLE001 - older PC
+        return Result("The model comparison is not on this backend yet, so nothing was "
+                      "tested.", "model_compare")
+    do = str((f or {}).get("do") or "run")
+    if do == "progress":
+        return Result(MC.chat_progress(), "model_compare")
+    if do == "show":
+        return Result(MC.chat_results(), "model_compare")
+    busy = None
+    try:
+        import jarvis_bench as B
+        busy = B.own_turn_hold
+    except Exception:                                   # noqa: BLE001
+        pass
+    parts = ("context",) if do == "context" else MC.PARTS
+    return Result(MC.chat_start(parts, busy=busy), "model_compare")
 
 
 def _run_bench_suites() -> Result:
@@ -47517,6 +47744,14 @@ def _awareness_chat(s: str, text: str) -> Optional[Intent]:
 
     if _AW_PRESET_CURRENT.fullmatch(low):
         return Intent("preset_current")
+    if _MC_CTX.fullmatch(low):
+        return Intent("model_compare", {"do": "context"})
+    if _MC_RUN.fullmatch(low):
+        return Intent("model_compare", {"do": "run"})
+    if _MC_PROGRESS.fullmatch(low):
+        return Intent("model_compare", {"do": "progress"})
+    if _MC_SHOW.fullmatch(low):
+        return Intent("model_compare", {"do": "show"})
     if _AW_BENCH_SUITES.fullmatch(low) or _AW_BENCH_PLURAL.fullmatch(low):
         return Intent("bench_suites")
     m = _AW_BENCH_TARGET.fullmatch(low)

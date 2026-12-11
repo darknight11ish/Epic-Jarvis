@@ -9,6 +9,9 @@ three choices you make in Settings, so you do not say them every lesson:
   chunk   how big each piece is        short (2 sentences) | normal (4) | long (6)
   hints   hints before it tells you    0, 1 or 2
   depth   how it pitches the lesson    beginner | normal | challenge
+  length  how much a quiz, lesson or   quick | normal | deep
+          set of study notes covers    (3 / 5 / 10 questions; 5 / 12 / 20 parts;
+                                       brief / standard / detailed notes)
 
 One small JSON file (`tutor-prefs.json`) beside the other settings. `jarvis_tutor.py`
 reads it through `load()` and never writes a file itself. A lesson can still
@@ -37,8 +40,9 @@ STATE_PATH = "/api/tutor-settings"
 
 CHUNKS = ("short", "normal", "long")
 DEPTHS = ("beginner", "normal", "challenge")
+LENGTHS = ("quick", "normal", "deep")
 HINTS = (0, 1, 2)
-DEFAULTS = {"chunk": "short", "hints": 2, "depth": "normal"}
+DEFAULTS = {"chunk": "short", "hints": 2, "depth": "normal", "length": "normal"}
 
 TITLE = "Teaching"
 DETAIL = ("How Atlas teaches when you say \"teach me\": how big each piece is, how many "
@@ -56,6 +60,10 @@ LABELS = {
               "beginner": "Beginner - plain words, small steps",
               "normal": "Normal",
               "challenge": "Challenge - assume I know the basics"},
+    "length": {"title": "How much to cover",
+               "quick": "Quick - 3 questions, a short lesson, brief notes",
+               "normal": "Normal - 5 questions, a medium lesson, standard notes (default)",
+               "deep": "Deep - 10 questions, a long lesson, detailed notes"},
 }
 
 _LOCK = threading.Lock()
@@ -89,7 +97,7 @@ def normalize(key: str, value):
             return None
         return n if n in HINTS else None
     text = str(value or "").strip().casefold()
-    return text if text in {"chunk": CHUNKS, "depth": DEPTHS}.get(key, ()) else None
+    return text if text in {"chunk": CHUNKS, "depth": DEPTHS, "length": LENGTHS}.get(key, ()) else None
 
 
 def _read() -> dict:
@@ -117,7 +125,7 @@ def current() -> dict:
 
 
 def save(changes: dict) -> dict:
-    """Validate and save `changes` (any of chunk, hints, depth); return `current()`.
+    """Validate and save `changes` (any of chunk, hints, depth, length); return `current()`.
     Raises ValueError for an unknown key or a value that is not allowed."""
     if not isinstance(changes, dict) or not changes:
         raise ValueError("nothing to change")
@@ -128,7 +136,7 @@ def save(changes: dict) -> dict:
         got = normalize(key, value)
         if got is None:
             raise ValueError(f"{key}: not one of "
-                             f"{', '.join(str(x) for x in {'chunk': CHUNKS, 'hints': HINTS, 'depth': DEPTHS}[key])}")
+                             f"{', '.join(str(x) for x in {'chunk': CHUNKS, 'hints': HINTS, 'depth': DEPTHS, 'length': LENGTHS}[key])}")
         clean[key] = got
     target = path()
     with _LOCK:
@@ -158,6 +166,8 @@ def state() -> dict:
                  "choices": choices("hints", HINTS)},
                 {"key": "depth", "title": LABELS["depth"]["title"], "value": cur["depth"],
                  "choices": choices("depth", DEPTHS)},
+                {"key": "length", "title": LABELS["length"]["title"], "value": cur["length"],
+                 "choices": choices("length", LENGTHS)},
             ], **cur}
 
 
@@ -173,7 +183,7 @@ def handle_post(route: str, body: object) -> tuple:
         return 404, {"ok": False, "error": "not_found"}
     if not isinstance(body, dict) or not body:
         return 400, {"ok": False, "error": "bad_body",
-                     "message": "send a JSON object with chunk, hints or depth"}
+                     "message": "send a JSON object with chunk, hints, depth or length"}
     try:
         save(body)
     except ValueError as exc:

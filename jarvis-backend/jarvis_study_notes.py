@@ -2,9 +2,9 @@
 (Study P1, PR-ST1; spec: "Study P1: Unified Add Hub, Code-Verified Study Notes &
 Deterministic Chapters", 2026-12-01).
 
-NEW MODULE. Pure Python standard library. NOT yet in `_where.SHIPPED` and no
-`jarvis-backend/` twin: nothing calls it until PR-ST2 wires the routes and the
-tools, and a module nobody calls is not shipped.
+Pure Python standard library. Wired 2026-12-11: `jarvis_quiz_tool.py`'s `notes`
+step calls `make_notes` after a quiz or lesson, and the notes are saved only by
+`vault_write` (`study_notes_id`), under the usual approval card.
 
 WHAT IT IS FOR, IN PLAIN WORDS
 Atlas's local model can write study notes from a document, a photo, a recording
@@ -19,7 +19,8 @@ The second half cuts a long recording into chapters with no model at all: it
 looks for pauses and for the moment the vocabulary changes.
 
 THE RULES IT KEEPS (each has a test in test_study_notes.py)
-  * No network, no model call, no file is opened for writing. Nothing here
+  * No network, no file is opened for writing, and no model is imported here (the
+    one model door is handed in by the caller). Nothing here
     touches JARVIS_CONFIG_DIR or any other folder. A proposal lives in this
     process's memory only (newest 20 kept) until a later, carded step saves it.
   * Honest places only: a document bullet cites `Part N - heading`, a recording
@@ -50,6 +51,27 @@ MAX_PROPOSALS = 20
 DETAILS = ("brief", "standard", "detailed")
 BULLET_TARGETS = {"brief": (5, 8), "standard": (8, 14), "detailed": (14, 22)}
 MAX_FOCUS_CHARS = 120
+
+# "How much to cover" (Settings -> Teaching, `length`): the same three words size the
+# quiz, the lesson and the notes, so one choice means the same thing everywhere.
+LENGTHS = ("quick", "normal", "deep")
+LENGTH_DETAIL = {"quick": "brief", "normal": "standard", "deep": "detailed"}
+LENGTH_QUESTIONS = {"quick": 3, "normal": 5, "deep": 10}
+NOTES_FOLDER = "Study notes"
+NOTES_SCHEMA = {
+    "type": "object",
+    "properties": {"title": {"type": "string"},
+                   "sections": {"type": "array", "items": {
+                       "type": "object",
+                       "properties": {"heading": {"type": "string"},
+                                      "bullets": {"type": "array", "items": {
+                                          "type": "object",
+                                          "properties": {"point": {"type": "string"},
+                                                         "chunk_id": {"type": "string"},
+                                                         "quote": {"type": "string"}},
+                                          "required": ["point", "chunk_id", "quote"]}}},
+                       "required": ["heading", "bullets"]}}},
+    "required": ["title", "sections"]}
 
 PAUSE_SECONDS = 2.5
 WINDOW_SECONDS = 90.0
@@ -374,6 +396,41 @@ def verify_study_notes(raw, chunks, source_label: str = ""):
         while len(_STORE) > MAX_PROPOSALS:
             _STORE.popitem(last=False)
     return proposal
+
+
+def make_notes(text, ask, *, length: str = "normal", source_label: str = "",
+               focus: str = "") -> dict:
+    """Study notes from `text`, checked by plain code. `ask(system, user, schema,
+    num_predict)` is the one model door (the caller passes its own; this module
+    imports nothing and calls no model itself). Returns what `verify_study_notes`
+    returns, plus `suggested_path` when ok. One pass only: callers hand in text
+    that already fits the model's window, and a longer text is cut to its first
+    pass here, never silently summarised past what the model was shown."""
+    length = length if length in LENGTHS else "normal"
+    chunks = chunks_from_text(clean_outside_text(text if isinstance(text, str) else ""))
+    passes = batches(chunks)
+    if not passes:
+        return {"ok": False, "reason": "no_text", "dropped_count": 0,
+                "message": "There is no text to make notes from."}
+    msgs = build_prompt(passes[0], LENGTH_DETAIL[length], focus)
+    try:
+        raw = ask(msgs[0]["content"], msgs[1]["content"], NOTES_SCHEMA, 2200)
+    except Exception:                                    # noqa: BLE001
+        return {"ok": False, "reason": "model_unavailable", "dropped_count": 0,
+                "message": "The local model is not answering, so no notes were made."}
+    out = verify_study_notes(raw, passes[0], source_label)
+    if out.get("ok"):
+        out["suggested_path"] = note_path(out["title"])
+        out["length"] = length
+        out["covered_all"] = len(passes) == 1
+    return out
+
+
+def note_path(title: str) -> str:
+    """`Study notes/<title>.md`, with anything a file name cannot hold removed."""
+    name = re.sub(r'[\\/:*?"<>|#^\[\]\x00-\x1f]', " ", str(title or ""))
+    name = re.sub(r"\s+", " ", name).strip(" .")[:80] or "Study notes"
+    return f"{NOTES_FOLDER}/{name}.md"
 
 
 def render_markdown(p: dict) -> str:

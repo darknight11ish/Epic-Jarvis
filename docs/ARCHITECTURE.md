@@ -3062,6 +3062,8 @@ and in this paragraph.
 
 ### One-sided on purpose
 
+**Cloud answer check and "what leaves" card (2026-12-11), not yet two-sided.** The router side is built (`jarvis_cloud_check.py`, `choose(local_answer=, words_shown=)`), but neither app shows the card yet and the chat relay does not call it. That is unfinished work, not a decision to leave one app out: the card must land on the desktop AND the phone, with the same words, before this is switched on.
+
 The two apps are meant to do the same things. These are the exceptions, each
 with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
@@ -3073,6 +3075,12 @@ backend routes, in both directions; the rest are listed here only.
   desktop's Settings. The phone has no picker yet, but a lesson started from the
   phone uses the same saved choices and takes the same per-lesson words ("slower",
   "hint"); a phone picker is the remaining slice, not a decision against one.
+  **Since 2026-12-11 the same picker also holds "How much to cover"** (Quick, Normal
+  or Deep: 3, 5 or 10 quiz questions, 5, 12 or 20 lesson parts, brief, standard or
+  detailed study notes). The phone gets the whole feature through chat - saying
+  "quick quiz" or "deep" works, the end-of-quiz "make study notes?" offer is the
+  backend's, and the save uses the usual `vault_write` approval card - but not the
+  picker, for the same reason as above.
 - **Goals on the phone's Today card are a phone-only switch** (2026-12-10). "Show goals" (off by default, one flag on the phone, `TodayGoalsPrefs`) adds the briefing's goals section to the Today card's "From your briefing" parts. The desktop already shows that section in its briefing and lists each goal's next step on its Today board, so it gets no second switch.
 
 - **Editing the "About you" style card is desktop-only** (2026-12-06). The card's

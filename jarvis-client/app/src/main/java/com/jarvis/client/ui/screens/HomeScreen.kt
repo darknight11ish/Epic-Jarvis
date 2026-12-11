@@ -1489,6 +1489,8 @@ fun HomeScreen(
         // the review's C2: Live was invisible here, and hard to find.
         HomeLiveStrip(onOpen = actions.onOpenLive)
         state.keepAliveOffer?.let { KeepAliveOffer(it, actions.onKeepLinkAlive, actions.onDismissKeepAlive) }
+        // One gentle tip when the words just sent fit it (ui/screens/AbilityTipsPlate.kt).
+        AbilityTipLine(said = state.lastUserText, streaming = state.streaming)
 
         val listState = rememberLazyListState()
         // Where "Open the approval →" actually lands. The id used to be set and

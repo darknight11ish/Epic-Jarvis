@@ -367,6 +367,10 @@
       "title": "Atlas wants to change what it remembers"
     },
     {
+      "action": "model_compare_run",
+      "title": "Atlas wants to compare your AI models on this PC"
+    },
+    {
       "action": "models_create",
       "title": "Atlas wants to make a tuned copy of an AI model"
     },
@@ -1709,6 +1713,18 @@
       "notice": {
         "title": "Atlas wants to change what it remembers",
         "summary": "Atlas wants to change what it remembers.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "model_compare_run",
+      "notice": {
+        "title": "Atlas wants to compare your AI models on this PC",
+        "summary": "Atlas wants to compare your AI models on this PC.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
