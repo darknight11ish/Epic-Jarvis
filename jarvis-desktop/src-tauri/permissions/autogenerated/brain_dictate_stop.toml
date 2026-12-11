@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-brain-dictate-stop"
+description = "Enables the brain_dictate_stop command without any pre-configured scope."
+commands.allow = ["brain_dictate_stop"]
+
+[[permission]]
+identifier = "deny-brain-dictate-stop"
+description = "Denies the brain_dictate_stop command without any pre-configured scope."
+commands.deny = ["brain_dictate_stop"]

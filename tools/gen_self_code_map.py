@@ -538,6 +538,7 @@ SUBSYSTEMS = (
         "modules": (
             "jarvis_self_portrait", "jarvis_self_improve", "jarvis_creator",
             "jarvis_identity", "jarvis_feedback", "jarvis_corrections", "jarvis_tutor", "jarvis_tutor_prefs", "jarvis_job_hunt", "jarvis_job_shortlist", "jarvis_model_compare", "jarvis_messaging", "jarvis_office", "selftest", "jarvis_self_code",
+            "jarvis_job_prefill",
             "jarvis_recent_changes", "jarvis_homework",
         ),
         "paths": ("VERSION",),

@@ -5580,9 +5580,29 @@ def _run_conversation_find(args: dict) -> dict:
                 return False
             return (lo is None or u >= lo) and (hi is None or u < hi)
         rows = [r for r in rows if _in_window(r)]
+        # An ongoing chat has messages on the day asked about but was last
+        # touched later (2026-12-10 field test: "which chats did I have
+        # yesterday" said none, because the one long chat was updated today).
+        # So also take the chats that had messages INSIDE the window.
+        if not query:
+            try:
+                import jarvis_chat_log as CL
+                seen = {r.get("id") for r in rows}
+                span = CL.overlapping(lo if lo is not None else 0.0,
+                                      hi if hi is not None else now + 86400.0, 101)
+                for it in span.get("items") or ():
+                    if isinstance(it, dict) and it.get("id") not in seen:
+                        rows.append({"id": it.get("id"), "title": it.get("title"),
+                                     "updated": it.get("updated"), "turns": it.get("in_frame"),
+                                     "device": None, "_continued": True})
+                        seen.add(it.get("id"))
+            except Exception:                   # noqa: BLE001 - the updated-date answer stands
+                pass
     out = [{"id": r.get("id"), "title": r.get("title"),
             "updated": r.get("updated"), "when": _chat_when(r.get("updated")),
-            "turns": r.get("turns"), "device": _chat_device_word(r.get("device"))}
+            "turns": r.get("turns"), "device": _chat_device_word(r.get("device")),
+            **({"note": "had messages that day and was last used later (see when)"}
+               if r.get("_continued") else {})}
            for r in rows[:limit]]
     note = ("Titles and dates only, never the chat's words. To read one, "
             "call conversation_open with its id.")
