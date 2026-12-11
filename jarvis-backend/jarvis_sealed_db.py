@@ -110,6 +110,125 @@ def operational_errors() -> tuple:
             if _cipher is not None else (sqlite3.OperationalError,))
 
 
+# ----------------------------------------- a locked file for the other stores
+
+def _to_sqlite(exc):
+    """The sqlite3 error that matches a lock-library one, by name, so a store's
+    own `except sqlite3.OperationalError` keeps working on a locked file. The
+    two libraries' error classes are separate and cannot be joined."""
+    cls = getattr(sqlite3, type(exc).__name__, sqlite3.DatabaseError)
+    if not (isinstance(cls, type) and issubclass(cls, sqlite3.Error)):
+        cls = sqlite3.DatabaseError
+    new = cls(*getattr(exc, "args", ()))
+    for attr in ("sqlite_errorcode", "sqlite_errorname"):
+        if hasattr(exc, attr):
+            try:
+                setattr(new, attr, getattr(exc, attr))
+            except Exception:                              # noqa: BLE001
+                pass
+    return new
+
+
+if _cipher is not None:
+
+    def _translated(name):
+        base = getattr(_cipher.Cursor, name)
+
+        def call(self, *a, **k):
+            try:
+                return base(self, *a, **k)
+            except _cipher.Error as exc:
+                raise _to_sqlite(exc) from None
+        call.__name__ = name
+        return call
+
+    class _TranslatingCursor(_cipher.Cursor):
+        execute = _translated("execute")
+        executemany = _translated("executemany")
+        executescript = _translated("executescript")
+        fetchone = _translated("fetchone")
+        fetchmany = _translated("fetchmany")
+        fetchall = _translated("fetchall")
+        __next__ = _translated("__next__")
+
+    _RF = _cipher.Connection.row_factory
+
+    #: The lock library's own connection class under a plain name: this is NOT a
+    #: sqlite3.Connection subclass, so test_sqlite_close_guard.py's "one module
+    #: defines one" rule (jarvis_sqlite.py) is untouched.
+    _CipherBase = _cipher.Connection
+
+    class ClosingConnection(_CipherBase):
+        """A locked-file connection that behaves like jarvis_sqlite's closing
+        sqlite3 one: `with ... as c:` commits and then CLOSES it; errors are
+        sqlite3's classes; `row_factory = sqlite3.Row` is accepted."""
+
+        def cursor(self, factory=_TranslatingCursor):
+            return super().cursor(factory)
+
+        def execute(self, *a, **k):
+            return self.cursor().execute(*a, **k)
+
+        def executemany(self, *a, **k):
+            return self.cursor().executemany(*a, **k)
+
+        def executescript(self, *a, **k):
+            return self.cursor().executescript(*a, **k)
+
+        def commit(self):
+            try:
+                return super().commit()
+            except _cipher.Error as exc:
+                raise _to_sqlite(exc) from None
+
+        def rollback(self):
+            try:
+                return super().rollback()
+            except _cipher.Error as exc:
+                raise _to_sqlite(exc) from None
+
+        @property
+        def row_factory(self):
+            return _RF.__get__(self)
+
+        @row_factory.setter
+        def row_factory(self, value):
+            _RF.__set__(self, _cipher.Row if value is sqlite3.Row else value)
+
+        def __exit__(self, *exc):
+            try:
+                return super().__exit__(*exc)
+            finally:
+                self.close()
+
+
+def locked_connect(path, *, timeout: float = 30, isolation_level="",
+                   store_factory: Optional[Callable] = None):
+    """For the stores that open their own file: None when `path` is NOT locked
+    (open it as you always did), otherwise a keyed, closing, error-translating
+    connection - or `Locked` with a plain-words reason. Never an empty file."""
+    p = Path(path)
+    if state(p) != "locked":
+        return None
+    if _cipher is None:
+        raise Locked(f"{_what(p)} is locked, but the lock library (sqlcipher3) is not "
+                     "installed on this PC, so it cannot be read. Nothing was "
+                     "changed. Install the backend's requirements again.")
+    key = key_for(p, store_factory)
+    c = _cipher.connect(str(p), timeout=timeout, isolation_level=isolation_level,
+                        factory=ClosingConnection)
+    try:
+        c.execute(_pragma_key(key))
+        c.execute("SELECT count(*) FROM sqlite_master").fetchone()
+    except sqlite3.Error:
+        with contextlib.suppress(Exception):
+            c.close()
+        raise Locked(f"{_what(p)} is locked and the key on this PC does not open it "
+                     "(it may belong to another copy). Nothing was changed and "
+                     "nothing new was written.") from None
+    return c
+
+
 # ------------------------------------------------------------------ the state
 
 def state(path) -> str:
@@ -140,41 +259,64 @@ def is_locked(path) -> bool:
 _default_factory: Optional[Callable] = None
 
 
-def _credential(store_factory: Optional[Callable] = None):
+#: The files this module may lock besides memory.db, each with its OWN key (a
+#: lost key never loses another file). 2026-12-11, the owner's "lock the rest".
+PRIVATE_FILES = ("schedule.db", "habits.db", "mood.db", "receipts.db")
+
+
+def target_for(path) -> str:
+    """The Credential Manager entry for the file at `path`: memory.db keeps
+    "Jarvis Backend/memory key"; every other file has "Jarvis Backend/<name> key"
+    (schedule, habits, mood, receipts), so losing one key loses one file."""
+    name = Path(path).name.lower() if path else "memory.db"
+    if name in ("memory.db", ""):
+        return KEY_TARGET
+    stem = name[:-3] if name.endswith(".db") else name
+    return f"Jarvis Backend/{stem} key"
+
+
+def _credential(store_factory: Optional[Callable] = None, path=None):
     store_factory = store_factory or _default_factory
     try:
         import jarvis_chat_log as _cl
     except Exception:
         raise Locked("jarvis_chat_log.py is not installed, so the memory key "
                      "cannot be kept in Credential Manager") from None
-    return _cl.CredentialKey(KEY_TARGET, store_factory), _cl.KeyUnavailable
+    return _cl.CredentialKey(target_for(path), store_factory), _cl.KeyUnavailable
 
 
-def existing_key(store_factory: Optional[Callable] = None) -> Optional[bytes]:
+def existing_key(store_factory: Optional[Callable] = None, path=None) -> Optional[bytes]:
     """The memory key already on this PC (32 bytes), or None. READ-ONLY: it
     never makes a key. Raises `Locked` when Credential Manager cannot be used,
     so "no key" and "cannot ask" stay different answers."""
-    cred, unavailable = _credential(store_factory)
+    cred, unavailable = _credential(store_factory, path)
     try:
         return cred.get_existing()
     except unavailable as exc:
         raise Locked(str(exc).replace("chat history key", "memory key")) from None
 
 
-def _make_key(store_factory: Optional[Callable] = None) -> bytes:
-    cred, unavailable = _credential(store_factory)
+def _make_key(store_factory: Optional[Callable] = None, path=None) -> bytes:
+    cred, unavailable = _credential(store_factory, path)
     try:
         return cred()
     except unavailable as exc:
         raise Locked(str(exc).replace("chat history key", "memory key")) from None
 
 
+def _what(path) -> str:
+    """The owner's word for the file: "Memory", "Reminders", ..."""
+    return {"memory.db": "Memory", "schedule.db": "Reminders", "habits.db": "Habits",
+            "mood.db": "Mood notes", "receipts.db": "Receipts"}.get(
+        Path(path).name.lower(), Path(path).name)
+
+
 def key_for(path, store_factory: Optional[Callable] = None) -> bytes:
     """The key that opens the locked file at `path`. Never makes one."""
-    key = existing_key(store_factory)
+    key = existing_key(store_factory, path)
     if key is None:
         raise Locked(
-            "Memory is locked and its key is not on this PC, so it cannot be "
+            f"{_what(path)} is locked and its key is not on this PC, so it cannot be "
             "read. Nothing was changed and nothing new was written. Restore the "
             "key from a backup made on the PC that locked it, or restore the "
             f"plain copy kept beside {Path(path).name} if one still exists.")
@@ -204,7 +346,7 @@ def connect(path, *, timeout: float = 30, isolation_level=None,
         c.row_factory = sqlite3.Row
         return c
     if _cipher is None:
-        raise Locked("Memory is locked, but the lock library (sqlcipher3) is not "
+        raise Locked(f"{_what(p)} is locked, but the lock library (sqlcipher3) is not "
                      "installed on this PC, so it cannot be read. Nothing was "
                      "changed. Install the backend's requirements again.")
     key = key_for(p, store_factory)
@@ -215,7 +357,7 @@ def connect(path, *, timeout: float = 30, isolation_level=None,
     except _cipher.Error:
         with contextlib.suppress(Exception):
             c.close()
-        raise Locked("Memory is locked and the key on this PC does not open it "
+        raise Locked(f"{_what(p)} is locked and the key on this PC does not open it "
                      "(it may belong to another copy). Nothing was changed and "
                      "nothing new was written.") from None
     c.row_factory = _cipher.Row
@@ -357,9 +499,9 @@ def seal(path, *, store_factory: Optional[Callable] = None,
     p = Path(path)
     st = state(p)
     if st == "locked":
-        return {"ok": True, "changed": False, "message": "Memory is already locked."}
+        return {"ok": True, "changed": False, "message": f"{_what(p)} is already locked."}
     if st == "missing":
-        return {"ok": False, "changed": False, "message": "There is no memory file to lock yet."}
+        return {"ok": False, "changed": False, "message": f"There is no {_what(p).lower()} file to lock yet."}
     if _cipher is None:
         return {"ok": False, "changed": False,
                 "message": "The lock library (sqlcipher3) is not installed, so "
@@ -369,7 +511,7 @@ def seal(path, *, store_factory: Optional[Callable] = None,
     tmp = p.with_name(p.name + TMP_SUFFIX)
     plain_keep = p.with_name(p.name + PLAIN_COPY_TAG + stamp)
     try:
-        key = existing_key(store_factory) or _make_key(store_factory)
+        key = existing_key(store_factory, p) or _make_key(store_factory, p)
     except Locked as exc:
         return {"ok": False, "changed": False, "message": str(exc)}
     _rm(tmp)
@@ -443,7 +585,7 @@ def seal(path, *, store_factory: Optional[Callable] = None,
     _rm(backup)                      # the kept original is the same bytes
     return {"ok": True, "changed": True,
             "plain_copy": str(plain_keep),
-            "message": "Memory is locked. A plain copy was kept beside it, "
+            "message": f"{_what(p)} is locked. A plain copy was kept beside it, "
                        "because it is the only way back if the key is ever "
                        "lost. Delete the plain copies once you have a backup "
                        "that carries the key - until then the lock only "
@@ -456,7 +598,7 @@ def unseal(path, *, store_factory: Optional[Callable] = None,
     p = Path(path)
     st = state(p)
     if st != "locked":
-        return {"ok": True, "changed": False, "message": "Memory is not locked."}
+        return {"ok": True, "changed": False, "message": f"{_what(p)} is not locked."}
     stamp = _stamp(now)
     tmp = p.with_name(p.name + TMP_SUFFIX)
     keep = p.with_name(p.name + ".locked." + stamp)
@@ -490,7 +632,7 @@ def unseal(path, *, store_factory: Optional[Callable] = None,
         return {"ok": False, "changed": False,
                 "message": f"Nothing was changed ({type(exc).__name__})."}
     return {"ok": True, "changed": True, "locked_copy": str(keep),
-            "message": "Memory is no longer locked."}
+            "message": f"{_what(p)} is no longer locked."}
 
 
 # --------------------------------------------------------------- plain copies
@@ -516,7 +658,7 @@ def delete_plain_copies(path) -> dict:
     p = Path(path)
     if state(p) != "locked":
         return {"ok": False, "deleted": 0,
-                "message": "Memory is not locked, so the plain copy is the only "
+                "message": f"{_what(p)} is not locked, so the plain copy is the only "
                            "copy and was kept."}
     n = 0
     for f in plain_copies(p):
@@ -571,21 +713,21 @@ def status(path, store_factory: Optional[Callable] = None) -> dict:
     p = Path(path)
     st = state(p)
     try:
-        has_key = existing_key(store_factory) is not None
+        has_key = existing_key(store_factory, p) is not None
         key_note = ""
     except Locked as exc:
         has_key, key_note = False, str(exc)
     copies = plain_copies(p)
     if st == "missing":
-        words = "No memory file yet."
+        words = f"No {_what(p).lower()} file yet."
     elif st == "plain":
-        words = "Memory is stored as a plain file on this PC."
+        words = f"{_what(p)} is stored as a plain file on this PC."
     elif not available():
-        words = "Memory is locked, but the lock library is missing, so it cannot be read."
+        words = f"{_what(p)} is locked, but the lock library is missing, so it cannot be read."
     elif not has_key:
-        words = "Memory is locked and its key is missing from this PC."
+        words = f"{_what(p)} is locked and its key is missing from this PC."
     else:
-        words = "Memory is locked on this PC."
+        words = f"{_what(p)} is locked on this PC."
         if copies:
             words += (f" {len(copies)} plain cop{'y is' if len(copies) == 1 else 'ies are'} "
                       "still beside it; delete them once you have a backup.")
@@ -620,24 +762,43 @@ def lock_if_wanted(path, store_factory: Optional[Callable] = None) -> Optional[d
     return seal(path, store_factory=store_factory)
 
 
+def _config_folder() -> Path:
+    if fw is not None and getattr(fw, "CONFIG_DIR", None):
+        return Path(fw.CONFIG_DIR)
+    return Path(os.environ.get("OPENJARVIS_CONFIG_DIR")
+                or os.environ.get("JARVIS_CONFIG_DIR")
+                or (Path.home() / ".openjarvis"))
+
+
 def _main(argv) -> int:
     import argparse
-    ap = argparse.ArgumentParser(description="Lock or unlock memory.db")
+    ap = argparse.ArgumentParser(
+        description="Lock or unlock Atlas's private files (memory.db, schedule.db, "
+                    "habits.db, mood.db, receipts.db). Close Atlas first.")
     ap.add_argument("action", choices=("status", "lock", "unlock", "delete-plain-copies"))
-    ap.add_argument("--file", default=None)
+    ap.add_argument("--file", default=None, help="one file; default memory.db")
+    ap.add_argument("--all", action="store_true",
+                    help="memory.db, schedule.db, habits.db, mood.db and receipts.db")
     a = ap.parse_args(argv)
-    path = a.file
-    if not path:
-        try:
-            import jarvis_memory
-            path = str(jarvis_memory.DOCS_DB)
-        except Exception:
-            path = str(Path.home() / ".openjarvis" / "memory.db")
     fn = {"status": status, "lock": seal, "unlock": unseal,
           "delete-plain-copies": delete_plain_copies}[a.action]
-    r = fn(path)
-    print(r.get("message", r))
-    return 0 if r.get("ok", True) else 1
+    if a.all:
+        folder = _config_folder()
+        paths = [str(folder / n) for n in ("memory.db",) + PRIVATE_FILES]
+    elif a.file:
+        paths = [a.file]
+    else:
+        # Not imported from jarvis_memory on purpose: this module must not be a
+        # "learner" (test_learning_exclusion.py), because it holds the keys of
+        # the habits and mood files.
+        paths = [os.environ.get("JARVIS_MEMORY_DB") or str(_config_folder() / "memory.db")]
+    code = 0
+    for path in paths:
+        r = fn(path)
+        print(f"{Path(path).name}: {r.get('message', r)}")
+        if not r.get("ok", True):
+            code = 1
+    return code
 
 
 if __name__ == "__main__":

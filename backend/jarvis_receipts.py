@@ -316,7 +316,16 @@ def _connect() -> sqlite3.Connection:
     """
     path = db_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(path), timeout=10.0, isolation_level=None)
+    try:
+        import jarvis_sealed_db as _sealed
+    except Exception:                                      # noqa: BLE001 - optional
+        _sealed = None
+    # A locked receipts.db (jarvis_sealed_db.py) is opened with its key; a plain
+    # one exactly as before.
+    conn = (_sealed.locked_connect(path, timeout=10.0, isolation_level=None)
+            if _sealed is not None else None)
+    if conn is None:
+        conn = sqlite3.connect(str(path), timeout=10.0, isolation_level=None)
     conn.row_factory = sqlite3.Row
     # WAL so a read (the apps' list) never blocks a write (a receipt), and the
     # busy timeout so two actions finishing together wait rather than fail.
