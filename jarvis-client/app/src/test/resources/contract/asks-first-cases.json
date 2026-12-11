@@ -674,6 +674,17 @@
        "windows_hello": false
       },
       {
+       "action": "lock_private_file",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "lock_private_file",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Lock or unlock one of your private files",
+       "windows_hello": false
+      },
+      {
        "action": "control_browser",
        "confirmations": 1,
        "fixed": false,
@@ -3791,6 +3802,17 @@
        "windows_hello": false
       },
       {
+       "action": "lock_private_file",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "lock_private_file",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Lock or unlock one of your private files",
+       "windows_hello": false
+      },
+      {
        "action": "control_browser",
        "confirmations": 1,
        "fixed": false,
@@ -6901,6 +6923,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Make a new spreadsheet, document or slide file",
+       "windows_hello": false
+      },
+      {
+       "action": "lock_private_file",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "lock_private_file",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Lock or unlock one of your private files",
        "windows_hello": false
       },
       {
@@ -10025,6 +10058,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Make a new spreadsheet, document or slide file",
+       "windows_hello": false
+      },
+      {
+       "action": "lock_private_file",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "lock_private_file",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Lock or unlock one of your private files",
        "windows_hello": false
       },
       {
@@ -13154,6 +13198,17 @@
        "windows_hello": false
       },
       {
+       "action": "lock_private_file",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "lock_private_file",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Lock or unlock one of your private files",
+       "windows_hello": false
+      },
+      {
        "action": "control_browser",
        "confirmations": 1,
        "fixed": false,
@@ -16277,6 +16332,17 @@
        "windows_hello": false
       },
       {
+       "action": "lock_private_file",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "lock_private_file",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Lock or unlock one of your private files",
+       "windows_hello": false
+      },
+      {
        "action": "control_browser",
        "confirmations": 1,
        "fixed": false,
@@ -19390,6 +19456,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Make a new spreadsheet, document or slide file",
+       "windows_hello": false
+      },
+      {
+       "action": "lock_private_file",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "lock_private_file",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Lock or unlock one of your private files",
        "windows_hello": false
       },
       {
@@ -22511,6 +22588,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Make a new spreadsheet, document or slide file",
+       "windows_hello": false
+      },
+      {
+       "action": "lock_private_file",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "lock_private_file",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Lock or unlock one of your private files",
        "windows_hello": false
       },
       {
@@ -25646,6 +25734,17 @@
        "windows_hello": false
       },
       {
+       "action": "lock_private_file",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "lock_private_file",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Lock or unlock one of your private files",
+       "windows_hello": false
+      },
+      {
        "action": "control_browser",
        "confirmations": 1,
        "fixed": false,
@@ -28765,6 +28864,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Make a new spreadsheet, document or slide file",
+       "windows_hello": false
+      },
+      {
+       "action": "lock_private_file",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "lock_private_file",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Lock or unlock one of your private files",
        "windows_hello": false
       },
       {
@@ -31896,6 +32006,17 @@
        "windows_hello": false
       },
       {
+       "action": "lock_private_file",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "lock_private_file",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Lock or unlock one of your private files",
+       "windows_hello": false
+      },
+      {
        "action": "control_browser",
        "confirmations": 1,
        "fixed": false,
@@ -35016,6 +35137,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Make a new spreadsheet, document or slide file",
+       "windows_hello": false
+      },
+      {
+       "action": "lock_private_file",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "lock_private_file",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Lock or unlock one of your private files",
        "windows_hello": false
       },
       {

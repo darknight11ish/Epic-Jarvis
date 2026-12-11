@@ -4379,3 +4379,16 @@ _RISK.update({
 _RISK.update({
     "model_compare_run": ("yes", "local", "loads each model you have installed, one after another, on the graphics cards in this PC and asks it test questions, so Atlas may answer slowly or not at all until it finishes; it never changes which model Atlas uses, and the dated results are saved on this PC only"),
 })
+
+# --------------------------------------------------------------------------
+#   Locking or unlocking a private file (jarvis_lock_card.py, 2026-12-11)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + the repair tool,
+# never a new patch). ONE card per change; "ask" in both shipped settings copies,
+# and the module refuses any other tier. A denial answers that one change.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "lock_private_file",  # jarvis_lock_card.py acts only on tier "ask": a denial answers that one change, never a standing rule (2026-12-11)
+}
+_RISK.update({
+    "lock_private_file": ("yes", "local", "scrambles one private file on this PC (memory, reminders, habits, mood notes, receipts or the corrections notebook) so a copy taken off the PC cannot be read, or, for Unlock, puts it back as an ordinary file; the change is made when Atlas next starts, a plain copy is kept until you delete it, nothing is sent anywhere, and the original is put back if anything fails"),
+})

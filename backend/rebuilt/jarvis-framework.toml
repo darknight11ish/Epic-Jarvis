@@ -1074,6 +1074,10 @@ office_create_file       = "ask"
 # one card naming the models, then the run. Nothing changes which model Atlas uses.
 model_compare_run        = "ask"
 
+# Locking or unlocking one private file, memory first (jarvis_lock_card.py, 2026-12-11): one card per
+# change; the change is made when Atlas next starts. Never loosened.
+lock_private_file        = "ask"
+
 # Talking to Jarvis changes what needs a card, what needs a second yes, and
 # what needs Windows Hello, one action and one thing at a time (2026-11-05,
 # jarvis_approval_policy.py; the owner's ask). "What asks first" is still

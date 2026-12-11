@@ -261,7 +261,7 @@ _default_factory: Optional[Callable] = None
 
 #: The files this module may lock besides memory.db, each with its OWN key (a
 #: lost key never loses another file). 2026-12-11, the owner's "lock the rest".
-PRIVATE_FILES = ("schedule.db", "habits.db", "mood.db", "receipts.db")
+PRIVATE_FILES = ("schedule.db", "habits.db", "mood.db", "receipts.db", "corrections.db")
 
 
 def target_for(path) -> str:
@@ -307,7 +307,8 @@ def _make_key(store_factory: Optional[Callable] = None, path=None) -> bytes:
 def _what(path) -> str:
     """The owner's word for the file: "Memory", "Reminders", ..."""
     return {"memory.db": "Memory", "schedule.db": "Reminders", "habits.db": "Habits",
-            "mood.db": "Mood notes", "receipts.db": "Receipts"}.get(
+            "mood.db": "Mood notes", "receipts.db": "Receipts",
+            "corrections.db": "The corrections notebook"}.get(
         Path(path).name.lower(), Path(path).name)
 
 
@@ -566,7 +567,7 @@ def seal(path, *, store_factory: Optional[Callable] = None,
             if plain_keep.exists() and not p.exists():
                 os.replace(plain_keep, p)
         _rm(tmp)
-        return {"ok": False, "changed": False,
+        return {"ok": False, "changed": False, "retry": True,
                 "message": "Nothing was changed: the file is in use (close Atlas "
                            f"and try again) ({type(exc).__name__})."}
     try:
@@ -622,8 +623,17 @@ def unseal(path, *, store_factory: Optional[Callable] = None,
         del key
         for s in _sidecars(p):
             _rm(s)
-        os.replace(p, keep)
-        os.replace(tmp, p)
+        try:
+            os.replace(p, keep)
+            os.replace(tmp, p)
+        except OSError as exc:
+            with contextlib.suppress(OSError):
+                if keep.exists() and not p.exists():
+                    os.replace(keep, p)
+            _rm(tmp)
+            return {"ok": False, "changed": False, "retry": True,
+                    "message": "Nothing was changed: the file is in use (close Atlas "
+                               f"and try again) ({type(exc).__name__})."}
     except Locked as exc:
         _rm(tmp)
         return {"ok": False, "changed": False, "message": str(exc)}
@@ -760,6 +770,112 @@ def lock_if_wanted(path, store_factory: Optional[Callable] = None) -> Optional[d
     if not Path(path).is_file() or Path(path).stat().st_size == 0:
         return None
     return seal(path, store_factory=store_factory)
+
+
+# --------------------------------------------- the owner's tap: a pending change
+
+#: The files the owner can lock from the apps: (id, the owner's word for it, file
+#: name, the environment variable that moves it - the stores' own, for the tests).
+LOCKABLE = (
+    ("memory", "Memory", "memory.db", "JARVIS_MEMORY_DB"),
+    ("schedule", "Reminders and to-dos", "schedule.db", "JARVIS_SCHEDULE_DB"),
+    ("habits", "Habits", "habits.db", "JARVIS_HABITS_DB"),
+    ("mood", "Mood notes", "mood.db", "JARVIS_MOOD_DB"),
+    ("receipts", "Receipts", "receipts.db", "JARVIS_RECEIPTS_DB"),
+    ("corrections", "The corrections notebook", "corrections.db", "JARVIS_CORRECTIONS_DB"),
+)
+
+PENDING_NAME = "lock-pending.json"
+LAST_NAME = "lock-last.json"
+
+
+def lockable_ids() -> tuple:
+    return tuple(x[0] for x in LOCKABLE)
+
+
+def path_of(file_id) -> Optional[Path]:
+    """Where a lockable file is on this PC, or None for an id that is not one.
+    The same place its own store reads (its environment variable, else the
+    settings folder)."""
+    for ident, _title, name, env in LOCKABLE:
+        if ident == file_id:
+            val = (os.environ.get(env) or "").strip()
+            return Path(os.path.expanduser(val)) if val else _config_folder() / name
+    return None
+
+
+def _read_json(p: Path) -> dict:
+    try:
+        import json
+        doc = json.loads(p.read_text(encoding="utf-8"))
+        return doc if isinstance(doc, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _write_json(p: Path, doc: dict) -> None:
+    import json
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_name(p.name + ".tmp")
+    tmp.write_text(json.dumps(doc), encoding="utf-8")
+    os.replace(tmp, p)
+
+
+def pending_changes() -> dict:
+    """{file id: "lock" | "unlock"} - what the owner said yes to and Atlas has
+    not done yet. Holds ids and two words, nothing else, never a key."""
+    raw = _read_json(_config_folder() / PENDING_NAME)
+    return {k: v for k, v in raw.items() if k in lockable_ids() and v in ("lock", "unlock")}
+
+
+def add_pending(file_id: str, change: str) -> None:
+    """Record the owner's yes. Only the approval card's yes calls this."""
+    doc = pending_changes()
+    doc[file_id] = change
+    _write_json(_config_folder() / PENDING_NAME, doc)
+
+
+def last_results() -> dict:
+    raw = _read_json(_config_folder() / LAST_NAME)
+    return {k: v for k, v in raw.items() if k in lockable_ids() and isinstance(v, dict)}
+
+
+_APPLIED = [False]
+
+
+def apply_pending(force: bool = False) -> list:
+    """Do what the owner approved, at the one moment nothing else has the files
+    open: Atlas starting. Once per run (`force` for the tests). A change that
+    could not be made because a file was in use stays pending for the next
+    start; anything else is recorded in lock-last.json and cleared. Never
+    raises, and never touches a file nobody approved."""
+    if _APPLIED[0] and not force:
+        return []
+    _APPLIED[0] = True
+    try:
+        todo = pending_changes()
+    except Exception:                                      # noqa: BLE001
+        return []
+    if not todo:
+        return []
+    done, keep, last = [], {}, last_results()
+    for ident, change in todo.items():
+        p = path_of(ident)
+        try:
+            r = seal(p) if change == "lock" else unseal(p)
+        except Exception as exc:                           # noqa: BLE001 - reported, not raised
+            r = {"ok": False, "changed": False, "message": f"Nothing was changed ({type(exc).__name__})."}
+        if not r.get("ok") and r.get("retry"):
+            keep[ident] = change
+        last[ident] = {"change": change, "ok": bool(r.get("ok")), "message": str(r.get("message", ""))[:400],
+                       "at": time.time()}
+        done.append((ident, r))
+    try:
+        _write_json(_config_folder() / PENDING_NAME, keep)
+        _write_json(_config_folder() / LAST_NAME, last)
+    except OSError:
+        pass
+    return done
 
 
 def _config_folder() -> Path:

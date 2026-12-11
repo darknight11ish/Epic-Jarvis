@@ -402,6 +402,9 @@ SHIPPED = (
     # Memory lock (2026-12-11, DEF-055): memory.db can be locked as a whole file (SQLCipher); off unless
     # `[memory] encrypt` is on; jarvis_memory.py opens through it - no patch
     "jarvis_sealed_db.py",
+    # The lock card (2026-12-11): GET/POST /api/lock from its own install(), called by plugins/ready/lock-settings
+    # - no patch. One "ask" card per change; the change is made when Atlas next starts.
+    "jarvis_lock_card.py",
     # Job-application prefill core (2026-12-09): Greenhouse only, needs `[jobs] prefill` "on" too; types, never submits;
     # nothing calls it yet - no patch
     "jarvis_job_prefill.py",
