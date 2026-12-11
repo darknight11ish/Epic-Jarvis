@@ -2396,6 +2396,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- "why can't I take screenshots of Atlas?" (2026-12-11) ---------------
+    got = _screenshot_block(s)
+    if got is not None:
+        return got
+
     got = _menu_visibility(s)
     if got is not None:
         return got
@@ -7442,6 +7447,57 @@ def _run_screen_hiding(f: dict) -> Result:
              "off - confirm with Windows Hello, or nothing changes.")
              + " From your phone, change it on the PC in Settings, Security.")
     return Result(words, "screen_hiding", screen_hiding=on)
+
+
+_SHOT = r"(?:screen ?shots?|screen captures?|screen recordings?|screen ?capture)"
+_ATLAS = r"(?:(?:of|in|on|from) )?(?:the |my )?(?:atlas|jarvis)(?: app| apps)?"
+_SCREENSHOT_BLOCK = re.compile(
+    r"(?:why (?:can't|cant|can not|cannot|won't|wont|doesn't|doesnt|am i unable to|is it not possible to) "
+    r"(?:i |it |you |the phone |my phone )?(?:take |make |capture |grab |record |work )?(?:a |any )?" + _SHOT
+    + r"(?: " + _ATLAS + r")?(?: work)?"
+    r"|why (?:is|are|does) (?:the |my )?(?:atlas |jarvis )?(?:app |screen )?(?:black|blank|blocking|blocked)"
+    r"(?: (?:in|on|when|for|taking))?(?: a| the| my)? ?" + _SHOT + r"?(?: " + _ATLAS + r")?"
+    r"|why (?:is|are|does) (?:atlas|jarvis) (?:block|blocking|blocks|stopping|stop|preventing|prevent) " + _SHOT
+    + r"|(?:how (?:do|can|could) i|can i|let me|i want to|allow|enable) (?:allow |enable |take |make |turn on |"
+    r"capture )?(?:a |any )?" + _SHOT + r"(?: " + _ATLAS + r")?"
+    r"|(?:turn off|disable|stop|remove|unblock|switch off) (?:the )?(?:" + _SHOT + r" (?:block|blocking|blocker|protection|lock)"
+    r"|(?:block(?:ing)?|blocked) (?:on |of |for )?" + _SHOT + r"|(?:atlas |jarvis )?(?:blocking|blocks) " + _SHOT + r"))"
+    r"(?: please)?\??")
+
+
+def _screenshot_block(s: str) -> Optional[Intent]:
+    if _SCREENSHOT_BLOCK.fullmatch(s):
+        return Intent("screenshot_block", {})
+    return None
+
+
+#: What blocks a screenshot of Atlas, in plain words. The phone's rule is
+#: `SecurityRules.blockScreenCapture` (Security.kt, Android's FLAG_SECURE, set
+#: in MainActivity); the PC's is "Hide Atlas from screen capture" (lock.rs).
+#: The PC cannot read the phone's own switches, so this says WHICH settings
+#: block it and where to look, never a guess about which one is on.
+SCREENSHOT_BLOCK_WORDS = (
+    "Atlas blocks screenshots on purpose, to keep private things from leaking. "
+    "I can't see the phone's own switches from here, so I can't tell you which "
+    "one is on right now.\n\n"
+    "On your phone, screenshots, screen recording and casting are blocked "
+    "(Android's \"secure window\" flag, FLAG_SECURE) whenever App lock is on, or "
+    "\"Hide memory lists and chat history\" is on. They are also blocked for as "
+    "long as a pairing code, a backup recovery code, a \"Solve it here\" window "
+    "or a picture of a web form is on screen. With none of those on, nothing "
+    "blocks them.\n\n"
+    "On the PC, the switch is Settings, Security, \"Hide Atlas from screen "
+    "capture\" (off unless you turned it on). You can say \"turn off screen "
+    "hiding\" there; Windows Hello confirms it.\n\n"
+    "I won't switch the phone's lock off from chat: turning off App lock or "
+    "the hidden lists loosens your security, so it needs your fingerprint or "
+    "PIN on the phone itself. I've opened Security settings for you - turn "
+    "off App lock or \"Hide memory lists and chat history\" there, then try "
+    "the screenshot again.")
+
+
+def _run_screenshot_block(f: dict) -> Result:
+    return Result(SCREENSHOT_BLOCK_WORDS, "screenshot_block", open_settings="security")
 
 
 def _menu_visibility(s: str) -> Optional[Intent]:
@@ -42269,6 +42325,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_heritage(f)
     if n == "screen_hiding":
         return _run_screen_hiding(f)
+    if n == "screenshot_block":
+        return _run_screenshot_block(f)
     if n == "menu_visibility":
         return _run_menu_visibility(f)
     if n == "settings_bool":
