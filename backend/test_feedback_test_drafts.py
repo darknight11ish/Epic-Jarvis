@@ -68,5 +68,31 @@ for node in ast.walk(tree):
 check("the route is in the HUD", called is not None)
 check("the route checks origin and token and calls the handler",
       bool(called) and {"_origin_ok", "_token_ok", "handle_test_draft"} <= called, called)
-print(f"\n{len(bad)} failed")
+
+# --- corrections notebook: a kept wrong answer is also a labelled example ---
+import tempfile as _tf
+os.environ["JARVIS_CORRECTIONS_DB"] = str(Path(_tf.mkdtemp()) / "c.db")
+import jarvis_corrections as C
+_real_mode = C.mode
+tc = F.record_turn(); F.mark(tc, "wrong", reason=None, correction="It is 4")
+C.mode = lambda framework=None: "off"
+F.save_test_draft(tc, "what is 2+2?", "5", "")
+check("switch off: the draft is kept, the notebook is not", len(F.test_drafts()) >= 1 and C.count() == 0)
+C.mode = lambda framework=None: "on"
+r = F.save_test_draft(tc, "what is 2+2?", "5", "")
+ex = C.examples()
+check("switch on: question, bad answer and typed correction are kept",
+      r["ok"] and len(ex) == 1 and ex[0]["bad"] == "5"
+      and ex[0]["good"] == "It is 4" and ex[0]["source"] == "owner_words", ex)
+tw = F.record_turn(); F.mark(tw, "wrong")
+F.save_test_draft(tw, "capital of France?", "Lyon", "")
+check("no words typed: kept as a plain wrong mark with no wanted answer",
+      any(e["source"] == "wrong_mark" and e["good"] == "" for e in C.examples()))
+n = C.count()
+F.save_test_draft(tw, "capital of France?")
+check("an answer-less draft adds no row", C.count() == n)
+C.record = lambda *a, **k: 1 / 0
+check("a notebook failure never loses the draft", F.save_test_draft(tw, "q2", "a2")["ok"])
+C.mode = _real_mode
+print("FAILED:" if bad else "all ok", bad)
 sys.exit(1 if bad else 0)

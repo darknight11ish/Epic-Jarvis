@@ -2812,3 +2812,9 @@ enabled = false
 # one card, exactly like every other limit; lowering it is instant.
 [grants]
 max_actions = 20
+
+[learning]
+# Owner ruling 2026-12-11: new installs keep wrong answers saved as tests in a
+# private notebook on this PC (corrections.db). Never sent anywhere. An existing
+# PC is never changed by the installer; set "off" to stop.
+keep_corrections = "on"
