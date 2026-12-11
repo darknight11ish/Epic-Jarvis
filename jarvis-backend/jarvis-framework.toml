@@ -2784,7 +2784,7 @@ slack_channels = []
 reply_apps = []
 
 # ------------------------------------------------------------------------
-# PROGRESS UPDATES TO THE PHONE (jarvis_progress_push.py, 2026-12-11)
+# PROGRESS UPDATES TO THE PHONE (jarvis_phone_updates.py, 2026-12-11)
 #
 # Short, fixed-word lines ("2 of 5 steps done", "finished", "stopped with a
 # problem", "waiting for you") sent OUT to the phone through your OWN ntfy

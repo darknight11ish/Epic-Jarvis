@@ -43132,7 +43132,7 @@ The `quiz_me` tool's `mode: "teach"` now also starts from `transcript` (pasted w
 
 ## Progress updates to the phone (2026-12-11)
 
-No new route, and no new field in any answer. Atlas can send short progress lines OUT to the phone through the owner's own ntfy server (`jarvis_progress_push.py`). Nothing comes back by this route: a reply never starts an action, and approving is never done by text.
+No new route, and no new field in any answer. Atlas can send short progress lines OUT to the phone through the owner's own ntfy server (`jarvis_phone_updates.py`). Nothing comes back by this route: a reply never starts an action, and approving is never done by text.
 
 - **Off by default.** `[progress_push] enabled = "on"` in the settings file, plus the same two settings the approval doorbell uses: `JARVIS_NTFY_SERVER` and `JARVIS_NTFY_TOPIC`. An optional `JARVIS_NTFY_TOKEN` is sent only to that server and never logged or written down.
 - **Private network only.** The server must be this PC, a Tailscale address (`100.64.0.0/10`, `fd7a:115c:a1e0::/48`) or a name ending in `.ts.net`. Any other address is refused and nothing is sent.

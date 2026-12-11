@@ -20,7 +20,7 @@ If you point `JARVIS_NTFY_SERVER` anywhere that is not this PC or a Tailscale ad
 
 | Row | Result | Evidence |
 |---|---|---|
-| Off unless switched on; needs server and topic | PASS (tests) | `backend/test_progress_push.py` |
+| Off unless switched on; needs server and topic | PASS (tests) | `backend/test_phone_updates.py` |
 | Public, home-network and look-alike servers are refused | PASS (tests) | same file |
 | Lines are fixed words, no task text | PASS (tests) | same file |
 | Lockdown, private chat and unreadable state stop it | PASS (tests, with a stand-in for both checks) | same file |

@@ -3070,7 +3070,7 @@ oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
 - **Progress updates to the phone are a settings-file switch and a chat phrase, and have no screen in
-  either app yet** (2026-12-11). `jarvis_progress_push.py` sends short fixed lines OUT through the
+  either app yet** (2026-12-11). `jarvis_phone_updates.py` sends short fixed lines OUT through the
   owner's own ntfy server, reached only over Tailscale, when a background task checkpoints, finishes,
   fails or waits. It is the phone's notification app (ntfy) that shows them, so the phone app and the
   desktop app are equal here: both reach it by saying "are progress updates on?" or "send a test update

@@ -302,12 +302,12 @@ def fill_from_done(step: dict, done: list) -> dict:
 
 
 def _phone_line(status: str, detail: str) -> None:
-    """One short, fixed-words line to the owner's phone (jarvis_progress_push.py,
+    """One short, fixed-words line to the owner's phone (jarvis_phone_updates.py,
     2026-12-11). Off unless `[progress_push] enabled` is "on". Never the task's
     title or any step's words - only a kind and, for a checkpoint, two numbers.
     Cannot raise and never waits: the phone is not on this module's critical path."""
     try:
-        import jarvis_progress_push as PP
+        import jarvis_phone_updates as PP
     except Exception:
         return
     try:

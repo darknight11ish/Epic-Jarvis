@@ -1,4 +1,4 @@
-"""jarvis_progress_push.py - short progress updates to the owner's phone (2026-12-11).
+"""jarvis_phone_updates.py - short progress updates to the owner's phone (2026-12-11).
 
 STEP 1 OF "TEXTING AND CHAT WITH ATLAS" (the owner chose "Own ntfy server, updates
 out first"; report: the project's messaging report, plan: docs/ARCHITECTURE.md
@@ -29,7 +29,7 @@ WHY IT IS SAFE
       to that one server, and never logged or written to disk.
     * It cannot raise an error into the caller: a failed send is a quiet no.
 
-    python3 test_progress_push.py
+    python3 test_phone_updates.py
 """
 from __future__ import annotations
 

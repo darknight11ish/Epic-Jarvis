@@ -47700,7 +47700,7 @@ def _phone_updates_phrase(text) -> Optional[Intent]:
 def _run_phone_updates(f: dict) -> Result:
     """Say whether progress updates to the phone are ready, or send ONE fixed test line."""
     try:
-        import jarvis_progress_push as PP
+        import jarvis_phone_updates as PP
     except Exception:                                        # noqa: BLE001 - older PC
         return Result("Progress updates to the phone are not on this backend yet.", "phone_updates", private=True)
     return Result(PP.chat((f or {}).get("do") or "status"), "phone_updates", private=True)

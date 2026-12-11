@@ -1,6 +1,6 @@
-"""Progress updates to the phone (jarvis_progress_push), its hook in jarvis_tasks and its chat door.
+"""Progress updates to the phone (jarvis_phone_updates), its hook in jarvis_tasks and its chat door.
 
-    python3 test_progress_push.py
+    python3 test_phone_updates.py
 """
 import sys
 from pathlib import Path
@@ -8,10 +8,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from _where import require_shipped  # noqa: E402
-require_shipped("jarvis_progress_push.py")
+require_shipped("jarvis_phone_updates.py")
 require_shipped("jarvis_tasks.py")
 require_shipped("jarvis_quick.py")
-import jarvis_progress_push as P  # noqa: E402
+import jarvis_phone_updates as P  # noqa: E402
 import jarvis_tasks as T  # noqa: E402
 import jarvis_quick as Q  # noqa: E402
 
@@ -136,7 +136,7 @@ class FakePP:
     def notify(kind, done=None, total=None):
         seen.append((kind, done, total))
 import types
-sys.modules["jarvis_progress_push"] = FakePP
+sys.modules["jarvis_phone_updates"] = FakePP
 T._phone_line("checkpoint", "step 2 of 5")
 T._phone_line("succeeded", "every step finished")
 T._phone_line("failed", "Secret-task-title leaked in the detail")
@@ -145,10 +145,10 @@ T._phone_line("interrupted", "x")
 T._phone_line("checkpoint", "garbage")
 check("tasks send step, finished, problem, waiting only, with numbers and no text",
       seen == [("step", 2, 5), ("finished", None, None), ("problem", None, None), ("waiting", None, None)], str(seen))
-sys.modules["jarvis_progress_push"] = None
+sys.modules["jarvis_phone_updates"] = None
 T._phone_line("succeeded", "")
 check("a missing module never breaks a task", True)  # no exception reached here
-sys.modules.pop("jarvis_progress_push", None)
+sys.modules.pop("jarvis_phone_updates", None)
 
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)
