@@ -1,7 +1,9 @@
 // "Chat about this project" on the desktop (src/chat-project.js, 2026-12-11).
 // Run: node tests/chat-project.mjs
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
+  matchProjectOffer, OFFER_STOPLIST, OFFER_MIN_LEN, createProjectOffer,
   parseProjects, routeProject, answeredNote, createProjectChat, projectAnswered,
   PROJECT_INCOGNITO, PROJECT_NONE,
 } from "../src/chat-project.js";
@@ -95,5 +97,51 @@ function build({ projects, incognito = false, fail = false }) {
   t.pc.offQuietly();
   assert.equal(t.pc.sent(), null);
   assert.equal(t.restarts(), 1, "a quiet end does not restart again");
+}
+
+// The offer rule is the phone's too: both read ONE table of cases.
+const cases = JSON.parse(readFileSync(new URL(
+  "../../jarvis-client/app/src/test/resources/contract/project-offer-cases.json", import.meta.url), "utf8"));
+assert.equal(OFFER_MIN_LEN, cases.min_len);
+assert.deepEqual([...OFFER_STOPLIST].sort(), cases.stoplist);
+cases.cases.forEach((c, i) => {
+  const projects = c.projects.map((name, n) => ({ id: String(n), name }));
+  const got = matchProjectOffer(c.text, projects);
+  assert.equal(got ? got.name : null, c.expect, `case ${i}: ${JSON.stringify(c.text)}`);
+});
+
+// The HUD page carries a byte-identical copy of the matcher.
+const hud = readFileSync(new URL("../src/jarvis_hud.html", import.meta.url), "utf8");
+const src = readFileSync(new URL("../src/chat-project.js", import.meta.url), "utf8");
+const grab = (t) => /BEGIN project-offer-matcher[^\n]*\n([\s\S]*?)\/\/ END project-offer-matcher/.exec(t);
+assert.ok(grab(hud), "the HUD page has the matcher block");
+const plain = (t) => grab(t)[1].replace(/^export /gm, "").trim();
+assert.equal(plain(hud), plain(src), "HUD matcher drifted from src/chat-project.js");
+
+// The offer: asks, never switches; Not now is remembered for the chat.
+{
+  const mk = () => { const e = { hidden: true, textContent: "", l: {}, addEventListener(t, f) { this.l[t] = f; } }; return e; };
+  const box = mk(), line = mk(), yes = mk(), no = mk();
+  let accepted = null; let isBlocked = false;
+  const offer = createProjectOffer({ box, line, yes, no,
+    load: async () => ({ projects: [{ id: "0123456789abcdef0123456789abcdef", name: "Atlas" }] }),
+    blocked: () => isBlocked, accept: (p) => { accepted = p; }, onChange() {} });
+  await offer.consider("how is the atlas project going");
+  assert.equal(box.hidden, false);
+  assert.match(line.textContent, /Atlas/);
+  assert.equal(accepted, null, "an offer never switches by itself");
+  no.l.click();
+  assert.equal(box.hidden, true);
+  await offer.consider("atlas again");
+  assert.equal(box.hidden, true, "turned down: not offered again in this chat");
+  offer.reset();
+  await offer.consider("atlas again");
+  assert.equal(box.hidden, false);
+  yes.l.click();
+  assert.equal(accepted.name, "Atlas");
+  assert.equal(box.hidden, true);
+  isBlocked = true;
+  await offer.consider("atlas");
+  assert.equal(box.hidden, true, "no offer while a project is chosen or Incognito is on");
 }
 console.log("chat-project: all checks passed");

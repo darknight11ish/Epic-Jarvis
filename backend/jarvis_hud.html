@@ -693,6 +693,8 @@ html[data-hud-shell="split-stage"] .reactor-wrap.reactor-builtin .reactor-state{
 }
 .project-pick:hover, .project-pick:focus-visible{border-color:var(--line-hot); color:var(--text);}
 .project-line{color:var(--text); min-width:0;}
+.project-offer{display:inline-flex; gap:8px; align-items:center; flex-wrap:wrap; color:var(--text);}
+.project-offer[hidden]{display:none;}
 
 /* ---------- BRAIN -------------------------------------------------- */
 #brain{position:relative;}
@@ -4251,6 +4253,13 @@ html[data-hud-shell="split-stage"] .dock-label{
           <option value="">No project (an ordinary chat)</option>
         </select>
         <span class="project-line" id="project-line" role="status"></span>
+        <!-- Atlas OFFERS a project when your words name one: a question with
+             two buttons, never a switch. -->
+        <span class="project-offer" id="project-offer" hidden>
+          <span id="project-offer-line"></span>
+          <button type="button" class="attach-pick" id="project-offer-yes">Chat inside it</button>
+          <button type="button" class="attach-pick" id="project-offer-no">Not now</button>
+        </span>
       </div>
     </section>
 
@@ -8258,6 +8267,9 @@ async function send(){
       });
     }catch(err){ /* older PC or a dropped connection: send anyway */ }
   }
+
+  // Atlas offers a project if these words name one (a question, never a switch).
+  if(window.hudProject) window.hudProject.consider(text);
 
   const body = {
     auto: S.lane === "auto",
@@ -16271,6 +16283,7 @@ window.hudHistoryHost = {
     S.conversationId = newConversationId();
     window.__jarvisArchivedContinue = "";
     projectChat.leaveQuietly();
+    projectChat.resetOffer();
   },
 };
 
@@ -16333,7 +16346,69 @@ const projectChat = (function(){
       }
     });
   }
+  // BEGIN project-offer-matcher (byte-identical to jarvis-desktop/src/chat-project.js)
+const OFFER_MIN_LEN = 4;
+const OFFER_STOPLIST = [
+  "chat", "chats", "general", "health", "home", "idea", "ideas", "life", "list", "main", "misc", "money",
+  "new", "note", "notes", "other", "personal", "project", "projects", "school", "stuff", "test",
+  "testing", "tests", "todo", "todos", "work",
+];
+function matchProjectOffer(text, projects) {
+  const norm = (s) => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const said = ` ${norm(text)} `;
+  if (said.trim() === "" || !Array.isArray(projects)) return null;
+  const hits = [];
+  for (const p of projects) {
+    if (!p || typeof p.name !== "string") continue;
+    const n = norm(p.name);
+    if (n.length < OFFER_MIN_LEN || OFFER_STOPLIST.includes(n)) continue;
+    if (said.includes(` ${n} `)) hits.push(p);
+  }
+  return hits.length === 1 ? hits[0] : null;
+}
+  // END project-offer-matcher
+  // The offer: a question, never a switch. Words are compared on this PC with
+  // the names the PC already listed; nothing is sent anywhere.
+  const offerBox = document.getElementById("project-offer");
+  const offerLine = document.getElementById("project-offer-line");
+  const dismissed = new Set();
+  let offered = null, names = null, namesAt = 0;
+  function hideOffer(){ offered = null; if(offerBox) offerBox.hidden = true; if(offerLine) offerLine.textContent = ""; }
+  async function consider(text){
+    if(!offerBox || S.project || offered) return;
+    try{
+      if(!names || Date.now() - namesAt > 300000){
+        const res = await jfetch("/api/projects");
+        if(!res.ok) return;
+        const j = await res.json();
+        names = (Array.isArray(j && j.projects) ? j.projects : []).filter(function(p){
+          return p && typeof p.id === "string" && ID.test(p.id) && typeof p.name === "string" && p.name.trim();
+        }).map(function(p){ return {id: p.id, name: p.name.trim()}; });
+        namesAt = Date.now();
+      }
+    }catch(e){ return; }
+    if(S.project) return;
+    const hit = matchProjectOffer(text, names.filter(function(p){ return !dismissed.has(p.id); }));
+    if(!hit) return;
+    offered = hit;
+    offerLine.textContent = 'That sounds like your project "' + hit.name + '". Chat inside it? This starts a new chat that uses only that project\'s notes and numbers.';
+    offerBox.hidden = false;
+  }
+  const offerYes = document.getElementById("project-offer-yes");
+  const offerNo = document.getElementById("project-offer-no");
+  if(offerYes) offerYes.addEventListener("click", function(){
+    const p = offered; hideOffer();
+    if(!p || !pick) return;
+    if(!Array.prototype.some.call(pick.options, function(o){ return o.value === p.id; })){
+      const o = document.createElement("option"); o.value = p.id; o.textContent = p.name; pick.appendChild(o);
+    }
+    pick.value = p.id;
+    pick.dispatchEvent(new Event("change"));
+  });
+  if(offerNo) offerNo.addEventListener("click", function(){ if(offered) dismissed.add(offered.id); hideOffer(); });
   return {
+    consider: consider,
+    resetOffer: function(){ dismissed.clear(); hideOffer(); },
     leaveQuietly: function(){
       if(!S.project) return;
       S.project = null;

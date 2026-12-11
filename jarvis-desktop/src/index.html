@@ -630,6 +630,14 @@
           <span class="temporary-refused" id="private-refused" hidden></span>
         </div>
 
+        <!-- Atlas offers a project when your words name one (chat-project.js).
+             An offer only: nothing switches until you tap the yes button. -->
+        <div class="temporary-strip" id="project-offer" role="status" hidden>
+          <span class="temporary-line" id="project-offer-line"></span>
+          <button type="button" class="project-menu-item" id="project-offer-yes">Chat inside it</button>
+          <button type="button" class="project-menu-item" id="project-offer-no">Not now</button>
+        </div>
+
         <!-- The marker for a project chat (chat-project.js). -->
         <div class="temporary-strip" id="project-strip" role="status" hidden>
           <strong class="temporary-label">Project</strong>
