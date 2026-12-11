@@ -238,10 +238,53 @@ def t_clean_dictation():
         check(f"clean_dictation({said!r}) == {typed!r}", got == typed, got)
 
 
+def t_dictate_into_the_apps_own_boxes():
+    """source=dictate (2026-12-10): the phone's or desktop's own text box. No
+    talk-to-type switch, cleaned words plus the owner's word list and spoken
+    layout, never a chat turn, and the push-to-talk owner-check rule."""
+    with Temp():
+        small = _owner_setup()
+        # talk-to-type stays OFF: dictate must not depend on it.
+        check("the talk-to-type switch is off for this test", not V.talk_to_type_on())
+        noted, flowed = [], []
+        said = "Um, hi Sam new line are you free on Friday question mark"
+        with mock.patch.object(V, "EcapaEmbedder", lambda: small), \
+                mock.patch.object(V, "strong_embedder", lambda *a: None), \
+                mock.patch.object(S, "_speech_span", return_value="skip"), \
+                mock.patch.object(S, "_stt_engine", return_value=object()), \
+                mock.patch.object(S, "_note_for_history",
+                                  lambda words, *a, **kw: noted.append(words)), \
+                mock.patch.object(S, "_flow", lambda *a, **kw: flowed.append(a[:1])), \
+                mock.patch.object(S, "_cfg", lambda k, d=None: ["Sam=Samir"] if k == "dictation_words" else d):
+            with mock.patch.object(S, "_transcribe", return_value=said):
+                h = S.hear(_clip("owner", 2.5), source="dictate", mic="desktop")
+            check("desktop, the owner: cleaned words, word list and layout applied",
+                  h.is_owner and h.text == "Hi Samir\nAre you free on Friday?"
+                  and h.source == "dictate", h)
+            check("never noted for chat history, no delay row, nothing read aloud",
+                  noted == [] and flowed == []
+                  and not (h.private_aloud or h.memory_aloud or h.sensitive_aloud), (noted, flowed))
+            with mock.patch.object(S, "_transcribe", return_value="STRANGER WORDS"):
+                h = S.hear(_clip("stranger", 2.5), source="dictate", mic="desktop")
+            check("desktop, a stranger: refused by the owner check, no words",
+                  not h.is_owner and h.text == "", h)
+            with mock.patch.object(S, "_transcribe", return_value="no mic named"):
+                h = S.hear(_clip("stranger", 2.5), source="dictate", mic="")
+            check("no microphone named: checked, so a stranger is refused (fail closed)",
+                  not h.is_owner and h.text == "", h)
+            boom = mock.Mock(side_effect=AssertionError("the owner check ran"))
+            with mock.patch.object(S, "_transcribe", return_value="Note to self um buy milk"), \
+                    mock.patch.object(S, "_decide_owner", boom):
+                h = S.hear(_clip("owner", 1.0), source="dictate", mic="phone")
+            check("the phone's own mic: no owner check (as its push-to-talk), words come back",
+                  h.text == "Note to self buy milk" and noted == [], h)
+        check("status advertises dictate", S.status()["dictate"]["available"] is True)
+
+
 if __name__ == "__main__":
     for fn in (t_off_by_default, t_on_is_one_card, t_off_is_immediate_and_withdraws,
                t_hear_refuses_while_off, t_hear_while_on, t_status_carries_the_switch,
-               t_clean_dictation):
+               t_clean_dictation, t_dictate_into_the_apps_own_boxes):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()

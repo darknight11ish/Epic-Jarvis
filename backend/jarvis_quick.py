@@ -2657,6 +2657,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if _SAYABLE.fullmatch(s):
         return Intent("sayable_help")
 
+    # --- "what skills and connectors do you have?" (2026-12-11) -----------------
+    # Read from the skills index and the [mcp] settings, never from the model.
+    if _SKILLS_CONNECTORS.fullmatch(s):
+        return Intent("skills_connectors")
+
     # --- "what can you reach?" (jarvis_reach.py) -----------------------------------
     if _REACH.fullmatch(s):
         return Intent("reach_list")
@@ -12602,6 +12607,9 @@ def _skill_menu_words() -> tuple:
 def _run_skill_menu_info() -> Result:
     """The real Skills menu, in the owner's words, beside the separate plugins."""
     root, note = _skill_menu_words()
+    # "What skills do you have?" lands here too, so the answer also LISTS them
+    # (2026-12-11), and the connectors beside them, when there are any.
+    listed = _skills_connectors_words(when_empty=False)
     return Result(
         "Yes - there is a real Skills menu on this PC: Settings, Skills. It installs "
         "a SKILL.md from a folder or a .zip, imports Hermes skills from " + root +
@@ -12611,7 +12619,8 @@ def _run_skill_menu_info() -> Result:
         "nothing is downloaded from a store, and nothing installs automatically. "
         "Plugins are separate: they are folders under jarvis_plugins beside "
         "jarvis_hud.py, added with scripts/add-plugin.ps1 -Name <name> and a restart, "
-        "and the loader raises no card of its own. Nothing was changed by this answer.",
+        "and the loader raises no card of its own. Nothing was changed by this answer."
+        + ("\n" + listed if listed else ""),
         "skill_menu_info")
 
 # --------------------------------------------------------------------------
@@ -19134,6 +19143,18 @@ _SAYABLE = re.compile(
     r"|what\s+(?:is|does)\s+jarvis\s+able\s+to\s+do"
     r"|(?:show|list|tell)\s+me\s+what\s+(?:i\s+can\s+say|you\s+can\s+do)"
     r"|help(?:\s+me)?")
+
+#: "What skills and connectors do you have?" (2026-12-11, the skills/connectors
+#: follow-up): the installed skills and the connectors listed in `[mcp]`, in
+#: plain words. Whole sentences only, so "what skills do I need for a job"
+#: still goes to the model.
+_SKILLS_CONNECTORS = re.compile(
+    r"(?:what|which)\s+(?:skills?|connectors?|plug-?ins?)"
+    r"(?:\s+and\s+(?:skills?|connectors?|plug-?ins?))?"
+    r"\s+(?:do\s+you|does\s+(?:jarvis|atlas)|have\s+you|are\s+(?:installed|set\s+up|turned\s+on))"
+    r"(?:\s+(?:have|got|installed|use|know))?(?:\s+(?:installed|right\s+now|now|set\s+up))?"
+    r"|(?:what|which)\s+(?:skills?|connectors?)\s+(?:and\s+(?:skills?|connectors?)\s+)?are\s+(?:installed|set\s+up|turned\s+on)"
+    r"|(?:list|show)\s+(?:me\s+)?(?:all\s+)?(?:of\s+)?(?:my|your|the)\s+(?:installed\s+)?(?:skills?|connectors?)(?:\s+and\s+(?:skills?|connectors?))?")
 
 #: "What can you reach?" and close phrasings (the Muse audit, 2026-09-25):
 #: answered from jarvis_reach.py's list - the PC's settings, not the model.
@@ -26774,6 +26795,17 @@ def _run_note_create(f: dict, conversation=None, now: Optional[float] = None) ->
     # with the same sentence the `note_create_ask` answer uses.
     if name and not _note_title_sane(name):
         return Result(NOTE_CREATE_ASK_SAID, "note_create_refused")
+    # A title with a colon (or ? * " < > |) cannot be a file name on Windows. Swap
+    # the letter and SAY so, instead of refusing in file-system words (2026-12-10).
+    swapped = ""
+    if name and re.search(r'[:*?"<>|]', name):
+        fixed = re.sub(r"\s*:\s*", " - ", name)
+        fixed = re.sub(r'[*?"<>|]', "", fixed)
+        fixed = re.sub(r"\s{2,}", " ", fixed).strip(" -")
+        if fixed and fixed != name:
+            swapped = (f" I changed the title to \"{fixed}\" because a file name cannot "
+                       "hold : * ? \" < > or |.")
+            name = fixed
     # A name that already names a FOLDER ("Gym/Log") keeps its own path; only a
     # bare name borrows the folder of the note it already points at.
     folder = (_note_folder_for_new(name)
@@ -26831,6 +26863,7 @@ def _run_note_create(f: dict, conversation=None, now: Optional[float] = None) ->
             return Result(NOTE_CREATE_HIDDEN_SAID, "note_created")
         said = str(body.get("message") or "").strip()
         said = said or f"Created {filed} in your Obsidian vault. You can undo it."
+        said = said + swapped
         # The module's own sentence, then ONE added fact when the owner asked
         # for a pin and/or a date ("It is pinned, dated 2026-11-09."). The
         # hidden-lists reply above is untouched: it names no title.
@@ -28395,6 +28428,13 @@ def _note_dest_first(rest: str, exists):
         if text and _note_loose_exists(name, exists):
             sep = (sp.group("sep") or ("," if sp.group(0).strip() == "," else ":")).strip()
             return re.sub(r"\s+note$", "", name).strip(), sep, text
+    # "add a task to zz two to call mum": the note's name, then "to", then the words
+    # (2026-12-10 field test: this was read as a calendar event).
+    for sp in re.finditer(r"\s+to\s+(?=\S)", tail):
+        name = tail[:sp.start()].strip()
+        text = tail[sp.end():].strip()
+        if text and _note_loose_exists(name, exists):
+            return re.sub(r"\s+note$", "", name).strip(), "", text
     return None
 
 
@@ -41173,13 +41213,93 @@ def _run_feature_difference(f: dict) -> Result:
     return Result(str(out.get("words") or ""), "feature_difference")
 
 
+def _installed_skills_connectors() -> tuple:
+    """(skills, turned_off, connectors, problem) - names only, never a body.
+
+    `skills` and `turned_off` are lists of (name, description); `connectors` a
+    list of names from `[mcp]`; `problem` the plain reason the connector settings
+    could not be used ("" when fine). Every part reads on its own and never
+    raises, so one unreadable part cannot hide the others."""
+    skills, off, connectors, problem = [], [], [], ""
+    try:
+        import jarvis_skills as _sk
+        skills = [(str(c.get("name") or ""), str(c.get("description") or ""))
+                  for c in _sk.cards() if c.get("name")]
+    except Exception:                                   # noqa: BLE001
+        skills = []
+    try:
+        import jarvis_skill_menu as _menu
+        m = _menu.menu()
+        if m.get("ok"):
+            off = [(str(r.get("name") or ""), str(r.get("description") or ""))
+                   for r in (m.get("off") or []) if r.get("name")]
+    except Exception:                                   # noqa: BLE001
+        off = []
+    try:
+        import jarvis_mcp as _mcp
+        reach = _mcp.reach_status()
+        connectors = [str(n) for n in (reach.get("servers") or [])]
+        problem = str(reach.get("problem") or "")
+    except Exception:                                   # noqa: BLE001
+        connectors, problem = [], ""
+    return skills, off, connectors, problem
+
+
+def _skill_line(name: str, desc: str) -> str:
+    desc = " ".join(desc.split())
+    if len(desc) > 90:
+        desc = desc[:87].rstrip() + "..."
+    return f"{name}: {desc}" if desc else name
+
+
+def _skills_connectors_words(*, when_empty: bool) -> str:
+    """The installed skills and connectors, in plain words ("" when there is
+    nothing to say and [when_empty] is False - the overview then stays as it
+    was). A skill is a saved how-to Atlas may follow; a connector is a small
+    program on this PC that gives Atlas one more read-only tool."""
+    skills, off, connectors, problem = _installed_skills_connectors()
+    if not (skills or off or connectors) and not when_empty:
+        return ""
+    lines = []
+    if skills:
+        shown = skills[:12]
+        more = f" (and {len(skills) - len(shown)} more)" if len(skills) > len(shown) else ""
+        lines.append(f"Skills I can follow ({len(skills)}): "
+                     + "; ".join(_skill_line(n, d) for n, d in shown) + more + ".")
+    else:
+        lines.append("Skills I can follow: none installed yet.")
+    if off:
+        lines.append("Turned off (kept, not used): " + ", ".join(n for n, _ in off[:12])
+                     + ". Turning one on asks you first.")
+    if connectors:
+        lines.append(f"Connectors ({len(connectors)}): " + ", ".join(connectors)
+                     + ". Each is a read-only program on this PC, and every use asks you first.")
+    elif problem:
+        lines.append("Connectors: I could not use the connector settings - " + problem)
+    else:
+        lines.append("Connectors: none set up. They are off until you add one on the PC.")
+    lines.append("You can turn skills off and on in Settings on the PC, or in Mind on the phone.")
+    return "\n".join(lines)
+
+
+def _run_skills_connectors(intent: Intent) -> Result:
+    return Result(_skills_connectors_words(when_empty=True), intent.name)
+
+
 def _run_feature_overview(f: dict) -> Result:
     """"What can you do?" - the catalogue by group, capped, from the rows."""
     FG = _guide()
     if FG is None:
         return Result(FEATURE_MISSING, "feature_overview")
     out = FG.overview(f.get("words") or "")
-    return Result(str(out.get("words") or ""), "feature_overview")
+    words = str(out.get("words") or "")
+    if not (f.get("words") or "").strip():
+        # The whole overview also says which skills and connectors are
+        # installed (2026-12-11), when there are any. A named group does not.
+        extra = _skills_connectors_words(when_empty=False)
+        if extra:
+            words = words + "\n" + extra
+    return Result(words, "feature_overview")
 
 
 def _run_feature_detail(f: dict) -> Result:
@@ -42325,6 +42445,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_search(intent)
     if n == "reach_list":
         return _run_reach(intent)
+    if n == "skills_connectors":
+        return _run_skills_connectors(intent)
     if n == "internet_access":
         return _run_internet_access(intent)
     if n == "tools_inventory":
@@ -43487,7 +43609,7 @@ READ_ONLY_INTENTS = frozenset({
     "personality_create_refused", "personality_describe", "personality_refine",
     "personality_refine_failed", "personality_show", "personality_show_missing",
     "personality_status", "project_log",
-    "reach_list", "sayable_help", "screen_status", "search_explain", "settings_choice_bad",
+    "reach_list", "skills_connectors", "sayable_help", "screen_status", "search_explain", "settings_choice_bad",
     # The self-questions docs/SELF-AWARENESS.md promises (2026-11-04): each only
     # reads a registry or a view, and the refresh re-reads the portrait without
     # changing or restarting anything - so none may take back what "cancel

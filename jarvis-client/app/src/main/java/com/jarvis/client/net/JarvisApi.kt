@@ -861,6 +861,14 @@ class JarvisApi(
     suspend fun removeSkill(name: String): ApiResult<DesktopWrite.Outcome> =
         postWrite(Skills.DECIDE_PATH, Skills.removeBody(name))
 
+    /**
+     * Turns one skill off or back on: `{"name": ..., "on": ...}` to
+     * `POST /api/skills/state`, as the desktop's Skills card does. Never sends
+     * `remove` - a turned-off skill's parked copy is deleted on the PC alone.
+     */
+    suspend fun setSkillOn(name: String, on: Boolean): ApiResult<DesktopWrite.Outcome> =
+        postWrite(Skills.STATE_PATH, Skills.stateBody(name, on))
+
     /** The learning switch - see [MemoryCounts]. ON answers 202 waiting while a card is up. */
     suspend fun setLearning(on: Boolean): ApiResult<DesktopWrite.Outcome> =
         postWrite(MemoryCounts.LEARNING_WRITE_PATH, MemoryCounts.learningBody(on))
@@ -4928,6 +4936,9 @@ class JarvisApi(
         val JOB_KEYS = listOf("jobs", "items")
 
         const val SOURCE_PUSH_TO_TALK = "push_to_talk"
+
+        /** Dictation into a text box (2026-12-10): words only, never a chat turn. */
+        const val SOURCE_DICTATE = "dictate"
         const val SOURCE_WAKE_WORD = "wake_word"
 
         /** A Jarvis Live clip (docs/LIVE-DESIGN.md): no wake word, the voice checked first as ever. */
