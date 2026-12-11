@@ -1,0 +1,729 @@
+{
+ "note": "Written by tools/check_patch_health.py --write. Do not edit by hand.",
+ "patches": {
+  "accounts.patch": {
+   "band": "partly",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "activity-turn-guard.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "animal.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "answer-sources.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "app-control.patch": {
+   "band": "partly",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "appearance.patch": {
+   "band": "partly",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "approval-expiry.patch": {
+   "band": "carries",
+   "fingerprint": "6b1f334acf85"
+  },
+  "approval-notice.patch": {
+   "band": "partly",
+   "fingerprint": "049ac8a36f6b"
+  },
+  "apps-in-projects.patch": {
+   "band": "folded",
+   "fingerprint": "f8c7a5c44de6"
+  },
+  "asks-first.patch": {
+   "band": "folded",
+   "fingerprint": "f8c7a5c44de6"
+  },
+  "attached-file.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "attention-settings.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "auto-learn.patch": {
+   "band": "partly",
+   "fingerprint": "a5aeee890c89"
+  },
+  "backup.patch": {
+   "band": "folded",
+   "fingerprint": "f8c7a5c44de6"
+  },
+  "bench.patch": {
+   "band": "partly",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "big-coder.patch": {
+   "band": "partly",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "big-model.patch": {
+   "band": "folded",
+   "fingerprint": "f8c7a5c44de6"
+  },
+  "bind-wildcard.patch": {
+   "band": "partly",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "bitemporal.patch": {
+   "band": "partly",
+   "fingerprint": "de431b8a87a6"
+  },
+  "brain-reads.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "briefing.patch": {
+   "band": "folded",
+   "fingerprint": "f8c7a5c44de6"
+  },
+  "browser-engine.patch": {
+   "band": "folded",
+   "fingerprint": "f8c7a5c44de6"
+  },
+  "card-prefs.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "chat-history.patch": {
+   "band": "folded",
+   "fingerprint": "f8c7a5c44de6"
+  },
+  "chat-stream.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "chatbot-limits-hud.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "chatbot-limits.patch": {
+   "band": "carries",
+   "fingerprint": "6b1f334acf85"
+  },
+  "chatbot-routes.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "chatbot.patch": {
+   "band": "folded",
+   "fingerprint": "6b1f334acf85"
+  },
+  "cloud-escalate.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "cloud-honesty.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "cloud-one-turn.patch": {
+   "band": "partly",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "cloud-say-yes.patch": {
+   "band": "partly",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "crisis-route.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "data-health.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "decide-once.patch": {
+   "band": "folded",
+   "fingerprint": "6b710a9df265"
+  },
+  "decks.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "degrade-filter.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "devices.patch": {
+   "band": "folded",
+   "fingerprint": "f8c7a5c44de6"
+  },
+  "docker.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "documents-honesty.patch": {
+   "band": "partly",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "documents-owned.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "documents.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "draft-email.patch": {
+   "band": "folded",
+   "fingerprint": "f8c7a5c44de6"
+  },
+  "email-send.patch": {
+   "band": "folded",
+   "fingerprint": "f8c7a5c44de6"
+  },
+  "embedding-guard.patch": {
+   "band": "partly",
+   "fingerprint": "332ca9939bcb"
+  },
+  "event-allowlist.patch": {
+   "band": "partly",
+   "fingerprint": "69d25f653cbf"
+  },
+  "events-pump.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "extraction-wiring.patch": {
+   "band": "partly",
+   "fingerprint": "232f71ce1a1e"
+  },
+  "f01-manual-lane-gate.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "feedback.patch": {
+   "band": "folded",
+   "fingerprint": "9db3c53e4d14"
+  },
+  "focus.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "forget-range.patch": {
+   "band": "folded",
+   "fingerprint": "f8c7a5c44de6"
+  },
+  "form-review.patch": {
+   "band": "folded",
+   "fingerprint": "f8c7a5c44de6"
+  },
+  "games-temporary.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "gate-action-name.patch": {
+   "band": "folded",
+   "fingerprint": "6b1f334acf85"
+  },
+  "gate-entries.patch": {
+   "band": "folded",
+   "fingerprint": "6b1f334acf85"
+  },
+  "gate-outcome.patch": {
+   "band": "partly",
+   "fingerprint": "6b1f334acf85"
+  },
+  "gate-push.patch": {
+   "band": "folded",
+   "fingerprint": "6b1f334acf85"
+  },
+  "gate-raise-rows.patch": {
+   "band": "folded",
+   "fingerprint": "6b1f334acf85"
+  },
+  "gate-risk-rows.patch": {
+   "band": "no-code",
+   "fingerprint": "6b1f334acf85"
+  },
+  "gate-tool-actions-gap.patch": {
+   "band": "folded",
+   "fingerprint": "6b1f334acf85"
+  },
+  "gate-touches.patch": {
+   "band": "folded",
+   "fingerprint": "6b1f334acf85"
+  },
+  "github-tools.patch": {
+   "band": "folded",
+   "fingerprint": "6b1f334acf85"
+  },
+  "goals.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "gpu-offload.patch": {
+   "band": "folded",
+   "fingerprint": "249b8322531d"
+  },
+  "handoff-front.patch": {
+   "band": "carries",
+   "fingerprint": "6b1f334acf85"
+  },
+  "handoff-mode.patch": {
+   "band": "carries",
+   "fingerprint": "6b1f334acf85"
+  },
+  "handsfree.patch": {
+   "band": "folded",
+   "fingerprint": "6b1f334acf85"
+  },
+  "hardware.patch": {
+   "band": "folded",
+   "fingerprint": "f8c7a5c44de6"
+  },
+  "history-import.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "history-purge.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "hud-exclusive-bind.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "hud-origin-module.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "hud-request-gate.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "inbox-tidy.patch": {
+   "band": "folded",
+   "fingerprint": "f8c7a5c44de6"
+  },
+  "initiative-payload.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "jobs-routes.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "learning-asks.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "learning-extract-reason.patch": {
+   "band": "folded",
+   "fingerprint": "6b710a9df265"
+  },
+  "limits-read.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "limits-settings.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "live.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "local-model-guard.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "log-scrub.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "loopback-too.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "manner.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "media.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "memory-entities.patch": {
+   "band": "folded",
+   "fingerprint": "9db3c53e4d14"
+  },
+  "memory-erase.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "memory-intake.patch": {
+   "band": "folded",
+   "fingerprint": "9db3c53e4d14"
+  },
+  "memory-noise.patch": {
+   "band": "folded",
+   "fingerprint": "9db3c53e4d14"
+  },
+  "memory-pane.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "memory-prefix.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "memory-profile.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "memory-safety.patch": {
+   "band": "partly",
+   "fingerprint": "399f7e171b03"
+  },
+  "memory-shared.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "model-lanes.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "model-recommendations.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "news.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "no-auto-approve.patch": {
+   "band": "folded",
+   "fingerprint": "6b1f334acf85"
+  },
+  "note-capture.patch": {
+   "band": "folded",
+   "fingerprint": "f8c7a5c44de6"
+  },
+  "ollama-direct.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "owner-check.patch": {
+   "band": "folded",
+   "fingerprint": "f8c7a5c44de6"
+  },
+  "packs-tamper-on-load.patch": {
+   "band": "folded",
+   "fingerprint": "5e2760549ac5"
+  },
+  "past-recall.patch": {
+   "band": "partly",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "phone-apps.patch": {
+   "band": "partly",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "phone-notifications.patch": {
+   "band": "folded",
+   "fingerprint": "f8c7a5c44de6"
+  },
+  "photo-reminder.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "picture-card.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "pictures.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "plan-gate.patch": {
+   "band": "folded",
+   "fingerprint": "6b1f334acf85"
+  },
+  "plugin-loader.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "power-mode.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "presets.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "private-chat.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "product-check.patch": {
+   "band": "folded",
+   "fingerprint": "6b1f334acf85"
+  },
+  "progress.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "projects.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "prompt-coach.patch": {
+   "band": "partly",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "quiz-cloud.patch": {
+   "band": "folded",
+   "fingerprint": "f8c7a5c44de6"
+  },
+  "quiz.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "reach.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "readpage.patch": {
+   "band": "folded",
+   "fingerprint": "6b1f334acf85"
+  },
+  "referee.patch": {
+   "band": "folded",
+   "fingerprint": "f8c7a5c44de6"
+  },
+  "reminder-actions.patch": {
+   "band": "carries",
+   "fingerprint": "6b1f334acf85"
+  },
+  "retirement.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "retrieve-count.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "router-strikes.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "rules-first-relay.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "sayable.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "schedule-upcoming.patch": {
+   "band": "partly",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "schedule.patch": {
+   "band": "folded",
+   "fingerprint": "f8c7a5c44de6"
+  },
+  "screen-attach.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "screen-picture.patch": {
+   "band": "folded",
+   "fingerprint": "6b1f334acf85"
+  },
+  "screen.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "second-card-suggest.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "second-card.patch": {
+   "band": "folded",
+   "fingerprint": "f8c7a5c44de6"
+  },
+  "secret-handoff.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "setup.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "skill-install-note.patch": {
+   "band": "folded",
+   "fingerprint": "5e2760549ac5"
+  },
+  "skill-notes.patch": {
+   "band": "folded",
+   "fingerprint": "5e2760549ac5"
+  },
+  "skill-scan-wiring.patch": {
+   "band": "folded",
+   "fingerprint": "5e2760549ac5"
+  },
+  "skill-suggest.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "sky.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "speed-record.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "spending.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "stop-all.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "support-chat.patch": {
+   "band": "folded",
+   "fingerprint": "6b1f334acf85"
+  },
+  "tag-suggest.patch": {
+   "band": "folded",
+   "fingerprint": "f8c7a5c44de6"
+  },
+  "task-control.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "tasks.patch": {
+   "band": "partly",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "temporary-chat.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "thinking.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "token-file.patch": {
+   "band": "carries",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "token-store.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "tool-calling-wiring.patch": {
+   "band": "carries",
+   "fingerprint": "2d7f427982fe"
+  },
+  "tool-updates.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "tools-enable.patch": {
+   "band": "folded",
+   "fingerprint": "f8c7a5c44de6"
+  },
+  "topics.patch": {
+   "band": "folded",
+   "fingerprint": "f8c7a5c44de6"
+  },
+  "tutorials.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "ui-control-wiring.patch": {
+   "band": "carries",
+   "fingerprint": "3b98fe670423"
+  },
+  "uncensored-optins.patch": {
+   "band": "carries",
+   "fingerprint": "f8c7a5c44de6"
+  },
+  "unknown-risk-approvable.patch": {
+   "band": "folded",
+   "fingerprint": "6b1f334acf85"
+  },
+  "update-in-chat.patch": {
+   "band": "carries",
+   "fingerprint": "6b1f334acf85"
+  },
+  "voice-503.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "voice-enroll.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "voice-flow.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "voice-mic.patch": {
+   "band": "partly",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "voice-turn.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "voices.patch": {
+   "band": "folded",
+   "fingerprint": "f8c7a5c44de6"
+  },
+  "vram-estimate.patch": {
+   "band": "folded",
+   "fingerprint": "e02ded1248b8"
+  },
+  "warm-prefix.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "watch-notifications.patch": {
+   "band": "folded",
+   "fingerprint": "f8c7a5c44de6"
+  },
+  "web-search-grant.patch": {
+   "band": "folded",
+   "fingerprint": "6b1f334acf85"
+  },
+  "web-search-switch.patch": {
+   "band": "folded",
+   "fingerprint": "6b1f334acf85"
+  },
+  "web-search.patch": {
+   "band": "folded",
+   "fingerprint": "f8c7a5c44de6"
+  },
+  "wellbeing.patch": {
+   "band": "folded",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "wiki.patch": {
+   "band": "folded",
+   "fingerprint": "f8c7a5c44de6"
+  },
+  "work.patch": {
+   "band": "partly",
+   "fingerprint": "bcdc31b3cbcc"
+  },
+  "youtube.patch": {
+   "band": "folded",
+   "fingerprint": "f8c7a5c44de6"
+  }
+ }
+}

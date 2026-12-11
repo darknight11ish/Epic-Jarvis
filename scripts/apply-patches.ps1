@@ -2330,6 +2330,7 @@ $SHIPPED = @(
     'jarvis_job_read.py'         # job page reading (2026-12-11): ONE approval card per page, one guarded GET, a plain-words check; off unless [jobs] enabled is on
     'jarvis_model_compare.py'    # model comparison (2026-12-10): speed, context accuracy, plain answers, tool use; saved dated; nothing calls it yet
     'jarvis_office.py'           # office helpers core (2026-12-09): off unless [office] enabled is on; nothing calls it yet
+    'jarvis_sealed_db.py'        # memory lock (2026-12-11, DEF-055): whole-file lock for memory.db; off unless [memory] encrypt is on
     'jarvis_job_prefill.py'      # job-form prefill core (2026-12-09): Greenhouse only, types never submits; nothing calls it yet
 # --- 2026-10-18: the voice-training redesign's one backend module:
 # diverse phrases + free speech prompts, four condition rounds,
@@ -2396,6 +2397,7 @@ $SHIPPED = @(
     'jarvis_answer_style.py'     # how a TYPED answer is laid out (2026-11-25, the owner's "if atlas has a long response can it be put with bullet points"): auto / bullets / prose, one file beside manner.json, changed from Settings or through chat, and a note jarvis_agent.py puts just before the newest question - never on a spoken turn. GET/POST /api/answer-style come from its own install(), called by plugins/ready/answer-style, so it needs no patch. Shipped whole and in backend/_where.SHIPPED; the PS 5.1 apply test reports 'jarvis_answer_style.py was not copied in' without this line
     'jarvis_about_card.py'     # the owner-approved "About you" card and the owner-typed style card (2026-12-06): one file beside the memory store, off by default, and not read by any chat yet. Shipped whole and in backend/_where.SHIPPED; the PS 5.1 apply test reports 'jarvis_about_card.py was not copied in' without this line
     'jarvis_self_check.py'     # the learn-you self-check (2026-12-06): up to 40 questions made from the owner's own facts, the memory asked what it would hand the model for each, a numbers-only score file. Run by tools/self_check.py; no route, no screen, no model.
+    'jarvis_cloud_check.py'    # the cloud answer check and the what-leaves preview (2026-12-11): pure, no socket. Shipped whole and in backend/_where.SHIPPED; the PS 5.1 apply test reports it was not copied in without this line
     'jarvis_job_check.py'      # the "is this job real?" check (2026-12-06): pure, no network. Shipped whole and in backend/_where.SHIPPED; the PS 5.1 apply test reports it was not copied in without this line
     'jarvis_repo_rating.py'    # 1-10 ratings for a scanned repo (2026-12-08): pure, no network. Shipped whole and in backend/_where.SHIPPED
     'jarvis_read_aloud.py'       # the automatic read-aloud switch (2026-11-07): ON by default so the big HUD window reads finished answers aloud as before, OFF at once by the Settings switch or by saying "stop reading your replies out loud" in chat or Jarvis Live. GET/POST /api/read-aloud come from its own install(), called by plugins/ready/read-aloud, so it needs no patch of its own. No card either way, and a model answer can never toggle it; the private-speech rule still keeps a private answer on screen

@@ -1971,3 +1971,8 @@ select:focus-visible {
   border: 1px solid var(--line);
   border-radius: 8px;
 }
+
+/* Gentle tips sit at the end of the "How Atlas talks" card. */
+#ability-tips {
+  margin-top: 16px;
+}

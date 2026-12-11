@@ -432,10 +432,43 @@ def t_the_push_has_no_default_destination():
           "the harness cannot tell the two defaults apart - these checks prove nothing")
 
 
+def t_push_stops_while_lockdown_is_on():
+    """Lockdown (2026-09-28): every way out of this PC asks first, or stops. A
+    push is a way out and nothing asks first on its path, so it must STOP.
+    Added 2026-12-11 (the privacy review found it was not covered)."""
+    if G is None:
+        return skip(_NO_MODULE)
+
+    def run(fake):
+        saved = sys.modules.get("jarvis_asks_first")
+        if fake is None:
+            sys.modules["jarvis_asks_first"] = None        # import raises ImportError
+        else:
+            m = types.ModuleType("jarvis_asks_first")
+            m.lockdown_on = fake
+            sys.modules["jarvis_asks_first"] = m
+        try:
+            return captured("(no details)")
+        finally:
+            if saved is None:
+                sys.modules.pop("jarvis_asks_first", None)
+            else:
+                sys.modules["jarvis_asks_first"] = saved
+
+    def boom():
+        raise RuntimeError("cannot tell")
+
+    check("Lockdown ON: nothing is pushed", run(lambda: True) == [])
+    check("Lockdown that cannot be read counts as ON: nothing is pushed", run(boom) == [])
+    check("CONTROL Lockdown OFF: the push is sent as before", len(run(lambda: False)) == 1)
+    check("CONTROL no Lockdown module on this PC: the push is sent as before", len(run(None)) == 1)
+
+
 if __name__ == "__main__":
     for fn in (t_redact_keeps_shape_drops_values, t_push_sends_only_what_it_was_given,
                t_the_push_redaction_does_not_ride_the_logging_switch,
                t_push_refuses_while_tainted,
+               t_push_stops_while_lockdown_is_on,
                t_the_push_has_no_default_destination,
                t_call_sites_redact,
                t_the_call_site_check_can_actually_fail):

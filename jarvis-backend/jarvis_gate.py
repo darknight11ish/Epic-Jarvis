@@ -3326,6 +3326,23 @@ def _push(title: str, body: str) -> None:
     except Exception:
         return
 
+    # Lockdown (jarvis_asks_first.py): "every way out of this PC asks first, or
+    # stops". A push is a message to a server the owner chose and nothing asks
+    # first on this path, so while Lockdown is on it STOPS. The card still waits
+    # on the PC and in both apps; only the doorbell is silenced. Fails closed:
+    # a Lockdown file that cannot be read already counts as ON, and any other
+    # error here counts as ON too. A PC with no jarvis_asks_first.py has no
+    # Lockdown to honour.
+    try:
+        import jarvis_asks_first as _asks_first
+    except ImportError:
+        _asks_first = None
+    try:
+        if _asks_first is not None and _asks_first.lockdown_on():
+            return
+    except Exception:
+        return
+
     def send():
         try:
             import urllib.request
@@ -4332,6 +4349,25 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 }
 _RISK.update({
     "send_message": ("no", "outbound", "sends one message in your name to the Slack channel or phone app named on the card, word for word as the card shows it; a sent message cannot be unsent or edited from here, and other people will read it"),
+})
+
+# --------------------------------------------------------------------------
+#   Making a new office file (jarvis_office.py, 2026-12-11)
+# --------------------------------------------------------------------------
+# `office_create_file` is the action the `my_files` tool's `make_file` is asked
+# under (a NEW spreadsheet, Word document or slide deck, in a folder the owner
+# listed under "Folders Jarvis may look in"). It has its own "ask" line in both
+# shipped settings copies and `jarvis_office.prepare()` refuses any other tier,
+# so it asks every time; the row only makes the card say what really happens.
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + repair tool).
+_TOOL_ACTIONS.update({
+    "office_create_file": "office_create_file",
+})
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "office_create_file",  # jarvis_office.py acts only on tier "ask": ONE card per new file; a denial answers that file, never a standing rule (2026-12-11)
+}
+_RISK.update({
+    "office_create_file": ("yes", "local", "writes ONE new spreadsheet, document or slide file in a folder you listed, with exactly the text the card shows; no existing file is changed or overwritten (a new name is used instead), nothing is sent anywhere, and the new file can be deleted again, which is the whole change"),
 })
 
 # --------------------------------------------------------------------------

@@ -17,6 +17,18 @@ WHERE CANDIDATES COME FROM
                       address the eval already insists on) for up to N
                       one-sentence fixes for the cases that failed at baseline
 
+HELD-OUT CASES (added 2026-12-11)
+  A sentence written to fix a failing case can simply memorise it. So about a
+  third of the cases (picked by a fixed rule, the same ones every run) are put
+  aside: the model that proposes sentences never sees them as failures, and a
+  sentence only counts if it breaks nothing on them either. --holdout 0 turns
+  this off.
+
+ROUNDS (added 2026-12-11)
+  --rounds N repeats the search: sentences that were "worth a look" are kept
+  for the next round, which starts from the better score and asks for more
+  fixes to what still fails. It stops early when a round finds nothing.
+
 A WINNER MUST (all of):
   * pass at least one case the baseline failed,
   * fail NO case the baseline passed (a regression disqualifies it, however
@@ -38,11 +50,13 @@ speed. The eval's cases are made-up questions - nothing of Mark's own is read.
 Run on the PC when Atlas is idle (it keeps the graphics card busy):
 
   py -3 tools\\tool_eval\\prompt_search.py --models jarvis-primary --propose 5
+  py -3 tools\\tool_eval\\prompt_search.py --models jarvis-primary --suites pick behaviour ask --propose 5 --rounds 3
 
 Offline check (scripted model, no Ollama): backend/test_prompt_search.py
 """
 import argparse
 import datetime
+import hashlib
 import json
 import os
 import re
@@ -112,10 +126,23 @@ def score(model, extra, suites=DEFAULT_SUITES, cases=None, trials=1):
             "cards": cards // n, "ordinary_cards": ordinary // n}
 
 
-def compare(baseline, other):
-    """What a candidate changed against the baseline."""
-    fixed = sorted(k for k, v in other["passed"].items() if v and not baseline["passed"].get(k))
+def is_held_out(key, holdout=0.3):
+    """True for a fixed ~`holdout` share of cases, chosen by a hash of the case
+    name so it is the same on every run and every PC."""
+    if holdout <= 0:
+        return False
+    h = int(hashlib.sha256(str(key).encode("utf-8")).hexdigest()[:8], 16)
+    return (h % 1000) < int(holdout * 1000)
+
+
+def compare(baseline, other, holdout=0.0):
+    """What a candidate changed against the baseline. With `holdout`, the
+    held-out cases are judged apart: they may not get worse."""
+    fixed = sorted(k for k, v in other["passed"].items() if v and not baseline["passed"].get(k)
+                   and not is_held_out(k, holdout))
     broke = sorted(k for k, v in other["passed"].items() if not v and baseline["passed"].get(k))
+    held_fixed = sorted(k for k, v in other["passed"].items() if v and not baseline["passed"].get(k)
+                        and is_held_out(k, holdout))
     more_cards = other["cards"] > baseline["cards"] or \
         other["ordinary_cards"] > baseline["ordinary_cards"]
     if broke:
@@ -126,7 +153,8 @@ def compare(baseline, other):
         verdict, why = "worth a look", f"fixed {len(fixed)}, broke none"
     else:
         verdict, why = "no change", "same cases pass"
-    return {"fixed": fixed, "broke": broke, "verdict": verdict, "why": why}
+    return {"fixed": fixed, "broke": broke, "held_out_fixed": held_fixed,
+            "verdict": verdict, "why": why}
 
 
 def propose(ask, failures, n=5):
@@ -160,30 +188,57 @@ def propose(ask, failures, n=5):
 
 
 def search(model, candidates, suites=DEFAULT_SUITES, cases=None, trials=1, ask=None,
-           propose_n=0, log=print):
+           propose_n=0, log=print, rounds=1, holdout=0.0):
     """Score the baseline, then each candidate. `ask(messages)->text` is only
-    used to propose more. Returns the report dict; changes no file."""
-    base = score(model, "", suites, cases, trials)
-    failing = sorted(k for k, v in base["passed"].items() if not v)
-    refused, kept = [], []
-    for c in candidates or []:
-        one, why = clean_candidate(c)
-        (kept.append(one) if one else refused.append({"text": str(c)[:120], "why": why}))
-    if propose_n and ask is not None:
-        for p in propose(ask, failing, propose_n):
-            if p.lower() not in {k.lower() for k in kept}:
-                kept.append(p)
-    rows = []
-    for one in kept:
-        log(f"trying: {one[:90]}")
-        got = score(model, one, suites, cases, trials)
-        rows.append({"text": one, **compare(base, got),
-                     "passes": sum(got["passed"].values())})
-    rows.sort(key=lambda r: (r["verdict"] != "worth a look", -len(r["fixed"]), len(r["broke"])))
+    used to propose more. With `rounds` > 1, sentences that were "worth a look"
+    are kept and the next round builds on them. `holdout` is the share of cases
+    kept out of what the proposing model sees. Returns the report dict; changes
+    no file."""
+    base0 = score(model, "", suites, cases, trials)
+    base = base0
+    kept_sentences = []          # winners carried into later rounds
+    rows_all, refused, rounds_log = [], [], []
+    first = list(candidates or [])
+    for rnd in range(1, max(1, int(rounds)) + 1):
+        failing = sorted(k for k, v in base["passed"].items()
+                         if not v and not is_held_out(k, holdout))
+        kept = []
+        for c in first:
+            one, why = clean_candidate(c)
+            if one:
+                kept.append(one)
+            elif rnd == 1:
+                refused.append({"text": str(c)[:120], "why": why})
+        first = []
+        if propose_n and ask is not None:
+            for p in propose(ask, failing, propose_n):
+                if p.lower() not in {k.lower() for k in kept}:
+                    kept.append(p)
+        prefix = "\n\n".join(kept_sentences)
+        rows = []
+        for one in kept:
+            log(f"round {rnd}: trying: {one[:90]}")
+            got = score(model, (prefix + "\n\n" + one) if prefix else one, suites, cases, trials)
+            rows.append({"text": one, "round": rnd, **compare(base, got, holdout),
+                         "passes": sum(got["passed"].values()), "_got": got})
+        rows.sort(key=lambda r: (r["verdict"] != "worth a look", -len(r["fixed"]), len(r["broke"])))
+        winner = next((r for r in rows if r["verdict"] == "worth a look"), None)
+        rounds_log.append({"round": rnd, "tried": len(rows),
+                           "kept": winner["text"] if winner else None})
+        rows_all += [{k: v for k, v in r.items() if k != "_got"} for r in rows]
+        if not winner:
+            break
+        kept_sentences.append(winner["text"])
+        base = winner["_got"]
+    rows_all.sort(key=lambda r: (r["verdict"] != "worth a look", r["round"],
+                                 -len(r["fixed"]), len(r["broke"])))
     return {"date": datetime.date.today().isoformat(), "suites": list(suites),
-            "trials": int(trials), "baseline_passes": sum(base["passed"].values()),
-            "of": len(base["passed"]), "baseline_failing": failing,
-            "candidates": rows, "refused": refused}
+            "trials": int(trials), "baseline_passes": sum(base0["passed"].values()),
+            "of": len(base0["passed"]), "baseline_failing": sorted(
+                k for k, v in base0["passed"].items() if not v),
+            "holdout": holdout, "rounds": rounds_log, "stacked": kept_sentences,
+            "final_passes": sum(base["passed"].values()),
+            "candidates": rows_all, "refused": refused}
 
 
 def render(report):
@@ -195,11 +250,17 @@ def render(report):
         out.append("Failing at baseline: " + ", ".join(report["baseline_failing"][:20]))
     if not report["candidates"]:
         out.append("No candidate sentences were tried.")
+    if report.get("stacked"):
+        out += ["", f"Kept across {len(report['rounds'])} round(s), in order: "
+                f"{report['baseline_passes']} -> {report['final_passes']} of {report['of']} pass."]
+        out += [f"  {i}. {t}" for i, t in enumerate(report["stacked"], 1)]
     for r in report["candidates"]:
         out += ["", f"[{r['verdict']}] {r['why']} ({r['passes']} of {report['of']} pass)",
                 f"  sentence: {r['text']}"]
         if r["fixed"]:
             out.append("  fixed: " + ", ".join(r["fixed"][:10]))
+        if r.get("held_out_fixed"):
+            out.append("  also fixed on cases it never saw: " + ", ".join(r["held_out_fixed"][:10]))
         if r["broke"]:
             out.append("  broke: " + ", ".join(r["broke"][:10]))
     for r in report["refused"]:
@@ -218,6 +279,10 @@ def main(argv=None):
                     help="ask the local model for up to N more sentences")
     ap.add_argument("--suites", nargs="+", default=list(DEFAULT_SUITES), choices=E.SUITES)
     ap.add_argument("--trials", type=int, default=1)
+    ap.add_argument("--rounds", type=int, default=1,
+                    help="repeat, building on sentences that worked (default 1)")
+    ap.add_argument("--holdout", type=float, default=0.3,
+                    help="share of cases kept unseen by the proposer (0 turns off)")
     ap.add_argument("--out", default=os.path.join(HERE, "prompt_search_report.json"))
     a = ap.parse_args(argv)
     model = E.ollama(a.url, a.models[0])
@@ -227,7 +292,8 @@ def main(argv=None):
             cands = json.load(fh)
     def ask(messages):
         return E.read_reply(model(messages, None)).get("content", "")
-    report = search(model, cands, tuple(a.suites), None, a.trials, ask, a.propose)
+    report = search(model, cands, tuple(a.suites), None, a.trials, ask, a.propose,
+                    rounds=a.rounds, holdout=a.holdout)
     with open(a.out, "w", encoding="utf-8") as fh:
         json.dump(report, fh, indent=2)
     print(render(report))

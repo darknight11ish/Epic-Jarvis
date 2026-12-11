@@ -98,3 +98,39 @@ The phone does not hold these databases; it asks the PC over `JARVIS-API`. So:
 
 ## What must be tried on the owner's PC, never from here
 The real Credential Manager entries, the real files, search speed at real size, and a real restore on a second account.
+
+## Status, 2026-12-11: memory.db is built (switch off), the rest is still to do
+
+The owner chose **memory first** and **lock the whole file** (SQLCipher) over the
+column sealing this plan describes. So section 2 (sealed columns), section 3 (search over
+sealed facts, vectors) and the per-column key list do **not** apply to `memory.db`: the
+whole file is scrambled, which covers `facts_fts` and `facts_vec` with no extra work.
+Sections 1 (key, fail closed), 5 (migration: verified backup, new file, verify, swap,
+swap back), 6 (rollback) and 7 (backups carry the data) were followed. What was built is
+`backend/jarvis_sealed_db.py` (twin in `jarvis-backend/`), with `jarvis_memory.py`,
+`jarvis_backup.py` and `jarvis_data_health.py` opening through it, and
+`backend/test_sealed_db.py` proving it.
+
+Differences from the plan, said plainly:
+
+- **The key is not carried in backups yet.** The plan's section 7 puts each key inside the
+  encrypted archive. The build instead puts a **plain copy of the memory inside the
+  already-encrypted archive**, so a backup always restores, with or without the key. The
+  restored file is plain and the switch locks it again. Carrying the key as well is still
+  open and is only needed if the owner wants the archive's memory to stay locked.
+- **No approval card yet.** The switch is `[memory] encrypt = true` in the settings file, or
+  `python jarvis_sealed_db.py lock` with Atlas closed. A card needs a backend route and a gate row (through the repair tool).
+- **Both apps' Settings line** ("Memory is locked on this PC") is not built (it needs that route).
+
+Still plain: `schedule.db`, `habits.db`, `mood.db`, `receipts.db`. The same module can lock them
+(`seal()` takes any path) once each store opens through it.
+
+### Field test the owner runs on the PC (nothing here was driven on a real PC)
+
+1. Close Atlas. In PowerShell: `python jarvis_sealed_db.py status` - it should say memory is a plain file.
+2. `python jarvis_sealed_db.py lock`. It prints that memory is locked and a plain copy was kept.
+3. Start Atlas. Ask it something it learned about you. It should answer as before.
+4. Open Settings -> memory in the desktop app and the phone's memory list: the same facts show.
+5. Take a backup, then restore it on a spare folder or account: memory comes back.
+6. Only when all that is fine: `python jarvis_sealed_db.py delete-plain-copies`.
+7. Say which of these worked in the thread. Anything not driven is written down as NOT TESTED, never as passed.

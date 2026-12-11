@@ -40,6 +40,14 @@ class PresetLoadingTest {
         )
     }
 
+    @Test fun a_time_left_under_one_second_is_not_promised() {
+        val got = item(
+            """{"now": [{"kind": "preset", "title": "Loading the \"General\" preset",
+               "seconds": 97, "seconds_left": 0, "estimated": true}]}""",
+        )!!
+        assertEquals("Loading the \"General\" preset · 1 min 37 s so far", PresetLoading.line(got))
+    }
+
     @Test fun the_card_wait_and_a_missing_title_read_plainly() {
         assertEquals(
             "Waiting for your approval card (\"General\" preset) · 4 s so far",

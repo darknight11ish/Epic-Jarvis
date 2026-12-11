@@ -26,12 +26,13 @@ def check(name, cond, detail=""):
 tmp = tempfile.mkdtemp()
 out = os.path.join(tmp, "Atlas documents")
 os.environ["JARVIS_OFFICE_FOLDER"] = out
-ON, OFF = {"office": {"enabled": "on"}}, {}
+ON, OFF = {"office": {"enabled": "on"}}, {"office": {"enabled": "off"}}
 ROWS = [["Item", "Cost"], ["Tea", "3"], ["=HYPERLINK(\"http://x\")", "+1"]]
 DOC = [{"heading": "Plan"}, {"text": "First line."}, {"text": "Second <b>line</b> & more."}]
 SLIDES = [{"title": "Hello", "bullets": ["One", "Two & three"]}, {"title": "End", "bullets": []}]
 
-check("off by default", O.enabled(OFF) is False and O.enabled({"office": {"enabled": "off"}}) is False)
+check("switched off by the settings line, on otherwise (the folder list and the card are the real switch)",
+      O.enabled(OFF) is False and O.enabled({}) is True and O.enabled(ON) is True)
 check("plan while off is refused", O.plan("spreadsheet", "x", ROWS, OFF)["ok"] is False)
 check("create while off is refused", O.create({"ok": True, "_content": []}, True, OFF)["ok"] is False)
 
@@ -46,9 +47,9 @@ check("the card shows the full text and a fingerprint",
       "=HYPERLINK" in p["card"] and "Tea | 3" in p["preview"] and p["sha256"][:16] in p["card"], p["card"])
 tam = dict(p, _content=[["changed after approval"]])
 check("content changed after the card is refused", O.create(tam, True, ON)["ok"] is False and not os.path.exists(out))
-lp = O.plan("document", "Long", [{"text": "x" * 9000}], ON)
+lp = O.plan("document", "Long", [{"text": "x\ny" * 9000}], ON)
 check("a long text is cut in the preview but says how much and is fully hashed",
-      "more characters" in lp["preview"] and len(lp["preview"]) < 6200 and len(lp["sha256"]) == 64)
+      "more characters" in lp["preview"] and len(__import__("json").dumps({"text": lp["card"]})) < 4000 and len(lp["sha256"]) == 64)
 
 r = O.create(p, True, ON)
 check("approved create writes the file", r["ok"] and os.path.getsize(r["path"]) == r["bytes"], str(r))
@@ -101,6 +102,61 @@ try:
     check("python-pptx reads the slides", len(pr.slides) == 2 and texts[0][0] == "Hello" and "Two & three" in texts[0][1], str(texts))
 except ImportError:
     print("skip  python-pptx not installed")
+
+# a bullets string is split into lines, not into letters
+bs = O.plan("slides", "B", [{"title": "T", "bullets": "one\ntwo"}], ON)
+check("slides: a bullets string becomes lines", "- one" in bs["preview"] and "- two" in bs["preview"] and "- o\n" not in bs["preview"], bs.get("preview"))
+# the chat door
+fold = os.path.join(tmp, "listed")
+os.makedirs(fold)
+ASK = lambda a: "ask"
+st, card = O.prepare({"kind": "sheet", "title": "Trip costs", "rows": [["Item", "Cost"], ["Train", "40"]]},
+                     tier_of=ASK, listed=[fold], framework=ON)
+check("door: prepare plans inside the listed folder and writes nothing",
+      st["path"].startswith(fold) and not os.listdir(fold) and "Train | 40" in card, card)
+res = O.make(st, ON)
+check("door: make writes the one file", res["ok"] and os.path.exists(res["path"]) and "Made" in res["say"], str(res))
+check("door: a second file of the same name gets (2)",
+      O.make(O.prepare({"kind": "excel", "title": "Trip costs", "rows": [["a"]]}, tier_of=ASK, listed=[fold], framework=ON)[0], ON)["path"].endswith("(2).xlsx"))
+def refuses(args, **kw):
+    try:
+        O.prepare(args, framework=kw.pop("framework", ON), **kw)
+        return None
+    except ValueError as e:
+        return str(e)
+check("door: no listed folder is a plain refusal", "no folder" in (refuses({"kind": "doc", "text": "x"}, tier_of=ASK, listed=[]) or ""))
+check("door: a looser tier is refused (the belt under the card)", "asks first" in (refuses({"kind": "doc", "text": "x"}, tier_of=lambda a: "auto", listed=[fold]) or "").lower() or "ask" in (refuses({"kind": "doc", "text": "x"}, tier_of=lambda a: "auto", listed=[fold]) or ""))
+check("door: off switch refuses", refuses({"kind": "doc", "text": "x"}, tier_of=ASK, listed=[fold], framework=OFF) is not None)
+check("door: unknown kind refused", "Say what to make" in (refuses({"kind": "macro"}, tier_of=ASK, listed=[fold]) or ""))
+check("door: empty content refused", refuses({"kind": "doc", "text": ""}, tier_of=ASK, listed=[fold]) is not None)
+check("door: a made file is never planned over an existing name",
+      O.prepare({"kind": "doc", "title": "Trip costs", "text": "hello"}, tier_of=ASK, listed=[fold], framework=ON)[0]["path"].endswith("Trip costs.docx"))
+
+# through the agent: the tool's own lookup name, prepare and run
+try:
+    import jarvis_agent as AG
+except Exception as exc:                          # noqa: BLE001
+    AG = None
+    print(f"skip  jarvis_agent not importable here ({type(exc).__name__})")
+if AG is not None:
+    tool = AG.TOOLS["my_files"]
+    check("agent: make_file is decided under office_create_file, convert and reads unchanged",
+          tool.gate_lookup_name({"action": "make_file"}) == "office_create_file"
+          and tool.gate_lookup_name({"action": "convert"}) == "convert_images"
+          and tool.gate_lookup_name({"action": "find"}) == "file_read")
+    O._listed_folders = lambda: [fold]
+    O._tier = lambda a: "ask"
+    st2, said = AG._prepare_my_files({"action": "make_file", "kind": "slides", "title": "Agent deck",
+                                      "slides": [{"title": "Hi", "bullets": ["a", "b"]}]})
+    check("agent: prepare returns the plan and the full-text card", said.count("[Slide 1] Hi") == 1 and st2["kind"] == "slides", said)
+    r3 = AG._run_my_files({"action": "make_file"}, st2)
+    check("agent: run writes the one file", r3.get("ok") and os.path.exists(r3["path"]), str(r3))
+    check("agent: run with no plan writes nothing", AG._run_my_files({"action": "make_file"}, None).get("ok") is False)
+    try:
+        AG._prepare_my_files({"action": "make_file", "kind": "slides"})
+        check("agent: a plan with no slides is refused", False)
+    except ValueError:
+        check("agent: a plan with no slides is refused", True)
 
 print(f"\n{len(PASSED)} ok, {len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)

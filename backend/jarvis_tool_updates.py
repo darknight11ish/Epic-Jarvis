@@ -346,15 +346,48 @@ def approved() -> bool:
         return False
 
 
-def _set_approved() -> None:
-    """Written only by an approved card - see request_check()."""
+def _read_flags() -> dict:
+    with _S_LOCK:
+        try:
+            doc = json.loads(settings_path().read_text(encoding="utf-8"))
+        except Exception:
+            return {}
+    return doc if isinstance(doc, dict) else {}
+
+
+def _set_flag(key: str) -> None:
+    """Writes `key: true`, keeping every other flag already saved. Written
+    only by an approved card."""
     with _S_LOCK:
         p = settings_path()
         p.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            doc = json.loads(p.read_text(encoding="utf-8"))
+            if not isinstance(doc, dict):
+                doc = {}
+        except Exception:
+            doc = {}
+        doc[key] = True
+        doc["changed"] = time.time()
         tmp = p.with_name(p.name + ".tmp")
-        tmp.write_text(json.dumps({"approved": True, "changed": time.time()}),
-                       encoding="utf-8")
+        tmp.write_text(json.dumps(doc), encoding="utf-8")
         os.replace(tmp, p)
+
+
+def _set_approved() -> None:
+    """Written only by an approved card - see request_check()."""
+    _set_flag("approved")
+
+
+def models_approved() -> bool:
+    """Has the owner ever said yes to asking Ollama's own model library
+    (registry.ollama.ai) which version of an installed model is newest?
+    Fails closed, like approved()."""
+    return _read_flags().get("models_approved") is True
+
+
+def _set_models_approved() -> None:
+    _set_flag("models_approved")
 
 
 # ---------------------------------------------------------------------------
@@ -1080,14 +1113,19 @@ def view() -> dict:
         last = dict(_P_STATE["last"]) or None
     return {"available": True, "title": TITLE, "detail": DETAIL, "button_label": BUTTON_LABEL,
             "approved": approved(), "waiting": bool(pending), "checking": checking(),
-            "last": last, "report": last_report()}
+            "last": last, "report": last_report(), "apply": apply_view(),
+            "models_approved": models_approved()}
 
 
 def handle_get() -> tuple:
     return 200, view()
 
 
-def handle_post(route: str, body) -> tuple:  # route is always CHECK_ROUTE - install() checked
+def handle_post(route: str, body) -> tuple:  # route is CHECK_ROUTE or APPLY_ROUTE
+    if route == APPLY_ROUTE:
+        return request_apply(body)
+    if isinstance(body, dict) and body.get("models"):
+        return request_models_check()
     return request_check(body)
 
 
@@ -1129,7 +1167,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     def do_POST(self):
         from urllib.parse import urlsplit
         route = urlsplit(str(getattr(self, "path", "") or "")).path.rstrip("/")
-        if route != CHECK_ROUTE:
+        if route not in (CHECK_ROUTE, APPLY_ROUTE):
             return post0(self)
         if not _allowed(self):
             return None
@@ -1150,6 +1188,340 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     return "  tool-updates  Check for tool updates: ready"
 
 
+# ---------------------------------------------------------------------------
+#   UPDATING (2026-12-11, the owner's "update all applicable tools, but ask
+#   with a card first"). Everything above only REPORTS. Below, an update is
+#   done ONLY by this module, ONLY for a row the last report listed as
+#   outdated, and ONLY after a card for THAT ONE update is answered yes:
+#     * a Python package  -> card action `modify_own_code` (it changes the
+#       code Jarvis runs), then `pip install name==target` in this Python
+#     * an Ollama model   -> card action `download_model` (the same card the
+#       model installer raises), then a re-pull of the same name
+#   WHAT IS NOT UPDATED, ON PURPOSE, AND SAID SO: Rust crates (they need the
+#   desktop app rebuilt), Ollama itself (restarting it is the owner's call),
+#   skills (a skill is copied from a folder the owner picked; there is no
+#   upstream to compare with) and connectors (MCP servers are installed once
+#   by hand; jarvis_mcp refuses npx/uvx). Those stay "check and tell me".
+#   No card is ever remembered: every update asks again.
+# ---------------------------------------------------------------------------
+
+APPLY_ROUTE = "/api/tool_updates/apply"
+PIP_TIMEOUT = 900.0
+SEVEN_DAYS_WORDS = ("released less than seven days ago (or the date is unknown), so it is "
+                    "waiting out your seven-day rule")
+NOT_UPDATED_WORDS = ("Rust building blocks need the desktop app rebuilt, Ollama itself is "
+                     "yours to restart, and skills and connectors have no upstream Atlas "
+                     "can compare with - those are only ever checked and reported.")
+
+_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")
+_VER_RE = re.compile(r"^[0-9][0-9A-Za-z.!+_-]{0,39}$")
+_MODEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$")
+
+MODELS_CARD = "\n".join([
+    "Let Jarvis check which of your Ollama models have a newer version?",
+    "",
+    "Jarvis will ask Ollama's public model library (registry.ollama.ai) for the newest "
+    "fingerprint of each model you have installed. Only the model's NAME is sent - never a "
+    "file path, a chat, or anything about you.",
+    "",
+    "This only reports. A model is only ever downloaded again after a separate card for "
+    "that one model.",
+    "",
+    "This is the only time you are asked: after this yes, model checks never raise this "
+    "card again.",
+    "",
+    "If you did not just do this, say no.",
+    "",
+    "If you say no: nothing is checked, and nothing changes.",
+])
+
+_A_LOCK = threading.Lock()
+_A_STATE: dict = {"running": False, "queue": [], "results": []}
+
+
+def _registry_parts(ref: str):
+    """(path, tag) for a library-style model name, or None when the model is
+    not on Ollama's own library (a Hugging Face or other-host model)."""
+    name, _, tag = str(ref).partition(":")
+    tag = tag or "latest"
+    first = name.split("/")[0]
+    if "." in first or not _MODEL_RE.match(ref):
+        return None
+    path = name if "/" in name else f"library/{name}"
+    return path, tag
+
+
+def _default_local_models() -> list:
+    import jarvis_models
+    raw = jarvis_models._get(f"{jarvis_models.OLLAMA}/api/tags", timeout=6.0)
+    rows = json.loads(raw).get("models", []) if raw else []
+    return [{"name": m.get("name", ""), "digest": str(m.get("digest", ""))}
+            for m in rows if m.get("name")]
+
+
+def _default_registry_digest(ref: str) -> Optional[str]:
+    parts = _registry_parts(ref)
+    if parts is None:
+        return None
+    path, tag = parts
+    url = "https://registry.ollama.ai/v2/%s/manifests/%s" % (
+        urllib.parse.quote(path, safe="/"), urllib.parse.quote(tag, safe=""))
+    req = urllib.request.Request(url, headers={
+        "User-Agent": _PYPI_UA,
+        "Accept": "application/vnd.docker.distribution.manifest.v2+json"})
+    with urllib.request.urlopen(req, timeout=_TIMEOUT) as r:
+        header = r.headers.get("Docker-Content-Digest") or ""
+        if header.startswith("sha256:"):
+            return header[7:]
+        import hashlib
+        return hashlib.sha256(r.read()).hexdigest()
+
+
+def _models_group(local_models: Optional[Callable] = None,
+                  registry_digest: Optional[Callable] = None) -> dict:
+    local_models = local_models or _default_local_models
+    registry_digest = registry_digest or _default_registry_digest
+    base = {"ecosystem": "Ollama models", "kind": "model", "items": [], "unreachable": []}
+    try:
+        local = local_models()
+    except Exception:
+        return dict(base, available=False,
+                    why="Ollama did not answer, so no model could be checked.")
+    for m in local:
+        ref, have = str(m.get("name") or ""), str(m.get("digest") or "")
+        if _registry_parts(ref) is None:
+            base["unreachable"].append({"name": ref, "current": have[:12],
+                                        "why": "not from Ollama's own library, so there is "
+                                               "nothing to compare with"})
+            continue
+        try:
+            want = registry_digest(ref)
+        except Exception as exc:
+            base["unreachable"].append({"name": ref, "current": have[:12],
+                                        "why": _problem_words(exc)})
+            continue
+        if not want:
+            base["unreachable"].append({"name": ref, "current": have[:12],
+                                        "why": "the library gave no fingerprint"})
+            continue
+        outdated = bool(have) and want != have
+        base["items"].append({
+            "name": ref, "current": have[:12], "latest": want[:12], "outdated": outdated,
+            "target": ref, "command": f"ollama pull {ref}" if outdated else None})
+    return dict(base, available=True, why="")
+
+
+def request_models_check(*, gate: Optional[Callable] = None,
+                         tier_of: Optional[Callable[[str], str]] = None,
+                         local_models: Optional[Callable] = None,
+                         registry_digest: Optional[Callable] = None) -> tuple:
+    """Checks installed Ollama models against Ollama's library. Needs its own
+    one-time yes (a different website from the other three). Runs inline - it
+    is one small request per installed model. Returns (code, body); on success
+    the models group is folded into the last report."""
+    gate = gate or _gate
+    tier_of = tier_of or _tier
+    if tier_of(ACTION) != "ask":
+        return 503, {"ok": False, "error": f"{ACTION} is not tier 'ask'"}
+    if not (models_approved() and not _lockdown_on()):
+        try:
+            v = gate(ACTION, {"text": MODELS_CARD, "leaves_this_pc": True,
+                              "what": "check Ollama's library for newer model versions"},
+                     MODELS_CARD)
+        except Exception as exc:
+            return 503, {"ok": False, "error": f"the approval gate failed "
+                                               f"({type(exc).__name__})"}
+        if getattr(v, "tier", "unknown") != "ask" or not _person_said_yes(v):
+            return 200, {"ok": False, "declined": True,
+                         "message": "Not approved, so no model was checked."}
+        try:
+            _set_models_approved()
+        except Exception:
+            pass
+    group = _models_group(local_models, registry_digest)
+    with _R_LOCK:
+        rep = _R_STATE["report"]
+        if rep is None:
+            rep = {"checked_at": time.time(), "summary": "", "total_checked": 0,
+                   "total_outdated": 0, "total_unreachable": 0, "groups": []}
+        rep["groups"] = [g for g in rep["groups"] if g.get("ecosystem") != "Ollama models"]
+        rep["groups"].append(group)
+        rep["total_checked"] = sum(len(g["items"]) for g in rep["groups"])
+        rep["total_outdated"] = sum(1 for g in rep["groups"] for i in g["items"]
+                                    if i["outdated"])
+        rep["total_unreachable"] = sum(len(g["unreachable"]) for g in rep["groups"])
+        rep["summary"] = _summary(rep["total_outdated"], rep["total_checked"],
+                                  rep["total_unreachable"])
+        _R_STATE["report"] = rep
+    return 200, {"ok": True, "group": group}
+
+
+def updatable_items(report: Optional[dict] = None) -> list:
+    """Outdated Python packages and models from the last report, each as
+    {"kind","name","current","target", ...}. Nothing else is ever updatable."""
+    report = report if report is not None else last_report()
+    out = []
+    for g in (report or {}).get("groups") or ():
+        eco = g.get("ecosystem")
+        kind = "python" if eco == "Python packages" else \
+            "model" if eco == "Ollama models" else None
+        if kind is None:
+            continue
+        for it in g.get("items") or ():
+            if it.get("outdated") and it.get("target"):
+                out.append(dict(it, kind=kind))
+    return out
+
+
+def _problem_with(item: dict) -> str:
+    """Why this item may not be updated, or ''. The name/version shapes keep
+    anything odd out of the command line."""
+    if item["kind"] == "python":
+        if not _NAME_RE.match(str(item["name"])) or not _VER_RE.match(str(item["target"])):
+            return "its name or version looks unsafe, so it was not touched"
+        if item.get("eligible_after_7_days") is not True:
+            return SEVEN_DAYS_WORDS
+    elif not _MODEL_RE.match(str(item["name"])):
+        return "its name looks unsafe, so it was not touched"
+    return ""
+
+
+def _card_for(item: dict) -> tuple:
+    """(action, detail, text) for one update's own card."""
+    if item["kind"] == "python":
+        adv = item.get("advisories")
+        adv_words = ("PyPI lists no advisory for the version you have." if adv == []
+                     else f"PyPI lists advisories for your current version: {', '.join(adv)}."
+                     if adv else "Its advisory list could not be read.")
+        text = "\n".join([
+            f"Update the Python package {item['name']} from {item['current']} to "
+            f"{item['target']}?",
+            "", f"Released {item.get('released') or 'on an unknown date'}; "
+                f"{item.get('bump', 'unknown')} change. {adv_words}",
+            "It is installed with pip into the Python Jarvis runs in. Restart Jarvis "
+            "afterwards to use it.",
+            "", "If you did not just ask for this, say no."])
+        return ("modify_own_code", {"text": text, "what": f"update {item['name']}",
+                                    "package": item["name"], "from": item["current"],
+                                    "to": item["target"], "leaves_this_pc": True}, text)
+    text = "\n".join([
+        f"Download the newer version of the model {item['name']}?",
+        "", "Only the changed parts are downloaded from Ollama's library, and the model "
+            "keeps its name. Nothing else changes.",
+        "", "If you did not just ask for this, say no."])
+    return ("download_model", {"text": text, "ref": item["name"], "size_gb": None,
+                               "fits": True, "update": True, "leaves_this_pc": True}, text)
+
+
+def _default_runner(item: dict) -> dict:
+    if item["kind"] == "python":
+        import subprocess
+        import sys
+        import jarvis_child_env
+        proc = subprocess.run(
+            [sys.executable, "-m", "pip", "install", f"{item['name']}=={item['target']}"],
+            capture_output=True, text=True, timeout=PIP_TIMEOUT, shell=False,
+            env=jarvis_child_env.inherited())
+        now = _installed_version(item["name"])
+        ok = proc.returncode == 0 and now == item["target"]
+        return {"ok": ok, "now": now,
+                "why": "" if ok else (proc.stderr or proc.stdout or "pip failed")[-300:]}
+    import jarvis_models
+    last = ""
+    for frame in jarvis_models._pull_lines(item["name"]):
+        if frame.get("error"):
+            return {"ok": False, "why": str(frame["error"])[:300]}
+        last = frame.get("status", last)
+    return {"ok": last == "success" or jarvis_models.is_installed(item["name"]),
+            "why": ""}
+
+
+def _apply_worker(items: list, gate: Callable, tier_of: Callable, runner: Callable) -> None:
+    try:
+        for item in items:
+            action, detail, text = _card_for(item)
+            row = {"kind": item["kind"], "name": item["name"], "to": item["target"],
+                   "at": time.time()}
+            try:
+                if tier_of(action) != "ask":
+                    row.update(outcome="refused", why=f"{action} is not tier 'ask'")
+                    stop = True
+                else:
+                    v = gate(action, detail, text)
+                    if getattr(v, "tier", "unknown") != "ask" or not _person_said_yes(v):
+                        row.update(outcome=getattr(v, "outcome", None) or "refused")
+                        stop = True
+                    else:
+                        res = runner(item)
+                        row.update(outcome="updated" if res.get("ok") else "failed",
+                                   why=str(res.get("why") or ""))
+                        stop = False
+            except Exception as exc:
+                row.update(outcome="failed", why=type(exc).__name__)
+                stop = False
+            _audit("tool_updates.apply", {"kind": row["kind"], "name": row["name"],
+                                          "outcome": row["outcome"]})
+            with _A_LOCK:
+                _A_STATE["results"].append(row)
+                _A_STATE["queue"] = [q for q in _A_STATE["queue"]
+                                     if q["name"] != item["name"]]
+            if stop:  # a "no" ends the run: nothing further is asked
+                break
+    finally:
+        with _A_LOCK:
+            _A_STATE["running"] = False
+            _A_STATE["queue"] = []
+
+
+def request_apply(body=None, *, gate: Optional[Callable] = None,
+                  tier_of: Optional[Callable[[str], str]] = None,
+                  spawn: Optional[Callable] = None,
+                  runner: Optional[Callable[[dict], dict]] = None) -> tuple:
+    """POST /api/tool_updates/apply {"kind": "python"|"model"|"all", "name": "..."}.
+    Raises ONE card per update, one after another, in the background."""
+    body = body if isinstance(body, dict) else {}
+    kind, name = str(body.get("kind") or "all"), str(body.get("name") or "")
+    if kind not in ("python", "model", "all"):
+        return 400, {"ok": False, "error": "kind must be python, model or all"}
+    items = [i for i in updatable_items()
+             if (kind == "all" or i["kind"] == kind)
+             and (not name or i["name"].lower() == name.lower())]
+    if not items:
+        return 409, {"ok": False, "error": "nothing outdated matches in the last check - "
+                                           "run \"check for tool updates\" first",
+                     "not_updated": NOT_UPDATED_WORDS}
+    skipped = []
+    ready = []
+    for it in items:
+        why = _problem_with(it)
+        (skipped.append({"name": it["name"], "why": why}) if why else ready.append(it))
+    if not ready:
+        return 409, {"ok": False, "skipped": skipped,
+                     "error": "none of them may be updated yet"}
+    with _A_LOCK:
+        if _A_STATE["running"]:
+            return 202, {"ok": True, "already_running": True, "view": apply_view()}
+        _A_STATE.update(running=True, queue=[dict(name=i["name"], kind=i["kind"])
+                                             for i in ready], results=[])
+    try:
+        (spawn or _spawn)(lambda: _apply_worker(ready, gate or _gate, tier_of or _tier,
+                                                runner or _default_runner))
+    except Exception:
+        with _A_LOCK:
+            _A_STATE["running"] = False
+        return 503, {"ok": False, "error": "could not raise the approval cards"}
+    return 202, {"ok": True, "waiting": True, "cards": len(ready), "skipped": skipped,
+                 "not_updated": NOT_UPDATED_WORDS,
+                 "message": f"{len(ready)} update card(s) will come one at a time. "
+                            f"Nothing changes unless you say yes to each."}
+
+
+def apply_view() -> dict:
+    with _A_LOCK:
+        return {"running": _A_STATE["running"], "queue": list(_A_STATE["queue"]),
+                "results": list(_A_STATE["results"])}
+
+
 def _reset_for_tests() -> None:
     with _P_LOCK:
         _P_STATE["pending"].clear()
@@ -1159,3 +1531,5 @@ def _reset_for_tests() -> None:
         _R_STATE["report"] = None
     with _C_LOCK:
         _C_STATE["running"] = False
+    with _A_LOCK:
+        _A_STATE.update(running=False, queue=[], results=[])

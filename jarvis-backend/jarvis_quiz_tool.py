@@ -60,7 +60,8 @@ from typing import Any, Optional
 
 MAX_NOTES = 3
 SOURCES = ("notes", "video", "text")
-OPS = ("start", "answer", "skip", "status", "finish")
+OPS = ("start", "answer", "skip", "status", "finish", "notes")
+LENGTHS = ("quick", "normal", "deep")
 
 WORDS = {
     "no_source": "Say what to quiz you on: your notes about something, a YouTube "
@@ -80,6 +81,10 @@ VAULT = None
 TUTOR = None
 
 _STATE: dict = {"qid": None, "rid": None}
+
+#: The words behind the last quiz or lesson, so "save study notes" can be offered at
+#: its end. In memory only; a new start replaces it, a video or topic start empties it.
+_LAST_SOURCE: dict = {}
 
 _LEVEL_WORDS = {"got_it": "Got it.", "partly": "Partly.", "not_yet": "Not yet."}
 
@@ -138,12 +143,79 @@ def _quiz_error(exc: Exception) -> dict:
 
 # ------------------------------------------------------------------ the start ----
 
-def _count(args: dict) -> int:
+def _length(args: dict) -> str:
+    """quick | normal | deep: the words said now, else the Settings -> Teaching choice."""
+    said = str((args or {}).get("length") or "").strip().lower()
+    if said in LENGTHS:
+        return said
     try:
-        n = int(args.get("count") or 5)
-    except (TypeError, ValueError):
-        n = 5
-    return max(1, min(n, 10))
+        import jarvis_tutor_prefs
+        saved = str(jarvis_tutor_prefs.current().get("length") or "").lower()
+    except Exception:  # noqa: BLE001 - no prefs file or module: the middle choice
+        saved = ""
+    return saved if saved in LENGTHS else "normal"
+
+
+def _count(args: dict) -> int:
+    """Questions: an explicit `count` wins; else the length (quick 3, normal 5, deep 10)."""
+    if str(args.get("count") or "").strip():
+        try:
+            n = int(args.get("count"))
+        except (TypeError, ValueError):
+            n = 5
+        return max(1, min(n, 10))
+    return {"quick": 3, "normal": 5, "deep": 10}[_length(args)]
+
+
+def _remember(title: str, text: str, tainted: bool = False) -> None:
+    _LAST_SOURCE.clear()
+    if text and str(text).strip():
+        _LAST_SOURCE.update(title=str(title or "your text")[:120], text=str(text),
+                            tainted=bool(tainted))
+
+
+def _offer(out: dict) -> dict:
+    """At the end of a quiz or lesson, offer study notes when there is text to make them from."""
+    if not isinstance(out, dict) or not out.get("ok") or not _LAST_SOURCE:
+        return out
+    out["offers"] = list(out.get("offers") or []) + [{"kind": "save_study_notes", "needs_tap": True}]
+    out["say"] = (str(out.get("say") or "").rstrip() + " Want me to make study notes from this? "
+                  "Each point comes with a quote I check against the text, and I only save "
+                  "them after you approve.").strip()
+    return out
+
+
+def notes(args: Optional[dict] = None) -> dict:
+    """`op: notes`: study notes from the text of the quiz or lesson just done. Nothing is
+    saved here: the answer carries `notes_id` and the words, and `vault_write` with
+    `study_notes_id` saves them under its usual approval card."""
+    args = args or {}
+    if not _LAST_SOURCE:
+        return _fail("I have no quiz or lesson text to make notes from. Ask me after a quiz "
+                     "or lesson on your notes or on some text you gave me.")
+    try:
+        import jarvis_study_notes as SN
+        out = SN.make_notes(_LAST_SOURCE["text"], _quiz()._ask, length=_length(args),
+                            source_label=_LAST_SOURCE["title"])
+    except Exception as exc:  # noqa: BLE001
+        return _fail("I could not make notes right now.", error=type(exc).__name__)
+    if not out.get("ok"):
+        return _fail(str(out.get("message") or "I could not make notes."),
+                     error=str(out.get("reason") or ""), dropped=out.get("dropped_count", 0))
+    kept, dropped = out["kept_count"], out["dropped_count"]
+    said = f"I made {kept} study note{'s' if kept != 1 else ''}, each with a quote I found in the text."
+    if dropped:
+        said += f" I left out {dropped} I could not find a quote for."
+    said += " To save them I will ask for your approval first."
+    if not out.get("covered_all", True):
+        said += " The text was long, so they cover the first part."
+    res = {"ok": True, "notes_id": out["proposal_id"], "path": out["suggested_path"],
+           "title": out["title"], "kept": kept, "dropped": dropped,
+           "preview": out["markdown_preview"], "say": said,
+           "next": "Next: create the note with the vault writer, passing this id as the study notes id."}
+    if _LAST_SOURCE.get("tainted"):
+        res["outside_text"] = True
+    return res
 
 
 def _notes_text(query: str) -> tuple:
@@ -210,6 +282,7 @@ def start(args: dict) -> dict:
         if source == "text":
             view = Q.start({"text": str(args["text"]), "count": count,
                             "title": "Quiz from your text"})
+            _remember("Quiz from your text", str(args["text"]))
             return _first_question(view, "Here is a quiz on your text.")
         if source == "notes":
             title, text, tainted = _notes_text(str(args["notes"]).strip())
@@ -220,10 +293,12 @@ def start(args: dict) -> dict:
                 view = Q.start_outside(text, count, label, "notes")
             else:
                 view = Q.start({"text": text, "count": count, "title": label})
+            _remember(title, text, tainted)
             return _first_question(view, f"Here is a quiz on your notes about {title}.")
     except Exception as exc:  # noqa: BLE001 - jarvis_quiz.QuizError carries a .code
         return _quiz_error(exc)
     # video: the YouTube module raises its own card; nothing is fetched before a yes.
+    _remember("", "")
     code, body = _youtube().start({"url": str(args["video"]).strip(), "count": count})
     if not isinstance(body, dict) or not body.get("ok"):
         words = str((body or {}).get("message") or "That video could not be started.")
@@ -369,12 +444,12 @@ def finish(args: Optional[dict] = None) -> dict:
     if look:
         said += " Worth another look: " + "; ".join(
             f"question {x['n']}, {x['prompt']}" for x in look[:3]) + "."
-    return {"ok": True, "finished": True, "counts": counts, "total": total,
-            "again": look, "say": (lead + " " + said).strip()}
+    return _offer({"ok": True, "finished": True, "counts": counts, "total": total,
+                   "again": look, "say": (lead + " " + said).strip()})
 
 
 def _lesson_args(args: dict) -> dict:
-    return {k: args.get(k) for k in ("chunk", "hints", "depth", "voice") if args.get(k) is not None}
+    return {k: args.get(k) for k in ("chunk", "hints", "depth", "length", "voice") if args.get(k) is not None}
 
 
 def _pickup_video_lesson(T) -> Optional[dict]:
@@ -404,6 +479,13 @@ def _pickup_video_lesson(T) -> Optional[dict]:
 
 def _teach(args: dict, op: str) -> dict:
     """`mode: "teach"`, and every step of a lesson that is open: jarvis_tutor's."""
+    out = _teach_step(args, op)
+    if isinstance(out, dict) and (out.get("finished") or out.get("phase") == "done"):
+        out = _offer(out)
+    return out
+
+
+def _teach_step(args: dict, op: str) -> dict:
     T = _tutor()
     try:
         if op == "start":
@@ -414,6 +496,7 @@ def _teach(args: dict, op: str) -> dict:
                              "link, a transcript, some text, or a topic.")
             lesson = _lesson_args(args)
             if given[0] == "video":
+                _remember("", "")
                 # The YouTube module raises its OWN card; nothing is fetched before a yes.
                 code, body = _youtube().start({"url": str(args["video"]).strip(),
                                                "purpose": "lesson"})
@@ -430,12 +513,15 @@ def _teach(args: dict, op: str) -> dict:
                 if not text:
                     return _fail(WORDS["no_notes"])
                 lesson.update(text=text, title=title, tainted=tainted)
+                _remember(title, text, tainted)
             elif given[0] in ("text", "transcript"):
                 lesson["text"] = str(args[given[0]])
                 if given[0] == "transcript":
                     lesson.update(kind="transcript", tainted=True)
+                _remember("Lesson from your text", lesson["text"], given[0] == "transcript")
             else:
                 lesson["topic"] = str(args["topic"])
+                _remember("", "")
             return T.start(lesson)
         if op in ("status", "answer", "skip", "finish") and _STATE.get("lrid"):
             if not T.status().get("open"):
@@ -485,4 +571,4 @@ def run(args: dict) -> dict:
     if lesson_open and op == "start":
         return _fail("A lesson is open. Say stop to end it, then I can start a quiz.")
     return {"start": start, "answer": answer, "skip": skip,
-            "status": status, "finish": finish}[op](args)
+            "status": status, "finish": finish, "notes": notes}[op](args)

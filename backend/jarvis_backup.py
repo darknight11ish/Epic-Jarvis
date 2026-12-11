@@ -1355,6 +1355,18 @@ def _snapshot_db(src: Path, dest: Path) -> bool:
     read - that database is simply left out of the archive."""
     if not src.is_file():
         return False
+    # A LOCKED memory.db (jarvis_sealed_db.py, DEF-055) does not open with plain
+    # sqlite3, and without this branch it would be silently left out of every
+    # backup. The archive is itself encrypted, so a plain copy inside it is
+    # fine; a restore hands back a plain file that the lock switch locks again.
+    # No key, no library or a wrong key: False - "could not be read" - never an
+    # empty file standing in for the memory.
+    try:
+        import jarvis_sealed_db as _sealed
+    except Exception:                              # noqa: BLE001 - optional module
+        _sealed = None
+    if _sealed is not None and _sealed.is_locked(src):
+        return _sealed.plain_snapshot(src, dest)
     try:
         source = sqlite3.connect(str(src), timeout=DB_BUSY_TIMEOUT_S)
     except sqlite3.DatabaseError:

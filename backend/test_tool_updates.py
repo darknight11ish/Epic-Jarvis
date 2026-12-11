@@ -367,9 +367,14 @@ def t_never_says_vulnerable_or_can_execute_anything():
     check("never claims a security finding in anything the owner reads - that is "
           "check_python_advisories.py's job, a different check",
           "vulnerab" not in owner_facing.lower() and "insecure" not in owner_facing.lower())
-    check("no subprocess, os.system or os.popen anywhere in this module - it only ever "
-          "SHOWS a command, never runs one",
-          "subprocess" not in src and "os.system" not in src and "os.popen" not in src)
+    # 2026-12-11: updating exists now, but ONLY inside `_default_runner` (the one
+    # function a card's yes reaches). Everything else still only shows a command.
+    _head, _, _rest = src.partition("def _default_runner(")
+    _fn, _, _tail = _rest.partition("\ndef _apply_worker(")
+    outside = _head + _tail
+    check("no subprocess, os.system or os.popen outside the one update runner a card's "
+          "yes reaches - the check itself only ever SHOWS a command, never runs one",
+          "subprocess" not in outside and "os.system" not in src and "os.popen" not in src)
     check("the report language says plainly this never installs anything",
           "never install" in TU.DETAIL.lower() or "it never installs" in TU.CARD.lower())
 

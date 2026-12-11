@@ -820,7 +820,27 @@ def save_test_draft(turn_id, question, answer="", wanted="") -> dict:
         c.execute("INSERT OR REPLACE INTO test_drafts "
                   "(turn_id, question, answer, wanted, created) VALUES (?,?,?,?,?)",
                   (turn_id, clean[0], clean[1] or None, clean[2] or None, time.time()))
+        typed = (row["correction"] or "").strip()
+    _keep_correction(clean[0], clean[1], clean[2] or typed,
+                     "owner_words" if (clean[2] or typed) else "wrong_mark")
     return {"ok": True, "status": 200, "turn_id": turn_id, "saved": True}
+
+
+def _keep_correction(question: str, bad: str, good: str, source: str) -> None:
+    """Also keep this wrong answer as a labelled example in corrections.db.
+
+    The owner's own yes (the "keep as a test" tap on an answer they marked
+    wrong) is what reaches here, so the words are theirs. `good` is what they
+    typed as "what I should have said", else the correction they typed on the
+    wrong mark. jarvis_corrections writes nothing unless `[learning]
+    keep_corrections` is "on", and this never fails the save: a notebook
+    problem must not lose the draft test.
+    """
+    try:
+        import jarvis_corrections
+        jarvis_corrections.record(question, bad, good, source=source)
+    except Exception:                               # noqa: BLE001
+        pass
 
 
 def handle_test_draft(body) -> tuple:
