@@ -1,1 +1,0 @@
-- **The plug-in "propose" helper refuses quotes and line breaks (2026-12-09).** A security re-audit found that a crafted argument could add extra settings to the block Atlas shows you to paste; any quote, line break or null character in the name, path or arguments is now refused.

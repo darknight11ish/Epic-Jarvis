@@ -1,1 +1,0 @@
-- **"Save question as a test" in both apps.** After you mark an answer wrong, its menu offers one tap to keep that question on your PC as a draft test, on the desktop and the phone. Only that tap sends anything, and nothing goes to memory.

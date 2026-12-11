@@ -1,1 +1,0 @@
-- **Atlas Live answers with the same model as typed chat (2026-12-05).** Live no longer loads its own second small model; it uses the loaded preset's model, server and memory size. `[live] own_model = true` in the settings file brings the old setup back. Not timed yet.

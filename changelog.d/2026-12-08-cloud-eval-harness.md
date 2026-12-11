@@ -1,1 +1,0 @@
-- **Cloud model test kit (developer tool, nothing in the apps changes)** - `tools/cloud_eval` scores a cloud model on a set of questions (right or wrong, seconds, cost) and has a self-check that plants fake secrets and proves only the question is sent. First step toward choosing between cloud models, including OpenRouter, on measured results.
