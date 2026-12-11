@@ -30,6 +30,7 @@ Both fail toward "stay local": an unreadable input is "no verdict", never a yes.
 from __future__ import annotations
 
 import re
+from collections import Counter
 from dataclasses import dataclass, asdict
 from typing import Optional
 
@@ -69,13 +70,13 @@ class Verdict:
 
 def _loops(text: str) -> bool:
     lines = [ln.strip().lower() for ln in text.splitlines() if len(ln.strip()) >= 8]
-    if len(lines) >= 4 and max(lines.count(x) for x in set(lines)) >= 4:
+    if len(lines) >= 4 and max(Counter(lines).values()) >= 4:
         return True
     words = text.lower().split()
     if len(words) >= 40:
         for size in (3, 4, 5):
             grams = [" ".join(words[i:i + size]) for i in range(len(words) - size + 1)]
-            if grams and max(grams.count(g) for g in set(grams)) >= 8:
+            if grams and max(Counter(grams).values()) >= 8:
                 return True
     return False
 
