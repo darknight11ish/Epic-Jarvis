@@ -726,6 +726,115 @@ def senders(p: Plan, *, fetch: Optional[Callable[[Plan, int], tuple]] = None,
 
 
 # --------------------------------------------------------------------------
+#   Bill mail (2026-12-11): "bills due" for the briefing's What changed part
+#
+#   The owner chose "spot them in your mail". Still read-only, and still ONE
+#   connection with EXAMINE and PEEK: the From and Subject lines of the newest
+#   unread messages. The subject is read ONLY to be matched against a short
+#   list of bill words, in code (no model). It is never returned, shown, logged
+#   or kept: a line is "<sender>: <fixed label>", and the label is one of three
+#   words that this module wrote, so no outside text but the sender's name ever
+#   reaches a screen.
+# --------------------------------------------------------------------------
+
+#: How many of the newest unread messages are looked at for bill words.
+_MAX_BILL_LOOK = 20
+#: The most bill lines returned.
+_MAX_BILL_LINES = 5
+#: The one FETCH item. PEEK, headers only: no body, no attachment.
+BILL_FETCH = "(BODY.PEEK[HEADER.FIELDS (FROM SUBJECT)])"
+
+_OVERDUE_WORDS = ("overdue", "past due", "final notice", "final reminder",
+                  "payment failed", "failed payment", "unpaid", "reminder: your bill")
+_DUE_WORDS = ("payment due", "amount due", "balance due", "bill is due", "due on",
+              "due by", "due soon", "is due", "pay by", "pay now", "direct debit")
+_BILL_WORDS = ("your bill", "new bill", "invoice", "statement is ready",
+               "your statement", "bill is ready", "e-bill", "ebill")
+
+
+def bill_label(subject) -> str:
+    """"overdue", "payment due", "new bill", or "" - decided from the subject
+    in plain code. Overdue wins over due, due over a plain bill. A subject is
+    never kept or returned: only one of these three words leaves."""
+    t = " ".join(str(subject or "").lower().split())[:300]
+    if any(w in t for w in _OVERDUE_WORDS):
+        return "overdue"
+    if any(w in t for w in _DUE_WORDS):
+        return "payment due"
+    if any(w in t for w in _BILL_WORDS):
+        return "new bill"
+    return ""
+
+
+def _default_bill_heads(p: Plan, newest: int) -> list:
+    """[raw From+Subject header bytes of the newest `newest` unread, newest
+    first]. ONE connection, read-only, PEEK. Credentials read fresh."""
+    import imaplib
+
+    conn = imaplib.IMAP4_SSL(p.host, p.port, timeout=_COUNT_TIMEOUT,
+                             ssl_context=tls_context(p.host))
+    try:
+        conn.login(imap_user(), imap_password())
+        conn.select(p.mailbox, readonly=True)
+        status, data = conn.search(None, p.criterion)
+        if status != "OK":
+            raise RuntimeError(f"SEARCH failed: {status}")
+        heads = []
+        ids = (data[0] or b"").split()
+        for msg_id in ids[-newest:][::-1] if newest > 0 else []:
+            status, got = conn.fetch(msg_id, BILL_FETCH)
+            if status != "OK" or not got:
+                continue
+            for part in got:
+                if isinstance(part, tuple) and len(part) > 1 and isinstance(part[1], bytes):
+                    heads.append(part[1])
+                    break
+        return heads
+    finally:
+        for step in (conn.close, conn.logout):
+            try:
+                step()
+            except Exception:
+                pass
+
+
+def bill_lines(p: Plan, *, fetch: Optional[Callable[[Plan, int], list]] = None,
+               approved: bool = False, newest: int = _MAX_BILL_LOOK) -> dict:
+    """Unread mail that looks like a bill, as "Sender: label" lines (each
+    sender+label once, newest first). `approved` has no default of True: the
+    caller gates it, like senders(). {"ok", "lines": [str], "looked_at": int}.
+    A failure's reason is the exception's NAME only."""
+    if not approved:
+        return {"ok": False, "reason": "not approved; nothing was read"}
+    if not p.configured:
+        return {"ok": False, "reason": p.reason_empty}
+    newest = max(0, min(_MAX_BILL_LOOK, int(newest)))
+    getter = fetch or _default_bill_heads
+    try:
+        heads = list(getter(p, newest) or [])[:newest]
+    except Exception as exc:
+        return {"ok": False, "reason": f"the connection failed ({type(exc).__name__})"}
+    lines, seen = [], set()
+    for h in heads:
+        try:
+            msg = email.message_from_bytes(h) if isinstance(h, bytes) else None
+            subject = _decode(msg.get("Subject")) if msg is not None else ""
+        except Exception:
+            continue
+        label = bill_label(subject)
+        name = sender_name(h)
+        if not label or not name:
+            continue
+        line = f"{name}: {label}"
+        if line.casefold() not in seen:
+            seen.add(line.casefold())
+            lines.append(line)
+        if len(lines) >= _MAX_BILL_LINES:
+            break
+    return {"ok": True, "lines": lines, "looked_at": len(heads)}
+
+
+# --------------------------------------------------------------------------
 #   Wave D-1 (2026-10-22): quiet-thread radar, read-only
 #
 #   "Threads that went quiet", from Claude Duet's follow-up behaviour, kept to

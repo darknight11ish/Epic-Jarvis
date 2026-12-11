@@ -2049,6 +2049,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # a fixed local check, so a private chat gets the same honest answer.
     # The job helper's tracker and resume vault (2026-12-09): strict phrases only,
     # fixed local words; read BEFORE the "is this job real" check, because a pasted posting often says "legit" or "scam". Off until `[jobs] enabled` is "on".
+    # Reading ONE job page behind ONE approval card (2026-12-11): explicit phrases that carry an
+    # https address. A bare "check this job: <link>" keeps its older, pasted-words-only answer.
+    got = _job_page_phrase(text)
+    if got is not None:
+        return got
     got = _job_hunt_phrase(text)
     if got is not None:
         return got
@@ -42314,6 +42319,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_job_check(intent.f)
     if n == "job_hunt":
         return _run_job_hunt(intent.f)
+    if n == "job_page":
+        return _run_job_page(intent.f)
     if n == "gtasks":
         return _run_gtasks(intent.f)
     if n == "voicestudio_state":
@@ -47606,6 +47613,56 @@ def _job_hunt_phrase(text) -> Optional[Intent]:
     except Exception:                                        # noqa: BLE001
         return None
     return None
+
+
+# "Read this job page" (2026-12-11): the job helper's ONE way to open a page. Strict, whole-sentence
+# phrases that carry an https address; jarvis_job_read raises the card, and nothing opens before the yes.
+_JP_URL = r"(https?://[^\s<>\"']{4,400})"
+_JP_NOUN = r"(?:job\s+)?(?:posting|post|ad|advert|vacancy|listing|job)"
+_JP_READ = re.compile(
+    r"^\W*(?:please\s+)?(?:"
+    r"(?:read|open|look\s+at|fetch|scan|vet|check)\s+(?:this|that|the)\s+(?:job\s+)?(?:posting\s+|post\s+|ad\s+|vacancy\s+|listing\s+)?page"
+    r"|(?:read|open|look\s+at|fetch)\s+(?:this|that|the)\s+" + _JP_NOUN +
+    r"|(?:deep|deeper|full|proper)\s+check\s+(?:this|that|the)\s+" + _JP_NOUN +
+    r")\s*(?:for\s+me\s*)?[:\-]?\s*" + _JP_URL + r"[\s.!?]*$", re.I)
+_JP_CAREERS = re.compile(
+    r"^\W*is\s+(?:that|this|the)\s+(?:same\s+)?" + _JP_NOUN + r"\s+(?:also\s+)?(?:listed\s+|posted\s+)?(?:on|at|in)\s+"
+    r"(?:the\s+company'?s\s+|their\s+|its\s+|this\s+)?(?:own\s+)?(?:careers?|jobs?)\s+(?:page|site)\s*[:\-]?\s*"
+    + _JP_URL + r"[\s.!?]*$", re.I)
+_JP_SHOW = re.compile(
+    r"^\W*(?:show|read|what\s+(?:did|does)|how(?:'s|\s+is))\s+(?:me\s+)?(?:the\s+|my\s+)?(?:last\s+|latest\s+)?"
+    r"job\s+page\s+check(?:\s+(?:say|going|doing))?\s*[?.!]*$", re.I)
+
+
+def _job_page_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 600:
+            return None
+        m = _JP_READ.match(head)
+        if m:
+            return Intent("job_page", {"do": "posting", "url": m.group(1).rstrip(".,;:!?)")})
+        m = _JP_CAREERS.match(head)
+        if m:
+            return Intent("job_page", {"do": "careers", "url": m.group(1).rstrip(".,;:!?)")})
+        if _JP_SHOW.match(head):
+            return Intent("job_page", {"do": "show"})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_job_page(f: dict) -> Result:
+    """Read ONE job page behind ONE approval card. Nothing is fetched before the owner's yes."""
+    try:
+        import jarvis_job_read as JR
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Reading a job page is not on this backend yet, so nothing was opened.", "job_page", private=True)
+    f = f or {}
+    do = f.get("do")
+    if do == "show":
+        return Result(JR.chat_result(), "job_page", private=True)
+    return Result(JR.chat_start(f.get("url"), "careers" if do == "careers" else "posting"), "job_page", private=True)
 
 
 _GT_TAIL = r"(?:in|on|to|into|from)\s+(?:my\s+)?google\s+tasks"

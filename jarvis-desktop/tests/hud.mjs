@@ -4324,7 +4324,7 @@ function presetsAnswer(escalateOn) {
   };
 }
 
-await check("a chat turn carries cloud_yes ONLY while the PC's own escalate switch is on", async () => {
+await check("a chat turn never carries an automatic cloud_yes, switch on or off (the words come first)", async () => {
   // The owner's rule (2026-10-27): the page sends cloud_yes only when the PC's
   // own answer said `cloud.escalate.on`. It is a yes, never a lane - and with
   // the switch off the body must be exactly what it always was.
@@ -4341,8 +4341,11 @@ await check("a chat turn carries cloud_yes ONLY while the PC's own escalate swit
   await send(on.page, "hello on the PC");
   const onBody = on.chats[on.chats.length - 1] || {};
   await on.page.close();
-  assert.equal(onBody.cloud_yes, true,
-    "the page did not carry the PC-approved cloud yes");
+  // 2026-12-11 (the owner's ruling, "always show the exact words"): the switch
+  // being on no longer sends a yes by itself. The PC holds the send as an offer
+  // and the card's "Send it" is the only thing that sets cloud_yes.
+  assert.equal(onBody.cloud_yes, undefined,
+    "the page still sent an automatic cloud yes with the switch on");
   assert.equal(onBody.auto, true, "an escalate turn is still a routed turn (auto:true)");
   assert.equal(onBody.lane, null, "the page picked a lane itself - the PC is the decider");
   assert.deepEqual(off.problems, []);

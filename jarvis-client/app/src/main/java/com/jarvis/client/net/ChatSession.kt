@@ -402,6 +402,15 @@ class ChatSession(
      */
     val cloudOffer: StateFlow<String?> = _cloudOffer.asStateFlow()
 
+    private val _cloudCard = MutableStateFlow<CloudOffer.Card?>(null)
+
+    /**
+     * The words behind the offer on screen: the exact question that would be
+     * sent, and whether the PC held a send so they could be shown
+     * ([CloudOffer.heldFromHeader]). Set and cleared with [cloudOffer].
+     */
+    val cloudCard: StateFlow<CloudOffer.Card?> = _cloudCard.asStateFlow()
+
     private val _choices = MutableStateFlow<List<AnswerChoices.Choice>>(emptyList())
 
     /** "Which one?" buttons under the answer on screen; empty when there is
@@ -546,6 +555,7 @@ class ChatSession(
      */
     fun dismissCloudOffer() {
         _cloudOffer.value = null
+        _cloudCard.value = null
     }
 
     /**
@@ -728,6 +738,7 @@ class ChatSession(
         _topicPick.value = null
         _topicsLeftOut.value = 0
         _cloudOffer.value = null
+        _cloudCard.value = null
         _choices.value = emptyList()
         // A temporary question goes only to a PC that says it can hold one -
         // asked again now, since the PC may have changed since it was turned on.
@@ -967,6 +978,8 @@ class ChatSession(
                         // read the same way as [crisis] and [usedIds]
                         // above, off the same header.
                         _cloudOffer.value = CloudOffer.laneFromHeader(routeHeader)
+                        _cloudCard.value = if (_cloudOffer.value == null) null else
+                            CloudOffer.Card(lastAsked?.first.orEmpty(), CloudOffer.heldFromHeader(routeHeader))
                         _choices.value = AnswerChoices.fromHeader(routeHeader)
                     }
                     val temporaryNotes = TemporaryChat.notes(asTemporary, routeHeader, sentPrivate = asPrivate)
@@ -1330,6 +1343,7 @@ class ChatSession(
         _topicPick.value = null
         _topicsLeftOut.value = 0
         _cloudOffer.value = null
+        _cloudCard.value = null
         _choices.value = emptyList()
         // A project chat is one conversation's: a new one starts ordinary.
         _project.value = null
@@ -1416,6 +1430,7 @@ class ChatSession(
      */
     suspend fun tryCloudForLast(): Boolean {
         val (message, provenance, shared) = lastAsked ?: return false
+        _cloudCard.value = null
         send(message, provenance = provenance, shared = shared, cloudYes = true)
         return true
     }

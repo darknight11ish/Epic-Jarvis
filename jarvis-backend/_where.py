@@ -393,6 +393,9 @@ SHIPPED = (
     # Job shortlist (2026-12-10): paste mode ranks pasted postings, feeds mode has parsers only;
     # off unless `[jobs] shortlist` is set
     "jarvis_job_shortlist.py",
+    # Job page reading (2026-12-11): ONE approval card per page, then one guarded GET and a
+    # plain-words check; reached by the chat door in jarvis_quick - no patch
+    "jarvis_job_read.py",
     # Model comparison (2026-12-10): speed, context-size accuracy, plain answers and tool use for several
     # local models, saved dated; nothing calls it yet - no patch
     "jarvis_model_compare.py",

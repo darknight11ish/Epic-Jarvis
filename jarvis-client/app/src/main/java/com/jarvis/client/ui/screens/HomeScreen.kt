@@ -586,6 +586,8 @@ data class HomeState(
      * route, or null. See [com.jarvis.client.net.ChatSession.cloudOffer].
      */
     val cloudOffer: String? = null,
+    /** The exact words behind [cloudOffer], for the "what leaves" card. */
+    val cloudCard: com.jarvis.client.net.CloudOffer.Card? = null,
     /** "Which one?" buttons under the answer ([com.jarvis.client.net.AnswerChoices]). */
     val choices: List<com.jarvis.client.net.AnswerChoices.Choice> = emptyList(),
     /**
@@ -2072,6 +2074,7 @@ private fun ConversationList(
                 note = state.answerNote,
                 crisis = state.crisisAnswer,
                 cloudOffer = state.cloudOffer,
+                cloudCard = state.cloudCard,
                 choices = state.choices,
                 onPickChoice = actions.onPickChoice,
                 onChoicesExpired = actions.onChoicesExpired,
@@ -4144,6 +4147,7 @@ private fun Reply(
     // read off THIS answer's route, or null - no offer, or the owner
     // already tapped "Try the cloud model" or dismissed it.
     cloudOffer: String? = null,
+    cloudCard: com.jarvis.client.net.CloudOffer.Card? = null,
     onTryCloud: () -> Unit = {},
     onDismissCloudOffer: () -> Unit = {},
 ) {
@@ -4322,24 +4326,60 @@ private fun Reply(
                         Quiet("${choice.id}. ${choice.label}", onClick = { onPickChoice(choice.id) })
                     }
                 }
-                if (cloudOffer != null && !crisis) {
+                // 2026-12-11, "local self-check first": an offer that only LOOKED
+                // earned is shown when the local answer FAILED its quick check
+                // ([com.jarvis.client.net.CloudCheck], the PC's own rule), or
+                // when the owner asked for the cloud and the PC held the send
+                // (`held`). A finished, good local answer simply stands.
+                val cloudWorth = cloudCard != null && (cloudCard.held ||
+                    (answerAtMs != null && !com.jarvis.client.net.CloudCheck.verdict(text).ok))
+                if (cloudOffer != null && !crisis && cloudWorth) {
+                    // The words come first: "Try the cloud model" only OPENS the
+                    // card that shows the exact text; "Send it" is the yes.
+                    var confirming by remember(cloudOffer, text) { mutableStateOf(false) }
                     Gap(6)
-                    Text(
-                        com.jarvis.client.net.CloudOffer.LABEL,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = chrome.textLo,
-                    )
-                    Gap(2)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Quiet(com.jarvis.client.net.CloudOffer.BUTTON, onClick = onTryCloud)
-                        Spacer(Modifier.width(4.dp))
-                        Quiet("Not now", color = chrome.textLo, onClick = onDismissCloudOffer)
+                    if (!confirming) {
+                        Text(
+                            com.jarvis.client.net.CloudOffer.LABEL,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = chrome.textLo,
+                        )
+                        Gap(2)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Quiet(com.jarvis.client.net.CloudOffer.BUTTON, onClick = { confirming = true })
+                            Spacer(Modifier.width(4.dp))
+                            Quiet("Not now", color = chrome.textLo, onClick = onDismissCloudOffer)
+                        }
+                        Text(
+                            com.jarvis.client.net.CloudOffer.MICRO,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = chrome.textLo,
+                        )
+                    } else {
+                        Text(
+                            com.jarvis.client.net.CloudCheck.CARD_LABEL,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = chrome.textLo,
+                        )
+                        Gap(2)
+                        Text(
+                            cloudCard?.words.orEmpty(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = chrome.textMid,
+                        )
+                        Gap(2)
+                        Text(
+                            com.jarvis.client.net.CloudCheck.notSentLine(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = chrome.textLo,
+                        )
+                        Gap(2)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Quiet(com.jarvis.client.net.CloudCheck.SEND, onClick = onTryCloud)
+                            Spacer(Modifier.width(4.dp))
+                            Quiet(com.jarvis.client.net.CloudCheck.CANCEL, color = chrome.textLo, onClick = { confirming = false })
+                        }
                     }
-                    Text(
-                        com.jarvis.client.net.CloudOffer.MICRO,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = chrome.textLo,
-                    )
                 }
                 // "Used 2 memories": opens the facts this answer used, read
                 // from the PC by id only then (UsedMemoriesPlate.kt).

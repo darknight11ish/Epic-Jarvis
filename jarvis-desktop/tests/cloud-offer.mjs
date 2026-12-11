@@ -36,6 +36,10 @@ const check = async (name, fn) => {
 
 const CHAT = JSON.parse(read("tests/fixtures/chat-stream-cases.json"));
 const okBody = CHAT.cases.find((c) => c.name === "local turn").body;
+// 2026-12-11, "local self-check first": the offer shows only when the LOCAL
+// answer failed its quick check, so the offered turns here answer "I don't know."
+const failBody = okBody.replace("Hello there.", "I don't know.");
+assert.notEqual(failBody, okBody, "the fixture's answer text moved - fix the replacement");
 const pumpLines = (body) => body.split("\n").map((l) => l.replace(/\r$/, "")).filter((l) => l.trim());
 const routeChunk = (header) => "\u001fjarvis-route:" + JSON.stringify(JSON.parse(header));
 const OFFERED = CHAT.route_headers.find((r) => r.name === "local answer, cloud offered");
@@ -72,7 +76,7 @@ await check("a plain answer (no offer) never shows the cloud-offer block", async
 
 await check("gate 'offer' with a lane shows the fixed wording, word for word with the phone", async () => {
   const page = await K.open(browser, base, "index.html",
-    { chatReplies: [[routeChunk(OFFERED.header), ...pumpLines(okBody)]] }, { width: 750, height: 700 });
+    { chatReplies: [[routeChunk(OFFERED.header), ...pumpLines(failBody)]] }, { width: 750, height: 700 });
   await ask(page);
   const s = await state(page);
   await page.close();
@@ -87,7 +91,7 @@ await check("an older backend without `where` still offers (the fixture's own se
   const older = CHAT.route_headers.find((r) => r.name === "local answer, cloud offered, older backend without `where`");
   assert.ok(older);
   const page = await K.open(browser, base, "index.html",
-    { chatReplies: [[routeChunk(older.header), ...pumpLines(okBody)]] }, { width: 750, height: 700 });
+    { chatReplies: [[routeChunk(older.header), ...pumpLines(failBody)]] }, { width: 750, height: 700 });
   await ask(page);
   const s = await state(page);
   await page.close();
@@ -115,13 +119,19 @@ await check("the offer never shows before the answer is done, and vanishes if an
 await check('"Try the cloud model" resends the same question with cloud_yes, then hides itself', async () => {
   const page = await K.open(browser, base, "index.html", {
     chatReplies: [
-      [routeChunk(OFFERED.header), ...pumpLines(okBody)],
+      [routeChunk(OFFERED.header), ...pumpLines(failBody)],
       [routeChunk(PLAIN.header), ...pumpLines(okBody)],
     ],
   }, { width: 750, height: 700 });
   await ask(page, "what is the airspeed velocity of an unladen swallow");
   const before = await state(page);
   await page.locator("#cloud-offer-try").click();
+  await page.waitForTimeout(100);
+  const midCalls = await page.evaluate(() => window.__calls.filter(([c]) => c === "stream_chat").length);
+  assert.equal(midCalls, 1, "the first tap sent the question before the words were shown");
+  assert.equal(await page.locator("#cloud-confirm-words").textContent(),
+    "what is the airspeed velocity of an unladen swallow", "the card did not show the exact words");
+  await page.locator("#cloud-confirm-send").click();
   await page.waitForTimeout(400);
   const after = await state(page);
   const sent = await page.evaluate(() =>
@@ -139,7 +149,7 @@ await check('"Try the cloud model" resends the same question with cloud_yes, the
 
 await check('"Not now" hides the offer and sends nothing', async () => {
   const page = await K.open(browser, base, "index.html",
-    { chatReplies: [[routeChunk(OFFERED.header), ...pumpLines(okBody)]] }, { width: 750, height: 700 });
+    { chatReplies: [[routeChunk(OFFERED.header), ...pumpLines(failBody)]] }, { width: 750, height: 700 });
   await ask(page);
   await page.locator("#cloud-offer-dismiss").click();
   await page.waitForTimeout(200);
@@ -153,7 +163,7 @@ await check('"Not now" hides the offer and sends nothing', async () => {
 await check("a second question clears the first one's offer even before its own route header arrives", async () => {
   const page = await K.open(browser, base, "index.html", {
     chatReplies: [
-      [routeChunk(OFFERED.header), ...pumpLines(okBody)],
+      [routeChunk(OFFERED.header), ...pumpLines(failBody)],
       [routeChunk(PLAIN.header), ...pumpLines(okBody)],
     ],
   }, { width: 750, height: 700 });
@@ -169,6 +179,56 @@ await check("a second question clears the first one's offer even before its own 
   assert.equal(first.hidden, false, "the first answer never earned its offer");
   assert.equal(mid.hidden, true, "the old offer was still up once a new question was sent");
   assert.equal(after.hidden, true, "the second, plain answer showed an offer");
+});
+
+await check("a GOOD local answer hides an offer the question only looked like it earned", async () => {
+  const page = await K.open(browser, base, "index.html",
+    { chatReplies: [[routeChunk(OFFERED.header), ...pumpLines(okBody)]] }, { width: 750, height: 700 });
+  await ask(page);
+  const s = await state(page);
+  await page.close();
+  assert.equal(s.hidden, true, "a complete local answer still showed the cloud offer");
+});
+
+await check("a send the PC HELD (show_words) shows the offer even after a good answer", async () => {
+  const held = JSON.stringify({ ...JSON.parse(OFFERED.header), show_words: true });
+  const page = await K.open(browser, base, "index.html",
+    { chatReplies: [[routeChunk(held), ...pumpLines(okBody)]] }, { width: 750, height: 700 });
+  await ask(page);
+  const s = await state(page);
+  await page.close();
+  assert.equal(s.hidden, false, "the owner asked for the cloud and was not offered it");
+});
+
+await check("the card shows the exact words and the never-sent list, and Cancel sends nothing", async () => {
+  const page = await K.open(browser, base, "index.html",
+    { chatReplies: [[routeChunk(OFFERED.header), ...pumpLines(failBody)]] }, { width: 750, height: 700 });
+  await ask(page, "explain <b>this</b> in detail");
+  await page.locator("#cloud-offer-try").click();
+  await page.waitForTimeout(100);
+  const card = await page.evaluate(() => ({
+    hidden: document.getElementById("answer-cloud-confirm").hidden,
+    words: document.getElementById("cloud-confirm-words").textContent,
+    html: document.getElementById("cloud-confirm-words").innerHTML,
+    never: document.getElementById("cloud-confirm-notsent").textContent,
+    offerHidden: document.getElementById("answer-cloud-offer").hidden,
+  }));
+  await page.locator("#cloud-confirm-cancel").click();
+  await page.waitForTimeout(100);
+  const after = await page.evaluate(() => ({
+    hidden: document.getElementById("answer-cloud-confirm").hidden,
+    offerHidden: document.getElementById("answer-cloud-offer").hidden,
+    calls: window.__calls.filter(([c]) => c === "stream_chat").length,
+  }));
+  await page.close();
+  assert.equal(card.hidden, false);
+  assert.equal(card.words, "explain <b>this</b> in detail", "the words were not shown as typed");
+  assert.ok(!card.html.includes("<b>"), "the owner's words were drawn as markup");
+  assert.match(card.never, /^Not sent: your saved memory, your earlier messages in this chat, /);
+  assert.equal(card.offerHidden, true, "the offer strip stayed beside the card");
+  assert.equal(after.hidden, true, "Cancel left the card up");
+  assert.equal(after.offerHidden, false, "Cancel did not bring the offer back");
+  assert.equal(after.calls, 1, "Cancel sent a request");
 });
 
 await browser.close();

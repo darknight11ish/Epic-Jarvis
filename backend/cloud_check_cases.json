@@ -1,0 +1,93 @@
+{
+ "about": "Shared cases for the local answer check. Python (backend/jarvis_cloud_check.py), the desktop (jarvis-desktop/src/cloud-check.js) and the phone (net/CloudCheck.kt) must give the same ok and reason for every case. Written from the Python module on 2026-12-11.",
+ "cases": [
+  {
+   "name": "a good answer",
+   "answer": "A semicolon joins two related clauses. A semicolon joins two related clauses. A semicolon joins two related clauses.",
+   "finish_reason": "stop",
+   "ok": true,
+   "reason": "ok",
+   "words": "The local answer looks complete."
+  },
+  {
+   "name": "blank",
+   "answer": "   ",
+   "finish_reason": "stop",
+   "ok": false,
+   "reason": "empty",
+   "words": "The local answer came back blank."
+  },
+  {
+   "name": "cut off by length",
+   "answer": "A semicolon joins two related clauses. A semicolon joins two related clauses. A semicolon joins two related clauses. ",
+   "finish_reason": "length",
+   "ok": false,
+   "reason": "cut_off",
+   "words": "The local answer was cut off before it finished."
+  },
+  {
+   "name": "repeating lines",
+   "answer": "same line here\nsame line here\nsame line here\nsame line here\nsame line here\nsame line here\n",
+   "finish_reason": "stop",
+   "ok": false,
+   "reason": "loop",
+   "words": "The local answer got stuck repeating itself."
+  },
+  {
+   "name": "repeating phrase",
+   "answer": "the answer is the answer the answer is the answer the answer is the answer the answer is the answer the answer is the answer the answer is the answer the answer is the answer the answer is the answer the answer is the answer the answer is the answer the answer is the answer the answer is the answer the answer is the answer the answer is the answer the answer is the answer the answer is the answer the answer is the answer the answer is the answer the answer is the answer the answer is the answer ",
+   "finish_reason": "stop",
+   "ok": false,
+   "reason": "loop",
+   "words": "The local answer got stuck repeating itself."
+  },
+  {
+   "name": "short give-up",
+   "answer": "I'm sorry, but I can't help with that.",
+   "finish_reason": "stop",
+   "ok": false,
+   "reason": "gave_up",
+   "words": "The local model said it could not answer this one."
+  },
+  {
+   "name": "give-up at the start of a long answer",
+   "answer": "I don't know exactly. Orbits bend because gravity pulls on the moving body, and the pull changes with distance. With two bodies the path is a clean ellipse that repeats forever. Add a third body and each one tugs on the others, so the shape keeps shifting. There is no tidy formula for that case, which is why people use computers to step the motion forward in small pieces. Small errors grow over time, so long forecasts get shaky quickly.",
+   "finish_reason": "stop",
+   "ok": false,
+   "reason": "gave_up",
+   "words": "The local model said it could not answer this one."
+  },
+  {
+   "name": "one late hedge in a long answer",
+   "answer": "Orbits bend because gravity pulls on the moving body, and the pull changes with distance. With two bodies the path is a clean ellipse that repeats forever. Add a third body and each one tugs on the others, so the shape keeps shifting. There is no tidy formula for that case, which is why people use computers to step the motion forward in small pieces. Small errors grow over time, so long forecasts get shaky quickly. I'm not sure about the date.",
+   "finish_reason": "stop",
+   "ok": true,
+   "reason": "ok",
+   "words": "The local answer looks complete."
+  },
+  {
+   "name": "as an AI",
+   "answer": "As an AI language model, I cannot browse the web.",
+   "finish_reason": "stop",
+   "ok": false,
+   "reason": "gave_up",
+   "words": "The local model said it could not answer this one."
+  },
+  {
+   "name": "a normal short answer",
+   "answer": "Paris.",
+   "finish_reason": "stop",
+   "ok": true,
+   "reason": "ok",
+   "words": "The local answer looks complete."
+  },
+  {
+   "name": "finish reason in capitals",
+   "answer": "Fine answer here.",
+   "finish_reason": "LENGTH",
+   "ok": false,
+   "reason": "cut_off",
+   "words": "The local answer was cut off before it finished."
+  }
+ ]
+}
