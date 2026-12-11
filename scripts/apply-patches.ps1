@@ -542,7 +542,6 @@ $PATCHES = @(
     # fail on that hunk (no fuzz, no --3way), which stops the WHOLE run with
     # "N patch(es) will not apply" and leaves the backend unchanged. Needs
     # jarvis_thinking.py copied in.
-    'thinking.patch'
     # "What asks first" (the owner's decisions of 2026-09-26, after the
     # approvals audit): GET /api/asks_first (every action and whether it
     # asks, from this PC's own settings), POST /api/asks_first/tier (stricter
@@ -660,7 +659,6 @@ $PATCHES = @(
     # own banner block, so it goes after it - last, like every new patch.
     # Needs jarvis_news.py copied in; without it, or on any error, the
     # banner says so and the routes answer 503.
-    'news.patch'
     # "Between us" (the owner's decision, 2026-09-27): GET and POST
     # /api/memory/shared - tag or untag ONE fact as a shared joke or
     # nickname (meta.kind = "shared"), the owner's own tap only, no approval
@@ -752,7 +750,6 @@ $PATCHES = @(
     # card" (docs/FEASIBILITY-AUDIT-2026-09-26.md I61) still gated behind
     # the multi-step safety tests; see jarvis_goals.py's own docstring for
     # why the two are different and why this one was never waiting on that.
-    'goals.patch'
     # "One card, several steps" (feasibility I61, "the plan card"; the
     # owner's own words, 2026-09-28). Two small hunks against jarvis_gate.py
     # only: a risk entry for run_plan and a tier line for propose_plan/
