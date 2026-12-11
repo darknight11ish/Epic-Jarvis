@@ -964,8 +964,39 @@ CHECKING_MESSAGE = ("Checking now - this can take a few minutes the first time. 
                     "this page in a bit.")
 
 
+def report_path() -> Path:
+    return _config_dir() / "tool_updates_report.json"
+
+
+def _save_report(report: Optional[dict]) -> None:
+    """Keeps the finished report on disk, so a restart does not lose a check that
+    took minutes. Only package, crate and model NAMES and VERSIONS are in it (the same
+    words the page shows). Best effort: failing to save never breaks a check."""
+    if not isinstance(report, dict):
+        return
+    try:
+        p = report_path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_name(p.name + ".tmp")
+        tmp.write_text(json.dumps(report), encoding="utf-8")
+        os.replace(tmp, p)
+    except Exception:
+        pass
+
+
+def _load_report() -> Optional[dict]:
+    try:
+        doc = json.loads(report_path().read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    return doc if isinstance(doc, dict) and isinstance(doc.get("groups"), list) else None
+
+
 def last_report() -> Optional[dict]:
     with _R_LOCK:
+        if _R_STATE["report"] is None and not _R_STATE.get("loaded"):
+            _R_STATE["loaded"] = True      # read the disk copy once per run
+            _R_STATE["report"] = _load_report()
         return _R_STATE["report"]
 
 
@@ -1003,6 +1034,7 @@ def _run_in_background(run: Callable[[], dict]) -> None:
     if report is not None:
         with _R_LOCK:
             _R_STATE["report"] = report
+        _save_report(report)
 
 
 def _decide(pid: str, gate: Callable, tier_of: Callable, write: Callable[[], None],
@@ -1353,6 +1385,7 @@ def request_models_check(*, gate: Optional[Callable] = None,
         rep["summary"] = _summary(rep["total_outdated"], rep["total_checked"],
                                   rep["total_unreachable"])
         _R_STATE["report"] = rep
+    _save_report(rep)
     return 200, {"ok": True, "group": group}
 
 
@@ -1529,6 +1562,7 @@ def _reset_for_tests() -> None:
         _P_STATE["latest"].clear()
     with _R_LOCK:
         _R_STATE["report"] = None
+        _R_STATE["loaded"] = True      # tests never read an old report from disk
     with _C_LOCK:
         _C_STATE["running"] = False
     with _A_LOCK:
