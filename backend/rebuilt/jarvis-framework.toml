@@ -153,6 +153,11 @@ youtube_captions_read     = "ask"
 # "never" switches the feature off. A file without this line asks too
 # (unknown_action_tier).
 read_web_page              = "ask"
+# One JOB page, to check it against the warning signs of a fake job
+# (jarvis_job_read.py, 2026-12-11): ONE card naming the address in full, raised
+# BEFORE any fetch; only that address is read, never a link on it, and its words
+# are outside text. Must stay "ask". Off until `[jobs] enabled` is "on".
+job_page_read              = "ask"
 # Up to THREE pages behind ONE card (jarvis_readpages.py, 2026-12-02): the card
 # lists every address in full and is raised BEFORE any fetch; only the listed
 # pages are fetched, and their words are outside text. Must stay "ask".

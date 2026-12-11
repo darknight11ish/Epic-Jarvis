@@ -2124,6 +2124,7 @@ class MainActivity : FragmentActivity() {
         // "`offer` in `X-Jarvis-Route`") - the lane named on the answer on
         // screen's route, or null.
         val cloudOffer by chat.cloudOffer.collectAsState()
+        val cloudCard by chat.cloudCard.collectAsState()
         val answerChoices by chat.choices.collectAsState()
         // "Inbox tidy by voice" (2026-09-28; docs/JARVIS-API.md section 95):
         // the newest tidy still open to Undo, as the PC last said - its
@@ -4543,6 +4544,7 @@ class MainActivity : FragmentActivity() {
                             answerTableId = answerTableId,
                             crisisAnswer = crisisAnswer,
                             cloudOffer = cloudOffer,
+                            cloudCard = cloudCard,
                             choices = answerChoices,
                             inboxTidy = inboxTidyHeld?.let { held ->
                                 com.jarvis.client.net.InboxTidy.strip(

@@ -63,6 +63,12 @@ if str(HERE / "rebuilt") not in sys.path:
 import jarvis_presets as P  # noqa: E402
 import jarvis_router as RT  # noqa: E402
 
+# 2026-12-11: choose() now HOLDS an automatic yes until the exact words have been
+# shown (the owner's ruling; test_cloud_check.py proves the hold). This suite
+# tests the gates, not that card, so it says the words were shown.
+_choose_unheld = RT.choose
+RT.choose = lambda *a, **k: _choose_unheld(*a, **{"words_shown": True, **k})
+
 PASSED, FAILED, SKIPPED = [], [], []
 
 

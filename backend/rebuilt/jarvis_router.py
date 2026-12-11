@@ -1687,6 +1687,11 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
     # yet, so an automatic yes does not send - it becomes the offer, with
     # `show_words` set so the app opens the card; the tap that follows is the
     # per-question click above. `None` (every caller before this) is unchanged.
+    # The owner's ruling is "always", so a caller that does not say (None) is
+    # held too, unless `[routing] show_words_first = false` in this PC's config
+    # turns the hold off (the old, send-without-showing behaviour).
+    if words_shown is None:
+        words_shown = not bool(_cfg("routing", "show_words_first", True))
     if auto and words_shown is False:
         d = local_decision(
             "offer", f"{lead}: {lane} could answer this, but the exact words are "

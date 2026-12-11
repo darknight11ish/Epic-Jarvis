@@ -4392,3 +4392,12 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "lock_private_file": ("yes", "local", "scrambles one private file on this PC (memory, reminders, habits, mood notes, receipts or the corrections notebook) so a copy taken off the PC cannot be read, or, for Unlock, puts it back as an ordinary file; the change is made when Atlas next starts, a plain copy is kept until you delete it, nothing is sent anywhere, and the original is put back if anything fails"),
 })
+
+# --------------------------------------------------------------------------
+#   Reading ONE job page (jarvis_job_read.py, 2026-12-11)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + the repair tool,
+# never a new patch). ONE card per page, raised before anything is fetched.
+_RISK.update({
+    "job_page_read": ("no", "outbound", "makes this PC fetch the one web page named on the card, to check a job posting for the warning signs of a fake job; that website will see the address of this PC and the request cannot be taken back; nothing of yours (resume, email, files, memory) goes with it, and no link on the page is followed"),
+})

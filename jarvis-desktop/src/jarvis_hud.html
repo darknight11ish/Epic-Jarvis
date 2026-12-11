@@ -3454,6 +3454,9 @@ html[data-hud-shell="split-stage"] .dock-label{
 .hud-nav-flash{animation:hud-nav-flash-pulse 1s ease-out 1;}
 @media (prefers-reduced-motion: reduce){ .hud-nav-flash{animation:none;} }
 
+  .answer-cloud-offer{margin-top:8px;font-size:.85em;opacity:.9}
+  .answer-cloud-offer p{margin:0 0 4px}
+  .answer-cloud-words{margin:4px 0;padding:6px 8px;max-height:8em;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;border-left:2px solid currentColor}
   .answer-choices{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:8px}
   .answer-choices button{font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left}
 </style>
@@ -8064,6 +8067,49 @@ function answerMarkAsk(text){
 }
 
 let SEND_INFLIGHT = null;
+/** A cloud send the PC HELD so the words can be shown (X-Jarvis-Route
+ *  `gate: "offer"` with `show_words: true`, 2026-12-11). Draws the same strip
+ *  and card as the Jarvis bar and the phone: nothing leaves until "Send it". */
+function offerCloud(node, route, question){
+  const bubble = node && node.closest(".msg");
+  if(!bubble || !route || route.gate !== "offer" || route.show_words !== true || !route.offer) return;
+  const box = document.createElement("div");
+  box.className = "answer-cloud-offer";
+  const label = document.createElement("p");
+  label.textContent = "A cloud model could give this one a second look.";
+  const row = document.createElement("div");
+  row.className = "answer-choices";
+  const mk = (t, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.addEventListener("click", fn); return b; };
+  const card = document.createElement("div");
+  card.hidden = true;
+  const ask = document.createElement("p");
+  ask.textContent = "This exact text would be sent to the cloud:";
+  const words = document.createElement("blockquote");
+  words.className = "answer-cloud-words";
+  words.textContent = question;
+  const never = document.createElement("p");
+  never.textContent = "Not sent: your saved memory, your earlier messages in this chat, files, email, notes and the calendar, your screen or any picture, passwords, keys and account details, anything the tools on this PC read.";
+  const cardRow = document.createElement("div");
+  cardRow.className = "answer-choices";
+  cardRow.appendChild(mk("Send it", () => {
+    box.remove();
+    const draft = $("input").value;
+    $("input").value = question;
+    S.inputTag = "typed";
+    S.cloudYesOnce = true;
+    send();
+    $("input").value = draft;
+  }));
+  cardRow.appendChild(mk("Cancel", () => { card.hidden = true; row.hidden = false; }));
+  card.append(ask, words, never, cardRow);
+  row.appendChild(mk("Try the cloud model", () => { row.hidden = true; card.hidden = false; }));
+  row.appendChild(mk("Not now", () => box.remove()));
+  const micro = document.createElement("p");
+  micro.textContent = "Sends only this question - nothing else from this conversation.";
+  box.append(label, row, card, micro);
+  bubble.appendChild(box);
+  $("log").scrollTop = $("log").scrollHeight;
+}
 /** The buttons under "Which one?" (X-Jarvis-Route `choices`, 2026-12-03).
  *  A tap sends the number, exactly as typing it would, and leaves a half
  *  written message in the box alone. Gone after 5 minutes, when the PC has
@@ -8140,6 +8186,7 @@ async function send(){
   turnRoute = null;
   // A new message drops Atlas's open question, so its buttons go too.
   document.querySelectorAll("#log .answer-choices").forEach(el => el.remove());
+  document.querySelectorAll("#log .answer-cloud-offer").forEach(el => el.remove());
   // One turn at a time. Sending while a stream is still open pushed the
   // second user turn into history ahead of the first assistant turn, and
   // the next request carried an out-of-order transcript upstream.
@@ -8215,7 +8262,13 @@ async function send(){
   // older PC that never heard of the key gets exactly the bytes it always
   // did. The PC is still the decider: this is a yes, never a lane, and every
   // privacy gate still runs first.
-  if(S.cloudEscalate) body.cloud_yes = true;
+  //
+  // 2026-12-11, the owner's ruling "show the exact words before EVERY cloud
+  // send, even with the switch on": the standing switch no longer rides along
+  // as an automatic yes. The PC now answers such a turn locally and holds the
+  // send as an offer (`show_words` on the route); the card under the answer
+  // (offerCloud) shows the words, and only its "Send it" sets this one-shot.
+  if(S.cloudYesOnce){ body.cloud_yes = true; S.cloudYesOnce = false; }
   // A file the owner attached rides on the NEWEST user message of this same
   // request (JARVIS-API.md section 163) - no new route, no upload. The message
   // is replaced by a COPY on purpose: `S.messages` is the page's own history
@@ -8425,6 +8478,7 @@ async function send(){
       // says what really happened instead of "Waiting…" for ever.
       followWaitingNote(turnRoute, shownNode, S.messages[S.messages.length - 1]);
       offerChoices(shownNode, turnRoute);
+      offerCloud(shownNode, turnRoute, text);
     }
     clearTimeout(watchdog); if(SEND_INFLIGHT === ctrl) SEND_INFLIGHT = null;
     $("r-latency").textContent = Math.round(performance.now()-started) + " ms";
