@@ -842,7 +842,7 @@ CORE_OWNER_WORDED = (
     ('What is Drive one browser tab?', 'browser-control'),
     ('What is Run one shell command?', 'shell-commands'),
     ('What is Read one web page out loud?', 'read-web-page'),
-    ('What is Inspect a program or app statically?', 'reverse-engineering'),
+    ('What is Look inside a program or app (reverse engineering)?', 'reverse-engineering'),
     ('What is Build the Android app in a project task?', 'android-builder'),
     ('What is Docker containers Jarvis ships?', 'docker-containers'),
     ('What is Ask which model is answering?', 'model-knowledge'),
