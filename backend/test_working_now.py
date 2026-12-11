@@ -14,6 +14,8 @@ os.environ["JARVIS_CONFIG_DIR"] = tempfile.mkdtemp(prefix="working-now-")
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.append(str(HERE / "rebuilt"))
+import os as _os, tempfile as _tf  # noqa: E402
+_os.environ['OPENJARVIS_CONFIG_DIR'] = _tf.mkdtemp()
 import jarvis_bench as B  # noqa: E402
 import jarvis_events as E  # noqa: E402
 import jarvis_presets as P  # noqa: E402
@@ -52,7 +54,10 @@ check("a benchmark counts its steps",
                "estimated": False}], got)
 B._RUNS.clear()
 
-P._times_path().write_text('{"general": 100}', encoding="utf-8")
+import json as _json  # noqa: E402
+_gen = P.by_id("general")
+P._times_path().write_text(_json.dumps({"general": {"s": 100, "sig": P.load_signature(_gen)}}),
+                           encoding="utf-8")
 with P._Loading("general", timed=True):
     got = TC.now_items(time.time() + 40)
     check("a preset load is estimated from last time",
@@ -62,12 +67,39 @@ with P._Loading("general", timed=True):
     check("... and chat says it is an estimate", "estimated from last time" in said, said)
     got = TC.now_items(time.time() + 900)
     check("... never reaching 100", got[0]["percent"] == 95, got)
+    check("... and past the estimate it does not claim 'about 0 s left'",
+          got[0]["seconds_left"] is None and got[0]["seconds"] >= 900, got)
 check("... gone when finished", TC.now_items() == [])
 
-P._times_path().unlink()
-with P._Loading("general", timed=True):
+_pic = P.by_id("pictures")        # measured: 20.3 s cold load, at its default 32,768 window
+P._times_path().write_text(_json.dumps({"pictures": {"s": 100, "sig": "some-other-model|4096|main|"}}),
+                           encoding="utf-8")
+with P._Loading("pictures", timed=True):
+    got = TC.now_items(time.time() + 10)
+    check("a time from another model is not used: the preset's own measured cold load is",
+          got[0]["estimated"] and 10 <= got[0]["seconds_left"] <= 11
+          and got[0]["percent"] == 49, got)
+# An old plain-number record names no model, so it is not trusted either.
+P._times_path().write_text('{"pictures": 100}', encoding="utf-8")
+check("an old plain-number record is ignored", P.usual_load_seconds(_pic) == 20.3,
+      P.usual_load_seconds(_pic))
+P._times_path().write_text(_json.dumps({"pictures": {"s": 31, "sig": P.load_signature(_pic)}}),
+                           encoding="utf-8")
+check("a record for this very model, window and lane wins", P.usual_load_seconds(_pic) == 31.0)
+# A raised window loads more data: that record and the measured cold load no longer apply.
+_orig_chosen = P.chosen_window
+P.chosen_window = lambda pid: 65536 if pid == "pictures" else _orig_chosen(pid)
+check("a window other than the one measured gives no estimate at all",
+      P.usual_load_seconds(_pic) is None, P.usual_load_seconds(_pic))
+with P._Loading("pictures", timed=True):
     got = TC.now_items()
-    check("no earlier load means no percent",
+    check("... and the load line then shows no percent or time left",
+          got[0]["percent"] is None and got[0]["seconds_left"] is None, got)
+P.chosen_window = _orig_chosen
+P._times_path().unlink()
+with P._Loading("fast", timed=True):
+    got = TC.now_items()
+    check("no earlier load and no measured cold load means no percent",
           got[0]["percent"] is None and got[0]["seconds_left"] is None, got)
 
 real = TC._pending_ids
