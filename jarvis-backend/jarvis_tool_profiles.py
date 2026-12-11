@@ -2977,9 +2977,9 @@ PROFILES: dict = {
         "what": "REA stands for \"Reverse Engineer Anything\", a real tool server "
                 "(pinned at npm rea-agents 6.7.0, MIT) with 207 tools of its own. "
                 "Jarvis exposes ONE tool whose named actions each map to exactly one "
-                "of those tools, so the owner can statically inspect a program, an "
+                "of those tools, so the owner can inspect a program, an "
                 "Android app, a captured session or a database - what it is built "
-                "from, without running it - and can also run ONE bounded live "
+                "from, without running it - and can also debug it, patch a copy, or run ONE bounded live "
                 "capture of a process, a browser, an Electron app or a native "
                 "window when reading the files is not enough.",        "gives": [
             "See what a JavaScript or Electron program is made of",
