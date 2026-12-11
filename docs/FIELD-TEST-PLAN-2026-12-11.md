@@ -184,6 +184,16 @@ the settings-file switches.
 - New: `tools\field_log.py` (the logger) with `backend\test_field_log.py` proving it
   never counts BLOCKED, SKIP or TODO as a pass.
 
+## Progress questions (added 2026-12-11) - NOT TESTED
+
+None of these has been driven on a real PC or phone. Until you do, each reads NOT TESTED.
+
+| Row | What to do | You should see |
+|---|---|---|
+| P1 | Start a long model load or tool, then type "how's it going" in the desktop chat, then on the phone | A list of what is really running, never "Nothing is running" while something is. NOT TESTED |
+| P2 | Ask for a download, leave its approval card unanswered, ask "any update" | A line "Waiting for your OK: ..." naming the card; the word beside "Thinking" says the same on both apps. NOT TESTED |
+| P3 | Start a download you approved and ask "how's the download going" | "Downloading a model" with seconds so far. NOT TESTED |
+
 ## Known gaps this plan does not cover
 
 DEF-055 (memory.db and most personal databases not encrypted), Lockdown not covering

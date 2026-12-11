@@ -25056,11 +25056,27 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
             # The audit line for a home change made without a card, written
             # only when it really runs (LIGHTS_WITHOUT_CARD).
             _record_lights_no_card(state)
+        # A tool that runs for a while is listed by "how is it going" (chat gaps
+        # report, 2026-12-11). Only a tool this program has a plain name for, and
+        # only once it has run 3 s, so quick ones never flicker in. A plan task
+        # is listed already, as itself.
+        _long_run = None
+        if tc is not None and task_id is None:
+            try:
+                import jarvis_reach as _reach
+                _said = (getattr(_reach, "TOOL_NAMES", {}) or {}).get(name)
+                if _said:
+                    _long_run = tc.busy("tool", "Running: " + str(_said), after=3.0)
+                    _long_run.__enter__()
+            except Exception:
+                _long_run = None
         try:
             result = tool.execute(args, state, **kwargs)
         except Exception as exc:
             result = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
         finally:
+            if _long_run is not None:
+                _long_run.__exit__(None, None, None)
             if task_id is not None:
                 tc.end(task_id)
             out.set_status("thinking")

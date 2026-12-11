@@ -340,6 +340,23 @@ def effective_activity(state: str, detail: str = "") -> tuple:
     docs/AUTONOMY-PROPOSALS.md section 3d). So while a task is paused, idle
     reads as paused. Every other state passes through untouched.
     """
+    if str(state) in ("thinking", "working"):
+        # 2026-12-11: "Thinking" with nothing else, while the real reason is an
+        # approval card waiting for the owner. Both apps print the detail beside
+        # the state, so saying it here says it on both. Only the gate's own safe
+        # title is used (never the card's text), and any trouble leaves the
+        # state and detail exactly as they were.
+        try:
+            cards = _card_items(time.time())
+            if cards:
+                more = len(_pending_ids() or ())
+                said = cards[0]["title"]
+                if more > 1:
+                    said += f" (and {more - 1} more)"
+                return state, said
+        except Exception:
+            pass
+        return state, detail
     if str(state) != "idle":
         return state, detail
     p = paused()
@@ -423,6 +440,76 @@ def _preset_items(now: float) -> list:
                   percent=percent, left=left, estimated=usual is not None)]
 
 
+# ---- long runs that say so themselves (2026-12-11) ---------------------------
+# The chat gaps report found "how is the download going" answering "Nothing is
+# running" while a download was. A part of Atlas that runs for a while now wraps
+# itself in `busy(kind, title)`; the list reads what is registered. A title is a
+# fixed phrase written here or by the caller - never a chat message, a file name,
+# a search or an email subject. `after` hides a run until it has lasted that many
+# seconds, so a tool that takes a blink never flickers into the list.
+_busy_runs: dict = {}
+_busy_seq = [0]
+
+
+class busy:
+    """`with busy("download", "Downloading a model"): ...` - listed while inside."""
+
+    def __init__(self, kind: str, title: str, *, after: float = 0.0):
+        self.kind, self.title, self.after = str(kind), str(title)[:120], float(after)
+        self._key = None
+
+    def __enter__(self):
+        with _lock:
+            _busy_seq[0] += 1
+            self._key = _busy_seq[0]
+            _busy_runs[self._key] = {"kind": self.kind, "title": self.title,
+                                     "started": time.time(), "after": self.after}
+        return self
+
+    def __exit__(self, *exc):
+        with _lock:
+            _busy_runs.pop(self._key, None)
+        return False
+
+
+def _busy_items(now: float) -> list:
+    with _lock:
+        runs = [dict(v) for v in _busy_runs.values()]
+    out = []
+    for r in runs:
+        age = max(0.0, now - r["started"])
+        if age >= r["after"]:
+            out.append(_item(r["kind"], r["title"], elapsed=age))
+    return out
+
+
+def _job_items(now: float) -> list:
+    """Background jobs the job queue is running (not plan tasks: those are above)."""
+    import jarvis_jobs
+    rows = jarvis_jobs._read("SELECT handler, started FROM jobs WHERE state='running'")
+    out = []
+    for r in rows:
+        if r["handler"] == getattr(jarvis_jobs, "PLAN_HANDLER", None):
+            continue
+        started = r["started"] if "started" in r.keys() else None
+        out.append(_item("job", "A background job",
+                         elapsed=None if not started else max(0.0, now - float(started))))
+    return out
+
+
+def _card_items(now: float) -> list:
+    """What each waiting approval card is for, from the gate's own safe title."""
+    import jarvis_gate
+    out = []
+    for row in (jarvis_gate.pending() or [])[:3]:
+        if not isinstance(row, dict):
+            continue
+        title = str((row.get("notice") or {}).get("title") or "").strip()
+        out.append(_item("approval", f"Waiting for your OK: {title}" if title
+                         else "Waiting for your OK on a card"))
+    return out
+
+
 def _turn_items() -> list:
     import jarvis_events
     state = str((jarvis_events.activity() or {}).get("state") or "").lower()
@@ -430,6 +517,11 @@ def _turn_items() -> list:
     stale = getattr(jarvis_events, "ACTIVITY_STALE_SECONDS", None)
     if state not in _BUSY_WORDS or (age is not None and stale and age > stale):
         return []
+    try:
+        if _pending_ids():
+            return []        # _card_items says what it is waiting for
+    except Exception:
+        pass
     return [_item("answer", _BUSY_WORDS[state])]
 
 
@@ -438,7 +530,8 @@ def now_items(now: Optional[float] = None) -> list:
     now = time.time() if now is None else now
     out: list = []
     for read in (lambda: _task_items(now), _bench_items,
-                 lambda: _preset_items(now), _turn_items):
+                 lambda: _preset_items(now), lambda: _busy_items(now),
+                 lambda: _job_items(now), lambda: _card_items(now), _turn_items):
         try:
             out += read()
         except Exception:
