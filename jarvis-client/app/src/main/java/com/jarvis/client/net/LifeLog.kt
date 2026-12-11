@@ -170,6 +170,62 @@ object LifeLog {
 
     fun stopPath(id: String): String = "/api/habits/$id/stop"
 
+    /** `GET /api/habits/<id>?days=365`: one habit with a year of ticks, for its grid and calendar. A read. */
+    fun habitDaysPath(id: String): String = "/api/habits/$id?days=365"
+
+    const val HABIT_GRID_DAYS = 365
+    const val HABIT_GRID_EMPTY = "Dotted square: not ticked that day."
+    const val HABIT_CALENDAR_MISSING = "Your PC's Atlas could not give this habit's days. Update the backend on the PC."
+    val WEEKDAY_LETTERS = listOf("M", "T", "W", "T", "F", "S", "S")
+
+    /**
+     * `GET /api/habits/<id>?days=365`, read: day -> "done" | "missed". Null when the answer is not
+     * one habit with a `history` list. Rows only - nothing is worked out from them.
+     */
+    fun parseHabitDays(body: JsonObject): Map<String, String>? {
+        val habit = body["habit"] as? JsonObject ?: return null
+        val rows = habit["history"] as? JsonArray ?: return null
+        return rows.mapNotNull { t ->
+            val row = t as? JsonObject ?: return@mapNotNull null
+            val day = row.text("day")?.takeIf { DAY.matches(it) } ?: return@mapNotNull null
+            day to (if (row.text("status") == "missed") "missed" else "done")
+        }.toMap()
+    }
+
+    /** One square of the year grid: [state] is "done", "missed" or "none". */
+    data class HabitCell(val day: String, val state: String)
+
+    /** One cell per day, oldest first, ending on `end`. [lead] blank squares first so a column is a Monday-first week. */
+    data class HabitYear(val cells: List<HabitCell>, val lead: Int, val ticked: Int)
+
+    fun habitYearGrid(days: Map<String, String>, end: java.time.LocalDate, n: Int = HABIT_GRID_DAYS): HabitYear {
+        val cells = lastDays(end, n).map { HabitCell(it, days[it] ?: "none") }
+        val lead = java.time.LocalDate.parse(cells.first().day).dayOfWeek.value - 1
+        return HabitYear(cells, lead, cells.count { it.state == "done" })
+    }
+
+    /** One day of a month: state is "done", "missed", "none" or "future" (after today). */
+    data class MonthDay(val day: String, val date: Int, val state: String)
+
+    /** [weeks] are Monday-first rows of seven; null is a blank before the 1st or after the last day. */
+    data class MonthView(val title: String, val weeks: List<List<MonthDay?>>, val ticked: Int, val count: Int)
+
+    fun monthCalendar(days: Map<String, String>, month: java.time.YearMonth, today: java.time.LocalDate): MonthView {
+        val flat = MutableList<MonthDay?>(month.atDay(1).dayOfWeek.value - 1) { null }
+        var ticked = 0
+        for (d in 1..month.lengthOfMonth()) {
+            val date = month.atDay(d)
+            val iso = date.toString()
+            var state = days[iso] ?: "none"
+            if (date.isAfter(today)) state = "future"
+            if (state == "done") ticked += 1
+            flat.add(MonthDay(iso, d, state))
+        }
+        while (flat.size % 7 != 0) flat.add(null)
+        val name = month.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH)
+        return MonthView("$name ${month.year}", flat.chunked(7), ticked, month.lengthOfMonth())
+    }
+
     const val TOO_OLD = "Not changed. Your PC's Atlas does not have this yet."
     const val NOT_AVAILABLE = "Not changed. That part of your PC is not available right now."
     const val ALREADY_GONE = "That is not on the list any more."

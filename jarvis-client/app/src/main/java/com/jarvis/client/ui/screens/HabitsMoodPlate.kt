@@ -166,6 +166,7 @@ internal fun HabitsSection(
                                 contentDescription = "Ticked on $ticked of the last ${days.size} days."
                             },
                         )
+                        var calendarOpen by remember(habit.id) { mutableStateOf(false) }
                         if (habit.active) {
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 if (doneToday) {
@@ -181,6 +182,10 @@ internal fun HabitsSection(
                                     change({ JarvisRuntime.stopHabit(habit.id) })
                                 })
                             }
+                        }
+                        Quiet(if (calendarOpen) "Hide calendar" else "Calendar", onClick = { calendarOpen = !calendarOpen })
+                        if (calendarOpen) {
+                            HabitCalendar(habit.id, if (privateHidden) "This habit" else habit.text, reads + tick)
                         }
                     }
                     Gap(14)

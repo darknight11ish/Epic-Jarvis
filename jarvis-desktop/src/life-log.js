@@ -131,3 +131,77 @@ export function moodLine(entry, limits = DEFAULT_MOOD_LIMITS) {
   if (!entry) return MOOD_EMPTY;
   return `Today: ${entry.value} of ${limits.max}.`;
 }
+
+/* ---------------------------------------------------------------------------
+   One habit's year grid and month calendar (2026-12-11; Streak step 1).
+   Display only, like the mood grid: one square per day, from the ticks the PC
+   stored. Nothing is worked out from them except plain counts of days.
+   ------------------------------------------------------------------------ */
+
+/** How many days back one habit's grid and calendar ask the PC for. */
+export const HABIT_CALENDAR_DAYS = 365;
+export const HABIT_GRID_EMPTY = "Dotted square: not ticked that day.";
+export const HABIT_CALENDAR_MISSING =
+  "Your PC's Atlas could not give this habit's days. Update the backend on the PC.";
+export const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July",
+  "August", "September", "October", "November", "December"];
+export const WEEKDAY_LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
+
+/** `GET /api/habits/<id>?days=365`, read: day -> "done" | "missed". */
+export function readHabitDays(raw) {
+  if (!raw || typeof raw !== "object") return { available: false, why: HABIT_CALENDAR_MISSING };
+  if (raw.available === false) return { available: false, why: String(raw.why || HABIT_CALENDAR_MISSING) };
+  const h = raw.habit;
+  if (!h || typeof h !== "object" || !Array.isArray(h.history)) {
+    return { available: false, why: HABIT_CALENDAR_MISSING };
+  }
+  const days = new Map(h.history
+    .filter((t) => t && DAY.test(String(t.day || "")))
+    .map((t) => [String(t.day), t.status === "missed" ? "missed" : "done"]));
+  return { available: true, days };
+}
+
+const stateOf = (days, day) => days.get(day) || "none";
+
+/**
+ * The year grid: one cell per day for the last 365 days, oldest first, ending
+ * on `end`. `lead` blank cells come first so each column is one week starting
+ * on Monday (the same layout as the mood grid).
+ */
+export function habitYearGrid(days, end = new Date(), n = HABIT_CALENDAR_DAYS) {
+  const cells = lastDays(n, end).map((day) => ({ day, state: stateOf(days, day) }));
+  const [y, m, d] = cells[0].day.split("-").map(Number);
+  const lead = (new Date(y, m - 1, d).getDay() + 6) % 7;
+  return { cells, lead, ticked: cells.filter((c) => c.state === "done").length };
+}
+
+/** The month `delta` months from year/month (month is 0 to 11). */
+export function shiftMonth(year, month, delta) {
+  const t = new Date(year, month + delta, 1);
+  return { year: t.getFullYear(), month: t.getMonth() };
+}
+
+/**
+ * One month as weeks (Monday first). A cell is null before the 1st and after
+ * the last day; a day is `{ day, date, state }` where state is "done",
+ * "missed", "none" or "future" (after `today`, so nothing can be missing yet).
+ */
+export function monthCalendar(days, year, month, today = new Date()) {
+  const todayIso = isoDay(today);
+  const first = new Date(year, month, 1);
+  const count = new Date(year, month + 1, 0).getDate();
+  const lead = (first.getDay() + 6) % 7;
+  const flat = Array.from({ length: lead }, () => null);
+  let ticked = 0;
+  for (let date = 1; date <= count; date += 1) {
+    const day = isoDay(new Date(year, month, date));
+    let state = stateOf(days, day);
+    if (day > todayIso) state = "future";
+    if (state === "done") ticked += 1;
+    flat.push({ day, date, state });
+  }
+  while (flat.length % 7) flat.push(null);
+  const weeks = [];
+  for (let i = 0; i < flat.length; i += 7) weeks.push(flat.slice(i, i + 7));
+  return { title: `${MONTH_NAMES[month]} ${year}`, weeks, ticked, count };
+}

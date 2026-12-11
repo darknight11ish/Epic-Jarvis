@@ -235,21 +235,27 @@ import {
 import { fill as goalFill } from "./projects.js";
 import {
   activeCount as habitsActive,
+  HABIT_GRID_EMPTY,
   HABIT_PLACEHOLDER,
+  habitYearGrid,
   HABITS_DETAIL,
   HABITS_EMPTY,
   HABITS_HIDDEN,
   isoDay,
   lastDays,
+  monthCalendar,
   MOOD_DETAIL,
   MOOD_EMPTY,
   MOOD_PLACEHOLDER,
   MOOD_SCALE,
   moodLine,
   moodOn,
+  readHabitDays,
   readHabits,
   readMood,
+  shiftMonth,
   tickedOn,
+  WEEKDAY_LETTERS,
 } from "./life-log.js";
 import {
   AGAIN_EMPTY as QUIZ_AGAIN_EMPTY,
@@ -11248,7 +11254,7 @@ if (dom.standbyAdd) {
    stay, so the cards still work).
    ========================================================================== */
 
-const hb = { view: null, error: "", loading: false, again: false, at: 0 };
+const hb = { view: null, error: "", loading: false, again: false, at: 0, cal: {} };
 const md = { view: null, error: "", loading: false, again: false, at: 0, words: "" };
 const LIFE_LOG_READ_MS = 20000;
 
@@ -11262,6 +11268,8 @@ async function loadHabits() {
   try {
     hb.view = readHabits(await invoke("brain_habits"));
     hb.error = "";
+    // A tick or an undo may have changed a day: re-read each open calendar.
+    for (const c of Object.values(hb.cal)) c.stale = true;
   } catch (error) {
     hb.error = errorText(error);
   } finally {
@@ -11337,6 +11345,91 @@ function habitDots(habit) {
   return box;
 }
 
+/** One habit's calendar state: closed until the owner opens it. */
+function habitCal(id) {
+  if (!hb.cal[id]) {
+    const now = new Date();
+    hb.cal[id] = { open: false, days: null, error: "", loading: false, stale: false,
+      year: now.getFullYear(), month: now.getMonth() };
+  }
+  return hb.cal[id];
+}
+
+async function loadHabitDays(id) {
+  const cal = habitCal(id);
+  if (cal.loading) return;
+  cal.loading = true;
+  try {
+    const got = readHabitDays(await invoke("brain_habit_days", { id }));
+    if (got.available) { cal.days = got.days; cal.error = ""; } else { cal.error = got.why; }
+  } catch (error) {
+    cal.error = errorText(error);
+  } finally {
+    cal.loading = false;
+    cal.stale = false;
+  }
+  if (state.view === "work") paintHabits();
+}
+
+/** The year grid (one square per day) and a month calendar for one habit. */
+function habitCalendarBox(habit, cal, hidden) {
+  const box = el("div", "habit-cal");
+  if (!cal.days) {
+    box.append(el("p", cal.error ? "note failed" : "note", cal.error || "Reading\u2026"));
+    return box;
+  }
+  if (cal.error) box.append(el("p", "note failed", cal.error));
+  const now = new Date();
+  const today = isoDay(now);
+  const grid = habitYearGrid(cal.days, now);
+  const label = hidden ? "this habit" : habit.text;
+  const year = el("div", "habit-year");
+  year.setAttribute("role", "img");
+  year.setAttribute("aria-label", `${label}: ticked on ${grid.ticked} of the last ${grid.cells.length} days.`);
+  for (let i = 0; i < grid.lead; i += 1) year.append(el("span", "habit-cell pad"));
+  for (const c of grid.cells) {
+    const cell = el("span", "habit-cell");
+    cell.dataset.day = c.day;
+    cell.dataset.state = c.state;
+    if (c.day === today) cell.classList.add("today");
+    cell.title = `${c.day}${c.day === today ? " (today)" : ""}: ${c.state === "done" ? "ticked" : c.state === "missed" ? "marked not done" : "not ticked"}`;
+    year.append(cell);
+  }
+  const scroller = el("div", "habit-year-scroll");
+  scroller.append(year);
+  box.append(el("p", "note", `Ticked on ${grid.ticked} of the last ${grid.cells.length} days.`), scroller);
+
+  const m = monthCalendar(cal.days, cal.year, cal.month, now);
+  const nav = el("div", "habit-month-nav");
+  const go = (delta) => () => {
+    const t = shiftMonth(cal.year, cal.month, delta);
+    cal.year = t.year; cal.month = t.month;
+    paintHabits();
+  };
+  const prev = button("\u2039 Earlier", go(-1), { title: "Show the month before." });
+  const next = button("Later \u203A", go(1), { title: "Show the month after." });
+  const title = el("span", "habit-month-title", m.title);
+  title.setAttribute("aria-live", "polite");
+  nav.append(prev, title, next);
+  const table = el("div", "habit-month");
+  table.setAttribute("role", "grid");
+  table.setAttribute("aria-label", `${m.title}: ticked on ${m.ticked} days.`);
+  for (const w of WEEKDAY_LETTERS) table.append(el("span", "habit-month-head", w));
+  for (const week of m.weeks) {
+    for (const c of week) {
+      if (!c) { table.append(el("span", "habit-day pad")); continue; }
+      const cell = el("span", "habit-day", c.state === "done" ? `${c.date} \u2713` : String(c.date));
+      cell.dataset.day = c.day;
+      cell.dataset.state = c.state;
+      if (c.day === today) cell.classList.add("today");
+      cell.title = `${c.day}: ${c.state === "done" ? "ticked" : c.state === "missed" ? "marked not done" : c.state === "future" ? "not here yet" : "not ticked"}`;
+      table.append(cell);
+    }
+  }
+  box.append(nav, table, el("p", "note", `${HABIT_GRID_EMPTY} A tick shows a \u2713 and a filled square.`));
+  return box;
+}
+
 function habitBlock(habit, hidden) {
   const today = isoDay(new Date());
   const block = el("div", "habit-block");
@@ -11345,6 +11438,8 @@ function habitBlock(habit, hidden) {
   head.append(el("span", "habit-title", hidden ? "A habit" : habit.text));
   if (!habit.active) head.append(el("span", "tag", "stopped"));
   block.append(head, habitDots(habit));
+  const cal = habitCal(habit.id);
+  if (cal.open && (!cal.days || cal.stale) && !cal.loading) loadHabitDays(habit.id);
   if (habit.active) {
     const actions = el("div", "habit-actions");
     const done = tickedOn(habit, today);
@@ -11364,6 +11459,15 @@ function habitBlock(habit, hidden) {
     }, { danger: true, live: true, title: "Stops asking. Every tick stays." }));
     block.append(actions);
   }
+  const calBar = el("div", "habit-actions");
+  const toggle = button(cal.open ? "Hide calendar" : "Calendar", () => {
+    cal.open = !cal.open;
+    paintHabits();
+  }, { title: "The whole year as squares, and one month at a time." });
+  toggle.setAttribute("aria-expanded", cal.open ? "true" : "false");
+  calBar.append(toggle);
+  block.append(calBar);
+  if (cal.open) block.append(habitCalendarBox(habit, cal, hidden));
   return block;
 }
 

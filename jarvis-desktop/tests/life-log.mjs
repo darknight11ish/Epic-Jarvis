@@ -18,8 +18,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import {
-  activeCount, HABITS_DETAIL, HABITS_MISSING, isoDay, lastDays, MOOD_DETAIL, MOOD_MISSING,
-  moodLine, moodOn, readHabits, readMood, tickedOn,
+  activeCount, habitYearGrid, HABITS_DETAIL, HABITS_MISSING, isoDay, lastDays, MOOD_DETAIL, MOOD_MISSING,
+  monthCalendar, moodLine, moodOn, readHabitDays, readHabits, readMood, shiftMonth, tickedOn,
 } from "../src/life-log.js";
 import * as K from "./uikit.mjs";
 
@@ -141,6 +141,59 @@ await check("habits: a row of days, Done today, Undo and Stop tracking each send
   assert.doesNotMatch(text, /streak|%|score/i);
 });
 
+await check("year grid and month calendar: pure reading keeps rows and only counts days", async () => {
+  const got = readHabitDays({ ok: true, habit: { history: [
+    { day: "2026-12-10", status: "done" }, { day: "2026-12-09", status: "missed" }, { day: "bad" }] } });
+  assert.equal(got.available, true);
+  assert.equal(got.days.size, 2);
+  assert.equal(readHabitDays({ available: false, why: "old" }).why, "old");
+  assert.equal(readHabitDays({ ok: true }).available, false);
+  const end = new Date(2026, 11, 11);
+  const grid = habitYearGrid(got.days, end);
+  assert.equal(grid.cells.length, 365);
+  assert.equal(grid.cells[364].day, "2026-12-11");
+  assert.equal(grid.ticked, 1, "a missed day is not a tick");
+  assert.ok(grid.lead >= 0 && grid.lead < 7);
+  const m = monthCalendar(got.days, 2026, 11, end);
+  assert.equal(m.title, "December 2026");
+  assert.equal(m.ticked, 1);
+  assert.equal(m.weeks.length, 5);
+  assert.ok(m.weeks.every((w) => w.length === 7));
+  const flat = m.weeks.flat().filter(Boolean);
+  assert.equal(flat.length, 31);
+  assert.equal(flat.find((c) => c.date === 12).state, "future");
+  assert.equal(flat.find((c) => c.date === 9).state, "missed");
+  assert.deepEqual(shiftMonth(2026, 0, -1), { year: 2025, month: 11 });
+  assert.deepEqual(shiftMonth(2026, 11, 1), { year: 2027, month: 0 });
+  assert.ok(!/streak|score|%|average/i.test(JSON.stringify(m)));
+});
+
+await check("a habit's Calendar button opens a year grid and a month calendar, and sends one read", async () => {
+  const older = { day: "2026-01-02", status: "done", words: "" };
+  const page = await workTab({ life: { habits: [TICKED], older: [older] } });
+  const block = page.locator('#habits-list [data-habit="habcdef0123"]');
+  await block.getByRole("button", { name: "Calendar" }).click();
+  await page.waitForSelector("#habits-list .habit-year .habit-cell[data-state=done]");
+  const cells = await page.locator("#habits-list .habit-year .habit-cell:not(.pad)").count();
+  const done = await page.locator("#habits-list .habit-year .habit-cell[data-state=done]").count();
+  const monthDone = await page.locator("#habits-list .habit-day[data-state=done]").count();
+  const text = await page.locator("#habits-list").innerText();
+  await block.getByRole("button", { name: /Earlier/ }).click();
+  const title = await page.locator("#habits-list .habit-month-title").innerText();
+  const sent = await calls(page);
+  await block.getByRole("button", { name: "Hide calendar" }).click();
+  const closed = await page.locator("#habits-list .habit-year").count();
+  await page.close();
+  assert.equal(cells, 365);
+  assert.ok(done >= 1 && done <= 2, "today's tick shows, and the older one only if it is inside the year");
+  assert.ok(monthDone >= 1);
+  assert.doesNotMatch(text, /streak|%|score/i);
+  assert.notEqual(title, "");
+  assert.ok(sent.filter((c) => c.cmd === "brain_habit_days").length >= 1);
+  assert.ok(sent.filter((c) => c.cmd === "brain_habit_days").every((c) => c.id === "habcdef0123"));
+  assert.equal(closed, 0);
+});
+
 await check("a new habit is sent in the owner's own words, with no card", async () => {
   const page = await workTab({ life: { habits: [] } });
   await page.locator("#habits-new-text").fill("read before bed");
@@ -193,13 +246,13 @@ await check("CONTROL: every write is held on a stale link, the reads are redacte
       && body.indexOf("require_link_live") < body.indexOf("post("),
       `${cmd} is not held on a stale link`);
   }
-  for (const cmd of ["brain_habits", "brain_mood"]) {
+  for (const cmd of ["brain_habits", "brain_habit_days", "brain_mood"]) {
     const f = rs.slice(rs.indexOf(`pub async fn ${cmd}(`));
     assert.match(f.slice(0, f.indexOf("\n}\n")), /private_hidden/, `${cmd} is not redacted`);
   }
   const caps = JSON.parse(read("src-tauri/capabilities/brain.json")).permissions;
   assert.ok(caps.includes("brain-life-log"));
-  for (const cmd of [...writes, "brain_habits", "brain_mood"]) {
+  for (const cmd of [...writes, "brain_habits", "brain_habit_days", "brain_mood"]) {
     assert.match(read("src-tauri/build.rs"), new RegExp(`"${cmd}"`));
     assert.match(read("src-tauri/src/lib.rs"), new RegExp(`brain::life_log::${cmd},`));
     const sets = read("src-tauri/permissions/surfaces.toml").split("[[set]]").slice(1);
