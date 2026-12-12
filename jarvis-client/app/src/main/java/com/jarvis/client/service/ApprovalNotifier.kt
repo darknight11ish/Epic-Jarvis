@@ -396,6 +396,11 @@ object ApprovalNotifier {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setGroup(GROUP)
             .setGroupSummary(true)
+            // The summary is re-posted on every link or activity change, so it
+            // must never be the thing that buzzes: each card alerts once on its
+            // own (setOnlyAlertOnce on the card), and the summary stays quiet.
+            .setOnlyAlertOnce(true)
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
             .setContentIntent(openCard(context, null, SUMMARY_ID))
             .build()
 

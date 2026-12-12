@@ -157,6 +157,21 @@ class JarvisApp : Application() {
             },
         )
 
+        // Finished background tasks (2026-12-12): LOW, so a task ending shows
+        // in the shade without a sound or a pop-up. A new channel, because
+        // Android never lets an app lower a channel it already made - these
+        // used to post on the HIGH reminders channel above.
+        manager.createNotificationChannel(
+            NotificationChannel(
+                ScheduleNotifier.JOB_DONE_CHANNEL_ID,
+                getString(R.string.channel_jobs_done_name),
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply {
+                description = getString(R.string.channel_jobs_done_desc)
+                setShowBadge(true)
+            },
+        )
+
         // Hands-free (the owner's request, 2026-11-04): the card read out and
         // the answer window. HIGH, like approvals and for the same reason - the
         // one thing this channel carries is a decision waiting for an answer -
