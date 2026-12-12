@@ -19,11 +19,11 @@ from pathlib import Path
 #: The newest user-visible changes on record, newest first. Each is the
 #: record's own bold title, with its trailing date removed.
 BULLETS = (
+    'The update started from Atlas no longer stops when the `py` launcher is missing',
+    'Chat now understands "update atlas to the latest"',
     'A finished tool-update check is kept across restarts',
     'Turning on "reverse engineering" is now one tap',
     '"Reverse engineer anything" now describes what it really does',
-    'Field-test rows for Reverse Engineer Anything',
-    'The phone no longer re-reads its tips file after every message',
 )
 
 
