@@ -2071,6 +2071,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _job_page_phrase(text)
     if got is not None:
         return got
+    # Deep research (2026-12-12): strict phrases; two approval cards inside jarvis_deep_research.
+    got = _deep_research_phrase(text)
+    if got is not None:
+        return got
     # Progress updates to the phone (2026-12-11): strict phrases, fixed local words.
     got = _phone_updates_phrase(text)
     if got is not None:
@@ -42688,6 +42692,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_job_file(intent.f)
     if n == "phone_updates":
         return _run_phone_updates(intent.f)
+    if n == "deep_research":
+        return _run_deep_research(intent.f)
     if n == "gtasks":
         return _run_gtasks(intent.f)
     if n == "voicestudio_state":
@@ -44134,6 +44140,9 @@ READ_ONLY_INTENTS = frozenset({
     # Progress updates to the phone by chat (2026-12-11): a status line or ONE fixed test line to the
     # owner's own server; nothing for "cancel that" to take back.
     "phone_updates",
+    # Deep research by chat (2026-12-12): every search and every page waits on its own approval
+    # card inside jarvis_deep_research; the report is kept in memory only - nothing to take back.
+    "deep_research",
     # Google Tasks by chat (2026-12-10): a read, or a write that waits on its own
     # approval card inside jarvis_google_tasks - nothing here for "cancel that"
     # to take back, because an approved write is already at Google.
@@ -48149,6 +48158,54 @@ def _run_phone_updates(f: dict) -> Result:
     except Exception:                                        # noqa: BLE001 - older PC
         return Result("Progress updates to the phone are not on this backend yet.", "phone_updates", private=True)
     return Result(PP.chat((f or {}).get("do") or "status"), "phone_updates", private=True)
+
+
+# Deep research (2026-12-12): a report with sources, behind TWO approval cards (search words, then
+# pages). Strict, whole-sentence phrases; the question is carried to jarvis_deep_research as typed.
+_DR_Q = r"(.{3,300}?)"
+_DR_START = re.compile(
+    r"^\W*(?:please\s+)?(?:can\s+you\s+|could\s+you\s+)?(?:"
+    r"(?:do|run|start)\s+(?:a\s+|some\s+)?deep\s+research\s+(?:on|into|about|for)\s+" + _DR_Q +
+    r"|deep\s*research\s*(?::|-|on|into|about|for)?\s+" + _DR_Q +
+    r"|research\s+" + _DR_Q + r"\s+(?:in\s+depth|in\s+detail|thoroughly|deeply)(?:\s+for\s+me)?"
+    r"|(?:write|make|give)\s+(?:me\s+)?a\s+research\s+report\s+(?:on|about|into)\s+" + _DR_Q +
+    r")\s*[.!?]*$", re.I | re.S)
+_DR_SHOW = re.compile(
+    r"^\W*(?:(?:show|read|give)\s+(?:me\s+)?(?:the\s+|my\s+)?(?:last\s+|latest\s+)?(?:deep\s+)?research(?:\s+report)?"
+    r"|how(?:'s|\s+is)\s+(?:the\s+|my\s+)?(?:deep\s+)?research(?:\s+report)?\s+(?:going|coming\s+along|doing)"
+    r"|is\s+(?:the\s+|my\s+)?(?:deep\s+)?research(?:\s+report)?\s+(?:ready|done|finished))\s*[?.!]*$", re.I)
+
+
+def _deep_research_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 400:
+            return None
+        if _DR_SHOW.match(head):
+            return Intent("deep_research", {"do": "show"})
+        m = _DR_START.match(head)
+        if m:
+            q = next((g for g in m.groups() if g), "").strip()
+            if q:
+                return Intent("deep_research", {"do": "start", "question": q})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_deep_research(f: dict) -> Result:
+    """Start a research report (two approval cards first), or show how the last one stands."""
+    try:
+        import jarvis_deep_research as DR
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Deep research is not on this backend yet, so nothing was searched.", "deep_research",
+                      private=True)
+    f = f or {}
+    if f.get("do") == "show":
+        said = DR.chat_result()
+        return Result(said, "deep_research", private=True,
+                      read=["read_web_page"] if said.startswith("Research report:") else [])
+    return Result(DR.chat_start(f.get("question")), "deep_research", private=True)
 
 
 _GT_TAIL = r"(?:in|on|to|into|from)\s+(?:my\s+)?google\s+tasks"

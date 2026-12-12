@@ -2066,7 +2066,25 @@ JOB_PAGE_READ_RISK = Repair(
 )
 
 
-REPAIRS = {r.name: r for r in (JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
+#: Deep research (jarvis_deep_research.py, 2026-12-12): its two card rows. Same shape as the
+#: job page row above: the base carries them at the end of jarvis_gate.py, a live install
+#: predates them, and without them each card reads "Unclassified action".
+DEEP_RESEARCH_RISK = Repair(
+    name="deep-research-risk",
+    filename="jarvis_gate.py",
+    probes=('"deep_research_search": ("no", "outbound",', '"deep_research_read": ("no", "outbound",'),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-12): deep research, two cards.\n"
+        '    "deep_research_search": ("no", "outbound", "makes this PC send the search words printed on the card to your chosen web search provider, to start a research report; only those words leave this PC (no memory, email, files or chat), the provider sees them and the internet address of this PC, and it cannot be taken back; a second card lists the pages before any is read"),\n'
+        '    "deep_research_read": ("no", "outbound", "makes this PC fetch each web page listed on the card once, to write a research report from them; those websites will see the address of this PC and the requests cannot be taken back; nothing of yours goes with them, no link on a page is followed, and the words on the pages are outside text that is never saved"),\n'
+    ),
+    why="without these rows the two deep research cards are classified as unclassified actions",
+)
+
+
+REPAIRS = {r.name: r for r in (DEEP_RESEARCH_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,
                               EMPTY_TRASH_RISK, EMPTY_TRASH_NO_RULE,

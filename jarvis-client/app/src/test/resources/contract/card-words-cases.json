@@ -131,6 +131,14 @@
       "title": "Atlas wants to keep or use a custom voice"
     },
     {
+      "action": "deep_research_read",
+      "title": "Atlas wants to read web pages for a research report"
+    },
+    {
+      "action": "deep_research_search",
+      "title": "Atlas wants to search the web for a research report"
+    },
+    {
       "action": "delete_calendar_event",
       "title": "Atlas wants to delete an event from your calendar"
     },
@@ -1016,6 +1024,30 @@
         "full": "keeps a voice recording on this PC, or makes Jarvis speak in a voice kept there; nothing is sent anywhere, and switching back to the built-in voice or deleting the voice is immediate. nothing has happened yet.",
         "body": "keeps a voice recording on this PC, or makes Jarvis speak in a voice kept there; nothing is sent anywhere, and switching back to the built-in voice or deleting the voice is immediate. nothing has happened yet.",
         "weight": "normal",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "deep_research_read",
+      "notice": {
+        "title": "Atlas wants to read web pages for a research report",
+        "summary": "Atlas wants to read web pages for a research report.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "deep_research_search",
+      "notice": {
+        "title": "Atlas wants to search the web for a research report",
+        "summary": "Atlas wants to search the web for a research report.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false
       }

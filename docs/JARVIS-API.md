@@ -43224,3 +43224,15 @@ KDE Connect idea 2 (ideas only). In `backend/jarvis_devices.py`; no new module o
 - **Switches:** `battery` ("Tell this PC how full its battery is") and `pc_battery` ("See how full this PC's battery is") are per-phone abilities (section 239), on by default. A switched-off one answers 423 `ability_off`.
 - **Phone:** reports on app open (`JarvisRuntime.reportBattery`, quiet on any failure), shows the PC's line and other phones' lines in Settings, Devices. **Desktop:** a "Battery 83% and charging, just now" line on each phone's row. Neither app shows a battery on a timer.
 - **Tests:** `backend/test_devices.py` (`t_battery_both_ways`), `jarvis-desktop/tests/devices.mjs`, `DevicesTest.kt`. **Not field-tested on a real phone.**
+
+## Deep research by chat (added 2026-12-12)
+
+No new route, and no new field in any answer. `jarvis_deep_research.py`, reached by the chat door in `jarvis_quick.py` (`quick: "deep_research"`).
+
+- **Start:** "deep research: <question>", "do a deep research on <question>", "research <question> in depth" or "write me a research report on <question>". Questions are 3 to 300 characters.
+- **Two cards, both tier "ask":** `deep_research_search` prints every set of search words (the question itself plus up to three the local model plans) and the provider; `deep_research_read` lists up to five https page addresses, at most two per website, never a private address (a real lookup), before any is read. A no on the first card raises no second card.
+- **What leaves the PC:** only the search words (through `jarvis_search.run`, so the web search switch, the password/key check and the provider's own key rules apply) and the page addresses (one guarded GET each, no cookie, a redirect to another website refused).
+- **The report:** written by the local model as JSON. Every point names one page and quotes it; a quote that is not on that page (as the model read it) is dropped and counted. With no checked point there is no summary. The report lists the sources and what was not checked. It is kept in memory until Atlas restarts and never written to disk.
+- **Show:** "show the research report", "how is the research going?" or "is my research ready?". Showing a finished report counts as having read outside text (`read_web_page`), so a later web search in that chat asks first.
+- **Stops:** Lockdown on or a private chat (an unreadable state counts as on). `[deep_research] enabled = "off"` turns it off; it is on when the line is missing.
+- **Tests:** `backend/test_deep_research.py`. **Not field-tested on a real PC or phone.**
