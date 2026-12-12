@@ -131,3 +131,33 @@ export function moodLine(entry, limits = DEFAULT_MOOD_LIMITS) {
   if (!entry) return MOOD_EMPTY;
   return `Today: ${entry.value} of ${limits.max}.`;
 }
+
+/** The ranges the mood grid can show (2026-12-11): the last 7, 30 or 365 days. */
+export const MOOD_RANGES = [
+  { id: "week", label: "Week", days: 7 },
+  { id: "month", label: "Month", days: 30 },
+  { id: "year", label: "Year", days: 365 },
+];
+export const DEFAULT_MOOD_RANGE = "year";
+
+/** What each number means, for the legend and the hover words. Numbers always show too. */
+export const MOOD_WORDS = { 1: "awful", 2: "bad", 3: "okay", 4: "good", 5: "great" };
+export const MOOD_GRID_EMPTY = "Dotted square: nothing logged that day.";
+
+/**
+ * The grid for one range: one cell per day, oldest first, ending on `end`.
+ * `value` is the owner's own number or null when nothing was logged - rows
+ * only, nothing worked out from them. `lead` is how many blank cells to put
+ * before the first day so each column is one week starting on Monday.
+ */
+export function moodGrid(view, rangeId = DEFAULT_MOOD_RANGE, end = new Date()) {
+  const range = MOOD_RANGES.find((r) => r.id === rangeId) || MOOD_RANGES[MOOD_RANGES.length - 1];
+  const byDay = new Map((view && view.history ? view.history : []).map((r) => [r.day, r]));
+  const days = lastDays(range.days, end).map((day) => {
+    const row = byDay.get(day);
+    return { day, value: row ? row.value : null, words: row ? row.words : "" };
+  });
+  const [y, m, d] = days[0].day.split("-").map(Number);
+  const lead = (new Date(y, m - 1, d).getDay() + 6) % 7;
+  return { range, days, lead };
+}

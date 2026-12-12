@@ -1519,6 +1519,284 @@
     "shade": "solid"
    }
   },
+  "more_sources": {
+   "answer": {
+    "at": 1790589600.0,
+    "blocks": [
+     {
+      "empty": "No events in today's briefing.",
+      "items": [
+       {
+        "text": "09:30 Dentist",
+        "when": ""
+       },
+       {
+        "text": "13:00 Lunch with Sam",
+        "when": ""
+       }
+      ],
+      "label": "Today's events",
+      "max": 3,
+      "more": 0,
+      "private": true,
+      "source": "events",
+      "type": "list"
+     },
+     {
+      "fraction": 0.667,
+      "label": "Habits done today",
+      "private": false,
+      "source": "habits_today",
+      "type": "progress",
+      "value": "2 of 3 done"
+     },
+     {
+      "label": "Applications tracked",
+      "private": true,
+      "source": "jobs_tracked",
+      "type": "number",
+      "value": "5"
+     }
+    ],
+    "id": "w0123456789",
+    "layout": "stack",
+    "name": "More",
+    "ok": true
+   },
+   "boards": {
+    "big": {
+     "big": {
+      "hidden": false,
+      "label": "Applications tracked",
+      "note": "",
+      "private": true,
+      "type": "number",
+      "value": "5"
+     },
+     "blocks": [
+      {
+       "empty": "No events in today's briefing.",
+       "hidden": false,
+       "items": [
+        {
+         "text": "09:30 Dentist",
+         "when": ""
+        },
+        {
+         "text": "13:00 Lunch with Sam",
+         "when": ""
+        }
+       ],
+       "label": "Today's events",
+       "more": 0,
+       "note": "",
+       "private": true,
+       "type": "list"
+      },
+      {
+       "fraction": 0.667,
+       "hidden": false,
+       "label": "Habits done today",
+       "note": "",
+       "private": false,
+       "type": "progress",
+       "value": "2 of 3 done"
+      }
+     ],
+     "buttons": []
+    },
+    "compact": {
+     "big": null,
+     "blocks": [
+      {
+       "text": "More",
+       "type": "title"
+      },
+      {
+       "empty": "No events in today's briefing.",
+       "hidden": false,
+       "items": [
+        {
+         "text": "09:30 Dentist",
+         "when": ""
+        }
+       ],
+       "label": "Today's events",
+       "more": 1,
+       "note": "",
+       "private": true,
+       "type": "list"
+      }
+     ],
+     "buttons": []
+    },
+    "list": {
+     "big": null,
+     "blocks": [
+      {
+       "empty": "No events in today's briefing.",
+       "hidden": false,
+       "items": [
+        {
+         "text": "09:30 Dentist",
+         "when": ""
+        },
+        {
+         "text": "13:00 Lunch with Sam",
+         "when": ""
+        }
+       ],
+       "label": "Today's events",
+       "more": 0,
+       "note": "",
+       "private": true,
+       "type": "list"
+      },
+      {
+       "hidden": false,
+       "label": "Applications tracked",
+       "note": "",
+       "private": true,
+       "type": "number",
+       "value": "5"
+      },
+      {
+       "fraction": 0.667,
+       "hidden": false,
+       "label": "Habits done today",
+       "note": "",
+       "private": false,
+       "type": "progress",
+       "value": "2 of 3 done"
+      }
+     ],
+     "buttons": []
+    },
+    "stack": {
+     "big": null,
+     "blocks": [
+      {
+       "empty": "No events in today's briefing.",
+       "hidden": false,
+       "items": [
+        {
+         "text": "09:30 Dentist",
+         "when": ""
+        },
+        {
+         "text": "13:00 Lunch with Sam",
+         "when": ""
+        }
+       ],
+       "label": "Today's events",
+       "more": 0,
+       "note": "",
+       "private": true,
+       "type": "list"
+      },
+      {
+       "fraction": 0.667,
+       "hidden": false,
+       "label": "Habits done today",
+       "note": "",
+       "private": false,
+       "type": "progress",
+       "value": "2 of 3 done"
+      },
+      {
+       "hidden": false,
+       "label": "Applications tracked",
+       "note": "",
+       "private": true,
+       "type": "number",
+       "value": "5"
+      }
+     ],
+     "buttons": []
+    }
+   },
+   "hidden": {
+    "accent": "cyan",
+    "blocks": [
+     {
+      "empty": "No events in today's briefing.",
+      "hidden": true,
+      "items": [],
+      "label": "Today's events",
+      "more": 0,
+      "note": "Hidden - open Jarvis to see it.",
+      "private": true,
+      "type": "list"
+     },
+     {
+      "fraction": 0.667,
+      "hidden": false,
+      "label": "Habits done today",
+      "note": "",
+      "private": false,
+      "type": "progress",
+      "value": "2 of 3 done"
+     },
+     {
+      "hidden": true,
+      "label": "Applications tracked",
+      "note": "Hidden - open Jarvis to see it.",
+      "private": true,
+      "type": "number",
+      "value": ""
+     }
+    ],
+    "contrast": "normal",
+    "layout": "stack",
+    "name": "More",
+    "shade": "solid"
+   },
+   "view": {
+    "accent": "cyan",
+    "blocks": [
+     {
+      "empty": "No events in today's briefing.",
+      "hidden": false,
+      "items": [
+       {
+        "text": "09:30 Dentist",
+        "when": ""
+       },
+       {
+        "text": "13:00 Lunch with Sam",
+        "when": ""
+       }
+      ],
+      "label": "Today's events",
+      "more": 0,
+      "note": "",
+      "private": true,
+      "type": "list"
+     },
+     {
+      "fraction": 0.667,
+      "hidden": false,
+      "label": "Habits done today",
+      "note": "",
+      "private": false,
+      "type": "progress",
+      "value": "2 of 3 done"
+     },
+     {
+      "hidden": false,
+      "label": "Applications tracked",
+      "note": "",
+      "private": true,
+      "type": "number",
+      "value": "5"
+     }
+    ],
+    "contrast": "normal",
+    "layout": "stack",
+    "name": "More",
+    "shade": "solid"
+   }
+  },
   "morning": {
    "answer": {
     "at": 1790589600.0,
@@ -3035,6 +3313,8 @@
  },
  "private_sources": [
   "current_task",
+  "events",
+  "jobs_tracked",
   "now_playing",
   "reminders",
   "timers",

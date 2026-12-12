@@ -183,7 +183,7 @@ class FocusPresetsTest {
             ),
         )
         assertEquals("coding", chosen.chosen)
-        assertEquals("Coding", FocusPresets.chipLabel(chosen))
+        assertEquals(coding(), FocusPresets.chipLabel(chosen))
     }
 
     @Test
@@ -192,7 +192,7 @@ class FocusPresetsTest {
         assertEquals("coding", live.chosen)
         // The live shape is the restart case, so the chip already says the
         // saved preset is not the one running (see the state test below).
-        assertEquals("Coding (not running)", FocusPresets.chipLabel(live))
+        assertEquals(coding() + " (not running)", FocusPresets.chipLabel(live))
         assertEquals("main", live.activeLane!!.key)
         assertEquals("/api/work/apply", live.applyPath)
         assertEquals("/api/models/switch", live.switchPath)
@@ -260,7 +260,7 @@ class FocusPresetsTest {
             "a row that was not picked never gets a mark",
             FocusPresets.rowMark(live, view.preset("fast")!!),
         )
-        assertEquals("Coding (not running)", FocusPresets.chipLabel(live))
+        assertEquals(coding() + " (not running)", FocusPresets.chipLabel(live))
         assertEquals(
             "Coding is the preset you picked last, but your PC is not running it " +
                 "now. Use Coding again to switch your PC back to it.",
@@ -281,7 +281,7 @@ class FocusPresetsTest {
             FocusPresets.CHOSEN,
             FocusPresets.rowMark(agrees, view.preset("coding")!!),
         )
-        assertEquals("Coding", FocusPresets.chipLabel(agrees))
+        assertEquals(coding(), FocusPresets.chipLabel(agrees))
         assertNull(FocusPresets.chosenElsewhereLine(agrees))
 
         // Silence is not proof: a PC that sends no lane at all is NOT called a
@@ -297,7 +297,7 @@ class FocusPresetsTest {
             FocusPresets.CHOSEN,
             FocusPresets.rowMark(silent, view.preset("coding")!!),
         )
-        assertEquals("Coding", FocusPresets.chipLabel(silent))
+        assertEquals(coding(), FocusPresets.chipLabel(silent))
 
         // A PC that has applied nothing yet says so in its own reason, never
         // "nothing is running" and never a lane it guessed.
@@ -617,10 +617,33 @@ class FocusPresetsTest {
         assertNull(FocusPresets.blocker(view, general, stale = false, linkUp = true))
     }
 
+    /** The chip/box words for Coding: its title and the size the PC sends (49,152 = 48K). */
+    private fun coding(): String = "Coding \u00b7 48K memory"
+
+    @Test
+    fun `the selected preset is shown with its memory size - chip and box agree`() {
+        // 2026-12-11: the menu named the preset but not its context window.
+        val general = FocusPresets.View(view.presets, chosen = "general", found = null, switchPath = null)
+        // General has a slider: the PC's saved choice (64K) wins over its 32,768 default.
+        assertEquals("General \u00b7 64K memory", FocusPresets.chipLabel(general))
+        // Coding has none: its own `context` is the size.
+        assertEquals("48K memory", FocusPresets.memoryWords(view.preset("coding")!!))
+        // The box above the list says the same words when the lane agrees.
+        val agrees = general.copy(activeLane = FocusPresets.ActiveLane("pooled", null))
+        assertEquals(
+            "\u2713 In use now: General \u00b7 64K memory" to true,
+            FocusPresets.statusBox(agrees, null),
+        )
+        // A PC that sends no size says nothing about one - never a guess.
+        val none = view.preset("coding")!!.copy(context = null, windows = null)
+        assertNull(FocusPresets.memoryWords(none))
+        assertEquals("Coding", FocusPresets.titleWithMemory(none))
+    }
+
     @Test
     fun `the chip reads the current preset from the contract, or says none`() {
         val chosen = FocusPresets.View(view.presets, chosen = "coding", found = null, switchPath = null)
-        assertEquals("Coding", FocusPresets.chipLabel(chosen))
+        assertEquals(coding(), FocusPresets.chipLabel(chosen))
         assertEquals("general", FocusPresets.View(view.presets, "general", null, null).current!!.id)
         assertEquals(FocusPresets.NO_CHOICE, FocusPresets.chipLabel(null))
         assertEquals(FocusPresets.NO_CHOICE, FocusPresets.chipLabel(view.copy(chosen = null)))
@@ -715,7 +738,7 @@ class FocusPresetsTest {
             "Not loaded: you picked Coding, but qwen3.5:9b is answering instead." to false,
             FocusPresets.statusBox(fell, null),
         )
-        assertEquals("Coding (not running)", FocusPresets.chipLabel(fell))
+        assertEquals(coding() + " (not running)", FocusPresets.chipLabel(fell))
         // Not read / matches / no model named: no claim.
         for (a in listOf(
             FocusPresets.Answering(null, ""),
@@ -723,7 +746,7 @@ class FocusPresetsTest {
             FocusPresets.Answering(false, ""),
         )) {
             assertFalse(a.mismatch)
-            assertEquals("Coding", FocusPresets.chipLabel(base.copy(answering = a)))
+            assertEquals(coding(), FocusPresets.chipLabel(base.copy(answering = a)))
         }
         assertNull(base.answering)
     }
