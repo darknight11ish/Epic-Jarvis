@@ -1172,7 +1172,11 @@ pub async fn devices_clip(app: AppHandle, action: String) -> Result<serde_json::
             Ok(serde_json::json!({ "ok": true, "copied": true }))
         }
         "clear_held" | "clear_sent" => {
-            let which = if action == "clear_held" { "from_phone" } else { "to_phone" };
+            let which = if action == "clear_held" {
+                "from_phone"
+            } else {
+                "to_phone"
+            };
             let (status, body) =
                 post_raw(&app, CLIP_CLEAR_PATH, serde_json::json!({ "which": which })).await?;
             change_answer(status, &body)
