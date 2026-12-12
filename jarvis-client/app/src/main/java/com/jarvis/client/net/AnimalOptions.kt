@@ -111,23 +111,38 @@ object AnimalOptions {
             default = true, built = true,
         ),
         Switch(
+            "sleepy", "Doze in quiet hours",
+            "While your quiet hours are on and Atlas has nothing to do, the face dozes: the animals fall " +
+                "asleep and the other faces dim to standby. It wakes the moment you talk to it or something " +
+                "needs you. Quiet hours are set under Notifications.",
+            default = true, built = true,
+        ),
+        Switch(
             "seasonal", "Seasonal touches",
             "Small touches for the time of year, from the date on your device. Off by default.",
             default = false, built = true,
         ),
     )
 
-    val DEFAULTS: Map<String, Boolean> = SWITCHES.associate { it.id to it.default }
+    /**
+     * Read-only, worked out by the PC (`jarvis_animal.dozing`): true while
+     * "Doze in quiet hours" is on and the PC's own quiet hours are on now.
+     * Never a switch, so [body] can never send it.
+     */
+    const val DOZING = "dozing"
 
-    /** The shared values, every switch present. */
+    val DEFAULTS: Map<String, Boolean> = SWITCHES.associate { it.id to it.default } + (DOZING to false)
+
+    /** The shared values, every switch present, plus [DOZING]. */
     data class Shared(val values: Map<String, Boolean> = DEFAULTS) {
         val still: Boolean get() = values["still"] == true
+        val dozing: Boolean get() = values[DOZING] == true
         fun on(id: String): Boolean = values[id] ?: DEFAULTS[id] ?: false
     }
 
     /** Only a real true/false is read; anything else is that switch's default. */
     fun normalise(o: JsonObject?): Shared =
-        Shared(SWITCHES.associate { s -> s.id to (o?.flag(s.id) ?: s.default) })
+        Shared(SWITCHES.associate { s -> s.id to (o?.flag(s.id) ?: s.default) } + (DOZING to (o?.flag(DOZING) == true)))
 
     data class View(
         val title: String,
@@ -162,7 +177,8 @@ object AnimalOptions {
             )
         }
         val shared = Shared(
-            DEFAULTS + switches.associate { s -> s.id to (values.flag(s.id) ?: s.default) },
+            DEFAULTS + switches.associate { s -> s.id to (values.flag(s.id) ?: s.default) } +
+                (DOZING to (values.flag(DOZING) == true)),
         )
         return View(
             title = body.text("title") ?: TITLE,

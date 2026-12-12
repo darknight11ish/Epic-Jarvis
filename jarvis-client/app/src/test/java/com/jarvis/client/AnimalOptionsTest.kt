@@ -62,7 +62,8 @@ class AnimalOptionsTest {
         assertEquals(
             mapOf(
                 "still" to false, "nods" to true, "focus_buddy" to true, "acks" to true,
-                "petting" to true, "cute_moments" to true, "seasonal" to false,
+                "petting" to true, "cute_moments" to true, "sleepy" to true, "seasonal" to false,
+                "dozing" to false,
             ),
             AnimalOptions.DEFAULTS,
         )
@@ -74,10 +75,21 @@ class AnimalOptionsTest {
     fun theRealAnswerIsRead() {
         val v = readView(AnimalOptions.parse(view))
         assertEquals(AnimalOptions.DEFAULTS, v.shared.values)
-        assertEquals(7, v.switches.size)
+        assertEquals(8, v.switches.size)
         assertFalse(v.shared.still)
         assertNull("an older PC", AnimalOptions.parse(JsonObject(mapOf("available" to JsonPrimitive(false)))))
         assertNull("not an answer", AnimalOptions.parse(JsonObject(mapOf("title" to JsonPrimitive("x")))))
+    }
+
+    @Test
+    fun dozingIsReadButNeverSent() {
+        // The PC works dozing out from its own quiet hours; the phone only reads it.
+        val on = AnimalOptions.normalise(JsonObject(mapOf(AnimalOptions.DOZING to JsonPrimitive(true))))
+        assertTrue(on.dozing)
+        assertFalse(AnimalOptions.normalise(JsonObject(mapOf(AnimalOptions.DOZING to JsonPrimitive("yes")))).dozing)
+        assertFalse(AnimalOptions.normalise(null).dozing)
+        assertNull("dozing is not a switch", AnimalOptions.body(AnimalOptions.DOZING, true))
+        assertTrue(AnimalOptions.body("sleepy", false) != null)
     }
 
     private fun readView(v: AnimalOptions.View?): AnimalOptions.View {

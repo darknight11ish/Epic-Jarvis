@@ -2,10 +2,12 @@
  "defaults": {
   "acks": true,
   "cute_moments": true,
+  "dozing": false,
   "focus_buddy": true,
   "nods": true,
   "petting": true,
   "seasonal": false,
+  "sleepy": true,
   "still": false
  },
  "device_changes": [
@@ -1411,6 +1413,14 @@
    },
    {
     "built": true,
+    "default": true,
+    "detail": "While your quiet hours are on and Atlas has nothing to do, the face dozes: the animals fall asleep and the other faces dim to standby. It wakes the moment you talk to it or something needs you. Quiet hours are set under Notifications.",
+    "id": "sleepy",
+    "label": "Doze in quiet hours",
+    "on": true
+   },
+   {
+    "built": true,
     "default": false,
     "detail": "Small touches for the time of year, from the date on your device. Off by default.",
     "id": "seasonal",
@@ -1422,10 +1432,12 @@
   "values": {
    "acks": true,
    "cute_moments": true,
+   "dozing": false,
    "focus_buddy": true,
    "nods": true,
    "petting": true,
    "seasonal": false,
+   "sleepy": true,
    "still": false
   }
  }

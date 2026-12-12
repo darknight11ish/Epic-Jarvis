@@ -1921,6 +1921,9 @@ object JarvisRuntime {
                 .combine(voice.phase) { _, _ -> }
                 .combine(_stale) { _, _ -> }
                 .combine(_powerWhy) { _, _ -> }
+                // "Doze in quiet hours": the PC's dozing flag rides in the
+                // shared animal values (AnimalOptions.DOZING).
+                .combine(appearance.animal) { _, _ -> }
                 .collectLatest {
                     val wait = publishFace()
                     if (wait > 0L) {
@@ -14826,8 +14829,11 @@ object JarvisRuntime {
             // 2026-09-29): that shows the focus buddy, awake and working
             // beside the owner - see RestingFace. A Quiet set by hand stays
             // asleep.
-            resting && com.jarvis.client.face.RestingFace.asleep(_power.value, _powerWhy.value) ->
-                FaceState.STANDBY
+            // "Doze in quiet hours" (owner, 2026-12-12): the PC says when its
+            // quiet hours are on, and the resting face dozes then too.
+            resting && com.jarvis.client.face.RestingFace.asleep(
+                _power.value, _powerWhy.value, appearance.animal.value?.dozing == true,
+            ) -> FaceState.STANDBY
             else -> FaceState.IDLE
         }
     }

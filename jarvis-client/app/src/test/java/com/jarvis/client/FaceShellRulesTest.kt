@@ -143,6 +143,15 @@ class FaceShellRulesTest {
     }
 
     @Test
+    fun `quiet hours doze the resting face, but never over a focus session`() {
+        // Doze in quiet hours (owner, 2026-12-12): the PC's dozing flag sleeps an Active face.
+        assertTrue(RestingFace.asleep("active", null, dozing = true))
+        assertFalse(RestingFace.asleep("active", null, dozing = false))
+        // A focus session's Quiet keeps the buddy awake even in quiet hours.
+        assertFalse(RestingFace.asleep("quiet", "the focus session", dozing = true))
+    }
+
+    @Test
     fun `the words for a focus session say it is working beside you and still will not speak`() {
         val said = FaceWords.spoken(FaceState.IDLE, offline = false, focusQuiet = true)
         assertEquals(FaceWords.FOCUS, said)

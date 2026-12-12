@@ -52,7 +52,29 @@ await check("the words around them are the PC's", () => {
 });
 
 await check("the owner's defaults: nods, focus buddy, acks, petting and cute moments on; Still and seasonal off", () => {
-  assert.deepEqual({ ...A.DEFAULTS }, { still: false, nods: true, focus_buddy: true, acks: true, petting: true, cute_moments: true, seasonal: false });
+  assert.deepEqual({ ...A.DEFAULTS }, { still: false, nods: true, focus_buddy: true, acks: true, petting: true, cute_moments: true, sleepy: true, seasonal: false, dozing: false });
+});
+
+await check("dozing is the PC's to say: read, never a switch, and only a resting face dozes", () => {
+  assert.equal(A.SWITCHES.some((s) => s.id === "dozing"), false, "dozing became a switch");
+  assert.equal(A.normaliseAnimal({ dozing: true }).dozing, true);
+  assert.equal(A.normaliseAnimal({ dozing: "yes" }).dozing, false, "a non-boolean counted");
+  assert.equal(A.normaliseAnimal({}).dozing, false);
+  assert.equal(A.dozeState("idle", { dozing: true }), "standby");
+  assert.equal(A.dozeState("idle", { dozing: false }), "idle");
+  for (const st of ["listening", "thinking", "speaking", "approval", "error", "banked"]) {
+    assert.equal(A.dozeState(st, { dozing: true }), st, `${st} dozed`);
+  }
+  assert.equal(A.dozeState("idle", null), "idle");
+});
+
+await check("every face frame dozes by the same rule, after lip sync and never in a focus session", () => {
+  const page = fs.readFileSync(path.join(HERE, "..", "src", "faces.html"), "utf8");
+  assert.match(page, /const FACE_ANIMAL = \{[^}]*dozing: false \};/, "the face frame does not read dozing");
+  assert.match(page, /return state === "idle" && FACE_ANIMAL\.dozing && !LIVE_FOCUS \? "standby" : state;/,
+    "the face frame's doze rule is not animal-shared.js dozeState's");
+  assert.equal((page.match(/dozeShown\(lipState\(LIVE_STATE\)\)/g) || []).length, 2,
+    "both places the drawn state is worked out must doze it (the rate and the frame)");
 });
 
 await check("stepTuning makes the PC's change for every face_tuning value, from every start", () => {
