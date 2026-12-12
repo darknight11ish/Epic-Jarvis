@@ -411,6 +411,9 @@ SHIPPED = (
     # Audio episodes (2026-12-12): a script written by the everyday model and read by Atlas's own
     # voice, saved as a new .wav and .txt on this PC; chat door - no patch
     "jarvis_audio_episode.py",
+    # Wake my PC (2026-12-12): reads this PC's own network card address for the phone's wake-up
+    # signal and says the setup steps; changes nothing; chat door - no patch
+    "jarvis_wake_pc.py",
     # Model comparison (2026-12-10): speed, context-size accuracy, plain answers and tool use for several
     # local models, saved dated; nothing calls it yet - no patch
     "jarvis_model_compare.py",
