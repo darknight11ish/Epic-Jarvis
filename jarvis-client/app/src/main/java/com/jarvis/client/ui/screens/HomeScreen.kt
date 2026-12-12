@@ -5897,6 +5897,9 @@ private fun Composer(
         com.jarvis.client.ui.parts.DictateButton(
             onWords = { actions.onDraftChange(com.jarvis.client.ui.parts.DictateWords.join(text, it)) },
         )
+        com.jarvis.client.ui.parts.VoiceDraftBar(
+            onWords = { actions.onDraftChange(com.jarvis.client.ui.parts.DictateWords.join(text, it)) },
+        )
     }
     // The talk button's own state while a hands-free answer window is open:
     // the words are the shared constant, so the button, the notification and

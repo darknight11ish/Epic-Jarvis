@@ -43224,3 +43224,13 @@ KDE Connect idea 2 (ideas only). In `backend/jarvis_devices.py`; no new module o
 - **Switches:** `battery` ("Tell this PC how full its battery is") and `pc_battery` ("See how full this PC's battery is") are per-phone abilities (section 239), on by default. A switched-off one answers 423 `ability_off`.
 - **Phone:** reports on app open (`JarvisRuntime.reportBattery`, quiet on any failure), shows the PC's line and other phones' lines in Settings, Devices. **Desktop:** a "Battery 83% and charging, just now" line on each phone's row. Neither app shows a battery on a timer.
 - **Tests:** `backend/test_devices.py` (`t_battery_both_ways`), `jarvis-desktop/tests/devices.mjs`, `DevicesTest.kt`. **Not field-tested on a real phone.**
+
+## Voice drafts (2026-12-12)
+
+No new route. The phone records a message in pieces, keeps them in memory, and when the owner taps
+"Write it down" it joins them into ONE 16 kHz mono WAV and sends it once to
+`POST /api/voice/utterance?source=dictate` - the same call Dictate makes (section 238 neighbours).
+The PC does the speech-to-text on the whole clip and answers with words only; they go in the chat
+box and are never a chat turn. At most 8 pieces and 60 seconds in all. Nothing is stored on the
+phone's disk, and nothing is sent until that tap.
+

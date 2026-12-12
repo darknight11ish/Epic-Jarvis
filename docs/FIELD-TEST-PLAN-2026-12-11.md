@@ -227,3 +227,13 @@ Status: NOT TESTED on a real phone or PC. Built and covered by unit tests only.
 4. Edit (box must be empty) and Remove on a waiting message. A sixth message must be refused in words.
 5. Start a new conversation: the list must be empty. Close and reopen the app: the list is gone (by design).
 6. An approval card raised by an answer must still wait for your tap; a queued message must never approve anything.
+
+## Added 2026-12-12: voice drafts on the phone (NOT TESTED)
+
+Status: NOT TESTED on a real phone. Unit tests only.
+
+1. In the chat screen, tap "Voice draft", then Record, say a sentence, tap "Done with this piece". Repeat once. Two pieces should be listed with their lengths.
+2. Play each piece back; Remove one. The removed one must not be in the result.
+3. Tap "Write it down". The words from the remaining pieces should appear in the chat box, in order, and nothing is sent to Atlas until you tap Send.
+4. Turn the PC off or break the link and tap "Write it down": the pieces must stay, with a plain sentence saying it could not reach the desktop.
+5. Close the app and reopen: the draft is gone (by design, it is never saved).
