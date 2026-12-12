@@ -1917,6 +1917,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _payments_phrase(text)
     if got is not None:
         return got
+    # Screen history (2026-12-12): off by default, words only, encrypted; turning it
+    # on raises its own card inside jarvis_screen_history, and delete asks first.
+    got = _screen_history_phrase(text)
+    if got is not None:
+        return got
     got = _cloud_settings_prompt(s, text)
     if got is not None:
         return got
@@ -42825,6 +42830,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_wake_pc(intent.f)
     if n == "payments":
         return _run_payments(intent.f)
+    if n == "screen_history":
+        return _run_screen_history(intent.f)
     if n == "gtasks":
         return _run_gtasks(intent.f)
     if n == "voicestudio_state":
@@ -44288,6 +44295,10 @@ READ_ONLY_INTENTS = frozenset({
     # (turning a way of paying on, raising the cap, reading a page, approving a purchase); turning
     # one off is immediate. Nothing here is paid by Atlas, so nothing to take back.
     "payments",
+    # Screen history (2026-12-12): turning it on waits on its own card inside
+    # jarvis_screen_history; off, pause and resume are immediate and say how to undo
+    # themselves, and delete asks "are you sure?" first, so nothing for "cancel that".
+    "screen_history",
     # Google Tasks by chat (2026-12-10): a read, or a write that waits on its own
     # approval card inside jarvis_google_tasks - nothing here for "cancel that"
     # to take back, because an approved write is already at Google.
@@ -49012,3 +49023,90 @@ def _place_reminder_phrase(text) -> Optional[Intent]:
 def _run_place_reminder(f: dict) -> Result:
     """Where place reminders are set. Fixed words; nothing is set or sent."""
     return Result(PLACE_REMINDER_WORDS, "place_reminder")
+
+
+# Screen history (2026-12-12): searchable words of the window in front, off by default.
+_SH = r"(?:my\s+|the\s+)?screen\s+history"
+_SH_ON = re.compile(r"^\s*(?:please\s+)?(?:turn\s+on|switch\s+on|start|enable)\s+" + _SH + r"\s*[.!]?\s*$", re.I)
+_SH_OFF = re.compile(r"^\s*(?:please\s+)?(?:turn\s+off|switch\s+off|stop|disable)\s+" + _SH + r"\s*[.!]?\s*$", re.I)
+_SH_PAUSE = re.compile(r"^\s*(?:please\s+)?pause\s+" + _SH
+                       + r"(?:\s+for\s+(?:(an?|one|\d{1,4})\s+(minutes?|mins?|hours?|hrs?)|half\s+an\s+hour))?\s*[.!]?\s*$", re.I)
+_SH_RESUME = re.compile(r"^\s*(?:please\s+)?(?:resume|unpause|restart)\s+" + _SH + r"\s*[.!]?\s*$", re.I)
+_SH_STATUS = re.compile(r"^\s*(?:is\s+" + _SH + r"\s+on|(?:what\s+is\s+)?" + _SH
+                        + r"(?:\s+status)?|how\s+much\s+screen\s+history\s+(?:is\s+kept|do\s+you\s+have))\s*\??\s*$", re.I)
+_SH_KEEP = re.compile(r"^\s*keep\s+" + _SH + r"\s+(?:for\s+)?(\d{1,3})\s+days?\s*[.!]?\s*$", re.I)
+_SH_DELETE = re.compile(r"^\s*(?:please\s+)?(?:delete|clear|erase|wipe)\s+(?:all\s+(?:of\s+)?)?" + _SH + r"\s*[.!]?\s*$", re.I)
+_SH_DELETE_YES = re.compile(r"^\s*yes,?\s+(?:delete|clear|erase|wipe)\s+(?:all\s+(?:of\s+)?)?" + _SH + r"\s*[.!]?\s*$", re.I)
+_SH_SEARCH = re.compile(r"^\s*(?:search|look\s+through|check)\s+" + _SH + r"\s+for\s+(.{2,120}?)\s*[.?!]?\s*$"
+                        r"|^\s*(?:what\s+was\s+on\s+my\s+screen\s+about|when\s+did\s+i\s+see)\s+(.{2,120}?)"
+                        r"(?:\s+on\s+my\s+screen)?\s*\??\s*$", re.I)
+SCREEN_HISTORY_DELETE_ASK = (
+    "Are you sure? This deletes everything screen history kept, and it cannot be undone. "
+    "Say \"yes, delete my screen history\" to do it.")
+
+
+def _screen_history_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 200:
+            return None
+        if _SH_DELETE_YES.match(head):
+            return Intent("screen_history", {"do": "delete"})
+        if _SH_DELETE.match(head):
+            return Intent("screen_history", {"do": "delete_ask"})
+        if _SH_ON.match(head):
+            return Intent("screen_history", {"do": "on"})
+        if _SH_OFF.match(head):
+            return Intent("screen_history", {"do": "off"})
+        m = _SH_PAUSE.match(head)
+        if m:
+            minutes = 60
+            if m.group(1):
+                n = 1 if m.group(1).lower() in ("a", "an", "one") else int(m.group(1))
+                minutes = n * 60 if m.group(2).lower().startswith("h") else n
+            elif "half" in head.lower():
+                minutes = 30
+            return Intent("screen_history", {"do": "pause", "minutes": minutes})
+        if _SH_RESUME.match(head):
+            return Intent("screen_history", {"do": "resume"})
+        m = _SH_KEEP.match(head)
+        if m:
+            return Intent("screen_history", {"do": "keep", "days": int(m.group(1))})
+        if _SH_STATUS.match(head):
+            return Intent("screen_history", {"do": "status"})
+        m = _SH_SEARCH.match(head)
+        if m:
+            return Intent("screen_history", {"do": "search", "query": (m.group(1) or m.group(2)).strip()})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_screen_history(f: dict) -> Result:
+    """Screen history: words only, encrypted on this PC; on asks with a card, delete asks first."""
+    try:
+        import jarvis_screen_history as SH
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Screen history is not on this backend yet.", "screen_history", private=True)
+    do = (f or {}).get("do", "status")
+    if do == "on":
+        said = SH.turn_on()
+    elif do == "off":
+        said = SH.turn_off()
+    elif do == "pause":
+        said = SH.pause(int((f or {}).get("minutes") or 60))
+    elif do == "resume":
+        said = SH.resume()
+    elif do == "keep":
+        said = SH.set_keep_days(int((f or {}).get("days") or 0))
+    elif do == "search":
+        # The words are what was on the screen: outside text, recorded as a screen read.
+        return Result(SH.search_answer(str((f or {}).get("query") or "")), "screen_history",
+                      private=True, read=["read_screen"])
+    elif do == "delete_ask":
+        said = SCREEN_HISTORY_DELETE_ASK
+    elif do == "delete":
+        said = SH.delete_all()
+    else:
+        said = SH.status()
+    return Result(said, "screen_history", private=True)

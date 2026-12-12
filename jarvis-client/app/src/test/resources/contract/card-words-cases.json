@@ -567,6 +567,10 @@
       "title": "Atlas wants to set up something that repeats"
     },
     {
+      "action": "screen_history_on",
+      "title": "Atlas wants to keep a searchable history of the words on your screen"
+    },
+    {
       "action": "screen_picture_enable",
       "title": "Atlas wants to let it read pictures of your screen (slow, uses your main chip)"
     },
@@ -2348,6 +2352,18 @@
         "full": "sets up a morning briefing, which reads your calendar and email if they are set up, or a \"tell me when\", which looks at your own mail server or Home Assistant, or at one web page you named, each time; the card says exactly what each run reads, what it finds goes only to your own apps, and deleting it is immediate. nothing has happened yet.",
         "body": "sets up a morning briefing, which reads your calendar and email if they are set up, or a \"tell me when\", which looks at your own mail server or Home Assistant, or at one web page you named, each time; the card says exactly what each run reads, what it finds goes only to your own apps, and deleting it is immediate. nothing has happened yet.",
         "weight": "normal",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "screen_history_on",
+      "notice": {
+        "title": "Atlas wants to keep a searchable history of the words on your screen",
+        "summary": "Atlas wants to keep the words on your screen, searchable.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false
       }

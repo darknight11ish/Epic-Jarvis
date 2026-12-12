@@ -1604,6 +1604,17 @@
        "tier": "ask",
        "title": "Start the big model for background jobs",
        "windows_hello": false
+      },
+      {
+       "action": "screen_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "screen_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable history of the words on your screen",
+       "windows_hello": false
       }
      ],
      "title": "AI models and graphics cards"
@@ -4809,6 +4820,17 @@
        "tier": "ask",
        "title": "Start the big model for background jobs",
        "windows_hello": false
+      },
+      {
+       "action": "screen_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "screen_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable history of the words on your screen",
+       "windows_hello": false
       }
      ],
      "title": "AI models and graphics cards"
@@ -8009,6 +8031,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Start the big model for background jobs",
+       "windows_hello": false
+      },
+      {
+       "action": "screen_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "screen_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable history of the words on your screen",
        "windows_hello": false
       }
      ],
@@ -11224,6 +11257,17 @@
        "tier": "ask",
        "title": "Start the big model for background jobs",
        "windows_hello": false
+      },
+      {
+       "action": "screen_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "screen_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable history of the words on your screen",
+       "windows_hello": false
       }
      ],
      "title": "AI models and graphics cards"
@@ -14438,6 +14482,17 @@
        "tier": "ask",
        "title": "Start the big model for background jobs",
        "windows_hello": false
+      },
+      {
+       "action": "screen_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "screen_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable history of the words on your screen",
+       "windows_hello": false
       }
      ],
      "title": "AI models and graphics cards"
@@ -17647,6 +17702,17 @@
        "tier": "ask",
        "title": "Start the big model for background jobs",
        "windows_hello": false
+      },
+      {
+       "action": "screen_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "screen_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable history of the words on your screen",
+       "windows_hello": false
       }
      ],
      "title": "AI models and graphics cards"
@@ -20850,6 +20916,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Start the big model for background jobs",
+       "windows_hello": false
+      },
+      {
+       "action": "screen_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "screen_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable history of the words on your screen",
        "windows_hello": false
       }
      ],
@@ -24059,6 +24136,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Start the big model for background jobs",
+       "windows_hello": false
+      },
+      {
+       "action": "screen_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "screen_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable history of the words on your screen",
        "windows_hello": false
       }
      ],
@@ -27280,6 +27368,17 @@
        "tier": "ask",
        "title": "Start the big model for background jobs",
        "windows_hello": false
+      },
+      {
+       "action": "screen_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "screen_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable history of the words on your screen",
+       "windows_hello": false
       }
      ],
      "title": "AI models and graphics cards"
@@ -30489,6 +30588,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Start the big model for background jobs",
+       "windows_hello": false
+      },
+      {
+       "action": "screen_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "screen_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable history of the words on your screen",
        "windows_hello": false
       }
      ],
@@ -33708,6 +33818,17 @@
        "tier": "ask",
        "title": "Start the big model for background jobs",
        "windows_hello": false
+      },
+      {
+       "action": "screen_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "screen_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable history of the words on your screen",
+       "windows_hello": false
       }
      ],
      "title": "AI models and graphics cards"
@@ -36916,6 +37037,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Start the big model for background jobs",
+       "windows_hello": false
+      },
+      {
+       "action": "screen_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "screen_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable history of the words on your screen",
        "windows_hello": false
       }
      ],

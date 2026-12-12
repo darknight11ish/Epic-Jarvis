@@ -948,10 +948,13 @@ KINDS: dict = {}
 #: "Suggest tags overnight" (once a night, 01:00-06:00 local, only while the owner's
 #: switch is on). Not listed in Coming up, tells nobody; it only raises cards and
 #: files nothing by itself.
+#: jarvis_screen_history (2026-12-12): registers no kind; imported here only so its
+#: once-a-minute look starts with the PC when the owner has turned it on (off by
+#: default). Not listed in Coming up, tells nobody.
 KIND_MODULES = ("jarvis_standby_schedule", "jarvis_briefing", "jarvis_tellme", "jarvis_focus",
                 "jarvis_next_time", "jarvis_tidy", "jarvis_today", "jarvis_decks",
                 "jarvis_topics", "jarvis_referee", "jarvis_tag_suggest", "jarvis_quotes",
-                "jarvis_watch")
+                "jarvis_watch", "jarvis_screen_history")
 
 
 def register_kind(name: str, noun: str, lock_screen: str, *, has_text: bool = False,

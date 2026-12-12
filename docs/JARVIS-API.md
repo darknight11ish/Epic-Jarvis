@@ -43349,3 +43349,15 @@ No new route and no new field: the morning brief's existing "2-minute prep" card
 - **What is read:** saved facts only, through the store's public read, opened light (no meaning model). A fact marked sensitive is never shown. The event's words only choose which facts to show. No model, no card, no write, nothing sent anywhere.
 - **Privacy:** the cards are still withheld whole while App lock or "Hide memory lists and chat history" is on, checked first and failing closed.
 - **Tests:** `backend/test_prep_facts.py`. **Not field-tested on a real PC.**
+
+## Screen history by chat (added 2026-12-12)
+
+No route. `jarvis_screen_history.py`, reached through `jarvis_quick` (intent `screen_history`), keeps the words of the PC's window in front once a minute, **only while the owner has turned it on** (off by default).
+
+- **Phrases:** "turn on / turn off screen history", "pause screen history [for 20 minutes / 2 hours / half an hour]" (an hour by default, a day at most), "resume screen history", "is screen history on?", "keep screen history for N days" (1 to 30, 7 by default), "search my screen history for ...", "what was on my screen about ...?", "when did I see ... on my screen?", "delete my screen history" (asks first) and "yes, delete my screen history".
+- **Turning on** raises ONE `screen_history_on` card; the module refuses any tier but "ask", and a denial never becomes a standing rule. Off, pause, resume and the keep time need no card.
+- **What a look keeps:** the program, the window's title and its words, read the way "Look at this" reads them (password boxes skipped, secrets hidden, nothing kept when that check cannot run). Every "Look at this" pause rule runs before and after the read. **No picture is taken.** A moment whose words match the one before is not kept twice.
+- **Where:** `screen-history.db` in Atlas's settings folder. The title and words are sealed with AES-GCM under the Credential Manager entry `Jarvis Backend/screen history key`; moments past the keep time are deleted.
+- **Search** runs as plain code on this PC; no model reads the history, nothing is sent anywhere, and a search answer is recorded as a screen read (outside text).
+- **Starts with the PC:** `jarvis_schedule.KIND_MODULES` imports it, and it starts its once-a-minute look after the scheduler starts, only when it is on. Stop everything pauses it for an hour.
+- **Tests:** `backend/test_screen_history.py`. **Not field-tested on a real PC.**
