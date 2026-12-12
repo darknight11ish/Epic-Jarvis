@@ -735,16 +735,19 @@ def _reminder_move(s: str, now: float) -> Optional[Intent]:
     return None
 
 
-def _run_reminder_move(intent: Intent, sched, now: float) -> Result:
+def _run_reminder_move(intent: Intent, sched, now: float, conversation=None) -> Result:
     import jarvis_schedule as S
     n = intent.name
     what = str(intent.f.get("what") or "")
     at = float(intent.f.get("at") or 0)
+    pick_id = str(intent.f.get("id") or "")
     if intent.f.get("passed"):
         return Result(f"{S.when_words(at, now)} has already passed. Say another time.", n)
     pool = [j for j in sched.listed()
             if j.get("kind") in ("reminder", "alarm") and j.get("state") != "waiting"]
-    if what:
+    if pick_id:
+        hits = [j for j in pool if str(j.get("id")) == pick_id]
+    elif what:
         needle = what.lower()
         hits = [j for j in pool
                 if needle in " ".join(str(j.get("text") or "").split()).lower()]
@@ -755,6 +758,20 @@ def _run_reminder_move(intent: Intent, sched, now: float) -> Result:
         return Result(f"I could not find {said} on your list, so nothing was changed.", n,
                       private=True)
     if len(hits) > 1:
+        # B9 (field run 2026-12-11): two reminders with the SAME words read
+        # "water the plant; water the plant" and the owner could not say which.
+        # With a few candidates, ask with numbered choices that carry the time
+        # (the pick re-runs this move for that one reminder).
+        if conversation and len(hits) <= CHOICE_MOST + 2:
+            options = []
+            for j in hits[:CHOICE_MOST + 2]:
+                text = " ".join(str(j.get("text") or "").split()) or "reminder"
+                due = j.get("due")
+                when = S.when_words(float(due), now) if due else "no time set"
+                options.append((f"{text} ({when})", "Move this one",
+                                Intent("reminder_move", dict(intent.f, id=str(j.get("id"))))))
+            return _ask_choice(conversation, f"{len(hits)} reminders fit. Which one?",
+                               options, now, intent="reminder_move")
         names = "; ".join(str(j.get("text") or "") for j in hits[:5])
         return Result(f"More than one fits ({names}). Say which one, and nothing "
                       "was changed.", n, private=True)
@@ -42401,7 +42418,7 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n == "habit_phrase":
         return _run_habit_phrase(intent)
     if n == "reminder_move":
-        return _run_reminder_move(intent, sched, now)
+        return _run_reminder_move(intent, sched, now, conversation=conversation)
     if n == "mood_phrase":
         return _run_mood_phrase(intent)
     if n == "calm_exercise":
