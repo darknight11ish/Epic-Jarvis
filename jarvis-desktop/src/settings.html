@@ -672,6 +672,32 @@
           <ul class="sc-cards" id="dv-list"></ul>
           <span class="status" id="dv-status" role="status"></span>
 
+          <!-- ── Clipboard push (2026-12-12) ───────────────────────────────
+               One button each way, never automatic. "Send" reads this PC's
+               clipboard when pressed and holds it for the phone; what a phone
+               sent waits here until Copy is pressed, so nothing ever lands on
+               this PC's clipboard by itself. Memory only, forgotten after ten
+               minutes. -->
+          <h3 class="subhead">Clipboard</h3>
+          <p class="note">
+            Send what you copied on this PC to your phone, or copy what your
+            phone sent. Only when you press a button, never by itself. It is
+            held in memory for ten minutes and then forgotten.
+          </p>
+          <div class="row">
+            <button class="btn ghost small" id="dv-clip-send" type="button">Send my clipboard to my phone</button>
+            <span class="status" id="dv-clip-status" role="status"></span>
+          </div>
+          <div id="dv-clip-held" hidden>
+            <p class="note" id="dv-clip-held-words"></p>
+            <pre class="dv-clip-text" id="dv-clip-text" hidden></pre>
+            <div class="row">
+              <button class="btn small" id="dv-clip-copy" type="button">Copy to this PC</button>
+              <button class="btn ghost small" id="dv-clip-show" type="button">Show</button>
+              <button class="btn ghost small" id="dv-clip-clear" type="button">Forget it</button>
+            </div>
+          </div>
+
           <!-- ── Clean up duplicate/inactive devices (2026-11-21) ──────────
                The owner's requested housekeeping: pressing the button first
                asks the PC WHAT WOULD BE REMOVED and shows it here - names and

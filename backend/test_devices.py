@@ -3319,6 +3319,71 @@ def t_battery_both_ways():
     check("removing a phone forgets its reading", D.battery_of(dev) is None and code == 200)
 
 
+def t_clipboard_push_one_button():
+    """One-button clipboard push (2026-12-12): text moves only when a button is
+    pressed, lands in a holding slot (never in the other device's clipboard),
+    stays in memory, and never reaches the audit log as text."""
+    fresh()
+    with Clock() as clock:
+        dev, token, _ = pair(name="Garden phone")
+        other, other_token, _ = pair(name="Spare phone")
+        check("the PC itself cannot 'push' as a phone",
+              D.clip_push({"text": "hi"}, you="pc")[0] == 400 and D.clip_push({"text": "hi"}, you="shared")[0] == 400)
+        for body in ({}, {"text": ""}, {"text": "   \n"}, {"text": 5}, {"text": "a", "x": 1}, None,
+                     {"text": "a\x00b"}, {"text": "x" * (D.CLIP_MAX + 1)}):
+            check(f"refused: {str(body)[:40]}", D.clip_push(body, you=dev)[0] == 400)
+        check("the longest allowed text is taken", D.clip_push({"text": "x" * D.CLIP_MAX}, you=dev)[0] == 200)
+        EVENTS.clear()
+        code, out = D.clip_push({"text": "secret-pass-123"}, you=dev)
+        check("a phone's push is taken", (code, out) == (200, {"ok": True, "chars": 15}), out)
+        check("... and says a change happened", len(EVENTS) == 1, EVENTS)
+        check("the audit line has an id and a length, never the text",
+              any(e[0] == "devices.clip_push" and e[1] == {"id": dev, "chars": 15} for e in AUDIT)
+              and not any("secret-pass" in str(e) for e in AUDIT), AUDIT)
+        check("nothing about it is written to disk",
+              "secret-pass" not in D.registry_path().read_text(encoding="utf-8"))
+        check("only the PC may read what the phone sent", D.clip_held(here=False)[0] == 403)
+        code, held = D.clip_held(here=True)
+        check("the PC reads it, with who sent it and how long it stays",
+              held["has"] is True and held["text"] == "secret-pass-123" and held["chars"] == 15
+              and held["from"] == "Garden phone" and 0 < held["expires_in"] <= D.CLIP_TTL_S, held)
+        check("the phone's own inbox is separate and empty", D.clip_inbox()[1] == {"ok": True, "has": False})
+
+        check("the PC's send needs the PC", D.clip_send({"text": "hello phone"}, here=False)[0] == 403)
+        check("the PC's send is checked like the phone's", D.clip_send({"text": ""}, here=True)[0] == 400)
+        check("the PC's send is taken", D.clip_send({"text": "hello phone"}, here=True) == (200, {"ok": True, "chars": 11}))
+        inbox = D.clip_inbox()[1]
+        check("the phone's inbox now holds it", inbox["has"] and inbox["text"] == "hello phone", inbox)
+        check("a phone may clear what was sent to it",
+              D.clip_clear({"which": "to_phone"}, here=False) == (200, {"ok": True}) and D.clip_inbox()[1]["has"] is False)
+        check("a phone may NOT clear what it sent (the PC's to keep)",
+              D.clip_clear({"which": "from_phone"}, here=False)[0] == 403 and D.clip_held(here=True)[1]["has"])
+        check("the PC may", D.clip_clear({"which": "from_phone"}, here=True)[0] == 200 and not D.clip_held(here=True)[1]["has"])
+        check("a bad clear is refused", D.clip_clear({"which": "all"}, here=True)[0] == 400
+              and D.clip_clear({}, here=True)[0] == 400)
+
+        D.clip_push({"text": "old"}, you=dev)
+        clock.tick(D.CLIP_TTL_S + 5)
+        check("a held text is forgotten after ten minutes", not D.clip_held(here=True)[1]["has"])
+    check("a restart-style reset forgets both slots",
+          (D.clip_send({"text": "x"}, here=True), D._reset_for_tests(), D.clip_inbox()[1]["has"])[2] is False)
+
+    ok = D.wrap_token_ok(Original())
+    check("the routes belong to their switches",
+          D.ability_for_path("/api/clip/push") == "clip_send" and D.ability_for_path("/api/clip/inbox") == "clip_receive"
+          and D.ability_for_path("/api/clip/clear") == "clip_receive" and D.ability_for_path("/api/clip/held") is None)
+    D.set_ability({"id": dev, "ability": "clip_send", "on": False}, here=True)
+    check("with clip_send off that phone cannot push",
+          ok(FakeHandler(path="/api/clip/push", token=token, peer=MESH)) is False)
+    check("... the other phone still can", ok(FakeHandler(path="/api/clip/push", token=other_token, peer=MESH)) is True)
+    check("... and that phone can still receive", ok(FakeHandler(path="/api/clip/inbox", token=token, peer=MESH)) is True)
+    D.set_ability({"id": dev, "ability": "clip_receive", "on": False}, here=True)
+    check("with clip_receive off it cannot read the inbox",
+          ok(FakeHandler(path="/api/clip/inbox", token=token, peer=MESH)) is False)
+    check("the PC's own reads are never narrowed",
+          ok(FakeHandler(path="/api/clip/held", token=SHARED, peer="127.0.0.1")) is True)
+
+
 def main() -> int:
     for name, fn in list(globals().items()):
         if name.startswith("t_") and callable(fn):

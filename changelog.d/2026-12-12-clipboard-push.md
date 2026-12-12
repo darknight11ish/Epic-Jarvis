@@ -1,0 +1,1 @@
+- **One-button clipboard push:** Settings, Devices on the PC and Settings on the phone each have a Clipboard section. "Send my clipboard" sends what you copied to the other device only when you press it, and it waits there (in memory, ten minutes) until you press Copy on that device, so nothing ever lands on a clipboard by itself. Each direction has its own per-phone switch.

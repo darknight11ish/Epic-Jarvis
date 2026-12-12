@@ -52,6 +52,10 @@ import {
   ABILITIES_HINT,
   batteryLine,
   abilityDone,
+  CLIP_SENT,
+  CLIP_COPIED,
+  CLIP_FORGOTTEN,
+  clipHeldLine,
   problemWords,
   removeQuestion,
   sessionLine,
@@ -102,6 +106,14 @@ const el = {
   bringBack: $("dv-bring-back"),
   sharedStatus: $("dv-shared-status"),
   oldKeySlot: $("dv-old-key-slot"),
+  clipSend: $("dv-clip-send"),
+  clipStatus: $("dv-clip-status"),
+  clipHeld: $("dv-clip-held"),
+  clipHeldWords: $("dv-clip-held-words"),
+  clipText: $("dv-clip-text"),
+  clipCopy: $("dv-clip-copy"),
+  clipShow: $("dv-clip-show"),
+  clipClear: $("dv-clip-clear"),
 };
 
 let view = null; // the last GET /api/devices answer
@@ -330,6 +342,66 @@ async function loadList() {
     view = { available: false, why: problemWords(error) };
   }
   paint();
+  loadClip();
+}
+
+/* ── Clipboard push (2026-12-12) ─────────────────────────────────────────
+ * One button each way. Nothing here runs by itself: Send reads this PC's
+ * clipboard (in Rust, so the text never passes through this page) only when
+ * pressed, and what a phone sent waits until Copy is pressed. The held text
+ * comes with the read but is put on screen only after "Show" is pressed. */
+let clipShown = false;
+
+async function loadClip() {
+  if (!el.clipHeld || !IS_TAURI || !view || view.available === false) return;
+  let held = null;
+  try {
+    held = await call("devices_clip", { action: "held" });
+  } catch (_error) {
+    held = null;
+  }
+  const line = clipHeldLine(held);
+  el.clipHeld.hidden = !line;
+  el.clipHeldWords.textContent = line;
+  if (!line || !clipShown) {
+    el.clipText.hidden = true;
+    el.clipText.textContent = "";
+    el.clipShow.textContent = "Show";
+    if (!line) clipShown = false;
+  } else {
+    el.clipText.textContent = held.text || "";
+    el.clipText.hidden = false;
+  }
+}
+
+async function clipAction(action, done) {
+  busy = true;
+  say(el.clipStatus, "…");
+  try {
+    await call("devices_clip", { action }, "action");
+    say(el.clipStatus, done, "ok");
+  } catch (error) {
+    say(el.clipStatus, problemWords(error), "bad");
+  } finally {
+    busy = false;
+  }
+  await loadClip();
+}
+
+if (el.clipSend) {
+  el.clipSend.addEventListener("click", () => clipAction("send", CLIP_SENT));
+  el.clipCopy.addEventListener("click", () => clipAction("copy", CLIP_COPIED));
+  el.clipClear.addEventListener("click", () => {
+    clipShown = false;
+    clipAction("clear_held", CLIP_FORGOTTEN);
+  });
+  el.clipShow.addEventListener("click", async () => {
+    clipShown = !clipShown;
+    el.clipShow.textContent = clipShown ? "Hide" : "Show";
+    el.clipText.hidden = !clipShown;
+    if (clipShown) await loadClip();
+    else el.clipText.textContent = "";
+  });
 }
 
 async function loadAddress() {
