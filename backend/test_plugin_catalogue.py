@@ -169,6 +169,9 @@ NO_PATCH = {
     # The lock card (2026-12-11, jarvis_lock_card.py): GET/POST /api/lock from
     # its own install(), no patch, the same shape.
     "lock-settings",
+    # Quote notifications (2026-12-12, jarvis_quotes.py): GET/POST /api/quotes...
+    # from its own install(), no patch, the same shape.
+    "quotes",
 }
 
 

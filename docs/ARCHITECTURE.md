@@ -3069,6 +3069,12 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **Quote notifications show on the phone only** (2026-12-12; `jarvis_quotes.py`). The owner asked
+  for a quote "in a notification on my phone", so the `quotes` event becomes a notification there
+  (`QuoteNotifier.kt`) and the desktop draws no toast for it. Everything else is in both apps: the
+  switch, how often, adding quotes from a paste or a file, Send one now, favourites and clearing the
+  list (phone Settings, Notifications from Atlas; desktop Settings, Notifications), and chat or Live
+  on either side.
 - **Progress updates to the phone are a settings-file switch and a chat phrase, and have no screen in
   either app yet** (2026-12-11). `jarvis_phone_updates.py` sends short fixed lines OUT through the
   owner's own ntfy server, reached only over Tailscale, when a background task checkpoints, finishes,

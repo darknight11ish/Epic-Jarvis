@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-quotes-change"
+description = "Enables the quotes_change command without any pre-configured scope."
+commands.allow = ["quotes_change"]
+
+[[permission]]
+identifier = "deny-quotes-change"
+description = "Denies the quotes_change command without any pre-configured scope."
+commands.deny = ["quotes_change"]

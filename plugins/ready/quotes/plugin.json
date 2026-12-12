@@ -1,0 +1,7 @@
+{
+  "name": "quotes",
+  "summary": "quote notifications: your own list of quotes (pasted, a text or CSV file, or said in chat), sent to your phone as a notification at the times you choose, never repeating until the whole list has been sent once. Off until you turn it on.",
+  "module": "jarvis_quotes",
+  "install": "handler",
+  "stack_order": 194
+}
