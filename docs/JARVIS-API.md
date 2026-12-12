@@ -35330,6 +35330,7 @@ card-gated rule for sensitive facts).
 | `GET /api/habits` | every habit, newest first, each with its own recent ticks (rows, never a rate) | none |
 | `POST /api/habits` | create a habit: its own words, an optional `rule`; sets up ONE repeating job of kind `habit_checkin` at once | **none** - the cardless `plain_repeat` class, like a plain repeating reminder (decided 2026-09-26) |
 | `GET /api/habits/<id>` | one habit and its ticks | none |
+| `GET /api/habits`, `GET /api/habits/<id>` with `?days=N` | the same, with ticks going back N days instead of 30 (1 to 400; a missing or unreadable value means 30). Both apps ask `?days=365` on one habit for its year grid and month calendar (2026-12-11, display only: nothing is sent, nothing is worked out but a plain count of ticked days) | none |
 | `POST /api/habits/<id>/tick` | record ONE tick, body `{"day"?: "YYYY-MM-DD", "words"?}` | none - the same class as ticking a to-do |
 | `POST /api/habits/<id>/untick` | take back one day's tick | none |
 | `POST /api/habits/<id>/stop` | stop tracking: deletes the repeating job and **keeps every tick** | none - immediate, one tap |

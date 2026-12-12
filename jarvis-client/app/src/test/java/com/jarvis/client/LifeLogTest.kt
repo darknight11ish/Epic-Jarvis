@@ -161,4 +161,39 @@ class LifeLogTest {
         assertTrue(sections.contains("Plate(\"habits\", guard = \"brain.work.habits\")"))
         assertTrue(sections.contains("Plate(\"mood\", guard = \"brain.work.mood\")"))
     }
+
+    @Test
+    fun `a habit's year of ticks is read as rows and drawn as a grid and a month`() {
+        assertEquals("/api/habits/h0123456789?days=365", LifeLog.habitDaysPath("h0123456789"))
+        val days = LifeLog.parseHabitDays(
+            obj("""{"ok":true,"habit":{"history":[{"day":"2026-12-10","status":"done"},{"day":"2026-12-09","status":"missed"},{"day":"bad"}]}}"""),
+        )!!
+        assertEquals(mapOf("2026-12-10" to "done", "2026-12-09" to "missed"), days)
+        assertNull(LifeLog.parseHabitDays(obj("""{"ok":true}""")))
+        val end = LocalDate.of(2026, 12, 11)
+        val year = LifeLog.habitYearGrid(days, end)
+        assertEquals(365, year.cells.size)
+        assertEquals("2026-12-11", year.cells.last().day)
+        assertEquals(1, year.ticked) // a missed day is not a tick
+        assertTrue(year.lead in 0..6)
+        val m = LifeLog.monthCalendar(days, java.time.YearMonth.of(2026, 12), end)
+        assertEquals("December 2026", m.title)
+        assertEquals(1, m.ticked)
+        assertTrue(m.weeks.all { it.size == 7 })
+        val flat = m.weeks.flatten().filterNotNull()
+        assertEquals(31, flat.size)
+        assertEquals("future", flat.first { it.date == 12 }.state)
+        assertEquals("missed", flat.first { it.date == 9 }.state)
+        assertEquals("done", flat.first { it.date == 10 }.state)
+    }
+
+    @Test
+    fun `the calendar sends nothing and has no score, streak or percentage`() {
+        val code = source("ui/screens/HabitCalendar.kt")
+        assertFalse(code.contains("JarvisRuntime.tickHabit"))
+        assertFalse(code.contains("JarvisRuntime.untickHabit"))
+        assertFalse(code.contains("JarvisRuntime.stopHabit"))
+        assertFalse(Regex("""(val|var|fun)\s+\w*(streak|percent|average|score)""", RegexOption.IGNORE_CASE).containsMatchIn(code))
+        assertTrue(source("ui/screens/HabitsMoodPlate.kt").contains("HabitCalendar(habit.id"))
+    }
 }

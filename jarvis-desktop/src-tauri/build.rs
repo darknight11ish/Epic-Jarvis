@@ -1009,6 +1009,7 @@ fn main() {
             // log today's mood or clear it. No card; every write held on a
             // stale link. Brain only.
             "brain_habits",
+            "brain_habit_days",
             "brain_habits_create",
             "brain_habits_tick",
             "brain_habits_untick",

@@ -1500,6 +1500,9 @@ class JarvisApi(
 
     suspend fun mood(): ApiResult<JsonObject> = probe(LifeLog.MOOD_PATH)
 
+    /** `GET /api/habits/<id>?days=365` - one habit with a year of ticks. */
+    suspend fun habitDays(id: String): ApiResult<JsonObject> = probe(LifeLog.habitDaysPath(id))
+
     /**
      * The quiz calls wait for the PC's local model (writing questions,
      * marking an answer), so they get the long client's time. Lazy, like the

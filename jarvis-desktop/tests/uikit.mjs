@@ -2170,6 +2170,14 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             return JSON.parse(JSON.stringify({ ok: true, habits: l.habits, hidden: l.hidden || undefined,
               limits: { text: 300, habits: 20, words: 200, days: 400 }, words: {} }));
           }
+          case "brain_habit_days": {
+            const l = window.__life;
+            if (!l) return { available: false, why: "Your PC's Atlas does not have habit check-ins yet - update the backend on the PC." };
+            l.calls.push({ cmd, ...args });
+            const h = l.habits.find((x) => x.id === args.id);
+            if (!h) throw new Error("That is not on the list any more.");
+            return JSON.parse(JSON.stringify({ ok: true, habit: { ...h, history: [...h.history, ...(l.older || [])] } }));
+          }
           case "brain_habits_create": case "brain_habits_tick": case "brain_habits_untick":
           case "brain_habits_stop": {
             const l = window.__life;

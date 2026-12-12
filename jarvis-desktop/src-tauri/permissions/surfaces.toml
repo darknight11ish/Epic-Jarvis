@@ -1447,6 +1447,7 @@ identifier = "brain-life-log"
 description = "Read the habit list and the mood log, add, tick, untick or stop a habit, and log or clear today's mood - no card, nothing learned, every change held on a stale link, the words hidden with the private lists."
 permissions = [
   "allow-brain-habits",
+  "allow-brain-habit-days",
   "allow-brain-habits-create",
   "allow-brain-habits-tick",
   "allow-brain-habits-untick",
