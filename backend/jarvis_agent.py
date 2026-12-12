@@ -14955,7 +14955,12 @@ TOOL_HINTS = {
     "approval_policy": (r"\bapproval (?:card|polic(?:y|ies)|rule)s?\b",
                         r"\b(?:double|second) (?:confirmation|yes)\b",
                         r"\bwindows hello\b",
-                        r"\bwhat (?:asks|needs?) (?:me )?(?:first|a card)\b"),
+                        r"\bwhat (?:asks|needs?) (?:me )?(?:first|a card)\b",
+                        # 2026-12-12, the tool exam's coverage cases: the owner's
+                        # plain words for one action's card, with no "approval".
+                        r"\b(?:stop|quit) asking (?:me )?(?:before|about|first)\b",
+                        r"\b(?:always|never|don'?t) ask (?:me )?(?:before|first)\b",
+                        r"\bask (?:me )?twice\b"),
 
     # Protected from Jarvis (2026-10-31; widened 2026-11-04 after a real chat
     # answer missed the tool). A question in these words hid the tool from the
@@ -15178,6 +15183,9 @@ TOOL_HINTS = {
         r"\bwhat\s+(?:did\s+)?(?:we|i)\s+(?:talk|chat)(?:ed)?\s+about\b"),
     "conversation_open": (
         r"\bopen (?:that|the|my|one) (?:chat|conversation)\b",
+        # 2026-12-12, the tool exam's coverage cases: "open my old conversation".
+        r"\b(?:open|bring up|pull up) (?:that|the|my|one|an?) "
+        r"(?:old|older|earlier|previous|past|last) (?:chat|conversation)\b",
         r"\bread (?:that|the|my|one) (?:chat|conversation)\b",
         r"\bpull up (?:that|the|my|one) (?:chat|conversation)\b",
         r"\bwhat did (?:we|i) say (?:in|about)\b.*\bchat\b"),
@@ -15201,10 +15209,17 @@ TOOL_HINTS = {
                           r"\bput my goals\b", r"\bgoal steps?\b"),
     "project_decompose_plan": (r"\bbreak (?:it |that )?down\b", r"\bdecompose\b",
                                r"\bmilestones?\b", r"\bplan\b[\s\S]{0,20}\bproject\b",
-                               r"\bplan for\b", r"\bbreak\b[\s\S]{0,20}\b(?:steps|tasks)\b"),
+                               r"\bplan for\b", r"\bbreak\b[\s\S]{0,20}\b(?:steps|tasks)\b",
+                               # 2026-12-12, the tool exam's coverage cases:
+                               # "break the garage project down into steps".
+                               r"\bbreak\b[\s\S]{0,30}\bproject\b[\s\S]{0,10}\bdown\b"),
     "work_item_add": (r"\bwork items?\b", r"\badd\b[\s\S]{0,20}\b(?:step|task|item)\b",
                       r"\bnew (?:step|task)\b", r"\bto the plan\b"),
     "work_item_update_status": (r"\bstatus\b", r"\bmark\b[\s\S]{0,20}\b(?:done|started)\b",
+                                # 2026-12-12, the tool exam's coverage cases:
+                                # "mark the paint the fence work item as done".
+                                r"\bwork items?\b[\s\S]{0,20}\b(?:done|started|finished|"
+                                r"in progress|ready|backlog|cancell?ed)\b",
                                 r"\bstarted\b", r"\bfinished\b", r"\bcancell?ed\b",
                                 r"\bmove it to\b"),
     "work_item_link_dependency": (r"\bblocks?\b", r"\bblocked by\b",
@@ -15215,6 +15230,10 @@ TOOL_HINTS = {
                                    r"\bwhere (?:i|we) are\b"),
     "project_export_obsidian_hub": (r"\bhub note\b", r"\bexport\b",
                                     r"\bobsidian\b[\s\S]{0,20}\bproject\b",
+                                    # 2026-12-12, the tool exam's coverage cases:
+                                    # "export the garage project to my obsidian vault".
+                                    r"\bexport\b[\s\S]{0,30}\bproject\b",
+                                    r"\bproject\b[\s\S]{0,30}\bobsidian\b",
                                     r"\bcopy\b[\s\S]{0,20}\b(?:vault|note)\b"),
 }
 # A combined tool (the tool cleanup of 2026-12-12) is reached by every word its
