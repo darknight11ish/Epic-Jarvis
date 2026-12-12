@@ -140,6 +140,19 @@ export const ABILITIES_TITLE = "What this phone may do";
 export const ABILITIES_HINT =
   "Everything is on until you switch it off. A switch you turn off stops that one thing for this phone only, at once. Turning it back on is only possible here, on the PC.";
 
+/**
+ * One phone's battery, in words, from the row's `battery` ({percent, charging,
+ * at}); "" when the phone has not said (or said too long ago for the PC to
+ * keep it). A number and a yes/no only.
+ */
+export function batteryLine(battery, nowSec) {
+  if (!battery || !Number.isInteger(battery.percent)) return "";
+  const where = battery.charging === true ? " and charging" : "";
+  const age = Number.isFinite(nowSec) && Number.isInteger(battery.at) ? Math.max(0, nowSec - battery.at) : null;
+  const when = age === null ? "" : age < 90 ? ", just now" : `, ${Math.round(age / 60)} minutes ago`;
+  return `Battery ${battery.percent}%${where}${when}`;
+}
+
 /** What is said once the PC has taken a switch: the PC's own sentence, else this. */
 export function abilityDone(said) {
   return String(said || "That is changed.");

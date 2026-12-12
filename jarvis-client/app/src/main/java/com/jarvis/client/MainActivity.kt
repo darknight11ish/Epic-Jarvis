@@ -5731,6 +5731,9 @@ class MainActivity : FragmentActivity() {
         if (JarvisRuntime.isPaired()) {
             // Cheap, and safe to call on resume — the doc says so explicitly.
             lifecycleScope.launch { JarvisRuntime.refreshStatus() }
+            // Battery both ways: tell the PC how full this phone is. A number
+            // and charging or not; quiet if the PC says no.
+            lifecycleScope.launch { JarvisRuntime.reportBattery(this@MainActivity) }
             // The approval queue is the one list the PC settles on its own
             // while the phone was away. Since 2026-10-28 the gate runs its
             // expiry sweep on every read (`jarvis_gate._expire_overdue`), so
