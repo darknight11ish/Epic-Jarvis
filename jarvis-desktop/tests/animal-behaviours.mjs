@@ -4,7 +4,7 @@
  * that plays them is checked against the phone's by CritterPoseTest; this is
  * the host's side:
  *
- *  - face-moments.js: a fact saved, a long answer ready and a focus session
+ *  - face-moments.js: a fact saved, a long answer ready, a to-do ticked off and a focus session
  *    reach the face frames, and a fact's nod NEVER while App lock or "Hide
  *    memory lists and chat history" is on - or before it is known (fails
  *    closed); a replayed event never nods twice; the Widget, the floating
@@ -61,6 +61,14 @@ await check("a long answer ready glows; a focus session starts and ends; nothing
   assert.deepEqual(M.momentOf({ kind: "focus", data: { state: "ended" } }, true), { kind: "focus", on: false });
   assert.equal(M.momentOf({ kind: "focus", data: { state: "callout", seq: 2 } }, true), null);
   assert.equal(M.momentOf({ kind: "activity", data: {} }, false), null);
+  // A to-do ticked off cheers once (2026-12-12) - lock or not, it is not memory.
+  const todoSeen = new Set();
+  const ticked = { kind: "schedule", data: { id: "s1", kind: "todo", state: "changed", done: true } };
+  assert.deepEqual(M.momentOf(ticked, true, todoSeen), { kind: "cheer" });
+  assert.equal(M.momentOf(ticked, true, todoSeen), null, "a replayed tick never cheers twice");
+  assert.equal(M.momentOf({ kind: "schedule", data: { id: "s2", kind: "todo", state: "changed" } }, false, new Set()), null);
+  assert.equal(M.momentOf({ kind: "schedule", data: { id: "s3", kind: "timer", state: "changed", done: true } }, false, new Set()), null);
+  assert.equal(M.momentOf({ kind: "schedule", data: { id: "s4", kind: "todo", state: "fired", done: true } }, false, new Set()), null);
   assert.equal(M.momentOf(null, false), null);
 });
 
@@ -225,6 +233,31 @@ if (!K) {
     assert.ok(third > first + 1200, "one after the gap does");
     assert.ok(o.ackNod >= 0 && o.ackNod < 1.2, `the pose is handed seconds since: ${o.ackNod}`);
     assert.ok(o.ackGlow > 1 && o.ackGlow < 3, `glow ${o.ackGlow}`);
+  });
+
+  await check("a to-do ticked off cheers: the nod and the glow together, and one soft ring on the other faces", async () => {
+    const { page, done } = await open();
+    await post(page, { type: "jarvis-face-moment", kind: "cheer" });
+    await page.waitForTimeout(100);
+    const got = await page.evaluate(() => {
+      const now = performance.now();
+      const plain = { theme: { family: "instrument" } };
+      return {
+        fact: FACE_MOMENTS.factAt, glow: FACE_MOMENTS.glowAt, ring: FACE_MOMENTS.ringAt,
+        plainIdle: momentRingAge(now, "idle", plain),
+        animal: momentRingAge(now, "idle", { theme: { family: "critter" } }),
+        approval: momentRingAge(now, "approval", plain),
+        offline: momentRingAge(now, "idle", { theme: { family: "instrument" }, offline: true }),
+        later: momentRingAge(now + 1000, "idle", plain),
+      };
+    });
+    await done();
+    assert.ok(got.fact > 0 && got.glow > 0 && got.ring > 0, JSON.stringify(got));
+    assert.ok(got.plainIdle >= 0 && got.plainIdle < 0.9, `the ring plays on a plain face: ${got.plainIdle}`);
+    assert.equal(got.animal, -1, "an animal nods instead of a ring");
+    assert.equal(got.approval, -1, "no ring while waiting on you");
+    assert.equal(got.offline, -1, "no ring while not connected");
+    assert.equal(got.later, -1, "the ring is over in under a second");
   });
 
   await check("a focus session eases in; its stretch waits for idle", async () => {

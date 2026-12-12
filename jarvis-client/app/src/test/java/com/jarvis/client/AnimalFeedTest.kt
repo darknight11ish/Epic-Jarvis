@@ -29,6 +29,7 @@ class AnimalFeedTest {
         AnimalNow.apply(mapOf("nods" to true, "focus_buddy" to true, "acks" to true, "petting" to true, "cute_moments" to true))
         AnimalNow.factAt = 0L
         AnimalNow.glowAt = 0L
+        AnimalNow.ringAt = 0L
         AnimalNow.focusOn = false
         AnimalNow.focusEndDue = 0L
     }
@@ -62,6 +63,43 @@ class AnimalFeedTest {
         val o = AnimalFeed().opts(0f, 0f, 0f, now = 22 * s + s / 4)
         assertEquals(10.25f, o.ackNod, 1e-3f)
         assertEquals(0.25f, o.ackGlow, 1e-3f)
+    }
+
+    @Test
+    fun aToDoTickedOffCheersOnceWithANodAndAGlow() {
+        val ticked = json("""{"id": "s1", "kind": "todo", "state": "changed", "done": true}""")
+        assertTrue(AnimalNow.todoTicked(ticked))
+        assertFalse(AnimalNow.todoTicked(json("""{"id": "s1", "kind": "todo", "state": "changed"}""")))
+        assertFalse(AnimalNow.todoTicked(json("""{"id": "s1", "kind": "todo", "state": "changed", "done": "true"}""")))
+        assertFalse(AnimalNow.todoTicked(json("""{"id": "s1", "kind": "timer", "state": "changed", "done": true}""")))
+        assertFalse(AnimalNow.todoTicked(json("""{"id": "s1", "kind": "todo", "state": "fired", "done": true}""")))
+        assertFalse(AnimalNow.todoTicked(null))
+        AnimalNow.scheduleEvent(ticked, replayed = true, now = 5 * s)
+        assertEquals("a replayed tick never cheers", 0L, AnimalNow.factAt)
+        AnimalNow.scheduleEvent(ticked, replayed = false, now = 5 * s)
+        assertEquals(5 * s, AnimalNow.factAt)
+        assertEquals(5 * s, AnimalNow.glowAt)
+        assertEquals(5 * s, AnimalNow.ringAt)
+    }
+
+    @Test
+    fun theOtherFacesGetOneSoftRingUnderTheAnimalsRules() {
+        AnimalNow.longAnswer(10 * s)
+        val now = 10 * s + s / 2
+        val plain = AnimalNow.momentRingFrac(now, FaceState.IDLE, false, false, false, false, false)
+        assertTrue("half way through: $plain", plain > 0.5f && plain < 0.6f)
+        assertEquals("an animal nods instead", -1f, AnimalNow.momentRingFrac(now, FaceState.IDLE, true, false, false, false, false))
+        assertEquals("calm motion", -1f, AnimalNow.momentRingFrac(now, FaceState.IDLE, false, true, false, false, false))
+        assertEquals("Still", -1f, AnimalNow.momentRingFrac(now, FaceState.IDLE, false, false, true, false, false))
+        assertEquals("a serious moment", -1f, AnimalNow.momentRingFrac(now, FaceState.IDLE, false, false, false, true, false))
+        assertEquals("not connected", -1f, AnimalNow.momentRingFrac(now, FaceState.IDLE, false, false, false, false, true))
+        assertEquals("waiting on you", -1f, AnimalNow.momentRingFrac(now, FaceState.APPROVAL, false, false, false, false, false))
+        assertEquals("over in under a second", -1f, AnimalNow.momentRingFrac(11 * s, FaceState.IDLE, false, false, false, false, false))
+        AnimalNow.apply(mapOf("acks" to false))
+        assertEquals("the Small acknowledgements switch", -1f, AnimalNow.momentRingFrac(now, FaceState.IDLE, false, false, false, false, false))
+        // Two rings are never closer than the gap.
+        AnimalNow.factSaved(10 * s + s / 2)
+        assertEquals(10 * s, AnimalNow.ringAt)
     }
 
     @Test

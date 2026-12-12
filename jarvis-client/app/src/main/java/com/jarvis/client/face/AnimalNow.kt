@@ -46,6 +46,12 @@ object AnimalNow {
     /** When the last fact was saved / long answer was ready ([System.nanoTime]); 0: none yet. */
     @Volatile var factAt: Long = 0L
     @Volatile var glowAt: Long = 0L
+    /**
+     * When a moment last asked the faces that are NOT characters for their
+     * one soft ring ([momentRingFrac], 2026-12-12) - a fact saved, a long
+     * answer ready or a to-do ticked off. 0: none yet.
+     */
+    @Volatile var ringAt: Long = 0L
     /** A focus session is on, as far as this phone has heard. */
     @Volatile var focusOn: Boolean = false
     /** When a focus session ended, waiting for Jarvis to be idle again; 0: none. */
@@ -96,6 +102,64 @@ object AnimalNow {
     /** A fact was saved (the caller has checked App lock and "Hide memory lists"). */
     fun factSaved(now: Long = System.nanoTime()) {
         if (factAt == 0L || (now - factAt) / 1e9f >= ACK_NOD_GAP_S) factAt = now
+        ring(now)
+    }
+
+    /** The closest two moment rings may come. */
+    const val MOMENT_RING_GAP_S = 1.2f
+    /** How long one moment ring takes to spread and fade. */
+    const val MOMENT_RING_S = 0.9f
+    /** How opaque the ring starts - thin and soft, never a brightness flash. */
+    const val MOMENT_RING_ALPHA = 0.35f
+
+    private fun ring(now: Long) {
+        if (ringAt == 0L || (now - ringAt) / 1e9f >= MOMENT_RING_GAP_S) ringAt = now
+    }
+
+    /**
+     * How far the moment ring has got, 0..1, or -1 for none (2026-12-12; the
+     * desktop's `momentRingAge`). The animals nod and glow for a moment; the
+     * other faces send ONE thin ring out from the middle instead. It keeps
+     * the animals' rules: the "Small acknowledgements" switch ([acks]), nothing
+     * under calm motion, Still or a serious moment, and nothing while waiting
+     * on you, after an error, asleep, dozing or not connected.
+     */
+    fun momentRingFrac(
+        now: Long, state: FaceState, character: Boolean,
+        calm: Boolean, still: Boolean, serious: Boolean, offline: Boolean,
+    ): Float {
+        if (ringAt == 0L || character || !acks || calm || still || serious || offline) return -1f
+        if (state != FaceState.IDLE && state != FaceState.LISTENING &&
+            state != FaceState.THINKING && state != FaceState.SPEAKING) return -1f
+        val age = (now - ringAt) / 1e9f
+        return if (age >= 0f && age < MOMENT_RING_S) age / MOMENT_RING_S else -1f
+    }
+
+    /**
+     * The owner ticked a to-do off (2026-12-12): a small cheer - the animal's
+     * nod and its glow together, so it keeps their comfort limits and their
+     * "Small acknowledgements" switch; one soft ring on any other face.
+     */
+    fun todoDone(now: Long = System.nanoTime()) {
+        factSaved(now)
+        longAnswer(now)
+    }
+
+    /**
+     * Whether a `schedule` event is a to-do being ticked off: kind `todo`,
+     * state `changed`, and `done: true` (jarvis_schedule.act). A delete, an
+     * edit or a timer going off is a plain change.
+     */
+    fun todoTicked(data: JsonElement?): Boolean {
+        val obj = data as? JsonObject ?: return false
+        fun text(k: String) = (obj[k] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
+        return text("kind") == "todo" && text("state") == "changed" &&
+            (obj["done"] as? JsonPrimitive)?.takeIf { !it.isString }?.contentOrNull == "true"
+    }
+
+    /** The `schedule` event: a to-do ticked off cheers once - never for a replayed one. */
+    fun scheduleEvent(data: JsonElement?, replayed: Boolean, now: Long = System.nanoTime()) {
+        if (!replayed && todoTicked(data)) todoDone(now)
     }
 
     /**
@@ -114,6 +178,7 @@ object AnimalNow {
     /** A long answer is ready. */
     fun longAnswer(now: Long = System.nanoTime()) {
         if (glowAt == 0L || (now - glowAt) / 1e9f >= ACK_GLOW_GAP_S) glowAt = now
+        ring(now)
     }
 
     /** The `deep` event: a long answer ready glows once - never for a replayed one. */
