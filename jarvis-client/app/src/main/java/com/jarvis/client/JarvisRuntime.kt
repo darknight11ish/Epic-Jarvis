@@ -7739,6 +7739,12 @@ object JarvisRuntime {
         return chat.setProject(pick)
     }
 
+    /** The owner tapped "Chat inside it" on a project offer ([com.jarvis.client.net.ProjectOffer]). */
+    fun acceptProjectOffer(): String? = chat.acceptProjectOffer()
+
+    /** "Not now" on a project offer: not offered again in this conversation. */
+    fun declineProjectOffer() = chat.declineProjectOffer()
+
     /** `GET /api/memory/learning` - the two automatic-learning switches. A read: never held. */
     suspend fun autoLearnSettings(): ApiResult<JsonObject> = api.autoLearnSettings()
 
@@ -10573,6 +10579,11 @@ object JarvisRuntime {
             onRoute = { route -> header = route },
             attachment = attachment,
         )
+        // Does the question name one of the owner's projects? An offer only
+        // (net/ProjectOffer.kt): a question with two buttons, never a switch.
+        if (provenance == com.jarvis.client.net.Provenance.TYPED && !answer.isNullOrBlank()) {
+            runCatching { chat.considerProject(message) }
+        }
         // The PC could not be reached and the owner has Local AI on: answer
         // with the phone's own small model, labelled as such. Never kept in
         // the conversation sent to the PC, never read aloud through the PC.

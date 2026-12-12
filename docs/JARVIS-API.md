@@ -43148,6 +43148,22 @@ Not a route: a model tool, offered only when both its Tools-page switch and `[me
 
 The `quiz_me` tool's `mode: "teach"` now also starts from `transcript` (pasted words, time stamps and "[Music]" cues removed) or `video` (a YouTube link). A video raises the same one approval card per link as the video quiz (`jarvis_youtube`, `purpose: "lesson"`); after the tap, `op: status` starts the lesson from the captions, which the module hands over once and does not keep. Both are outside text. Lines of a source that read like instructions to Atlas (`jarvis_injection` medium or high) are dropped and the learner is told how many; an answer that reads like an instruction to the marker (high) can never be a "got it". Design record: `decisions.d/2026-12-09-tutor-video-sources-and-settings.md`.
 
+## Chat about a project, on the desktop too (2026-12-11)
+
+The phone has had "Chat about this project" since section 88.7; the desktop now has the same choice, with the same rules.
+
+* **Alt+Space bar:** a `Project` chip beside Incognito lists the projects (`projects_read`, i.e. `GET /api/projects`). Choosing one starts a new chat and the request carries `project: "<32-hex id>"` (`stream_chat`'s new `project` argument; Rust sends it only when it is exactly 32 lower-case hex characters and never beside `private`).
+* **HUD page:** a "Chat about" list under the composer reads `GET /api/projects` (now one of the HUD's allowed reads, `HUD_GET_PATHS`) and sends the same `project` field on `POST /api/chat` (`chat_payload` passes it on under the same id check).
+* Choosing or leaving a project starts a new conversation; a chat ending (new conversation, 30 quiet minutes, History's "continue") leaves it; it is in memory only and never sent in Incognito.
+* "Answered inside the project X" appears only when `X-Jarvis-Route`'s `project: {id, name}` names the same project the request sent. A PC without project chats ignores the field and the line never appears.
+
+Not field-tested on a real PC.
+
+## Atlas offers a project when your words name one (2026-12-11)
+
+No new route and no new field: the apps compare the owner's typed words with the project names they already read from `GET /api/projects` (kept on the device, at most five minutes), on the device. If exactly one project is named, Atlas shows "That sounds like your project X. Chat inside it?" with two buttons. **Chat inside it** does what choosing the project does (a new chat that sends `project`, section 88.7); **Not now** is remembered for the rest of that conversation. It is only ever a question: nothing switches by itself, nothing about the words is sent to the PC for it, and it is never offered in a project chat, in Incognito, or for a name under 4 letters or on the stoplist (work, home, notes, ...). The rule and its cases are one table, `contract/project-offer-cases.json` (`jarvis-desktop/tests/chat-project.mjs`, the phone's `ProjectOfferTest`). Desktop: the Alt+Space bar and the HUD page. Phone: Home, under the chat. Not field-tested on a real PC or phone.
+
+
 ## 239. What each paired phone may do: per-phone abilities (added 2026-12-11)
 
 KDE Connect idea 1 (ideas only). Until now every ability was a PC-wide switch; since a device key names its device (section 90) the PC can narrow ONE phone. `backend/jarvis_devices.py` (shipped whole, no patch).
