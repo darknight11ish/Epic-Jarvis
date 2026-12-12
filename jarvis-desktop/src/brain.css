@@ -2193,7 +2193,7 @@ body {
   align-items: center;
   justify-content: center;
   border-radius: 3px;
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1;
   color: var(--mood-ink);
   border: 1px dotted var(--text-faint);

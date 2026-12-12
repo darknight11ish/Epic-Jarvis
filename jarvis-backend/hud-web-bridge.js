@@ -474,7 +474,7 @@
       el.id = "hud-web-device";
       el.style.cssText = "position:fixed;right:10px;bottom:12px;margin:0;padding:4px 8px;" +
         "background:rgba(8,13,20,.85);border:1px solid #2b3d4d;border-radius:5px;" +
-        "color:#8ea1b4;font:11px/1.4 system-ui,sans-serif;z-index:69;";
+        "color:#8ea1b4;font:12px/1.4 system-ui,sans-serif;z-index:69;";
       (document.body || document.documentElement).appendChild(el);
     }
     var name = String((body && body.device_name) || "").trim();

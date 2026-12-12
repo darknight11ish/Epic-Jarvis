@@ -16326,7 +16326,7 @@ function draw() {
 
   // Labels only where they can be read: the core, the heavy nodes, and
   // whatever is focused. Every node labelled at any zoom is a grey smear.
-  ctx.font = '11px "Segoe UI", system-ui, sans-serif';
+  ctx.font = '12px "Segoe UI", system-ui, sans-serif';
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
 

@@ -34,7 +34,7 @@
    exactly like the right/wrong mark below, and inherits the HUD's colours. */
 .jarvis-kept {
   margin: 6px 0 0;
-  font-size: 11.5px;
+  font-size: 12px;
   opacity: 0.85;
 }
 
@@ -106,7 +106,7 @@
 .jarvis-answer-question {
   margin: 2px 6px 4px;
   font-family: var(--f-mono);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: .1em;
   text-transform: uppercase;
   color: var(--dim);
@@ -157,7 +157,7 @@
 .jarvis-answer-when {
   margin: 2px 6px 4px;
   font-family: var(--f-mono);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: .06em;
   color: var(--dim);
   font-variant-numeric: tabular-nums;
@@ -198,7 +198,7 @@
 
 .jarvis-answer-reason {
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   color: inherit;
   background: transparent;
   border: 1px solid var(--line-hot);
@@ -227,7 +227,7 @@
   flex-direction: column;
   gap: 3px;
   font-family: var(--f-mono);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: .06em;
   text-transform: uppercase;
   color: var(--dim);
@@ -255,7 +255,7 @@
 
 .jarvis-answer-counter {
   font-family: var(--f-mono);
-  font-size: 10px;
+  font-size: 12px;
   color: var(--dim);
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -307,7 +307,7 @@
 
 .jarvis-answer-sheet-note {
   margin: 0 2px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--warn);
 }
 
