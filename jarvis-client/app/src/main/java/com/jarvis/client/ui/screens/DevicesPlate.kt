@@ -79,6 +79,7 @@ internal fun DevicesSection(onPair: (() -> Unit)? = null) {
     var said by remember { mutableStateOf<String?>(null) }
     var unpairing by remember { mutableStateOf(false) }
     var local by remember { mutableStateOf(SignedApproval.Local.NONE) }
+    var pcBattery by remember { mutableStateOf<String?>(null) }
 
     // Signed approvals (design §11): waiting for the owner's yes on the PC
     // is re-read every few seconds until the PC says it is on.
@@ -95,6 +96,9 @@ internal fun DevicesSection(onPair: (() -> Unit)? = null) {
 
     LaunchedEffect(reads) {
         local = JarvisRuntime.approvalKeyLocal()
+        // Battery both ways: the PC's own charge, when the PC has a battery
+        // and has not switched this off for this phone. A read.
+        pcBattery = JarvisRuntime.pcBatteryLine()
         when (val r = JarvisRuntime.devices()) {
             is ApiResult.Ok -> {
                 view = Devices.parse(r.value)
@@ -164,6 +168,11 @@ internal fun DevicesSection(onPair: (() -> Unit)? = null) {
                                 style = MaterialTheme.typography.labelSmall,
                                 color = chrome.textLo,
                             )
+                            // Battery both ways: another phone's charge from the PC's
+                            // list, and the PC's own from its own route.
+                            (if (d.id == "pc") pcBattery else Devices.batteryLineOf(d))?.let { power ->
+                                Text(power, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+                            }
                             // What the owner switched off for this phone on the
                             // PC (the per-phone abilities page). Read-only here.
                             Devices.abilitiesLine(d)?.let { off ->

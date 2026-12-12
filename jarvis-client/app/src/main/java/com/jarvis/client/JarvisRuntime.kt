@@ -7281,6 +7281,33 @@ object JarvisRuntime {
         )
     }
 
+    /**
+     * Tells the PC how full this phone's battery is (battery both ways,
+     * 2026-12-12): a whole number and charging or not, nothing else. Quiet on
+     * every failure - an unreachable PC, or the owner having switched
+     * "Tell this PC how full its battery is" off for this phone (the PC answers
+     * 423) - because a battery report is never worth a notice.
+     */
+    suspend fun reportBattery(context: android.content.Context) {
+        if (!isPaired()) return
+        val bm = context.getSystemService(android.os.BatteryManager::class.java) ?: return
+        val pct = runCatching { bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY) }
+            .getOrNull()?.takeIf { it in 0..100 } ?: return
+        val charging = runCatching { bm.isCharging }.getOrNull() ?: false
+        api.devicesPost(
+            com.jarvis.client.net.Devices.BATTERY_PATH,
+            com.jarvis.client.net.Devices.batteryBody(pct, charging),
+        )
+    }
+
+    /**
+     * How full the PC's battery is, in words, or null when it could not be
+     * read (including the owner having switched it off for this phone). A read.
+     */
+    suspend fun pcBatteryLine(): String? =
+        (api.probe(com.jarvis.client.net.Devices.PC_BATTERY_PATH) as? ApiResult.Ok)
+            ?.let { com.jarvis.client.net.Devices.pcBatteryLine(it.value) }
+
     /** `GET /api/devices`. A read: not held on a stale link. */
     suspend fun devices(): ApiResult<JsonObject> = api.devices()
 

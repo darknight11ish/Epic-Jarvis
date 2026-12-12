@@ -996,6 +996,9 @@ ABILITIES = (
     ("upload", "Send files and photos to this PC", ("/api/upload",)),
     ("receive_files", "Receive files this PC sends to it",
      ("/api/files/send", "/api/files/download", "/api/files/ack")),
+    # Battery both ways (2026-12-12). A number and a yes/no, nothing else.
+    ("battery", "Tell this PC how full its battery is", ("/api/devices/battery",)),
+    ("pc_battery", "See how full this PC's battery is", ("/api/pc/battery",)),
 )
 ABILITY_IDS = tuple(a[0] for a in ABILITIES)
 ABILITY_OFF_WORDS = ("{what} is switched off for this phone on the PC. "
@@ -1104,6 +1107,103 @@ def set_ability(body, *, here: bool) -> tuple:
     return 200, {"ok": True, "id": device_id, "ability": ability_id, "on": on,
                  "abilities": holder["rows"],
                  "said": f"{holder['shown']} {'may now' if on else 'may no longer'}: {what[:1].lower() + what[1:]}."}
+
+
+# ---------------------------------------------------------------------------
+# Battery both ways (2026-12-12, KDE Connect idea 2 - ideas only)
+# ---------------------------------------------------------------------------
+#
+# A paired phone tells the PC how full its battery is (`POST
+# /api/devices/battery`), and a paired phone can ask how full the PC's is
+# (`GET /api/pc/battery`). Only a percentage and "charging or not", and a
+# phone's reading is kept IN MEMORY ONLY (never written to the registry or the
+# audit log, and gone when Atlas restarts). Each direction is one of the
+# per-phone switches above (`battery`, `pc_battery`), on by default because it
+# is a number. A reading older than BATTERY_FRESH_S is not shown as current.
+
+BATTERY_FRESH_S = 6 * 3600
+_BATTERY: dict = {}          # device id -> {"percent", "charging", "at"}
+_BATTERY_LOCK = threading.Lock()
+
+
+def _battery_bad(error: str) -> tuple:
+    return 400, {"ok": False, "reason": "bad_request", "error": error}
+
+
+def set_battery(body, *, you: str) -> tuple:
+    """POST /api/devices/battery {"percent": 0-100, "charging": bool} - what a
+    paired phone says about itself. Only a device key may say it (the answer
+    to "which phone?" is the key, never a field in the body), and only about
+    itself."""
+    if not _ID_RE.fullmatch(str(you or "")):
+        return 400, {"ok": False, "reason": "not_a_device",
+                     "error": "Only a paired phone can report its battery."}
+    if not isinstance(body, dict) or set(body) != {"percent", "charging"}:
+        return _battery_bad('need {"percent": 0 to 100, "charging": true or false} and nothing else')
+    percent, charging = body["percent"], body["charging"]
+    if isinstance(percent, bool) or not isinstance(percent, int) or not 0 <= percent <= 100 \
+            or not isinstance(charging, bool):
+        return _battery_bad('"percent" is a whole number from 0 to 100 and "charging" is true or false')
+    changed = False
+    with _BATTERY_LOCK:
+        before = _BATTERY.get(you)
+        _BATTERY[you] = {"percent": percent, "charging": charging, "at": int(_wall())}
+        changed = before is None or before["percent"] != percent or before["charging"] != charging
+    if changed:
+        _publish("devices", {})
+    return 200, {"ok": True}
+
+
+def battery_of(device_id: str) -> Optional[dict]:
+    """The phone's last reading if it is fresh, else None."""
+    with _BATTERY_LOCK:
+        row = _BATTERY.get(device_id)
+    if row is None or _wall() - row["at"] > BATTERY_FRESH_S:
+        return None
+    return dict(row)
+
+
+def _read_pc_battery() -> Optional[dict]:
+    """This PC's battery as {"percent", "charging"}, or None when there is none
+    (a desktop) or it cannot be read. Windows only, through the system call
+    Windows itself offers; nothing is installed or run."""
+    try:
+        if sys.platform != "win32":
+            return None
+        import ctypes
+
+        class _Power(ctypes.Structure):
+            _fields_ = [("ACLineStatus", ctypes.c_ubyte), ("BatteryFlag", ctypes.c_ubyte),
+                        ("BatteryLifePercent", ctypes.c_ubyte), ("SystemStatusFlag", ctypes.c_ubyte),
+                        ("BatteryLifeTime", ctypes.c_ulong), ("BatteryFullLifeTime", ctypes.c_ulong)]
+
+        status = _Power()
+        if not ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(status)):
+            return None
+        if status.BatteryFlag & 128 or status.BatteryFlag == 255 or status.BatteryLifePercent > 100:
+            return None
+        return {"percent": int(status.BatteryLifePercent),
+                "charging": bool(status.BatteryFlag & 8)}
+    except Exception:
+        return None
+
+
+#: Swapped by the tests, so no test depends on the machine it runs on.
+PC_BATTERY_READER: Callable = _read_pc_battery
+
+
+def pc_battery() -> tuple:
+    """GET /api/pc/battery - `{"ok", "present", "percent", "charging", "at"}`.
+    `present` is false for a PC with no battery (most desktops): that is an
+    answer, not an error, and the phone says so in words."""
+    try:
+        read = PC_BATTERY_READER()
+    except Exception:
+        read = None
+    if not read:
+        return 200, {"ok": True, "present": False}
+    return 200, {"ok": True, "present": True, "percent": read["percent"],
+                 "charging": bool(read["charging"]), "at": int(_wall())}
 
 
 def _empty() -> dict:
@@ -2081,6 +2181,8 @@ def _reset_for_tests() -> None:
         _CL_RESULT.clear()
     with _REG_LOCK:
         _CACHE.update(stamp=None, doc=None, why="")
+    with _BATTERY_LOCK:
+        _BATTERY.clear()
 
 
 def start(body, *, here: bool, default_port: Optional[int] = None,
@@ -2425,7 +2527,8 @@ def devices_view(*, you: str, here: bool, tier_of=None, armed=None) -> dict:
                      "created": r.get("created"), "last_seen": last,
                      "this_device": r["id"] == you, "removable": True,
                      "approval_key": approval_key_state(r["id"], r),
-                     "abilities": abilities_view(r)})
+                     "abilities": abilities_view(r),
+                     **({"battery": b} if (b := battery_of(r["id"])) else {})})
     sh = doc["shared"]
     last_other = max([x for x in (sh.get("last_other_seen"), other.get("at"))
                       if isinstance(x, int)], default=None)
@@ -2532,6 +2635,8 @@ def remove(body, *, you: str) -> tuple:
         return 404, {"ok": False, "reason": "no_such_device", "error": "No such device."}
     with _SEEN_LOCK:
         _SEEN.pop(device_id, None)
+    with _BATTERY_LOCK:
+        _BATTERY.pop(device_id, None)
     _forget_signing(device_id)
     _audit("devices.removed", {"id": device_id})
     _publish("devices", {})
@@ -3535,10 +3640,10 @@ def check_signed_approval(body, row: dict, device_id: str) -> Optional[tuple]:
 WEB_SESSION_ROUTE = "/api/devices/web-session"
 WEB_LOGOUT_ROUTE = "/api/devices/web-logout"
 
-GET_ROUTES = ("/api/pair/session", "/api/devices")
+GET_ROUTES = ("/api/pair/session", "/api/devices", "/api/pc/battery")
 POST_ROUTES = ("/api/pair/start", "/api/pair/cancel", "/api/pair/claim", "/api/pair/collect",
                "/api/devices/remove", "/api/devices/label", "/api/devices/shared",
-               "/api/devices/abilities",
+               "/api/devices/abilities", "/api/devices/battery",
                CLEANUP_ROUTE, "/api/devices/approval-key",
                "/api/approve/challenge", WEB_SESSION_ROUTE, WEB_LOGOUT_ROUTE)
 #: The only routes in Jarvis that take no key: the phone has none yet, and
@@ -3710,6 +3815,8 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
         try:
             if route == "/api/pair/session":
                 code, out = session_view(here=here)
+            elif route == "/api/pc/battery":
+                code, out = pc_battery()
             else:
                 code, out = 200, devices_view(you=_who(self), here=here)
         except Exception as exc:
@@ -3768,6 +3875,8 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
                         self._jarvis_guard_device = None
                 elif route == "/api/devices/label":
                     code, out = label(body, you=you)
+                elif route == "/api/devices/battery":
+                    code, out = set_battery(body, you=you)
                 elif route == "/api/devices/abilities":
                     code, out = set_ability(body, here=here)
                 elif route == CLEANUP_ROUTE:

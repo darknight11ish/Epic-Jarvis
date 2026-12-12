@@ -43168,3 +43168,15 @@ KDE Connect idea 1 (ideas only). Until now every ability was a PC-wide switch; s
 * **From the phone:** `open_app_kind: "jarvis"` and `open_place: "projects"`. The phone's existing `OpenPlace` table maps it to Brain -> Projects. (Plain "open my projects" typed on the phone follows the same path as "open the Brain": the phone is told the PC's answer in words.)
 
 A named project is only said back ("Opening your projects (\"Atlas\" is on the list.)"); the screen shows every project. Not field-tested on a real PC or phone.
+
+
+## 240. Battery both ways (added 2026-12-12)
+
+KDE Connect idea 2 (ideas only). In `backend/jarvis_devices.py`; no new module or patch.
+
+- **`POST /api/devices/battery`** `{"percent": 0-100, "charging": true|false}`, nothing else. A device key reports for itself only (the key says which phone; a body field never does); the PC itself and the old shared key get `400 not_a_device`. **200** `{"ok": true}`; **400** `bad_request`. Kept in memory only (never the registry or the audit log), gone on restart, forgotten when the phone is removed.
+- **`GET /api/devices`** adds `battery: {"percent", "charging", "at"}` to a phone's row when it has a reading less than six hours old (absent otherwise). The PC's own row has none.
+- **`GET /api/pc/battery`** answers `{"ok": true, "present": false}` for a PC with no battery, else `{"ok", "present": true, "percent", "charging", "at"}`. Read with Windows' own `GetSystemPowerStatus`; any failure reads as "no battery".
+- **Switches:** `battery` ("Tell this PC how full its battery is") and `pc_battery` ("See how full this PC's battery is") are per-phone abilities (section 239), on by default. A switched-off one answers 423 `ability_off`.
+- **Phone:** reports on app open (`JarvisRuntime.reportBattery`, quiet on any failure), shows the PC's line and other phones' lines in Settings, Devices. **Desktop:** a "Battery 83% and charging, just now" line on each phone's row. Neither app shows a battery on a timer.
+- **Tests:** `backend/test_devices.py` (`t_battery_both_ways`), `jarvis-desktop/tests/devices.mjs`, `DevicesTest.kt`. **Not field-tested on a real phone.**
