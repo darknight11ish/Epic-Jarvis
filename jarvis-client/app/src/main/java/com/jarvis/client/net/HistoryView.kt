@@ -264,11 +264,12 @@ object HistoryView {
     // ------------------------------------------------------------- menu ---
 
     /** One row of the overflow menu, in drawing order. */
-    enum class Action { OPEN, PIN, MOVE, ARCHIVE, DELETE }
+    enum class Action { OPEN, PIN, RENAME, MOVE, ARCHIVE, DELETE }
 
     /**
-     * A row's overflow actions: Open, Pin/Unpin, Move to (only when the PC has
-     * tags), Archive/Unarchive (the owner's request of 2026-10-29) and Delete.
+     * A row's overflow actions: Open, Pin/Unpin, Rename (2026-12-12), Move to
+     * (only when the PC has tags), Archive/Unarchive (the owner's request of
+     * 2026-10-29) and Delete.
      * Empty while a "file it under" banner is up: there a tap on the row files
      * it, and an extra menu would be two meanings for one row.
      *
@@ -278,7 +279,7 @@ object HistoryView {
      */
     fun menu(tags: List<ChatTags.Tag>, filing: Boolean): List<Action> {
         if (filing) return emptyList()
-        val out = mutableListOf(Action.OPEN, Action.PIN)
+        val out = mutableListOf(Action.OPEN, Action.PIN, Action.RENAME)
         if (tags.isNotEmpty()) out += Action.MOVE
         out += Action.ARCHIVE
         out += Action.DELETE
@@ -289,6 +290,7 @@ object HistoryView {
     fun actionLabel(action: Action, pinned: Boolean, archived: Boolean = false): String = when (action) {
         Action.OPEN -> OPEN
         Action.PIN -> if (pinned) UNPIN else PIN
+        Action.RENAME -> ChatLog.RENAME
         Action.MOVE -> ChatTags.MOVE_TO
         Action.ARCHIVE -> if (archived) ChatLog.UNARCHIVE else ChatLog.ARCHIVE
         Action.DELETE -> DELETE

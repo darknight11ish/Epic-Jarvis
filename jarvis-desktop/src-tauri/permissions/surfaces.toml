@@ -2469,7 +2469,7 @@ permissions = [
 # Downloads.
 [[set]]
 identifier = "hud-history"
-description = "Pin or unpin ONE chat, file ONE chat under one of the owner's tags (or unfiled), archive or bring back ONE chat, or delete ONE chat. Also save ONE chat's already-read transcript as a Markdown file inside Downloads. No card, no delete-all, held on a stale link."
+description = "Pin or unpin ONE chat, file ONE chat under one of the owner's tags (or unfiled), archive or bring back ONE chat, rename ONE chat, or delete ONE chat. Also save ONE chat's already-read transcript as a Markdown file inside Downloads. No card, no delete-all, held on a stale link."
 permissions = [
   "allow-hud-history-act",
   "allow-hud-history-export",

@@ -92,10 +92,14 @@ VERSION_PATH = "/api/self/version"
 REFRESH_PATH = "/api/self/refresh"
 CONVERSATIONS_PATH = "/api/conversations"
 CLEAR_PATH = "/api/conversations/clear"
+#: Rename ONE kept chat (2026-12-12). No card: a new name is the owner's own
+#: tidying, like a pin or Archive; jarvis_chat_log.rename_post does the work.
+RENAME_PATH = "/api/conversations/rename"
 
 #: Every route install() answers. A path not in here goes straight to the
 #: server's own handler, so this module cannot shadow anything.
-ROUTES = (SELF_PATH, VERSION_PATH, REFRESH_PATH, CONVERSATIONS_PATH, CLEAR_PATH)
+ROUTES = (SELF_PATH, VERSION_PATH, REFRESH_PATH, CONVERSATIONS_PATH, CLEAR_PATH,
+          RENAME_PATH)
 
 #: The storage self-scan's own routes, when `jarvis_storage_health.py` is on
 #: this PC (a separate worker's module, shipped by PR #1117). It is NOT a
@@ -1504,6 +1508,11 @@ def handle_post(route: str, body, *, client: str = "",
                             hide_memory_lists=hide_memory_lists)
     if route == CLEAR_PATH:
         return clear_request(body)
+    if route == RENAME_PATH:
+        try:
+            return _chat_log().rename_post(body)
+        except AttributeError:              # an older jarvis_chat_log
+            return 501, {"ok": False, "error": "Renaming a chat is not on this PC yet."}
     if route in storage_routes():
         return _storage_post(route, body)
     return 404, {"error": "no such route"}

@@ -788,6 +788,71 @@ def _run_reminder_move(intent: Intent, sched, now: float, conversation=None) -> 
     return Result(f"Moved the reminder{' (' + text + ')' if text else ''} to "
                   f"{S.when_words(at, now)}.", n, [job["id"]], private=True)
 
+# --------------------------------------------------------------------------
+#   "rename this chat to Boiler quotes" (2026-12-12)
+# --------------------------------------------------------------------------
+# The owner's chats pile up under titles that are only their first words. This
+# renames THE CHAT THE SENTENCE WAS SAID IN, through the same function History's
+# Rename button calls (jarvis_chat_log.rename_post: App lock, the crisis title
+# and the key are all checked there). No card: a new name is the owner's own
+# tidying, like a pin, and the answer says the old name so it can be put back.
+_CHAT = r"(?:this|the|our|my|current|the current)\s+(?:chat|conversation|thread)"
+_RENAME_RE = (
+    re.compile(r"(?:please\s+)?(?:can\s+you\s+)?(?:rename|retitle|re-?name)\s+"
+               + _CHAT + r"(?:\s+(?:to|as|into))?\s+(?P<title>.+?)(?:\s+please)?"),
+    re.compile(r"(?:please\s+)?(?:can\s+you\s+)?(?:call|name|title)\s+" + _CHAT
+               + r"(?:\s+(?:to|as))?\s+(?P<title>.+?)(?:\s+please)?"),
+    re.compile(r"(?:please\s+)?(?:change|set)\s+(?:the\s+)?(?:title|name)\s+of\s+"
+               + _CHAT + r"\s+to\s+(?P<title>.+?)(?:\s+please)?"),
+    re.compile(r"(?:please\s+)?(?:change|set)\s+" + _CHAT + r"(?:'s)?\s+(?:title|name)"
+               r"\s+to\s+(?P<title>.+?)(?:\s+please)?"),
+)
+
+
+# Words that finish "call this chat ..." without being a name for it.
+_NOT_A_TITLE = frozenset(("it", "that", "something", "something else", "later", "soon",
+                          "now", "back", "again", "tomorrow", "off", "done", "quits"))
+
+
+def _chat_rename(s: str, text) -> Optional[Intent]:
+    """`s` is the normalised sentence; the title keeps the owner's capitals."""
+    for rx in _RENAME_RE:
+        m = rx.fullmatch(s.rstrip(" .!?"))
+        if not m:
+            continue
+        piece = m.group("title").strip(" ,.;:!?")
+        if not piece or piece in _NOT_A_TITLE:
+            return None
+        return Intent("chat_rename", {"title": _restore(text, piece)})
+    return None
+
+
+def _run_chat_rename(intent: Intent, conversation=None) -> Result:
+    n = intent.name
+    title = str(intent.f.get("title") or "")
+    if not conversation:
+        return Result("I can't tell which chat this is, so nothing was renamed. You can "
+                      "rename any chat from History.", n)
+    try:
+        import jarvis_chat_log as CL
+        code, out = CL.rename_post({"id": str(conversation), "title": title})
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"The chat could not be renamed ({type(exc).__name__}). Nothing "
+                      "was changed.", n)
+    out = out if isinstance(out, dict) else {}
+    if code == 200:
+        new, was = str(out.get("title") or title), str(out.get("was") or "")
+        if not out.get("changed"):
+            return Result(f'This chat is already called "{new}".', n)
+        back = f' It was "{was}".' if was else ""
+        return Result(f'Renamed this chat to "{new}".{back}', n)
+    if code == 404:
+        return Result("Nothing in this chat is kept yet, so there is nothing to rename. "
+                      "Once it is in History you can rename it.", n)
+    msg = str(out.get("message") or "The chat could not be renamed.")
+    return Result(msg + ("" if msg.endswith("renamed.") else " Nothing was changed."), n)
+
+
 def _mood_phrase(s: str) -> Optional[Intent]:
     # Same seam as the habit phrases: through the scheduler, never by name.
     try:
@@ -1886,6 +1951,16 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # reminder" and "stop listening" keep their own lanes.
     if _STOP_EVERYTHING.fullmatch(s):
         return Intent("stop_all")
+
+    # --- "rename this chat to Boiler quotes" (2026-12-12): the chat this was
+    # said in gets the owner's own title, through History's own rename. No
+    # card. Asked this early because the note-rename grammar would otherwise
+    # read "this chat" as the name of a NOTE ("rename this chat to X" was
+    # answered as a note that does not exist). Only sentences that name THIS
+    # chat match, so a note, a file or a reminder keeps its own lane.
+    got = _chat_rename(s, text)
+    if got is not None:
+        return got
 
     # --- the homework loop (2026-11-26) --------------------------------------
     # "do homework on that" / "homework about the boiler chat" - point at an
@@ -42419,6 +42494,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_habit_phrase(intent)
     if n == "reminder_move":
         return _run_reminder_move(intent, sched, now, conversation=conversation)
+    if n == "chat_rename":
+        return _run_chat_rename(intent, conversation=conversation)
     if n == "mood_phrase":
         return _run_mood_phrase(intent)
     if n == "calm_exercise":

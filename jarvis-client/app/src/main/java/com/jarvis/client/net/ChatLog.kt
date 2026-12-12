@@ -76,6 +76,9 @@ object ChatLog {
      */
     const val ARCHIVE_PATH = "/api/history/archive"
 
+    /** Renaming ONE chat (2026-12-12; JARVIS-API section 18.8). */
+    const val RENAME_PATH = "/api/conversations/rename"
+
     /**
      * `POST /api/history/pin` `{"id": "<conversation id>", "pinned": true|false}`
      * (the owner's ask of 2026-10-27; the shared contract). Metadata only -
@@ -752,6 +755,87 @@ object ChatLog {
     /** [rows] narrowed to the view being shown - see [inView]. */
     fun inView(rows: List<Summary>, archivedView: Boolean): List<Summary> =
         rows.filter { inView(it, archivedView) }
+
+    // --------------------------------------------------------- rename ---
+    //
+    // A chat's own name, in the owner's words (2026-12-12, the owner: "dozens
+    // upon dozens of conversations"). A title used to be the first words said,
+    // forever. POST /api/conversations/rename {"id", "title"} -> 200
+    // {"ok": true, "id", "title", "was", "changed"}. It changes only the name,
+    // never a message and never where the chat sits in the list, so it asks no
+    // question; the answer says the old name, so it can be put back. The PC
+    // refuses a crisis chat's title (409), the crisis title for any other chat
+    // (400), and every rename while the private lists are hidden (423).
+
+    /** The menu word, the dialog's title and its field's label. */
+    const val RENAME = "Rename"
+    const val RENAME_TITLE = "Rename this chat"
+    const val RENAME_LABEL = "New name"
+    const val RENAME_SAVE = "Save"
+
+    /** The most characters a title may have: the PC's own limit. */
+    const val TITLE_MAX = 80
+
+    /** Said when a title could never be one (also the PC's own sentence). */
+    const val RENAME_BAD = "A title is 1 to 80 characters on one line."
+
+    /** A bodyless 404: an older PC with no rename route. */
+    const val RENAME_OLD_PC =
+        "This PC's Atlas cannot rename chats yet. Update it by running apply-patches.ps1 on the PC."
+
+    /** A refusal the PC gave no plain sentence for. */
+    const val RENAME_REFUSED = "The chat was not renamed. Your PC did not accept it."
+
+    /** What a rename came to: [ok] is the only thing that may change a row. */
+    data class Rename(
+        val ok: Boolean,
+        val title: String? = null,
+        val was: String? = null,
+        val said: String? = null,
+    )
+
+    /** What is said after the PC says yes - with the old name, so it can be put back. */
+    fun renameSaid(title: String, was: String?): String =
+        if (!was.isNullOrEmpty() && was != title) "Renamed to \"$title\". It was \"$was\"."
+        else "Renamed to \"$title\"."
+
+    /**
+     * A title as it is sent: spaces folded and trimmed. Null when it cannot be
+     * one - empty, more than [TITLE_MAX] characters, on two lines, or holding
+     * a control character. The PC checks it again.
+     */
+    fun cleanTitle(value: String?): String? {
+        if (value == null || value.contains('\n') || value.contains('\r')) return null
+        val t = value.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ")
+        if (t.isEmpty() || t.codePointCount(0, t.length) > TITLE_MAX) return null
+        if (t.any { it.isISOControl() }) return null
+        return t
+    }
+
+    /** The contract's body, exactly `{"id": "...", "title": "..."}`. */
+    fun renameBody(id: String, title: String): String = buildJsonObject {
+        put("id", id)
+        put("title", title)
+    }.toString()
+
+    /**
+     * A `POST /api/conversations/rename` answer. Only a 2xx whose body says
+     * `ok` and carries the title is a yes. On a refusal the PC's own `message`
+     * wins (it is always a plain sentence for this route), else
+     * [RENAME_REFUSED].
+     */
+    fun renameAnswer(code: Int, body: JsonObject?): Rename {
+        val title = body?.str("title")
+        if (code in 200..299 && body?.flag("ok") == true && title != null) {
+            return Rename(true, title = title, was = body?.str("was"))
+        }
+        val message = body?.str("message")
+        return when {
+            message != null -> Rename(false, said = DesktopWrite.asSentence(message))
+            code == 404 -> Rename(false, said = RENAME_OLD_PC)
+            else -> Rename(false, said = RENAME_REFUSED)
+        }
+    }
 
     // --------------------------------------------------------- delete ---
 

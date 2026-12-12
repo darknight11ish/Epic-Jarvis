@@ -5380,8 +5380,8 @@ words on the PC for the screen only; one letter, or an older PC, filters
 the LOADED list by title, and says so ("No loaded conversations match that
 search. "Load older" may bring in more to search.").
 
-**Not built** (proposals, for the owner): rename, branching,
-edit-and-resend, and any wider chat-word search.
+**Not built** (proposals, for the owner): branching, edit-and-resend, and
+any wider chat-word search. (Rename was built on 2026-12-12 - section 18.8.)
 
 ### 18.7 After the second chat audit (2026-09-28)
 
@@ -5490,6 +5490,63 @@ both apps read the same generated fixtures):
 archiving, branching, editing and resending, wider chat-word search; larger
 re-send limits for two cards (the line above the thread tells the truth
 about today's limits).
+
+(Later: pinning and archiving were built in October 2026, and renaming on
+2026-12-12 - section 18.8.)
+
+### 18.8 Renaming a chat (added 2026-12-12)
+
+The owner, 2026-12-12: "dozens upon dozens of conversations, and some are
+very short". A chat's title used to be its first words, sealed once and
+never changeable, so a list of chats read like a list of opening lines.
+Now the owner can give any kept chat a name of their own.
+
+| Route | Method | Body | Answer |
+| --- | --- | --- | --- |
+| `/api/conversations/rename` | POST | exactly `{"id": "<conversation id>", "title": "<new name>"}` | 200 `{"ok": true, "id", "title", "was", "changed"}` |
+
+- **Where it lives.** `jarvis_chat_log.rename_post` does the work and
+  `jarvis_self_portrait` answers the route (its `RENAME_PATH`), the same
+  door as `/api/conversations/clear` - so no patch carries it.
+- **What changes.** Only the title. It is sealed with the chat's key exactly
+  like the first one (the new words are never written in plain text). No
+  message changes, `updated` does not move (the list is not reshuffled), and
+  the pin, the tag and the archive mark stay as they were. `was` is the old
+  title, so both apps say it and the owner can put it back; renaming to the
+  same name answers `changed: false`.
+- **The title.** Spaces are folded and trimmed, and quote marks around the
+  whole title come off. It must be 1 to 80 characters (the PC's
+  `TITLE_CHARS`) on one line, with no control characters.
+- **No card.** A new name is the owner's own tidying, like a pin. Nothing
+  leaves the PC.
+- **Refusals**, each `{"ok": false, "error", "message"}` with a plain
+  sentence: `bad_request` (400, a body that is not exactly the two fields),
+  `bad_title` (400), `reserved` (400, the title "A difficult moment" is kept
+  for chats that held a crisis turn), `not_found` (404), `crisis` (409, a
+  chat titled "A difficult moment" keeps that title so none of its words are
+  shown in the list), `unavailable` (503, the history could not be opened)
+  and `locked` (423, while App lock or "Hide memory lists and chat history"
+  is on - the SAME answer for a chat that exists and one that never did, so
+  the refusal says nothing about which chats are kept).
+- **Desktop:** the HUD's History sidebar, a row's `...` menu -> **Rename**:
+  a one-line box filled with the title, Save or Cancel (Enter saves). It is
+  the `rename` action of the existing `hud_history_act` command
+  (`src-tauri/src/brain/history.rs`, `hud_act_request` and `rename_body`),
+  held on a stale link and refused while the private lists are hidden, like
+  the other History writes there.
+- **Phone:** History, a row's menu -> **Rename** opens the same one-line box
+  (`HistoryScreen.kt` `RenameChatCard`, `JarvisRuntime.renameHistory`,
+  `net/ChatLog.kt` `RENAME_PATH`), with the same two guards.
+- **By chat, both apps:** "rename this chat to Boiler quotes", "call this
+  chat Trip to Lisbon", "change the title of this chat to Car repair"
+  (`jarvis_quick` intent `chat_rename`). It renames the chat it was said in,
+  keeps the owner's capital letters, and answers with the old name. Asked
+  early, before the note-rename grammar, so "this chat" is never read as the
+  name of a note.
+- **Proved by** `backend/test_chat_rename.py`, the Rust tests
+  `a_rename_sends_one_id_and_one_trimmed_title` and
+  `the_rename_answer_is_read_plainly`, `jarvis-desktop/tests/hud-history.mjs`
+  and the phone's `HistoryRenameTest`.
 
 ---
 

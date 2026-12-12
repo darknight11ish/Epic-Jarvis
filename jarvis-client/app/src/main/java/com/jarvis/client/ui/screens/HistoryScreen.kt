@@ -24,6 +24,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -52,6 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.window.Dialog
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.data.ChatPins
@@ -261,6 +264,9 @@ fun HistoryScreen(
     // word of a chat. The row an archive request is out for is separate.
     var archivedView by rememberSaveable { mutableStateOf(false) }
     var archiving by remember { mutableStateOf<String?>(null) }
+    // The chat whose Rename box is open (2026-12-12), and whether its request runs.
+    var renameFor by remember { mutableStateOf<ChatLog.Summary?>(null) }
+    var renaming by remember { mutableStateOf(false) }
     // The one Filters sheet (the owner's choice of 2026-10-30): the
     // conversation kinds, the Archived view, the full tag list, the Tags editor
     // and "Forget a time frame…" all live behind this one button now. A view
@@ -634,6 +640,35 @@ fun HistoryScreen(
                 }
             } finally {
                 archiving = null
+                menuFor = null
+            }
+        }
+    }
+
+    // Rename ONE chat (2026-12-12): the box below sends the new name; the PC's
+    // answer is the only thing that changes the row, and its sentence says the
+    // old name so it can be put back. No confirm - only the name changes.
+    fun renameChat(row: ChatLog.Summary, title: String) {
+        if (renaming) return
+        renaming = true
+        listSaid = null
+        scope.launch {
+            try {
+                val w = JarvisRuntime.renameHistory(row.id, title)
+                val now = w.title
+                if (w.ok && now != null) {
+                    rows = rows?.map { if (it.id == row.id) it.copy(title = now) else it }
+                    found = found?.let { f ->
+                        f.copy(found = f.found.map { if (it.row.id == row.id) it.copy(row = it.row.copy(title = now)) else it })
+                    }
+                    listSaid = ChatLog.renameSaid(now, w.was)
+                    renameFor = null
+                } else {
+                    listSaid = w.said ?: ChatLog.RENAME_REFUSED
+                    renameFor = null
+                }
+            } finally {
+                renaming = false
                 menuFor = null
             }
         }
@@ -1050,6 +1085,10 @@ fun HistoryScreen(
                                     moveFor = null
                                 },
                                 onArchive = { archiveChat(hit.row) },
+                                onRename = {
+                                    renameFor = hit.row
+                                    menuFor = null
+                                },
                                 onDelete = { deleteChat(hit.row) },
                                 onKeep = { deleteFor = null },
                                 onToggleMenu = {
@@ -1104,6 +1143,10 @@ fun HistoryScreen(
                                 moveFor = null
                             },
                             onArchive = { archiveChat(row) },
+                            onRename = {
+                                renameFor = row
+                                menuFor = null
+                            },
                             onDelete = { deleteChat(row) },
                             onKeep = { deleteFor = null },
                             onToggleMenu = {
@@ -1435,6 +1478,80 @@ fun HistoryScreen(
             onClose = { infoFor = null },
         )
     }
+    // "Rename" (2026-12-12): one line, filled with the chat's title.
+    renameFor?.let { target ->
+        RenameChatCard(
+            row = target,
+            busy = renaming,
+            onSave = { title -> renameChat(target, title) },
+            onClose = { if (!renaming) renameFor = null },
+        )
+    }
+}
+
+/**
+ * The Rename box: one line, filled with the chat's own title, Save and Cancel
+ * (2026-12-12). A title the PC could never take - empty, over 80 characters -
+ * is said in the box and nothing is sent; the PC checks it again. Only the
+ * name changes, so there is no further question.
+ */
+@Composable
+private fun RenameChatCard(
+    row: ChatLog.Summary,
+    busy: Boolean,
+    onSave: (String) -> Unit,
+    onClose: () -> Unit,
+) {
+    val chrome = LocalChrome.current
+    var text by remember(row.id) { mutableStateOf(row.title) }
+    var bad by remember(row.id) { mutableStateOf(false) }
+    val save = {
+        val clean = ChatLog.cleanTitle(text)
+        if (clean == null) {
+            bad = true
+        } else if (clean == row.title) {
+            onClose()
+        } else {
+            onSave(clean)
+        }
+    }
+    Dialog(onDismissRequest = onClose) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(chrome.surface1)
+                .padding(16.dp),
+        ) {
+            Text(
+                ChatLog.RENAME_TITLE,
+                style = MaterialTheme.typography.titleMedium,
+                color = chrome.textHi,
+                modifier = Modifier.semantics { heading() },
+            )
+            Gap(8)
+            TextInput(
+                value = text,
+                onValueChange = {
+                    text = it.take(ChatLog.TITLE_MAX + 20)
+                    bad = false
+                },
+                label = ChatLog.RENAME_LABEL,
+                supportingText = if (bad) ChatLog.RENAME_BAD else null,
+                supportingColor = if (bad) chrome.warnInk else null,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { if (!busy) save() }),
+            )
+            Gap(8)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Quiet("Cancel", color = chrome.textMid, enabled = !busy, onClick = onClose)
+                Quiet(
+                    if (busy) "Saving…" else ChatLog.RENAME_SAVE,
+                    enabled = !busy,
+                    onClick = { save() },
+                )
+            }
+        }
+    }
 }
 
 /**
@@ -1643,6 +1760,7 @@ private fun ConversationRow(
     onToggleMove: () -> Unit,
     onMove: (Int?) -> Unit,
     onArchive: () -> Unit,
+    onRename: () -> Unit,
     onAskDelete: () -> Unit,
     onDelete: () -> Unit,
     onKeep: () -> Unit,
@@ -1667,6 +1785,7 @@ private fun ConversationRow(
         onToggleMove = onToggleMove,
         onMove = onMove,
         onArchive = onArchive,
+        onRename = onRename,
         onAskDelete = onAskDelete,
         onDelete = onDelete,
         onKeep = onKeep,
@@ -1701,6 +1820,7 @@ private fun ChatRowCard(
     onToggleMove: () -> Unit,
     onMove: (Int?) -> Unit,
     onArchive: () -> Unit,
+    onRename: () -> Unit,
     onAskDelete: () -> Unit,
     onDelete: () -> Unit,
     onKeep: () -> Unit,
@@ -1812,6 +1932,7 @@ private fun ChatRowCard(
                     onToggleMove()
                 },
                 onArchive = onArchive,
+                onRename = onRename,
                 onDelete = onAskDelete,
             )
         }
@@ -1860,6 +1981,7 @@ private fun ChatActions(
     onPin: () -> Unit,
     onMove: () -> Unit,
     onArchive: () -> Unit,
+    onRename: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val chrome = LocalChrome.current
@@ -1873,6 +1995,7 @@ private fun ChatActions(
                     when (action) {
                         HistoryView.Action.OPEN -> onOpen()
                         HistoryView.Action.PIN -> onPin()
+                        HistoryView.Action.RENAME -> onRename()
                         HistoryView.Action.MOVE -> onMove()
                         HistoryView.Action.ARCHIVE -> onArchive()
                         HistoryView.Action.DELETE -> onDelete()
@@ -1957,6 +2080,7 @@ private fun FoundRow(
     onToggleMove: () -> Unit,
     onMove: (Int?) -> Unit,
     onArchive: () -> Unit,
+    onRename: () -> Unit,
     onAskDelete: () -> Unit,
     onDelete: () -> Unit,
     onKeep: () -> Unit,
@@ -1994,6 +2118,7 @@ private fun FoundRow(
         onToggleMove = onToggleMove,
         onMove = onMove,
         onArchive = onArchive,
+        onRename = onRename,
         onAskDelete = onAskDelete,
         onDelete = onDelete,
         onKeep = onKeep,

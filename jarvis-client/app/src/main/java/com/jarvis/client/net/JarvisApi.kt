@@ -2522,6 +2522,15 @@ class JarvisApi(
     suspend fun historyArchive(json: String): ApiResult<Pair<Int, JsonObject?>> =
         historyWrite(ChatLog.ARCHIVE_PATH, json)
 
+    /**
+     * `POST /api/conversations/rename` (2026-12-12): [json] is
+     * [ChatLog.renameBody], exactly `{"id", "title"}`. No card - it changes
+     * only the chat's name. Same rules as [historyPin] - the pairing token and
+     * `X-Jarvis-Client: hud`, and the token is never logged.
+     */
+    suspend fun historyRename(json: String): ApiResult<Pair<Int, JsonObject?>> =
+        historyWrite(ChatLog.RENAME_PATH, json)
+
     /** One JSON POST to a History route, the answer whole (status and body), like [forkPost]. */
     private suspend fun historyWrite(path: String, json: String): ApiResult<Pair<Int, JsonObject?>> =
         withContext(Dispatchers.IO) {
