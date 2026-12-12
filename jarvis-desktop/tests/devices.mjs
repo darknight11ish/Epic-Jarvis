@@ -363,6 +363,26 @@ await check("abilities: each phone shows its switches, and one switch sends one 
   assert.equal(otherOn, true, "the other switch is untouched");
 });
 
+await check("battery: a phone's charge is on its row, and a phone that has not said shows nothing", async () => {
+  const mk = (id, extra) => ({ id, name: id, shown: id, label: null, kind: "phone", created: 1790000000,
+                               last_seen: NOW - 60, this_device: false, removable: true, approval_key: false, ...extra });
+  const page = await open({ devices: { list: { ...list(), devices: [
+    { id: "pc", name: "This PC", shown: "This PC", label: null, kind: "pc", removable: false },
+    mk("d00000001", { battery: { percent: 83, charging: true, at: Math.floor(Date.now() / 1000) - 30 } }),
+    mk("d00000002", {}),
+  ] } } });
+  await page.waitForTimeout(400);
+  const shown = await page.locator("#dv-list li .dv-battery").allInnerTexts();
+  const rows = await page.locator("#dv-list li").count();
+  await page.close();
+  const words = await import("../src/devices-words.js");
+  assert.equal(rows, 3);
+  assert.deepEqual(shown, ["Battery 83% and charging, just now"]);
+  assert.equal(words.batteryLine(null, 0), "");
+  assert.equal(words.batteryLine({ percent: "9" }, 0), "", "a non-number is never printed");
+  assert.equal(words.batteryLine({ percent: 9, charging: false, at: 0 }, 600), "Battery 9%, 10 minutes ago");
+});
+
 await check("naming a device: a refusal is the PC's own sentence, and no page error", async () => {
   const page = await open({ devices: { list: list() } });
   await page.waitForTimeout(400);

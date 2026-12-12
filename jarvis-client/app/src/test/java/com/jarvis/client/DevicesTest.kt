@@ -351,4 +351,34 @@ class DevicesTest {
         assertNull("an older PC sends no list and reads as everything on", Devices.abilitiesLine(v.devices[2]))
         assertTrue(Devices.ABILITIES_HELP.contains("on your PC"))
     }
+
+    // Battery both ways (2026-12-12): numbers only.
+    @Test
+    fun `battery words and the one body the phone sends`() {
+        assertEquals("""{"percent":83,"charging":true}""", Devices.batteryBody(83, true))
+        assertEquals("""{"percent":100,"charging":false}""", Devices.batteryBody(250, false))
+        assertTrue(Devices.BATTERY_PATH in Devices.POST_PATHS)
+        assertEquals("Battery 9%", Devices.batteryLine(9, false))
+        assertEquals("Battery 83% and charging", Devices.batteryLine(83, true))
+        assertNull(Devices.batteryLine(null, false))
+        assertNull("a number outside 0-100 is never printed", Devices.batteryLine(140, false))
+        assertEquals(
+            "This PC: battery 64% and charging",
+            Devices.pcBatteryLine(obj("""{"ok": true, "present": true, "percent": 64, "charging": true}""")),
+        )
+        assertEquals("This PC has no battery.", Devices.pcBatteryLine(obj("""{"ok": true, "present": false}""")))
+        assertNull(Devices.pcBatteryLine(obj("""{"ok": false}""")))
+        assertNull(Devices.pcBatteryLine(null))
+        val v = Devices.parse(
+            obj(
+                """{"you":"d1","devices":[
+                  {"id":"d2","name":"Spare","kind":"phone","removable":true,
+                   "battery":{"percent":41,"charging":false,"at":1790000000}},
+                  {"id":"d3","name":"Quiet","kind":"phone","removable":true}],
+                 "shared":{"retired":false},"pairing":{"available":true}}""",
+            ),
+        )
+        assertEquals("Battery 41%", Devices.batteryLineOf(v.devices[0]))
+        assertNull(Devices.batteryLineOf(v.devices[1]))
+    }
 }

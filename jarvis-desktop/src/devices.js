@@ -50,6 +50,7 @@ import {
   labelDone,
   ABILITIES_TITLE,
   ABILITIES_HINT,
+  batteryLine,
   abilityDone,
   problemWords,
   removeQuestion,
@@ -204,6 +205,12 @@ function deviceRow(d) {
     const source = node("span", "sc-gpu-role dv-source", `The phone calls itself ${d.name}.`);
     li.dataset.dvSource = d.name;
     li.append(source);
+  }
+  const power = batteryLine(d.battery, Math.floor(Date.now() / 1000));
+  if (power) {
+    const line = node("span", "sc-gpu-role dv-battery", power);
+    line.dataset.battery = String(d.battery.percent);
+    li.append(line);
   }
   const signed = signedLine(d, signedOn());
   if (signed) {

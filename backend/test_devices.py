@@ -3245,6 +3245,80 @@ def t_per_phone_abilities():
     check("a malformed list is a broken registry, like a malformed label", D.load()[1] != "")
 
 
+def t_battery_both_ways():
+    """Battery both ways (2026-12-12): a paired phone reports its own level, the
+    PC shows it on that phone's row, and a phone can ask for the PC's. A number
+    and a yes/no only, memory only, and each direction is a per-phone switch."""
+    fresh()
+    with Clock() as clock:
+        dev, token, _ = pair()
+        other, other_token, _ = pair(name="Spare phone")
+        check("only a device key can report", D.set_battery({"percent": 5, "charging": False}, you="pc")[0] == 400
+              and D.set_battery({"percent": 5, "charging": False}, you="shared")[0] == 400)
+        for body in ({"percent": 101, "charging": False}, {"percent": -1, "charging": False},
+                     {"percent": 50.5, "charging": False}, {"percent": True, "charging": False},
+                     {"percent": "50", "charging": False}, {"percent": 50, "charging": "yes"},
+                     {"percent": 50}, {"percent": 50, "charging": False, "name": "x"}, [], None):
+            check(f"refused: {body}", D.set_battery(body, you=dev)[0] == 400)
+        check("a good report is taken", D.set_battery({"percent": 83, "charging": True}, you=dev) == (200, {"ok": True}))
+        EVENTS.clear()
+        D.set_battery({"percent": 83, "charging": True}, you=dev)
+        check("the same reading again raises no event", not EVENTS, EVENTS)
+        D.set_battery({"percent": 82, "charging": False}, you=dev)
+        check("a changed reading does", len(EVENTS) == 1, EVENTS)
+        v = D.devices_view(you="pc", here=True, armed=lambda: True)
+        mine = next(r for r in v["devices"] if r["id"] == dev)
+        check("the phone's row carries its battery, and nothing else is in it",
+              set(mine["battery"]) == {"percent", "charging", "at"} and mine["battery"]["percent"] == 82
+              and mine["battery"]["charging"] is False, mine)
+        check("a phone that never reported has no battery key",
+              "battery" not in next(r for r in v["devices"] if r["id"] == other))
+        check("... and the PC row has none", "battery" not in next(r for r in v["devices"] if r["id"] == "pc"))
+        text = D.registry_path().read_text(encoding="utf-8")
+        check("the reading is never written to the registry", "percent" not in text and "battery" not in text and "charging" not in text)
+        check("a reading is not written to the audit log", not any("battery" in str(e) for e in AUDIT), AUDIT)
+        clock.tick(D.BATTERY_FRESH_S + 5)
+        check("an old reading is not shown as current",
+              "battery" not in next(r for r in D.devices_view(you="pc", here=True, armed=lambda: True)["devices"]
+                                    if r["id"] == dev))
+    ok = D.wrap_token_ok(Original())
+    check("the report route belongs to the 'battery' switch",
+          D.ability_for_path("/api/devices/battery") == "battery"
+          and D.ability_for_path("/api/pc/battery") == "pc_battery"
+          and D.ability_for_path("/api/devices") is None)
+    D.set_ability({"id": dev, "ability": "battery", "on": False}, here=True)
+    h = FakeHandler(path="/api/devices/battery", token=token, peer=MESH)
+    check("with 'battery' off, that phone's report is refused (423)", ok(h) is False
+          and (h._send(401, {"ok": False}), h.sent[-1][0])[1] == 423)
+    check("... and the other phone can still report",
+          ok(FakeHandler(path="/api/devices/battery", token=other_token, peer=MESH)) is True)
+    check("... and the same phone can still ask for the PC's",
+          ok(FakeHandler(path="/api/pc/battery", token=token, peer=MESH)) is True)
+    D.set_ability({"id": dev, "ability": "pc_battery", "on": False}, here=True)
+    check("with 'pc_battery' off, asking for the PC's is refused",
+          ok(FakeHandler(path="/api/pc/battery", token=token, peer=MESH)) is False)
+
+    keep = D.PC_BATTERY_READER
+    try:
+        D.PC_BATTERY_READER = lambda: None
+        check("a PC with no battery says so, as an answer", D.pc_battery() == (200, {"ok": True, "present": False}))
+        D.PC_BATTERY_READER = lambda: {"percent": 64, "charging": True}
+        code, out = D.pc_battery()
+        check("a PC with one says how full and whether it charges",
+              code == 200 and out["present"] is True and out["percent"] == 64 and out["charging"] is True
+              and set(out) == {"ok", "present", "percent", "charging", "at"}, out)
+        def boom():
+            raise OSError("no")
+        D.PC_BATTERY_READER = boom
+        check("a reader that fails reads as no battery", D.pc_battery()[1]["present"] is False)
+    finally:
+        D.PC_BATTERY_READER = keep
+    check("this machine's reader never raises", D._read_pc_battery() is None or isinstance(D._read_pc_battery(), dict))
+
+    code, _ = D.remove({"id": dev}, you="pc")
+    check("removing a phone forgets its reading", D.battery_of(dev) is None and code == 200)
+
+
 def main() -> int:
     for name, fn in list(globals().items()):
         if name.startswith("t_") and callable(fn):

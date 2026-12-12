@@ -3080,6 +3080,13 @@ backend routes, in both directions; the rest are listed here only.
   always-open phone microphone are phone things; the PC listens from the wall. The PC's own wake
   word has no such counter yet - its false wake-ups are counted by hand (field test B23/W12).
   Whole numbers only, kept on the phone, never audio or words, never sent.
+- **Battery both ways: the phone reports and asks, the desktop only reads** (2026-12-12). The phone
+  sends `POST /api/devices/battery` (a whole number and charging or not, on app open) and reads
+  `GET /api/pc/battery`; the desktop IS the PC, so it shows each phone's charge from the `battery`
+  key on that phone's row in `GET /api/devices` and never calls either route. A PC with no battery
+  (most desktops) answers `present: false` and the phone says so. The reading is kept in memory
+  only and is not shown once it is six hours old. Each direction is one of the per-phone switches.
+
 - **The per-phone abilities switches are changed on the PC only; the phone shows them read-only**
   (2026-12-11). A phone that could flip its own switches could widen what it may do, so
   `POST /api/devices/abilities` refuses every caller but this PC (`pc_only`). The desktop's Settings,
