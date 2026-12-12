@@ -1,1 +1,0 @@
-- **The update started from Atlas no longer stops when the `py` launcher is missing:** on the owner's PC it said "the py launcher is not on PATH" and changed nothing. The update now tries `py -3`, `python` and `python3`, actually runs each, and uses the first that works; if none does it says so plainly and changes nothing.

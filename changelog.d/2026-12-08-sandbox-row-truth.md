@@ -1,1 +1,0 @@
-- **The tools page no longer says the data-script tool is on when its own switch is off.** If your settings file names it but Settings, Data sandbox is off, the row now says Off and tells you which switch to turn on.
