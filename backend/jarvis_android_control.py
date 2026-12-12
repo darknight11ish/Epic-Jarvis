@@ -833,6 +833,88 @@ def jarvis_in_front(device: str, run_adb: Callable) -> str:
     return ""
 
 
+# --------------------------------------------------------------------------
+#   Never a bank, a wallet, a password manager or a code app (2026-12-12)
+#
+#   The owner's review of 2026-12-12 found this route weaker than the phone's
+#   own app control: app control refuses banking, wallet and payment apps,
+#   password managers and two-step code apps outright (jarvis_app_control's
+#   F17 hard denylist), but a tap sent over adb landed on whatever app was in
+#   front, and only Jarvis's own app was refused. The owner chose to close
+#   that gap. So before every step - a read as well as a tap, because a
+#   screenshot of a banking app is as private as a tap in one - run() asks the
+#   phone which app is in front and stops when it is on that same list. It is
+#   the SAME list, read from jarvis_app_control.denied_app(), so the two routes
+#   can never disagree about which apps count.
+#
+#   Three kinds of app on that list are NOT refused here, on purpose: Android
+#   Settings, the dialer and the messages app, and Android's own system screens
+#   (the lock screen, the notification shade). This route has always been able
+#   to reach them behind its card - "swipe up to unlock" lands on the system
+#   screen - and refusing them would take away more than the owner asked to
+#   take away. Each step there still needs the card, as before. Android's
+#   permission controller and the app installer ARE refused: a tap there grants
+#   a permission or installs an app, which is account security.
+#
+#   When the list cannot be loaded, an input step stops ("I could not check" is
+#   not "it is safe"). A read-only step whose front app cannot be told at all
+#   (the screen is off) still runs, as a screenshot always has; one whose front
+#   app is positively on the list never does.
+# --------------------------------------------------------------------------
+
+#: The packages on jarvis_app_control's list that this route still reaches
+#: behind its card. See the block above for why each one.
+_ADB_CARDED_NOT_REFUSED = frozenset({
+    "com.android.settings", "com.android.settings.intelligence",
+    "com.google.android.settings", "com.android.providers.settings",
+    "com.android.systemui", "com.android.phone", "com.google.android.dialer",
+    "com.android.server.telecom", "com.google.android.apps.messaging",
+    "com.samsung.android.messaging", "com.android.mms",
+})
+
+#: The refusal when the list itself cannot be read.
+NO_DENY_LIST = ("Jarvis could not load its list of banking, payment and password "
+                "apps, so it stopped rather than risk tapping in one")
+
+
+def _hard_denied_name(pkg: str) -> Optional[str]:
+    """The human name of a package this route never acts in, "" for an
+    ordinary app, or None when the list could not be loaded."""
+    try:
+        import jarvis_app_control as _ac
+        _sentence, human = _ac.denied_app(pkg)
+    except Exception:
+        return None
+    if not human:
+        return ""
+    if str(pkg or "").strip().lower() in _ADB_CARDED_NOT_REFUSED:
+        return ""
+    return human
+
+
+def denied_app_in_front(device: str, run_adb: Callable, *,
+                        read_only: bool = False) -> str:
+    """"" when no banking, wallet, password or code app is in front on
+    `device`, else why the step must not run. See the block above."""
+    pkgs = _focus_packages(device, run_adb)
+    if pkgs is None:
+        if read_only:
+            return ""
+        return ("Jarvis could not tell which app is in front on the phone, so it "
+                "stopped rather than risk acting in a banking or password app")
+    for pkg in pkgs:
+        if pkg.startswith(JARVIS_PACKAGE_PREFIX):
+            continue          # jarvis_in_front() says that one, in its own words
+        human = _hard_denied_name(pkg)
+        if human is None:
+            return NO_DENY_LIST
+        if human:
+            return (f"{human} ({pkg}) is in front on the phone, and Jarvis never "
+                    f"taps, types or reads there - that is a hard rule, not a "
+                    f"setting, and no card can change it")
+    return ""
+
+
 #: The words a live status line may use for a step (see run()).
 _STEP_WORD = {"tap": "a tap", "swipe": "a swipe", "key": "a key press",
               "text": "typing", "screenshot": "a screenshot",
@@ -970,6 +1052,15 @@ def run(p: Plan, *, run_adb: Optional[Callable[[list], object]] = None,
         if step.action not in READ_ONLY_ACTIONS and \
                 step.action not in PACKAGE_PINNED_ACTIONS:
             why_not = jarvis_in_front(p.device, caller)
+            if why_not:
+                return stopped_at(i, f"step {i} ({step.action}): {why_not}")
+        if step.action not in PACKAGE_PINNED_ACTIONS:
+            # A bank, wallet, password manager or code app in front: never a
+            # tap and never a read (2026-12-12, the block above
+            # denied_app_in_front). An app started by open_app/play is checked
+            # by the NEXT step, before anything lands in it.
+            why_not = denied_app_in_front(
+                p.device, caller, read_only=step.action in READ_ONLY_ACTIONS)
             if why_not:
                 return stopped_at(i, f"step {i} ({step.action}): {why_not}")
         # The line goes out on the event stream (`announce` is wired to

@@ -34566,6 +34566,15 @@ guessing.
   Jarvis's own app - which is the only thing that guard protects. Without this
   the feature would be refused every time it was asked FROM the phone, because
   that is where the Jarvis app is in front. A `tap` is still refused there.
+- **Never a bank, wallet, password or code app (2026-12-12).** Before every
+  step except `open_app`/`play`, `run()` asks the phone which app is in front
+  (`denied_app_in_front`) and refuses one on `jarvis_app_control.denied_app()`'s
+  hard list - banking, wallet and payment apps, password managers, two-step
+  code apps, the mesh/VPN apps, Android's permission controller and the app
+  installer. A screenshot or screen read is refused there too. Android Settings,
+  the dialer, the messages app and the system screens stay reachable behind the
+  card on this route (`_ADB_CARDED_NOT_REFUSED`). No setting or trust level
+  changes this.
 - **`play` is honest about what it does.** It opens the app on that app's own
   search address for the words the owner said. On the phone that is a search
   shown in the app; whether music starts without one tap depends on the app.
