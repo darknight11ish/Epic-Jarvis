@@ -69,7 +69,7 @@ object AttentionSettings {
 
     const val DONE = "Done."
     const val MISSING =
-        "Your PC's Atlas does not have these settings yet - run apply-patches.ps1 on the PC."
+        "Your PC's Atlas does not have these settings yet - update Atlas on the PC."
 
     // ------------------------------------------------------------ bodies ----
 

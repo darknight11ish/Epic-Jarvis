@@ -41,7 +41,7 @@ const DETAIL = "Atlas can look up whether the Python packages, the Rust building
   "The first time you press the button, Atlas asks once, because it means reaching the " +
   "websites that publish them (PyPI for Python, crates.io for Rust, and GitHub) over the " +
   "internet; after that one yes it never asks again.";
-const MISSING = "Your PC's Atlas cannot check for tool updates yet - run apply-patches.ps1 " +
+const MISSING = "Your PC's Atlas cannot check for tool updates yet - update Atlas on the PC " +
   "on this PC.";
 const WAITING = "Waiting for your approval on the PC or phone.";
 const POLL_MS = 4000;

@@ -219,7 +219,7 @@ export const DESKTOP_FAQ = Object.freeze([
       "Anyone signed in to this computer as you can read it, the same as your other " +
       "saved passwords, so keep your Windows account password-protected. One " +
       "exception: if the Token line in Connection says Atlas's own token is still " +
-      "in its old plain-text file, run apply-patches.ps1 to update the backend, " +
+      "in its old plain-text file, update Atlas on the PC to update the backend, " +
       "which moves it into Credential Manager.",
     where: "Settings → Connection",
   },

@@ -64,7 +64,7 @@ object MemoryShared {
 
     /** A tag/untag the PC could not do at all (no route, or an older store). */
     const val TOO_OLD =
-        "Not changed. Your PC's Atlas cannot tag \"Between us\" facts yet - run apply-patches.ps1 on the PC to update it."
+        "Not changed. Your PC's Atlas cannot tag \"Between us\" facts yet - update Atlas on the PC."
 
     /** A 404 that said "no such fact". */
     const val ALREADY_GONE = "Atlas had no such fact any more."

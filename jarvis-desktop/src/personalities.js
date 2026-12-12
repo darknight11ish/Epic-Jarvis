@@ -259,7 +259,7 @@ export const CUSTOM_DETAIL =
 export const CUSTOM_EMPTY = "No personalities of your own yet.";
 export const DELETE_QUESTION = "Delete this personality? This cannot be undone.";
 export const UPDATE_SENTENCE =
-  "Your PC's Jarvis does not have the personality presets yet - run apply-patches.ps1 on the PC. " +
+  "Your PC's Jarvis does not have the personality presets yet - update Atlas on the PC. " +
   "The two choices above still work.";
 export const NAMES = Object.freeze({
   create: "+ Create Custom Personality",

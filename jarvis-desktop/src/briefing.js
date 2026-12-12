@@ -56,7 +56,7 @@ export const MISSED_DETAIL =
   "Since you last talked to Jarvis, on either app: what went off, approval cards waiting, " +
   "unread email and what is next. Put together on your PC without the AI model.";
 export const MISSED_MISSING =
-  "Your PC's Jarvis does not have \"What did I miss?\" yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Jarvis does not have \"What did I miss?\" yet - update Atlas on the PC.";
 
 /** All a notification ever says (jarvis_briefing.LOCK_SCREEN). */
 export const LOCK_SCREEN = "Jarvis: your morning briefing is ready.";

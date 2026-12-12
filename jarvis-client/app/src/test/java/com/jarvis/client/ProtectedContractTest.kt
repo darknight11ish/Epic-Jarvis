@@ -27,7 +27,7 @@ import java.io.File
  *    pickers or a chat request, and the contract says so;
  *  - Remove is loosening, so it always asks: `waiting` is not removed, the
  *    entry stays until the card is approved, and the phone never decides it;
- *  - an older desktop is told to run apply-patches in plain words.
+ *  - an older desktop is told to update Atlas, in plain words.
  *
  * As with the notes editor: there is no shared generated fixture for these
  * routes yet (the backend lane owns `jarvis_protection.py` and its suite), so
@@ -155,9 +155,9 @@ class ProtectedContractTest {
     }
 
     @Test
-    fun `an older desktop is told to run apply-patches, in plain words`() {
+    fun `an older desktop is told to update Atlas, in plain words`() {
         val missing = Protected.failure(ApiError.NotFound)!!
-        assertTrue(missing.contains("apply-patches"))
+        assertTrue(missing.contains("update Atlas on the PC"))
         assertTrue(missing.contains("Nothing was changed"))
         assertNull("a wrong token is the app's own sentence", Protected.failure(ApiError.BadToken))
     }

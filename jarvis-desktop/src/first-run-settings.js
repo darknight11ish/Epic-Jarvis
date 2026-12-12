@@ -225,7 +225,7 @@ async function paintChatCard(box, note) {
   const controls = box.querySelector(".fr-controls");
   controls.replaceChildren();
   if (!chat || typeof chat !== "object" || !Array.isArray(chat.cards)) {
-    say(box, "This copy of Atlas cannot read which card runs your everyday chat, so there is nothing to choose here yet. Update the backend with apply-patches.ps1.");
+    say(box, "This copy of Atlas cannot read which card runs your everyday chat, so there is nothing to choose here yet. Update Atlas on the PC.");
     return;
   }
   const chosen = typeof chat.chosen === "string" ? chat.chosen : "";
@@ -449,7 +449,7 @@ async function paintReadAloud(box, note) {
   controls.replaceChildren();
   const view = readAloudView(status);
   if (!view) {
-    say(box, "This PC's Atlas does not report this setting yet, so it cannot be changed from here. Update the backend with apply-patches.ps1, or use Settings, Voice.");
+    say(box, "This PC's Atlas does not report this setting yet, so it cannot be changed from here. Update Atlas on the PC, or use Settings, Voice.");
     return;
   }
   controls.append(switchRow("Read remembered answers aloud",
@@ -572,7 +572,7 @@ async function paintHardware(box) {
   const answer = await invoke("get_hardware");
   if (answer && answer.available === false) {
     say(box, typeof answer.why === "string" && answer.why ? answer.why
-      : "This copy of Atlas cannot read your graphics cards yet. Update the backend with apply-patches.ps1.");
+      : "This copy of Atlas cannot read your graphics cards yet. Update Atlas on the PC.");
     return;
   }
   if (!answer || typeof answer !== "object" || !Array.isArray(answer.cards) || !Array.isArray(answer.presets)) {

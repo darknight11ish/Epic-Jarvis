@@ -82,7 +82,7 @@ export const SEND_SUGGESTION = "Send the suggestion";
  *  shape as asks-first.js's MISSING, and byte for byte Rust's
  *  `prompt_coach::PROMPT_COACH_MISSING`. */
 export const MISSING =
-  "Your PC's Atlas cannot show the prompt coach yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Atlas cannot show the prompt coach yet - update Atlas on the PC.";
 
 /** The card's own elements. A FUNCTION, not a `const` read at module load: this
  * module is imported by tests/prompt-coach.mjs in plain Node to exercise

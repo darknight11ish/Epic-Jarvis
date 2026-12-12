@@ -155,7 +155,7 @@ async function start() {
     sub.textContent = "The feature list could not be read.";
     status.textContent =
       "Close this window and open it again from Settings. If it keeps happening, " +
-      "run apply-patches.ps1 again, which puts the list back.";
+      "update Atlas on the PC again, which puts the list back.";
     console.error("[features] could not read features.json:", error);
   }
 }

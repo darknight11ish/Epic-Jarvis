@@ -83,8 +83,8 @@ export const NOT_CHECKED_YET =
 
 /** This PC's Jarvis has no advisor (a 404 or 503), which is a fact, not a fault. */
 export const MISSING_MODULE =
-  "This PC's Jarvis does not have the model advisor yet. Update the backend by " +
-  "running apply-patches.ps1, then open this again.";
+  "This PC's Jarvis does not have the model advisor yet. Update Atlas on the PC" +
+  ", then open this again.";
 
 /** A lookup that worked and found nothing worth suggesting. */
 export const NO_CANDIDATES =

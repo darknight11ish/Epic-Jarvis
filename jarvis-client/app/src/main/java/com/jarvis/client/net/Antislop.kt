@@ -53,7 +53,7 @@ object Antislop {
     const val OFF_NOTE =
         "Off: costs 0 prompt tokens. Nothing is added to a prompt and no answer is rewritten."
     const val MISSING =
-        "Your PC's Atlas cannot filter AI slop yet - run apply-patches.ps1 on the PC."
+        "Your PC's Atlas cannot filter AI slop yet - update Atlas on the PC."
 
     /**
      * What is really enforced, in ONE sentence (2026-10-28, Gemini review Q1),

@@ -33,7 +33,7 @@
 export const TITLE = "Protected from Atlas";
 /** What a PC without the protected-items module says (Rust `PROTECTION_MISSING`). */
 export const MISSING =
-  "Your PC's Atlas cannot protect things yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Atlas cannot protect things yet - update Atlas on the PC.";
 export const STALE =
   "The connection to Atlas is catching up, so nothing can be sent until it does.";
 export const ADD_FOLDER = "Add a folder…";

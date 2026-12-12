@@ -125,7 +125,7 @@ await check("an older PC draws no pickers, and still works", async () => {
   assert.equal(old.available, true);
   assert.deepEqual(old.groups, [], "no settings list: the switch alone, as before");
   assert.deepEqual(old.targets, []);
-  const gone = readPromptCoach({ available: false, why: "run apply-patches.ps1 on the PC." });
+  const gone = readPromptCoach({ available: false, why: "update Atlas on the PC." });
   assert.equal(gone.available, false);
   assert.deepEqual(gone.groups, []);
 });

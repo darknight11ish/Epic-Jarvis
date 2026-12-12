@@ -432,10 +432,10 @@ export function trainingBlocker(status) {
   const training = obj(gate.training);
   if (st.available === false) return "The voice part of Atlas is not running on your PC.";
   if (!yes(training.available)) {
-    return "This PC's Atlas cannot train a voice yet. Update the backend by running apply-patches.ps1, then open this again.";
+    return "This PC's Atlas cannot train a voice yet. Update Atlas on the PC, then open this again.";
   }
   if (!planOf(status)) {
-    return "This PC has not sent the new four-condition training plan yet. Update the backend by running apply-patches.ps1, then open this again.";
+    return "This PC has not sent the new four-condition training plan yet. Update Atlas on the PC, then open this again.";
   }
   const models = gate.models && typeof gate.models === "object" ? obj(gate.models) : null;
   const mode = String(gate.mode || "").trim().toLowerCase();
@@ -647,7 +647,7 @@ export function introLines(plan, status) {
   const p = obj(plan);
   const lines = [];
   if (p.missing) {
-    lines.push("This PC has not sent the new four-condition training plan yet. Update the backend by running apply-patches.ps1, then open this again.");
+    lines.push("This PC has not sent the new four-condition training plan yet. Update Atlas on the PC, then open this again.");
     return lines;
   }
   const first = (Array.isArray(p.rounds) ? p.rounds : [])[0];
@@ -821,7 +821,7 @@ export function dateWords(seconds) {
 
 /** Shown when the PC has not sent `gate.training.adaptation` at all. */
 export const ADAPT_MISSING =
-  "This PC has not sent its Live additions yet. Update the backend by running apply-patches.ps1, then open this again.";
+  "This PC has not sent its Live additions yet. Update Atlas on the PC, then open this again.";
 
 /** The drift guard, in the PC's contract's own words. */
 export const DRIFT_NOTE =

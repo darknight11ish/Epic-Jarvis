@@ -77,7 +77,7 @@ object Quiz {
     const val ANSWER_PREFIX = "Answer: "
     const val ACCENT_ROW_LABEL = "Spanish letters"
     // Word for word the contract's line for a PC that sends no "mode" (C2).
-    const val OLD_PC = "Your PC's Jarvis does not have Spanish practice yet - run apply-patches.ps1 on the PC."
+    const val OLD_PC = "Your PC's Jarvis does not have Spanish practice yet - update Atlas on the PC."
     const val KEEP_OPEN = "Keep these questions"
     const val KEEP_DO = "Keep and finish"
     const val CANCEL = "Cancel"

@@ -81,8 +81,8 @@ object Hardware {
     const val OFF_TITLE = "What is off, and why:"
     const val RESTART = "Ollama has not picked these settings up yet. Quit Ollama (right-click " +
         "its icon by the clock, then Quit Ollama) and start it again from the Start menu."
-    const val UPDATE = "This PC's Atlas does not have the hardware part yet. Update the backend " +
-        "by running apply-patches.ps1, then open this again."
+    const val UPDATE = "This PC's Atlas does not have the hardware part yet. Update Atlas on the PC" +
+        ", then open this again."
 
     /** The hardware read did not answer in time; the card offers a retry. */
     const val DID_NOT_ANSWER =

@@ -47,11 +47,11 @@ export const ALREADY_CHOSEN = "This preset is already chosen.";
 export const STALE_WORDS =
   "The PC link is stale. Wait for it to come back, then try again.";
 export const UNAVAILABLE_WORDS =
-  "This PC does not have the preset selector yet. Update the backend by " +
-  "running apply-patches.ps1.";
+  "This PC does not have the preset selector yet. Update Atlas on the PC" +
+  ".";
 export const BAD_ANSWER_WORDS =
-  "The PC answered, but not in a way this app can read. Update the backend " +
-  "by running apply-patches.ps1.";
+  "The PC answered, but not in a way this app can read. Update Atlas on the PC" +
+  ".";
 export const NO_PRESETS_WORDS = "The PC listed no presets.";
 export const NO_CHOICE_WORDS = "No preset chosen yet";
 export const BEING_PREPARED = "Being prepared";
@@ -68,8 +68,8 @@ export const APPLY_WAITING =
   "The apply/lane patch is not on the PC yet. Until it lands, no preset can " +
   "be applied; nothing changes here.";
 export const CONTRACT_SHAPE_UPDATE =
-  "This PC's Atlas sent the older preset contract shape. Update the backend " +
-  "by running apply-patches.ps1, then open this again.";
+  "This PC's Atlas sent the older preset contract shape. Update Atlas on the PC" +
+  ", then open this again.";
 
 /**
  * Is the DESKTOP APP wired to apply a preset yet?

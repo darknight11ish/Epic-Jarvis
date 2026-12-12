@@ -545,7 +545,7 @@ class CustomVoicesTest {
         assertEquals("Atlas is busy talking or listening. Try it again in a moment.", CustomVoices.TRY_BUSY)
         assertEquals("Stopped, because Atlas is talking or listening now.", CustomVoices.TRY_STOPPED)
         assertEquals(
-            "Your PC cannot play an animal's voice yet. In PowerShell on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis.",
+            "Your PC cannot play an animal's voice yet. Update Atlas on the PC, then restart it.",
             CustomVoices.TRY_UPDATE,
         )
         // A second Try it while the PC is still making one: its own words.
@@ -645,7 +645,7 @@ class CustomVoicesTest {
         assertEquals("Atlas is busy talking or listening. Try again in a moment.", CustomVoices.HEAR_BUSY)
         assertEquals("Atlas is locked right now. Unlock it, then try again.", CustomVoices.HEAR_LOCKED)
         assertEquals(
-            "Your PC cannot play voice samples yet. In PowerShell on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis.",
+            "Your PC cannot play voice samples yet. Update Atlas on the PC, then restart it.",
             CustomVoices.HEAR_UPDATE,
         )
         assertEquals("Playing American (female) - Bella.", CustomVoices.hearPlaying("American (female) - Bella"))

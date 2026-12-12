@@ -1,0 +1,1 @@
+- **The apps say "update Atlas on the PC" instead of naming a script:** about 80 of the apps' own sentences that told you to run `apply-patches.ps1` (or paste a PowerShell line) now just say to update Atlas on the PC. Sentences the PC itself sends still name the script for now; those change in a later PC-side update.

@@ -127,7 +127,7 @@ class WikiContractTest {
 
     @Test
     fun `an older desktop is told to update`() {
-        assertTrue(Wiki.failure(ApiError.NotFound)!!.contains("apply-patches"))
+        assertTrue(Wiki.failure(ApiError.NotFound)!!.contains("update Atlas on the PC"))
         assertEquals(null, Wiki.failure(ApiError.BadToken))
     }
 }

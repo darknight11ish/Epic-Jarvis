@@ -84,15 +84,14 @@ export const NOTHING_CHANGED =
   "Nothing has been changed yet. Pick answers and read the plan below; " +
   "nothing is written until you press Apply and then confirm.";
 export const UPDATE_WORDS =
-  "This PC's Jarvis does not have the setup questionnaire yet. In PowerShell " +
-  "on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then " +
-  "restart Atlas and open this again.";
+  "This PC's Jarvis does not have the setup questionnaire yet. Update Atlas " +
+  "on the PC, then open this again.";
 export const BAD_READ_WORDS =
-  "Atlas answered, but not in a way this app can read. Update the backend by " +
-  "running apply-patches.ps1.";
+  "Atlas answered, but not in a way this app can read. Update Atlas on the PC" +
+  ".";
 export const BAD_PLAN_WORDS =
-  "Atlas answered, but not with a readable plan. Update the backend by " +
-  "running apply-patches.ps1.";
+  "Atlas answered, but not with a readable plan. Update Atlas on the PC" +
+  ".";
 export const APPLY_HELD =
   "The connection to Jarvis is catching up. Applying your answers waits until " +
   "it is back - it changes settings, and a stale link must not carry a " +

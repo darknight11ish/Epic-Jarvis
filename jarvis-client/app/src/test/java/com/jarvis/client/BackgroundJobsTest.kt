@@ -135,7 +135,7 @@ class BackgroundJobsTest {
         // before the slice, and it must not go blank because a route is missing.
         assertEquals("j1", Jobs.feedOf(r)?.jobs?.single()?.id)
         val line = Jobs.readLine(r)!!
-        assertTrue(line, line.contains("apply-patches.ps1"))
+        assertTrue(line, line.contains("Update Atlas on the PC"))
     }
 
     @Test
@@ -291,11 +291,11 @@ class BackgroundJobsTest {
     }
 
     @Test
-    fun `a missing route names the patch to run`() {
+    fun `a missing route says to update Atlas`() {
         for (e in listOf(ApiError.NotFound, ApiError.NotAvailable)) {
             val start = Jobs.startSaid(null, e)
             assertTrue(start is Jobs.Said.Refused)
-            assertTrue(wordsOf(start).contains("apply-patches.ps1"))
+            assertTrue(wordsOf(start).contains("Update Atlas on the PC"))
             assertEquals(Jobs.UPDATE, wordsOf(Jobs.answerSaid(null, e)))
         }
     }

@@ -121,7 +121,7 @@ await check("nothing could be read: five plain sentences, no numbers made up", a
 
 await check("an older backend says to update, in words", async () => {
   const page = await open({ available: false,
-    why: "This PC's Jarvis does not have PC help yet. Update the backend by running apply-patches.ps1, then try again." });
+    why: "This PC's Jarvis does not have PC help yet. Update Atlas on the PC, then try again." });
   await press(page);
   const s = await state(page);
   await page.close();

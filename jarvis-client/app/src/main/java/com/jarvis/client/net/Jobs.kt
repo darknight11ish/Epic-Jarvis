@@ -122,7 +122,7 @@ object Jobs {
      * same shape as [Tasks.UPDATE], and the same remedy.
      */
     const val UPDATE = "This PC's Atlas does not have starting a background job yet. " +
-        "Update the backend by running apply-patches.ps1, then try again."
+        "Update Atlas on the PC, then try again."
 
     /** The PC answered `ok: false` with no sentence of its own. Never left blank. */
     const val START_REFUSED = "Your PC did not start the job, and did not say why."

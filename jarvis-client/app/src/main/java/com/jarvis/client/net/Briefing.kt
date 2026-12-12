@@ -74,7 +74,7 @@ object Briefing {
         "Since you last talked to Jarvis, on either app: what went off, approval cards waiting, " +
             "unread email and what is next. Put together on your PC without the AI model."
     const val MISSED_MISSING =
-        "Your PC's Jarvis does not have \"What did I miss?\" yet - run apply-patches.ps1 on the PC."
+        "Your PC's Jarvis does not have \"What did I miss?\" yet - update Atlas on the PC."
     const val MISSED_BODY = "{\"missed\":true}"
 
     /** All a notification ever says (jarvis_briefing.LOCK_SCREEN). */

@@ -95,7 +95,7 @@ object Entities {
     const val EMPTY =
         "Nothing here yet. When a saved fact mentions a person, pet, place or thing, it appears here by name - and two names appear together when one fact mentions both."
     const val MISSING =
-        "Your PC's Atlas cannot list these names yet - run apply-patches.ps1 on the PC to update it."
+        "Your PC's Atlas cannot list these names yet - update Atlas on the PC."
     const val BACK = "Back to the list"
 
     // The connections' own words (2026-10-11). Phone-only, like TITLE and

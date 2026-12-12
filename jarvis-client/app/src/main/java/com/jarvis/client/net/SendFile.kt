@@ -134,7 +134,7 @@ object SendFile {
 
     /** An older PC without the module (404/501 from the list route). */
     const val MISSING =
-        "Your PC's Atlas cannot send files to your phone yet - run apply-patches.ps1 on the PC."
+        "Your PC's Atlas cannot send files to your phone yet - update Atlas on the PC."
 
     /**
      * The phone's own sentence while the private lists are hidden. This route

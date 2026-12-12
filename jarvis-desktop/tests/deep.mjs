@@ -68,9 +68,9 @@ await check("every real deep_status() is read as the PC sent it", async () => {
 await check("off: the backend's why, and where to turn it on", async () => {
   const line = leadLine(readDeep(BM.deep_off));
   assert.match(line, /^The big-model switch is off\. To use it, open Settings, go to "Big model \(slow\)"/);
-  const old = readDeep({ available: false, why: "Update the backend by running apply-patches.ps1." });
+  const old = readDeep({ available: false, why: "Update Atlas on the PC." });
   assert.equal(old.update, true);
-  assert.equal(leadLine(old), "Update the backend by running apply-patches.ps1.");
+  assert.equal(leadLine(old), "Update Atlas on the PC.");
 });
 
 await check("asking: the backend's own words, queued or refused", async () => {

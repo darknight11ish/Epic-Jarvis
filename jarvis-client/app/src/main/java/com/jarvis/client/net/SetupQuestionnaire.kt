@@ -65,8 +65,8 @@ object SetupQuestionnaire {
         "This screen only shows what your answers would change. The changes are " +
             "made on the PC, in the same card there; nothing is applied from here."
     const val UPDATE_WORDS =
-        "This PC's Jarvis does not have the setup questionnaire yet. Update the " +
-            "backend by running apply-patches.ps1 on the PC, then open this again."
+        "This PC's Jarvis does not have the setup questionnaire yet. Update Atlas " +
+            "on the PC, then open this again."
     const val MISSING = UPDATE_WORDS
     const val NOTHING_CHANGED =
         "Nothing has been changed. Pick answers to see the plan below; applying " +

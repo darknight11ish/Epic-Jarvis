@@ -58,7 +58,7 @@ export const HEADING = "Hands-free mode";
 /** This app's own line for a PC whose Jarvis has no such route yet - byte for
  *  byte Rust's `handsfree::HANDSFREE_MISSING`. */
 export const MISSING =
-  "Your PC's Atlas does not have hands-free mode yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Atlas does not have hands-free mode yet - update Atlas on the PC.";
 
 export const ON_SAID = "Hands-free mode is on. Say one word from the list when a card is read out.";
 export const OFF_SAID = "Hands-free mode is off. Cards need a tap again.";

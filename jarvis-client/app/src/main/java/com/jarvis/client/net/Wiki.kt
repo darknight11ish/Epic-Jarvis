@@ -138,7 +138,7 @@ object Wiki {
     fun failure(e: ApiError): String? = when (e) {
         ApiError.NotFound ->
             "This desktop has no wiki builder yet - its backend needs wiki.patch " +
-                "(run apply-patches.ps1 on the PC). Nothing was added."
+                "(update Atlas on the PC). Nothing was added."
         else -> null
     }
 }

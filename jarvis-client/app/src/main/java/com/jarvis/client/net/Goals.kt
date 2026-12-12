@@ -108,7 +108,7 @@ object Goals {
     const val ALL_STEPS_DONE = "Every step is marked done."
 
     const val MISSING = "Your PC's Jarvis does not have Goals yet - run apply-patches.ps1 on the PC."
-    const val TOO_OLD = "Not changed. Your PC's Atlas does not have Goals yet - run apply-patches.ps1 on the PC."
+    const val TOO_OLD = "Not changed. Your PC's Atlas does not have Goals yet - update Atlas on the PC."
     const val ALREADY_GONE = "That goal is not there any more."
     const val NOT_AVAILABLE = "Not changed. Atlas's scheduler is not available on your PC right now."
 

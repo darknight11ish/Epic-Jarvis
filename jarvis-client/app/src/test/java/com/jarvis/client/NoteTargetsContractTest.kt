@@ -46,7 +46,7 @@ class NoteTargetsContractTest {
         // It answers 404, which JarvisApi.probe turns into ApiError.NotFound.
         assertEquals(404, status("older_backend"))
         val t = NoteCapture.targetsFailure(ApiError.NotFound, "generic")
-        assertTrue(NoteCapture.noTargetsLine(t).contains("apply-patches"))
+        assertTrue(NoteCapture.noTargetsLine(t).contains("update Atlas on the PC"))
         // And its body, if it were ever read as a list, is not one.
         assertTrue(NoteCapture.targets(body("older_backend")) is NoteCapture.Targets.Unknown)
     }

@@ -185,7 +185,7 @@ await check("CONTROL: the five commands sit with the Settings window only", asyn
 await check("the missed-sentence and waiting words are one place", async () => {
   assert.equal(TITLE, "Protected from Atlas");
   assert.match(WAITING_REMOVE, /approval card/);
-  assert.match(MISSING, /apply-patches/);
+  assert.match(MISSING, /[Uu]pdate Atlas on the PC/);
 });
 
 /* ── The Settings page, in a browser ─────────────────────────────────────── */

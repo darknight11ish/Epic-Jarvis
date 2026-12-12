@@ -910,7 +910,7 @@ function paintRepeat() {
 
 function testBlocker() {
   const can = VT.understands(status);
-  if (!can.measure) return "This PC's Atlas cannot run the test yet. Update the backend by running apply-patches.ps1.";
+  if (!can.measure) return "This PC's Atlas cannot run the test yet. Update Atlas on the PC.";
   const gate = status.gate || {};
   const prints = gate.prints || {};
   const trained = ["desktop", "phone", "general"].some((k) => prints[k] && prints[k].trained === true);

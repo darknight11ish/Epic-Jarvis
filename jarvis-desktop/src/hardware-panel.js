@@ -49,7 +49,7 @@ export const HW = {
   noLong: "Long conversations: no separate model.",
   noPictures: "Pictures: off.",
   restart: "Ollama has not picked these settings up yet. Quit Ollama (right-click its icon by the clock, then Quit Ollama) and start it again from the Start menu.",
-  update: "This PC's Atlas does not have the hardware part yet. Update the backend by running apply-patches.ps1, then open this again.",
+  update: "This PC's Atlas does not have the hardware part yet. Update Atlas on the PC, then open this again.",
 };
 
 /** The same words the second card uses while its card waits. */

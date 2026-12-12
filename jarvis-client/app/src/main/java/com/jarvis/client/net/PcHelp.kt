@@ -35,8 +35,8 @@ object PcHelp {
     const val CHECK = "Check now"
     const val CHECKING = "Checking your PC…"
 
-    const val UPDATE = "This PC's Jarvis does not have PC help yet. Update the backend by " +
-        "running apply-patches.ps1, then try again."
+    const val UPDATE = "This PC's Jarvis does not have PC help yet. Update Atlas on the PC" +
+        ", then try again."
 
     /** The phone's own line before the first check. */
     const val INTRO = "Why is your PC slow, how full are its drives, what is using the " +

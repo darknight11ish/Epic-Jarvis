@@ -48,7 +48,7 @@ export const NOTE =
   "It uses the same account as reading email, set up on the PC.";
 
 /** What a PC without jarvis_email_send.py says (Rust SENDING_MISSING). */
-export const MISSING = "Your PC's Atlas cannot send email yet - run apply-patches.ps1 on the PC.";
+export const MISSING = "Your PC's Atlas cannot send email yet - update Atlas on the PC.";
 
 /** The widget's line for an email card, and its Approve button. */
 export const EMAIL_DETAIL = "An email - open the Atlas bar to read all of it before approving.";

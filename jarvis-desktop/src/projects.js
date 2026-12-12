@@ -161,7 +161,7 @@ export const PLAN_WORDS = {
   reading: "Reading the plan…",
   export: "Export hub note to Obsidian",
   export_title: "Writes one read-only copy of this project into your Obsidian vault. It asks you with one approval card first, and no benchmark number ever goes into the note.",
-  export_missing: "Your PC's Atlas cannot write a project's hub note yet - update it by running apply-patches.ps1 on the PC.",
+  export_missing: "Your PC's Atlas cannot write a project's hub note yet - update Atlas on the PC.",
   export_waiting: "Waiting for your approval card.",
   export_more: "The note is rebuilt from this project every time, and it is never read back.",
   ready: "Ready now",

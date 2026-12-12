@@ -366,7 +366,7 @@ const TOKEN_SOURCE = {
   "settings-file": "set here by an older version, still in the settings file as plain text",
   environment: "from the JARVIS_TOKEN / HUD_TOKEN environment variable",
   "backend-credential-manager": "Atlas's own, kept in Windows Credential Manager",
-  "backend-file": "Atlas's own, still in its old plain-text file - update the backend (apply-patches.ps1) to move it",
+  "backend-file": "Atlas's own, still in its old plain-text file - update Atlas on the PC to move it",
 };
 
 async function loadConnection() {
@@ -3313,7 +3313,7 @@ const sc = {
 const SC_WAITING =
   `Waiting for your approval. Approve it ${APPROVE_WHERE} — nothing changes until you do.`;
 const SC_UPDATE =
-  "This PC's Atlas does not have the second graphics card part yet. Update the backend by running apply-patches.ps1, then open this again.";
+  "This PC's Atlas does not have the second graphics card part yet. Update Atlas on the PC, then open this again.";
 /** The main switch has no row in `features`; these are its words. */
 const SC_MASTER = {
   id: "master",
@@ -4426,7 +4426,7 @@ const bm = {
 };
 
 const BM_UPDATE =
-  "This PC's Atlas does not have the big model part yet. Update the backend by running apply-patches.ps1, then open this again.";
+  "This PC's Atlas does not have the big model part yet. Update Atlas on the PC, then open this again.";
 /** The main switch has no row in `switches`; these are its words. */
 const BM_MASTER = {
   id: "master",
@@ -4815,7 +4815,7 @@ const vc = {
 };
 
 const VC_UPDATE =
-  "This PC's Atlas does not report its voice settings yet. Update the backend by running apply-patches.ps1, then open this again.";
+  "This PC's Atlas does not report its voice settings yet. Update Atlas on the PC, then open this again.";
 
 let vcReadSeq = 0;
 let vcBusy = false;

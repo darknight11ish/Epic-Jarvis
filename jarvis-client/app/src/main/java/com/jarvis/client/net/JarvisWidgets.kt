@@ -63,7 +63,7 @@ object JarvisWidgets {
             "widget by itself, touch and hold it, choose Widgets, then Atlas, then " +
             "\"Atlas widget 1\", \"2\", \"3\", \"4\", \"5\" or \"6\"."
     const val EMPTY = "No widgets yet."
-    const val MISSING = "Your PC's Atlas cannot make widgets yet - run apply-patches.ps1 on the PC."
+    const val MISSING = "Your PC's Atlas cannot make widgets yet - update Atlas on the PC."
     const val PREVIEW_TITLE = "Preview - not added yet"
     // The look pickers under a preview (2026-11-14).
     const val LOOK_ACCENT = "Accent colour"

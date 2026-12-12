@@ -474,10 +474,10 @@ object SecondCard {
         is Read.Loaded -> null
         Read.OlderBackend ->
             "Your PC's Atlas is older than this screen, so it has no second-card " +
-                "switches yet. Update the backend on the PC with apply-patches.ps1, then tap Refresh."
+                "switches yet. Update Atlas on the PC, then tap Refresh."
         Read.NotInstalled ->
             "Atlas on your PC could not load its second-card part (jarvis_second_card.py). " +
-                "Running apply-patches.ps1 on the PC again puts it back."
+                "Updating Atlas on the PC again puts it back."
         is Read.Failed -> read.reason
     }
 

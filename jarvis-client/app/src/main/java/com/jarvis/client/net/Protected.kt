@@ -197,7 +197,7 @@ object Protected {
     fun failure(e: ApiError): String? = when (e) {
         ApiError.NotFound ->
             "This desktop has no protection list yet - its backend needs the protected-items " +
-                "plugin (run apply-patches.ps1 on the PC). Nothing was changed."
+                "plugin (update Atlas on the PC). Nothing was changed."
         else -> null
     }
 }

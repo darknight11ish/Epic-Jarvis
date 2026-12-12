@@ -223,7 +223,7 @@ check("a PC without the fields answers the local copy, marked pc: false", () => 
   assert.equal(got.active, "", "an old answer does not name a preset");
   assert.deepEqual(got.dials, P.defaultDials());
   assert.equal(got.custom.length, 0);
-  assert.ok(P.UPDATE_SENTENCE.includes("apply-patches.ps1"));
+  assert.ok(P.UPDATE_SENTENCE.includes("update Atlas on the PC"));
 });
 
 check("no answer at all is never drawn as a preset choice", () => {

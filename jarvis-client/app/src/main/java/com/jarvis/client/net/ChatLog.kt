@@ -621,7 +621,7 @@ object ChatLog {
      * thing missing), and this sentence says the useful thing to do.
      */
     const val PIN_OLD_PC =
-        "This PC's Atlas cannot pin chats yet. Update it by running apply-patches.ps1 on the PC."
+        "This PC's Atlas cannot pin chats yet. Update Atlas on the PC."
 
     /** A refusal the PC gave no plain sentence for (contract 400, or anything else). */
     const val PIN_REFUSED = "The pin was not changed. Your PC did not accept it."
@@ -694,7 +694,7 @@ object ChatLog {
      * reading the pin route gets), or a chat it does not know. Says what to do.
      */
     const val ARCHIVE_OLD_PC =
-        "This PC's Atlas cannot archive chats yet. Update it by running apply-patches.ps1 on the PC."
+        "This PC's Atlas cannot archive chats yet. Update Atlas on the PC."
 
     /** A refusal the PC gave no plain sentence for (contract 400, or anything else). */
     const val ARCHIVE_REFUSED = "The archive change was not made. Your PC did not accept it."
@@ -833,7 +833,7 @@ object ChatLog {
      */
     const val CLEAR_OLD_PC =
         "Nothing was deleted: your PC's Atlas is older than this app, so it cannot ask first. " +
-            "Update the backend on the PC with apply-patches.ps1, then try Delete again."
+            "Update Atlas on the PC, then try Delete again."
 
     /**
      * What `POST /api/conversations/clear` answered: whether the conversation

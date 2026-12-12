@@ -350,7 +350,7 @@ object Notes {
     fun failure(e: ApiError): String? = when (e) {
         ApiError.NotFound ->
             "This desktop has no notes editor yet - its backend needs the notes-edit plugin " +
-                "(run apply-patches.ps1 on the PC). Nothing was changed."
+                "(update Atlas on the PC). Nothing was changed."
         ApiError.NotAvailable ->
             "Your PC has no Obsidian vault set up yet, so the notes editor has nothing to show. " +
                 "Set [notes.obsidian] vault_directory in jarvis-framework.toml (docs/INSTALL.md, Notes)."

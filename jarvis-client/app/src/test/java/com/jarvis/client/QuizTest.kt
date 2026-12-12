@@ -389,7 +389,7 @@ class QuizTest {
         assertNull(q.keySource)
         assertNull(q.notice)
         assertEquals(
-            "Your PC's Jarvis does not have Spanish practice yet - run apply-patches.ps1 on the PC.",
+            "Your PC's Jarvis does not have Spanish practice yet - update Atlas on the PC.",
             Quiz.OLD_PC,
         )
         // A notice on a text quiz is not shown; an unknown level or key source is dropped.

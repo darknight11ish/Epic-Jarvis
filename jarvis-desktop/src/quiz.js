@@ -87,7 +87,7 @@ export const SPANISH_INTRO =
   "Type your answers in Spanish. Paste some Spanish text of your own and the questions come from it, " +
   "or leave the box empty and Jarvis writes the sentences. Nothing is saved unless you choose Keep, nothing is learned, and nothing leaves this PC.";
 export const OLD_PC_SPANISH =
-  "Your PC's Jarvis does not have Spanish practice yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Jarvis does not have Spanish practice yet - update Atlas on the PC.";
 export const ACCENT_ROW_LABEL = "Spanish letters";
 
 /** "Level B1 (roughly)". Empty for no level. */

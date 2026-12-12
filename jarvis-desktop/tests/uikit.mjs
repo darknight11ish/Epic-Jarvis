@@ -911,7 +911,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             return window.__recentChanges || {
               available: false,
               why: "This PC's Jarvis does not have the changes list yet. Update " +
-                   "the backend by running apply-patches.ps1, then open this again.",
+                   "Atlas on the PC, then open this again.",
             };
           // "Match Windows light or dark mode" (commands.rs ThemePrefs). A
           // scenario sets window.__themePrefs; unset, the shell is treated as
@@ -1332,7 +1332,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             sc.reads += 1;
             if (sc.getFails) throw new Error(sc.getFails);
             if (sc.unavailable) {
-              return { available: false, why: "This PC's Jarvis does not have the second graphics card part yet. Update the backend by running apply-patches.ps1, then open this again." };
+              return { available: false, why: "This PC's Jarvis does not have the second graphics card part yet. Update Atlas on the PC, then open this again." };
             }
             return JSON.parse(JSON.stringify(sc.status));
           }
@@ -1426,7 +1426,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             vs.reads += 1;
             if (vs.getFails) throw new Error(vs.getFails);
             if (vs.unavailable) {
-              return { available: false, why: "This PC's Jarvis does not report its voice settings yet. Update the backend by running apply-patches.ps1, then open this again." };
+              return { available: false, why: "This PC's Jarvis does not report its voice settings yet. Update Atlas on the PC, then open this again." };
             }
             return JSON.parse(JSON.stringify(vs.status));
           }
@@ -1499,7 +1499,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
               case "get_custom_voices":
                 v.reads += 1;
                 if (v.voicesUnavailable) {
-                  return { available: false, why: "This PC's Jarvis does not have custom voices yet. Update the backend by running apply-patches.ps1, then open this again." };
+                  return { available: false, why: "This PC's Jarvis does not have custom voices yet. Update Atlas on the PC, then open this again." };
                 }
                 return JSON.parse(JSON.stringify(v.voices));
               case "create_custom_voice":
@@ -1577,7 +1577,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             h.reads += 1;
             if (h.getFails) throw new Error(h.getFails);
             if (h.unavailable) {
-              return { available: false, why: "This PC's Jarvis does not have the hardware part yet. Update the backend by running apply-patches.ps1, then open this again." };
+              return { available: false, why: "This PC's Jarvis does not have the hardware part yet. Update Atlas on the PC, then open this again." };
             }
             return JSON.parse(JSON.stringify(h.status));
           }
@@ -1615,7 +1615,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             bm.reads += 1;
             if (bm.getFails) throw new Error(bm.getFails);
             if (bm.unavailable) {
-              return { available: false, why: "This PC's Jarvis does not have the big model part yet. Update the backend by running apply-patches.ps1, then open this again." };
+              return { available: false, why: "This PC's Jarvis does not have the big model part yet. Update Atlas on the PC, then open this again." };
             }
             return JSON.parse(JSON.stringify(bm.status));
           }
@@ -1666,7 +1666,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             d.reads += 1;
             if (d.getFails) throw new Error(d.getFails);
             if (d.unavailable) {
-              return { available: false, why: "This PC's Jarvis does not have the big model part yet. Update the backend by running apply-patches.ps1, then open this again." };
+              return { available: false, why: "This PC's Jarvis does not have the big model part yet. Update Atlas on the PC, then open this again." };
             }
             return JSON.parse(JSON.stringify(d.status));
           }
@@ -1704,7 +1704,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             window.__factHistoryReads = (window.__factHistoryReads || []).concat([args.id]);
             if (window.__factHistoryMissing) {
               return { available: false, why: "Your PC's Jarvis cannot show a fact's history yet - " +
-                "run apply-patches.ps1 on the PC to update it." };
+                "update Atlas on the PC." };
             }
             const facts = ((brain && brain.memory_facts && brain.memory_facts.facts) || []);
             const byId = new Map(facts.map((f) => [f.id, f]));
@@ -1960,7 +1960,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             if (window.__sourcesMissingRoute) {
               return { available: false,
                        why: "Your PC's Jarvis cannot show where this answer came from yet - " +
-                            "run apply-patches.ps1 on the PC to update it." };
+                            "update Atlas on the PC." };
             }
             const table = window.__chatSources || {};
             const found = table[args.turnId] || table.default || { sources: [], unverified_quotes: [] };
@@ -2243,7 +2243,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             const g = window.__goals;
             if (!g) {
               return { available: false, why: "Your PC's Jarvis does not have Goals yet - " +
-                "run apply-patches.ps1 on the PC." };
+                "update Atlas on the PC." };
             }
             g.reads += 1;
             if (g.fails) throw new Error(g.fails);
@@ -2420,7 +2420,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           case "brain_retirement_defaults":
           case "brain_retirement_run": {
             const rt = window.__retirement;
-            if (!rt) throw new Error("Your PC's Atlas cannot work out a retirement what-if yet - run apply-patches.ps1 on the PC.");
+            if (!rt) throw new Error("Your PC's Atlas cannot work out a retirement what-if yet - update Atlas on the PC.");
             rt.calls.push({ cmd, ...(cmd === "brain_retirement_run" ? { values: args.values } : {}) });
             if (cmd === "brain_retirement_run" && state.stale) throw new Error("the event stream is stale");
             if ((window.__security.hidden && !window.__security.revealed) || window.__appLock) {
@@ -3235,7 +3235,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             if (a.listFails) throw new Error(a.listFails);
             if (a.missing) {
               return { available: false, why: "This PC's Jarvis does not learn automatically yet. " +
-                "Update the backend by running apply-patches.ps1, then open this again." };
+                "Update Atlas on the PC, then open this again." };
             }
             const all = [...a.facts].sort((x, y) => y.saved_at - x.saved_at);
             const older = args.before == null ? all : all.filter((f) => f.saved_at < args.before);
@@ -3310,7 +3310,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             if (h.listFails) throw new Error(h.listFails);
             if (h.missing) {
               return { available: false, why: "This PC's Jarvis does not keep chat history yet. " +
-                "Update the backend by running apply-patches.ps1, then open this again." };
+                "Update Atlas on the PC, then open this again." };
             }
             if (args.tag) h.reads[h.reads.length - 1].tag = args.tag;
             h.reads[h.reads.length - 1].archived = args.archived === true;
@@ -3347,7 +3347,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             h.tagReads = (h.tagReads || 0) + 1;
             if (!h.tags) {
               return { available: false, why: "This PC's Jarvis cannot sort chats under tags yet. " +
-                "Update the backend by running apply-patches.ps1, then open this again." };
+                "Update Atlas on the PC, then open this again." };
             }
             const sec = window.__security;
             const count = (id) => h.conversations.filter((c) => c.tag_id === id).length;
@@ -3677,7 +3677,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           case "spending_categories_reset":
           case "spending_suggest": {
             const sp = window.__spending;
-            if (!sp) throw new Error("Your PC's Atlas cannot add up spending yet - run apply-patches.ps1 on the PC.");
+            if (!sp) throw new Error("Your PC's Atlas cannot add up spending yet - update Atlas on the PC.");
             sp.calls.push({ cmd, args: JSON.parse(JSON.stringify(args || {})) });
             if (sp.fails && sp.fails[cmd]) throw new Error(sp.fails[cmd]);
             const writes = cmd !== "chat_table" && cmd !== "get_spending" && cmd !== "spending_profile_read";

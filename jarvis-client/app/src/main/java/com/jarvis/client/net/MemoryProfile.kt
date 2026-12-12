@@ -66,7 +66,7 @@ object MemoryProfile {
 
     /** A pin the PC could not do at all (no route, or an older store). */
     const val TOO_OLD =
-        "Not changed. Your PC's Atlas cannot keep facts in mind yet - run apply-patches.ps1 on the PC to update it."
+        "Not changed. Your PC's Atlas cannot keep facts in mind yet - update Atlas on the PC."
 
     /** A 404 that said "no such fact". */
     const val ALREADY_GONE = "Atlas had no such fact any more."

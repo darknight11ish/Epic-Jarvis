@@ -153,7 +153,7 @@ class AntislopTest {
         assertTrue(Antislop.missing(ApiError.NotAvailable))
         assertTrue(Antislop.missing(ApiError.Server(501, "")))
         assertFalse(Antislop.missing(ApiError.Server(500, "")))
-        assertTrue(Antislop.MISSING.contains("apply-patches.ps1"))
+        assertTrue(Antislop.MISSING.contains("update Atlas on the PC"))
     }
 
     // ------------------------------------------------------ changing it ----

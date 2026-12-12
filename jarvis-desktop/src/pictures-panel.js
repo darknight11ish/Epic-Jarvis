@@ -103,7 +103,7 @@ export const WORDS = {
   showing_for: "Showing",
   seed: "Seed",
   hidden_short: "Turn off Hide memory lists to see your pictures.",
-  missing: "Your PC's Jarvis does not have pictures yet — run apply-patches.ps1 on the PC.",
+  missing: "Your PC's Jarvis does not have pictures yet — update Atlas on the PC.",
   under_link: "A picture is never sent anywhere by Jarvis. It stays in the folder above.",
   // The PC's own 409 question, and the owner's two answers to it. The button's
   // "(about N minutes)" is added from the PC's estimate; nothing here guesses

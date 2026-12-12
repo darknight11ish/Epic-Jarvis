@@ -29,8 +29,8 @@ export const MISSING =
   "This PC's Jarvis does not have the start-up preset setting yet. Update the " +
   "backend by running apply-patches.ps1, then open this again.";
 export const BAD_ANSWER =
-  "The PC answered, but not in a way this app can read. Update the backend by " +
-  "running apply-patches.ps1.";
+  "The PC answered, but not in a way this app can read. Update Atlas on the PC" +
+  ".";
 export const STALE =
   "The connection to Jarvis is catching up, so nothing can be saved until it does.";
 export const REFUSED = "That did not work.";

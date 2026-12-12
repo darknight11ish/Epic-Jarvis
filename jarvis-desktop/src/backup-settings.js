@@ -73,7 +73,7 @@ const PHONE_WAITING = (until) => "It waits until " + (until || "it expires") +
   ". Nothing has been written yet - the file appears when you press Write it. " +
   "The code your phone showed is the only thing that opens it.";
 const PHONE_NO_CODE = "Type the recovery code your phone showed first.";
-const MISSING = "Your PC's Atlas cannot make backups yet - run apply-patches.ps1 on this PC.";
+const MISSING = "Your PC's Atlas cannot make backups yet - update Atlas on this PC.";
 
 /** Never trusts the bridge's raw answer blindly (the same defence
  * folders.js's readFolders uses): a missing, malformed or unavailable

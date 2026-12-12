@@ -87,7 +87,7 @@ object Calendar {
 
     /** A PC without the route at all. */
     const val MISSING =
-        "Your PC's Atlas does not have its own calendar yet - run apply-patches.ps1 on the PC."
+        "Your PC's Atlas does not have its own calendar yet - update Atlas on the PC."
 
     /** Nothing on a day, and nothing in the month drawn. */
     const val EMPTY_DAY = "Nothing on this day."

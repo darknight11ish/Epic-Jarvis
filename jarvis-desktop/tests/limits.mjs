@@ -87,9 +87,9 @@ await check("the PC's words survive, and the phone's row is left out", async () 
 });
 
 await check("an older PC, and nonsense, are both read safely", async () => {
-  const old = normaliseLimits({ available: false, why: "run apply-patches.ps1" });
+  const old = normaliseLimits({ available: false, why: "update Atlas on the PC" });
   assert.equal(old.available, false);
-  assert.equal(old.why, "run apply-patches.ps1");
+  assert.equal(old.why, "update Atlas on the PC");
   assert.deepEqual(old.rows, []);
   assert.equal(normaliseLimits(null).rows.length, 0);
   assert.equal(normaliseLimits({ limits: "nope" }).rows.length, 0);
