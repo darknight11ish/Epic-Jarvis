@@ -236,7 +236,7 @@
     {
      "asks": "-",
      "id": "call_recording",
-     "line": "Off. Turning it on is a hand edit of [call_recording] enabled in the settings file on this PC - there is no in-app switch, the same shape GitHub research and shell commands use.",
+     "line": "Off. Say \"turn on call recording\" in chat to turn it on - it asks on one approval card.",
      "name": "Call recording (your phone's microphone)",
      "on": false,
      "state": "off",
@@ -563,7 +563,7 @@
     {
      "asks": "-",
      "id": "call_recording",
-     "line": "Off. Turning it on is a hand edit of [call_recording] enabled in the settings file on this PC - there is no in-app switch, the same shape GitHub research and shell commands use.",
+     "line": "Off. Say \"turn on call recording\" in chat to turn it on - it asks on one approval card.",
      "name": "Call recording (your phone's microphone)",
      "on": false,
      "state": "off",
@@ -886,7 +886,7 @@
     {
      "asks": "-",
      "id": "call_recording",
-     "line": "Off. Turning it on is a hand edit of [call_recording] enabled in the settings file on this PC - there is no in-app switch, the same shape GitHub research and shell commands use.",
+     "line": "Off. Say \"turn on call recording\" in chat to turn it on - it asks on one approval card.",
      "name": "Call recording (your phone's microphone)",
      "on": false,
      "state": "off",
@@ -1233,7 +1233,7 @@
     {
      "asks": "-",
      "id": "call_recording",
-     "line": "Off. Turning it on is a hand edit of [call_recording] enabled in the settings file on this PC - there is no in-app switch, the same shape GitHub research and shell commands use.",
+     "line": "Off. Say \"turn on call recording\" in chat to turn it on - it asks on one approval card.",
      "name": "Call recording (your phone's microphone)",
      "on": false,
      "state": "off",
@@ -1908,7 +1908,7 @@
     {
      "asks": "-",
      "id": "call_recording",
-     "line": "Off. Turning it on is a hand edit of [call_recording] enabled in the settings file on this PC - there is no in-app switch, the same shape GitHub research and shell commands use.",
+     "line": "Off. Say \"turn on call recording\" in chat to turn it on - it asks on one approval card.",
      "name": "Call recording (your phone's microphone)",
      "on": false,
      "state": "off",

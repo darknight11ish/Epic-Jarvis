@@ -508,6 +508,14 @@ def _read_vault_organizer():
     return M.enabled() is True
 
 
+def _read_call_recording(key):
+    """One of call recording's three switches (2026-12-12, jarvis_call_notes.py),
+    read the same way its routes read it: a damaged choices file reads as never
+    changed, so it can never teach this answer that recording is on."""
+    import jarvis_call_notes as M
+    return M.choice_state(key) is True
+
+
 def _read_timeline(source):
     """One timeline source's switch (2026-12-11, jarvis_timeline.py). Off unless
     the file says true; a damaged file reads as everything off."""
@@ -741,6 +749,9 @@ STATE_READERS = {
     "timeline_chats": lambda: _read_timeline("chats"),
     "timeline_habits": lambda: _read_timeline("habits"),
     "timeline_mood": lambda: _read_timeline("mood"),
+    "call_recording": lambda: _read_call_recording("enabled"),
+    "call_recording_keep_audio": lambda: _read_call_recording("keep_audio"),
+    "call_recording_consent": lambda: _read_call_recording("consent_handled"),
     "talk_to_type": _read_talk_to_type,
     "antislop": _read_antislop,
     "jarvis_calendar": _read_jarvis_calendar,
@@ -3202,12 +3213,9 @@ NO_COMMAND_REASON = {
     # (control_phone is opt-in in [tools].enabled, and the model switch is the
     # models row's).
     "phone-apps": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
-    # Recording a call (2026-11-04): an action the phone starts and this PC
-    # finishes - there is no in-app switch to turn on (it is a hand edit of
-    # [call_recording] enabled, the same shape github_search and shell_exec
-    # use), and every rule it has is carried by its own approval card and by
-    # the two chat sentences. Hence not-a-setting, not a missing control.
-    "call-recording": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
+    # Recording a call LEFT this table on 2026-12-12: its three switches (on,
+    # keep the sound, "I get everyone's consent myself") joined the registry,
+    # each ON through ONE card and OFF at once, so it is Switchable now.
     "model-knowledge": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     # The price radar's row LEFT this table on 2026-11-27: it has a registered
     # BoolSetting and ONE `price_radar_enable` card now, so EXTRA_CONTROLS above
@@ -3295,6 +3303,10 @@ EXTRA_CONTROLS = {
     # The vault organizer's switch (2026-12-11, settings-by-chat audit): ON is ONE
     # card, OFF is instant; the row names the sentence in its `where`.
     "vault-organizer": ("vault_organizer",),
+    # Call recording's three switches (2026-12-12): ON is ONE card each, OFF is
+    # at once; the row names the sentences in its `where`.
+    "call-recording": ("call_recording", "call_recording_keep_audio",
+                       "call_recording_consent"),
 }
 
 #: Features that ARE command-controllable but have NO desktop Settings control
@@ -3349,6 +3361,13 @@ SETTINGS_GAPS = {
                         "reason": ("The typed switch is real, but neither app draws a "
                                    "vault-organizer control yet - the next slice adds "
                                    "it to Settings on both apps.")},
+    # Call recording's three switches (2026-12-12): the same state.
+    "call-recording": {"controls": ("call_recording", "call_recording_keep_audio",
+                                    "call_recording_consent"),
+                       "desktop": "setup-ui", "phone": "setup-ui",
+                       "reason": ("The typed switches are real, but neither app draws a "
+                                  "call-recording control yet - a later slice adds "
+                                  "them to Settings on both apps.")},
 }
 
 #: Feature ids whose ADJUST phrase does not sit behind a `settings.<id>` cover
@@ -3993,6 +4012,9 @@ CARD_ON_LOOSENING = frozenset({
     # The vault organizer and the timeline's three sources (2026-12-11): ON is
     # ONE approval card, OFF is instant - the module's own request function.
     "vault_organizer", "timeline_chats", "timeline_habits", "timeline_mood",
+    # Call recording's three switches (2026-12-12): ON is ONE change_own_config
+    # card each, OFF is instant - jarvis_call_notes.request_choice.
+    "call_recording", "call_recording_keep_audio", "call_recording_consent",
 })
 #: ...and the five whose setter says it never asks. `humour` is the row the
 #: semantic read caught: `set_humor` - "At once either way - it changes wording

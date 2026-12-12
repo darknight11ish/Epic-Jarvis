@@ -6021,51 +6021,68 @@
       "name": "Record a phone call and file it as a note",
       "group": "Phone",
       "surface": "both",
-      "where": "Off by default; there is no in-app switch. Add [call_recording] enabled = true with a text editor to the settings file (jarvis-framework.toml), then say \"record call\" on the phone.",
+      "where": "Off by default. Say \"turn on call recording\" in chat or Atlas Live, on the PC or the phone (it asks on one approval card), then say \"record call\" on the phone. Two more switches work the same way: \"turn off keeping call audio\" keeps only the words, and \"turn on I get consent myself\" stops the reminder to tell the other person. There is no Settings screen for them yet.",
       "control": {
-        "type": "refused",
-        "setting_keys": [],
-        "turn_on": "turn on Record a phone call and file it as a note",
-        "turn_off": "turn off Record a phone call and file it as a note",
+        "type": "title",
+        "setting_keys": [
+          "call_recording",
+          "call_recording_keep_audio",
+          "call_recording_consent"
+        ],
+        "turn_on": "turn on call recording",
+        "turn_off": "turn off call recording",
         "adjust": [],
-        "intent": "feature_switch_refused"
+        "intent": "settings_bool"
       },
       "desktop": {
         "section": null,
-        "location": "Off by default; there is no in-app switch. Add [call_recording] enabled = true with a text editor to the settings file (jarvis-framework.toml), then say \"record call\" on the phone.",
+        "location": "Off by default. Say \"turn on call recording\" in chat or Atlas Live, on the PC or the phone (it asks on one approval card), then say \"record call\" on the phone. Two more switches work the same way: \"turn off keeping call audio\" keeps only the words, and \"turn on I get consent myself\" stops the reminder to tell the other person. There is no Settings screen for them yet.",
         "search": [
           "Record a phone call and file it as a note"
         ],
-        "found": true
+        "found": false
       },
       "phone": {
         "section": null,
-        "location": "Off by default; there is no in-app switch. Add [call_recording] enabled = true with a text editor to the settings file (jarvis-framework.toml), then say \"record call\" on the phone.",
+        "location": "Off by default. Say \"turn on call recording\" in chat or Atlas Live, on the PC or the phone (it asks on one approval card), then say \"record call\" on the phone. Two more switches work the same way: \"turn off keeping call audio\" keeps only the words, and \"turn on I get consent myself\" stops the reminder to tell the other person. There is no Settings screen for them yet.",
         "search": [
           "record a phone call and file it as a note"
         ],
         "found": false
       },
-      "status": "not-a-setting",
-      "owner": "none-needed",
-      "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
-      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "The typed switches are real - 'turn on call recording' raises ONE approval card and turning it off is instant, and the same goes for keeping the sound and 'I get consent myself' - but neither app draws a call-recording Settings control yet; both list it only in the All-features directory, and the Settings card is setup-ui's next slice.",
+      "label": "Switchable / Adjustable (Typed & Settings)",
       "label_evidence": {
-        "example_phrase": "turn on Record a phone call and file it as a note",
+        "example_phrase": "turn on call recording",
         "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
       },
       "command": {
-        "status": "not-a-setting",
-        "reason_code": "not-a-setting",
-        "owner": "none-needed",
-        "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
-        "settings_gap": null,
-        "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
+        "status": "switch",
+        "reason_code": "command",
+        "owner": "voiceprint-wiring",
+        "reason": "",
+        "settings_gap": {
+          "controls": [
+            "call_recording",
+            "call_recording_keep_audio",
+            "call_recording_consent"
+          ],
+          "desktop": "setup-ui",
+          "phone": "setup-ui",
+          "reason": "The typed switches are real, but neither app draws a call-recording control yet - a later slice adds them to Settings on both apps."
+        },
+        "label_source": "Switchable / Adjustable (Typed & Settings)"
       },
-      "own_keys": [],
+      "own_keys": [
+        "call_recording",
+        "call_recording_keep_audio",
+        "call_recording_consent"
+      ],
       "own_intents": [],
       "own_actions": {},
-      "label_note": ""
+      "label_note": "Settings control still to come: the switches work in chat today (ONE card to turn each on), and the Settings card is setup-ui's next slice."
     },
     {
       "id": "appearance",
@@ -10833,6 +10850,58 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed switch works but neither app draws a Settings control for it yet, so asking is the switch's only control"
+    },
+    {
+      "key": "call_recording",
+      "names": [
+        "call recording",
+        "recording calls",
+        "the call recorder",
+        "phone call recording"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on call recording",
+      "turn_off": "turn off call recording",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works but neither app draws a Settings control for it yet, so asking is the switch's only control"
+    },
+    {
+      "key": "call_recording_keep_audio",
+      "names": [
+        "keeping call audio",
+        "keep the call audio",
+        "the call audio",
+        "keeping the sound of calls",
+        "keeping recorded call audio"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on keeping call audio",
+      "turn_off": "turn off keeping call audio",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works but neither app draws a Settings control for it yet, so asking is the switch's only control"
+    },
+    {
+      "key": "call_recording_consent",
+      "names": [
+        "i get consent myself",
+        "i get everyone's consent myself",
+        "call recording consent",
+        "getting consent myself"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on i get consent myself",
+      "turn_off": "turn off i get consent myself",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works but neither app draws a Settings control for it yet, so asking is the switch's only control"
     }
   ],
   "setting_rows": [
@@ -14933,7 +15002,7 @@
   "command_source": "jarvis_feature_guide.control_matrix() (task-78 / PR #734)",
   "label_breakdown": {
     "Command-Only (Runs When You Ask — No Switch Needed)": {
-      "not-a-setting": 103
+      "not-a-setting": 102
     },
     "PC-Only Setting (Honest Refusal on Phone)": {
       "pc-only": 18
@@ -14945,13 +15014,13 @@
       "open-only": 2
     },
     "Switchable / Adjustable (Typed & Settings)": {
-      "planned": 31,
+      "planned": 32,
       "enforced": 16
     }
   },
   "label_counts": {
-    "Command-Only (Runs When You Ask — No Switch Needed)": 104,
-    "Switchable / Adjustable (Typed & Settings)": 48,
+    "Command-Only (Runs When You Ask — No Switch Needed)": 103,
+    "Switchable / Adjustable (Typed & Settings)": 49,
     "PC-Only Setting (Honest Refusal on Phone)": 18,
     "Always On (Core Safety Rule — Cannot Be Turned Off)": 12,
     "Settings-Only (By Design — Security Boundary)": 2
