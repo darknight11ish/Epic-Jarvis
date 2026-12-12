@@ -1319,7 +1319,7 @@ def t_the_connect_surface_shows_the_fine_grained_pat_matrix():
     off = ("Workflows (write)", "Administration", "Secrets", "Environments",
            "Pages")
     plain = ("GitHub groups pull-request merging and branch pushing under "
-             "Contents: write, so Jarvis protects every merge and push with its "
+             "Contents: write, so Atlas protects every merge and push with its "
              "own approval card")
     for label, blob in (("CAPABILITY_DETAILS", details), ("the connect card", face)):
         low = blob.lower()
