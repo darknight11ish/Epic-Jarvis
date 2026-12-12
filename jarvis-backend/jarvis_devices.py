@@ -1324,7 +1324,7 @@ def clip_clear(body, *, here: bool) -> tuple:
     clear either slot; a phone may clear only what was sent to it."""
     if not isinstance(body, dict) or set(body) != {"which"} or body["which"] not in _CLIP:
         return 400, {"ok": False, "reason": "bad_request",
-                     "error": 'need {"which": "to_phone" or "from_phone"} and nothing else'}
+                     "error": "Say which held item to clear: the one waiting for the phone, or the one that came from the phone."}
     if body["which"] == "from_phone" and not here:
         return 403, {"ok": False, "pc_only": True, "error": PC_ONLY}
     with _CLIP_LOCK:
