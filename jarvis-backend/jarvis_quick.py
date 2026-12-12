@@ -5527,6 +5527,13 @@ def _run_preset_advice(intent: Intent, now: float, conversation, messages,
     got = PA.advise(task, conversation=conversation, now=now, respect_spacing=False)
     if not got.get("offered"):
         return Result(PA.nothing_to_say(str(got.get("why") or "")), "preset_advice")
+    return _offer_preset_choice(conversation, got, now, got["line"] + "\n" + got["why"])
+
+
+def _offer_preset_choice(conversation, got: dict, now: float, question: str) -> Result:
+    """Say one advisor offer with its three numbered choices, remembered for
+    this conversation: Switch (the ordinary preset change, its own approval
+    card), Not now, Don't suggest this again."""
     target, reason = got["target"], got["reason"]
     options = [
         (got["choices"][0]["label"], got["choices"][0]["description"],
@@ -5538,9 +5545,25 @@ def _run_preset_advice(intent: Intent, now: float, conversation, messages,
          Intent("preset_advice_answer", {"act": "never", "target": target,
                                           "reason": reason})),
     ]
-    res = _ask_choice(conversation, got["line"] + "\n" + got["why"], options, now,
-                      intent="preset_advice")
-    return res
+    return _ask_choice(conversation, question, options, now, intent="preset_advice")
+
+
+def preset_offer_line(conversation, got: dict, now: Optional[float] = None) -> str:
+    """The words an UNPROMPTED advisor offer adds to the end of a model answer
+    (2026-12-12, fix 6 of the tool-chat queue): the offer's one line and its
+    numbered choices, which the next message can answer with a number exactly
+    as it answers the "should I switch?" door. Without a usable conversation
+    there is nothing to remember the choices under, so the line names the
+    sentence to type instead. Nothing is switched here."""
+    now = time.time() if now is None else now
+    if not got or not got.get("offered"):
+        return ""
+    line = str(got.get("line") or "")
+    if not conversation or not _CONVERSATION.fullmatch(str(conversation)):
+        title = str(got.get("title") or "")
+        return (line + ' Say "use the %s preset" to switch (it asks for its approval card '
+                'first), or "stop suggesting presets".' % title)
+    return _offer_preset_choice(conversation, got, now, line).reply
 
 
 def _run_preset_advice_setting(intent: Intent) -> Result:

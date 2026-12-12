@@ -212,5 +212,133 @@ check("the real switch state is read: calendar on, email off with its setup step
       and any(ln.startswith("- Send one email: off right now.") and "Settings" in ln for ln in lines),
       res.reply)
 
+# ---- PR 6: a model that cannot use tools offers a preset that can ----------
+import jarvis_preset_advisor as PA  # noqa: E402
+import jarvis_agent as AG6  # noqa: E402
+
+ROWS = [
+    {"id": "general", "title": "General", "model": "gemma4:26b",
+     "measured": {"capabilities": ["completion", "tools"]}},
+    {"id": "general_uncensored", "title": "General Uncensored", "model": "qwen3:30b",
+     "measured": {"capabilities": ["completion", "tools"]}},
+    {"id": "fast", "title": "Fast", "model": "qwen3.5:4b", "measured": {}},
+    {"id": "medical", "title": "Medical Expert", "model": "medgemma:27b",
+     "measured": {"tools": 0}},
+]
+
+
+def offer(**kw):
+    PA.forget_session()
+    args = dict(conversation="c6", now=1000.0, rows=ROWS, active_id="medical",
+                installed=False)
+    args.update(kw)
+    return PA.tools_offer(PA.NO_TOOLS, **args)
+
+
+got = offer()
+check("Medical (no tools) -> General is offered, with the three choices",
+      got.get("offered") and got["target"] == "general" and len(got["choices"]) == 3
+      and "cannot use tools" in got["line"] and got["switched"] is False, got)
+check("a model recorded with tools: 0 cannot use tools",
+      PA.row_can_use_tools(ROWS[3]) is False and PA.row_can_use_tools(ROWS[0]) is True)
+check("a model nothing records asks Ollama, and unknown stays unknown",
+      PA.row_can_use_tools(ROWS[2], lambda m: True) is True
+      and PA.row_can_use_tools(ROWS[2]) is None)
+check("an uninstalled General is skipped for the next preset that can",
+      offer(installed=["qwen3:30b"]).get("target") == "general_uncensored",
+      offer(installed=["qwen3:30b"]))
+check("only a preset whose model can use tools is ever offered",
+      offer(rows=[ROWS[2], ROWS[3]]).get("offered") is False, offer(rows=[ROWS[2], ROWS[3]]))
+with tempfile.TemporaryDirectory() as d:
+    os.environ["JARVIS_CONFIG_DIR"] = d
+    PA.set_on(False)
+    check("suggestions off: nothing offered", offer().get("why") == "off", offer())
+    PA.set_on(True)
+    PA.never_again("general", PA.NO_TOOLS)
+    check("\"don't suggest this again\" skips that preset for this reason",
+          offer().get("target") == "general_uncensored", offer())
+    PA.forget_session()
+    first = PA.tools_offer(PA.NO_TOOLS, conversation="c6", now=1000.0, rows=ROWS,
+                           active_id="medical", installed=False)
+    again = PA.tools_offer(PA.NO_TOOLS, conversation="c6", now=1060.0, rows=ROWS,
+                           active_id="medical", installed=False)
+    check("one unprompted offer per conversation per spacing",
+          first.get("offered") and again.get("why") == "spaced", (first, again))
+    PA.not_now("c7", "general_uncensored", PA.NO_TOOLS, now=1000.0)
+    check("\"Not now\" quiets that offer in that conversation",
+          PA.tools_offer(PA.NO_TOOLS, conversation="c7", now=1100.0, rows=ROWS,
+                         active_id="medical", installed=False).get("offered") is False)
+os.environ["JARVIS_CONFIG_DIR"] = tempfile.mkdtemp()
+PA.forget_session()
+
+
+class FakeQuick:
+    @staticmethod
+    def preset_offer_line(conversation, got, now=None):
+        return "OFFER:" + got["target"]
+
+
+class FakeAdvisor:
+    NO_TOOLS = PA.NO_TOOLS
+    asked = []
+
+    @classmethod
+    def tools_offer(cls, kind, **kw):
+        cls.asked.append(kind)
+        return {"offered": True, "target": "general", "reason": kind}
+
+
+ON = ["set_reminder", "web_search", "notes_search", "calendar_read"]
+line = AG6.preset_postscript("remind me at 5 to call the garage", model_said_no=True,
+                             offered=ON, conversation="c8", url="http://x",
+                             advisor=FakeAdvisor, quick=FakeQuick)
+check("a tool request on a no-tools model ends with one preset offer",
+      line == "OFFER:general", line)
+check("a chat that needs no tool gets no offer",
+      AG6.preset_postscript("write me a short poem about autumn", model_said_no=True,
+                            offered=ON, conversation="c8", url="http://x",
+                            advisor=FakeAdvisor, quick=FakeQuick) == "")
+check("a model that can use tools gets no offer",
+      AG6.preset_postscript("remind me at 5 to call the garage", model_said_no=False,
+                            offered=ON, conversation="c8", url="http://x",
+                            advisor=FakeAdvisor, quick=FakeQuick) == "")
+check("a tool the owner has not switched on is no reason to switch presets",
+      not AG6.needs_a_tool("remind me at 5 to call the garage", ["web_search"]))
+
+
+class BrokenAdvisor:
+    NO_TOOLS = "no_tools"
+
+    @staticmethod
+    def tools_offer(*a, **k):
+        raise RuntimeError("boom")
+
+
+check("a broken advisor never breaks the turn",
+      AG6.preset_postscript("remind me at 5", model_said_no=True, offered=ON,
+                            conversation="c8", url="http://x", advisor=BrokenAdvisor,
+                            quick=FakeQuick) == "")
+real = {"offered": True, "target": "general", "title": "General", "reason": PA.NO_TOOLS,
+        "line": "That needed a tool. The General preset can. Switch?",
+        "choices": [{"label": "Switch to General", "description": "a"},
+                    {"label": "Not now", "description": "b"},
+                    {"label": "Don't suggest this again", "description": "c"}]}
+said = Q.preset_offer_line("conv-tcf-6", real, 2000.0)
+check("the offer's choices are numbered and remembered for the next message",
+      "1. Switch to General" in said and "3. Don't suggest this again" in said, said)
+picked = Q._take_choice("conv-tcf-6", "1", 2005.0)
+check("answering 1 picks the ordinary preset change (its own approval card)",
+      getattr(picked, "name", None) == "settings_choice"
+      and picked.f == {"key": "focus_preset", "value": "general"}, picked)
+check("with no usable conversation the line names the sentence to type",
+      'use the General preset' in Q.preset_offer_line(None, real, 2000.0))
+src = (HERE / "jarvis_agent.py").read_text(encoding="utf-8")
+end = src.index("for _kind, _line in postscript_lines(")
+wired = src.index("_preset_line = preset_postscript(", end)
+check("the offer is added after the answer's other closing lines, not on private or crisis turns",
+      0 < wired - end < 1500
+      and "if model_said_no and not private and not watch.crisis and not out.gone:" in src[end:wired],
+      src[end:wired + 200])
+
 print("\n%d passed, %d failed" % (PASSED, FAILED))
 sys.exit(1 if FAILED else 0)
