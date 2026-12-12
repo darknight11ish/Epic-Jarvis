@@ -7,9 +7,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.WakeWord
 import com.jarvis.client.service.WakeListen
 import com.jarvis.client.ui.parts.Dot
@@ -91,6 +96,7 @@ internal fun WakeWordSwitchesCard(
     onVoiceCheck: ((Boolean) -> Unit)? = null,
     voiceCheckNotice: String? = null,
 ) {
+    var statsReset by remember { mutableIntStateOf(0) }
     val chrome = LocalChrome.current
     val tint = when {
         state == WakeWord.ON -> chrome.warnInk
@@ -163,6 +169,29 @@ internal fun WakeWordSwitchesCard(
         if (notice != null) {
             Gap(8)
             Text(notice, style = MaterialTheme.typography.bodySmall, color = chrome.warnInk)
+        }
+
+        // Numbers from this phone's own pocket (voice/WakeStats.kt): whole
+        // counts only, kept here, never sent. Re-read whenever the listener
+        // changes state, which is when they change.
+        if (onPhone != null) {
+            val statsLine = remember(phone, statsReset) {
+                runCatching { com.jarvis.client.voice.WakeStats.decode(JarvisRuntime.settings.wakeStats).sentence() }.getOrNull()
+            }
+            if (statsLine != null) {
+                Gap(8)
+                Text(statsLine, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+                Gap(4)
+                Secondary(
+                    text = "Reset these numbers",
+                    enabled = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        runCatching { JarvisRuntime.settings.wakeStats = null }
+                        statsReset++
+                    },
+                )
+            }
         }
 
         if (onPhone != null && phone.on) {

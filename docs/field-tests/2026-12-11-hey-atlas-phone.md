@@ -21,8 +21,8 @@ Allow the microphone and notifications. Write the phone model and Android versio
 | W7 | Phone | Connect Bluetooth earbuds, say it 5 times wearing them. | Wakes? ___ / 5. Which mic heard you: earbuds or phone? ___ (this is the open question) | NOT RUN |
 | W8 | Phone | Turn off the PC's wake word (or turn the PC off). | The phone stops listening and says why; it never sends a clip. | NOT RUN |
 | W9 | Phone | Reboot the phone. | It is NOT listening; one "tap to turn it back on" notice appears. Tap it: listening again. | NOT RUN |
-| W10 | Phone | Leave it listening 1 hour, TV or video playing 2 m away. Count wrong wake-ups: ___ | Write only the number. | NOT RUN |
-| W11 | Phone | Note the battery % at the start and after 3 hours of listening with the screen off (Settings -> Battery -> Atlas). Start ___ End ___ | Write the numbers and what Android says Atlas used. | NOT RUN |
+| W10 | Phone | Leave it listening 1 hour, TV or video playing 2 m away. Count wrong wake-ups: ___ | Write only the number. The app also counts: under "Listen on this phone" it says how many wakes the PC ignored. Copy that here too: ___ | NOT RUN |
+| W11 | Phone | Note the battery % at the start and after 3 hours of listening with the screen off (Settings -> Battery -> Atlas). Start ___ End ___ | Write the numbers and what Android says Atlas used, and the "Battery fell about ...% per hour" line the app shows (needs 30+ minutes, not charging). | NOT RUN |
 | W12 | PC | Say "Hey Atlas, what time is it" 5 times from 2 m, then leave a video on for 30 minutes (same as B23). ___ woke / ___ wrong wake-ups | Numbers only. | NOT RUN |
 | W13 | Both | Say it near BOTH the phone and the PC. | Write which answered, or both. Note any double answer. | NOT RUN |
 
