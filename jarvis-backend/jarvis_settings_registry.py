@@ -287,6 +287,12 @@ SECTIONS: tuple = (
                                "the animal's settings", "the animal settings")),
     Section("voice", ("voice", "voice settings", "my voice", "how jarvis listens")),
     Section("manner", ("how jarvis talks", "manner", "warm and brief", "plain mode")),
+    # Coaching (2026-12-12, jarvis_coaching.py): the push dial (off / gentle /
+    # firm) and the pause for every habit and goal nudge. A card in Settings on
+    # BOTH apps - the desktop's settings.html id="coaching" and the phone's
+    # SettingsScreen.kt item(key = "coaching").
+    Section("coaching", ("coaching", "the coaching settings", "coaching settings",
+                         "the push dial", "push dial")),
     # "A new conversation starts after" (the audit of 2026-10-08): how long a
     # conversation can sit idle before the next message starts a new one - the
     # one timing the owner could not change anywhere. It is a CLIENT-SIDE
@@ -2770,6 +2776,48 @@ def set_timeline_mood(on: bool, *, peer=None, local=None) -> Outcome:
     return _set_timeline("mood", "mood", on)
 
 
+# --- the coaching dial and pause (jarvis_coaching.py, 2026-12-12) ----------
+
+def _coaching_choices() -> dict:
+    """The dial's three positions by their labels first, then the short ids
+    and the words an owner actually says."""
+    try:
+        import jarvis_coaching as CO
+    except Exception:
+        return {}
+    out = {CO.LABEL[p]: p for p in CO.PUSHES}
+    out.update({"off": CO.OFF, "gentle": CO.GENTLE, "firm": CO.FIRM,
+                "default": CO.GENTLE, "normal": CO.GENTLE, "strict": CO.FIRM})
+    return out
+
+
+def set_coaching_push(value: str, *, peer=None, local=None) -> Outcome:
+    """The push dial. Cardless either way: it only narrows or restores the
+    owner's own habit and goal nudges. The module's handle_set() is the one
+    writer the chat sentence and both apps' Settings rows reach too."""
+    try:
+        import jarvis_coaching as CO
+    except Exception:
+        return _missing("coaching")
+    ok, _now, said = CO.handle_set(value)
+    return Outcome(bool(ok), said)
+
+
+def set_coaching_paused(on: bool, *, peer=None, local=None) -> Outcome:
+    """The pause: ON quiets every coaching nudge until it is turned off again
+    (a pause for a number of days is the chat sentence or the apps' buttons);
+    OFF resumes at once. No card either way."""
+    try:
+        import jarvis_coaching as CO
+    except Exception:
+        return _missing("the coaching pause")
+    if on:
+        ok, said = CO.handle_pause(None)
+    else:
+        ok, said = CO.handle_resume()
+    return Outcome(bool(ok), said)
+
+
 BOOL_SETTINGS: tuple = (
     BoolSetting("background_learning",
                ("background learning", "automatic learning", "learn automatically",
@@ -3129,6 +3177,13 @@ BOOL_SETTINGS: tuple = (
     BoolSetting("timeline_mood",
                ("the timeline mood", "mood in my timeline", "my mood in the timeline"),
                None, set_timeline_mood),
+    # The coaching pause (2026-12-12, jarvis_coaching.py): ON quiets every
+    # habit and goal nudge until it is turned off; OFF resumes at once. No card
+    # either way.
+    BoolSetting("coaching_paused",
+               ("the coaching pause", "coaching pause", "pause on coaching",
+                "the pause on coaching"),
+               "coaching", set_coaching_paused, "paused", "not paused"),
 )
 
 _BOOL_BY_NAME = {_bare(name): b for b in BOOL_SETTINGS for name in b.names}
@@ -4439,6 +4494,17 @@ CHOICE_SETTINGS: tuple = (
         "manner", _answer_style_choices, set_answer_style,
         "how a typed answer is laid out (bullet points when it helps, always "
         "bullet points, or plain paragraphs)"),
+    # The coaching dial (2026-12-12, jarvis_coaching.py): how hard Atlas nudges
+    # about the owner's own habits and goals - off, gentle (the default, what
+    # Atlas did before) or firm. Its labels and change sentence are that
+    # module's own. Cardless either way.
+    ChoiceSetting(
+        "coaching_push",
+        ("the push dial", "push dial", "coaching", "the coaching level",
+         "coaching level", "how hard atlas pushes"),
+        "coaching", _coaching_choices, set_coaching_push,
+        "how hard Atlas nudges you about your habits and goals (off, gentle "
+        "or firm)"),
     # THE FINGERPRINT ON SMALL APPROVALS (the owner's request of 2026-11-01).
     # One setting, two answers, and the SAME function the approval itself reads
     # (jarvis_owner_check.set_approvals_mode / approvals_mode) - so "ask me for
@@ -5096,6 +5162,9 @@ def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
             import jarvis_antislop as AS
             mode = str((AS.get_state() or {}).get("mode") or "")
             return _option_words(setting, mode) if mode else None
+        if key == "coaching_push":
+            import jarvis_coaching as CO
+            return _option_words(setting, CO.push())
         if key == "answer_style":
             # The module's own current(), in the row's own label (the first
             # key its list maps to the value), never a second wording here.

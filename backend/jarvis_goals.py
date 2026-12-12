@@ -164,6 +164,20 @@ MAX_NEEDS = 3            # a step may wait on at most 3 other steps
 #: area shows under a goal without a second request.
 RECENT_PROGRESS = 3
 STALL_DAYS = 14          # no tick, no progress line, no edit for this long = "stalled" (briefing only)
+
+
+def _stall_days() -> int:
+    """The briefing's "no movement" threshold, from the owner's coaching dial
+    (jarvis_coaching.py, 2026-12-12): STALL_DAYS when gentle (the default, so
+    nothing changes), 7 when firm, 0 - never mention it - when coaching is off
+    or paused. STALL_DAYS whenever the dial cannot be read."""
+    try:
+        import jarvis_coaching
+        return int(jarvis_coaching.stall_days())
+    except Exception:  # noqa: BLE001 - the briefing never fails on this
+        return STALL_DAYS
+
+
 STEP_IDS = tuple(f"s{i}" for i in range(1, 10))     # "s1".."s9"
 _BENCH_ID = re.compile(r"[0-9a-f]{32}")
 
@@ -1096,6 +1110,7 @@ class Goals:
         health or money number is kept off the line (the pace line already
         leaves those out)."""
         now = float(now if now is not None else self.now())
+        stall = _stall_days()
         out = []
         for g in self.list():
             if g["status"] != "active":
@@ -1106,7 +1121,7 @@ class Goals:
             for p in g.get("progress") or []:
                 last = max(last, float(p.get("at") or p.get("created") or 0.0))
             days = int(max(0.0, now - last) // 86400)
-            stalled = days if days >= STALL_DAYS else 0
+            stalled = days if (stall and days >= stall) else 0
             nxt = self.next_open_step(g["id"])
             name = _short(g["text"], 60)
             if nxt is None and not open_steps:

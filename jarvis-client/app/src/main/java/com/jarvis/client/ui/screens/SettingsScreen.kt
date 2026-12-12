@@ -686,6 +686,12 @@ fun SettingsScreen(
                     // it in this same card, so the phone does too - no row of its own.
                     TeachingSection(canAct = canAct)
                     Gap(16)
+                    // "Coaching" (2026-12-12, jarvis_coaching.py): the push dial and
+                    // the pause. The desktop gives it a card of its own; here it
+                    // sits in this card so the screen keeps its six headings, and
+                    // "open coaching settings" lands here (OpenPlace.kt).
+                    CoachingSection(canAct = canAct)
+                    Gap(16)
                     ThinkingSection(canAct = canAct)
                     // Gentle tips: this phone only, no card (AbilityTipsPlate.kt).
                     AbilityTipsPlate()

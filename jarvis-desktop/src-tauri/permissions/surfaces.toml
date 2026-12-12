@@ -926,6 +926,13 @@ permissions = [
   # picker in this slice and changes the same value through the chat sentences.
   "allow-get-answer-style",
   "allow-set-answer-style",
+  # "Coaching" (2026-12-12): how hard Atlas nudges about the owner's own habits
+  # and goals (off, gentle or firm) and a pause for all of them, on GET/POST
+  # /api/coaching. Cardless both ways; it only quiets or keeps coaching nudges,
+  # never an alarm, timer or reminder. Settings window here; the phone has the
+  # same control in its own Settings.
+  "allow-get-coaching",
+  "allow-set-coaching",
   # "Teaching" (2026-12-09): piece size, hints before the answer and depth for
   # "teach me", on GET/POST /api/tutor-settings. Cardless; paces a lesson only,
   # marking is as strict at every setting. Settings window only.

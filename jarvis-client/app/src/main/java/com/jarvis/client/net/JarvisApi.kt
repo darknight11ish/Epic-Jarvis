@@ -3242,6 +3242,13 @@ class JarvisApi(
     suspend fun setTutorSettings(body: String): ApiResult<DesktopWrite.Outcome> =
         postWrite(TutorSettings.PATH, body)
 
+    /** `GET /api/coaching` (the push dial and the pause). A read. */
+    suspend fun coaching(): ApiResult<JsonObject> = probe(Coaching.PATH)
+
+    /** ONE coaching change: a body [Coaching] made, never anything else. */
+    suspend fun setCoaching(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(Coaching.PATH, body)
+
     /**
      * The choice. "Keep offering it" answers 202 waiting while its approval
      * card is up; "Stop early" is immediate, and withdraws a card still

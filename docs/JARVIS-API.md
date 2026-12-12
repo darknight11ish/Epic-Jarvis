@@ -43224,3 +43224,50 @@ KDE Connect idea 2 (ideas only). In `backend/jarvis_devices.py`; no new module o
 - **Switches:** `battery` ("Tell this PC how full its battery is") and `pc_battery` ("See how full this PC's battery is") are per-phone abilities (section 239), on by default. A switched-off one answers 423 `ability_off`.
 - **Phone:** reports on app open (`JarvisRuntime.reportBattery`, quiet on any failure), shows the PC's line and other phones' lines in Settings, Devices. **Desktop:** a "Battery 83% and charging, just now" line on each phone's row. Neither app shows a battery on a timer.
 - **Tests:** `backend/test_devices.py` (`t_battery_both_ways`), `jarvis-desktop/tests/devices.mjs`, `DevicesTest.kt`. **Not field-tested on a real phone.**
+
+
+## 242. Coaching: how hard Atlas nudges, and a pause (2026-12-12)
+
+The owner's pick from the self-improvement research: features that are never overwhelming, easy to switch off, and never push harder than they want. One small file on the PC, `coaching.json` beside `manner.json` (`backend/jarvis_coaching.py`), read by the scheduler, the goals briefing, both apps' Settings and the chat sentences.
+
+- **The dial:** `off`, `gentle` (the default, exactly what Atlas did before the module existed) or `firm`.
+  - `gentle`: the habit check-ins, goal check-ins and week in review notify as set up, and the briefing mentions a goal with no movement for 14 days.
+  - `firm`: the same notifications; the briefing mentions a goal after 7 quiet days. Nothing louder and nothing extra.
+  - `off`: those three kinds still fire on schedule but publish `"notify": false`, and the briefing drops its no-movement note (the goal and its next step are still listed). Nothing is deleted.
+- **The pause:** the same quiet as `off` for 1 to 90 days, or until resumed. It ends by itself after its last day, and the dial goes back to what it was.
+- **Never touched, whatever the dial says:** alarms, timers, reminders, the briefing itself and approval cards. Only `habit_checkin`, `goal_checkin` and `week_review` are hushed (`jarvis_coaching.HUSHED_KINDS`). A missing or damaged file reads as `gentle`, never quieter or louder.
+
+### 242.1 The route
+
+`GET /api/coaching`:
+
+```json
+{"ok": true, "push": "gentle", "default": "gentle", "title": "Coaching", "detail": "...",
+ "choices": [{"id": "off", "label": "Off - no coaching nudges", "why": "..."}, ...],
+ "paused": false, "paused_until": null, "pause_title": "Pause all coaching",
+ "pause_detail": "...", "max_pause_days": 90, "quiet": false, "status": "Coaching is gentle. ..."}
+```
+
+`paused_until` is the last quiet day (`YYYY-MM-DD`), or `null` for "until resumed".
+
+`POST /api/coaching` with ONE change: `{"push": "off" | "gentle" | "firm"}`, `{"pause": true, "days": 1..90}`, `{"pause": true}` (until resumed) or `{"pause": false}`. **200** with the new state plus `said` and `message` (the same sentence); **400** with the sentence in `error` and `message` and a short `code` for a made-up value, an unknown field, a dial change and a pause together, or `days` without `pause: true`; **401/403** behind the token and the origin check. No approval card in either direction. Installed by the ready plug-in `plugins/ready/coaching`, so no patch is added.
+
+### 242.2 Through chat and Atlas Live
+
+`backend/jarvis_quick.py` claims these whole sentences (no model, no card):
+
+- "pause coaching for a week" / "pause my nudges for 3 days" / "snooze coaching today" / "pause coaching for the weekend" / "pause coaching until I say so"
+- "resume coaching" / "turn coaching back on" / "end the coaching pause"
+- "set coaching to firm" / "turn off coaching" / "stop nudging me" / "push me harder" / "be gentler about my habits"
+- "how hard are you pushing me?" / "is coaching paused?" / "what's my coaching level?"
+
+The settings registry adds the generic forms: "set the push dial to firm" (a `ChoiceSetting`, `coaching_push`), "turn on/off the coaching pause" (a `BoolSetting`, `coaching_paused`, until resumed) and "open coaching settings". A question that only mentions pausing ("how do I pause a video", "pause the music") is not claimed; `backend/test_coaching.py` pins both directions.
+
+### 242.3 The two apps
+
+- **Desktop:** Settings, Coaching (`src-tauri/src/coaching.rs` `get_coaching`/`set_coaching`, `src/coaching-settings.js`): the three choices as a radio group in the PC's own words, then a Pause button with a length (Today, 3 days, A week, Two weeks, Until I turn it back on) and a "Turn coaching back on" button while paused.
+- **Phone:** the same dial and pause buttons under How Atlas talks (`net/Coaching.kt`, `ui/screens/CoachingPlate.kt`); "open coaching settings" lands on that row (`OpenPlace.kt`). Held on a stale link like every write.
+
+This is a different thing from the interruption budget (`/api/attention/settings`, "Speak up"), which limits how often Atlas speaks up about anything; the coaching dial only decides whether habit and goal coaching notifies and how soon the briefing calls a goal stalled.
+
+**Tests:** `backend/test_coaching.py`, `CoachingTest.kt`, the Rust tests in `coaching.rs`. **Not field-tested on a real PC or phone.**

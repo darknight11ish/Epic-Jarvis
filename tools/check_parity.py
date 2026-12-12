@@ -197,6 +197,10 @@ CLASSIFICATION = {
     # A phone-side picker is the remaining screen slice; the reason the route is
     # the desktop's own is recorded in ARCHITECTURE section 8.
     "/api/tutor-settings": ("ported", "The teaching choices (piece size, hints before the answer, depth, and how much to cover: Quick, Normal or Deep) are one PC-wide setting, cardless, one key per tap. Desktop: Settings, How Jarvis talks, Teaching (tutor_settings.rs get_tutor_settings/set_tutor_settings, tutor-settings.js). Phone: the same four choices under How Jarvis talks (net/TutorSettings.kt, TeachingPlate.kt, from 2026-12-11), held on a stale link."),
+    # The coaching dial and pause (2026-12-12; jarvis_coaching.py, installed by
+    # the coaching ready plug-in): Off / Gentle / Firm and a pause for every
+    # habit and goal nudge, cardless both ways, on both apps.
+    "/api/coaching": ("ported", "How hard Atlas nudges about habits and goals (Off, Gentle or Firm) and a pause for every coaching nudge are one PC-wide setting, cardless, one change per tap. Desktop: Settings, Coaching (coaching.rs get_coaching/set_coaching, coaching-settings.js). Phone: the same dial and pause buttons under How Atlas talks (net/Coaching.kt, CoachingPlate.kt), held on a stale link. Chat and Atlas Live change the same file (jarvis_quick.py)."),
     "/api/answer-style": ("deliberate", "The typed answer's layout is one PC-wide setting behind a three-choice picker in the desktop's Settings; the phone changes the same value through the chat sentences its every chat turn already sends, so no phone build has been shipped for this route. Desktop: Settings, How Jarvis talks, Long answers (answer_style.rs get_answer_style/set_answer_style, answer-style-settings.js). Phone: through chat only (the simple-words switch too); a phone-side picker is the remaining slice (ARCHITECTURE section 8)."),
 
     # The auto Wi-Fi reconnect (2026-11-08; the owner's ask that it default on

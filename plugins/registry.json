@@ -7,8 +7,8 @@
     "core": 150,
     "missing": 0
   },
-  "folder_count": 35,
-  "ready_count": 64,
+  "folder_count": 36,
+  "ready_count": 65,
   "folders": [
     {
       "name": "skill-hub",
@@ -288,6 +288,14 @@
       "install": "handler",
       "stack_order": 193,
       "summary": "lock private files: GET/POST /api/lock, so both apps' Settings can show which of Atlas's private files are locked and ask to lock or unlock one - one approval card each; the change is made when Atlas next starts.",
+      "why": "born as a folder: it replaces no patch"
+    },
+    {
+      "name": "coaching",
+      "module": "jarvis_coaching",
+      "install": "handler",
+      "stack_order": 194,
+      "summary": "the push dial and the pause for habit and goal nudges: GET/POST /api/coaching, so both apps' Settings, chat and Atlas Live read and change one value - off, gentle or firm, and a pause for a few days or until resumed. Alarms, timers and reminders are never touched, and no card either way.",
       "why": "born as a folder: it replaces no patch"
     }
   ],
