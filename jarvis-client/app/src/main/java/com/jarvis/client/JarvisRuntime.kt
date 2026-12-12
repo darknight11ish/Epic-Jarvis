@@ -9978,6 +9978,9 @@ object JarvisRuntime {
             }
         }
         val ended = com.jarvis.client.net.Jobs.ended(data) ?: return
+        // A job the owner asked for on the desktop is told there, not here
+        // (2026-12-12, Jobs.forThisPhone). The row above still updates.
+        if (!com.jarvis.client.net.Jobs.forThisPhone(ended)) return
         val context = appContext ?: return
         // Once per job and state: a replayed event after a reconnect must not
         // post a second notice. The tag is the same key, so even across a
