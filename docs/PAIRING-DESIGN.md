@@ -341,9 +341,10 @@ wrapper refused the key, it adds `"key": "device_removed"` or
 `"key": "shared_retired"` to the body. An app reads it if present and
 otherwise falls back to today's words. Both apps' sentences:
 
-- `device_removed`: "This phone's key was removed on your PC, so Jarvis no
-  longer answers it. Pair again with the QR code in Settings, Devices, on
-  your PC."
+- `device_removed`: "Your PC doesn't know this phone's key: it was removed
+  there, or this is a new or reinstalled PC. Pair again with the QR code in
+  Settings, Devices, on your PC." (Reworded 2026-12-12: an unknown key, as
+  after moving to a new PC, gets the same reason as a removed one.)
 - `shared_retired`: "This phone was using the old shared key, which has
   been retired on your PC. Pair it with the QR code in Settings, Devices,
   on your PC."

@@ -458,9 +458,8 @@ private fun plainReason(detail: String): String = when {
     detail == "Token refused" && com.jarvis.client.net.KeyRefusal.words() != null ->
         com.jarvis.client.net.KeyRefusal.words()!!
     detail == "Token refused" ->
-        "The desktop refused this phone's token. Tap Change desktop or token and " +
-            "type in the one Atlas Desktop shows under Settings, \"Show the token " +
-            "for my phone\"."
+        "Your PC didn't accept this phone's key. Pair again with the QR code in " +
+            "Settings, Devices, on your PC."
     detail.startsWith("No keepalive for ") ->
         "The desktop went quiet: nothing has been heard from it for " +
             detail.removePrefix("No keepalive for ") + "."
