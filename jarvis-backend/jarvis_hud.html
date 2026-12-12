@@ -3502,6 +3502,9 @@ html[data-hud-shell="split-stage"] .dock-label{
   .followups .fq-note{opacity:.6}
   .answer-choices{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:8px}
   .answer-choices button{font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left}
+  .answer-buttons-row{flex-direction:row;flex-wrap:wrap;align-items:center}
+  .answer-slider{display:flex;align-items:center;gap:8px}
+  .answer-slider output{min-width:3ch;font-variant-numeric:tabular-nums}
 </style>
 
 <!-- ==================================================================== *
@@ -7258,6 +7261,8 @@ function loadSpeechRule(){
 }
 // This turn's `X-Jarvis-Route`, read below and handed to the rule.
 let turnRoute = null;
+/** Buttons Atlas's own answer asked for (`: jarvis-buttons`, 2026-12-12). */
+let turnButtons = null;
 
 /* ==================================================================
  * Voice — OUT is the OS voice (it only reads text). IN is NOT here.
@@ -8207,6 +8212,70 @@ function offerChoices(node, route){
   setTimeout(() => row.remove(), 5 * 60 * 1000);
 }
 
+/** BUTTONS INSIDE ANSWERS (jarvis_answer_buttons.py, 2026-12-12). When an
+ *  answer ends by asking something with an obvious set of answers, the PC
+ *  says so with `: jarvis-buttons {json}` and this draws: one button per
+ *  option ("choices"), a slider and Send ("number"), or Do it / Not now
+ *  ("confirm"). A tap only types words and sends them, exactly as typing
+ *  them would - it never approves anything, and anything it leads to still
+ *  raises its own card. A half written message in the box is kept. The row
+ *  goes with the next message, and after 5 minutes. */
+function offerAnswerButtons(node, b){
+  const bubble = node && node.closest(".msg");
+  if(!bubble || !b || typeof b !== "object") return;
+  const row = document.createElement("div");
+  row.className = "answer-choices answer-buttons";
+  row.setAttribute("role", "group");
+  row.setAttribute("aria-label", "Quick answers");
+  const say = (words) => {
+    row.remove();
+    const draft = $("input").value;
+    $("input").value = String(words);
+    S.inputTag = "typed";
+    send();                     // reads and empties the box before it waits
+    $("input").value = draft;
+  };
+  const button = (label, words, title) => {
+    const el = document.createElement("button");
+    el.type = "button";
+    el.textContent = String(label);
+    if(title) el.title = title;
+    el.addEventListener("click", () => say(typeof words === "function" ? words() : words));
+    row.appendChild(el);
+    return el;
+  };
+  if(b.kind === "choices" && Array.isArray(b.options)){
+    for(const o of b.options.slice(0, 4)){
+      if(typeof o === "string" && o.trim()) button(o.slice(0, 60), o.slice(0, 60), "Sends “" + o.slice(0, 60) + "”");
+    }
+  } else if(b.kind === "confirm"){
+    button(b.yes || "Do it", b.send_yes || "Yes, go ahead.", "Sends “" + (b.send_yes || "Yes, go ahead.") + "” - anything it starts still asks first");
+    button(b.no || "Not now", b.send_no || "No, not now.");
+    row.classList.add("answer-buttons-row");
+  } else if(b.kind === "number" && Number.isFinite(b.min) && Number.isFinite(b.max) && b.max > b.min){
+    const step = Number.isFinite(b.step) && b.step > 0 ? b.step : 1;
+    const value = Number.isFinite(b.value) ? b.value : b.min;
+    const wrap = document.createElement("label");
+    wrap.className = "answer-slider";
+    const slider = document.createElement("input");
+    slider.type = "range";
+    slider.min = String(b.min); slider.max = String(b.max); slider.step = String(step);
+    slider.value = String(value);
+    slider.setAttribute("aria-label", "Pick a number from " + b.min + " to " + b.max);
+    const shown = document.createElement("output");
+    shown.textContent = slider.value;
+    slider.addEventListener("input", () => { shown.textContent = slider.value; });
+    wrap.append(slider, shown);
+    row.appendChild(wrap);
+    button("Send", () => slider.value, "Sends the number");
+    row.classList.add("answer-buttons-row");
+  }
+  if(!row.querySelector("button")) return;
+  bubble.appendChild(row);
+  $("log").scrollTop = $("log").scrollHeight;
+  setTimeout(() => row.remove(), 5 * 60 * 1000);
+}
+
 /*FQ-PURE-BEGIN*/
 /* FOLLOW-UP QUEUE (2026-12-11; an idea from the Ares chat app). Messages typed
  * while Atlas is still answering wait in a visible list and go out one at a
@@ -8435,6 +8504,7 @@ async function send(){
   // one of them reporting "an error was shown for a good reply". A per-turn
   // value must be per-turn.
   turnRoute = null;
+  turnButtons = null;
   // A new message drops Atlas's open question, so its buttons go too.
   document.querySelectorAll("#log .answer-choices").forEach(el => el.remove());
   document.querySelectorAll("#log .answer-cloud-offer").forEach(el => el.remove());
@@ -8669,6 +8739,12 @@ async function send(){
               : status[1] === "working" ? "Working\u2026" : "";
             continue;
           }
+          // `: jarvis-buttons {json}` (jarvis_answer_buttons.py): buttons for
+          // the question this answer ends on, drawn once it has finished.
+          if(s.startsWith(": jarvis-buttons ")){
+            try{ turnButtons = JSON.parse(s.slice(17)); }catch(e){ turnButtons = null; }
+            continue;
+          }
           if(!s.startsWith("data:")) continue;
           const payload = s.slice(5).trim();
           if(payload === "[DONE]"){ finished = true; continue; }
@@ -8715,6 +8791,7 @@ async function send(){
         e.fromServer = true; throw e;
       }
       full = j.choices?.[0]?.message?.content || "(empty reply)";
+      turnButtons = j.jarvis_buttons || null;
       const answered = addMessage("jarvis", full);
       answered.parentElement.dataset.state = "done";
       shownNode = answered;
@@ -8741,6 +8818,7 @@ async function send(){
       // says what really happened instead of "Waiting…" for ever.
       followWaitingNote(turnRoute, shownNode, S.messages[S.messages.length - 1]);
       offerChoices(shownNode, turnRoute);
+      offerAnswerButtons(shownNode, turnButtons);
       offerCloud(shownNode, turnRoute, text);
     }
     clearTimeout(watchdog); if(SEND_INFLIGHT === ctrl) SEND_INFLIGHT = null;

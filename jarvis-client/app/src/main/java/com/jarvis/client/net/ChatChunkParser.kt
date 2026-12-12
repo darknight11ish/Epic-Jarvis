@@ -76,6 +76,13 @@ object ChatChunkParser {
         data class Table(val id: String) : Result
 
         /**
+         * `: jarvis-buttons {json}` (backend/jarvis_answer_buttons.py,
+         * 2026-12-12): buttons for the question the answer ends on, sent
+         * just before the stream's last chunk. Not text, not a stop.
+         */
+        data class Buttons(val buttons: AnswerButtons.Buttons) : Result
+
+        /**
          * The stream ended at the length limit with no text of its own - the
          * shape Ollama sends: a finish chunk with an empty delta and
          * `finish_reason: "length"`. Stop, like [Terminal], and say the
@@ -144,6 +151,7 @@ object ChatChunkParser {
         if (line.startsWith(":")) {
             val word = STATUS.find(line)?.groupValues?.get(1)
             if (word != null) return Result.Status(word)
+            AnswerButtons.fromLine(line)?.let { return Result.Buttons(it) }
             // A spending table's id (never text, never shown, never logged).
             val table = Spending.tableIdFromLine(line)
             return if (table != null) Result.Table(table) else Result.Ignored
