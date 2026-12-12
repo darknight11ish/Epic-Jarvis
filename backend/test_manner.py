@@ -666,8 +666,13 @@ def t_from_now_on_unmapped_tail_says_so_honestly():
             return
         try:
             before = M.current()
-            res = Q.answer_turn(_own_words("from now on, keep answers short"), sched=sched)
-            check("says plainly that dial does not exist, and changes nothing",
+            # 2026-12-12: "from now on, keep answers short" became a real dial
+            # (the personality grammar's brevity), so the unmapped case is a
+            # standing rule no setting can hold.
+            res = Q.answer_turn(_own_words(
+                "from now on always answer my timer questions with the time left"),
+                sched=sched)
+            check("says plainly that it cannot hold that rule, and changes nothing",
                   res is not None and res.reply == Q.FROM_NOW_ON_UNMAPPED
                   and M.current() == before, res and res.reply)
         finally:
