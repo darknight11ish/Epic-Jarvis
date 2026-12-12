@@ -399,6 +399,9 @@ SHIPPED = (
     # Cover letter and Word files for the job helper (2026-12-11): local model, truth guard, then the
     # office module's own card; reached by the chat door in jarvis_quick - no patch
     "jarvis_job_files.py",
+    # Progress updates to the phone (2026-12-11): short fixed lines through the owner's own ntfy server,
+    # Tailscale-only, off unless `[progress_push] enabled`; reached by jarvis_tasks and the chat door - no patch
+    "jarvis_phone_updates.py",
     # Model comparison (2026-12-10): speed, context-size accuracy, plain answers and tool use for several
     # local models, saved dated; nothing calls it yet - no patch
     "jarvis_model_compare.py",

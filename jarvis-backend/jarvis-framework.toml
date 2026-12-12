@@ -2802,6 +2802,19 @@ slack_channels = []
 reply_apps = []
 
 # ------------------------------------------------------------------------
+# PROGRESS UPDATES TO THE PHONE (jarvis_phone_updates.py, 2026-12-11)
+#
+# Short, fixed-word lines ("2 of 5 steps done", "finished", "stopped with a
+# problem", "waiting for you") sent OUT to the phone through your OWN ntfy
+# server. OFF by default. It also needs JARVIS_NTFY_SERVER and JARVIS_NTFY_TOPIC,
+# and the server must be this PC or a Tailscale address, never the open
+# internet. No task names or content are ever sent. It stops while Lockdown is
+# on or a chat is private. Nothing comes back by this route.
+# ------------------------------------------------------------------------
+[progress_push]
+enabled = "off"
+
+# ------------------------------------------------------------------------
 # VOICESTUDIO - a separate voice program on this PC (owner-approved 2026-11-04)
 #
 # OFF by default, and it stays a SEPARATE program: VoiceStudio is AGPL-3.0, so

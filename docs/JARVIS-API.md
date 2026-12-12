@@ -16787,8 +16787,9 @@ loosen what asks first", which covers both uses of that card.
 
 **Not covered, said plainly.** The ntfy push (ARCHITECTURE section 4, "ntfy
 push"; text made from Jarvis's own tables, never payload) is sent from the
-owner's `jarvis_gate.py`, which this repository only patches - Lockdown does
-not stop it yet. A plug-in program that is already running and was approved
+owner's `jarvis_gate.py`. Since 2026-12-11 (PR 1939) it stops while Lockdown is
+on, but only on a PC that has the published base's `jarvis_gate.py`; the patcher
+alone does not carry it. A plug-in program that is already running and was approved
 before Lockdown keeps running until it is stopped (each of its tool calls
 still asks, as always).
 
@@ -43192,6 +43193,17 @@ KDE Connect idea 1 (ideas only). Until now every ability was a PC-wide switch; s
 `GET /api/lock` answers `{"ok", "title", "detail", "when", "library", "any_locked", "files": [{"id", "title", "state", "locked", "key", "plain_copies", "pending", "waiting", "said", "last", "can_lock", "can_unlock"}]}` for six files: `memory`, `schedule`, `habits`, `mood`, `receipts` and `corrections`. `state` is `plain`, `locked` or `missing`; `said` is the PC's own sentence (waiting for a yes, or will change at the next start). A read, never a card.
 
 `POST /api/lock {"file": id, "change": "lock"|"unlock"}` ASKS. It always raises ONE approval card (`lock_private_file`, tier `ask`; any other tier answers 503) and never touches a file itself. 202 `{"waiting": true, "view", "message"}` means the card is up; 200 `{"changed": false, "message", "view"}` means there was nothing to do (already locked, not locked, no such file yet); 400 names a bad file or change; 503 says the lock library is missing. A yes writes `lock-pending.json`; the lock or unlock is made the next time Atlas starts and the outcome is in the file's `last`. A no, a timeout or a broken gate changes nothing. Both apps draw it (desktop Settings `lock_settings.rs`/`lock-settings.js`; phone Brain `net/LockSettings.kt`/`LockFilesPlate.kt`); the phone never answers the card.
+
+## Progress updates to the phone (2026-12-11)
+
+No new route, and no new field in any answer. Atlas can send short progress lines OUT to the phone through the owner's own ntfy server (`jarvis_phone_updates.py`). Nothing comes back by this route: a reply never starts an action, and approving is never done by text.
+
+- **Off by default.** `[progress_push] enabled = "on"` in the settings file, plus the same two settings the approval doorbell uses: `JARVIS_NTFY_SERVER` and `JARVIS_NTFY_TOPIC`. An optional `JARVIS_NTFY_TOKEN` is sent only to that server and never logged or written down.
+- **Private network only.** The server must be this PC, a Tailscale address (`100.64.0.0/10`, `fd7a:115c:a1e0::/48`) or a name ending in `.ts.net`. Any other address is refused and nothing is sent.
+- **Fixed words, no content.** The only lines are `N of M steps done.`, `A task is done.`, `A task stopped with a problem.`, `A task is waiting for you.` and a test line. No task title, step text, file, email, memory or model-written text is ever in one.
+- **Stops** while Lockdown is on or a chat is private (an unreadable state counts as on). At most one line per 15 seconds (finish, problem and waiting lines skip the gap) and 30 per hour.
+- **Where it fires from:** each time a background task (`jarvis_tasks.py`) checkpoints a step, finishes, fails or waits.
+- **Chat:** "are progress updates on?" says whether it is ready and, if not, the setup steps in plain words. "Send a test update to my phone" sends one fixed line, and still obeys the private-network rule. Both phone and desktop chat reach it the same way; there is no screen for it in either app yet (ARCHITECTURE section 8).
 ## Open the Projects screen by chat (2026-12-11)
 
 "Open my projects", "open projects", "open the project board", "show my projects" and "show the Atlas project" (the name must be a project in projects.db; otherwise the sentence is not claimed and goes on as before) open the Brain's Projects tab. They never reach the model, raise no card and change nothing. `X-Jarvis-Route` carries `quick: "open_app"` (for "open ...") or `quick: "project_open"` (for "show ...") plus:

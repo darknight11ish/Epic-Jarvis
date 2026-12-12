@@ -2054,6 +2054,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _job_page_phrase(text)
     if got is not None:
         return got
+    # Progress updates to the phone (2026-12-11): strict phrases, fixed local words.
+    got = _phone_updates_phrase(text)
+    if got is not None:
+        return got
     got = _job_hunt_phrase(text)
     if got is not None:
         return got
@@ -42665,6 +42669,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_job_page(intent.f)
     if n == "job_file":
         return _run_job_file(intent.f)
+    if n == "phone_updates":
+        return _run_phone_updates(intent.f)
     if n == "gtasks":
         return _run_gtasks(intent.f)
     if n == "voicestudio_state":
@@ -44108,6 +44114,9 @@ READ_ONLY_INTENTS = frozenset({
     # The job helper's tracker and vault by chat (2026-12-09): a local file the
     # owner asked for in words, no card, nothing for "cancel that" to take back.
     "job_hunt",
+    # Progress updates to the phone by chat (2026-12-11): a status line or ONE fixed test line to the
+    # owner's own server; nothing for "cancel that" to take back.
+    "phone_updates",
     # Google Tasks by chat (2026-12-10): a read, or a write that waits on its own
     # approval card inside jarvis_google_tasks - nothing here for "cancel that"
     # to take back, because an approved write is already at Google.
@@ -48089,6 +48098,40 @@ def _run_job_page(f: dict) -> Result:
     if do == "show":
         return Result(JR.chat_result(), "job_page", private=True)
     return Result(JR.chat_start(f.get("url"), "careers" if do == "careers" else "posting"), "job_page", private=True)
+
+
+# Progress updates to the phone (2026-12-11): strict, whole-sentence phrases. Fixed local words.
+# Bare "phone notifications" is the existing switch for READING the phone's notifications
+# (set_phone_notifications), so it is not claimed here; "progress notifications" is.
+_PU_NOUN = r"(?:progress\s+(?:updates?|alerts?|notifications?)|phone\s+(?:updates?|alerts?)|updates?|alerts?)"
+_PU_TEST = re.compile(r"^\W*(?:please\s+)?send\s+(?:me\s+)?(?:a\s+)?test\s+(?:update|alert|notification|message)"
+                      r"(?:\s+to\s+my\s+phone)?\s*[.!?]*$", re.I)
+_PU_STATUS = re.compile(r"^\W*(?:(?:are|is)\s+(?:my\s+)?(?:phone\s+)?" + _PU_NOUN + r"(?:\s+to\s+(?:my\s+)?phone)?\s+(?:on|working|set\s+up|switched\s+on|turned\s+on)"
+                        r"|(?:how\s+(?:do\s+i|can\s+i)\s+)?(?:set\s*up|turn\s+on|switch\s+on|enable)\s+(?:my\s+)?(?:phone\s+)?" + _PU_NOUN + r"(?:\s+to\s+(?:my\s+)?phone)?"
+                        r"|(?:message|text|ping|notify)\s+my\s+phone\s+(?:about|with)\s+progress)\s*[?.!]*$", re.I)
+
+
+def _phone_updates_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 200:
+            return None
+        if _PU_TEST.match(head):
+            return Intent("phone_updates", {"do": "test"})
+        if _PU_STATUS.match(head):
+            return Intent("phone_updates", {"do": "status"})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_phone_updates(f: dict) -> Result:
+    """Say whether progress updates to the phone are ready, or send ONE fixed test line."""
+    try:
+        import jarvis_phone_updates as PP
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Progress updates to the phone are not on this backend yet.", "phone_updates", private=True)
+    return Result(PP.chat((f or {}).get("do") or "status"), "phone_updates", private=True)
 
 
 _GT_TAIL = r"(?:in|on|to|into|from)\s+(?:my\s+)?google\s+tasks"
