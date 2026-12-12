@@ -13100,6 +13100,31 @@ object JarvisRuntime {
         return said
     }
 
+    /** The lock list ([com.jarvis.client.net.LockSettings]) as the PC says it, or null when unreadable. */
+    suspend fun lockView(): com.jarvis.client.net.LockSettings.View? =
+        when (val r = api.lockView()) {
+            is ApiResult.Ok -> com.jarvis.client.net.LockSettings.read(r.value)
+            is ApiResult.Failed -> null
+        }
+
+    /**
+     * ASKS the PC to lock or unlock one private file. It never changes anything
+     * itself: the PC raises ONE approval card, which is said and never answered
+     * here, and makes the change only after a person says yes. Held on a stale
+     * link like any other change that adds something (the PC cannot be asked
+     * over a link nobody can vouch for).
+     *
+     * @return the sentence to show under the list.
+     */
+    suspend fun requestLockChange(file: String, title: String, change: String): String {
+        LinkWords.decisionBlocked(_link.value, _stale.value)?.let { return "Not asked. $it" }
+        return when (val r = writeNoticingCards { api.requestLockChange(file, change) }) {
+            is ApiResult.Ok -> com.jarvis.client.net.LockSettings.said(title, r.value)
+            is ApiResult.Failed -> "Nothing changed. " +
+                (com.jarvis.client.net.LockSettings.failure(r.error) ?: describe(r.error))
+        }
+    }
+
     /** Just the skills lists - all a removal or a switch can have changed. */
     suspend fun refreshSkills() {
         val (skills, read) = api.probe(com.jarvis.client.net.Skills.PATH).asSection()

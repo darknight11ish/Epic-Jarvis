@@ -9,10 +9,10 @@ adds one line to `jarvis_hud.py` calling that module. The loader in
 [`loader/`](loader/) makes that call itself, so the module becomes something
 you drop in and take out.
 
-- **63 drop-in modules**, in [`ready/`](ready/) -
+- **64 drop-in modules**, in [`ready/`](ready/) -
   one folder each, no core change:
   - **29** replace a patch, and are generated from it;
-  - **34** replace no patch: they were born as folders, and
+  - **35** replace no patch: they were born as folders, and
     their own `plugin.json` is the whole of their wiring.
 - **150 core patches**, which still go on through
   `scripts/apply-patches.ps1` in its own order.
@@ -57,7 +57,7 @@ the catalogue cannot account for is refused, never silently left out.
 
 ## Drop-in modules with no patch of their own
 
-These 34 were never patches. There is nothing in the core
+These 35 were never patches. There is nothing in the core
 to take out: the folder **is** that feature's wiring, and the module it names
 is shipped by `scripts/apply-patches.ps1` like every other one. They are listed
 here so the count above has one home; `tools/check_plugins.py` checks each one
@@ -100,6 +100,7 @@ it is one `apply-patches.ps1` copies in.
 | 190 | `ui-layout` | rearrange the screens by chat: a queue of layout commands that each app applies through its own protected-card rules and answers, so chat only says what really happened. |
 | 191 | `google-tasks` | Google Tasks: its own Google sign-in, a card-free read of your open tasks, and adding or ticking off one task at a time behind an approval card. Off until you switch it on. |
 | 192 | `tutor-settings` | the teaching choices for "teach me": GET/POST /api/tutor-settings, so the Settings line reads and changes piece size, hints before the answer and depth. Cardless; marking is as strict at every setting. |
+| 193 | `lock-settings` | lock private files: GET/POST /api/lock, so both apps' Settings can show which of Atlas's private files are locked and ask to lock or unlock one - one approval card each; the change is made when Atlas next starts. |
 
 ## What stays in the core
 

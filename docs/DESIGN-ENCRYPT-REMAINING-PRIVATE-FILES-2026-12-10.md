@@ -118,9 +118,9 @@ Differences from the plan, said plainly:
   already-encrypted archive**, so a backup always restores, with or without the key. The
   restored file is plain and the switch locks it again. Carrying the key as well is still
   open and is only needed if the owner wants the archive's memory to stay locked.
-- **No approval card yet.** The switch is `[memory] encrypt = true` in the settings file, or
+- **(Superseded by the third pull request, below.)** No approval card yet. The switch was `[memory] encrypt = true` in the settings file, or
   `python jarvis_sealed_db.py lock` with Atlas closed. A card needs a backend route and a gate row (through the repair tool).
-- **Both apps' Settings line** ("Memory is locked on this PC") is not built (it needs that route).
+- **(Superseded below.)** Both apps' Settings line was not built yet.
 
 **Update, same day (second pull request):** `schedule.db`, `habits.db`, `mood.db` and `receipts.db` can now be locked the same way, each with its OWN key ("Jarvis Backend/schedule key", "... habits key", "... mood key", "... receipts key"). Their stores open through `jarvis_sqlite.connect` (receipts through its own `_connect`), which hands a locked file a keyed connection that still closes at the end of `with` and raises sqlite3's own error classes. There is no per-file switch: the file's own state is the truth, and the owner locks with `python jarvis_sealed_db.py lock --all` (Atlas closed). Habits and mood stay out of the agent: the key names are built inside `jarvis_sealed_db.py`, which no agent or router module imports.
 
@@ -133,3 +133,17 @@ Differences from the plan, said plainly:
 5. Take a backup, then restore it on a spare folder or account: memory comes back.
 6. Only when all that is fine: `python jarvis_sealed_db.py delete-plain-copies`.
 7. Say which of these worked in the thread. Anything not driven is written down as NOT TESTED, never as passed.
+
+**Update, same day (third pull request):** the approval card and the Settings line exist. `GET`/`POST /api/lock` (`jarvis_lock_card.py`, plug-in `lock-settings`) lists `memory`, `schedule`, `habits`, `mood`, `receipts` and the new `corrections.db`, and one tap raises ONE card (`lock_private_file`, tier `ask`). Nothing locks without a person's yes, and an approved change is made the next time Atlas starts (`lock-pending.json`; a file still in use stays pending). Off by default: nothing is requested until someone taps. Desktop: Settings, "Lock private files". Phone: Brain, "Lock private files". `docs/JARVIS-API.md` section 240.
+
+### Field test rows for the lock card (NOT TESTED - nothing here was driven on a real PC or phone)
+
+| # | Step | Expect | Result |
+|---|------|--------|--------|
+| L1 | Desktop Settings, "Lock private files": open it | six rows with their states; every button says "Lock..." or "Unlock..." | NOT TESTED |
+| L2 | Tap "Lock..." on Mood log, then say NO on the card | nothing changes; the line says the card was turned down | NOT TESTED |
+| L3 | Tap it again and say YES, then quit and start Atlas | the row said "Will be locked when Atlas next starts" before the restart and "Locked" after; the file's first bytes are not `SQLite format 3` | NOT TESTED |
+| L4 | Phone, Brain, "Lock private files" | the same six rows and words as the desktop; a tap shows "Waiting for your approval", never "Locked" | NOT TESTED |
+| L5 | Phone: tap "Lock..." for Memory, approve on the phone Home card | PC row shows the pending sentence; phone holds no key and sends no file | NOT TESTED |
+| L6 | Unlock Mood log the same way | after the next start the file opens as a plain file; the plain copy is still there | NOT TESTED |
+| L7 | Lockdown on, then a lock request | the card still needs a person; no push is sent | NOT TESTED |

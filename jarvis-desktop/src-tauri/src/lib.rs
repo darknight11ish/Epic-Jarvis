@@ -36,6 +36,9 @@ pub mod answer_style;
 // /api/tutor-settings): piece size, hints before the answer, depth. Settings
 // window only; cardless both ways.
 pub mod tutor_settings;
+// Lock private files (2026-12-11; jarvis_lock_card.py, GET/POST /api/lock): the
+// Settings line. Asks for a lock or unlock; the PC raises ONE approval card.
+pub mod lock_settings;
 // The auto Wi-Fi reconnect (2026-11-08; the owner's ask that it default on and be
 // changeable in Settings or chat): every 2 hours while this PC has no internet,
 // try a saved password-protected Wi-Fi network it already knows. Settings only,
@@ -1581,6 +1584,8 @@ pub fn run() {
             answer_style::set_answer_style,
             tutor_settings::get_tutor_settings,
             tutor_settings::set_tutor_settings,
+            lock_settings::get_lock_settings,
+            lock_settings::request_lock_change,
             // The auto Wi-Fi reconnect switch (2026-11-08): GET/POST
             // /api/wifi-reconnect through jarvis_wifi.py. A read and ONE change,
             // cardless in both directions: OFF stops the two-hourly attempt at

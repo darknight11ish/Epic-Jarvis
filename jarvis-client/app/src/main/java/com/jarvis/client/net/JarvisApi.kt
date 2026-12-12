@@ -869,6 +869,18 @@ class JarvisApi(
     suspend fun setSkillOn(name: String, on: Boolean): ApiResult<DesktopWrite.Outcome> =
         postWrite(Skills.STATE_PATH, Skills.stateBody(name, on))
 
+    // -------------------------------------------------- lock private files ----
+
+    /** `GET /api/lock`: the PC's six private files and where each stands. A read. */
+    suspend fun lockView(): ApiResult<JsonObject> = probe(LockSettings.PATH)
+
+    /**
+     * ASKS the PC to lock or unlock one file: `{"file": ..., "change": ...}`. The PC
+     * raises ONE approval card (answer 202, waiting) and changes nothing without a yes.
+     */
+    suspend fun requestLockChange(file: String, change: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(LockSettings.PATH, LockSettings.body(file, change))
+
     /** The learning switch - see [MemoryCounts]. ON answers 202 waiting while a card is up. */
     suspend fun setLearning(on: Boolean): ApiResult<DesktopWrite.Outcome> =
         postWrite(MemoryCounts.LEARNING_WRITE_PATH, MemoryCounts.learningBody(on))
