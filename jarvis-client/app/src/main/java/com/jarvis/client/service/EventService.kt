@@ -29,6 +29,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -61,7 +62,7 @@ class EventService : Service() {
     override fun onCreate() {
         super.onCreate()
         JarvisRuntime.initialize(this)
-        startInForeground(LinkState.RECONNECTING, Activity.IDLE, 0)
+        startInForeground(LinkState.RECONNECTING, Activity.IDLE, 0, null)
 
         // A change of network (Wi-Fi to mobile data, Tailscale on or off)
         // replaces the connection at once instead of after ~70 s of silence,
@@ -82,9 +83,18 @@ class EventService : Service() {
                 JarvisRuntime.link,
                 JarvisRuntime.activity,
                 JarvisRuntime.pending,
-            ) { link, activity, pending -> Triple(link, activity, pending.size) }
-                .collect { (link, activity, count) ->
-                    startInForeground(link, activity, count)
+                JarvisRuntime.jobs,
+            ) { link, activity, pending, jobs ->
+                LinkLine(link, activity, pending, LiveChip.jobsNow(jobs))
+            }
+                // A job's progress can tick many times a second; the line only
+                // changes on a whole percent, and Android drops updates that
+                // come faster than it draws them. Post only a real change. The
+                // waiting cards are compared whole, not by count, so a card
+                // swapped for another still reaches ApprovalNotifier below.
+                .distinctUntilChanged()
+                .collect { (link, activity, cards, jobs) ->
+                    startInForeground(link, activity, cards.size, jobs)
                     // The status line is not an alert — it is IMPORTANCE_LOW and
                     // silent by design. Anything actually waiting for a decision
                     // needs its own notification, on its own channel, or the
@@ -544,13 +554,31 @@ class EventService : Service() {
         stopSelf()
     }
 
-    private fun startInForeground(link: LinkState, activity: Activity, pending: Int) {
+    /** What the link notification shows, compared whole so it posts only on a change. */
+    private data class LinkLine(
+        val link: LinkState,
+        val activity: Activity,
+        val cards: List<*>,
+        val jobs: LiveChip.JobsNow?,
+    )
+
+    private fun startInForeground(
+        link: LinkState,
+        activity: Activity,
+        pending: Int,
+        jobs: LiveChip.JobsNow?,
+    ) {
+        // Live job progress (2026-12-12): a running background job shows here,
+        // with a bar, after a waiting card and before what Atlas is doing.
+        // Counts and a percent only - never the job's label (see [LiveChip]).
+        val jobsShown = jobs?.takeIf { link == LinkState.CONNECTED && pending == 0 && it.running > 0 }
         val text = when {
             link != LinkState.CONNECTED -> when (link) {
                 LinkState.RECONNECTING -> "Reconnecting…"
                 else -> "Offline"
             }
             pending > 0 -> if (pending == 1) "1 approval waiting" else "$pending approvals waiting"
+            jobsShown != null -> LiveChip.jobsLine(jobsShown)
             activity == Activity.LISTENING -> "Listening"
             activity == Activity.THINKING -> "Thinking"
             activity == Activity.SPEAKING -> "Speaking"
@@ -575,6 +603,13 @@ class EventService : Service() {
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
                 .setContentIntent(contentIntent())
+                .apply {
+                    // A bar under the line: filled to the one job's percent, or
+                    // moving with no end when the PC sends none.
+                    if (jobsShown != null) {
+                        setProgress(100, jobsShown.percent ?: 0, jobsShown.percent == null)
+                    }
+                }
                 .build()
 
         // The live chip (2026-12-06): Android 16+ may show this same ongoing
@@ -583,7 +618,7 @@ class EventService : Service() {
         // unchanged - on an older phone, a redacted phone, or when idle. See
         // [LiveChip]. It adds no notification and no id.
         val notification: Notification =
-            LiveChip.plan(link, activity, pending, JarvisRuntime.notificationsLockedNow())
+            LiveChip.plan(link, activity, pending, JarvisRuntime.notificationsLockedNow(), jobs = jobs)
                 ?.let { LiveChip.apply(this, plain, it) }
                 ?: plain
 

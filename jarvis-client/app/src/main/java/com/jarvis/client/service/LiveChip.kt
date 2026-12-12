@@ -6,6 +6,7 @@ import android.os.Build
 import android.util.Log
 import com.jarvis.client.Activity
 import com.jarvis.client.LinkState
+import com.jarvis.client.net.JobRecord
 
 /**
  * The "live chip": Android's Live Updates, used for the ONE notification Atlas
@@ -69,6 +70,57 @@ object LiveChip {
      */
     data class Plan(val chipText: String)
 
+    // ------------------------------- live job progress (2026-12-12) ----
+    // The owner's pick: "Live job progress on the phone's lock screen and
+    // status bar". A background job the owner approved (a long download, a
+    // build, a sweep through a folder) now shows on the same ongoing link
+    // notification: how many are running, and how far along the one job is
+    // when there is exactly one and the PC says. Counts and a percent only -
+    // never a job's label, which can name a file or a person.
+
+    /**
+     * What the link notification says about background jobs right now.
+     *
+     * @param running how many jobs are in the "running" state. Queued ones wait
+     *   and are not counted, so the number is what is moving.
+     * @param percent 0..100 when exactly one job runs and the PC sent its
+     *   progress; null otherwise (two jobs at different points have no one
+     *   honest percent, and open-ended work has none at all).
+     */
+    data class JobsNow(val running: Int, val percent: Int?)
+
+    /** The job rows' state word for "moving now" (`Jobs.stateWords`). */
+    const val RUNNING = "running"
+
+    /** [JobsNow] for [jobs], or null when none is running. Pure. */
+    fun jobsNow(jobs: List<JobRecord>): JobsNow? {
+        val running = jobs.filter { it.state == RUNNING }
+        if (running.isEmpty()) return null
+        val percent = running.singleOrNull()?.progress
+            ?.takeIf { !it.isNaN() }
+            ?.let { (it.coerceIn(0f, 1f) * 100).toInt() }
+        return JobsNow(running.size, percent)
+    }
+
+    /**
+     * The link notification's own line for [jobs]: "1 job running, 40% done",
+     * "1 job running" or "3 jobs running". A count and a number only, so it is
+     * the same on a redacted phone as on an open one.
+     */
+    fun jobsLine(jobs: JobsNow): String = when {
+        jobs.running == 1 && jobs.percent != null -> "1 job running, ${jobs.percent}% done"
+        jobs.running == 1 -> "1 job running"
+        else -> "${jobs.running} jobs running"
+    }
+
+    /** The chip's words for [jobs]: "Job 40%", "1 job", "3 jobs" or "9+ jobs". */
+    fun jobsChip(jobs: JobsNow): String = when {
+        jobs.running == 1 && jobs.percent != null -> "Job ${jobs.percent}%"
+        jobs.running == 1 -> "1 job"
+        jobs.running > 9 -> "9+ jobs"
+        else -> "${jobs.running} jobs"
+    }
+
     /**
      * Whether to ask for a chip right now, and with which words. Pure: it reads
      * only its arguments, so the rules are testable with no phone.
@@ -82,6 +134,9 @@ object LiveChip {
      * @param locked `SecurityRules.notificationsLocked`'s answer for this phone
      *   right now. True answers null, always.
      * @param sdk the phone's Android API level.
+     * @param jobs the background jobs running now ([jobsNow]). Comes after a
+     *   waiting card and before thinking or working: a job's progress says
+     *   more than "Working", which it usually is at the same time.
      */
     fun plan(
         link: LinkState,
@@ -89,6 +144,7 @@ object LiveChip {
         pending: Int,
         locked: Boolean,
         sdk: Int = Build.VERSION.SDK_INT,
+        jobs: JobsNow? = null,
     ): Plan? {
         if (sdk < MIN_SDK) return null
         if (locked) return null
@@ -96,6 +152,7 @@ object LiveChip {
         return when {
             pending > 9 -> Plan("9+ waiting")
             pending > 0 -> Plan("$pending waiting")
+            jobs != null && jobs.running > 0 -> Plan(jobsChip(jobs))
             activity == Activity.THINKING -> Plan("Thinking")
             activity == Activity.WORKING -> Plan("Working")
             else -> null

@@ -29,7 +29,11 @@ class LiveChipTest {
         pending: Int = 0,
         locked: Boolean = false,
         sdk: Int = android16,
-    ) = LiveChip.plan(link, activity, pending, locked, sdk)
+        jobs: LiveChip.JobsNow? = null,
+    ) = LiveChip.plan(link, activity, pending, locked, sdk, jobs)
+
+    private fun job(id: String, state: String, progress: Float? = null, label: String = "Tax return 2026.pdf") =
+        com.jarvis.client.net.JobRecord(id = id, label = label, state = state, progress = progress)
 
     @Test
     fun an_idle_connected_phone_gets_no_chip() {
@@ -117,7 +121,7 @@ class LiveChipTest {
     @Test
     fun the_link_service_asks_the_chip_rules_with_the_phones_redaction_answer() {
         val service = source(client + "java/com/jarvis/client/service/EventService.kt")
-        assertTrue(service.contains("LiveChip.plan(link, activity, pending, JarvisRuntime.notificationsLockedNow())"))
+        assertTrue(service.contains("LiveChip.plan(link, activity, pending, JarvisRuntime.notificationsLockedNow(), jobs = jobs)"))
         // The chip upgrades the one notification the service already starts in the
         // foreground; it is applied once, to that notification.
         assertEquals(1, Regex("LiveChip\\.apply\\(").findAll(service).count())
@@ -146,5 +150,79 @@ class LiveChipTest {
     fun the_manifest_asks_for_the_non_runtime_promoted_notifications_permission() {
         val manifest = source(client + "AndroidManifest.xml")
         assertTrue(manifest.contains("android.permission.POST_PROMOTED_NOTIFICATIONS"))
+    }
+
+    // ---- live job progress (2026-12-12) ---------------------------------------
+
+    @Test
+    fun only_running_jobs_count_and_queued_or_ended_ones_do_not() {
+        assertNull(LiveChip.jobsNow(emptyList()))
+        assertNull(LiveChip.jobsNow(listOf(job("a", "queued"), job("b", "done"), job("c", "failed"))))
+        assertEquals(LiveChip.JobsNow(2, null), LiveChip.jobsNow(listOf(job("a", "running", 0.4f), job("b", "running", 0.9f), job("c", "queued"))))
+    }
+
+    @Test
+    fun one_running_job_shows_its_percent_when_the_pc_sends_one() {
+        assertEquals(LiveChip.JobsNow(1, 40), LiveChip.jobsNow(listOf(job("a", "running", 0.4f))))
+        assertEquals(LiveChip.JobsNow(1, null), LiveChip.jobsNow(listOf(job("a", "running"))))
+        // Out of range or nonsense from the PC stays inside 0..100, or is dropped.
+        assertEquals(100, LiveChip.jobsNow(listOf(job("a", "running", 3f)))?.percent)
+        assertEquals(0, LiveChip.jobsNow(listOf(job("a", "running", -1f)))?.percent)
+        assertNull(LiveChip.jobsNow(listOf(job("a", "running", Float.NaN)))?.percent)
+    }
+
+    @Test
+    fun the_line_and_the_chip_say_a_count_and_a_percent_only() {
+        assertEquals("1 job running, 40% done", LiveChip.jobsLine(LiveChip.JobsNow(1, 40)))
+        assertEquals("1 job running", LiveChip.jobsLine(LiveChip.JobsNow(1, null)))
+        assertEquals("3 jobs running", LiveChip.jobsLine(LiveChip.JobsNow(3, null)))
+        assertEquals("Job 40%", LiveChip.jobsChip(LiveChip.JobsNow(1, 40)))
+        assertEquals("1 job", LiveChip.jobsChip(LiveChip.JobsNow(1, null)))
+        assertEquals("3 jobs", LiveChip.jobsChip(LiveChip.JobsNow(3, null)))
+        assertEquals("9+ jobs", LiveChip.jobsChip(LiveChip.JobsNow(40, null)))
+        for (n in 1..60) for (p in listOf(null, 0, 7, 100)) {
+            val now = LiveChip.JobsNow(n, if (n == 1) p else null)
+            val chip = LiveChip.jobsChip(now)
+            assertTrue("chip too long: $chip", chip.length <= LiveChip.MAX_CHIP_CHARS)
+            assertFalse(chip.contains("Tax") || LiveChip.jobsLine(now).contains("Tax"))
+        }
+    }
+
+    @Test
+    fun a_job_comes_after_a_waiting_card_and_before_thinking_or_working() {
+        val one = LiveChip.JobsNow(1, 40)
+        assertEquals("2 waiting", plan(pending = 2, jobs = one)?.chipText)
+        assertEquals("Job 40%", plan(activity = Activity.WORKING, jobs = one)?.chipText)
+        assertEquals("Job 40%", plan(jobs = one)?.chipText)
+    }
+
+    @Test
+    fun a_job_gets_no_chip_on_a_redacted_phone_an_old_phone_or_a_broken_link() {
+        val one = LiveChip.JobsNow(1, 40)
+        assertNull(plan(locked = true, jobs = one))
+        assertNull(plan(sdk = android16 - 1, jobs = one))
+        assertNull(plan(link = LinkState.RECONNECTING, jobs = one))
+    }
+
+    @Test
+    fun the_link_service_follows_the_job_list_and_posts_only_on_a_change() {
+        val service = source(client + "java/com/jarvis/client/service/EventService.kt")
+        assertTrue(service.contains("JarvisRuntime.jobs,"))
+        assertTrue(service.contains("LiveChip.jobsNow(jobs)"))
+        assertTrue(service.contains(".distinctUntilChanged()"))
+        assertTrue(service.contains("LiveChip.jobsLine(jobsShown)"))
+        assertTrue(service.contains("setProgress(100, jobsShown.percent ?: 0, jobsShown.percent == null)"))
+        // Never the job's own words.
+        assertFalse(service.contains(".label"))
+    }
+
+    @Test
+    fun a_running_job_the_phone_has_not_listed_rereads_the_list_and_makes_no_row() {
+        val runtime = source(client + "java/com/jarvis/client/JarvisRuntime.kt")
+        val start = runtime.indexOf("private fun onJobEvent(")
+        val body = runtime.substring(start, runtime.indexOf("\n    }\n", start))
+        assertTrue(body.contains("rereadJobsOnce()"))
+        assertTrue(runtime.contains("jobsRereading.compareAndSet(false, true)"))
+        assertTrue(runtime.contains("api.jobs().onOk { _jobs.value = it }"))
     }
 }

@@ -1,0 +1,1 @@
+- **Job progress on the phone's lock screen.** While a background job runs, the phone's always-on Atlas notification now says how many jobs are running and, for a single job, how far along it is, with a progress bar. On Android 16 and later the status-bar chip shows it too ("Job 40%"). It never shows what the job is called, and a waiting approval still comes first.

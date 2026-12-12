@@ -8197,6 +8197,21 @@ object JarvisRuntime {
      */
     private val jobsShown = LinkedHashSet<String>()
 
+    /** True while [rereadJobsOnce]'s one read is in flight. */
+    private val jobsRereading = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /** `GET /api/jobs` once, for a running job this phone has not listed yet. */
+    private fun rereadJobsOnce() {
+        if (!jobsRereading.compareAndSet(false, true)) return
+        scope.launch {
+            try {
+                api.jobs().onOk { _jobs.value = it }
+            } finally {
+                jobsRereading.set(false)
+            }
+        }
+    }
+
     /** The "ring my phone" ids already rung here - a replayed event never rings twice. */
     private val ringsHeard = LinkedHashSet<String>()
 
@@ -9829,6 +9844,12 @@ object JarvisRuntime {
                     else row
                 }
             }
+        } else if (state == com.jarvis.client.service.LiveChip.RUNNING) {
+            // Live job progress (2026-12-12): a job that started while the app
+            // was closed is news for the link notification, so read the list
+            // again - the same read the pane makes, not a row made up from the
+            // event. One read at a time, so a burst of events costs one.
+            rereadJobsOnce()
         }
         val ended = com.jarvis.client.net.Jobs.ended(data) ?: return
         val context = appContext ?: return
