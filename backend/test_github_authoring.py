@@ -365,7 +365,7 @@ def t_every_escape_is_refused_with_nothing_written():
     _refused("another pull request's copy",
              _write_args(copy, worktree=other.path), "different pull request")
     _refused("the owner's live checkout",
-             _write_args(copy, worktree=live), "not inside Jarvis's own scratch")
+             _write_args(copy, worktree=live), "not inside Atlas's own scratch")
     _refused("a folder that was never prepared",
              _write_args(copy, worktree=os.path.join(ROOT, "not-prepared")),
              "no prepared scratch folder")
@@ -507,7 +507,7 @@ def t_the_push_card_still_shows_the_real_commits_files_and_command():
           push.action == GH.ACTION_FIX_PUSH, push.action)
     check("... with the branch and folder the card showed",
           push.head_ref == BRANCH and push.fix_stage == "push", push)
-    check("... and the checks Jarvis ran on that copy",
+    check("... and the checks Atlas ran on that copy",
           "repository's own checks" in text, text[-800:])
     # The push does NOT happen without its own card: unapproved, it is refused
     # before the token is read, before any read of GitHub, and before any git
@@ -786,7 +786,7 @@ def t_the_check_stage_refuses_a_copy_with_nothing_to_check():
     except GH.GitHubError as exc:
         said = str(exc)
     check("the owner's live checkout is refused for a check too",
-          "not inside Jarvis's own scratch" in said, said)
+          "not inside Atlas's own scratch" in said, said)
 
 
 def t_the_push_card_requires_the_checks_and_shows_them():
@@ -804,7 +804,7 @@ def t_the_push_card_requires_the_checks_and_shows_them():
     check("the checks ran before the push card", out.get("verdict") == "pass", out)
     push = GH.plan_fix_and_push(_push_args(copy), git=_git)
     text = GH.describe(push)
-    check("the push card shows the checks Jarvis ran on the copy",
+    check("the push card shows the checks Atlas ran on the copy",
           "repository's own checks" in text and "PASS" in text, text)
     check("... and the commit it would push", "Commit to push" in text, text)
     check("... and still the exact command",
@@ -1080,9 +1080,9 @@ def t_the_open_flow_reads_edits_and_checks_its_own_copy():
                  "body": "This adds the new feature.", "draft": True}
     open_r = GH.plan_open_pr(open_args, git=_git)
     otext = GH.describe(open_r)
-    print("DEBUG-SUITE len", len(otext), "checks", "the checks jarvis ran on this copy" in otext.lower(), "pass", "PASS" in otext, "marker", bool(GH._read_open_marker(copy.path).get("checks")))
+    print("DEBUG-SUITE len", len(otext), "checks", "the checks atlas ran on this copy" in otext.lower(), "pass", "PASS" in otext, "marker", bool(GH._read_open_marker(copy.path).get("checks")))
     check("the open card shows the checks that allow it",
-          "the checks jarvis ran on this copy" in otext.lower()
+          "the checks atlas ran on this copy" in otext.lower()
           and "PASS" in otext, otext[-800:])
     check("... and that it opens as a draft",
           "Open as a draft pull request: yes" in otext, otext[-400:])
