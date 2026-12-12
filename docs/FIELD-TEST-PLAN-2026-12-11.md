@@ -204,6 +204,13 @@ None of these has been driven on a real PC or phone. Each reads NOT TESTED until
 | Q2 | Type `whats the wether` and `list my nots` | Up to three tap choices, nothing runs until you tap; the tapped one gives the real answer. NOT TESTED |
 | Q3 | Make a tool fail (for example ask for your calendar with none connected) | One plain sentence saying what could not be done and why, and no invented result. NOT TESTED |
 
+## Atlas wording (added 2026-12-12) - NOT TESTED
+
+| Row | What to do | You should see |
+|---|---|---|
+| W1 | Ask about GitHub ("what can you do on GitHub") and open the GitHub connect card | Every sentence calls the assistant Atlas. NOT TESTED |
+| W2 | On the phone, long-press the home screen and open the widget list | The calendar widget is called "Atlas Calendar". NOT TESTED |
+
 ## Known gaps this plan does not cover
 
 DEF-055 (memory.db and most personal databases not encrypted), Lockdown not covering
