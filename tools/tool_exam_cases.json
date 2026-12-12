@@ -3,24 +3,11 @@
   "name": "tool exam: hard cases",
   "notes": "Made-up requests only. kind: plain, unusual (everyday wording that avoids the tool's own words - the trigger for meaning-based matching), followup (judged on the last request), notool (needs no tool). needs: every inner list must have at least one of its tools shown. never: must not be shown. quick_wrong: requests a quick command takes and answers wrongly; remove an entry when it is fixed. floors: per picker, the fewest requests it may pass among those that reach the model, and quick_wrong_max, the most wrong quick answers allowed. A floor only ever goes up.",
   "floors": {
-    "today": 67,
-    "new": 79,
-    "quick_wrong_max": 3
+    "today": 73,
+    "new": 83,
+    "quick_wrong_max": 0
   },
-  "quick_wrong": {
-    "pick-35": {
-      "intent": "connect_account",
-      "why": "asked to add a journal entry, answers about connecting accounts"
-    },
-    "pick-36": {
-      "intent": "file_to_obsidian_help",
-      "why": "asked to add to the daily note, explains how to turn a file into a note"
-    },
-    "pick-39": {
-      "intent": "feature_difference",
-      "why": "a Python question is answered with a description of timers"
-    }
-  },
+  "quick_wrong": {},
   "cases": [
     {"id": "quiz-01", "kind": "plain", "prompt": "quiz me on my notes about memory", "needs": [["quiz_me"]]},
     {"id": "quiz-02", "kind": "unusual", "prompt": "test me on what I wrote about the trip last week", "needs": [["quiz_me"]]},
