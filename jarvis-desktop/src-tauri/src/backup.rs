@@ -696,6 +696,10 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(
+        not(windows),
+        ignore = "Windows path rules: these paths only parse as Windows paths"
+    )]
     fn a_backup_inside_the_thing_being_backed_up_is_refused() {
         for folder in [
             r"C:\Users\owner\.openjarvis",
@@ -716,6 +720,10 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(
+        not(windows),
+        ignore = "Windows path rules: these paths only parse as Windows paths"
+    )]
     fn a_backup_in_a_program_folder_is_refused_and_the_neighbour_is_not() {
         let in_backend = destination_problem(
             Path::new(r"C:\Users\owner\Documents\Claude\Open jarvis files\Desktop program\snaps"),
@@ -754,6 +762,10 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(
+        not(windows),
+        ignore = "Windows path rules: these paths only parse as Windows paths"
+    )]
     fn another_drive_is_a_question_and_the_system_drive_is_silent() {
         // What this function says is the two drives, by letter. It does NOT
         // carry the "unplugged" warning: that is the confirmation sentence the
@@ -774,6 +786,10 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(
+        not(windows),
+        ignore = "Windows path rules: these paths only parse as Windows paths"
+    )]
     fn a_verbatim_path_is_the_same_place_as_a_plain_one() {
         // `canonicalize` answers `\\?\C:\...` for a path that exists and the
         // plain form for one that does not, so the two spellings must compare
@@ -790,6 +806,10 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(
+        not(windows),
+        ignore = "Windows path rules: these paths only parse as Windows paths"
+    )]
     fn inside_is_component_wise_and_ignores_case() {
         assert!(inside(
             Path::new(r"C:\Users\owner\.openjarvis\x"),
