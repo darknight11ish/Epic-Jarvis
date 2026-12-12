@@ -67,6 +67,9 @@ SAME = lambda: {"state": "same"}  # noqa: E731
 def t_the_words():
     for text, name in (
         ("is atlas fully up to date", "update_ask"),
+        ("is it fully up to date", "update_ask"),          # S3, field run 2026-12-11
+        ("Is it fully up to date?", "update_ask"),
+        ("is it completely up to date", "update_ask"),
         ("am I fully up to date", "update_ask"),
         ("is everything up to date", "update_ask"),
         ("are both devices up to date", "update_ask"),
@@ -85,7 +88,8 @@ def t_the_words():
     check("'update my phone' is flagged as the phone",
           (Q.match("update my phone") or Q.Intent("x")).f.get("phone") is True)
     for text in ("update my settings", "how do I update atlas", "is my phone charged",
-                 "is my pc fast", "update my phone number", "when is it up to date"):
+                 "is my pc fast", "update my phone number", "when is it up to date",
+                 "is it up to date", "is the recipe fully up to date"):
         got = Q.match(text)
         check(f"near miss {text!r} is not an update command",
               got is None or not got.name.startswith("update_"),

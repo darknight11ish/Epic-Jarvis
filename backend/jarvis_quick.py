@@ -22490,7 +22490,11 @@ _UPDATE_ASK = re.compile(
     # 2026-12-08, the owner's "ask Atlas if it is fully up to date ... in chat,
     # Atlas Live, on the PC and the phone": the product's own name, "fully", and
     # the devices by name all ask the same question.
+    # S3 (field run 2026-12-11): "is it fully up to date" with a bare "it" asked
+    # the owner what they meant. "it" counts only with "fully/completely/all",
+    # so a plain "is it up to date" about a recipe or a file is left alone.
     r"|(?:is|are|am)\s+(?:i\s+|we\s+)?(?:(?:the\s+)?(?:jarvis|atlas)(?:\s+app)?"
+    r"|it(?=\s+(?:fully|completely|all)\s+up\s+to\s+date)"
     r"|everything|(?:both|all)\s+(?:of\s+)?(?:my\s+|the\s+)?(?:devices|apps)"
     r"|(?:my\s+|the\s+)?(?:pc|phone|computer|desktop|android)(?:\s+app)?"
     r"(?:\s+and\s+(?:my\s+|the\s+)?(?:pc|phone|computer|desktop|android)(?:\s+app)?)?"
