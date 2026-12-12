@@ -1519,6 +1519,9 @@ class _Owners:
             "live_end_rule": "live_end_app_lock",
             "wake_detectors": "both",
             "voice_id_model_choice": "titanet",
+            # 2026-12-12: how easily "Hey Atlas" wakes. Read from the wake
+            # module, not jarvis_voice, but staged through the same route.
+            "wake_sensitivity": "normal",
         }
         self.calls = []
         self._saved = {}
@@ -1597,6 +1600,10 @@ class _Owners:
         "voice_id_model": ("voice_id_model_choice", ("titanet", "resnet221")),
     }
 
+    #: Staged through the same route, but stored by the wake module.
+    WAKE_MODES = {"wake_sensitivity": ("wake_sensitivity",
+                                       ("more_sensitive", "normal", "fewer_false_wakes"))}
+
     def _voice_settings(self):
         return {mode: self.state[key] for mode, (key, _v) in self.VOICE_MODES.items()}
 
@@ -1605,9 +1612,10 @@ class _Owners:
         import json as _json
         doc = _json.loads(body.decode("utf-8"))
         mode, value = doc.get("mode"), doc.get("value")
-        if mode not in self.VOICE_MODES or value not in self.VOICE_MODES[mode][1]:
+        modes = {**self.VOICE_MODES, **self.WAKE_MODES}
+        if mode not in modes or value not in modes[mode][1]:
             return 400, {"error": "send one of the real values"}
-        key = self.VOICE_MODES[mode][0]
+        key = modes[mode][0]
         self.calls.append((key, value))
         self.state[key] = value
         return 200, {"ok": True, "changed": True, "pending": False,
@@ -1730,6 +1738,10 @@ class _Owners:
         vc = types.ModuleType("jarvis_voice")
         vc.settings = self._voice_settings
         out["jarvis_voice"] = vc
+
+        ww = types.ModuleType("jarvis_wakeword")
+        ww.sensitivity = lambda: self.state["wake_sensitivity"]
+        out["jarvis_wakeword"] = ww
 
         ve = types.ModuleType("jarvis_voice_enroll")
         ve.stage = self._voice_stage

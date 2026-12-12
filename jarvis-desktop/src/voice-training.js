@@ -999,6 +999,7 @@ const SETTING_NAME_TEMPLATES = {
   talk_to_type: "talk-to-type",
   wake_confirm: "the second \"{p}\" check",
   voice_id_model: "the voice-ID model",
+  wake_sensitivity: "how easily \"{p}\" wakes",
 };
 
 /** The choices, in the order they are shown, with plain words for each. */
@@ -1247,13 +1248,43 @@ export const VOICE_ID_MODEL = Object.freeze([
   },
 ]);
 
+/**
+ * How easily "Hey Atlas" wakes (2026-12-12, docs/JARVIS-API.md). The PC's
+ * `wake.sensitivity`; "normal" is the default. "Fewer false wakes" applies at
+ * once; "more sensitive" is the voice card, because it lets more sounds that
+ * are not the phrase start a turn. Your voice is still checked every time.
+ */
+const WAKE_SENSITIVITY_TEMPLATES = Object.freeze([
+  {
+    id: "fewer_false_wakes",
+    label: "Fewer false wakes",
+    detail: "Wakes only on a clear \"{p}\". Good for a noisy room or a TV; it may miss you a little more often.",
+  },
+  {
+    id: "normal",
+    label: "Normal",
+    isDefault: true,
+    detail: "The setting \"{p}\" was measured at.",
+  },
+  {
+    id: "more_sensitive",
+    label: "More sensitive",
+    detail: "Wakes on a quieter or farther \"{p}\", and more often by mistake. Your voice is still checked every time before anything is done.",
+  },
+]);
+
+export function wakeSensitivityChoices(phrase) {
+  return WAKE_SENSITIVITY_TEMPLATES.map((c) => ({ ...c, detail: withPhrase(c.detail, phrase) }));
+}
+
 function choiceWords(setting, value, phrase) {
   const list = setting === "strictness" ? STRICTNESS : setting === "privacy" ? PRIVACY
     : setting === "memory" ? MEMORY : setting === "sensitive_memory" ? SENSITIVE_MEMORY
       : setting === "hands_free" ? handsFree(phrase) : setting === "hands_free_screen" ? handsFreeScreen(phrase)
         : setting === "hands_free_live" ? handsFreeLive(phrase) : setting === "live_end" ? LIVE_END
           : setting === "talk_to_type" ? TALK_TO_TYPE : setting === "wake_confirm" ? wakeConfirmChoices(phrase)
-            : setting === "voice_id_model" ? VOICE_ID_MODEL : [];
+            : setting === "voice_id_model" ? VOICE_ID_MODEL
+              : setting === "wake_sensitivity" ? wakeSensitivityChoices(phrase) : [];
   return list.find((c) => c.id === value) || null;
 }
 
@@ -1310,7 +1341,8 @@ export function currentSetting(status, setting) {
             : setting === "live_end" ? view.liveEnd
               : setting === "talk_to_type" ? view.talkToType
                 : setting === "wake_confirm" ? view.wakeConfirm
-                  : setting === "voice_id_model" ? view.voiceIdModel : "";
+                  : setting === "voice_id_model" ? view.voiceIdModel
+                    : setting === "wake_sensitivity" ? view.wakeSensitivity : "";
 }
 
 /** Whether choosing `value` for `setting` loosens it (a card), by the server's rule.
@@ -1331,6 +1363,7 @@ export function loosens(setting, value, current = "") {
     || (setting === "talk_to_type" && value === "on")
     || (setting === "wake_confirm" && value === "one")
     || (setting === "voice_id_model" && value === "resnet221")
+    || (setting === "wake_sensitivity" && value === "more_sensitive")
     || (setting === "hands_free_screen" && value === "screen_aloud")
     || (setting === "live_end" && value === "live_end_windows_lock");
 }
@@ -1405,9 +1438,18 @@ export function settingsView(status) {
   const rawModel = s.voice_id_model !== undefined ? s.voice_id_model : gate.voice_id_model;
   const voiceIdModel = rawModel === undefined || rawModel === null || rawModel === ""
     ? "" : rawModel === "resnet221" ? "resnet221" : "titanet";
+  // Wake sensitivity (2026-12-12). "" from
+  // a PC that does not have it, and "" for "custom" (a threshold set by hand
+  // in the PC's settings file) - the row is not offered then, so a click can
+  // never overwrite a hand-set number.
+  // The status carries it as `wake.sensitivity`; a stage() answer as
+  // `gate.settings.wake_sensitivity`.
+  const rawSens = s.wake_sensitivity !== undefined ? s.wake_sensitivity : obj(obj(status).wake).sensitivity;
+  const wakeSensitivity = WAKE_SENSITIVITY_TEMPLATES.some((c) => c.id === rawSens) ? rawSens : "";
   return {
     wakeConfirm,
     voiceIdModel,
+    wakeSensitivity,
     strictness,
     privacy,
     memory,

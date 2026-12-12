@@ -280,6 +280,34 @@ object StrictVoice {
 
     const val VOICE_ID_MODEL_TITLE = "Voice-ID model"
 
+    /**
+     * How easily "Hey Atlas" wakes (2026-12-12), the same three choices and
+     * words as the desktop's `WAKE_SENSITIVITY_TEMPLATES`. Normal is the
+     * default; "fewer false wakes" applies at once; "more sensitive" asks
+     * first. It sets the bar for this phone's listening too.
+     */
+    val WAKE_SENSITIVITY: List<Choice> = listOf(
+        Choice(
+            VoiceStrict.SENS_FEWER,
+            "Fewer false wakes",
+            "Wakes only on a clear \"Hey Atlas\". Good for a noisy room or a TV; it may miss you a " +
+                "little more often.",
+        ),
+        Choice(
+            VoiceStrict.SENS_NORMAL,
+            "Normal (default)",
+            "The setting \"Hey Atlas\" was measured at.",
+        ),
+        Choice(
+            VoiceStrict.SENS_MORE,
+            "More sensitive",
+            "Wakes on a quieter or farther \"Hey Atlas\", and more often by mistake. Your voice is " +
+                "still checked every time before anything is done.",
+        ),
+    )
+
+    const val WAKE_SENSITIVITY_TITLE = "How easily \"Hey Atlas\" wakes"
+
     /** The choice of each "Better voice" setting that needs something installed on the PC. */
     private val NEEDS_INSTALL = mapOf(
         VoiceStrict.WAKE_CONFIRM to VoiceStrict.WAKE_BOTH,
@@ -352,6 +380,7 @@ object StrictVoice {
         VoiceStrict.HANDS_FREE_LIVE -> HANDS_FREE_LIVE
         VoiceStrict.WAKE_CONFIRM -> WAKE_CONFIRM
         VoiceStrict.VOICE_ID_MODEL -> VOICE_ID_MODEL
+        VoiceStrict.WAKE_SENSITIVITY -> WAKE_SENSITIVITY
         else -> PRIVACY
     }
 
@@ -365,6 +394,7 @@ object StrictVoice {
         VoiceStrict.HANDS_FREE_LIVE -> view.handsFreeLive
         VoiceStrict.WAKE_CONFIRM -> view.wakeConfirm
         VoiceStrict.VOICE_ID_MODEL -> view.voiceIdModel
+        VoiceStrict.WAKE_SENSITIVITY -> view.wakeSensitivity
         else -> view.privacy
     }
 
@@ -414,6 +444,7 @@ object StrictVoice {
             setting == VoiceStrict.HANDS_FREE && view.handsFree.isBlank() -> NOT_ON_THIS_PC
             setting == VoiceStrict.WAKE_CONFIRM && view.wakeConfirm.isBlank() -> NOT_ON_THIS_PC
             setting == VoiceStrict.VOICE_ID_MODEL && view.voiceIdModel.isBlank() -> NOT_ON_THIS_PC
+            setting == VoiceStrict.WAKE_SENSITIVITY && view.wakeSensitivity.isBlank() -> NOT_ON_THIS_PC
             setting == VoiceStrict.HANDS_FREE_SCREEN && view.handsFreeScreen.isBlank() -> NOT_ON_THIS_PC
             setting == VoiceStrict.HANDS_FREE_LIVE && view.handsFreeLive.isBlank() -> NOT_ON_THIS_PC
             blockedWhy(setting, value, view) != null -> blockedWhy(setting, value, view)
