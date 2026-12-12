@@ -3244,6 +3244,16 @@ backend routes, in both directions; the rest are listed here only.
   I set up waking my PC?" (`jarvis_wake_pc.py`). The wake-up signal is the network card's address
   repeated, sent only to the home Wi-Fi's "everyone" address; it carries no words or token, it is
   not a way of talking to Atlas, and the phone still reaches Atlas only over Tailscale or Meshnet.
+- **Place reminders are on the phone only** (2026-12-12). "Remind me to buy milk when I get to
+  the store" needs to know where the owner is, and only the phone knows that. The phone keeps
+  and watches them itself (Reminders, Place reminders; `PlaceAlerts.kt`), with Android's own
+  proximity alert, which needs no Google service, so it works on GrapheneOS. Nothing about
+  where the owner is goes to the PC or anywhere else: not a spot, and not an "arrived" ping.
+  The desktop app has no such plate, on purpose, because a PC does not move. Said to either
+  app's chat, the sentence gets fixed words saying where to set one, and nothing is set.
+  Location is asked for only from the owner's tap on Save, and "Allow all the time" only from
+  its own button, with the reason beside it.
+
 - **Booking and buying is a chat phrase for now, and has no Settings screen in either app yet**
   (2026-12-12). Both apps reach it the same way, through the chat door (`jarvis_payments.py`):
   "how can Atlas pay?", "turn on one-time cards", "set my purchase cap to $50", "get this ready

@@ -3404,6 +3404,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _job_page_phrase(text)
     if got is not None:
         return got
+    # Place reminders (2026-12-12) live on the phone; the PC says where, and sets nothing.
+    got = _place_reminder_phrase(text)
+    if got is not None:
+        return got
     # Wake my PC (2026-12-12): the PC's own network card address and the setup steps, read here.
     got = _wake_pc_phrase(text)
     if got is not None:
@@ -45937,6 +45941,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_photo_search(intent.f)
     if n == "audio_episode":
         return _run_audio_episode(intent.f)
+    if n == "place_reminder":
+        return _run_place_reminder(intent.f)
     if n == "wake_pc":
         return _run_wake_pc(intent.f)
     if n == "payments":
@@ -47540,6 +47546,7 @@ READ_ONLY_INTENTS = frozenset({
     # Wake my PC (2026-12-12): reads this PC's network card address and says the setup steps;
     # changes no setting and sends nothing.
     "wake_pc",
+    "place_reminder",
     # Booking and buying (2026-12-12): every change waits on its own card inside jarvis_payments
     # (turning a way of paying on, raising the cap, reading a page, approving a purchase); turning
     # one off is immediate. Nothing here is paid by Atlas, so nothing to take back.
@@ -52971,3 +52978,40 @@ def _run_chat_picture_save(messages) -> Result:
         return Result(U.CHAT_NOT_A_PICTURE, "chat_picture_save")
     _code, out = U.save_chat_picture(name, pics[0])
     return Result(str(out.get("said") or U.CHAT_NOT_A_PICTURE), "chat_picture_save")
+
+
+# --- place reminders (2026-12-12) ---------------------------------------------
+# "Remind me to buy milk when I get to the store" needs to know where the owner
+# is, and only the phone knows that. The phone keeps and watches place reminders
+# itself (Reminders, Place reminders; PlaceAlerts.kt) and sends the PC nothing
+# about where the owner is. So the PC answers with where to set one, in fixed
+# words, rather than leaving the sentence to a model that might claim it set it.
+_PR_WHEN = re.compile(
+    r"\bremind\s+me\b.{0,120}?\bwhen\s+i(?:'m|\s+am)?\s+"
+    r"(?:get\s+(?:to|home|back\s+home|there)|arrive|reach|leave|at|near)\b", re.I)
+_PR_WHEN_FIRST = re.compile(
+    r"^\W*when\s+i\s+(?:get\s+(?:to|home|back\s+home)|arrive\s+at|leave)\b.{0,120}?\bremind\s+me\b", re.I)
+_PR_NAMED = re.compile(r"\b(?:location|place|geofenced?)[\s-]+(?:based\s+)?reminders?\b", re.I)
+
+PLACE_REMINDER_WORDS = (
+    "Place reminders are set on your phone, because only your phone knows where you are, "
+    "and it never tells this PC. In the phone app, open Reminders and use Place reminders: "
+    "stand at the place, type what to remind you of, and save. I have not set anything."
+)
+
+
+def _place_reminder_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 240:
+            return None
+        if _PR_WHEN.search(head) or _PR_WHEN_FIRST.search(head) or _PR_NAMED.search(head):
+            return Intent("place_reminder", {})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_place_reminder(f: dict) -> Result:
+    """Where place reminders are set. Fixed words; nothing is set or sent."""
+    return Result(PLACE_REMINDER_WORDS, "place_reminder")

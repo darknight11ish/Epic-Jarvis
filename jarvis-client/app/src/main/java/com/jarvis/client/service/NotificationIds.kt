@@ -70,6 +70,9 @@ object NotificationIds {
     // A quote from the owner's own list (2026-12-12, jarvis_quotes.py). One
     // notice that each new quote replaces, so a missed one never piles up.
     const val QUOTE = 0x3206
+    // A place reminder going off (2026-12-12, PlaceAlerts): tagged
+    // `place:<id>`, so each reminder has its own notice.
+    const val PLACE_REMINDER = 0x3207
 
     // Approvals: one summary line, then one number per waiting card from FIRST up.
     const val APPROVAL_SUMMARY = 0x4AFF
@@ -97,6 +100,7 @@ object NotificationIds {
         "CALL_RECORD_WAITING" to CALL_RECORD_WAITING,
         "JOB_DONE" to JOB_DONE,
         "QUOTE" to QUOTE,
+        "PLACE_REMINDER" to PLACE_REMINDER,
         "APPROVAL_SUMMARY" to APPROVAL_SUMMARY,
         "APPROVAL_FIRST" to APPROVAL_FIRST,
     )

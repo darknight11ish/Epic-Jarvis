@@ -44714,3 +44714,12 @@ No new route, and no new field in any answer. `jarvis_payments.py`, reached by t
 - **Never pays in part 1.** After the yes, the answer hands back the shop's own page to pay on. Card numbers are never sent to a model, written to a file or log, or said back (only the brand and last four).
 - **Saving a card or a card service key** is a command on the PC, so the number is never typed into a chat: `py -3 jarvis_payments.py add-card`, `forget-card`, `connect-card-service`, `forget-card-service`. "Forget my saved card" works by chat too.
 - **Tests:** `backend/test_payments.py`. **Not field-tested on a real PC or phone.**
+
+## Place reminders (added 2026-12-12)
+
+No new route, and no new field in any answer. Phone only:
+
+- **The phone:** Reminders, **Place reminders** (`PlaceReminders`, `PlaceReminderStore`, `PlaceAlerts`, `PlaceAlertReceiver`). The owner types what to remind them of and a name for the place, picks "When I get there" or "When I leave", a distance (100, 250 or 500 m) and once or every time, then taps Save while standing there. The phone reads where it is once, keeps the reminder in its own preferences (backup is off), and hands it to Android's `LocationManager.addProximityAlert`. The reminder is a notification on the reminders channel; a locked phone shows only "A place reminder", and it is never shown on a watch. A one-time reminder is removed after it goes off. At most 20. Android forgets the alerts at a restart and an app update, so they are handed back at every app start and at boot.
+- **Permissions:** `ACCESS_FINE_LOCATION` (and coarse) asked on the first Save; `ACCESS_BACKGROUND_LOCATION` only from the "Allow all the time" button. Without it, places are noticed only while Atlas is open, and the plate says so.
+- **The PC:** "remind me to ... when I get to/leave ..." and "set a location reminder" reach the chat door (`quick: "place_reminder"`), which answers in fixed words where to set one. Nothing is set and nothing is sent.
+- **Tests:** `jarvis-client/.../PlaceRemindersTest.kt`, `backend/test_place_reminder_words.py`. **Not field-tested on a real phone.**

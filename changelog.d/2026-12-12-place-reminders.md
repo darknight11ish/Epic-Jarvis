@@ -1,0 +1,1 @@
+- **Place reminders on the phone.** In the phone app, Reminders now has Place reminders: stand at a place, type what to remind you of, and save. Your phone reminds you when you get there, or when you leave, once or every time. Only your phone knows where you are; it never tells the PC. Asking the PC for one tells you where to set it.

@@ -49,6 +49,11 @@ class JarvisApp : Application() {
         // draws. Once per process; see GpuProbe.
         GpuProbe.start()
 
+        // Place reminders (2026-12-12): Android forgets proximity alerts when the
+        // app is updated, so the saved ones are handed back at every start.
+        // Nothing is asked and nothing leaves the phone.
+        runCatching { com.jarvis.client.service.PlaceAlerts.registerAll(this) }
+
         val manager = ContextCompat.getSystemService(this, NotificationManager::class.java)
             ?: return
 
