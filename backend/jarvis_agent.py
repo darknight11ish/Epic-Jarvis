@@ -3777,7 +3777,7 @@ def _settings_tool_text() -> str:
     still the door that answers every wording without the model, and the
     "nothing was actually done" line is still the backstop. See `SETTINGS_TOOL`
     above."""
-    head = ("Call this tool when the owner asks you to change one of Jarvis's own "
+    head = ("Call this tool when the owner asks you to change one of Atlas's own "
             "settings, in any words - do not ask first, just call it. Examples: "
             "\"turn on humour\", \"switch the prompt coach off\", \"enable web "
             "search\", \"turn on quiet hours\", \"turn on the GitHub tools\". "
@@ -4021,7 +4021,7 @@ def _connect_tool_text() -> str:
     the card can test a Gmail address. The `service` argument was always the
     module's own closed vocabulary; the words here only have to point at it."""
     return ("Raise ONE card that connects a calendar, GitHub or a mail mailbox "
-            "(Gmail) to Jarvis. Use when the owner asks to connect, set up or link "
+            "(Gmail) to Atlas. Use when the owner asks to connect, set up or link "
             "one. The OWNER types the token, private link or username and password "
             "into that card on this PC; it is saved into Windows Credential Manager "
             "and tested for real. NEVER take a password, token or private link in "
@@ -4102,7 +4102,7 @@ def _approval_policy_tool_text() -> str:
     """The tool's description. Under 300 tokens, and it says the one thing
     that keeps the direction rules: more asking happens at once, less raises
     a card the owner must approve - so never claim a loosening is done."""
-    return ("Change what Jarvis asks about, one named action at a time: whether it "
+    return ("Change what Atlas asks about, one named action at a time: whether it "
             "gets a card, needs two yeses, or needs Windows Hello on this PC. Use "
             "when the owner says to stop asking before one action, to make it ask "
             "twice, or to require Windows Hello. Leave field out to read. More asking "
@@ -4244,7 +4244,7 @@ def _phone_apps_tool_text() -> str:
     one card each - and that Jarvis cannot invent a package id, because Android
     package names are not guessable and a wrong one would name someone else's
     app."""
-    return ("Manage which apps Jarvis may open on the owner's phone. \"list\" names "
+    return ("Manage which apps Atlas may open on the owner's phone. \"list\" names "
             "them (no card). \"add\" takes the app's name and Android package "
             "(com.company.app), and \"remove\" takes the name; each raises ONE "
             "approval card naming it. ONE app per call. Never guess a package id - "
@@ -5187,11 +5187,11 @@ def _feature_guide_tool_text() -> str:
     reads `or ""`), and this text now says so in the same words the schema
     uses, so schema and behaviour cannot contradict each other again.
     """
-    return ("Answer questions about one of Jarvis's own features from this "
+    return ("Answer questions about one of Atlas's own features from this "
             "tool's exact facts, never general knowledge. Use when: the owner "
             "asks what a feature is or does, where to switch it on, whether it "
             "asks first, its limit, which apps have it, or whether it is on "
-            "now. Do NOT use it for anything that is not a Jarvis feature. "
+            "now. Do NOT use it for anything that is not an Atlas feature. "
             "Leave \"feature\" out (or empty) to list the groups; otherwise it "
             "is a feature's or a group's name. If a feature is not in the "
             "list, say so and offer the groups; never invent one. Reword the "
@@ -5242,7 +5242,7 @@ def _setup_quiz_tool_text() -> str:
     holds every tool to 300 tokens). It says WHEN to call and, more
     importantly, what it must not promise: chat explains and stages; the
     Settings card is where answers are applied."""
-    return ("Explain the owner's Personalize Jarvis quiz and stage a choice in "
+    return ("Explain the owner's Personalize Atlas quiz and stage a choice in "
             "it. Use when: the owner asks what the quiz asks, what a question "
             "means, which option does what, where they left off, or says to pick "
             "an option. Leave \"question\" out to list them; otherwise it is a "
@@ -5387,7 +5387,7 @@ def _refresh_abilities_tool_text() -> str:
     feature explainer (that is feature_guide), and it does not restart or
     change anything - so it can be called without worrying the owner.
     """
-    return ("Re-read what Jarvis can do and has right now, and say in one "
+    return ("Re-read what Atlas can do and has right now, and say in one "
             "plain sentence what changed. Use when: the owner asks you to "
             "refresh your abilities or your awareness of your own functions, "
             "or says something you can do is missing or newly available. Do "
@@ -5456,7 +5456,7 @@ CONVERSATION_OPEN_MAX = 60
 
 
 def _self_portrait_tool_text() -> str:
-    return ("Read what Jarvis is made of on this PC right now: how many places "
+    return ("Read what Atlas is made of on this PC right now: how many places "
             "(Settings cards and menus) it can open, how many settings, ask-first "
             "actions, abilities and drop-in plugins it has, which of its switches "
             "are on or off right now and which preset is chosen, which stores exist "
@@ -7008,7 +7008,7 @@ TOOLS: dict = {
         # and a post-answer correction (`_search_claim_line`), because a tool
         # text can only help while the model is choosing, and the failure this
         # fixes is in the answer after it chose.
-        "Search the facts Jarvis has learned about the owner. Use when: the owner "
+        "Search the facts Atlas has learned about the owner. Use when: the owner "
         "asks what you remember or know about them - a fact, a preference, "
         "something they told you, or whether they mentioned it. Do NOT use it for "
         "their notes, their files or the public web.",
@@ -7472,7 +7472,7 @@ TOOLS: dict = {
         "40-character head commit you pass. Pass the commit, title and base "
         "branch exactly as github_pr_scan printed them: a different or short "
         "commit is refused. If you do not have all three, call it with just the "
-        "repository and the number: Jarvis reads the pull request itself, pins "
+        "repository and the number: Atlas reads the pull request itself, pins "
         "the head commit it finds, and the card shows that exact commit. "
         "It refuses, sending nothing, if the pull request is "
         "a draft, cannot merge cleanly, has a check running, a required check "
@@ -7485,7 +7485,7 @@ TOOLS: dict = {
             "head_sha": {"type": "string",
                          "description": "its full 40-character head commit, exactly as "
                                         "github_pr_scan printed it; may be left out - "
-                                        "Jarvis then reads it from the pull request"},
+                                        "Atlas then reads it from the pull request"},
             "title": {"type": "string",
                       "description": "its title, exactly as github_pr_scan printed it; "
                                      "may be left out the same way"},
@@ -7632,7 +7632,7 @@ TOOLS: dict = {
     # to the HEAD commit the card showed.
     "github_open_pr": Tool(
         "github_open_pr",
-        "Open ONE pull request for a new branch Jarvis prepares, with the same "
+        "Open ONE pull request for a new branch Atlas prepares, with the same "
         "local stages as github_fix_and_push. \"prepare\" copies the repository at "
         "a base branch into a scratch folder on this PC and makes a NEW branch "
         "there (never main/master/release/*/hotfix*). \"read\" shows one file "
@@ -7783,7 +7783,7 @@ TOOLS: dict = {
         "Close ONE issue on a repository, or reopen ONE closed issue - one issue "
         "per card, never in bulk and never a pull request. Pass the issue's title "
         "exactly as github_list printed it; the card shows the repository, the "
-        "number, the title, the direction and an optional reason, and Jarvis "
+        "number, the title, the direction and an optional reason, and Atlas "
         "re-reads the issue first and refuses if its title changed. It cannot "
         "delete, transfer or edit the issue.",
         {"type": "object", "properties": {
@@ -7814,7 +7814,7 @@ TOOLS: dict = {
          "required": ["query"]},
         _prepare_web_search, _run_web_search,
         gate_lookup_name=lambda args: "search_the_web",
-        instead={"memory_search": "For what Jarvis knows about the owner, use memory_search.",
+        instead={"memory_search": "For what Atlas knows about the owner, use memory_search.",
                  "notes_search": "For the owner's own notes, use notes_search.",
                  "github_search": "To grade GitHub libraries for a coding idea, use "
                                   "github_search."}),
@@ -7982,7 +7982,7 @@ TOOLS: dict = {
         _prepare_notes_search,
         lambda args, state, **_: _run_notes_search(args, state),
         gate_lookup_name=lambda args: "jarvis_notes_search_run",
-        instead={"memory_search": "For facts Jarvis remembers about the owner, "
+        instead={"memory_search": "For facts Atlas remembers about the owner, "
                                   "use memory_search.",
                  "web_search": "For the public web, use web_search."}),
     # Folders Jarvis may look in (jarvis_documents.py): find, search, read one
@@ -8120,10 +8120,10 @@ TOOLS: dict = {
         _prepare_send_message, _run_send_message),
     PROTECT_TOOL: Tool(
         PROTECT_TOOL,
-        "The owner's Protected from Jarvis list: folders, files and programs "
-        "Jarvis may not touch. add: one card, then blocked or readonly. "
+        "The owner's Protected from Atlas list: folders, files and programs "
+        "Atlas may not touch. add: one card, then blocked or readonly. "
         "remove: one card. list: the real list, or ONE target checked - no "
-        "card. Use for protect, restrict, keep out, don't let Jarvis touch, "
+        "card. Use for protect, restrict, keep out, don't let Atlas touch, "
         "unrestrict, or what is restricted.",
         {"type": "object", "properties": {
             "action": {"type": "string", "enum": ["add", "remove", "list"]},
@@ -8626,7 +8626,7 @@ TOOLS: dict = {
     "project_checkpoint_reflect": Tool(
         "project_checkpoint_reflect",
         "Write one checkpoint or lesson about a project into its event log, "
-        "in the owner's or Jarvis's own words. Writes no plan row and runs "
+        "in the owner's or Atlas's own words. Writes no plan row and runs "
         "nothing.",
         {"type": "object", "properties": {
             "project": {"type": "string", "description": "its name, or enough of it"},
@@ -8641,7 +8641,7 @@ TOOLS: dict = {
         "project_export_obsidian_hub",
         "Write ONE read-only Markdown copy of a project into the owner's "
         "Obsidian vault, behind its one edit_vault_note card. The project "
-        "stays in Jarvis's own store; the note is a one-way copy.",
+        "stays in Atlas's own store; the note is a one-way copy.",
         {"type": "object", "properties": {
             "project": {"type": "string", "description": "its name, or enough of it"}},
          "required": ["project"]},
@@ -8874,7 +8874,7 @@ TOOLS: dict = {
     ANDROID_APP_TOOL: Tool(
         ANDROID_APP_TOOL,
         "Build a real Android app in one of the owner's app projects, or put a "
-        "built one on their phone (action \"install\"). Jarvis writes its own "
+        "built one on their phone (action \"install\"). Atlas writes its own "
         "fixed project, so the model supplies only the page and an optional name "
         "- the app gets no permission at all. One card before Gradle, one before "
         "adb; nothing runs until the owner says yes. Name the project; if there "
