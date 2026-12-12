@@ -63,9 +63,9 @@ from __future__ import annotations
 import collections
 import dataclasses
 import importlib
-import os
 import secrets
 import threading
+import sys
 import time
 from typing import Callable, Optional
 
@@ -350,7 +350,7 @@ def effective_activity(state: str, detail: str = "") -> tuple:
         try:
             cards = _card_items(time.time())
             if cards:
-                more = len(_pending_ids() or ())
+                more = len(_gate_if_loaded().pending() or ())
                 said = cards[0]["title"]
                 if more > 1:
                     said += f" (and {more - 1} more)"
@@ -486,10 +486,9 @@ def _busy_items(now: float) -> list:
 
 def _job_items(now: float) -> list:
     """Background jobs the job queue is running (not plan tasks: those are above)."""
-    import jarvis_jobs
-    # No database yet means no job has ever run; asking would CREATE the file.
-    if not os.path.exists(str(jarvis_jobs.DB_PATH)):
-        return []
+    jarvis_jobs = sys.modules.get("jarvis_jobs")
+    if jarvis_jobs is None:
+        return []        # not open in this process: reading would create its database
     rows = jarvis_jobs._read("SELECT handler, started FROM jobs WHERE state='running'")
     out = []
     for r in rows:
@@ -501,9 +500,18 @@ def _job_items(now: float) -> list:
     return out
 
 
+def _gate_if_loaded():
+    """The gate, only when this process already has it open. Reading "what is
+    waiting" must never be what creates the gate's database (a test of this
+    module on its own would write into the owner's home folder)."""
+    return sys.modules.get("jarvis_gate")
+
+
 def _card_items(now: float) -> list:
     """What each waiting approval card is for, from the gate's own safe title."""
-    import jarvis_gate
+    jarvis_gate = _gate_if_loaded()
+    if jarvis_gate is None:
+        return []
     out = []
     for row in (jarvis_gate.pending() or [])[:3]:
         if not isinstance(row, dict):
@@ -522,7 +530,7 @@ def _turn_items() -> list:
     if state not in _BUSY_WORDS or (age is not None and stale and age > stale):
         return []
     try:
-        if _pending_ids():
+        if _gate_if_loaded() is not None and _pending_ids():
             return []        # _card_items says what it is waiting for
     except Exception:
         pass
