@@ -535,6 +535,20 @@ class ChatSession(
         _menuChange.value = null
     }
 
+    private val _screenshotChange = MutableStateFlow<Boolean?>(null)
+
+    /**
+     * "Allow screenshots" / "block screenshots again" ([ScreenshotRoute]): true
+     * to allow, false to block, or null. `MainActivity` applies it to this
+     * phone's own Security setting (allowing asks the fingerprint or PIN
+     * first), once, then calls [consumeScreenshotChange].
+     */
+    val screenshotChange: StateFlow<Boolean?> = _screenshotChange.asStateFlow()
+
+    fun consumeScreenshotChange() {
+        _screenshotChange.value = null
+    }
+
     private val _faceTuningChange = MutableStateFlow<String?>(null)
 
     /**
@@ -779,6 +793,7 @@ class ChatSession(
         _crisis.value = false
         _openSettings.value = null
         _menuChange.value = null
+        _screenshotChange.value = null
         _callRecordDirective.value = null
         _fileUnder.value = null
         _topicPick.value = null
@@ -1015,6 +1030,8 @@ class ChatSession(
                         _faceTuningChange.value = AnimalOptions.fromRoute(routeHeader)
                         // "Hide the finance menu": this phone's own list (MenuRoute).
                         _menuChange.value = MenuRoute.fromRoute(routeHeader)
+                        // "Allow screenshots": this phone's own Security switch.
+                        _screenshotChange.value = ScreenshotRoute.fromRoute(routeHeader)
                         // "Record call" (2026-11-04): arm or stop this phone's
                         // call recorder. A machine directive, read from the
                         // same header - nothing is said on screen by it.
@@ -1386,6 +1403,7 @@ class ChatSession(
         _crisis.value = false
         _openSettings.value = null
         _menuChange.value = null
+        _screenshotChange.value = null
         _callRecordDirective.value = null
         _fileUnder.value = null
         _topicPick.value = null
