@@ -76,7 +76,7 @@ MAX_QUOTE = 300
 MAX_FINDINGS = 8
 
 OFF_MESSAGE = ("Deep research is switched off, so nothing was searched. Turn it back on in the settings "
-               "file (`[deep_research] enabled = \"on\"`).")
+               "file: in its deep research section, set enabled to \"on\".")
 
 NOT_CHECKED = ("I did not check who wrote these pages, how up to date they are, or anything beyond the "
                "words I quoted.")
@@ -331,7 +331,7 @@ def fetch_page(url: str, get: Optional[Callable[[str], dict]] = None) -> dict:
         return {"ok": False, "why": f"it did not answer ({type(exc).__name__})"}
     status = int(got.get("status") or 0)
     if status >= 400 or status == 0:
-        return {"ok": False, "why": f"the website answered HTTP {status}"}
+        return {"ok": False, "why": f"the website refused it (code {status})"}
     body = (got.get("body") or b"")[:MAX_BYTES]
     try:
         import jarvis_readpage as RP
