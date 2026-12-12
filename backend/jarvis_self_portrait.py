@@ -95,11 +95,16 @@ CLEAR_PATH = "/api/conversations/clear"
 #: Rename ONE kept chat (2026-12-12). No card: a new name is the owner's own
 #: tidying, like a pin or Archive; jarvis_chat_log.rename_post does the work.
 RENAME_PATH = "/api/conversations/rename"
+#: Merge two or more kept chats into one new chat, and take a merge back
+#: (2026-12-12). No card: a merge COPIES and archives - it deletes nothing -
+#: and Undo merge restores the originals; jarvis_chat_log does the work.
+MERGE_PATH = "/api/conversations/merge"
+UNMERGE_PATH = "/api/conversations/unmerge"
 
 #: Every route install() answers. A path not in here goes straight to the
 #: server's own handler, so this module cannot shadow anything.
 ROUTES = (SELF_PATH, VERSION_PATH, REFRESH_PATH, CONVERSATIONS_PATH, CLEAR_PATH,
-          RENAME_PATH)
+          RENAME_PATH, MERGE_PATH, UNMERGE_PATH)
 
 #: The storage self-scan's own routes, when `jarvis_storage_health.py` is on
 #: this PC (a separate worker's module, shipped by PR #1117). It is NOT a
@@ -1513,6 +1518,13 @@ def handle_post(route: str, body, *, client: str = "",
             return _chat_log().rename_post(body)
         except AttributeError:              # an older jarvis_chat_log
             return 501, {"ok": False, "error": "Renaming a chat is not on this PC yet."}
+    if route in (MERGE_PATH, UNMERGE_PATH):
+        try:
+            post = (_chat_log().merge_post if route == MERGE_PATH
+                    else _chat_log().unmerge_post)
+        except AttributeError:              # an older jarvis_chat_log
+            return 501, {"ok": False, "error": "Merging chats is not on this PC yet."}
+        return post(body)
     if route in storage_routes():
         return _storage_post(route, body)
     return 404, {"error": "no such route"}

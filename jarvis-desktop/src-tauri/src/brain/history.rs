@@ -510,8 +510,20 @@ pub(crate) const BAD_TITLE: &str = "A title is 1 to 80 characters on one line.";
 pub(crate) const RENAME_NOT_ON_THIS_PC: &str = "This PC's Atlas is older and cannot rename \
      chats yet. Update it, then try again.";
 
-/// [`hud_act_body`] plus the one action that carries words: `rename`, with
-/// its `title`. Pure, like `hud_act_body`, so every refusal is held by a test.
+/// The two routes that merge chats and undo a merge (JARVIS-API.md section
+/// 18.9, 2026-12-12), answered by the same self-portrait door as a rename.
+pub(crate) const MERGE_ROUTE: &str = "/api/conversations/merge";
+pub(crate) const UNMERGE_ROUTE: &str = "/api/conversations/unmerge";
+
+/// What an older PC, which has no merge route, is answered with.
+pub(crate) const MERGE_NOT_ON_THIS_PC: &str = "This PC's Atlas is older and cannot merge \
+     chats yet. Update it, then try again.";
+
+/// Said when a merge names the same chat twice, or no second chat.
+pub(crate) const MERGE_NEEDS_TWO: &str = "A merge needs two different chats.";
+
+/// [`hud_act_body`] plus the actions the older routes do not carry: `rename`,
+/// with its `title`, and `merge` (with the `other` chat) and `unmerge`. Pure, like `hud_act_body`, so every refusal is held by a test.
 /// A title sent with any other action - or a pin, tag or archive flag sent
 /// with a rename - is refused rather than ignored.
 pub(crate) fn hud_act_request(
@@ -521,15 +533,29 @@ pub(crate) fn hud_act_request(
     tag: Option<&serde_json::Value>,
     archived: Option<bool>,
     title: Option<&str>,
+    other: Option<&str>,
 ) -> Result<(&'static str, serde_json::Value), String> {
     let mixed = || "That request mixed two History actions up, so nothing was sent.".to_string();
+    let flags = pinned.is_some() || tag.is_some() || archived.is_some();
     if action == "rename" {
-        if pinned.is_some() || tag.is_some() || archived.is_some() {
+        if flags || other.is_some() {
             return Err(mixed());
         }
         return Ok((RENAME_ROUTE, rename_body(id, title.unwrap_or(""))?));
     }
-    if title.is_some() {
+    if action == "merge" {
+        if flags || title.is_some() {
+            return Err(mixed());
+        }
+        return Ok((MERGE_ROUTE, merge_body(id, other.unwrap_or(""))?));
+    }
+    if action == "unmerge" {
+        if flags || title.is_some() || other.is_some() {
+            return Err(mixed());
+        }
+        return Ok((UNMERGE_ROUTE, serde_json::json!({ "id": checked_id(id)? })));
+    }
+    if title.is_some() || other.is_some() {
         return Err(mixed());
     }
     hud_act_body(action, id, pinned, tag, archived)
@@ -554,16 +580,46 @@ pub(crate) fn rename_body(id: &str, title: &str) -> Result<serde_json::Value, St
     Ok(serde_json::json!({ "id": id, "title": title }))
 }
 
+/// The body for `POST /api/conversations/merge` from the HUD: this chat and
+/// ONE other, both real ids and not the same one. The PC checks both again
+/// (that they are kept, that neither is a crisis or support record).
+pub(crate) fn merge_body(id: &str, other: &str) -> Result<serde_json::Value, String> {
+    let id = checked_id(id)?;
+    let other = checked_id(other).map_err(|_| MERGE_NEEDS_TWO.to_string())?;
+    if id == other {
+        return Err(MERGE_NEEDS_TWO.to_string());
+    }
+    Ok(serde_json::json!({ "ids": [id, other] }))
+}
+
+/// A merge's or an undo's reading: a 2xx must say `ok` and name the chat
+/// (`id`); a refusal is the PC's own sentence; a bare 404 or 405 is an older
+/// PC with no such route.
+pub(crate) fn merge_answer(status: u16, body: &str) -> Result<serde_json::Value, String> {
+    door_answer(status, body, "id", MERGE_NOT_ON_THIS_PC)
+}
+
 /// The rename's reading. A 2xx must say `ok` and the `title` it now has.
 /// Anything else is the PC's own plain sentence when it sent one (a bad title,
 /// a chat that is not there, a crisis chat, App lock); a bare 404 or 405 with
 /// no sentence is an older PC that has no such route.
 pub(crate) fn rename_answer(status: u16, body: &str) -> Result<serde_json::Value, String> {
+    door_answer(status, body, "title", RENAME_NOT_ON_THIS_PC)
+}
+
+/// The self-portrait door's answers, read the same way for every route it
+/// carries: `ok` and the one string field that says it happened.
+fn door_answer(
+    status: u16,
+    body: &str,
+    needs: &str,
+    older: &str,
+) -> Result<serde_json::Value, String> {
     if (200..300).contains(&status) {
         return parsed(body)
             .filter(|v| {
                 v.get("ok").and_then(|o| o.as_bool()) == Some(true)
-                    && v.get("title").is_some_and(|a| a.is_string())
+                    && v.get(needs).is_some_and(|a| a.is_string())
             })
             .ok_or_else(|| UNREADABLE.to_string());
     }
@@ -579,7 +635,7 @@ pub(crate) fn rename_answer(status: u16, body: &str) -> Result<serde_json::Value
         return Err(said);
     }
     if status == 404 || status == 405 {
-        return Err(RENAME_NOT_ON_THIS_PC.to_string());
+        return Err(older.to_string());
     }
     Err(commands::backend_refusal(status, body))
 }
@@ -1541,6 +1597,7 @@ pub async fn brain_history_archive(
 ///   and deleting ONE chat are the owner's own tidying, exactly what the
 ///   Brain's History tab does with the same routes.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn hud_history_act(
     app: AppHandle,
     action: String,
@@ -1549,6 +1606,7 @@ pub async fn hud_history_act(
     tag: Option<serde_json::Value>,
     archived: Option<bool>,
     title: Option<String>,
+    other: Option<String>,
 ) -> Result<serde_json::Value, String> {
     if crate::lock::private_hidden(&app) {
         return Err(HISTORY_STILL_HIDDEN.to_string());
@@ -1561,10 +1619,15 @@ pub async fn hud_history_act(
         tag.as_ref(),
         archived,
         title.as_deref(),
+        other.as_deref(),
     )?;
     let (status, text) = post(&app, path, body).await?;
-    if path == RENAME_ROUTE {
-        let mut answer = rename_answer(status, &text)?;
+    if path == RENAME_ROUTE || path == MERGE_ROUTE || path == UNMERGE_ROUTE {
+        let mut answer = if path == RENAME_ROUTE {
+            rename_answer(status, &text)?
+        } else {
+            merge_answer(status, &text)?
+        };
         // The lock may have come on while the request ran: the titles are the
         // owner's words, so they do not leave Rust then.
         if crate::lock::private_hidden(&app) {
@@ -2020,6 +2083,7 @@ mod tests {
             None,
             None,
             Some("  Boiler   quotes "),
+            None,
         )
         .unwrap();
         assert_eq!(route, "/api/conversations/rename");
@@ -2038,17 +2102,117 @@ mod tests {
         }
         assert!(rename_body("../etc", "Fine").is_err());
         // No title is no rename.
-        assert!(hud_act_request("rename", "conv-aaaa", None, None, None, None).is_err());
+        assert!(hud_act_request("rename", "conv-aaaa", None, None, None, None, None).is_err());
         // Two actions in one request are refused, both ways round.
-        assert!(hud_act_request("rename", "conv-aaaa", Some(true), None, None, Some("A")).is_err());
-        assert!(hud_act_request("rename", "conv-aaaa", None, None, Some(true), Some("A")).is_err());
-        assert!(hud_act_request("pin", "conv-aaaa", Some(true), None, None, Some("A")).is_err());
-        assert!(hud_act_request("delete", "conv-aaaa", None, None, None, Some("A")).is_err());
+        assert!(hud_act_request(
+            "rename",
+            "conv-aaaa",
+            Some(true),
+            None,
+            None,
+            Some("A"),
+            None
+        )
+        .is_err());
+        assert!(hud_act_request(
+            "rename",
+            "conv-aaaa",
+            None,
+            None,
+            Some(true),
+            Some("A"),
+            None
+        )
+        .is_err());
+        assert!(
+            hud_act_request("pin", "conv-aaaa", Some(true), None, None, Some("A"), None).is_err()
+        );
+        assert!(hud_act_request("delete", "conv-aaaa", None, None, None, Some("A"), None).is_err());
         // Every other action is exactly what hud_act_body sends.
         assert_eq!(
-            hud_act_request("pin", "conv-aaaa", Some(true), None, None, None).unwrap(),
+            hud_act_request("pin", "conv-aaaa", Some(true), None, None, None, None).unwrap(),
             hud_act_body("pin", "conv-aaaa", Some(true), None, None).unwrap()
         );
+    }
+
+    /// A merge from the HUD is this chat and ONE other, never the same one;
+    /// an undo is one id; neither carries any other action's field.
+    #[test]
+    fn a_merge_sends_two_different_ids_and_an_undo_one() {
+        let (route, body) = hud_act_request(
+            "merge",
+            "conv-aaaa",
+            None,
+            None,
+            None,
+            None,
+            Some("conv-bbbb"),
+        )
+        .unwrap();
+        assert_eq!(route, "/api/conversations/merge");
+        assert_eq!(
+            body,
+            serde_json::json!({ "ids": ["conv-aaaa", "conv-bbbb"] })
+        );
+        for bad in ["", "conv-aaaa", "../x"] {
+            assert_eq!(
+                merge_body("conv-aaaa", bad).unwrap_err(),
+                MERGE_NEEDS_TWO,
+                "{bad:?}"
+            );
+        }
+        let (route, body) =
+            hud_act_request("unmerge", "merge-1234", None, None, None, None, None).unwrap();
+        assert_eq!(route, "/api/conversations/unmerge");
+        assert_eq!(body, serde_json::json!({ "id": "merge-1234" }));
+        // Nothing else rides along, and the other chat goes with no other action.
+        let pin = Some(true);
+        assert!(
+            hud_act_request("merge", "conv-aaaa", pin, None, None, None, Some("conv-b")).is_err()
+        );
+        assert!(hud_act_request(
+            "merge",
+            "conv-aaaa",
+            None,
+            None,
+            None,
+            Some("T"),
+            Some("c-b")
+        )
+        .is_err());
+        assert!(
+            hud_act_request("unmerge", "merge-1", None, None, None, None, Some("c-b")).is_err()
+        );
+        assert!(hud_act_request("pin", "conv-aaaa", pin, None, None, None, Some("c-b")).is_err());
+        assert!(hud_act_request(
+            "rename",
+            "conv-aaaa",
+            None,
+            None,
+            None,
+            Some("T"),
+            Some("c-b")
+        )
+        .is_err());
+        let ok = merge_answer(
+            200,
+            r#"{"ok": true, "id": "merge-1", "title": "Merged: x", "turns": 4}"#,
+        )
+        .unwrap();
+        assert_eq!(ok["id"], "merge-1");
+        assert_eq!(
+            merge_answer(200, r#"{"ok": true}"#).unwrap_err(),
+            UNREADABLE
+        );
+        assert_eq!(
+            merge_answer(
+                409,
+                r#"{"ok": false, "error": "changed", "message": "It has new messages."}"#
+            )
+            .unwrap_err(),
+            "It has new messages."
+        );
+        assert_eq!(merge_answer(405, "").unwrap_err(), MERGE_NOT_ON_THIS_PC);
     }
 
     /// The rename's answer: a 2xx must carry `ok` and the title; the PC's own

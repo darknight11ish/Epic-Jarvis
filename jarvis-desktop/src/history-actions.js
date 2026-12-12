@@ -57,6 +57,12 @@ export const ACTION_LABELS = Object.freeze({
   rename: "Rename",
   save: "Save",
   cancel: "Cancel",
+  // Merging (2026-12-12, the owner: "consolidate or merge them ... so they
+  // don't pile up but don't get erased accidently"). A merge makes ONE new
+  // chat and archives the originals; Undo merge puts them back.
+  merge: "Merge with…",
+  mergeGo: "Merge",
+  unmerge: "Undo merge",
   export: "Export as Markdown",
   copy: "Copy transcript",
   archive: "Archive",
@@ -74,7 +80,7 @@ export const ACTION_LABELS = Object.freeze({
  *  is the reversible one - the thing a row offers before the thing that cannot
  *  be undone. Export and Copy (2026-11-15) only read the chat, so they sit
  *  above Archive and change nothing about it. */
-export const ROW_ACTIONS = Object.freeze(["open", "pin", "rename", "move", "export", "copy", "archive", "delete"]);
+export const ROW_ACTIONS = Object.freeze(["open", "pin", "rename", "merge", "move", "export", "copy", "archive", "delete"]);
 
 /** The most characters a chat title may have: the PC's own limit
  *  (`jarvis_chat_log.TITLE_CHARS`), checked again in Rust and on the PC. */
@@ -102,6 +108,29 @@ export function cleanTitle(value) {
   if (/[\u0000-\u001f\u007f]/.test(t)) return null;
   return t;
 }
+
+/** The merge box's own words, and how many other chats it offers. */
+export const MERGE_PICK = "Merge this chat with:";
+export const MERGE_NONE = "There is no other chat to merge this one with.";
+export const MERGE_CHOICES = 8;
+
+/** Can this chat be merged? Only the owner's own chats and Live sessions, and
+ *  never one kept as "A difficult moment" - the PC refuses the rest too. */
+export function canMerge(kind, title) {
+  return (kind === "chat" || kind === "live") && String(title || "") !== "A difficult moment";
+}
+
+/** The one question before a merge: what happens, and that nothing is lost. */
+export function mergeQuestion(title, other) {
+  return `Merge "${title || "(no title)"}" and "${other || "(no title)"}" into one new chat? ` +
+    "Both are archived, not deleted, and Undo merge puts them back.";
+}
+
+/** Said after a merge, and after an undo. */
+export function mergeDone(title) {
+  return `Merged into "${String(title || "")}". The original chats are under Archived.`;
+}
+export const UNMERGE_DONE = "Merge undone. The original chats are back where they were.";
 
 /** The word for the archived list, in both windows: the filter chip, the
  *  panel's heading and the "it is under Archived" sentence all say one word. */
@@ -180,6 +209,14 @@ export function actArgs(action, id, value) {
     const title = cleanTitle(value);
     if (title === null) return null;
     args.title = title;
+  } else if (action === "merge") {
+    // The OTHER chat: a second, different id. Never a list - the HUD merges
+    // two at a time; a bigger merge is the phone's or the chat's.
+    const other = typeof value === "string" ? value : "";
+    if (!other || other === args.id) return null;
+    args.other = other;
+  } else if (action === "unmerge") {
+    if (value !== null && value !== undefined) return null;
   } else if (action === "tag") {
     if (!(value === null || (typeof value === "number" && Number.isFinite(value) && value > 0))) {
       return null;
@@ -199,6 +236,7 @@ export function actArgs(action, id, value) {
 export function actBody(action, id, value) {
   const args = actArgs(action, id, value);
   if (!args) return null;
+  if (action === "merge") return { ids: [args.id, args.other] };
   const body = { id: args.id };
   if (action === "pin") body.pinned = args.pinned;
   if (action === "archive") body.archived = args.archived;

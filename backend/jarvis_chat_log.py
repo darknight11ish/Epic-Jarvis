@@ -879,6 +879,32 @@ _RENAME_MESSAGES = {
 }
 
 
+# Merging chats (2026-12-12, the owner: "consolidate or merge them ... so they
+# don't pile up but don't get erased accidentally or important details lost").
+# A merge COPIES every message of two or more chats into ONE new chat and puts
+# the originals in Archived - it deletes nothing, so nothing can be lost, and
+# "Undo merge" removes the copy and brings the originals back.
+MERGE_MAX = 20
+MERGE_PREFIX = "Merged: "
+_MERGE_MESSAGES = {
+    "bad_request": "A merge needs two to 20 different chats.",
+    "bad_title": "A title is 1 to 80 characters on one line.",
+    "not_found": "One of those chats is gone - it may have been deleted.",
+    "not_mergeable": "Only your own chats and Live sessions can be merged. A customer-support "
+                     "record, a chat with another AI, a comparison and a chat kept as \"A "
+                     "difficult moment\" stay as they are.",
+    "locked": 'Hidden while App lock or "Hide memory lists and chat history" is on.',
+    "unavailable": "The chat history could not be opened, so nothing was merged.",
+    "not_merged": "That chat was not made by a merge, so there is nothing to undo.",
+    "changed": "That merged chat has new messages since it was made, so it was not undone - "
+               "undoing it now would lose them. The original chats are under Archived.",
+}
+
+
+def _merge_fail(code: str, message: str = "") -> dict:
+    return {"ok": False, "error": code, "message": message or _MERGE_MESSAGES[code]}
+
+
 def _rename_fail(code: str, message: str = "") -> dict:
     """{"ok": false, "error", "message"} for POST /api/conversations/rename."""
     return {"ok": False, "error": code, "message": message or _RENAME_MESSAGES[code]}
@@ -1554,6 +1580,7 @@ class ChatLog:
             c.execute("DELETE FROM conversations WHERE id=?", (cid,))
             c.execute("DELETE FROM meta WHERE k=?", (self._hush_key(cid),))
             c.execute("DELETE FROM meta WHERE k=?", (self._money_key(cid),))
+            c.execute("DELETE FROM meta WHERE k=?", (self._merge_key(cid),))
             self._hush_floor.pop(cid, None)
             self._money.pop(cid, None)
 
@@ -1844,6 +1871,21 @@ class ChatLog:
     @staticmethod
     def _hush_key(cid: str) -> str:
         return "hush:" + cid
+
+    @staticmethod
+    def _merge_key(cid: str) -> str:
+        """The meta row that says a chat was made by a merge, and from what:
+        {"from": [ids], "was_archived": {id: archived_at or null}, "turns": n}.
+        Only random ids and counts, never a word of the chats."""
+        return "merged:" + cid
+
+    def _merged_ids(self, c) -> set:
+        """Every chat made by a merge that can still be undone."""
+        try:
+            return {str(k)[len("merged:"):] for (k,) in
+                    c.execute("SELECT k FROM meta WHERE k LIKE 'merged:%'").fetchall()}
+        except Exception:
+            return set()
 
     @staticmethod
     def _money_key(cid: str) -> str:
@@ -2384,15 +2426,20 @@ class ChatLog:
                                  + ([kind] if kind is not None else [])
                                  + tag_args).fetchall()
                 rows += [r for r in rest if r[0] not in have]
+            merged = self._merged_ids(c)
         nc = len(CONV_COLS)
         for r in rows:
             cv = _conv_named(r)
             n, voice, outside = r[nc:nc + 3]
-            out["conversations"].append(_row(
+            row = _row(
                 cv["id"], self._title(aead, cv["id"], cv["title"]), cv["started"],
                 cv["updated"], n, cv["device"], bool(voice), bool(outside),
                 cv["kind"], cv["project"], cv["tag_id"], cv["pinned"], cv["pinned_at"],
-                cv["archived_at"]))
+                cv["archived_at"])
+            # Made by a merge that "Undo merge" can still take back (2026-12-12).
+            # Always present, so an older app simply ignores it.
+            row["merged"] = cv["id"] in merged
+            out["conversations"].append(row)
         return out
 
     def _title(self, aead, cid, blob) -> str:
@@ -3154,6 +3201,209 @@ class ChatLog:
                               (cid,))
         return 200, {"ok": True, "id": cid, "archived": bool(archived)}
 
+    def merge(self, ids, title=None) -> tuple:
+        """POST /api/conversations/merge: (http code, answer). Copies every
+        message of the chats `ids` (2 to MERGE_MAX, all different) into ONE new
+        chat, oldest chat first and each chat's messages in their own order,
+        with a section break where each later chat starts. Then the originals
+        are ARCHIVED, in the same transaction - nothing is deleted, so nothing
+        can be lost, and `unmerge` takes it all back.
+
+        * Each message is opened with its old seal and sealed again under the
+          new id and place (AAD = id|idx), exactly as `fork` does, and keeps
+          its own time, provenance, device, lane and marks.
+        * The new chat: `title` (cleaned like a rename) or "Merged: <the
+          oldest chat's title>"; kind "chat", unless every original was a Live
+          session; `started` the earliest; `updated` now (top of History); the
+          tag only when every original shared it; never pinned or archived.
+        * Learning: every copied user message was already read by the learner
+          in its own chat, so the new chat is hushed up to its last user
+          message (the same rule as `fork`), and erased if any original was.
+          Money-sensitive if any original was.
+        * Only chats the apps may Continue, and none titled "A difficult
+          moment"; anything else is `not_mergeable` and nothing is written.
+        * No card, and it works while recording is off: it records nothing
+          new. Without the key nothing is read or written (fail closed)."""
+        if not isinstance(ids, list) or not 2 <= len(ids) <= MERGE_MAX \
+                or len(set(map(str, ids))) != len(ids) \
+                or not all(isinstance(i, str) and _CID.fullmatch(i) for i in ids):
+            return 400, _merge_fail("bad_request")
+        new_title = None
+        if title is not None:
+            new_title = clean_title(title)
+            if new_title is None:
+                return 400, _merge_fail("bad_title")
+            if new_title.casefold() == CRISIS_TITLE.casefold():
+                return 400, _merge_fail("bad_title", _RENAME_MESSAGES["reserved"])
+        aead, why = self._tag_cipher()
+        if aead is None:
+            return 503, _merge_fail("unavailable", _off_message(why, "Nothing was merged."))
+        if not self.db_path.exists():
+            return 404, _merge_fail("not_found")
+        cols = [x.strip() for x in self._TURN_COLS.split(",")]
+        ix = {name: i for i, name in enumerate(cols)}
+        with self._lock, closing(self._connect()) as c:
+            srcs = []
+            for cid in ids:
+                got = c.execute(f"SELECT {_conv_cols(raw=True)} FROM conversations WHERE id=?",
+                                (cid,)).fetchone()
+                if got is None:
+                    return 404, _merge_fail("not_found")
+                src = _conv_named(got)
+                kind = src["kind"] if src["kind"] in KINDS else "chat"
+                stitle = self._title(aead, cid, src["title"])
+                if kind not in CONTINUABLE or stitle == CRISIS_TITLE:
+                    return 409, _merge_fail("not_mergeable")
+                rows = c.execute(f"SELECT {self._TURN_COLS} FROM turns WHERE conversation_id=?"
+                                 " ORDER BY idx", (cid,)).fetchall()
+                srcs.append({"id": cid, "conv": src, "kind": kind, "title": stitle,
+                             "rows": rows})
+            # Oldest chat first: by its first message's time, else its start.
+            def first_at(s):
+                r = s["rows"]
+                return (float(r[0][ix["at"]] or 0) if r
+                        else float(s["conv"]["started"] or 0), s["id"])
+            srcs.sort(key=first_at)
+            # Open every line first: one that cannot be opened stops the merge
+            # before anything is written.
+            plain = []
+            try:
+                for s in srcs:
+                    for r in s["rows"]:
+                        plain.append(self._open(aead, r[ix["text"]],
+                                                self._aad(s["id"], r[ix["idx"]])))
+            except Exception:
+                return 503, _merge_fail("unavailable", "Some of these chats could not be "
+                                        "opened, so nothing was merged.")
+            for _ in range(8):
+                new = "merge-" + secrets.token_urlsafe(12)
+                if c.execute("SELECT 1 FROM conversations WHERE id=?", (new,)).fetchone() is None:
+                    break
+            else:
+                return 503, _merge_fail("unavailable", "A new chat could not be made, so "
+                                        "nothing was merged.")
+            if new_title is None:
+                base = srcs[0]["title"]
+                room = TITLE_CHARS - len(MERGE_PREFIX)
+                base = base if len(base) <= room else base[:max(0, room - 1)].rstrip() + "\u2026"
+                new_title = MERGE_PREFIX + base
+            now = self._clock()
+            first = srcs[0]["conv"]
+            tags = {s["conv"]["tag_id"] for s in srcs}
+            kind = "live" if all(s["kind"] == "live" for s in srcs) else "chat"
+            started = min(float(s["conv"]["started"] or now) for s in srcs)
+            erased = any((self._hush_read(c, s["id"]) or {}).get("erased") for s in srcs)
+            money = any(c.execute("SELECT 1 FROM meta WHERE k=?",
+                                  (self._money_key(s["id"]),)).fetchone() is not None
+                        for s in srcs)
+            was_archived = {s["id"]: s["conv"]["archived_at"] for s in srcs}
+            with c:
+                values = []
+                for col in CONV_COLS:
+                    if col == "id":
+                        values.append(new)
+                    elif col == "title":
+                        values.append(self._seal(aead, new_title.encode("utf-8"),
+                                                 self._aad(new, "title")))
+                    elif col == "kind":
+                        values.append(kind)
+                    elif col == "updated":
+                        values.append(now)
+                    elif col == "started":
+                        values.append(started)
+                    elif col == "tag_id":
+                        values.append(tags.pop() if len(tags) == 1 else None)
+                    elif col in ("archived_at", "pinned", "pinned_at"):
+                        values.append(None if col != "pinned" else 0)
+                    else:
+                        values.append(first[col])
+                c.execute(f"INSERT INTO conversations ({', '.join(CONV_COLS)}) VALUES "
+                          f"({','.join('?' * len(CONV_COLS))})", tuple(values))
+                marks = ",".join("?" * len(cols))
+                n, last_user, breaks = 0, -1, []
+                k = 0
+                for s in srcs:
+                    if n and s["rows"]:
+                        breaks.append(n)
+                    for r in s["rows"]:
+                        row = list(r)
+                        row[ix["conversation_id"]] = new
+                        row[ix["idx"]] = n
+                        row[ix["text"]] = self._seal(aead, plain[k], self._aad(new, n))
+                        c.execute(f"INSERT INTO turns ({self._TURN_COLS}) VALUES ({marks})", row)
+                        if row[ix["role"]] == "user":
+                            last_user = n
+                        n += 1
+                        k += 1
+                if breaks:
+                    self._marks_write(c, aead, new, breaks)
+                if money:
+                    c.execute("INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)",
+                              (self._money_key(new), b"1"))
+                    self._money[new] = True
+                if last_user >= 0:
+                    c.execute("INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)",
+                              (self._hush_key(new),
+                               json.dumps({"upto": last_user, "erased": bool(erased)}
+                                          ).encode("utf-8")))
+                c.execute("INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)",
+                          (self._merge_key(new),
+                           json.dumps({"from": [s["id"] for s in srcs],
+                                       "was_archived": was_archived, "turns": n}
+                                      ).encode("utf-8")))
+                at = int(now)
+                for s in srcs:
+                    c.execute("UPDATE conversations SET archived_at=COALESCE(archived_at, ?)"
+                              " WHERE id=?", (at, s["id"]))
+        return 200, {"ok": True, "id": new, "title": new_title, "turns": n,
+                     "merged": [s["id"] for s in srcs], "archived": [s["id"] for s in srcs]}
+
+    def unmerge(self, cid) -> tuple:
+        """POST /api/conversations/unmerge: (http code, answer). Takes a merge
+        back: the originals that were in the list before the merge come out of
+        Archived exactly as they were, and the merged copy is removed. Its
+        words are NOT purged from the receipts store, because every one of
+        them still lives in an original.
+
+        Refused - with nothing changed - when `cid` was not made by a merge
+        (409 `not_merged`) or has new messages since (409 `changed`): undoing
+        then would lose them. An original deleted since is simply not there to
+        bring back; the answer lists the ones that were."""
+        if not (isinstance(cid, str) and _CID.fullmatch(cid)):
+            return 400, _merge_fail("bad_request")
+        if not self.db_path.exists():
+            return 404, _merge_fail("not_found")
+        with self._lock, closing(self._connect()) as c:
+            if c.execute("SELECT 1 FROM conversations WHERE id=?", (cid,)).fetchone() is None:
+                return 404, _merge_fail("not_found")
+            meta = c.execute("SELECT v FROM meta WHERE k=?", (self._merge_key(cid),)).fetchone()
+            try:
+                rec = json.loads(bytes(meta[0]).decode("utf-8")) if meta else None
+            except Exception:
+                rec = None
+            if not isinstance(rec, dict) or not isinstance(rec.get("from"), list):
+                return 409, _merge_fail("not_merged")
+            have = c.execute("SELECT COUNT(*) FROM turns WHERE conversation_id=?",
+                             (cid,)).fetchone()[0]
+            if int(have) != int(rec.get("turns") or 0):
+                return 409, _merge_fail("changed")
+            was = rec.get("was_archived") if isinstance(rec.get("was_archived"), dict) else {}
+            restored = []
+            with c:
+                for oid in rec["from"]:
+                    if not (isinstance(oid, str) and _CID.fullmatch(oid)):
+                        continue
+                    hit = c.execute("SELECT 1 FROM conversations WHERE id=?",
+                                    (oid,)).fetchone()
+                    if hit is None:
+                        continue
+                    c.execute("UPDATE conversations SET archived_at=? WHERE id=?",
+                              (was.get(oid), oid))
+                    restored.append(oid)
+                self._drop(c, [cid])
+        _forget_tool_results([cid])
+        return 200, {"ok": True, "id": cid, "restored": restored}
+
     def set_title(self, cid, title) -> tuple:
         """POST /api/conversations/rename: give one kept chat a new title.
         (http code, answer). The title is sealed as the first one was, so it
@@ -3904,6 +4154,32 @@ def rename_post(body) -> tuple:
     code, out = rename_chat(body["id"], body["title"])
     if code == 200:
         _audit("history.rename", {"changed": bool(out.get("changed"))})
+    return code, out
+
+
+def merge_post(body) -> tuple:
+    """POST /api/conversations/merge {"ids": [...], "title"?} (JARVIS-API
+    section 18.9). 423 for every request while the lists are hidden, before
+    any id is looked at. The audit line says how many chats - never a title."""
+    if _private_view()["locked"]:
+        return 423, _merge_fail("locked")
+    if not isinstance(body, dict) or "ids" not in body or not set(body) <= {"ids", "title"}:
+        return 400, _merge_fail("bad_request")
+    code, out = _log().merge(body["ids"], body.get("title"))
+    if code == 200:
+        _audit("history.merge", {"chats": len(out.get("merged") or [])})
+    return code, out
+
+
+def unmerge_post(body) -> tuple:
+    """POST /api/conversations/unmerge {"id"}: Undo merge. 423 while hidden."""
+    if _private_view()["locked"]:
+        return 423, _merge_fail("locked")
+    if not isinstance(body, dict) or set(body) != {"id"}:
+        return 400, _merge_fail("bad_request")
+    code, out = _log().unmerge(body["id"])
+    if code == 200:
+        _audit("history.unmerge", {"restored": len(out.get("restored") or [])})
     return code, out
 
 

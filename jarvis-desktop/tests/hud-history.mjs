@@ -402,7 +402,7 @@ check("the archive labels are the shared table's, and the Delete question did no
   assert.equal(H.labelFor("archive", false, false), "Archive");
   assert.equal(H.labelFor("archive", false, true), "Unarchive");
   assert.deepEqual([...H.ROW_ACTIONS],
-    ["open", "pin", "rename", "move", "export", "copy", "archive", "delete"]);
+    ["open", "pin", "rename", "merge", "move", "export", "copy", "archive", "delete"]);
   // Delete's confirmation is exactly what it was (the brief: keep it).
   assert.equal(H.DELETE_QUESTION, "Delete this conversation?");
   assert.ok(H.DELETE_REMOVES.includes("cannot be undone"));
@@ -442,6 +442,31 @@ check("a rename sends one id and one cleaned title, and nothing else", () => {
   assert.match(MODULE, /renameDone\(result\.title, result\.was\)/);
   // The done sentence says the old name, so it can be put back.
   assert.match(ACTIONS, /It was "\$\{old\}"/);
+});
+
+check("a merge sends this chat and ONE other; an undo sends one id", () => {
+  assert.equal(H.ACTION_LABELS.merge, "Merge with…");
+  assert.equal(H.ACTION_LABELS.unmerge, "Undo merge");
+  assert.deepEqual(H.actArgs("merge", "conv-aaaa", "conv-bbbb"),
+    { action: "merge", id: "conv-aaaa", other: "conv-bbbb" });
+  assert.deepEqual(H.actBody("merge", "conv-aaaa", "conv-bbbb"),
+    { ids: ["conv-aaaa", "conv-bbbb"] });
+  for (const bad of ["", "conv-aaaa", null, 7, ["conv-bbbb"]]) {
+    assert.equal(H.actArgs("merge", "conv-aaaa", bad), null, JSON.stringify(bad));
+  }
+  assert.deepEqual(H.actArgs("unmerge", "merge-1", null), { action: "unmerge", id: "merge-1" });
+  assert.deepEqual(H.actBody("unmerge", "merge-1", null), { id: "merge-1" });
+  assert.equal(H.actArgs("unmerge", "merge-1", "conv-bbbb"), null);
+  // Only the owner's own chats and Live sessions, and never the crisis title.
+  assert.match(ACTIONS, /kind === "chat" \|\| kind === "live"/);
+  assert.match(ACTIONS, /"A difficult moment"/);
+  // The question says nothing is lost; the box and both routes are wired.
+  assert.match(ACTIONS, /archived, not deleted, and Undo merge puts them back/);
+  assert.match(MODULE, /function askMerge\(row, anchor\)/);
+  assert.match(MODULE, /function confirmMerge\(row, other, anchor\)/);
+  assert.match(MODULE, /merge: "\/api\/conversations\/merge"/);
+  assert.match(MODULE, /unmerge: "\/api\/conversations\/unmerge"/);
+  assert.match(MODULE, /merged: c\.merged === true/);
 });
 
 check("the delete words are ONE copy, the one both windows read", () => {

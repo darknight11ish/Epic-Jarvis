@@ -2531,6 +2531,13 @@ class JarvisApi(
     suspend fun historyRename(json: String): ApiResult<Pair<Int, JsonObject?>> =
         historyWrite(ChatLog.RENAME_PATH, json)
 
+    /** `POST /api/conversations/merge` and `/unmerge` (JARVIS-API section 18.9). */
+    suspend fun historyMerge(json: String): ApiResult<Pair<Int, JsonObject?>> =
+        historyWrite(ChatLog.MERGE_PATH, json)
+
+    suspend fun historyUnmerge(json: String): ApiResult<Pair<Int, JsonObject?>> =
+        historyWrite(ChatLog.UNMERGE_PATH, json)
+
     /** One JSON POST to a History route, the answer whole (status and body), like [forkPost]. */
     private suspend fun historyWrite(path: String, json: String): ApiResult<Pair<Int, JsonObject?>> =
         withContext(Dispatchers.IO) {

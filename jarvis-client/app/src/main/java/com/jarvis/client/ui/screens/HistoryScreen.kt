@@ -267,6 +267,9 @@ fun HistoryScreen(
     // The chat whose Rename box is open (2026-12-12), and whether its request runs.
     var renameFor by remember { mutableStateOf<ChatLog.Summary?>(null) }
     var renaming by remember { mutableStateOf(false) }
+    // The chat whose Merge box is open (2026-12-12), and whether a merge runs.
+    var mergeFor by remember { mutableStateOf<ChatLog.Summary?>(null) }
+    var merging by remember { mutableStateOf(false) }
     // The one Filters sheet (the owner's choice of 2026-10-30): the
     // conversation kinds, the Archived view, the full tag list, the Tags editor
     // and "Forget a time frame…" all live behind this one button now. A view
@@ -672,6 +675,39 @@ fun HistoryScreen(
                 menuFor = null
             }
         }
+    }
+
+    // Merge ONE chat with one other, or undo the merge that made it
+    // (2026-12-12). A merge archives both originals and makes one new chat, so
+    // the list is read again on a yes; a refusal says so and moves nothing.
+    // Undo needs no question: it only puts things back.
+    fun runMerge(row: ChatLog.Summary, other: ChatLog.Summary?) {
+        if (merging) return
+        merging = true
+        listSaid = null
+        scope.launch {
+            try {
+                val w = JarvisRuntime.mergeHistory(row.id, other?.id)
+                listSaid = if (w.ok) {
+                    if (other == null) ChatLog.UNMERGE_SAID else ChatLog.mergeSaid(w.title)
+                } else {
+                    w.said ?: if (other == null) ChatLog.UNMERGE_REFUSED else ChatLog.MERGE_REFUSED
+                }
+                if (w.ok) {
+                    found = null
+                    reads += 1
+                }
+            } finally {
+                merging = false
+                mergeFor = null
+                menuFor = null
+            }
+        }
+    }
+
+    fun mergeOrUndo(row: ChatLog.Summary) {
+        menuFor = null
+        if (row.merged) runMerge(row, null) else mergeFor = row
     }
 
     // Delete ONE chat from a row's overflow menu, after the confirm shown at
@@ -1089,6 +1125,7 @@ fun HistoryScreen(
                                     renameFor = hit.row
                                     menuFor = null
                                 },
+                                onMerge = { mergeOrUndo(hit.row) },
                                 onDelete = { deleteChat(hit.row) },
                                 onKeep = { deleteFor = null },
                                 onToggleMenu = {
@@ -1147,6 +1184,7 @@ fun HistoryScreen(
                                 renameFor = row
                                 menuFor = null
                             },
+                            onMerge = { mergeOrUndo(row) },
                             onDelete = { deleteChat(row) },
                             onKeep = { deleteFor = null },
                             onToggleMenu = {
@@ -1478,6 +1516,16 @@ fun HistoryScreen(
             onClose = { infoFor = null },
         )
     }
+    // "Merge with…" (2026-12-12): pick one other chat, then one question.
+    mergeFor?.let { target ->
+        MergeChatCard(
+            row = target,
+            choices = ChatLog.mergeChoices(target, rows.orEmpty()),
+            busy = merging,
+            onMerge = { other -> runMerge(target, other) },
+            onClose = { if (!merging) mergeFor = null },
+        )
+    }
     // "Rename" (2026-12-12): one line, filled with the chat's title.
     renameFor?.let { target ->
         RenameChatCard(
@@ -1486,6 +1534,61 @@ fun HistoryScreen(
             onSave = { title -> renameChat(target, title) },
             onClose = { if (!renaming) renameFor = null },
         )
+    }
+}
+
+/**
+ * The Merge box (2026-12-12): the most recent other chats, one tap each, then
+ * the one question - both chats are archived, not deleted, and Undo merge puts
+ * them back.
+ */
+@Composable
+private fun MergeChatCard(
+    row: ChatLog.Summary,
+    choices: List<ChatLog.Summary>,
+    busy: Boolean,
+    onMerge: (ChatLog.Summary) -> Unit,
+    onClose: () -> Unit,
+) {
+    val chrome = LocalChrome.current
+    var picked by remember(row.id) { mutableStateOf<ChatLog.Summary?>(null) }
+    Dialog(onDismissRequest = onClose) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(chrome.surface1)
+                .padding(16.dp),
+        ) {
+            Text(
+                ChatLog.MERGE_TITLE,
+                style = MaterialTheme.typography.titleMedium,
+                color = chrome.textHi,
+                modifier = Modifier.semantics { heading() },
+            )
+            Gap(8)
+            val chosen = picked
+            if (chosen == null) {
+                if (choices.isEmpty()) {
+                    Text(ChatLog.MERGE_NONE, color = chrome.textMid)
+                }
+                choices.forEach { other ->
+                    MenuAction(other.title, color = chrome.textHi, enabled = !busy, onClick = { picked = other })
+                }
+            } else {
+                Text(ChatLog.mergeQuestion(row.title, chosen.title), color = chrome.textHi)
+            }
+            Gap(8)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Quiet("Cancel", color = chrome.textMid, enabled = !busy, onClick = onClose)
+                if (chosen != null) {
+                    Quiet(
+                        if (busy) "Merging…" else ChatLog.MERGE_GO,
+                        enabled = !busy,
+                        onClick = { onMerge(chosen) },
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -1761,6 +1864,7 @@ private fun ConversationRow(
     onMove: (Int?) -> Unit,
     onArchive: () -> Unit,
     onRename: () -> Unit,
+    onMerge: () -> Unit,
     onAskDelete: () -> Unit,
     onDelete: () -> Unit,
     onKeep: () -> Unit,
@@ -1786,6 +1890,7 @@ private fun ConversationRow(
         onMove = onMove,
         onArchive = onArchive,
         onRename = onRename,
+        onMerge = onMerge,
         onAskDelete = onAskDelete,
         onDelete = onDelete,
         onKeep = onKeep,
@@ -1821,6 +1926,7 @@ private fun ChatRowCard(
     onMove: (Int?) -> Unit,
     onArchive: () -> Unit,
     onRename: () -> Unit,
+    onMerge: () -> Unit,
     onAskDelete: () -> Unit,
     onDelete: () -> Unit,
     onKeep: () -> Unit,
@@ -1933,6 +2039,7 @@ private fun ChatRowCard(
                 },
                 onArchive = onArchive,
                 onRename = onRename,
+                onMerge = onMerge,
                 onDelete = onAskDelete,
             )
         }
@@ -1982,11 +2089,12 @@ private fun ChatActions(
     onMove: () -> Unit,
     onArchive: () -> Unit,
     onRename: () -> Unit,
+    onMerge: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val chrome = LocalChrome.current
     Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-        HistoryView.menu(tags, filing = false).forEach { action ->
+        HistoryView.menu(tags, filing = false, row = row).forEach { action ->
             MenuAction(
                 HistoryView.actionLabel(action, row.pinned, archived = row.archived),
                 color = if (action == HistoryView.Action.DELETE) chrome.badInk else chrome.textHi,
@@ -1996,6 +2104,7 @@ private fun ChatActions(
                         HistoryView.Action.OPEN -> onOpen()
                         HistoryView.Action.PIN -> onPin()
                         HistoryView.Action.RENAME -> onRename()
+                        HistoryView.Action.MERGE, HistoryView.Action.UNMERGE -> onMerge()
                         HistoryView.Action.MOVE -> onMove()
                         HistoryView.Action.ARCHIVE -> onArchive()
                         HistoryView.Action.DELETE -> onDelete()
@@ -2081,6 +2190,7 @@ private fun FoundRow(
     onMove: (Int?) -> Unit,
     onArchive: () -> Unit,
     onRename: () -> Unit,
+    onMerge: () -> Unit,
     onAskDelete: () -> Unit,
     onDelete: () -> Unit,
     onKeep: () -> Unit,
@@ -2119,6 +2229,7 @@ private fun FoundRow(
         onMove = onMove,
         onArchive = onArchive,
         onRename = onRename,
+        onMerge = onMerge,
         onAskDelete = onAskDelete,
         onDelete = onDelete,
         onKeep = onKeep,

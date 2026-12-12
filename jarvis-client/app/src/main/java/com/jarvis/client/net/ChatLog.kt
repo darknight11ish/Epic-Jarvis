@@ -79,6 +79,10 @@ object ChatLog {
     /** Renaming ONE chat (2026-12-12; JARVIS-API section 18.8). */
     const val RENAME_PATH = "/api/conversations/rename"
 
+    /** Merging chats, and undoing a merge (2026-12-12; JARVIS-API section 18.9). */
+    const val MERGE_PATH = "/api/conversations/merge"
+    const val UNMERGE_PATH = "/api/conversations/unmerge"
+
     /**
      * `POST /api/history/pin` `{"id": "<conversation id>", "pinned": true|false}`
      * (the owner's ask of 2026-10-27; the shared contract). Metadata only -
@@ -244,6 +248,11 @@ object ChatLog {
          * out of the archived view rather than showing a live chat in it.
          */
         val archived: Boolean = false,
+        /**
+         * Made by a merge (2026-12-12): its menu offers Undo merge. False from
+         * an older PC that sends no `merged`.
+         */
+        val merged: Boolean = false,
     )
 
     /** One page: the settings, its rows, and whether there may be older ones. */
@@ -358,6 +367,7 @@ object ChatLog {
                 // The archive half of the owner's request of 2026-10-29: a
                 // missing field is not archived (an older PC).
                 archived = o.flag("archived") == true,
+                merged = o.flag("merged") == true,
             )
         }
         val raw = (body["conversations"] as? JsonArray)?.size ?: 0
@@ -495,6 +505,7 @@ object ChatLog {
                     pinned = o.flag("pinned") == true,
                     pinnedAt = o.whole("pinned_at"),
                     archived = o.flag("archived") == true,
+                    merged = o.flag("merged") == true,
                 ),
                 hits = o.whole("hits")?.toInt() ?: 0,
                 snippet = Snippet(
@@ -834,6 +845,77 @@ object ChatLog {
             message != null -> Rename(false, said = DesktopWrite.asSentence(message))
             code == 404 -> Rename(false, said = RENAME_OLD_PC)
             else -> Rename(false, said = RENAME_REFUSED)
+        }
+    }
+
+    // ---------------------------------------------------------- merge ---
+    //
+    // Merging chats (2026-12-12, the owner: "consolidate or merge them ... so
+    // they don't pile up but don't get erased accidently"). Two chats become
+    // ONE new chat holding every message; both originals are ARCHIVED, never
+    // deleted, and Undo merge puts them back. POST /api/conversations/merge
+    // {"ids": [a, b]} -> 200 {"ok", "id", "title", "turns", "merged",
+    // "archived"}; POST /api/conversations/unmerge {"id"} -> 200 {"ok", "id",
+    // "restored"}. Undo is refused once the merged chat has new messages.
+
+    const val MERGE = "Merge with…"
+    const val UNMERGE = "Undo merge"
+    const val MERGE_TITLE = "Merge this chat with"
+    const val MERGE_GO = "Merge"
+    const val MERGE_NONE = "There is no other chat to merge this one with."
+
+    /** How many other chats the merge box offers: the most recent ones. */
+    const val MERGE_CHOICES = 8
+
+    /** Can this chat be merged? Only the owner's own chats and Live sessions, never the crisis title. */
+    fun canMerge(row: Summary): Boolean =
+        (row.kind == "chat" || row.kind == "live") && !row.archived && row.title != "A difficult moment"
+
+    /** The other chats [row] can be merged with: the most recent first, at most [MERGE_CHOICES]. */
+    fun mergeChoices(row: Summary, rows: List<Summary>): List<Summary> =
+        rows.filter { it.id != row.id && canMerge(it) }
+            .sortedByDescending { it.updated ?: 0L }
+            .take(MERGE_CHOICES)
+
+    /** The one question before a merge: what happens, and that nothing is lost. */
+    fun mergeQuestion(title: String, other: String): String =
+        "Merge \"$title\" and \"$other\" into one new chat? " +
+            "Both are archived, not deleted, and Undo merge puts them back."
+
+    fun mergeSaid(title: String?): String =
+        "Merged into \"${title.orEmpty()}\". The original chats are under Archived."
+
+    const val UNMERGE_SAID = "Merge undone. The original chats are back where they were."
+    const val MERGE_OLD_PC =
+        "This PC's Atlas cannot merge chats yet. Update it by running apply-patches.ps1 on the PC."
+    const val MERGE_REFUSED = "Nothing was merged. Your PC did not accept it."
+    const val UNMERGE_REFUSED = "The merge was not undone. Your PC did not accept it."
+
+    /** What a merge or an undo came to: [ok] is the only thing that may change the list. */
+    data class Merge(val ok: Boolean, val id: String? = null, val title: String? = null, val said: String? = null)
+
+    /** The merge body, exactly `{"ids": [a, b]}`. */
+    fun mergeBody(id: String, other: String): String = buildJsonObject {
+        put("ids", JsonArray(listOf(JsonPrimitive(id), JsonPrimitive(other))))
+    }.toString()
+
+    /** The undo body, exactly `{"id": "..."}`. */
+    fun unmergeBody(id: String): String = buildJsonObject { put("id", id) }.toString()
+
+    /**
+     * A merge's or an undo's answer. Only a 2xx whose body says `ok` and names
+     * the chat is a yes; a refusal is the PC's own sentence, else [refused].
+     */
+    fun mergeAnswer(code: Int, body: JsonObject?, refused: String = MERGE_REFUSED): Merge {
+        val id = body?.str("id")
+        if (code in 200..299 && body?.flag("ok") == true && id != null) {
+            return Merge(true, id = id, title = body?.str("title"))
+        }
+        val message = body?.str("message")
+        return when {
+            message != null -> Merge(false, said = DesktopWrite.asSentence(message))
+            code == 404 -> Merge(false, said = MERGE_OLD_PC)
+            else -> Merge(false, said = refused)
         }
     }
 

@@ -809,6 +809,68 @@ _RENAME_RE = (
 )
 
 
+# "merge this chat with my last chat" / "undo this merge" (2026-12-12): the
+# chat this was said in, and the most recent OTHER chat in the list, become one
+# new chat through the same function History's Merge calls. Nothing is deleted:
+# the two originals go to Archived, and "undo this merge" brings them back.
+_MERGE_RE = re.compile(
+    r"(?:please\s+)?(?:can\s+you\s+)?(?:merge|combine|join)\s+" + _CHAT
+    + r"\s+(?:with|and|into)\s+(?:my|the)\s+(?:last|previous|other|earlier)\s+"
+      r"(?:one|chat|conversation|thread)(?:\s+please)?")
+_UNMERGE_RE = re.compile(
+    r"(?:please\s+)?(?:can\s+you\s+)?(?:undo|reverse|take\s+back)\s+(?:this|the|that)\s+"
+    r"merge(?:\s+please)?|(?:please\s+)?(?:unmerge|split)\s+" + _CHAT + r"(?:\s+(?:back|up))?"
+    r"(?:\s+please)?")
+
+
+def _chat_merge(s: str) -> Optional[Intent]:
+    t = s.rstrip(" .!?")
+    if _MERGE_RE.fullmatch(t):
+        return Intent("chat_merge", {})
+    if _UNMERGE_RE.fullmatch(t):
+        return Intent("chat_unmerge", {})
+    return None
+
+
+def _run_chat_merge(intent: Intent, conversation=None) -> Result:
+    n = intent.name
+    if not conversation:
+        return Result("I can't tell which chat this is, so nothing was changed. You can "
+                      "merge chats from History.", n)
+    other = None
+    try:
+        import jarvis_chat_log as CL
+        if n == "chat_unmerge":
+            code, out = CL.unmerge_post({"id": str(conversation)})
+        else:
+            listed = CL._log().list(limit=8)
+            other = next((r for r in listed.get("conversations", [])
+                          if r.get("id") != conversation
+                          and r.get("kind") in ("chat", "live")
+                          and r.get("title") != CL.CRISIS_TITLE), None)
+            if other is None:
+                return Result("There is no other chat in your list to merge this one with.", n)
+            code, out = CL.merge_post({"ids": [str(conversation), str(other["id"])]})
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"That could not be done ({type(exc).__name__}). Nothing was "
+                      "changed.", n)
+    out = out if isinstance(out, dict) else {}
+    if code == 200 and n == "chat_unmerge":
+        k = len(out.get("restored") or [])
+        return Result(f"Undone. The {k} original chat{'s are' if k != 1 else ' is'} back in "
+                      "your list, and the merged copy is gone.", n)
+    if code == 200:
+        return Result(f'Merged this chat with "{other.get("title")}" into one new chat, '
+                      f'"{out.get("title")}". Both originals are under Archived. Open the '
+                      'new chat and say "undo this merge" to take it back.', n)
+    if code == 404 and n == "chat_merge":
+        return Result("Nothing in this chat is kept yet, so it can't be merged. Once it is "
+                      "in History you can merge it.", n)
+    msg = str(out.get("message") or "That could not be done.")
+    return Result(msg + ("" if msg.rstrip(".").endswith(("merged", "undone", "changed"))
+                         else " Nothing was changed."), n)
+
+
 # Words that finish "call this chat ..." without being a name for it.
 _NOT_A_TITLE = frozenset(("it", "that", "something", "something else", "later", "soon",
                           "now", "back", "again", "tomorrow", "off", "done", "quits"))
@@ -1959,6 +2021,9 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # answered as a note that does not exist). Only sentences that name THIS
     # chat match, so a note, a file or a reminder keeps its own lane.
     got = _chat_rename(s, text)
+    if got is not None:
+        return got
+    got = _chat_merge(s)
     if got is not None:
         return got
 
@@ -42496,6 +42561,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_reminder_move(intent, sched, now, conversation=conversation)
     if n == "chat_rename":
         return _run_chat_rename(intent, conversation=conversation)
+    if n in ("chat_merge", "chat_unmerge"):
+        return _run_chat_merge(intent, conversation=conversation)
     if n == "mood_phrase":
         return _run_mood_phrase(intent)
     if n == "calm_exercise":

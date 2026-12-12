@@ -116,6 +116,13 @@ import {
   cleanTitle,
   labelFor,
   renameDone,
+  canMerge,
+  mergeQuestion,
+  mergeDone,
+  UNMERGE_DONE,
+  MERGE_PICK,
+  MERGE_NONE,
+  MERGE_CHOICES,
 } from "./history-actions.js";
 
 (function (root) {
@@ -237,6 +244,11 @@ import {
       // PC's own `true` says so; an older PC sends nothing and its chats are
       // all live.
       archived: c.archived === true,
+      // Made by a merge (2026-12-12): its menu offers Undo merge. Only the
+      // PC's own `true` says so. `mergeable` is read from the PC's own kind,
+      // before an unknown kind is drawn as a chat.
+      merged: c.merged === true,
+      mergeable: canMerge(kind, text(c.title)),
       // WHEN it was pinned (unix seconds, the PC's own record). The Pinned
       // group is ordered by this and not by the chat's time, or a chat
       // pinned last week would jump above one pinned this morning as soon as
@@ -1166,13 +1178,16 @@ import {
         tag: "/api/history/tag",
         archive: "/api/history/archive",
         rename: "/api/conversations/rename",
+        merge: "/api/conversations/merge",
+        unmerge: "/api/conversations/unmerge",
         delete: "/api/conversations/clear",
       };
       var body = actBody(args.action, args.id,
         args.action === "pin" ? args.pinned
           : args.action === "archive" ? args.archived
             : args.action === "rename" ? args.title
-              : args.action === "tag" ? args.tag : null);
+              : args.action === "merge" ? args.other
+                : args.action === "tag" ? args.tag : null);
       if (!body || !paths[args.action]) {
         return Promise.reject(new Error("That was not a change this window can send."));
       }
@@ -1217,12 +1232,18 @@ import {
           : action === "archive" ? (value ? ARCHIVE_DONE : UNARCHIVE_DONE)
             : action === "rename" && result && typeof result.title === "string"
               ? renameDone(result.title, result.was)
-              : "Saved.";
+              : action === "merge" ? mergeDone(result && result.title)
+                : action === "unmerge" ? UNMERGE_DONE
+                  : "Saved.";
         // Archiving the chat this window is IN must not leave the next message
         // filed into a chat the live list no longer shows: start a fresh
         // conversation, as the delete path already does. Unarchiving one is
         // the owner putting it back, so it is said and nothing else happens.
-        var resetCurrent = action === "archive" && value === true && state.current === id;
+        // A merge archives the chat this window may be in, so it is the same
+        // case: the window moves on rather than write into an archived chat.
+        var resetCurrent = (action === "archive" && value === true && state.current === id) ||
+          (action === "merge" && (state.current === id || state.current === value)) ||
+          (action === "unmerge" && state.current === id);
         return refresh().then(function () {
           if (resetCurrent && typeof talk.newChat === "function") {
             // The chat this window was in has just been put away. Start a fresh
@@ -1232,7 +1253,8 @@ import {
             talk.newChat();
             state.current = typeof talk.current === "function" ? talk.current() : "";
             paint();
-            announce(ARCHIVE_CURRENT_DONE);
+            announce(action === "archive" ? ARCHIVE_CURRENT_DONE
+              : said + " This window started a new conversation.");
             return true;
           }
           announce(said);
@@ -1492,6 +1514,24 @@ import {
       renameItem.addEventListener("click", function () {
         askRename(row, anchor);
       });
+      // Merge (2026-12-12): pick ONE other chat, answer one question, and the
+      // two become one new chat; both originals are archived, never deleted.
+      // A chat a merge made offers Undo merge instead, which needs no
+      // question - it only puts things back.
+      var mergeItem = null;
+      if (row.merged) {
+        mergeItem = menuItem(ACTION_LABELS.unmerge, "archive");
+        mergeItem.addEventListener("click", function () {
+          closeMenu(false);
+          act("unmerge", row.id, null);
+        });
+      } else if (row.mergeable) {
+        mergeItem = menuItem(ACTION_LABELS.merge, "folder");
+        mergeItem.setAttribute("aria-haspopup", "menu");
+        mergeItem.addEventListener("click", function () {
+          askMerge(row, anchor);
+        });
+      }
       var move = menuItem(ACTION_LABELS.move, "folder");
       move.setAttribute("aria-haspopup", "menu");
       move.setAttribute("aria-expanded", "false");
@@ -1565,6 +1605,7 @@ import {
       menu.appendChild(open);
       menu.appendChild(pin);
       menu.appendChild(renameItem);
+      if (mergeItem) menu.appendChild(mergeItem);
       menu.appendChild(move);
       menu.appendChild(sub);
       menu.appendChild(exportItem);
@@ -1636,6 +1677,58 @@ import {
       place(menu, anchor);
       input.focus();
       if (typeof input.select === "function") input.select();
+    }
+
+    /* ---- merge, in the menu's own box ---- */
+
+    /** The merge box: the most recent other chats that can be merged, one
+     *  button each; picking one asks the one question, in the same box. */
+    function askMerge(row, anchor) {
+      menu.textContent = "";
+      var others = (state.list || []).map(function (c) {
+        return rowOf(c, Date.now() / 1000, state.current);
+      }).filter(function (r) {
+        return r.id && r.id !== row.id && r.mergeable && !r.archived;
+      }).sort(function (a, b) {
+        return b.updated - a.updated;
+      }).slice(0, MERGE_CHOICES);
+      menu.appendChild(el("div", "hh-note", others.length ? MERGE_PICK : MERGE_NONE));
+      others.forEach(function (r) {
+        var pick = menuItem(r.title, "chat");
+        pick.addEventListener("click", function () {
+          confirmMerge(row, r, anchor);
+        });
+        menu.appendChild(pick);
+      });
+      var cancel = menuItem(ACTION_LABELS.cancel, "close");
+      cancel.addEventListener("click", function () {
+        closeMenu(true);
+      });
+      menu.appendChild(cancel);
+      place(menu, anchor);
+      var first = menu.querySelector("button");
+      if (first) first.focus();
+    }
+
+    function confirmMerge(row, other, anchor) {
+      menu.textContent = "";
+      var note = el("div", "hh-note", mergeQuestion(row.title, other.title));
+      note.setAttribute("id", "hh-merge-note");
+      var yes = menuItem(ACTION_LABELS.mergeGo, "folder");
+      yes.setAttribute("aria-describedby", "hh-merge-note");
+      yes.addEventListener("click", function () {
+        closeMenu(false);
+        act("merge", row.id, other.id);
+      });
+      var cancel = menuItem(ACTION_LABELS.cancel, "close");
+      cancel.addEventListener("click", function () {
+        closeMenu(true);
+      });
+      menu.appendChild(note);
+      menu.appendChild(yes);
+      menu.appendChild(cancel);
+      place(menu, anchor);
+      yes.focus();
     }
 
     /* ---- delete, with the page's own are-you-sure ---- */
@@ -1820,6 +1913,9 @@ import {
     DELETE_REMOVES: DELETE_REMOVES,
     DELETE_KEEPS_FACTS: DELETE_KEEPS_FACTS,
     RENAME_LABEL: RENAME_LABEL,
+    MERGE_PICK: MERGE_PICK,
+    MERGE_NONE: MERGE_NONE,
+    UNMERGE_DONE: UNMERGE_DONE,
     RENAME_BAD: RENAME_BAD,
     TITLE_MAX: TITLE_MAX,
     TAG_ICONS: TAG_ICONS,

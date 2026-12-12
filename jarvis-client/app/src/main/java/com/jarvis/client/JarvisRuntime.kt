@@ -13083,6 +13083,40 @@ object JarvisRuntime {
     }
 
     /**
+     * Merge ONE chat with one other (`POST /api/conversations/merge`,
+     * 2026-12-12): one new chat holds every message and both originals are
+     * ARCHIVED, never deleted. [otherId] null undoes the merge that made
+     * [chatId] instead (`POST /api/conversations/unmerge`). No approval card -
+     * nothing is lost and it can be undone - but held on a stale link (rule 4)
+     * and refused while the private lists are hidden, like every History
+     * write. The caller reads the list again ONLY when the answer is ok.
+     */
+    suspend fun mergeHistory(chatId: String, otherId: String?): com.jarvis.client.net.ChatLog.Merge {
+        val words = com.jarvis.client.net.ChatLog
+        actionBlocker()?.let { return words.Merge(false, said = it) }
+        if (privateListsHidden) {
+            return words.Merge(false, said = com.jarvis.client.net.ChatTags.FILED_HIDDEN)
+        }
+        val ids = listOfNotNull(chatId, otherId)
+        if (ids.any { !com.jarvis.client.net.ChatHistory.validConversationId(it) } || chatId == otherId) {
+            return words.Merge(false, said = words.ARCHIVE_GONE)
+        }
+        val refused = if (otherId == null) words.UNMERGE_REFUSED else words.MERGE_REFUSED
+        val r = if (otherId == null) {
+            api.historyUnmerge(words.unmergeBody(chatId))
+        } else {
+            api.historyMerge(words.mergeBody(chatId, otherId))
+        }
+        return when (r) {
+            is ApiResult.Ok -> words.mergeAnswer(r.value.first, r.value.second, refused)
+            is ApiResult.Failed -> words.Merge(
+                false,
+                said = if (r.error == ApiError.NotFound) words.MERGE_OLD_PC else "$refused " + describe(r.error),
+            )
+        }
+    }
+
+    /**
      * Archive ONE chat, or bring it back (`POST /api/history/archive`, the
      * archive half of the owner's request of 2026-10-29). REVERSIBLE metadata:
      * no approval card and no confirm - only Delete, which cannot be undone,
