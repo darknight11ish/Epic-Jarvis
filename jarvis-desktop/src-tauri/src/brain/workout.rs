@@ -1,0 +1,206 @@
+//! The workout coach on the Brain's Work page (2026-12-12; JARVIS-API.md
+//! section 191; backend `jarvis_workout.py`).
+//!
+//! Step 1 of the seven the owner asked for: the style profile. The owner's
+//! own description of how they train, plus the few settings the coach's code
+//! reads (units, days a week, rest between sets, how to move forward, and
+//! things to stay away from). Chat answers the same sentences with no model,
+//! so a change made here and one made in chat land on the SAME row.
+//!
+//! * [`brain_workout`] - `GET /api/workout/profile`: the profile, the PC's own
+//!   limits, the choices and the sentences. A read.
+//! * [`brain_workout_save`] - `POST /api/workout/profile {fields...}`: changes
+//!   only the fields given.
+//! * [`brain_workout_clear`] - `POST /api/workout/profile {"clear": true}`:
+//!   back to the starting values.
+//!
+//! No card is raised and none is needed: writing down your own training style
+//! is personal logging, like ticking a to-do, and the store is never learned
+//! from (`backend/test_workout.py`). Every write is held on a stale link.
+//!
+//! The description and the avoid list are the owner's own words, so they come
+//! back blanked while "Hide memory lists and chat history" or App lock hides
+//! private lists (the rule `life_log.rs` follows). The settings stay.
+
+use tauri::AppHandle;
+
+use super::{require_link_live, READ_TIMEOUT, WRITE_TIMEOUT};
+use crate::commands;
+
+/// A PC whose backend has no workout coach yet.
+pub(crate) const WORKOUT_MISSING: &str =
+    "Your PC's Atlas does not have the workout coach yet - update the backend on the PC.";
+
+const WORKOUT_TOO_OLD: &str = "Not changed: your PC's Atlas does not have the workout coach yet.";
+
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
+     Update the backend on the PC.";
+
+const PROFILE: &str = "/api/workout/profile";
+
+/// The fields a save may carry - the PC's own list (`jarvis_workout._FIELDS`).
+pub(crate) const FIELDS: [&str; 6] = [
+    "words",
+    "units",
+    "days_per_week",
+    "rest_seconds",
+    "progress",
+    "avoid",
+];
+
+fn parsed(body: &str) -> Option<serde_json::Value> {
+    serde_json::from_str::<serde_json::Value>(body)
+        .ok()
+        .filter(|v| v.is_object())
+}
+
+/// A read's answer: the object, `{"available": false}` for a PC without the
+/// coach, or an error.
+pub(crate) fn read_answer(status: u16, body: &str) -> Result<serde_json::Value, String> {
+    if (200..300).contains(&status) {
+        return parsed(body)
+            .filter(|v| v.get("profile").is_some_and(|x| x.is_object()))
+            .ok_or_else(|| UNREADABLE.to_string());
+    }
+    if status == 404 || status == 501 {
+        return Ok(serde_json::json!({ "available": false, "why": WORKOUT_MISSING }));
+    }
+    Err(commands::backend_refusal(status, body))
+}
+
+/// A write's answer: the object on success, the PC's own sentence on a refusal.
+pub(crate) fn write_answer(status: u16, body: &str) -> Result<serde_json::Value, String> {
+    if (200..300).contains(&status) {
+        return parsed(body).ok_or_else(|| UNREADABLE.to_string());
+    }
+    if let Some(msg) = parsed(body)
+        .filter(|v| v.get("ok").and_then(|o| o.as_bool()) == Some(false))
+        .and_then(|v| v.get("error").and_then(|e| e.as_str()).map(str::to_string))
+        .filter(|s| !s.is_empty())
+    {
+        return Err(msg);
+    }
+    if status == 404 || status == 501 {
+        return Err(WORKOUT_TOO_OLD.to_string());
+    }
+    Err(commands::backend_refusal(status, body))
+}
+
+/// The profile with the owner's own words taken out. Settings stay.
+pub(crate) fn redact_profile(mut answer: serde_json::Value) -> serde_json::Value {
+    if let Some(obj) = answer.as_object_mut() {
+        if let Some(serde_json::Value::Object(p)) = obj.get_mut("profile") {
+            p.insert("words".into(), serde_json::json!(""));
+            p.insert("avoid".into(), serde_json::json!(""));
+        }
+        obj.insert("hidden".into(), serde_json::json!(true));
+    }
+    answer
+}
+
+/// Only the known fields, so the window can never send anything else.
+pub(crate) fn save_body(fields: &serde_json::Value) -> Option<serde_json::Value> {
+    let src = fields.as_object()?;
+    let mut out = serde_json::Map::new();
+    for key in FIELDS {
+        if let Some(v) = src.get(key) {
+            out.insert(key.to_string(), v.clone());
+        }
+    }
+    (!out.is_empty()).then_some(serde_json::Value::Object(out))
+}
+
+async fn post(app: &AppHandle, body: serde_json::Value) -> Result<serde_json::Value, String> {
+    let base = commands::jarvis_base(app);
+    let response = commands::jarvis_client(Some(WRITE_TIMEOUT))?
+        .post(format!("{base}{PROFILE}"))
+        .headers(commands::jarvis_headers(app)?)
+        .json(&body)
+        .send()
+        .await
+        .map_err(|e| commands::backend_unreachable(&e, &base))?;
+    let status = response.status().as_u16();
+    let text = response.text().await.unwrap_or_default();
+    write_answer(status, &text)
+}
+
+/// The owner's workout style and settings. A read.
+#[tauri::command]
+pub async fn brain_workout(app: AppHandle) -> Result<serde_json::Value, String> {
+    let base = commands::jarvis_base(&app);
+    let response = commands::jarvis_client(Some(READ_TIMEOUT))?
+        .get(format!("{base}{PROFILE}"))
+        .headers(commands::jarvis_headers(&app)?)
+        .send()
+        .await
+        .map_err(|e| commands::backend_unreachable(&e, &base))?;
+    let status = response.status().as_u16();
+    let body = response.text().await.unwrap_or_default();
+    let answer = read_answer(status, &body)?;
+    Ok(
+        if crate::lock::private_hidden(&app) && answer.get("available") != Some(&false.into()) {
+            redact_profile(answer)
+        } else {
+            answer
+        },
+    )
+}
+
+/// Changes only the fields given. No card. Held on a stale link.
+#[tauri::command]
+pub async fn brain_workout_save(
+    app: AppHandle,
+    fields: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    require_link_live(&app)?;
+    let body = save_body(&fields).ok_or_else(|| "Nothing to change.".to_string())?;
+    post(&app, body).await
+}
+
+/// Back to the starting values. No card, immediate. Held on a stale link.
+#[tauri::command]
+pub async fn brain_workout_clear(app: AppHandle) -> Result<serde_json::Value, String> {
+    require_link_live(&app)?;
+    post(&app, serde_json::json!({ "clear": true })).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_missing_route_reads_as_unavailable_not_as_an_error() {
+        let a = read_answer(404, "").unwrap();
+        assert_eq!(a["available"], serde_json::json!(false));
+        assert_eq!(a["why"], serde_json::json!(WORKOUT_MISSING));
+        assert!(read_answer(200, "not json").is_err());
+        assert!(read_answer(200, "{\"profile\":[]}").is_err());
+        assert!(read_answer(200, "{\"profile\":{}}").is_ok());
+    }
+
+    #[test]
+    fn the_pcs_own_refusal_sentence_is_passed_on_unchanged() {
+        let e = write_answer(400, "{\"ok\":false,\"error\":\"Units are lb or kg.\"}").unwrap_err();
+        assert_eq!(e, "Units are lb or kg.");
+        assert_eq!(write_answer(404, "<html>").unwrap_err(), WORKOUT_TOO_OLD);
+    }
+
+    #[test]
+    fn only_known_fields_are_sent() {
+        let b = save_body(&serde_json::json!({"units": "kg", "clear": true, "x": 1})).unwrap();
+        assert_eq!(b, serde_json::json!({"units": "kg"}));
+        assert!(save_body(&serde_json::json!({"clear": true})).is_none());
+        assert!(save_body(&serde_json::json!("words")).is_none());
+    }
+
+    #[test]
+    fn hiding_blanks_the_words_and_keeps_the_settings() {
+        let a = redact_profile(serde_json::json!({
+            "profile": {"words": "bag rounds", "avoid": "jumping", "units": "kg", "rest_seconds": 90}
+        }));
+        assert_eq!(a["profile"]["words"], serde_json::json!(""));
+        assert_eq!(a["profile"]["avoid"], serde_json::json!(""));
+        assert_eq!(a["profile"]["units"], serde_json::json!("kg"));
+        assert_eq!(a["hidden"], serde_json::json!(true));
+    }
+}

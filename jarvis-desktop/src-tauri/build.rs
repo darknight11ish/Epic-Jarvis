@@ -1025,6 +1025,12 @@ fn main() {
             "brain_mood",
             "brain_mood_set",
             "brain_mood_clear",
+            // The workout coach, step 1 (2026-12-12, brain/workout.rs;
+            // JARVIS-API.md section 242): read the style profile, save fields,
+            // clear it. No card; every write held on a stale link. Brain only.
+            "brain_workout",
+            "brain_workout_save",
+            "brain_workout_clear",
             // Activity heatmap and balance chart (docs/GOALS-PROGRESS-DESIGN.md
             // part C, JARVIS-API.md section 105): read the days, read the
             // balance areas, save the picked areas. No card; the save held on a

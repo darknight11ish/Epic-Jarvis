@@ -822,6 +822,8 @@ MENUS: tuple = (
        area="brain", view="work", names=("habits", "habit check-ins", "habit tracker")),
     _m("brain.work.mood", "Mood", "One 1 to 5 tap a day, with optional words.",
        area="brain", view="work", names=("mood", "mood log")),
+    _m("brain.work.workout", "Workout coach", "Your own training style and the coach's settings.",
+       area="brain", view="work", names=("workout coach", "workout style", "workout settings")),
     _m("brain.work.quiz", "Quiz me on a text", "Questions on a text you paste or a YouTube link.",
        area="brain", view="work", group="study", names=("quiz", "quizzes")),
     _m("brain.work.quiz.youtube", "Quiz from a YouTube link",

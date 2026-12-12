@@ -1462,6 +1462,21 @@ permissions = [
   "allow-brain-mood-clear",
 ]
 
+# The workout coach, step 1 (2026-12-12; brain/workout.rs, backend
+# jarvis_workout.py; JARVIS-API.md section 242). One card on Brain -> Work: read
+# the owner's own training style and settings, save them, clear them. No
+# approval card (personal logging, like ticking a to-do), nothing learned, every
+# change held on a stale link, the owner's words blanked while the private lists
+# are hidden.
+[[set]]
+identifier = "brain-workout"
+description = "Read, save or clear the owner's own workout style and settings - no card, nothing learned, every change held on a stale link, the words hidden with the private lists."
+permissions = [
+  "allow-brain-workout",
+  "allow-brain-workout-save",
+  "allow-brain-workout-clear",
+]
+
 # Activity heatmap and balance chart (docs/GOALS-PROGRESS-DESIGN.md part C;
 # brain/progress.rs, backend jarvis_progress.py; JARVIS-API.md section 105).
 # Two pictures in Brain -> Projects, drawn from what the PC sends. No approval

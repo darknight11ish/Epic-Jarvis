@@ -1204,6 +1204,18 @@ fun BrainScreen(
                         )
                     }
                 }
+                // "Workout coach" (2026-12-12, WorkoutPlate.kt; docs/JARVIS-API.md
+                // section 242): the owner's own training style and the coach's settings.
+                if (menus.shows("brain.work.workout")) plate("workout", drawn = { true }) {
+                    MenuFrame(menus, "brain.work.workout") {
+                        WorkoutSection(
+                            canAct = canAct,
+                            privateHidden = privateHidden,
+                            showPrivateBusy = showPrivateBusy,
+                            onShowPrivate = onShowPrivate,
+                        )
+                    }
+                }
 
                 // "Spending" (the owner's decision of 2026-09-30, docs/JARVIS-API.md
                 // section 100): READ-ONLY - "Set up on the PC", the saved bank

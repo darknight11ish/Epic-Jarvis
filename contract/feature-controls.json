@@ -19,7 +19,7 @@
     "Session B": "the Android Settings owner",
     "none-needed": "no gap: the row is honestly not a setting"
   },
-  "feature_count": 184,
+  "feature_count": 185,
   "features": [
     {
       "id": "typing",
@@ -4738,6 +4738,57 @@
         "reason_code": "not-a-setting",
         "owner": "none-needed",
         "reason": "A mood entry is a tap, not a stored setting: there is nothing to switch on or off, and no job of its own. Its Brain card only logs and clears a number.",
+        "settings_gap": null,
+        "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
+      },
+      "own_keys": [],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
+    },
+    {
+      "id": "workout-coach",
+      "name": "Workout coach",
+      "group": "Money and health",
+      "surface": "both",
+      "where": "In chat, on the PC or the phone: say \"my workout style is ...\", \"show my workout style\", \"I train 4 days a week\", \"rest 90 seconds between sets\", \"progress by feel\" or \"clear my workout style\" and it answers at once, with no model. Both apps also have a Workout coach card where you write how you train in your own words and pick the settings the coach reads: weights in lb or kg, days a week, rest between sets, how to move forward (add weight, add reps, by feel, or off) and anything to stay away from. PC: Brain, Work, Workout coach. Phone: Brain, Money and time, Workout coach. The routes are GET/POST /api/workout/profile in backend/jarvis_workout.py, installed by the drop-in folder plugins/ready/workout.",
+      "control": {
+        "type": "refused",
+        "setting_keys": [],
+        "turn_on": "turn on Workout coach",
+        "turn_off": "turn off Workout coach",
+        "adjust": [],
+        "intent": "feature_switch_refused"
+      },
+      "desktop": {
+        "section": null,
+        "location": "In chat, on the PC or the phone: say \"my workout style is ...\", \"show my workout style\", \"I train 4 days a week\", \"rest 90 seconds between sets\", \"progress by feel\" or \"clear my workout style\" and it answers at once, with no model. Both apps also have a Workout coach card where you write how you train in your own words and pick the settings the coach reads: weights in lb or kg, days a week, rest between sets, how to move forward (add weight, add reps, by feel, or off) and anything to stay away from. PC: Brain, Work, Workout coach. Phone: Brain, Money and time, Workout coach. The routes are GET/POST /api/workout/profile in backend/jarvis_workout.py, installed by the drop-in folder plugins/ready/workout.",
+        "search": [
+          "Workout coach"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": null,
+        "location": "In chat, on the PC or the phone: say \"my workout style is ...\", \"show my workout style\", \"I train 4 days a week\", \"rest 90 seconds between sets\", \"progress by feel\" or \"clear my workout style\" and it answers at once, with no model. Both apps also have a Workout coach card where you write how you train in your own words and pick the settings the coach reads: weights in lb or kg, days a week, rest between sets, how to move forward (add weight, add reps, by feel, or off) and anything to stay away from. PC: Brain, Work, Workout coach. Phone: Brain, Money and time, Workout coach. The routes are GET/POST /api/workout/profile in backend/jarvis_workout.py, installed by the drop-in folder plugins/ready/workout.",
+        "search": [
+          "workout coach"
+        ],
+        "found": false
+      },
+      "status": "not-a-setting",
+      "owner": "none-needed",
+      "reason": "Your workout style and the coach's settings are your own words and choices saved from its Brain card or by a chat sentence, not an on/off switch: there is nothing to turn on or off, and no job of its own.",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "label_evidence": {
+        "example_phrase": "turn on Workout coach",
+        "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
+      },
+      "command": {
+        "status": "not-a-setting",
+        "reason_code": "not-a-setting",
+        "owner": "none-needed",
+        "reason": "Your workout style and the coach's settings are your own words and choices saved from its Brain card or by a chat sentence, not an on/off switch: there is nothing to turn on or off, and no job of its own.",
         "settings_gap": null,
         "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
       },
@@ -14950,7 +15001,7 @@
     }
   },
   "label_counts": {
-    "Command-Only (Runs When You Ask — No Switch Needed)": 104,
+    "Command-Only (Runs When You Ask — No Switch Needed)": 105,
     "Switchable / Adjustable (Typed & Settings)": 48,
     "PC-Only Setting (Honest Refusal on Phone)": 18,
     "Always On (Core Safety Rule — Cannot Be Turned Off)": 12,

@@ -2150,6 +2150,17 @@ body {
 .habit-day[data-state="future"] { opacity: 0.45; border-style: solid; }
 .habit-day.today { outline: 2px solid var(--accent); outline-offset: 1px; }
 
+/* The workout coach's style card (2026-12-12, workout.js). */
+.workout-words { width: 100%; box-sizing: border-box; resize: vertical; margin: 6px 0; }
+.workout-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 6px 0;
+}
+.workout-field { display: flex; flex-direction: column; gap: 4px; }
+.workout-label { font-size: var(--text-xs); color: var(--text-faint); }
+
 .mood-scale {
   display: flex;
   gap: 8px;

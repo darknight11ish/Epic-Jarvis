@@ -1,0 +1,7 @@
+{
+  "name": "workout",
+  "summary": "the workout coach: the owner's own training style in their own words, plus units, days a week, rest between sets and how to move forward, kept on this PC and never learned.",
+  "module": "jarvis_workout",
+  "install": "handler",
+  "stack_order": 194
+}

@@ -8832,6 +8832,38 @@ object JarvisRuntime {
             "Removed.",
         )
 
+    // ------------------------------------------------------ Workout coach ----
+    // See [com.jarvis.client.net.Workout] and ui/screens/WorkoutPlate.kt. Step 1
+    // of seven: the owner's own training style and the coach's settings.
+    // Cardless: it is personal logging, and the store is never learned from.
+    // Every change is held on a stale link.
+
+    private val _workoutTick = MutableStateFlow(0)
+
+    /** Goes up by one after every change made from this phone, so the plate reads itself again. */
+    val workoutTick: StateFlow<Int> = _workoutTick.asStateFlow()
+
+    /** `GET /api/workout/profile`. A read: never held. */
+    suspend fun workout(): ApiResult<JsonObject> = api.workout()
+
+    private suspend fun workoutChange(json: String, ok: String): Pair<Boolean, String> {
+        actionBlocker()?.let { return false to it }
+        val result = when (val r = api.goalsWrite(com.jarvis.client.net.Workout.PROFILE_PATH, json)) {
+            is ApiResult.Ok -> com.jarvis.client.net.Workout.said(r.value, ok)
+            is ApiResult.Failed -> false to ("Not changed. " + describe(r.error))
+        }
+        if (result.first) _workoutTick.update { n -> n + 1 }
+        return result
+    }
+
+    /** Saves only the fields in [json] (built by [com.jarvis.client.net.Workout.changedBody]). No card. */
+    suspend fun saveWorkout(json: String): Pair<Boolean, String> =
+        workoutChange(json, "Saved your workout style.")
+
+    /** Forgets the style and puts every setting back to the start. No card, immediate. */
+    suspend fun clearWorkout(): Pair<Boolean, String> =
+        workoutChange(com.jarvis.client.net.Workout.CLEAR_BODY, "Cleared. Your settings are back to the start.")
+
     // --------------------------------------------------------------- Quiz ----
     // "Quiz me on a text" (docs/STUDY-FROM-TEXT-DESIGN.md sections 3 and 11) -
     // see [com.jarvis.client.net.Quiz] and ui/screens/QuizPlate.kt. The open

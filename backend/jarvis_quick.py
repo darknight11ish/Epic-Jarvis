@@ -814,6 +814,32 @@ def _run_mood_phrase(intent: Intent) -> Result:
                       intent.name)
 
 
+def _workout_phrase(s: str, raw=None) -> Optional[Intent]:
+    # Same seam as the habit and mood phrases: through the scheduler, never by name.
+    try:
+        import jarvis_schedule as S
+        got = S.workout_phrase_parse(s, str(raw or ""))
+    except Exception:                                           # noqa: BLE001
+        return None
+    if got is None:
+        return None
+    kind, fields = got
+    return Intent("workout_phrase", {"kind": kind, **fields})
+
+
+def _run_workout_phrase(intent: Intent) -> Result:
+    """The same actions a tap on the Workout card makes. The owner's training
+    style is never learned as memory and the answer is private."""
+    f = dict(intent.f)
+    kind = str(f.pop("kind", ""))
+    try:
+        import jarvis_schedule as S
+        return Result(S.workout_phrase_run(kind, f), intent.name, private=True)
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"That workout step could not be done ({type(exc).__name__}).",
+                      intent.name)
+
+
 def _timeline_phrase(s: str) -> Optional[Intent]:
     # Same seam as the habit and mood phrases: through the scheduler, never by name.
     try:
@@ -2350,6 +2376,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # "clear today's mood". A number only - no words, no verdict. No card, no
     # model; the sentence is whole-match so anything longer is ordinary chat.
     got = _mood_phrase(s)
+    if got is not None:
+        return got
+
+    # --- the workout coach's style by chat (2026-12-12): "my workout style is
+    # ...", "show my workout style", "rest 90 seconds between sets". Whole-match
+    # only, kept to the owner's own settings; no card, no model, never learned.
+    got = _workout_phrase(s, text)
     if got is not None:
         return got
 
@@ -12205,6 +12238,7 @@ PLUGIN_CATALOGUE = (
     ('voiceprint', "Write Like Me: Jarvis drafts in the owner's own voice, learned from his own words on his own PC, with names and numbers taken out before any of it..."),
     ('watch-decisions', 'what the GitHub watcher WOULD have told you: one structured decision row per event, written in observe mode instead of interrupting, and readable before you let the watcher speak.'),
     ('wifi-reconnect', 'the auto Wi-Fi reconnect: ON by default, every 2 hours while this PC has no internet it asks Windows to connect to a saved password-protected Wi-Fi network it already knows - never open, never new, never a password, never while Jarvis is answering, and every attempt is reported in one calm line.'),
+    ('workout', "the workout coach: the owner's own training style in their own words, plus units, days a week, rest between sets and how to move forward, kept on this PC and never learned."),
 )
 
 
@@ -42421,6 +42455,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_reminder_move(intent, sched, now, conversation=conversation)
     if n == "mood_phrase":
         return _run_mood_phrase(intent)
+    if n == "workout_phrase":
+        return _run_workout_phrase(intent)
     if n == "calm_exercise":
         return _run_calm_exercise(intent)
     if n == "changes_phrase":

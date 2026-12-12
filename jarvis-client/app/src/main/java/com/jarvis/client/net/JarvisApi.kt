@@ -1512,6 +1512,13 @@ class JarvisApi(
 
     suspend fun mood(): ApiResult<JsonObject> = probe(LifeLog.MOOD_PATH)
 
+    /**
+     * `GET /api/workout/profile` ([Workout.parse]): the owner's own training
+     * style and the coach's settings. A 404 or 501 is a PC without the coach
+     * ([Workout.missing]). A read; its writes go through [goalsWrite].
+     */
+    suspend fun workout(): ApiResult<JsonObject> = probe(Workout.PROFILE_PATH)
+
     /** `GET /api/habits/<id>?days=365` - one habit with a year of ticks. */
     suspend fun habitDays(id: String): ApiResult<JsonObject> = probe(LifeLog.habitDaysPath(id))
 
