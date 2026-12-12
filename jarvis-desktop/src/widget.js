@@ -69,6 +69,13 @@ import {
 // and writes the sentence; this draws it, with the one press that tells an
 // automatic restart apart from a deliberate stop.
 import { paintAutoNotice } from "./lane-auto.js";
+import {
+  isoDay,
+  readHabits,
+  WIDGET_HABIT_ALL_DONE,
+  widgetHabitCount,
+  widgetHabitRows,
+} from "./life-log.js";
 import { relayFaceVoice } from "./face-voice.js";
 import { relayFaceMoments } from "./face-moments.js";
 import { startSkyFeed } from "./sky-feed.js";
@@ -158,6 +165,10 @@ const dom = {
   focusPause: $("focus-pause"),
   focusLock: $("focus-lock"),
   focusStop: $("focus-stop"),
+
+  habitStrip: $("habit-strip"),
+  habitCount: $("habit-strip-count"),
+  habitRows: $("habit-strip-rows"),
 
   screenStrip: $("screen-strip"),
   screenClock: $("screen-clock"),
@@ -579,6 +590,89 @@ async function focusAct(button) {
 
 for (const b of [dom.focusPause, dom.focusLock, dom.focusStop]) {
   if (b) b.addEventListener("click", () => focusAct(b));
+}
+
+/* ==========================================================================
+   Habits to do today (life-log.js widgetHabitRows; Streak step 2)
+
+   The habits not yet ticked, at most three, each with ONE Done button, under
+   the bar. Read when the link comes up and every minute; shown only when
+   there is something to tick and the private lists are not hidden. Done is
+   the same tick the Brain's card sends - no card - and is held while the link
+   is stale (Rust refuses it too).
+   ========================================================================== */
+
+const habitStrip = { view: null, loading: false, again: false, at: 0 };
+
+async function loadHabitStrip() {
+  if (!IS_TAURI) return;
+  if (habitStrip.loading) {
+    habitStrip.again = true;
+    return;
+  }
+  habitStrip.loading = true;
+  try {
+    const got = await invoke("widget_habits");
+    habitStrip.view = got ? readHabits(got) : null;
+    habitStrip.at = Date.now();
+  } finally {
+    habitStrip.loading = false;
+  }
+  if (habitStrip.again) {
+    habitStrip.again = false;
+    await loadHabitStrip();
+    return;
+  }
+  paintHabitStrip();
+}
+
+function paintHabitStrip() {
+  if (!dom.habitStrip) return;
+  const shown = widgetHabitRows(habitStrip.view, isoDay(new Date()));
+  dom.habitStrip.hidden = !shown.show;
+  if (!shown.show) {
+    dom.habitRows.replaceChildren();
+    syncSize();
+    return;
+  }
+  dom.habitCount.textContent = widgetHabitCount(shown.done, shown.total);
+  const canAct = linkWords(currentLink()).canAct;
+  const rows = shown.rows.map((r) => {
+    const row = document.createElement("div");
+    row.className = "habit-strip-row";
+    row.dataset.habit = r.id;
+    const name = document.createElement("span");
+    name.className = "habit-strip-name";
+    name.textContent = r.text;
+    const done = document.createElement("button");
+    done.type = "button";
+    done.className = "btn btn-quiet";
+    done.textContent = "Done";
+    done.disabled = !canAct;
+    done.title = canAct ? "Ticks this habit for today. No approval card." : "Held while the link is catching up.";
+    done.addEventListener("click", () => tickHabitFromStrip(r.id, done));
+    row.append(name, done);
+    return row;
+  });
+  if (!rows.length) {
+    const all = document.createElement("div");
+    all.className = "habit-strip-all";
+    all.textContent = WIDGET_HABIT_ALL_DONE;
+    rows.push(all);
+  }
+  dom.habitRows.replaceChildren(...rows);
+  syncSize();
+}
+
+async function tickHabitFromStrip(id, button) {
+  button.disabled = true;
+  try {
+    const out = await invokeStrict("widget_habit_done", { id });
+    announce(out && out.ok === false ? String(out.error || "Refused.") : "Ticked.");
+  } catch (error) {
+    announce(String(error && error.message ? error.message : error));
+  }
+  await loadHabitStrip();
 }
 
 /* ==========================================================================
@@ -2075,6 +2169,8 @@ startLink();
     if (frame && board.id && (frame.kind === "focus" || frame.kind === "schedule")) loadBoard();
   });
   loadFocus();
+  loadHabitStrip();
+  setInterval(loadHabitStrip, 60000);
 
   onLink((link) => {
     // A held-open event stream is a stronger liveness signal than a probe that
@@ -2117,6 +2213,7 @@ startLink();
 
     syncApprovalButtons();
     syncFocusButtons();
+    if (link.connected) loadHabitStrip(); else paintHabitStrip();
     syncScreenPolling(link);
     syncBoardButtons();
     if (link.connected && !focus.readOnce) loadFocus();

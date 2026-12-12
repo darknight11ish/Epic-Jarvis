@@ -1151,6 +1151,7 @@ object JarvisRuntime {
     private var widgetJob: Job? = null
     private var boardJob: Job? = null
     private var calendarWidgetJob: Job? = null
+    private var habitsWidgetJob: Job? = null
 
     /**
      * The queue's own safety net - [QueueBeat]'s collector.
@@ -1649,6 +1650,15 @@ object JarvisRuntime {
             combine(_link, _stale, _calendarTick) { _, _, _ -> }
                 .combine(settings.security) { _, _ -> }
                 .collect { com.jarvis.client.widget.CalendarWidget().updateAll(app) }
+        }
+        // The Habits widget (Streak step 2): redrawn when the link, a habit change made here
+        // ([lifeLogTick]) or the two privacy switches change - the home screen is public, so a
+        // habit name already drawn there goes the moment either switch goes on.
+        habitsWidgetJob?.cancel()
+        habitsWidgetJob = scope.launch {
+            combine(_link, _stale, _lifeLogTick) { _, _, _ -> }
+                .combine(settings.security) { _, _ -> }
+                .collect { com.jarvis.client.widget.HabitsWidget().updateAll(app) }
         }
         // "Reading phone notifications": turning it off is immediate, so
         // whenever the switch reads as off - pressed here, or learned from

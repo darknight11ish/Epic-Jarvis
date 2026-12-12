@@ -2060,6 +2060,14 @@ permissions = [
 ]
 
 [[set]]
+identifier = "widget-habits"
+description = "The always-on widget's habit row: read the habit list (names hidden with the private lists) and tick ONE habit for today with one tap. No card; the tick is held on a stale link. Widget window only."
+permissions = [
+  "allow-widget-habits",
+  "allow-widget-habit-done",
+]
+
+[[set]]
 identifier = "focus-start"
 description = "Start a focus session (minutes, and optionally what it is on). No card. Held on a stale link."
 permissions = [
