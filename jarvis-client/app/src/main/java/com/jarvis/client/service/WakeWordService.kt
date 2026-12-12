@@ -31,6 +31,8 @@ import com.jarvis.client.R
 import com.jarvis.client.audio.Wav
 import com.jarvis.client.data.FloatingAvatarMode
 import com.jarvis.client.net.Heard
+import com.jarvis.client.ui.HapticCue
+import com.jarvis.client.ui.Haptics
 import com.jarvis.client.voice.BargeIn
 import com.jarvis.client.voice.LiveRules
 import com.jarvis.client.voice.MicNow
@@ -82,7 +84,11 @@ import kotlinx.coroutines.launch
  * WHAT IT WILL NOT DO:
  *  - start unless the desktop says its wake word is ON ([WakeRules.mayListen]).
  *    Turning that on is an approval card on the desktop; this service cannot.
- *  - send while the event stream is stale ([WakeRules.mayPost], rule 4).
+ *  - send while the event stream is stale ([WakeRules.mayPost], rule 4),
+ *    or while the PC is not answering. Since 2026-12-12 an unanswered status
+ *    read no longer STOPS listening ([WakeRules.stopWhileListening]): the
+ *    phone keeps listening on its own, sends nothing, says so in the
+ *    notification and asks again every minute. Only the PC's own "off" stops it.
  *  - restart itself. START_NOT_STICKY, and it is never started at boot: after
  *    a reboot, or Android closing the app, it is off until switched on again.
  *    (Android would not allow a microphone service to start from the
@@ -244,6 +250,9 @@ class WakeWordService : Service() {
             val spotter = WakeSpotter(models)
             val ring = WakeClip.Ring((WakeClip.PREROLL_SECONDS * RATE).toInt())
             var lastCheck = SystemClock.elapsedRealtime()
+            // The PC's threshold, held through an outage (WakeRules.heldThreshold).
+            var threshold = WakeRules.threshold(voice.status.value)
+            var outage = false
             while (running) {
                 // The talk button owns the microphone while it records,
                 // Jarvis Live while it is on on this phone (LiveService), call
@@ -282,15 +291,25 @@ class WakeWordService : Service() {
                     ) {
                         if (!readFully(rec, buf)) return fail("The microphone stopped.")
                         ring.push(buf)
-                        val threshold = WakeRules.threshold(voice.status.value)
                         if (spotter.feed(buf).none { it >= threshold }) {
                             // Every few minutes: is the desktop's switch still on?
-                            if (SystemClock.elapsedRealtime() - lastCheck > STATUS_EVERY_MS) {
+                            // Every minute while the PC cannot be reached.
+                            if (SystemClock.elapsedRealtime() - lastCheck > WakeRules.checkEveryMs(!outage)) {
                                 lastCheck = SystemClock.elapsedRealtime()
                                 publishMic(rec)
                                 voice.refreshStatus()
-                                WakeRules.mayListen(voice.answered.value, voice.status.value)
+                                val answered = voice.answered.value
+                                // Only the PC's own "off" stops listening; an
+                                // unanswered read keeps listening and sends nothing.
+                                WakeRules.stopWhileListening(answered, voice.status.value)
                                     ?.let { return fail(it) }
+                                threshold = WakeRules.heldThreshold(answered, voice.status.value, threshold)
+                                if (outage == answered) {
+                                    outage = !answered
+                                    goForeground(
+                                        if (outage) WakeRules.OUTAGE_LISTENING else getString(R.string.wake_listening_text),
+                                    )
+                                }
                             }
                             continue
                         }
@@ -304,6 +323,8 @@ class WakeWordService : Service() {
                         bump { it.onHeard() }
                         if (why != null) {
                             bump { it.onNotSent() }
+                            // A buzz that says "heard, but not sent", for a phone in a pocket.
+                            Haptics.play(HapticCue.ERROR)
                             goForeground(why)
                             spotter.reset()
                             continue
@@ -311,6 +332,11 @@ class WakeWordService : Service() {
                         // An animal's "Try it" playing stops before the rest
                         // of the sentence is recorded.
                         voice.turnStarting()
+                        // "I'm listening" by feel: the screen may be off and the
+                        // phone in a pocket. A buzz, not a sound, so nothing is
+                        // played into the sentence being recorded. Follows the
+                        // owner's buzz level, and is silent on a silenced ringer.
+                        Haptics.play(HapticCue.LISTENING_START)
                         _state.value = WakeListen.Heard
                         goForeground(getString(R.string.wake_heard_text))
                         var countedThisWake = false
@@ -327,7 +353,10 @@ class WakeWordService : Service() {
                             if (verdict != null && !countedThisWake) {
                                 countedThisWake = true
                                 val v = WakeRules.verdict(verdict)
-                                bump { it.onVerdict(v) }
+                                val heard = verdict
+                                // Answered on the PC's own microphone instead: a
+                                // real wake, not a wrong one, so not "ignored".
+                                bump { if (heard.otherDevice) it.onOtherDevice() else it.onVerdict(v) }
                             }
                             if (cutIn == null && verdict != null &&
                                 WakeRules.verdict(verdict) == WakeRules.Verdict.AWAKE
@@ -944,7 +973,6 @@ class WakeWordService : Service() {
         private const val GRACE_SECONDS = 3f
         /** The clip's cap, under the desktop's 30 s. */
         private const val MAX_SECONDS = 17f
-        private const val STATUS_EVERY_MS = 5 * 60 * 1000L
         /** The expanded bubble's height, in dp - Android clamps it to a sane range either way. */
         private const val BUBBLE_HEIGHT_DP = 480
         /**
