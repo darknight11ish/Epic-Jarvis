@@ -872,6 +872,39 @@
        "windows_hello": false
       },
       {
+       "action": "payments_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "payments_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn on a way of paying, or raise the purchase cap",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_page_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_page_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read a shop page to get a purchase ready",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_approve",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve one purchase",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -4099,6 +4132,39 @@
        "windows_hello": false
       },
       {
+       "action": "payments_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "payments_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn on a way of paying, or raise the purchase cap",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_page_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_page_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read a shop page to get a purchase ready",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_approve",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve one purchase",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -7319,6 +7385,39 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for a research report",
+       "windows_hello": false
+      },
+      {
+       "action": "payments_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "payments_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn on a way of paying, or raise the purchase cap",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_page_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_page_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read a shop page to get a purchase ready",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_approve",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve one purchase",
        "windows_hello": false
       },
       {
@@ -10553,6 +10652,39 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for a research report",
+       "windows_hello": false
+      },
+      {
+       "action": "payments_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "payments_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn on a way of paying, or raise the purchase cap",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_page_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_page_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read a shop page to get a purchase ready",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_approve",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve one purchase",
        "windows_hello": false
       },
       {
@@ -13792,6 +13924,39 @@
        "windows_hello": false
       },
       {
+       "action": "payments_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "payments_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn on a way of paying, or raise the purchase cap",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_page_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_page_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read a shop page to get a purchase ready",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_approve",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve one purchase",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -17025,6 +17190,39 @@
        "windows_hello": false
       },
       {
+       "action": "payments_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "payments_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn on a way of paying, or raise the purchase cap",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_page_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_page_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read a shop page to get a purchase ready",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_approve",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve one purchase",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -20248,6 +20446,39 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for a research report",
+       "windows_hello": false
+      },
+      {
+       "action": "payments_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "payments_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn on a way of paying, or raise the purchase cap",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_page_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_page_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read a shop page to get a purchase ready",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_approve",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve one purchase",
        "windows_hello": false
       },
       {
@@ -23479,6 +23710,39 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for a research report",
+       "windows_hello": false
+      },
+      {
+       "action": "payments_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "payments_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn on a way of paying, or raise the purchase cap",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_page_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_page_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read a shop page to get a purchase ready",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_approve",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve one purchase",
        "windows_hello": false
       },
       {
@@ -26724,6 +26988,39 @@
        "windows_hello": false
       },
       {
+       "action": "payments_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "payments_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn on a way of paying, or raise the purchase cap",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_page_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_page_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read a shop page to get a purchase ready",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_approve",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve one purchase",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -29953,6 +30250,39 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for a research report",
+       "windows_hello": false
+      },
+      {
+       "action": "payments_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "payments_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn on a way of paying, or raise the purchase cap",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_page_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_page_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read a shop page to get a purchase ready",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_approve",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve one purchase",
        "windows_hello": false
       },
       {
@@ -33194,6 +33524,39 @@
        "windows_hello": false
       },
       {
+       "action": "payments_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "payments_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn on a way of paying, or raise the purchase cap",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_page_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_page_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read a shop page to get a purchase ready",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_approve",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve one purchase",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -36424,6 +36787,39 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for a research report",
+       "windows_hello": false
+      },
+      {
+       "action": "payments_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "payments_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn on a way of paying, or raise the purchase cap",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_page_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_page_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read a shop page to get a purchase ready",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_approve",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve one purchase",
        "windows_hello": false
       },
       {
