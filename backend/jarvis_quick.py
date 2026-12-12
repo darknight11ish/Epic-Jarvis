@@ -7231,6 +7231,14 @@ def _from_now_on(s: str) -> Optional[Intent]:
     got = _answer_style_cmd(tail)
     if got is not None:
         return got
+    # "From now on, be a skeptic" / "... talk to me like a butler" / "... keep
+    # answers short" (2026-12-12): the personality grammar's own sentences,
+    # through its own runner. Before this, every one of them fell to the
+    # unmapped reply, which said only warm and plain existed - untrue since
+    # the ten presets landed (2026-10-22).
+    got = _personality(tail)
+    if got is not None and got.name in ("personality_set", "personality_dial"):
+        return got
     return Intent("manner_from_now_on", {"manner": None})
 
 
@@ -7329,6 +7337,36 @@ _P_SWITCH_MODE = re.compile(
 _P_TALK_LIKE = re.compile(r"(?:please\s+)?(?:talk|speak|answer)\s+to\s+me\s+(?:like|as)\s+(.+)")
 _P_ACT_LIKE = re.compile(r"(?:please\s+)?act\s+like\s+(.+)")
 _P_BE_MORE = re.compile(r"(?:please\s+)?be\s+(?:more|a\s+(?:bit|little)\s+more)\s+(.+)")
+# 2026-12-12: the plain ways people ask for a character that the switch
+# grammar above missed - "be a skeptic", "play devil's advocate", "switch to
+# butler", "use the calm personality", "go back to normal". Each one switches
+# ONLY when its tail resolves to a preset through normalize_personality_id, so
+# "be a dear" or "switch to dark mode" stay ordinary chat.
+_P_BE_A = re.compile(
+    r"(?:please\s+)?(?:be|become|play|act\s+as|you(?:'re|\s+are)\s+now)\s+(?:a|an|the|my)\s+"
+    r"(.+?)(?:\s+(?:for\s+(?:me|a\s+bit|now)|now|today))?")
+_P_SWITCH_TO = re.compile(
+    r"(?:please\s+)?(?:switch|change|go)\s+(?:back\s+)?to\s+(?:the\s+|my\s+|your\s+)?(.+?)"
+    r"(?:\s+(?:personality|persona|mode|one))?")
+_P_USE = re.compile(
+    r"(?:please\s+)?use\s+(?:the\s+|your\s+|my\s+)?(.+?)\s+(?:personality|persona)")
+#: Bare "be <word>" - a short, closed list, because "be quiet" or "be
+#: careful" must never change a personality.
+_BE_BARE_PRESET = {
+    "skeptical": "devils_advocate", "critical": "devils_advocate",
+    "blunt": "devils_advocate", "brutally honest": "devils_advocate",
+    "sarcastic": "dry_wit", "deadpan": "dry_wit",
+}
+_P_BE_BARE = re.compile(r"(?:please\s+)?be\s+(" + "|".join(
+    re.escape(w) for w in sorted(_BE_BARE_PRESET, key=len, reverse=True)) + r")"
+    r"(?:\s+with\s+me)?")
+#: Whole sentences that ask to be challenged: the No-Nonsense Critic.
+_P_CRITIC_ASK = re.compile(
+    r"(?:please\s+)?(?:stop\s+(?:agreeing\s+with\s+(?:me|everything)|being\s+(?:so\s+)?agreeable)"
+    r"|challenge\s+me(?:\s+(?:on\s+(?:this|that|it)|more))?"
+    r"|push\s+back(?:\s+on\s+me)?(?:\s+more)?"
+    r"|poke\s+holes\s+in\s+(?:this|that|it|my\s+(?:plan|idea|thinking))"
+    r"|play\s+(?:the\s+)?devil'?s\s+advocate(?:\s+(?:for\s+me|on\s+(?:this|that|it)))?)")
 _P_HUMOR_SET = re.compile(r"(?:please\s+)?set\s+(?:the\s+)?(?:humou?r|wit|wittiness)\s+to\s+(.+)")
 _P_BREVITY_SET = re.compile(
     r"(?:please\s+)?set\s+(?:the\s+)?(?:brevity|answer\s+length|length\s+of\s+answers?)\s+to\s+(.+)")
@@ -7419,6 +7457,7 @@ _BE_MORE_PRESET = {
     "warm": "warm_peer", "friendly": "warm_peer", "normal": "warm_peer",
     "friday": "friday_partner", "technical": "friday_partner",
     "socratic": "socratic_mentor", "critical": "devils_advocate", "skeptical": "devils_advocate",
+    "skeptic": "devils_advocate", "blunt": "devils_advocate", "challenging": "devils_advocate",
 }
 _BE_MORE_DIAL = {
     "concise": ("brevity", "concise"), "short": ("brevity", "concise"),
@@ -7498,12 +7537,18 @@ def _personality(s: str) -> Optional[Intent]:
     got = _personality_describe(s)
     if got is not None:
         return got
-    for pattern in (_P_SWITCH, _P_SWITCH_MODE, _P_TALK_LIKE, _P_ACT_LIKE):
+    for pattern in (_P_SWITCH, _P_SWITCH_MODE, _P_TALK_LIKE, _P_ACT_LIKE,
+                    _P_BE_A, _P_SWITCH_TO, _P_USE):
         m = pattern.fullmatch(s)
         if m:
-            got = _personality_target(m.group(1).strip())
+            got = _personality_target(_clean_tail(m.group(1)))
             if got is not None:
                 return got
+    m = _P_BE_BARE.fullmatch(s)
+    if m:
+        return Intent("personality_set", {"personality": _BE_BARE_PRESET[m.group(1)]})
+    if _P_CRITIC_ASK.fullmatch(s):
+        return Intent("personality_set", {"personality": "devils_advocate"})
     m = _P_BE_MORE.fullmatch(s)
     if m:
         word = _clean_tail(m.group(1))
@@ -39095,8 +39140,9 @@ def _run_search(intent: Intent) -> Result:
 #: "From now on ..." for a tail that does not map to a real dial (only
 #: warm/plain exist today) - said plainly rather than pretended.
 FROM_NOW_ON_UNMAPPED = (
-    "Jarvis can only change between warm-and-brief and plain right now, not that. Try "
-    "\"from now on, be more plain\" or \"from now on, be warmer.\"")
+    "I can't make that a standing rule. I can change how I talk, though: try "
+    "\"from now on, be a skeptic\", \"talk to me like a butler\" or \"keep answers "
+    "short\", or ask \"what personalities do you have?\" for the list.")
 
 #: Said when a temporary chat asks for a change but this request carries no
 #: usable conversation id to keep it in - so there is no chat to keep it in.
@@ -39196,8 +39242,9 @@ def _personality_words() -> str:
     builtin = jarvis_manner._BUILTIN
     words = (f"You're using {active['title']}. Humour {dials['humor']}/3, "
              f"{dials['brevity']} answers, {dials['formality'].replace('_', ' ')} formality, "
-             f"addressing you as {dials['address'].replace('_', ' ')}. "
-             f"The ten personalities are: " + "; ".join(p["title"] for p in builtin) + ".")
+             + ("using no title for you. " if dials["address"] == "none" else
+                f"addressing you as {dials['address'].replace('_', ' ')}. ")
+             + "The ten personalities are: " + "; ".join(p["title"] for p in builtin) + ".")
     saved = jarvis_manner.user_personalities()
     if saved:
         words += " Your own: " + "; ".join(str(u.get("name") or u.get("id")) for u in saved) + "."

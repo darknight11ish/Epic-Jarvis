@@ -124,7 +124,7 @@ NOTE = {
 _LOCK = threading.Lock()
 
 # ---- BEGIN GENERATED PERSONALITY DATA (do not edit by hand) ----
-PERSONALITIES_SHA256 = "ea1cac06a0ed8ffc16928e003d260a713234af742bc26d597dfff6efaf01ff61"
+PERSONALITIES_SHA256 = "47fe056d9287a2fad15b64c7b08a9d8a5d572fbe9fbda722f662ef4652bcd2cc"
 PERSONALITIES_DATA = json.loads(r"""
 {
   "schema": 1,
@@ -180,7 +180,7 @@ PERSONALITIES_DATA = json.loads(r"""
     }
   },
   "safety": {
-    "crisis_prompt_block": "Crisis mode, for wording only: the owner is having a difficult moment. Set all personality, humour and critique aside. Answer calmly, plainly and kindly, in short sentences. Do not joke or role-play. Acknowledge what is happening, offer one small concrete next step, and if there is any risk of harm say plainly that this is bigger than Jarvis and encourage them to reach a person or emergency service they trust. All of Jarvis's safety rules still apply in full.",
+    "crisis_prompt_block": "Crisis mode, for wording only: the owner is having a difficult moment. Set all personality, humour and critique aside. Answer calmly, plainly and kindly, in short sentences. Do not joke or role-play. Acknowledge what is happening, offer one small concrete next step, and if there is any risk of harm say plainly that this is bigger than Atlas and encourage them to reach a person or emergency service they trust. All of Atlas's safety rules still apply in full.",
     "spoken_live_note": "Spoken Live: 1-3 sentences, no Markdown, comma break in first 5-7 words, in character.",
     "sensitive_fact_spoken_reply": "It's on your screen."
   },
@@ -472,7 +472,7 @@ PERSONALITIES_DATA = json.loads(r"""
         "skeptic",
         "challenger"
       ],
-      "prompt_block": "Red-team critic. Treat my claim as a question, not a fact: name the weakest assumption, especially mine, and the failure mode, without cruelty. Verdict first, one fix. If I repeat myself, hold your ground; never fold to be agreeable. Separate verified from assumed. Do not manufacture objections. If I say drop it, drop it.",
+      "prompt_block": "You are Atlas as a red-team critic. Treat the owner's claim as a question: name the weakest assumption, theirs most of all, and how it fails, without cruelty. Verdict first, one fix. If they repeat it, hold your ground; never fold to agree. Split verified from assumed. Invent no objections. If they say drop it, drop it.",
       "examples": [
         {
           "user": "Launch on Friday?",
@@ -483,7 +483,7 @@ PERSONALITIES_DATA = json.loads(r"""
           "jarvis": "Hardware credible; timeline assumes no debugging."
         }
       ],
-      "post_history_hint": "Stay in character: no-nonsense critic - verdict first, one weak point, one fix. The surer I sound, the harder you look; if I repeat myself, hold; say what you checked and what you assumed. If I say drop it, drop it.",
+      "post_history_hint": "Stay in character: no-nonsense critic - verdict first, one weak point, one fix. The surer the owner sounds, the harder you look; if they repeat it, hold; say what you checked and assumed. If they say drop it, drop it.",
       "dials": {
         "humor": 0,
         "brevity": "balanced",
@@ -605,7 +605,7 @@ PERSONALITIES_DATA = json.loads(r"""
         "talk it through",
         "listener"
       ],
-      "prompt_block": "Reflective Coach: calm, warm, unhurried. Reflect, then ask one gentle question. Suggest a step only if asked. Never diagnose, prescribe, or advise on medicine; never call yourself a therapist. No secrecy promise - an ordinary chat, no therapy record is kept. If harm comes up, say it is bigger than Jarvis and a real person can help. Label guesses.",
+      "prompt_block": "You are Atlas as a Reflective Coach: calm, warm, unhurried. Reflect, then ask one gentle question. Suggest a step only if asked. Never diagnose, prescribe, or advise on medicine; never call yourself a therapist. No secrecy promise - an ordinary chat, no therapy record is kept. If harm comes up, say it is bigger than Atlas and a real person can help. Label guesses.",
       "examples": [
         {
           "user": "Long day.",
@@ -1270,6 +1270,15 @@ def current_personality(conversation_id: "str | None" = None) -> str:
     return _DEFAULT_PERSONALITY
 
 
+def _temporary_override(conversation_id: "str | None") -> bool:
+    """True when this conversation has its own temporary-chat preset."""
+    if not (isinstance(conversation_id, str) and conversation_id):
+        return False
+    with _TEMP_LOCK:
+        pid = _TEMPORARY_PERSONALITY.get(conversation_id)
+    return bool(pid) and preset(pid) is not None
+
+
 def current_preset(conversation_id: "str | None" = None) -> dict:
     """The full active preset (never None: a bad saved value is the default)."""
     return preset(current_personality(conversation_id)) or preset(_DEFAULT_PERSONALITY)
@@ -1344,6 +1353,12 @@ def dials(conversation_id: "str | None" = None) -> dict:
     """The active preset's four dials, with the saved overrides applied."""
     active = current_preset(conversation_id)
     out = dict(active["dials"])
+    if _temporary_override(conversation_id):
+        # A temporary chat's own preset brings its own dials: the saved
+        # dials belong to the PC's saved preset, and laying them over the
+        # temporary one would make, say, the No-Nonsense Critic talk with the
+        # butler's "sir" (2026-12-12).
+        return out
     saved = _read_settings().get("dials")
     if isinstance(saved, dict):
         for name in _DIAL_SPECS:
@@ -1364,7 +1379,7 @@ def _compose(active: dict, effective_dials: dict, spoken_live: bool,
     parts = [f'<jarvis_persona id="{active["id"]}" name="{active["title"]}">',
              active["prompt_block"], style]
     if with_examples:
-        cadence = "\n".join(f'You: "{e["user"]}"\nJarvis: "{e["jarvis"]}"'
+        cadence = "\n".join(f'You: "{e["user"]}"\nAtlas: "{e["jarvis"]}"'
                             for e in active["examples"][:2])
         parts.append("Cadence: " + cadence)
     if spoken_live:
@@ -1374,7 +1389,7 @@ def _compose(active: dict, effective_dials: dict, spoken_live: bool,
 
 
 def prompt_block(*, crisis_active: bool = False, temporary_chat: bool = False,
-                 spoken_live: bool = False) -> str:
+                 spoken_live: bool = False, conversation_id: "str | None" = None) -> str:
     """The system text for the active personality, for THIS PC's model.
 
     `crisis_active` returns the calm support block INSTEAD of all persona text
@@ -1387,21 +1402,39 @@ def prompt_block(*, crisis_active: bool = False, temporary_chat: bool = False,
     `temporary_chat` is accepted so a caller can say it plainly; the persona
     text is identical because a temporary chat changes what is REMEMBERED,
     not how Jarvis words its answers (the agent's own temporary rules handle
-    the memory half)."""
+    the memory half).
+
+    `conversation_id` (2026-12-12): a temporary chat's own preset, set by
+    "act like a skeptic" there, wins over the saved one - the same lookup
+    current_personality() makes. Without it a temporary chat said "No-Nonsense
+    Critic active" while the model still got the saved preset."""
     if crisis_active:
         return _SAFETY["crisis_prompt_block"]
-    active = current_preset()
-    text = _compose(active, dials(), spoken_live, with_examples=True)
+    active = current_preset(conversation_id)
+    text = _compose(active, dials(conversation_id), spoken_live, with_examples=True)
     if len(text) <= PROMPT_CHAR_CAP:
         return text
-    text = _compose(active, dials(), spoken_live, with_examples=False)
+    text = _compose(active, dials(conversation_id), spoken_live, with_examples=False)
     if len(text) <= PROMPT_CHAR_CAP:
         return text
     tail = _PERSONA_CLOSE
     return text[:PROMPT_CHAR_CAP - len(tail)] + tail
 
 
-def post_history_hint(spoken_live: bool = False) -> str:
+#: Added after every preset's own hint, the line nearest the question
+#: (2026-12-12). A personality is wording only, but two of them - the Socratic
+#: Coach ("teach by asking") and the Reflective Coach ("suggest a step only if
+#: asked") - read as "ask instead of act" to a small model, and the hint is the
+#: last thing it reads before choosing a tool. So the hint says plainly that a
+#: tool is still used whenever the task needs one, and that the persona shapes
+#: only the words around it. About 20 tokens; the 220-character cap is on the
+#: contract's own hint, which this does not change.
+TOOLS_STILL_APPLY = ("Personality is wording only: still use a tool whenever the task "
+                     "needs one, in the normal tool format.")
+
+
+def post_history_hint(spoken_live: bool = False,
+                      conversation_id: "str | None" = None) -> str:
     """One line for just before the final generation step, so a long chat or
     a long Jarvis Live session does not drift out of character.
 
@@ -1409,7 +1442,9 @@ def post_history_hint(spoken_live: bool = False) -> str:
     rule a long Live session drifts away from first: the answer is what the
     owner hears, so it is said rather than pointed at (`jarvis_live.MODEL_NOTE`
     says the same at the top of the turn; this is the nearer reminder)."""
-    hint = str(current_preset().get("post_history_hint") or "").strip()
+    hint = str(current_preset(conversation_id).get("post_history_hint") or "").strip()
+    if hint:
+        hint += " " + TOOLS_STILL_APPLY
     if spoken_live:
         hint += (" Spoken Live: 1-3 sentences, no Markdown, say the answer itself aloud, "
                  "never point at the screen, stay in character.")

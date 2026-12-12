@@ -9351,9 +9351,13 @@ its answer, except that its switch example is now the sentence that works
 
 What it changes in a turn, and only this: the local model's request gets the
 active preset's compact `<jarvis_persona>` block (measured at most 738 characters
-with each preset's own dials - 747 with the longest word on every dial - under the
-750-character ~180-token cap) plus a one-line recency
-hint just before the newest question; the block's spoken-live variant keeps
+with each preset's own dials - 745 with the longest word on every dial, measured
+2026-12-12 - under the 750-character ~180-token cap) plus a one-line recency
+hint just before the newest question, which since 2026-12-12 ends with one fixed
+sentence saying a tool is still used whenever the task needs one
+(`jarvis_manner.TOOLS_STILL_APPLY`). A temporary chat's own preset ("act like a
+skeptic" said there) is the one its requests carry, with that preset's own dials;
+an ordinary chat carries the saved one; the block's spoken-live variant keeps
 `Jarvis Live` answers to 1-3 sentences with no Markdown; a **crisis turn
 replaces the whole persona block with the calm support text**, so no preset can
 joke or criticise through a difficult moment; the #492 sensitive-fact line
