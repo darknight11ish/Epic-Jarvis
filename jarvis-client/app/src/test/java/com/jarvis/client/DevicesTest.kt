@@ -321,4 +321,34 @@ class DevicesTest {
         assertFalse(Devices.UNPAIR_PROMPT, Devices.UNPAIR_PROMPT.contains("resets"))
         assertFalse(Devices.UNPAIR_PROMPT, Devices.UNPAIR_PROMPT.contains("restores"))
     }
+
+    // The per-phone abilities page (2026-12-11): the phone only SHOWS what the
+    // owner switched off on the PC.
+    @Test
+    fun `abilities switched off on the PC are shown, and nothing else is`() {
+        val v = Devices.parse(
+            obj(
+                """
+                {"you": "d3f9a1c2e",
+                 "devices": [
+                   {"id": "d3f9a1c2e", "name": "Pixel 9", "kind": "phone", "removable": true,
+                    "abilities": [
+                      {"id": "media", "what": "Control the PC's music and video", "on": false},
+                      {"id": "upload", "what": "Send files and photos to this PC", "on": true}]},
+                   {"id": "d00000001", "name": "Spare", "kind": "phone", "removable": true,
+                    "abilities": [{"id": "media", "what": "Control the PC's music and video", "on": true}]},
+                   {"id": "d00000002", "name": "Old PC row", "kind": "phone", "removable": true}],
+                 "shared": {"retired": false}, "pairing": {"available": true}}
+                """,
+            ),
+        )
+        assertEquals(listOf("Control the PC's music and video"), v.devices[0].abilitiesOff)
+        assertEquals(
+            "Switched off on your PC: Control the PC's music and video.",
+            Devices.abilitiesLine(v.devices[0]),
+        )
+        assertNull("everything on says nothing", Devices.abilitiesLine(v.devices[1]))
+        assertNull("an older PC sends no list and reads as everything on", Devices.abilitiesLine(v.devices[2]))
+        assertTrue(Devices.ABILITIES_HELP.contains("on your PC"))
+    }
 }

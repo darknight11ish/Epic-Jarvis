@@ -1,1 +1,0 @@
-- **When a tool is switched off, Atlas now says so first.** Asking it to text, tidy your inbox, click something, run a command, list your goals or run a data script with that tool off used to start with "I cannot...". It is now told before it answers, so the first sentence names the switch in Settings, Tools.

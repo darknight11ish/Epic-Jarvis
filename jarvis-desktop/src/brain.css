@@ -2097,6 +2097,59 @@ body {
   flex-wrap: wrap;
 }
 
+/* One habit's year grid and month calendar (2026-12-11). A tick is a filled
+   square AND a check mark in the month, so colour is never the only signal;
+   "not ticked" is a dotted outline. */
+.habit-cal { margin: 8px 0 4px; }
+.habit-year-scroll { overflow-x: auto; padding: 2px 0 6px; }
+.habit-year {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, 12px);
+  grid-auto-columns: 12px;
+  gap: 2px;
+  width: max-content;
+}
+.habit-cell {
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px dotted var(--text-faint);
+}
+.habit-cell.pad { border-color: transparent; }
+.habit-cell[data-state="done"] { background: var(--accent); border: 0; }
+.habit-cell[data-state="missed"] { border: 1px solid var(--text-faint); }
+.habit-cell.today { outline: 2px solid var(--accent); outline-offset: 1px; }
+.habit-month-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 4px;
+}
+.habit-month-title { font-weight: 600; flex: 1; text-align: center; }
+.habit-month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(30px, 1fr));
+  gap: 3px;
+  max-width: 320px;
+}
+.habit-month-head { text-align: center; font-size: var(--text-xs); color: var(--text-faint); }
+.habit-day {
+  box-sizing: border-box;
+  min-height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  font-size: var(--text-xs);
+  border: 1px dotted var(--text-faint);
+}
+.habit-day.pad { border-color: transparent; }
+.habit-day[data-state="done"] { background: rgb(var(--accent-rgb) / 0.35); border: 1px solid var(--accent); font-weight: 600; }
+.habit-day[data-state="future"] { opacity: 0.45; border-style: solid; }
+.habit-day.today { outline: 2px solid var(--accent); outline-offset: 1px; }
+
 .mood-scale {
   display: flex;
   gap: 8px;

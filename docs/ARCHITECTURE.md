@@ -3069,6 +3069,19 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **The "Hey Atlas" counters are phone-only** (2026-12-12). The phone counts how often its spotter
+  fired, what the PC did with each clip, how long listening was on, and how far the battery
+  fell (`voice/WakeStats.kt`, shown under "Listen on this phone" with a Reset). Battery cost and an
+  always-open phone microphone are phone things; the PC listens from the wall. The PC's own wake
+  word has no such counter yet - its false wake-ups are counted by hand (field test B23/W12).
+  Whole numbers only, kept on the phone, never audio or words, never sent.
+- **The per-phone abilities switches are changed on the PC only; the phone shows them read-only**
+  (2026-12-11). A phone that could flip its own switches could widen what it may do, so
+  `POST /api/devices/abilities` refuses every caller but this PC (`pc_only`). The desktop's Settings,
+  Devices has the checkboxes; the phone's Devices screen says "Switched off on your PC: ..." under a
+  phone and, when it hits a switched-off thing, shows the PC's own sentence (the PC answers 423, not
+  401/403, so the phone does not tell the owner to pair again). Ring my phone and the PC's reads of
+  the phone are PC-to-phone and are not covered in this first slice.
 - **Home-screen widget slots are phone-only: six of them** (2026-12-11, up from three). A
   slot is an Android widget class and a manifest receiver, a thing only a phone has; the
   desktop shows ONE saved widget in its own widget window, chosen under Brain, Widgets. What

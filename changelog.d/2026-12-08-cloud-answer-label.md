@@ -1,1 +1,0 @@
-- **The desktop now says under an answer when a cloud model made it.** It reads "Answered by a cloud model, not on your PC." - the same words the phone already used - instead of only a small badge.

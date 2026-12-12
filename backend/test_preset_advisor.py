@@ -211,8 +211,28 @@ try:
     res = Q.run(Q.Intent("preset_advice", {"kind": "ask", "text": "should I switch presets?"}), None, now + 10, conversation="conv", messages=body)
     check("...and the door then says the active preset still looks right", "Nothing was changed" in res.reply, res.reply)
     res = Q.run(Q.Intent("preset_advice", {"kind": "ask", "text": "should I switch presets?"}), None, now, conversation="n", messages={"messages": []})
-    check("with no task to read it asks for one and changes nothing",
-          "Tell me what you are about to do" in res.reply and not res.choices)
+    check("with no task to read it still OFFERS something to tap (B18): switch choices plus Stay",
+          res.choices and "Tell me what you are about to do" in res.reply
+          and any(c["label"].startswith("Switch to") for c in res.choices)
+          and res.choices[-1]["label"].startswith("Stay on"), (res.reply, res.choices))
+    picked = Q._take_choice("n", "1", now + 1)
+    check("... the first choice is the ordinary preset change (its own approval card)",
+          picked.name == "settings_choice" and picked.f["key"] == "focus_preset", picked)
+    res = Q.run(Q.Intent("preset_advice", {"kind": "ask", "text": "should I switch presets?"}), None, now, conversation="n", messages={"messages": []})
+    stay = Q._take_choice("n", str(len(res.choices)), now + 2)
+    out = Q.run(stay, None, now + 3, conversation="n", messages={"messages": []})
+    check("... 'Stay' says nothing was switched", "Nothing was switched" in out.reply, out.reply)
+    check("overview() changes nothing and reports switched False",
+          PA.overview(rows=ROWS, active_id="general", installed=False)["switched"] is False)
+    check("with suggestions off, overview() offers nothing",
+          (PA.set_on(False) or True) and PA.overview(rows=ROWS, active_id="general", installed=False)["offered"] is False
+          and (PA.set_on(True) or True))
+    res = Q.run(Q.Intent("preset_advice", {"kind": "ask", "text": "should I switch presets?"}), None, now, conversation="n2", messages={"messages": []})
+    PA._rows = lambda: []
+    res2 = Q.run(Q.Intent("preset_advice", {"kind": "ask", "text": "should I switch presets?"}), None, now, conversation="n3", messages={"messages": []})
+    PA._rows = lambda: ROWS
+    check("with no preset rows it falls back to asking for a task, with no choices",
+          "Tell me what you are about to do" in res2.reply and not res2.choices)
     off = Q.run(Q.Intent("preset_advice_setting", {"kind": "off"}), None, now)
     check("'stop suggesting presets' is immediate and says how to undo it",
           "suggest presets again" in off.reply and PA.status()["on"] is False)

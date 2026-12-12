@@ -134,7 +134,7 @@ Differences from the plan, said plainly:
 6. Only when all that is fine: `python jarvis_sealed_db.py delete-plain-copies`.
 7. Say which of these worked in the thread. Anything not driven is written down as NOT TESTED, never as passed.
 
-**Update, same day (third pull request):** the approval card and the Settings line exist. `GET`/`POST /api/lock` (`jarvis_lock_card.py`, plug-in `lock-settings`) lists `memory`, `schedule`, `habits`, `mood`, `receipts` and the new `corrections.db`, and one tap raises ONE card (`lock_private_file`, tier `ask`). Nothing locks without a person's yes, and an approved change is made the next time Atlas starts (`lock-pending.json`; a file still in use stays pending). Off by default: nothing is requested until someone taps. Desktop: Settings, "Lock private files". Phone: Brain, "Lock private files". `docs/JARVIS-API.md` section 239.
+**Update, same day (third pull request):** the approval card and the Settings line exist. `GET`/`POST /api/lock` (`jarvis_lock_card.py`, plug-in `lock-settings`) lists `memory`, `schedule`, `habits`, `mood`, `receipts` and the new `corrections.db`, and one tap raises ONE card (`lock_private_file`, tier `ask`). Nothing locks without a person's yes, and an approved change is made the next time Atlas starts (`lock-pending.json`; a file still in use stays pending). Off by default: nothing is requested until someone taps. Desktop: Settings, "Lock private files". Phone: Brain, "Lock private files". `docs/JARVIS-API.md` section 240.
 
 ### Field test rows for the lock card (NOT TESTED - nothing here was driven on a real PC or phone)
 
