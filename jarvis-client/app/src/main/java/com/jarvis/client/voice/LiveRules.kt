@@ -287,9 +287,27 @@ object LiveRules {
 
     private val INTERRUPT_IDS = setOf(INTERRUPT_VOICE, INTERRUPT_TAP, INTERRUPT_OFF)
 
-    /** Smart Turn in Live: an unfinished-sounding sentence may pause this long. */
+    /**
+     * Smart Turn in Live: an unfinished-sounding sentence may pause this long.
+     * The default only: the PC's own number ([turnMaxPauseMs]) wins.
+     */
     const val TURN_ASK_AFTER_MS = 200L
     const val TURN_MAX_PAUSE_MS = 1500L
+
+    /** The PC's bounds on that pause (`jarvis_live.live_limits()`). */
+    const val TURN_MAX_PAUSE_LOW_MS = 500L
+    const val TURN_MAX_PAUSE_HIGH_MS = 4000L
+
+    /**
+     * How long a pause inside a sentence Smart Turn calls unfinished is kept
+     * in Live, in milliseconds: the PC's `limits.max_pause_ms` from Live's
+     * status ("How long Live waits for you to finish talking" in Settings,
+     * 2026-12-12), held inside the PC's own bounds, or [TURN_MAX_PAUSE_MS]
+     * when the PC says nothing (an older PC, or no status yet).
+     */
+    fun turnMaxPauseMs(status: JsonObject?): Long =
+        limit(status, "max_pause_ms", TURN_MAX_PAUSE_MS.toInt()).toLong()
+            .coerceIn(TURN_MAX_PAUSE_LOW_MS, TURN_MAX_PAUSE_HIGH_MS)
 
     /** How far Jarvis's voice drops while another voice is being checked. */
     const val DUCK_VOLUME = 0.3f

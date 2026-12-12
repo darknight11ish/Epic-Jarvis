@@ -996,6 +996,18 @@ def prewarm() -> dict:
     return out
 
 
+def reload_tts() -> None:
+    """Drop ONLY the cached voice engine, so a change of where it runs
+    (`[voice] tts_provider`, the "Make Atlas's voice on a graphics card" row in
+    jarvis_limits) is used by the next spoken answer. Speech-to-text and the
+    speech finder are kept: dropping them would make the next question pay a
+    cold load (2.78 s measured) for a change that does not touch them."""
+    global _tts_cache, _TTS_VOICES
+    with _LOCK:
+        _tts_cache = _UNSET
+        _TTS_VOICES = ""
+
+
 def reload_engines() -> None:
     """Drop the cached STT/TTS/VAD engines (and the wake-word models) so a
     config change - a new model path - takes effect on the next call rather
