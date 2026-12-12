@@ -178,9 +178,20 @@ internal fun HabitsSection(
                             },
                         )
                         var calendarOpen by remember(habit.id) { mutableStateOf(false) }
+                        var pickPause by remember(habit.id) { mutableStateOf(false) }
                         if (habit.active) {
+                            if (habit.paused) {
+                                Text(
+                                    LifeLog.pauseWords(habit), style = MaterialTheme.typography.labelSmall,
+                                    color = chrome.textMid,
+                                )
+                            }
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                if (doneToday) {
+                                if (habit.paused) {
+                                    Quiet("Resume", enabled = canAct && !busy, onClick = {
+                                        change({ JarvisRuntime.resumeHabit(habit.id) })
+                                    })
+                                } else if (doneToday) {
                                     Quiet("Undo today's tick", enabled = canAct && !busy, onClick = {
                                         change({ JarvisRuntime.untickHabit(habit.id) })
                                     })
@@ -189,9 +200,25 @@ internal fun HabitsSection(
                                         change({ JarvisRuntime.tickHabit(habit.id) })
                                     })
                                 }
+                                if (!habit.paused) {
+                                    Quiet(if (pickPause) "Cancel" else "Pause…", color = chrome.textMid, onClick = { pickPause = !pickPause })
+                                }
                                 Quiet("Stop tracking", color = chrome.textMid, enabled = canAct && !busy, onClick = {
                                     change({ JarvisRuntime.stopHabit(habit.id) })
                                 })
+                            }
+                            if (pickPause && !habit.paused) {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = Modifier.semantics { contentDescription = "How long to pause for" },
+                                ) {
+                                    LifeLog.PAUSE_CHOICES.forEach { choice ->
+                                        Quiet(choice.label, enabled = canAct && !busy, onClick = {
+                                            pickPause = false
+                                            change({ JarvisRuntime.pauseHabit(habit.id, choice.days) })
+                                        })
+                                    }
+                                }
                             }
                         }
                         Quiet(if (calendarOpen) "Hide calendar" else "Calendar", onClick = { calendarOpen = !calendarOpen })

@@ -8794,6 +8794,26 @@ object JarvisRuntime {
         )
     }
 
+    /** Pauses one habit from today for [days] days, or until resumed when null. No card. */
+    suspend fun pauseHabit(id: String, days: Int?): Pair<Boolean, String> {
+        if (!com.jarvis.client.net.LifeLog.validHabitId(id)) return false to com.jarvis.client.net.LifeLog.ALREADY_GONE
+        return lifeLogChange(
+            com.jarvis.client.net.LifeLog.pausePath(id),
+            com.jarvis.client.net.LifeLog.pauseBody(days),
+            "Paused. It stops asking until " + (if (days == null) "you resume it." else "then."),
+        )
+    }
+
+    /** Ends today's pause: the reminder asks again. No card. */
+    suspend fun resumeHabit(id: String): Pair<Boolean, String> {
+        if (!com.jarvis.client.net.LifeLog.validHabitId(id)) return false to com.jarvis.client.net.LifeLog.ALREADY_GONE
+        return lifeLogChange(
+            com.jarvis.client.net.LifeLog.resumePath(id),
+            com.jarvis.client.net.LifeLog.EMPTY_BODY,
+            "Resumed. It asks again.",
+        )
+    }
+
     /** Takes back today's tick (a mistaken tap). No card. */
     suspend fun untickHabit(id: String): Pair<Boolean, String> {
         if (!com.jarvis.client.net.LifeLog.validHabitId(id)) return false to com.jarvis.client.net.LifeLog.ALREADY_GONE

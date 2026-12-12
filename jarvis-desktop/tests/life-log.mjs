@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import {
   activeCount, habitYearGrid, HABITS_DETAIL, HABITS_MISSING, isoDay, lastDays, MOOD_DETAIL, MOOD_MISSING,
-  moodGrid, MOOD_RANGES, monthCalendar, moodLine, moodOn, readHabitDays, readHabits, readMood, shiftMonth, tickedOn, widgetHabitRows,
+  moodGrid, MOOD_RANGES, monthCalendar, moodLine, moodOn, readHabitDays, readHabits, readMood, shiftMonth, tickedOn, widgetHabitRows, pauseWords,
 } from "../src/life-log.js";
 import * as K from "./uikit.mjs";
 
@@ -210,6 +210,62 @@ await check("a habit's Calendar button opens a year grid and a month calendar, a
   assert.equal(closed, 0);
 });
 
+await check("pause mode: Pause offers four lengths, sends one command, shows Paused and Resume", async () => {
+  const page = await workTab({ life: { habits: [HABIT, TICKED] } });
+  const first = page.locator('#habits-list [data-habit="h0123456789"]');
+  await first.getByRole("button", { name: /Pause/ }).click();
+  const choices = await first.locator(".habit-pause-pick button").allInnerTexts();
+  await first.locator('.habit-pause-pick [data-pause="fortnight"]').click();
+  await page.waitForTimeout(500);
+  const text = await first.innerText();
+  const tick = await first.getByRole("button", { name: "Done today" }).count();
+  await first.getByRole("button", { name: "Resume" }).click();
+  await page.waitForTimeout(500);
+  const sent = await calls(page);
+  const after = await first.innerText();
+  await page.close();
+  assert.deepEqual(choices, ["1 week", "2 weeks", "1 month", "Until I resume"]);
+  assert.match(text, /Paused until you resume it|Paused until/);
+  assert.equal(tick, 0, "a paused habit is not offered Done today");
+  assert.deepEqual(sent.map((c) => [c.cmd, c.id, c.days]),
+    [["brain_habits_pause", "h0123456789", 14], ["brain_habits_resume", "h0123456789", undefined]]);
+  assert.match(after, /Done today/);
+  assert.doesNotMatch(text + after, /streak|%|score/i);
+});
+
+await check("pause mode: paused days show as hatched squares and are not ticks", async () => {
+  const day = (n) => isoDay(new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() - n));
+  const paused = { ...TICKED, id: "hfedcba9876", text: "swim", last_tick: "", history: [],
+    paused: true, paused_until: "", pauses: [{ from: day(3), to: "" }] };
+  const page = await workTab({ life: { habits: [paused] } });
+  await page.locator('#habits-list [data-habit="hfedcba9876"]').getByRole("button", { name: "Calendar" }).click();
+  await page.waitForSelector("#habits-list .habit-year .habit-cell");
+  const hatched = await page.locator("#habits-list .habit-year .habit-cell[data-state=paused]").count();
+  const ticked = await page.locator("#habits-list .habit-year .habit-cell[data-state=done]").count();
+  const tag = await page.locator('#habits-list [data-habit="hfedcba9876"] .tag').allInnerTexts();
+  await page.close();
+  assert.equal(hatched, 4, "the 3 days before today and today itself");
+  assert.equal(ticked, 0);
+  assert.ok(tag.includes("paused"));
+});
+
+await check("pause mode: the pure reading keeps ranges, hatches only untouched days, and drops paused habits from the widget", async () => {
+  const v = readHabits({ ok: true, habits: [{ ...HABIT, paused: true, paused_until: "2026-12-20",
+    pauses: [{ from: "2026-12-10", to: "2026-12-20" }, { from: "bad" }] }, { ...TICKED }] });
+  assert.equal(v.habits[0].paused, true);
+  assert.equal(v.habits[0].pausedUntil, "2026-12-20");
+  assert.equal(v.habits[0].pauses.length, 1);
+  assert.equal(pauseWords(v.habits[0]), "Paused until 2026-12-20.");
+  const days = new Map([["2026-12-12", "done"]]);
+  const g = habitYearGrid(days, new Date(2026, 11, 13), 5, v.habits[0].pauses);
+  assert.deepEqual(g.cells.map((c) => c.state), ["none", "paused", "paused", "done", "paused"]);
+  const m = monthCalendar(days, 2026, 11, new Date(2026, 11, 13), v.habits[0].pauses);
+  assert.equal(m.weeks.flat().filter((c) => c && c.state === "paused").length, 3);
+  const w = widgetHabitRows(v, "2026-12-13");
+  assert.equal(w.total, 1, "the paused habit is not counted as to do");
+  assert.ok(!w.rows.some((r) => r.id === HABIT.id));
+});
+
 await check("a new habit is sent in the owner's own words, with no card", async () => {
   const page = await workTab({ life: { habits: [] } });
   await page.locator("#habits-new-text").fill("read before bed");
@@ -322,6 +378,7 @@ await check("widget row: nothing shows for a PC without habits, or with the priv
 await check("CONTROL: every write is held on a stale link, the reads are redacted, and the wiring agrees", async () => {
   const rs = read("src-tauri/src/brain/life_log.rs");
   const writes = ["brain_habits_create", "brain_habits_tick", "brain_habits_untick", "brain_habits_stop",
+    "brain_habits_pause", "brain_habits_resume",
     "brain_mood_set", "brain_mood_clear"];
   for (const cmd of writes) {
     const f = rs.slice(rs.indexOf(`pub async fn ${cmd}(`));

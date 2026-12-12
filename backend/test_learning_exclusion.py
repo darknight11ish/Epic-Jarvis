@@ -325,8 +325,9 @@ def t_writing_a_habit_and_a_mood_creates_no_fact_store():
                         "SELECT name FROM sqlite_master WHERE type='table'"))
             finally:
                 con.close()
-        check("the habit store holds only its own two tables",
-              tables["habits.db"] == ["habits", "ticks"], str(tables["habits.db"]))
+        # `pauses` (2026-12-12, pause mode) holds a habit id and two days - no words.
+        check("the habit store holds only its own three tables",
+              tables["habits.db"] == ["habits", "pauses", "ticks"], str(tables["habits.db"]))
         check("the mood store holds only its own one table",
               tables["mood.db"] == ["moods"], str(tables["mood.db"]))
     finally:

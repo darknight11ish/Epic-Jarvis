@@ -550,6 +550,103 @@ def t_stop_deletes_the_job_and_keeps_every_tick():
         w.close()
 
 
+def t_pause_stops_the_reminder_keeps_the_ticks_and_lifts_itself():
+    """Pause mode (2026-12-12, Streak step 3)."""
+    w = World()
+    try:
+        habit = H.create("Walk")
+        hid, job = habit["id"], habit["checkin"]["id"]
+        H.record_tick(hid, day="2026-10-31")
+        out = H.pause(hid, days=3)
+        check("a pause for 3 days runs today through the third day",
+              out["pauses"] == [{"from": "2026-11-02", "to": "2026-11-04"}], str(out["pauses"]))
+        check("... and the habit reads as paused today", out["paused"] is True and out["paused_until"] == "2026-11-04")
+        check("pausing paused the habit's own reminder", w.sched.job(job)["state"] == "paused",
+              str(w.sched.job(job)))
+        check("every tick stays", len(out["history"]) == 1, str(out["history"]))
+        check("pausing raised no card", w.cards == [], str(w.cards))
+        check("the sentence says until when", "2026-11-04" in out["said"], out["said"])
+        # the pause ends by itself, once
+        H._today = lambda: _dt.date(2026, 11, 6)
+        woke = H.sweep_pauses()
+        check("a finished pause is swept: the reminder is resumed", woke == [hid] and w.sched.job(job)["state"] == "active",
+              f"{woke} {w.sched.job(job)}")
+        check("... and only once", H.sweep_pauses() == [])
+        check("... the past pause stays on the row for the calendar",
+              H.get(hid)["pauses"] == [{"from": "2026-11-02", "to": "2026-11-04"}] and H.get(hid)["paused"] is False)
+    finally:
+        w.close()
+
+
+def t_pause_until_resumed_and_resume():
+    w = World()
+    try:
+        habit = H.create("Walk")
+        hid, job = habit["id"], habit["checkin"]["id"]
+        out = H.pause(hid)
+        check("a pause with no end has no last day", out["paused"] is True and out["paused_until"] == ""
+              and out["pauses"] == [{"from": "2026-11-02", "to": ""}], str(out["pauses"]))
+        check("a second pause the same day replaces the first", len(H.pause(hid, days=2)["pauses"]) == 1)
+        back = H.resume(hid)
+        check("resume ends today's pause and the reminder asks again",
+              back["paused"] is False and w.sched.job(job)["state"] == "active", str(back["pauses"]))
+        check("a pause begun and ended today leaves no row", back["pauses"] == [], str(back["pauses"]))
+        check("resume says it asks again", "asks again" in back["said"], back["said"])
+        # an earlier pause ends yesterday when a new one starts
+        H._today = lambda: _dt.date(2026, 11, 5)
+        H.pause(hid)
+        H._today = lambda: _dt.date(2026, 11, 8)
+        H.pause(hid, days=2)
+        rows = H.get(hid)["pauses"]
+        check("a new pause ends the open one the day before", rows == [
+            {"from": "2026-11-05", "to": "2026-11-07"}, {"from": "2026-11-08", "to": "2026-11-09"}], str(rows))
+    finally:
+        w.close()
+
+
+def t_pause_refuses_bad_asks():
+    w = World()
+    try:
+        hid = H.create("Walk")["id"]
+        for kw in ({"days": 0}, {"days": 400}, {"days": "x"}, {"until": "2026-10-01"},
+                   {"until": "2030-01-01"}, {"until": "nope"}, {"days": 2, "until": "2026-11-09"}):
+            try:
+                H.pause(hid, **kw)
+                check(f"a bad pause {kw} is refused", False)
+            except ValueError:
+                check(f"a bad pause {kw} is refused", True)
+        try:
+            H.pause("hdeadbeef00", days=2)
+            check("an unknown habit cannot be paused", False)
+        except KeyError:
+            check("an unknown habit cannot be paused", True)
+        H.stop(hid)
+        try:
+            H.pause(hid, days=2)
+            check("a stopped habit cannot be paused", False)
+        except ValueError:
+            check("a stopped habit cannot be paused", True)
+        check("nothing above raised a card", w.cards == [], str(w.cards))
+    finally:
+        w.close()
+
+
+def t_the_pause_routes_answer():
+    w = World()
+    try:
+        hid = H.create("Walk")["id"]
+        code, out = H.handle_post(f"/api/habits/{hid}/pause", {"days": 7})
+        check("POST pause answers ok with the habit", code == 200 and out["habit"]["paused"] is True, str(out))
+        code, out = H.handle_post(f"/api/habits/{hid}/pause", {"days": 0})
+        check("a bad pause is a 400 with words", code == 400 and "days" in out["error"], str(out))
+        code, out = H.handle_post(f"/api/habits/{hid}/resume", {})
+        check("POST resume answers ok", code == 200 and out["habit"]["paused"] is False, str(out))
+        code, out = H.handle_post("/api/habits/hdeadbeef00/pause", {"days": 1})
+        check("an unknown habit is a 404", code == 404, str(out))
+    finally:
+        w.close()
+
+
 def t_stopping_twice_is_not_an_error():
     w = World()
     try:
@@ -935,6 +1032,10 @@ def main():
              t_one_tick_is_one_row_and_a_second_tick_same_day_adds_nothing,
              t_a_read_can_ask_for_a_year_of_ticks,
              t_a_different_day_is_a_second_row,
+             t_pause_stops_the_reminder_keeps_the_ticks_and_lifts_itself,
+             t_pause_until_resumed_and_resume,
+             t_pause_refuses_bad_asks,
+             t_the_pause_routes_answer,
              t_record_tick_is_the_reminder_lanes_entry_point,
              t_a_missed_day_is_a_row_that_can_change_and_is_counted_apart,
              t_an_old_habits_db_without_status_is_upgraded_in_place,

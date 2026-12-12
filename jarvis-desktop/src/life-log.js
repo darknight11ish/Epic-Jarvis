@@ -70,6 +70,33 @@ export function lastDays(n = DOTS, end = new Date()) {
   return out;
 }
 
+/** The pause ranges a habit row carries: `{ from, to }` days, `to` "" for one with no end. */
+export function readPauses(raw) {
+  return (Array.isArray(raw) ? raw : [])
+    .filter((r) => r && typeof r === "object" && DAY.test(String(r.from || ""))
+      && (r.to === "" || r.to === undefined || DAY.test(String(r.to))))
+    .map((r) => ({ from: String(r.from), to: r.to ? String(r.to) : "" }));
+}
+
+/** True when `day` falls inside one of the pause ranges. */
+export function pausedOn(pauses, day) {
+  return (pauses || []).some((r) => r.from <= day && (r.to === "" || day <= r.to));
+}
+
+/** The words for a pause, plain: "Paused until 2026-12-20." or "Paused." */
+export function pauseWords(habit) {
+  if (!habit || !habit.paused) return "";
+  return habit.pausedUntil ? `Paused until ${habit.pausedUntil}.` : "Paused until you resume it.";
+}
+
+/** The lengths the Pause choices offer; `days: null` is "until I resume". */
+export const PAUSE_CHOICES = [
+  { id: "week", label: "1 week", days: 7 },
+  { id: "fortnight", label: "2 weeks", days: 14 },
+  { id: "month", label: "1 month", days: 30 },
+  { id: "open", label: "Until I resume", days: null },
+];
+
 /** `GET /api/habits`, read. `available: false` is a PC without the feature. */
 export function readHabits(raw) {
   if (!raw || typeof raw !== "object") return { available: false, why: HABITS_MISSING };
@@ -84,6 +111,10 @@ export function readHabits(raw) {
       text: String(h.text || ""),
       active: h.active !== false && !h.stopped,
       lastTick: DAY.test(String(h.last_tick || "")) ? String(h.last_tick) : "",
+      // Pause mode (2026-12-12): the ranges as the PC sends them, and whether today is inside one.
+      paused: h.paused === true,
+      pausedUntil: DAY.test(String(h.paused_until || "")) ? String(h.paused_until) : "",
+      pauses: readPauses(h.pauses),
       // day -> "done" | "missed"; rows only, nothing computed from them.
       days: new Map((Array.isArray(h.history) ? h.history : [])
         .filter((t) => t && DAY.test(String(t.day || "")))
@@ -158,18 +189,19 @@ export function readHabitDays(raw) {
   const days = new Map(h.history
     .filter((t) => t && DAY.test(String(t.day || "")))
     .map((t) => [String(t.day), t.status === "missed" ? "missed" : "done"]));
-  return { available: true, days };
+  return { available: true, days, pauses: readPauses(h.pauses) };
 }
 
-const stateOf = (days, day) => days.get(day) || "none";
+const stateOf = (days, day, pauses = []) =>
+  days.get(day) || (pausedOn(pauses, day) ? "paused" : "none");
 
 /**
  * The year grid: one cell per day for the last 365 days, oldest first, ending
  * on `end`. `lead` blank cells come first so each column is one week starting
  * on Monday (the same layout as the mood grid).
  */
-export function habitYearGrid(days, end = new Date(), n = HABIT_CALENDAR_DAYS) {
-  const cells = lastDays(n, end).map((day) => ({ day, state: stateOf(days, day) }));
+export function habitYearGrid(days, end = new Date(), n = HABIT_CALENDAR_DAYS, pauses = []) {
+  const cells = lastDays(n, end).map((day) => ({ day, state: stateOf(days, day, pauses) }));
   const [y, m, d] = cells[0].day.split("-").map(Number);
   const lead = (new Date(y, m - 1, d).getDay() + 6) % 7;
   return { cells, lead, ticked: cells.filter((c) => c.state === "done").length };
@@ -186,7 +218,7 @@ export function shiftMonth(year, month, delta) {
  * the last day; a day is `{ day, date, state }` where state is "done",
  * "missed", "none" or "future" (after `today`, so nothing can be missing yet).
  */
-export function monthCalendar(days, year, month, today = new Date()) {
+export function monthCalendar(days, year, month, today = new Date(), pauses = []) {
   const todayIso = isoDay(today);
   const first = new Date(year, month, 1);
   const count = new Date(year, month + 1, 0).getDate();
@@ -195,7 +227,7 @@ export function monthCalendar(days, year, month, today = new Date()) {
   let ticked = 0;
   for (let date = 1; date <= count; date += 1) {
     const day = isoDay(new Date(year, month, date));
-    let state = stateOf(days, day);
+    let state = stateOf(days, day, pauses);
     if (day > todayIso) state = "future";
     if (state === "done") ticked += 1;
     flat.push({ day, date, state });
@@ -251,7 +283,8 @@ export const WIDGET_HABIT_ALL_DONE = "All done today.";
 export function widgetHabitRows(view, today, max = WIDGET_HABIT_ROWS) {
   const none = { show: false, done: 0, total: 0, rows: [] };
   if (!view || !view.available || view.hidden) return none;
-  const active = view.habits.filter((h) => h.active);
+  // A paused habit is not "to do": it is left out of the rows and the count.
+  const active = view.habits.filter((h) => h.active && !h.paused);
   if (!active.length) return none;
   const todo = active.filter((h) => !tickedOn(h, today));
   return {

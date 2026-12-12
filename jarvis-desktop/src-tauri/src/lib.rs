@@ -1323,6 +1323,8 @@ pub fn run() {
             brain::life_log::widget_habit_done,
             brain::life_log::brain_habits_untick,
             brain::life_log::brain_habits_stop,
+            brain::life_log::brain_habits_pause,
+            brain::life_log::brain_habits_resume,
             brain::life_log::brain_mood,
             brain::life_log::brain_mood_set,
             brain::life_log::brain_mood_clear,

@@ -46,11 +46,12 @@ internal object HabitsWidgetRules {
             read == WidgetStates.Read.TIMED_OUT -> State.TIMED_OUT
             missing -> State.OFF
             read != WidgetStates.Read.CONTENT || view == null -> State.FAILED
-            view.habits.none { it.active } -> State.EMPTY
+            view.habits.none { it.active && !it.paused } -> State.EMPTY
             else -> State.CONTENT
         }
         if (state != State.CONTENT || view == null) return Plan(state, 0, 0, emptyList())
-        val active = view.habits.filter { it.active }
+        // A paused habit is not "to do": it is left out of the rows and the count.
+        val active = view.habits.filter { it.active && !it.paused }
         val todo = active.filter { today !in it.doneDays }
         return Plan(
             state = state,

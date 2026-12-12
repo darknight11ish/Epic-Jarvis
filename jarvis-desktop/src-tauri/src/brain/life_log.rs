@@ -16,6 +16,8 @@
 //! * [`brain_habits_tick`] - `POST /api/habits/<id>/tick`: today's tick. The
 //!   PC picks the day, so this window's clock never decides one.
 //! * [`brain_habits_untick`] - `POST /api/habits/<id>/untick`: takes it back.
+//! * [`brain_habits_pause`] and [`brain_habits_resume`] - `POST /api/habits/<id>/pause`
+//!   (`{"days": N}` or `{}` for until resumed) and `.../resume`: pause mode, Streak step 3.
 //! * [`brain_habits_stop`] - `POST /api/habits/<id>/stop`: stop tracking, every
 //!   tick stays.
 //! * [`brain_mood`] - `GET /api/mood`: the last 30 days, newest first, rows only.
@@ -338,6 +340,48 @@ pub async fn brain_habits_stop(app: AppHandle, id: String) -> Result<serde_json:
     post(
         &app,
         &format!("/api/habits/{id}/stop"),
+        serde_json::json!({}),
+        HABITS_TOO_OLD,
+    )
+    .await
+}
+
+/// Pause one habit from today (Streak step 3): its reminder stops asking, widgets stop
+/// listing it, the calendar shows the paused days. `days` is 1 to 365; `None` pauses until
+/// the owner resumes. Every tick stays. No card. Held on a stale link.
+#[tauri::command]
+pub async fn brain_habits_pause(
+    app: AppHandle,
+    id: String,
+    days: Option<u32>,
+) -> Result<serde_json::Value, String> {
+    require_link_live(&app)?;
+    if !valid_habit_id(&id) {
+        return Err(NO_SUCH_HABIT.to_string());
+    }
+    let body = match days {
+        Some(n) => serde_json::json!({ "days": n }),
+        None => serde_json::json!({}),
+    };
+    post(
+        &app,
+        &format!("/api/habits/{id}/pause"),
+        body,
+        HABITS_TOO_OLD,
+    )
+    .await
+}
+
+/// End today's pause: the reminder asks again. No card. Held on a stale link.
+#[tauri::command]
+pub async fn brain_habits_resume(app: AppHandle, id: String) -> Result<serde_json::Value, String> {
+    require_link_live(&app)?;
+    if !valid_habit_id(&id) {
+        return Err(NO_SUCH_HABIT.to_string());
+    }
+    post(
+        &app,
+        &format!("/api/habits/{id}/resume"),
         serde_json::json!({}),
         HABITS_TOO_OLD,
     )

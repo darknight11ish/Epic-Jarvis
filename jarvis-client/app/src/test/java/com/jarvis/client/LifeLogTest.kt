@@ -196,4 +196,26 @@ class LifeLogTest {
         assertFalse(Regex("""(val|var|fun)\s+\w*(streak|percent|average|score)""", RegexOption.IGNORE_CASE).containsMatchIn(code))
         assertTrue(source("ui/screens/HabitsMoodPlate.kt").contains("HabitCalendar(habit.id"))
     }
+
+    @Test
+    fun `pause mode reads ranges, hatches only untouched days and has its own routes`() {
+        assertEquals("/api/habits/h0123456789/pause", LifeLog.pausePath("h0123456789"))
+        assertEquals("/api/habits/h0123456789/resume", LifeLog.resumePath("h0123456789"))
+        assertEquals("""{"days":14}""", LifeLog.pauseBody(14))
+        assertEquals("{}", LifeLog.pauseBody(null))
+        assertEquals(listOf("1 week", "2 weeks", "1 month", "Until I resume"), LifeLog.PAUSE_CHOICES.map { it.label })
+        val body = obj("""{"ok":true,"habit":{"pauses":[{"from":"2026-12-10","to":"2026-12-12"},{"from":"bad","to":""},{"from":"2026-12-14","to":""}]}}""")
+        val pauses = LifeLog.parsePauses(body)
+        assertEquals(listOf(LifeLog.PauseRange("2026-12-10", "2026-12-12"), LifeLog.PauseRange("2026-12-14", "")), pauses)
+        val days = mapOf("2026-12-11" to "done")
+        val year = LifeLog.habitYearGrid(days, LocalDate.of(2026, 12, 14), 6, pauses)
+        assertEquals(listOf("none", "paused", "done", "paused", "none", "paused"), year.cells.map { it.state })
+        assertEquals(1, year.ticked)
+        val m = LifeLog.monthCalendar(days, java.time.YearMonth.of(2026, 12), LocalDate.of(2026, 12, 14), pauses)
+        assertEquals(3, m.weeks.flatten().filterNotNull().count { it.state == "paused" })
+        val v = LifeLog.parseHabits(obj("""{"habits":[{"id":"h0123456789","text":"a","active":true,"paused":true,"paused_until":"2026-12-20","history":[]}]}"""))!!
+        assertTrue(v.habits[0].paused)
+        assertEquals("Paused until 2026-12-20.", LifeLog.pauseWords(v.habits[0]))
+        assertEquals("Paused until you resume it.", LifeLog.pauseWords(v.habits[0].copy(pausedUntil = "")))
+    }
 }

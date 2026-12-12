@@ -1022,6 +1022,8 @@ fn main() {
             "brain_habits_tick",
             "brain_habits_untick",
             "brain_habits_stop",
+            "brain_habits_pause",
+            "brain_habits_resume",
             "brain_mood",
             "brain_mood_set",
             "brain_mood_clear",

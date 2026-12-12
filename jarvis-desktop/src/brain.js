@@ -240,6 +240,8 @@ import {
   habitYearGrid,
   HABITS_DETAIL,
   HABITS_EMPTY,
+  PAUSE_CHOICES,
+  pauseWords,
   HABITS_HIDDEN,
   DEFAULT_MOOD_RANGE,
   isoDay,
@@ -11366,7 +11368,7 @@ async function loadHabitDays(id) {
   cal.loading = true;
   try {
     const got = readHabitDays(await invoke("brain_habit_days", { id }));
-    if (got.available) { cal.days = got.days; cal.error = ""; } else { cal.error = got.why; }
+    if (got.available) { cal.days = got.days; cal.pauses = got.pauses; cal.error = ""; } else { cal.error = got.why; }
   } catch (error) {
     cal.error = errorText(error);
   } finally {
@@ -11374,6 +11376,11 @@ async function loadHabitDays(id) {
     cal.stale = false;
   }
   if (state.view === "work") paintHabits();
+}
+
+/** What one calendar square says when hovered or read aloud. */
+function calDayWords(state) {
+  return { done: "ticked", missed: "marked not done", paused: "paused", future: "not here yet" }[state] || "not ticked";
 }
 
 /** The year grid (one square per day) and a month calendar for one habit. */
@@ -11386,7 +11393,7 @@ function habitCalendarBox(habit, cal, hidden) {
   if (cal.error) box.append(el("p", "note failed", cal.error));
   const now = new Date();
   const today = isoDay(now);
-  const grid = habitYearGrid(cal.days, now);
+  const grid = habitYearGrid(cal.days, now, undefined, cal.pauses);
   const label = hidden ? "this habit" : habit.text;
   const year = el("div", "habit-year");
   year.setAttribute("role", "img");
@@ -11397,14 +11404,14 @@ function habitCalendarBox(habit, cal, hidden) {
     cell.dataset.day = c.day;
     cell.dataset.state = c.state;
     if (c.day === today) cell.classList.add("today");
-    cell.title = `${c.day}${c.day === today ? " (today)" : ""}: ${c.state === "done" ? "ticked" : c.state === "missed" ? "marked not done" : "not ticked"}`;
+    cell.title = `${c.day}${c.day === today ? " (today)" : ""}: ${calDayWords(c.state)}`;
     year.append(cell);
   }
   const scroller = el("div", "habit-year-scroll");
   scroller.append(year);
   box.append(el("p", "note", `Ticked on ${grid.ticked} of the last ${grid.cells.length} days.`), scroller);
 
-  const m = monthCalendar(cal.days, cal.year, cal.month, now);
+  const m = monthCalendar(cal.days, cal.year, cal.month, now, cal.pauses);
   const nav = el("div", "habit-month-nav");
   const go = (delta) => () => {
     const t = shiftMonth(cal.year, cal.month, delta);
@@ -11427,11 +11434,11 @@ function habitCalendarBox(habit, cal, hidden) {
       cell.dataset.day = c.day;
       cell.dataset.state = c.state;
       if (c.day === today) cell.classList.add("today");
-      cell.title = `${c.day}: ${c.state === "done" ? "ticked" : c.state === "missed" ? "marked not done" : c.state === "future" ? "not here yet" : "not ticked"}`;
+      cell.title = `${c.day}: ${calDayWords(c.state)}`;
       table.append(cell);
     }
   }
-  box.append(nav, table, el("p", "note", `${HABIT_GRID_EMPTY} A tick shows a \u2713 and a filled square.`));
+  box.append(nav, table, el("p", "note", `${HABIT_GRID_EMPTY} A tick shows a \u2713 and a filled square; a hatched one is paused.`));
   return box;
 }
 
@@ -11442,13 +11449,19 @@ function habitBlock(habit, hidden) {
   const head = el("div", "habit-head");
   head.append(el("span", "habit-title", hidden ? "A habit" : habit.text));
   if (!habit.active) head.append(el("span", "tag", "stopped"));
+  else if (habit.paused) head.append(el("span", "tag", "paused"));
   block.append(head, habitDots(habit));
   const cal = habitCal(habit.id);
   if (cal.open && (!cal.days || cal.stale) && !cal.loading) loadHabitDays(habit.id);
   if (habit.active) {
     const actions = el("div", "habit-actions");
     const done = tickedOn(habit, today);
-    if (done) {
+    if (habit.paused) {
+      actions.append(el("span", "note", pauseWords(habit)));
+      actions.append(button("Resume", async () => {
+        if (await lifeLogWrite("brain_habits_resume", { id: habit.id }, "Resumed. It asks again.")) await loadHabits();
+      }, { live: true, title: "Ends the pause. The reminder asks again." }));
+    } else if (done) {
       actions.append(el("span", "note", "Ticked today."));
       actions.append(button("Undo", async () => {
         if (await lifeLogWrite("brain_habits_untick", { id: habit.id }, "Tick taken back.")) await loadHabits();
@@ -11458,11 +11471,35 @@ function habitBlock(habit, hidden) {
         if (await lifeLogWrite("brain_habits_tick", { id: habit.id }, "Ticked.")) await loadHabits();
       }, { live: true, title: "Ticks this habit for today. No approval card." }));
     }
+    if (!habit.paused) {
+      actions.append(button(cal.pickPause ? "Cancel" : "Pause\u2026", () => {
+        cal.pickPause = !cal.pickPause;
+        paintHabits();
+      }, { title: "Stop the reminders for a while - a holiday, being ill. Every tick stays." }));
+    }
     actions.append(button("Stop tracking", async () => {
       if (await lifeLogWrite("brain_habits_stop", { id: habit.id },
         "Stopped. Every tick stays on your list.")) await loadHabits();
     }, { danger: true, live: true, title: "Stops asking. Every tick stays." }));
     block.append(actions);
+    if (cal.pickPause && !habit.paused) {
+      const pick = el("div", "habit-actions habit-pause-pick");
+      pick.setAttribute("role", "group");
+      pick.setAttribute("aria-label", "How long to pause for");
+      for (const c of PAUSE_CHOICES) {
+        const b = button(c.label, async () => {
+          cal.pickPause = false;
+          const said = c.days ? `Paused for ${c.label}. It stops asking until then.` : "Paused. It stops asking until you resume it.";
+          if (await lifeLogWrite("brain_habits_pause", { id: habit.id, days: c.days }, said)) {
+            cal.stale = true;
+            await loadHabits();
+          } else paintHabits();
+        }, { live: true, title: "Pauses this habit from today. Every tick stays." });
+        b.dataset.pause = c.id;
+        pick.append(b);
+      }
+      block.append(pick);
+    }
   }
   const calBar = el("div", "habit-actions");
   const toggle = button(cal.open ? "Hide calendar" : "Calendar", () => {

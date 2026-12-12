@@ -767,6 +767,8 @@ CLASSIFICATION = {
     "/api/habits/{id}/untick": ("ported", "Takes back today's tick - a mistaken tap. No card, immediate. Held on a stale link (brain_habits_untick)."),
     "/api/habits/{id}/stop": ("ported", "Stops tracking a habit and keeps every tick. No card, immediate, no confirm dialog - the rule every stop-tracking control here follows. Held on a stale link (brain_habits_stop)."),
     "/api/habits/{id}": ("ported", "One habit with a year of ticks (?days=365), as rows, for its year grid and month calendar (2026-12-11, Streak step 1). A read, never held; display only. No card. (brain_habit_days on the desktop, JarvisRuntime.habitDays on the phone.)"),
+    "/api/habits/{id}/pause": ("ported", "Pause mode (2026-12-12, Streak step 3): pauses one habit from today for 7, 14 or 30 days, or until resumed. Its reminder stops asking, widgets stop listing it, the calendar hatches the paused days; every tick stays. No card, immediate, held on a stale link (brain_habits_pause / JarvisRuntime.pauseHabit)."),
+    "/api/habits/{id}/resume": ("ported", "Ends today's pause so the reminder asks again. No card, immediate, held on a stale link (brain_habits_resume / JarvisRuntime.resumeHabit)."),
     "/api/mood": ("ported", "One 1-5 number a day with optional words (GET reads the last 30 days as rows, POST logs or clears today). No card, nothing learned, never the crisis path. Held on a stale link (brain_mood, brain_mood_set, brain_mood_clear)."),
     # Quiz me on a text (the owner's decision of 2026-09-30; JARVIS-API.md
     # section 98; backend jarvis_quiz.py, quiz.patch). Both apps: the desktop's

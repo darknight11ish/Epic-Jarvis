@@ -40,6 +40,14 @@ class HabitsWidgetRulesTest {
     }
 
     @Test
+    fun `a paused habit is not to do - no row, no count`() {
+        val p = plan(view(habit(1).copy(paused = true), habit(2)))
+        assertEquals(1, p.total)
+        assertEquals(listOf("habit 2"), p.rows.map { it.text })
+        assertEquals(State.EMPTY, plan(view(habit(1).copy(paused = true))).state)
+    }
+
+    @Test
     fun `when everything is ticked there are no buttons`() {
         val p = plan(view(habit(1, done = true), habit(2, done = true)))
         assertEquals(State.CONTENT, p.state)

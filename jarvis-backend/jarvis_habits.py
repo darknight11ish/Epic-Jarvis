@@ -142,6 +142,9 @@ WORDS = {
     "counts_note": ("These are counts of what is stored on this PC - "
                     "nothing here is a judgement."),
     "week_on": "The week in review is on - it files one line a week until you stop it.",
+    "paused": "Paused. It stops asking until you resume it. Every tick stays.",
+    "paused_until": "Paused until {day}. It stops asking until then. Every tick stays.",
+    "resumed": "Resumed. It asks again.",
 }
 
 # --------------------------------------------------------------------------
@@ -185,6 +188,13 @@ CREATE TABLE IF NOT EXISTS ticks (
     PRIMARY KEY (habit, day)
 );
 CREATE INDEX IF NOT EXISTS ticks_day ON ticks(day);
+CREATE TABLE IF NOT EXISTS pauses (
+    habit    TEXT NOT NULL,
+    start    TEXT NOT NULL,
+    end      TEXT NOT NULL DEFAULT '',
+    lifted   INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (habit, start)
+);
 """
 
 _LOCK = threading.RLock()
@@ -295,7 +305,146 @@ def _habit_view(row, last_tick: str = "") -> dict:
         "active": row["stopped"] is None,
         # The day of the newest tick, or "" - a fact about the row, not a score.
         "last_tick": last_tick,
+        **_pause_view(str(row["id"])),
     }
+
+
+# --------------------------------------------------------------------------
+#   Pause mode (2026-12-12, Streak step 3): "I am away / ill - stop asking"
+# --------------------------------------------------------------------------
+
+#: The longest one pause may run, in days, when it has an end date.
+MAX_PAUSE_DAYS = 365
+#: Pauses listed on a habit's row: the last year, matching the longest history read.
+_PAUSE_LOOKBACK = 400
+
+
+def _pause_rows(habit_id: str) -> list:
+    since = (_today() - _dt.timedelta(days=_PAUSE_LOOKBACK)).isoformat()
+    with _LOCK, _connect() as c:
+        rows = c.execute("SELECT start, end FROM pauses WHERE habit = ? "
+                         "AND (end = '' OR end >= ?) ORDER BY start", (habit_id, since)).fetchall()
+    return [{"from": str(r["start"]), "to": str(r["end"])} for r in rows]
+
+
+def _pause_view(habit_id: str) -> dict:
+    """What a client reads about one habit's pauses: the ranges (`to` is "" for
+    one with no end date, i.e. until the owner resumes), whether it is paused
+    today, and the last paused day. Rows only - nothing is worked out."""
+    ranges = _pause_rows(habit_id)
+    today = _today().isoformat()
+    now = [r for r in ranges if r["from"] <= today and (r["to"] == "" or r["to"] >= today)]
+    return {"pauses": ranges, "paused": bool(now),
+            "paused_until": (now[0]["to"] if now else "")}
+
+
+def _sched_act(habit_id: str, do: str) -> None:
+    """Pause or resume the habit's own repeating reminder. A job that is gone
+    or already in that state is not a reason to refuse the owner's pause."""
+    row = _row(habit_id)
+    job = row["job"] if row is not None else None
+    sched = _scheduler()
+    if job and sched is not None:
+        try:
+            sched.get().act(str(job), do)
+        except Exception:
+            pass
+
+
+def pause(habit_id, *, days=None, until=None) -> dict:
+    """Pause a habit from today: its reminder stops asking, widgets stop listing
+    it as to do, and the calendar shows the paused days as paused instead of
+    empty. EVERY TICK STAYS. `days` (1 to MAX_PAUSE_DAYS) or `until` (a day, the
+    last paused day) gives an end; neither means until the owner resumes."""
+    hid = str(habit_id or "")
+    row = _row(hid)
+    if row is None:
+        raise KeyError("no such habit")
+    if row["stopped"] is not None:
+        raise ValueError("that habit is stopped - there is nothing to pause")
+    today = _today()
+    if days is not None and until is not None:
+        raise ValueError("say how many days, or the last day - not both")
+    end = ""
+    if days is not None:
+        try:
+            n = int(days)
+        except (TypeError, ValueError):
+            raise ValueError("days is a whole number")
+        if not 1 <= n <= MAX_PAUSE_DAYS:
+            raise ValueError(f"a pause is 1 to {MAX_PAUSE_DAYS} days")
+        end = (today + _dt.timedelta(days=n - 1)).isoformat()
+    elif until is not None:
+        end = _iso_day(until)
+        if end < today.isoformat():
+            raise ValueError("the last day of a pause cannot be in the past")
+        if _dt.date.fromisoformat(end) - today > _dt.timedelta(days=MAX_PAUSE_DAYS - 1):
+            raise ValueError(f"a pause is 1 to {MAX_PAUSE_DAYS} days")
+    with _LOCK, _connect() as c:
+        # Today's pause is ONE row: a second pause today replaces the first.
+        c.execute("DELETE FROM pauses WHERE habit = ? AND start >= ?", (hid, today.isoformat()))
+        # An earlier open or running pause ends yesterday - never two at once.
+        c.execute("UPDATE pauses SET end = ?, lifted = 1 WHERE habit = ? AND start < ? "
+                  "AND (end = '' OR end >= ?)",
+                  ((today - _dt.timedelta(days=1)).isoformat(), hid,
+                   today.isoformat(), today.isoformat()))
+        c.execute("INSERT INTO pauses (habit, start, end) VALUES (?, ?, ?)",
+                  (hid, today.isoformat(), end))
+        c.execute("UPDATE habits SET changed = ? WHERE id = ?", (time.time(), hid))
+    _sched_act(hid, "pause")
+    _audit("habits.pause", {"id": hid, "until": end})
+    return dict(get(hid), said=(WORDS["paused_until"].format(day=end) if end
+                                else WORDS["paused"]))
+
+
+def resume(habit_id) -> dict:
+    """End today's pause (the reminder asks again, the habit is to do again).
+    Past paused days stay on the calendar as they were."""
+    hid = str(habit_id or "")
+    if _row(hid) is None:
+        raise KeyError("no such habit")
+    today = _today()
+    yesterday = (today - _dt.timedelta(days=1)).isoformat()
+    with _LOCK, _connect() as c:
+        c.execute("DELETE FROM pauses WHERE habit = ? AND start >= ?", (hid, today.isoformat()))
+        c.execute("UPDATE pauses SET end = ?, lifted = 1 WHERE habit = ? AND start < ? "
+                  "AND (end = '' OR end >= ?)", (yesterday, hid, today.isoformat(), today.isoformat()))
+        c.execute("UPDATE habits SET changed = ? WHERE id = ?", (time.time(), hid))
+    _sched_act(hid, "resume")
+    _audit("habits.resume", {"id": hid})
+    return dict(get(hid), said=WORDS["resumed"])
+
+
+def sweep_pauses() -> list:
+    """Wake every habit whose pause ended before today: its reminder is resumed,
+    once (`lifted`), so a job the owner paused by hand later is never touched.
+    Called at start-up, on a slow timer and whenever a client reads the list, so
+    a holiday pause lifts itself without the owner opening anything."""
+    today = _today().isoformat()
+    with _LOCK, _connect() as c:
+        due = [str(r["habit"]) for r in c.execute(
+            "SELECT DISTINCT p.habit FROM pauses p JOIN habits h ON h.id = p.habit "
+            "WHERE p.lifted = 0 AND p.end != '' AND p.end < ? AND h.stopped IS NULL "
+            "AND NOT EXISTS (SELECT 1 FROM pauses q WHERE q.habit = p.habit "
+            "AND q.start <= ? AND (q.end = '' OR q.end >= ?))",
+            (today, today, today)).fetchall()]
+    woke = []
+    for hid in due:
+        row = _row(hid)
+        job = row["job"] if row is not None else None
+        sched = _scheduler()
+        if job and sched is not None:
+            try:
+                state = sched.get().job(str(job))
+            except Exception:
+                state = None
+            if isinstance(state, dict) and state.get("state") == "paused":
+                _sched_act(hid, "resume")
+                woke.append(hid)
+        with _LOCK, _connect() as c:
+            c.execute("UPDATE pauses SET lifted = 1 WHERE habit = ? AND end != '' AND end < ?",
+                      (hid, today))
+    return woke
 
 
 def _tick_view(row) -> dict:
@@ -521,6 +670,10 @@ def _history(habit_id: str, days: int) -> list:
 def list_habits(history_days: int = 30) -> list:
     """Every habit, newest first, each with its own recent ticks (the chart's
     own data - rows, never a rate)."""
+    try:
+        sweep_pauses()  # a pause that ended lifts here too, not only on the timer
+    except Exception:
+        pass
     with _LOCK, _connect() as c:
         rows = c.execute("SELECT * FROM habits ORDER BY created DESC").fetchall()
     return [dict(_habit_view(r, _last_tick(str(r["id"]))),
@@ -1287,7 +1440,7 @@ def register() -> None:
 
 PATH = "/api/habits"
 WEEK_PATH = "/api/habits/week"
-_TAILS = ("tick", "untick", "stop")
+_TAILS = ("tick", "untick", "stop", "pause", "resume")
 
 
 def _habit_route(route: str):
@@ -1372,6 +1525,11 @@ def handle_post(route: str, body) -> tuple:
             return 200, dict(untick(habit_id, day=body.get("day")), habit=get(habit_id))
         if tail == "stop":
             return 200, {"ok": True, "habit": stop(habit_id)}
+        if tail == "pause":
+            return 200, {"ok": True, "habit": pause(habit_id, days=body.get("days"),
+                                                    until=body.get("until"))}
+        if tail == "resume":
+            return 200, {"ok": True, "habit": resume(habit_id)}
     except Exception as exc:
         return _err(exc)
     return 404, {"ok": False, "error": "no such habit"}
@@ -1446,6 +1604,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
         _ARMED = True
         return f"  habits     NOT ON ({type(exc).__name__}) - habit check-ins are off"
     _ARMED = True
+    _start_sweeper()
     try:
         n = len(list_habits())
     except Exception:
@@ -1454,6 +1613,27 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
 
 
 _ARMED = False
+
+_SWEEPER = None
+SWEEP_EVERY_S = 1800
+
+
+def _start_sweeper() -> None:
+    """One slow daemon timer that lifts finished pauses (see `sweep_pauses`)."""
+    global _SWEEPER
+    if _SWEEPER is not None:
+        return
+
+    def loop():
+        while True:
+            time.sleep(SWEEP_EVERY_S)
+            try:
+                sweep_pauses()
+            except Exception:
+                pass
+
+    _SWEEPER = threading.Thread(target=loop, name="habits-pause-sweep", daemon=True)
+    _SWEEPER.start()
 
 
 def _audit(event: str, detail: dict) -> None:

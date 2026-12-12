@@ -2197,7 +2197,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             return JSON.parse(JSON.stringify({ ok: true, habit: { ...h, history: [...h.history, ...(l.older || [])] } }));
           }
           case "brain_habits_create": case "brain_habits_tick": case "brain_habits_untick":
-          case "brain_habits_stop": {
+          case "brain_habits_stop": case "brain_habits_pause": case "brain_habits_resume": {
             const l = window.__life;
             l.calls.push({ cmd, ...args });
             if (state.stale) throw new Error("the event stream is stale");
@@ -2212,6 +2212,12 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             if (cmd === "brain_habits_tick") h.history.push({ day: today, status: "done", words: "" });
             if (cmd === "brain_habits_untick") h.history = h.history.filter((t) => t.day !== today);
             if (cmd === "brain_habits_stop") { h.active = false; h.stopped = 1; }
+            if (cmd === "brain_habits_pause") {
+              h.paused = true;
+              h.paused_until = "";
+              h.pauses = [{ from: today, to: "" }];
+            }
+            if (cmd === "brain_habits_resume") { h.paused = false; h.paused_until = ""; h.pauses = []; }
             return { ok: true };
           }
           case "brain_mood": {

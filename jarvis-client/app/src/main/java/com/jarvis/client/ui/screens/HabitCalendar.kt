@@ -52,6 +52,7 @@ private val TICKED = Color(0xFF3F9D5A)
 internal fun HabitCalendar(habitId: String, label: String, refreshKey: Int) {
     val chrome = LocalChrome.current
     var days by remember(habitId) { mutableStateOf<Map<String, String>?>(null) }
+    var pauses by remember(habitId) { mutableStateOf<List<LifeLog.PauseRange>>(emptyList()) }
     var error by remember(habitId) { mutableStateOf<String?>(null) }
     var month by remember(habitId) { mutableStateOf(YearMonth.now()) }
 
@@ -61,6 +62,7 @@ internal fun HabitCalendar(habitId: String, label: String, refreshKey: Int) {
                 val got = LifeLog.parseHabitDays(r.value)
                 if (got == null) error = LifeLog.HABIT_CALENDAR_MISSING else {
                     days = got
+                    pauses = LifeLog.parsePauses(r.value)
                     error = null
                 }
             }
@@ -84,7 +86,7 @@ internal fun HabitCalendar(habitId: String, label: String, refreshKey: Int) {
         Text(error.orEmpty(), style = MaterialTheme.typography.labelSmall, color = chrome.warnInk)
     }
     val today = LocalDate.now()
-    val year = LifeLog.habitYearGrid(got, today)
+    val year = LifeLog.habitYearGrid(got, today, pauses = pauses)
     Text(
         "Ticked on ${year.ticked} of the last ${year.cells.size} days.",
         style = MaterialTheme.typography.labelSmall, color = chrome.textMid,
@@ -103,10 +105,10 @@ internal fun HabitCalendar(habitId: String, label: String, refreshKey: Int) {
             }
         }
     }
-    Text(LifeLog.HABIT_GRID_EMPTY, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+    Text(LifeLog.HABIT_GRID_EMPTY + " Hatched: paused.", style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
 
     Gap(8)
-    val m = LifeLog.monthCalendar(got, month, today)
+    val m = LifeLog.monthCalendar(got, month, today, pauses)
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Quiet("‹ Earlier", onClick = { month = month.minusMonths(1) })
         Text(
@@ -149,6 +151,7 @@ private fun HabitSquare(state: String?, isToday: Boolean, blank: Boolean) {
     m = when {
         blank -> m
         state == "done" -> m.background(TICKED, shape)
+        state == "paused" -> m.background(chrome.hairline, shape).border(1.dp, chrome.textLo, shape)
         else -> m.border(1.dp, chrome.textLo, shape)
     }
     if (isToday) m = m.border(2.dp, chrome.textHi, shape)
@@ -163,6 +166,7 @@ private fun MonthSquare(c: LifeLog.MonthDay, isToday: Boolean) {
     m = when (c.state) {
         "done" -> m.background(TICKED, shape)
         "future" -> m.border(1.dp, chrome.hairline, shape)
+        "paused" -> m.background(chrome.hairline, shape).border(1.dp, chrome.textLo, shape)
         else -> m.border(1.dp, chrome.textLo, shape)
     }
     if (isToday) m = m.border(2.dp, chrome.textHi, shape)

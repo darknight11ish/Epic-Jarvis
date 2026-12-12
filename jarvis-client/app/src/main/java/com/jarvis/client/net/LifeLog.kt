@@ -76,7 +76,15 @@ object LifeLog {
         val active: Boolean,
         /** day -> done. A missed day is a blank here, never a mark. */
         val doneDays: Set<String>,
+        /** Pause mode (2026-12-12): paused today? [pausedUntil] is the last paused day, "" for no end. */
+        val paused: Boolean = false,
+        val pausedUntil: String = "",
     )
+
+    /** One pause: [from] to [to] (inclusive); [to] is "" for a pause with no end date. */
+    data class PauseRange(val from: String, val to: String) {
+        fun covers(day: String): Boolean = from <= day && (to.isEmpty() || day <= to)
+    }
 
     data class HabitsView(val habits: List<Habit>, val maxHabits: Int, val maxText: Int)
 
@@ -112,6 +120,8 @@ object LifeLog {
                 active = o["stopped"].let { it == null || it is kotlinx.serialization.json.JsonNull } &&
                     o.flag("active") != false,
                 doneDays = done,
+                paused = o.flag("paused") == true,
+                pausedUntil = o.text("paused_until")?.takeIf { DAY.matches(it) }.orEmpty(),
             )
         }
         val limits = body["limits"] as? JsonObject
@@ -217,31 +227,78 @@ object LifeLog {
         }.toMap()
     }
 
-    /** One square of the year grid: [state] is "done", "missed" or "none". */
+    /** The pause ranges on a `GET /api/habits/<id>` answer; empty when there are none. */
+    fun parsePauses(body: JsonObject): List<PauseRange> {
+        val habit = body["habit"] as? JsonObject ?: return emptyList()
+        val rows = habit["pauses"] as? JsonArray ?: return emptyList()
+        return rows.mapNotNull { t ->
+            val row = t as? JsonObject ?: return@mapNotNull null
+            val from = row.text("from")?.takeIf { DAY.matches(it) } ?: return@mapNotNull null
+            val to = row.text("to").orEmpty()
+            if (to.isNotEmpty() && !DAY.matches(to)) null else PauseRange(from, to)
+        }
+    }
+
+    private fun stateOf(days: Map<String, String>, day: String, pauses: List<PauseRange>): String =
+        days[day] ?: if (pauses.any { it.covers(day) }) "paused" else "none"
+
+    /** The words for a pause, plain. */
+    fun pauseWords(h: Habit): String = when {
+        !h.paused -> ""
+        h.pausedUntil.isNotEmpty() -> "Paused until ${h.pausedUntil}."
+        else -> "Paused until you resume it."
+    }
+
+    /** The lengths Pause offers; `days` null is "until I resume". */
+    data class PauseChoice(val label: String, val days: Int?)
+
+    val PAUSE_CHOICES = listOf(
+        PauseChoice("1 week", 7), PauseChoice("2 weeks", 14), PauseChoice("1 month", 30),
+        PauseChoice("Until I resume", null),
+    )
+
+    fun pausePath(id: String): String = "/api/habits/$id/pause"
+
+    fun resumePath(id: String): String = "/api/habits/$id/resume"
+
+    fun pauseBody(days: Int?): String =
+        if (days == null) EMPTY_BODY else buildJsonObject { put("days", days) }.toString()
+
+    /** One square of the year grid: [state] is "done", "missed", "paused" or "none". */
     data class HabitCell(val day: String, val state: String)
 
     /** One cell per day, oldest first, ending on `end`. [lead] blank squares first so a column is a Monday-first week. */
     data class HabitYear(val cells: List<HabitCell>, val lead: Int, val ticked: Int)
 
-    fun habitYearGrid(days: Map<String, String>, end: java.time.LocalDate, n: Int = HABIT_GRID_DAYS): HabitYear {
-        val cells = lastDays(end, n).map { HabitCell(it, days[it] ?: "none") }
+    fun habitYearGrid(
+        days: Map<String, String>,
+        end: java.time.LocalDate,
+        n: Int = HABIT_GRID_DAYS,
+        pauses: List<PauseRange> = emptyList(),
+    ): HabitYear {
+        val cells = lastDays(end, n).map { HabitCell(it, stateOf(days, it, pauses)) }
         val lead = java.time.LocalDate.parse(cells.first().day).dayOfWeek.value - 1
         return HabitYear(cells, lead, cells.count { it.state == "done" })
     }
 
-    /** One day of a month: state is "done", "missed", "none" or "future" (after today). */
+    /** One day of a month: state is "done", "missed", "paused", "none" or "future" (after today). */
     data class MonthDay(val day: String, val date: Int, val state: String)
 
     /** [weeks] are Monday-first rows of seven; null is a blank before the 1st or after the last day. */
     data class MonthView(val title: String, val weeks: List<List<MonthDay?>>, val ticked: Int, val count: Int)
 
-    fun monthCalendar(days: Map<String, String>, month: java.time.YearMonth, today: java.time.LocalDate): MonthView {
+    fun monthCalendar(
+        days: Map<String, String>,
+        month: java.time.YearMonth,
+        today: java.time.LocalDate,
+        pauses: List<PauseRange> = emptyList(),
+    ): MonthView {
         val flat = MutableList<MonthDay?>(month.atDay(1).dayOfWeek.value - 1) { null }
         var ticked = 0
         for (d in 1..month.lengthOfMonth()) {
             val date = month.atDay(d)
             val iso = date.toString()
-            var state = days[iso] ?: "none"
+            var state = stateOf(days, iso, pauses)
             if (date.isAfter(today)) state = "future"
             if (state == "done") ticked += 1
             flat.add(MonthDay(iso, d, state))
