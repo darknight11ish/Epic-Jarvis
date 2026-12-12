@@ -8575,8 +8575,8 @@ _SET_HANDOFF_MODE = re.compile(
 
 #: Whether the captcha's own window comes to the front.
 _SET_HANDOFF_FRONT = re.compile(
-    r"bring\s+(?:the\s+)?(?:captcha|hand[\s-]?off)\s+window\s+to\s+(?:the\s+)?front"
-    r"|leave\s+(?:the\s+)?(?:captcha|hand[\s-]?off)\s+window\s+"
+    r"bring\s+(?:the\s+)?(?:captcha|hand[\s-]?off)(?:\s+window)?\s+to\s+(?:the\s+)?front"
+    r"|leave\s+(?:the\s+)?(?:captcha|hand[\s-]?off)(?:\s+window)?\s+"
     r"(?:where\s+it\s+is|in\s+place)"
     r"|set\s+(?:the\s+)?(?:captcha|hand[\s-]?off)\s+window\s+to\s+"
     r"(?P<value>bring\s+(?:it\s+)?to\s+(?:the\s+)?front|"
@@ -9160,6 +9160,19 @@ _TOOL_OFF = re.compile(
     r"(?:don'?t\s+let|do\s+not\s+let|stop\s+letting)\s+the\s+ai\s+model\s+"
     r"(?:read|access|use|check)\s+(.+)")
 
+#: "Stop offering the calendar tool to the model" / "start offering my email
+#: to the AI model" / "offer web search to the model" / "don't offer notes to
+#: the model" (2026-12-12, tool chat 5). The contract's own example sentence
+#: for the reading-tools row never resolved: the two shapes above only knew
+#: "let the ai model read X". The same closed world: the tail must be a WHOLE
+#: alias in jarvis_settings_registry.tool_targets() (a trailing "tool" or
+#: "tools" is dropped first), so "stop offering coffee to the model" falls
+#: through. The card rule is the switch's own: ON is the PC only, one card
+#: plus Windows Hello; OFF is instant.
+_TOOL_OFFER = re.compile(
+    r"(?P<verb>stop\s+offering|start\s+offering|offer|(?:don'?t|do\s+not)\s+offer)\s+"
+    r"(?P<name>.+?)\s+to\s+(?:the\s+|my\s+|your\s+)?(?:ai\s+|local\s+)?model")
+
 #: "Turn on the browser control tool", "switch the calculator tool off",
 #: "disable the browser control tool" (2026-11-07, live-parity LP-2). The
 #: owner's measured sentence for a switch Settings has drawn all along went to
@@ -9254,8 +9267,23 @@ def _card_mode_intent(s: str) -> Optional[Intent]:
         return None
     mode = R.find_card_mode(s)
     if mode is None:
-        return None
+        # "Make the approval cards shorter" / "make my approval cards longer"
+        # (2026-12-12, tool chat 5): the contract's own example sentence for
+        # this setting. Only with the word "approval", because "make the
+        # cards shorter" alone could be the layout's card size. The values
+        # are the module's own constants, never typed twice.
+        m = _CARD_SHORTER.fullmatch(s)
+        if m is None:
+            return None
+        import jarvis_card_summary as CS
+        mode = (CS.START_SHORT if m.group(1) in ("shorter", "less detailed", "smaller")
+                else CS.ALWAYS_FULL)
     return Intent("settings_card_mode", {"mode": mode})
+
+
+_CARD_SHORTER = re.compile(
+    r"(?:make|keep)\s+(?:the\s+|my\s+)?approval\s+cards?\s+"
+    r"(shorter|less\s+detailed|smaller|longer|more\s+detailed|fuller)")
 
 
 def _settings_only(s: str) -> Optional[Intent]:
@@ -9651,6 +9679,13 @@ def _settings_adjust(s: str, said: Optional[str] = None) -> Optional[Intent]:
         tool = R.find_tool_target(m.group(1))
         if tool is not None:
             return Intent("settings_tool", {"tool": tool, "on": bool(_TOOL_ON.fullmatch(s))})
+    m = _TOOL_OFFER.fullmatch(s)
+    if m:
+        name = re.sub(r"\s+tools?$", "", m.group("name").strip())
+        tool = R.find_tool_target(name)
+        if tool is not None:
+            on = m.group("verb").split()[0] in ("start", "offer")
+            return Intent("settings_tool", {"tool": tool, "on": on})
     # "Turn on the browser control tool" (2026-11-07, live-parity LP-2): the
     # owner's own sentence for a switch Settings has always drawn, and one the
     # two shapes above never knew. The regex demands the word "tool" and the
