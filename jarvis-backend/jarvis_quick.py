@@ -4654,6 +4654,14 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # own words - so it can never deny a feature the owner's own list has, and
     # never invent one it has not. No row above the measured threshold -> None,
     # and the model answers exactly as before.
+    # "what tools do you need to <task>?" (2026-12-12): the tools a task needs,
+    # whether each is on and what to switch on. LATE, so a dedicated answer
+    # ("what do you need to build an android app?") keeps its sentence, and just
+    # before the catalogue, which used to answer it with an unrelated row. See
+    # `_task_needs_intent`.
+    got = _task_needs_intent(text)
+    if got is not None:
+        return got
     got = _cap_question(text)
     if got is not None:
         return got
@@ -13072,6 +13080,163 @@ def _cap_action_request(raw) -> bool:
     return bool(_CAP_WORK_VERB.search(text))
 
 
+# --- "what tools do you need to <task>?" (2026-12-12, the owner's ask) --------
+# The owner wanted to ask what a particular task needs - "what tools do you need
+# to check my calendar and email Sam?" - and get the tools, whether each is on,
+# and what to switch on. Before this, that sentence fell to the catalogue's
+# two-part path and was answered with an unrelated feature row. The answer runs
+# NOTHING: it names the tools the live tool picker would reach for, from the
+# same hint table and the same ranking the agent uses, and reads the real
+# switch state. When no tool fits it says so instead of inventing one.
+
+_TASK_NEEDS_Q = re.compile(
+    r"(?:(?:hey|ok|okay)\s+)?(?:atlas|jarvis)?[,:]?\s*"
+    r"(?:"
+    r"(?:so\s+)?what\s+(?:tools?|apps?|things?|features?|stuff)\s+(?:do|would|will|did)\s+you\s+"
+    r"(?:need|use|want)\s+(?:in\s+order\s+)?(?:to|for)\s+"
+    r"|which\s+(?:tools?|apps?|features?)\s+(?:do|would|will)\s+you\s+(?:need|use)\s+"
+    r"(?:in\s+order\s+)?(?:to|for)\s+"
+    r"|what\s+(?:do|would)\s+you\s+need\s+(?:in\s+order\s+)?(?:to|for)\s+"
+    r"|what\s+would\s+it\s+take\s+(?:for\s+you\s+)?to\s+"
+    r"|what(?:'s|\s+is)\s+needed\s+(?:for\s+you\s+)?(?:to|for)\s+"
+    r")(?P<task>.+?)[\s?.!]*$")
+
+#: "what do you need to know / from me / to do that" are not task questions.
+_TASK_NEEDS_NOT = re.compile(
+    r"(?:know|be\b|work\b|do\s+(?:that|this|it)\b|help\b|get\s+started|start\b"
+    r"|answer\b|reply\b|understand|run\s+(?:well|properly|better)|from\s+me)")
+
+#: A clause that opens with one of these verbs names its tool outright. The
+#: hint table alone ranks "remind me to call the bank" as a spending question
+#: (the word "bank"), so the opening verb decides first, then the ranking.
+_TASK_LEAD = (
+    (re.compile(r"(?:remind\s+me|set\s+(?:a\s+|up\s+a\s+)?reminder)\b"), "set_reminder"),
+    (re.compile(r"(?:set|start)\s+(?:a\s+)?timer\b"), "set_timer"),
+    (re.compile(r"(?:e-?mail|send\s+(?:an?\s+)?e-?mail\s+to|send\s+\w+\s+an?\s+e-?mail)\b"
+                r"(?!\s+(?:check|inbox)\b)"), "send_email"),
+    (re.compile(r"(?:text|message|send\s+(?:a\s+)?(?:text|sms)\b)"), "send_text_message"),
+    (re.compile(r"(?:look\s+up|search\s+(?:the\s+web|online|for)|google)\b"), "web_search"),
+    (re.compile(r"(?:(?:turn|switch)\s+(?:on|off)\s+(?:the\s+)?|dim\s+(?:the\s+)?)"
+                r"(?:lights?|lamps?|heating|heater|fan|tv|plug)\b"), "home_control"),
+    (re.compile(r"(?:add|put)\s+.{1,40}\s+(?:to|on)\s+(?:my\s+|the\s+)?"
+                r"(?:shopping\s+|grocery\s+|to-?do\s+)?list\b"), "todo_add"),
+)
+
+_TASK_SPLIT = re.compile(r"\s*(?:,\s*(?:and\s+)?then\b|,\s*and\b|\band\s+then\b|\bthen\b|\band\b|,)\s*")
+
+
+def _task_clause_tools(clause: str, allowed: list, A, R) -> list:
+    """The one or two tools a single clause of a task needs, best first."""
+    clause = clause.strip(" .?!")
+    if not clause:
+        return []
+    for rx, name in _TASK_LEAD:
+        if rx.match(clause) and name in allowed:
+            return [name]
+    try:
+        ranked = R.rerank_by_question(clause, allowed, limit=None)
+    except Exception:
+        ranked = {"tools": [], "scores": {}}
+    scores = ranked.get("scores") or {}
+    cand = {}
+    for name in list(ranked.get("tools") or ())[:4]:
+        cand[name] = float(scores.get(name, 0.0))
+    hints = getattr(A, "_TOOL_HINTS_RX", {}) or {}
+    low = clause.lower()
+    for name in allowed:
+        hits = sum(1 for rx in hints.get(name, ()) if rx.search(low))
+        # A hint hit counts only for a tool the ranking also let through, so a
+        # gated outside service ("check" -> GitHub) is not pulled in by one word.
+        if hits and name in scores:
+            cand[name] = cand.get(name, float(scores.get(name, 0.0))) + 2.0 * hits
+    if not cand:
+        return []
+    order = sorted(cand.items(), key=lambda kv: (-kv[1], allowed.index(kv[0])))
+    top = order[0][1]
+    return [name for name, score in order[:2] if score >= 0.9 * top]
+
+
+def tools_for_task(task: str, *, limit: int = 5) -> list:
+    """The tool names a task would need, best first, in the task's own order.
+
+    Pure: runs no tool and reads no switch. [] when nothing fits."""
+    try:
+        import jarvis_agent as A
+        import jarvis_tool_router as R
+    except Exception:
+        return []
+    allowed = list(getattr(A, "TOOLS", {}) or {})
+    out = []
+    for clause in _TASK_SPLIT.split(str(task or "").lower()):
+        for name in _task_clause_tools(clause, allowed, A, R):
+            if name not in out:
+                out.append(name)
+    return out[:max(1, int(limit))]
+
+
+def _task_needs_intent(raw) -> Optional[Intent]:
+    """`task_needs` for "what tools do you need to <task>?", else None."""
+    text = " ".join(str(raw or "").replace("’", "'").split())
+    if not text or len(text) > 240:
+        return None
+    m = _TASK_NEEDS_Q.fullmatch(text.lower())
+    if not m:
+        return None
+    task = m.group("task").strip()
+    if not task or _TASK_NEEDS_NOT.match(task):
+        return None
+    start = m.start("task")
+    original = text[start:start + len(task)]
+    return Intent("task_needs", {"task": original})
+
+
+def _owner_view(task: str) -> str:
+    """"check my calendar" -> "check your calendar", for saying it back."""
+    swap = {"my": "your", "me": "you", "mine": "yours", "i": "you",
+            "myself": "yourself", "i'm": "you're"}
+    return re.sub(r"\b(my|me|mine|i|myself|i'm)\b",
+                  lambda mm: swap[mm.group(1).lower()], task, flags=re.I)
+
+
+def _run_task_needs(f: dict) -> Result:
+    task = str(f.get("task") or "").strip()
+    names = tools_for_task(task)
+    said = _owner_view(task).rstrip(" ?.!")
+    lead = "For" if re.match(r"\w+ing\b", said) else "To"
+    if not names:
+        return Result(
+            "None of my tools matches \"%s\". If it's something I can do in "
+            "words, like explaining, planning or rewriting, I'd just do it in "
+            "chat. If it needs an app or a service I don't have, I can't do it "
+            "yet. Ask \"what tools do you have?\" to see the full list." % said,
+            "task_needs")
+    try:
+        import jarvis_tool_profiles as P
+    except Exception:
+        P = None
+    enabled = _enabled_tools_turn()
+    lines = ["%s %s, I'd use:" % (lead, said)]
+    for name in names:
+        item = P.profile(name) if P is not None else None
+        title = str((item or {}).get("title") or name)
+        tier = str((item or {}).get("tier") or "")
+        hint = str((item or {}).get("enable_hint") or "").strip()
+        if enabled:
+            if name in enabled:
+                state = "on now."
+            else:
+                state = "off right now." + (" " + hint if hint else "")
+        else:
+            state = {"always-available": "on by default.",
+                     "switchable": "off until you switch it on." + (" " + hint if hint else ""),
+                     "off-by-default": "off until you turn on its own switch." + (" " + hint if hint else ""),
+                     }.get(tier, "I couldn't read whether it's on.")
+        lines.append("- %s: %s" % (title, state))
+    lines.append("Asking this didn't run anything. Ask me to do it when you're ready, "
+                 "and anything that changes something still asks you first.")
+    return Result("\n".join(lines), "task_needs")
+
+
 def _cap_question(raw) -> Optional[Intent]:
     """A capability question answered from the catalogue, or None (2026-11-06).
 
@@ -16119,6 +16284,11 @@ def _price_radar_flight_question(raw, now: float = 0.0) -> Optional[Intent]:
     text = " ".join(str(raw or "").strip().lower().rstrip("?.!").split())
     if not re.search(r"\b(?:search|find|check|look\s+up|show)\b.*\b(?:flights?|airfare|tickets?)\b", text) \
             and not re.search(r"\bflights?\s+(?:from|to)\b", text):
+        return None
+    # "what would you need to look up flights to Rome?" asks what the task
+    # needs, not for a search (2026-12-12): it was read as a trip to "look up
+    # flights to rome". `_task_needs_intent` answers it.
+    if _TASK_NEEDS_Q.fullmatch(text):
         return None
     parts = _price_flight_parts(text, now)
     if parts is None:
@@ -45555,6 +45725,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         # the module or the answer has gone, which hands the turn to the model
         # exactly as before this path existed.
         return _run_tool_profile(f)
+    if n == "task_needs":
+        # "what tools do you need to <task>?" (2026-12-12): names the tools the
+        # live picker would reach for and their switch state. Runs no tool.
+        return _run_task_needs(f)
     if n == "capability_answer":
         # A question about its own features, answered from the owner's feature
         # catalogue (2026-11-06) - the row's own what/where/asks words. No
@@ -47200,6 +47374,9 @@ READ_ONLY_INTENTS = frozenset({
     # The preset advisor's question (2026-12-10): reads the task and the preset
     # rows, says one suggestion; the choices it offers are their own intents.
     "preset_advice",
+    # "What tools do you need to <task>?" (2026-12-12): names tools and reads
+    # their switch state, runs none and writes nothing.
+    "task_needs",
     # The model lab's three READS (2026-11-29, ruling Q4): "find me a model
     # for ..." reads the public Hugging Face catalogue, "does X fit" reads the
     # repository's own listing and this PC's measured cards, and "benchmark X"

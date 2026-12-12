@@ -165,5 +165,52 @@ shown = [n for n in offer["shown"] if n != A.MORE_TOOLS]
 check("an unmatched follow-up shows the carried tools, not every tool",
       0 < len(shown) < 20 and set(first) <= set(shown), (first, shown))
 
+# ---- PR 4: "what tools do you need to <task>?" -----------------------------
+# Answered with the tools the task needs and whether each is on, running none.
+import time  # noqa: E402
+for text, want in (
+        ("what tools do you need to check my calendar and email Sam", {"calendar_read", "send_email"}),
+        ("what do you need to send a text to mum", {"send_text_message"}),
+        ("which tools would you use to turn off the lights", {"home_control"}),
+        ("what's needed to read my email", {"email_check"}),
+        ("what do you need to remind me to call the bank tomorrow", {"set_reminder"}),
+        ("what would you need to look up flights to Rome", {"web_search"}),
+        ("Hey Atlas, what tools do you need to take a screenshot and send it to my phone?",
+         {"control_phone", "send_file_to_phone"}),
+        ("what tools would you use for finding my notes about the garden", {"notes_search"}),
+):
+    got = Q.match(text)
+    check("a task-needs question: %r" % text, got is not None and got.name == "task_needs", got)
+    if got is not None and got.name == "task_needs":
+        names = set(Q.tools_for_task(got.f["task"]))
+        check("the task's tools: %r" % text, want <= names and len(names) <= 5, names)
+for text in ("what do you need to know", "what do you need from me",
+             "what do you need to do that", "check my calendar", "remind me to call the bank"):
+    check("not a task-needs question: %r" % text, intent(text) != "task_needs", intent(text))
+check("the reminder's 'bank' is not a spending question",
+      Q.tools_for_task("remind me to call the bank tomorrow") == ["set_reminder"],
+      Q.tools_for_task("remind me to call the bank tomorrow"))
+res = Q.run(Q.match("what tools do you need to check my calendar and email Sam"), None, time.time())
+check("the answer names each tool by its plain title and says it in the owner's view",
+      res.intent == "task_needs" and "Read your calendar" in res.reply
+      and "Send one email" in res.reply and "check your calendar" in res.reply, res.reply)
+check("the answer says nothing was run", "didn't run anything" in res.reply, res.reply)
+res = Q.run(Q.match("what would it take to book a table"), None, time.time())
+check("no tool fits: says so and invents none",
+      res.intent == "task_needs" and "None of my tools" in res.reply, res.reply)
+check("a task-needs answer cannot take away what 'cancel that' undoes",
+      "task_needs" in Q.READ_ONLY_INTENTS)
+real_enabled = Q._enabled_tools_turn
+Q._enabled_tools_turn = lambda: {"calendar_read"}
+try:
+    res = Q.run(Q.match("what tools do you need to check my calendar and email Sam"), None, time.time())
+finally:
+    Q._enabled_tools_turn = real_enabled
+lines = res.reply.split("\n")
+check("the real switch state is read: calendar on, email off with its setup step",
+      any("Read your calendar: on now." in ln for ln in lines)
+      and any(ln.startswith("- Send one email: off right now.") and "Settings" in ln for ln in lines),
+      res.reply)
+
 print("\n%d passed, %d failed" % (PASSED, FAILED))
 sys.exit(1 if FAILED else 0)

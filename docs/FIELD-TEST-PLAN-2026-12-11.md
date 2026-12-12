@@ -246,6 +246,7 @@ Status: NOT TESTED on a real phone. Unit tests only.
 | T2 | Type `what's the difference between a list and a tuple in python` | An ordinary answer about Python, not one about timers or Coming up. NOT TESTED |
 | T3 | Type `don't let me forget the dentist on Thursday at 2`, then `stick eggs on the grocery run`, then `I did the laundry thing, cross it off` | A reminder card, a to-do added, and the to-do marked done. Each action still asks first where it did before. NOT TESTED |
 | T4 | Type `remind me at 5 to call the garage`, then `move it to 6`; separately send any text, then type `do that again` | The reminder moves to 6 (with its card if moves ask first); the same request runs again, asking first exactly as the first time did. NOT TESTED |
+| T5 | Type `what tools do you need to check my calendar and email Sam?` and `what would it take to book a table?` | The first lists reading the calendar and sending one email, each with whether it is on and where to switch it on. The second says no tool fits. Neither runs anything. NOT TESTED |
 
 ## Added 2026-12-14: the locked box for app builds (NOT TESTED)
 
