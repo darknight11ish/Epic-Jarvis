@@ -5846,10 +5846,19 @@ SECTION_PLAIN = {
 # function decides, and its own words are what come back.
 
 #: The words a person uses for the PC's own "hey Jarvis" switch.
+#:
+#: BOTH PHRASES (2026-12-12, the Hey Atlas review). A fresh PC ships
+#: `[voice] wake_phrase = "hey_atlas"` and jarvis_quick's `_WAKE_WORD` grammar
+#: took "hey atlas" on 2026-11-28, but this table - the one the settings tool
+#: reads when the MODEL names the switch in its own words - still knew only the
+#: old phrase, so "the hey atlas switch" was answered "no such setting". The
+#: Jarvis names stay: an existing PC is never re-pointed.
 _WAKE_WORD_NAMES = (
     "the wake word", "wake word", "the wake word switch", "the hey jarvis switch",
     "hey jarvis", "listening for hey jarvis", "waking jarvis by voice",
     "waking jarvis with my voice",
+    "the hey atlas switch", "hey atlas", "listening for hey atlas",
+    "waking atlas by voice", "waking atlas with my voice",
 )
 
 
