@@ -653,6 +653,37 @@ PROFILES: dict = {
         "sources": [AGENT, PACKS],
     },
 
+    "skills_and_plugins": {
+        "id": "skills_and_plugins",
+        "title": "Skill packs and plugins, as one tool",
+        "what": "The one tool the model is shown in place of the four pack tools "
+                "and the two plugin tools (the tool cleanup of 2026-12-12). Its "
+                "`do` names the job - list, inspect, install or remove a pack, "
+                "list plugins, or turn one on or off - and the call is handed to "
+                "that tool unchanged, with the same card.",
+        "gives": [
+            "One short tool description in place of six, so each turn costs less",
+            "The same packs and plugins jobs, with the same approval cards",
+            "The six old tool names still work when the model uses them",
+        ],
+        "touches": "files",
+        "limits": [
+            "It never runs anything itself: every job is the matching pack or "
+            "plugin tool, with that tool's own card and limits",
+            "A job whose own tool is switched off in Settings -> Tools is "
+            "refused, and nothing runs",
+            "It is shown only while at least one of the six tools is on",
+        ],
+        "combines": {
+            "pack_list": "The list_packs job is this tool.",
+            "plugin_list": "The list_plugins job is this tool.",
+        },
+        "tier": "always-available",
+        "enable_hint": "Always available while a pack or plugin tool is on - "
+                       "the pack tools are in the shipped `[tools].enabled` list.",
+        "sources": [AGENT, PACKS, PLUGINS],
+    },
+
     "browser_control": {
         "id": "browser_control",
         "title": "Drive one browser tab, one step at a time",
@@ -3633,7 +3664,8 @@ FAMILIES: dict = {
                   "cloud_escalation", "github_mode", "feature_guide",
                   "setup_quiz", "refresh_abilities", "self_portrait",
                   "conversation_find", "conversation_open", "protect_from_jarvis",
-                  "pack_list", "pack_inspect", "pack_install", "pack_remove", "approval_policy"],
+                  "pack_list", "pack_inspect", "pack_install", "pack_remove",
+                  "skills_and_plugins", "approval_policy"],
         "impact": "It is what lets the owner change Jarvis by talking to Jarvis: to "
                   "understand a feature, find the setting, switch it, and see the "
                   "difference - and to look back at what was said last month. The "

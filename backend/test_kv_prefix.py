@@ -265,7 +265,7 @@ def t_a_full_list_fallback_is_not_carried():
     allowed = AG.offered_tools(None)
     fallback = turn("hi", cid="conv-kv-fallback")[0][0]
     check("an unrecognised question still falls back to the WHOLE allowed list",
-          tool_names(fallback) == AG._canonical_tool_order(allowed),
+          tool_names(fallback) == AG._canonical_tool_order(AG.shown_tool_names(allowed)),
           len(tool_names(fallback)))
     check("... and nothing is carried from that fallback",
           AG.sticky_tool_names("conv-kv-fallback") == [],

@@ -388,21 +388,36 @@ def static_tool_names(source: str) -> list:
     except SyntaxError:
         return []
     assigned = _assignments(tree)
+
+    def _name(key):
+        if isinstance(key, ast.Constant) and isinstance(key.value, str):
+            return key.value
+        if isinstance(key, ast.Name):
+            resolved = _literal(assigned.get(key.id), assigned)
+            return resolved if isinstance(resolved, str) else f"?{key.id}"
+        return "?<computed key>"
+
+    names = None
     for node in tree.body:
-        for target, value in _assigned_items(node):
-            if target != "TOOLS" or not isinstance(value, ast.Dict):
-                continue
-            names = []
-            for key in value.keys:
-                if isinstance(key, ast.Constant) and isinstance(key.value, str):
-                    names.append(key.value)
-                elif isinstance(key, ast.Name):
-                    resolved = _literal(assigned.get(key.id), assigned)
-                    names.append(resolved if isinstance(resolved, str) else f"?{key.id}")
-                else:
-                    names.append("?<computed key>")
-            return names
-    return []
+        if names is None:
+            for target, value in _assigned_items(node):
+                if target == "TOOLS" and isinstance(value, ast.Dict):
+                    names = [_name(key) for key in value.keys]
+                    break
+            continue
+        # A tool added after the dict closes, as ``TOOLS[NAME] = Tool(...)``
+        # (the combined tools of 2026-12-12 are, because their text is built
+        # from a table defined after the dict). Same resolution, same order
+        # the import gives.
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if (isinstance(target, ast.Subscript)
+                        and isinstance(target.value, ast.Name)
+                        and target.value.id == "TOOLS"):
+                    name = _name(target.slice)
+                    if name not in names:
+                        names.append(name)
+    return names or []
 
 
 # ---------------------------------------------------------------------------

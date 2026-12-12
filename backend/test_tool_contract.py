@@ -125,7 +125,8 @@ OFFERED_FRESH = [
     "project_checkpoint_reflect", "project_create", "project_decompose_plan",
     "project_export_obsidian_hub", "project_seed_plan",
     "refresh_abilities", "review_changes",
-    "self_portrait", "set_reminder", "set_timer", "stop_web_search_approval",
+    "self_portrait", "set_reminder", "set_timer", "skills_and_plugins",
+    "stop_web_search_approval",
     "todo_add", "todo_done", "web_search", "work_item_add",
     "work_item_link_dependency", "work_item_update_status",
 ]
@@ -233,6 +234,7 @@ CATALOGUE = [
     "set_timer",
     "setup_quiz",
     "shell_exec",
+    "skills_and_plugins",
     "snooze_scheduled",
     "stop_web_search_approval",
     "tidy_inbox",
