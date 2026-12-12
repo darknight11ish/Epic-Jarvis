@@ -82,8 +82,59 @@ The time is how far into the recording the line was said.
 - The card's rows: the end of `jarvis-backend/jarvis_gate.py`, carried to an
   installed PC by `tools/repair_live_backend_gaps.py`
 - Tests: `backend/test_transcripts.py`
+- The restart pick-up: `plugins/ready/transcripts/plugin.json`, which calls
+  `jarvis_transcripts.install()`
 - The job list: `<settings folder>/recording-transcripts/jobs.json` (names
   and states only, never the words)
+
+## Step 2: a whole folder at once
+
+Name the folder instead of one recording:
+
+> Make transcripts of everything in D:\Family\Grandma tapes
+
+What happens:
+
+1. **One approval card** lists every recording **directly inside** that folder
+   (not its sub-folders), in name order: the first 25 by name, then "and N
+   more". It says what it skipped and why.
+2. A recording is skipped when a transcript beside it already names it (so
+   asking for the same folder twice does not do anything twice), when it is
+   already waiting in the list, or when it is empty or over 4 GB.
+3. At most **200 recordings per card**. If there are more, the card says so;
+   ask for the folder again once those are done and the next ones come up.
+4. They are done **one at a time**, in the background. "How are my
+   transcripts going?" now also gives each folder's progress, for example
+   "7 of 23 done".
+5. **Picking up after a restart.** If Atlas or the PC restarts, the ready
+   plug-in `transcripts` picks the list back up about a minute after Atlas
+   starts. Waiting recordings carry on by themselves. The one that was half
+   done starts again from its beginning, because a transcript is written in
+   one go at the end, so a half-written file is never left behind.
+
+The plug-in adds no route and wraps nothing; it only restarts the list. It is
+one of the folders under `plugins/ready/`, so it reaches the PC the way every
+drop-in plug-in does.
+
+### Step 2's honest limits
+
+- Sub-folders are not looked in. Name each sub-folder to do it.
+- Two recordings with the same name and a different type (`Tape 1.mp3` and
+  `Tape 1.wav`) each get their own transcript (`Tape 1 - transcript.md` and
+  `Tape 1 - transcript (2).md`); the header of each says which recording it is.
+- If the list is restarted before Atlas has started properly (inside that first
+  minute), asking "how are my transcripts going?" also picks it up.
+
+## How to field-test step 2
+
+1. Put three short recordings in one folder on your list, plus one sub-folder
+   with another recording in it.
+2. Ask Atlas to make transcripts of everything in that folder.
+3. Check the card: three recordings named, the sub-folder not mentioned.
+4. Approve. While the second one is working, restart Atlas.
+5. Wait a minute or two, then ask "how are my transcripts going?". Check it
+   says the folder is carrying on, and later "3 of 3 done - finished".
+6. Ask for the same folder again. Check Atlas says there is nothing left to do.
 
 ## How to field-test step 1
 

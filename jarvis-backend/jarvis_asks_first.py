@@ -1372,7 +1372,7 @@ HARD_LIMITS = frozenset({
     # text; a looser line would hide the only consent for a file write, so never loosened.
     "office_create_file",
     # Turning a recording into a NEW transcript file (jarvis_transcripts.py, 2026-12-12): ONE card
-    # per recording; the module refuses any other tier, so the page never offers to loosen it.
+    # per recording or per folder; the module refuses any other tier, so the page never offers to loosen it.
     "recording_transcript_write",
     # Atlas's trash bin (jarvis_trash.py, 2026-12-13): deleting things in it for good (ONE card
     # listing every item) and a shorter keep time (ONE card naming what goes sooner). The module

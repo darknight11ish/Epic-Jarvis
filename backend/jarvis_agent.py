@@ -1989,8 +1989,9 @@ def _prepare_my_files(args: dict):
             return None, f"Make an office file (unavailable: {type(exc).__name__})"
         return OFFICE.prepare(args)
     if action in ("transcribe", "transcripts"):
-        # A recording into ONE new transcript file beside it (jarvis_transcripts.py,
-        # 2026-12-12). `transcribe` checks everything and returns the card's
+        # A recording into ONE new transcript file beside it, or every recording
+        # directly inside one folder, one card for the lot (jarvis_transcripts.py,
+        # 2026-12-12, steps 1 and 2). `transcribe` checks everything and returns the card's
         # words; nothing is written until the ordinary card says yes.
         # `transcripts` only reads the job list (names and counts, never words).
         try:
@@ -2108,7 +2109,7 @@ def _run_my_files(args: dict, plan_obj, **_) -> dict:
         if action == "transcripts":
             return TR.status()
         state = plan_obj if isinstance(plan_obj, dict) else None
-        if not state or not state.get("recording"):
+        if not state or not (state.get("recording") or state.get("items")):
             return {"ok": False, "error": "that recording was not worked out, so nothing "
                                           "was started."}
         return TR.run(state)
@@ -8042,7 +8043,8 @@ TOOLS: dict = {
         "read_media: one recording's words. search_media: stored spoken and "
         "on-screen recording words. convert: pictures to one PDF, or one "
         "picture to another format. make_file: a NEW spreadsheet, document or "
-        "slides file. transcribe: a recording into a NEW transcript file beside it. "
+        "slides file. transcribe: a recording or a folder into NEW transcript files "
+        "beside them. "
         "transcripts: how those are going.",
         {"type": "object", "properties": {
             "action": {"type": "string", "enum": ["find", "search", "read", "map", "read_media",

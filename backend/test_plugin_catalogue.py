@@ -186,6 +186,10 @@ NO_PATCH = {
     # The owner's trackers (2026-12-15, jarvis_trackers.py): GET/POST
     # /api/trackers from its own install(), no patch, the same shape.
     "trackers",
+    # Recording transcripts carry on after a restart (2026-12-12,
+    # jarvis_transcripts.py step 2): its install() adds no route at all, it only
+    # picks the transcript list back up, so no patch is added.
+    "transcripts",
 }
 
 

@@ -2134,7 +2134,7 @@ TRANSCRIPT_RISK = Repair(
         "_RISK: dict[str, tuple[str, str, str]] = {\n"
         "    # tools/repair_live_backend_gaps.py (2026-12-12): a recording's transcript.\n"
         "    # Copied from jarvis-backend/jarvis_gate.py byte for byte.\n"
-        '    "recording_transcript_write": ("yes", "local", "turns the speech in one recording into words on this PC and saves them as ONE new transcript file beside it; the recording is not changed, no existing file is overwritten (a new name is used instead), nothing is sent anywhere, and the new file can be deleted again, which is the whole change"),\n'
+        '    "recording_transcript_write": ("yes", "local", "turns the speech in one recording - or in each recording directly inside one folder, one at a time - into words on this PC and saves each as a NEW transcript file beside it; no recording is changed, no existing file is overwritten (a new name is used instead), nothing is sent anywhere, and the new files can be deleted again, which is the whole change"),\n'
     ),
     why="without this row a local, reversible file write is classified as an "
         "unclassified action that leaves the PC, so its card demands Windows Hello",

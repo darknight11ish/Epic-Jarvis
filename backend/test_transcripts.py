@@ -225,6 +225,119 @@ T._save_jobs(jobs)
 check("after a restart a half-done job waits again", T.resume(spawn=lambda fn: None) == 1
       and [j for j in T._load_jobs() if j["id"] == "tr_restart"][0]["state"] == "waiting")
 
+# --- step 2: a whole folder at once ----------------------------------------------
+box = tmp / "Box of tapes"
+box.mkdir()
+(box / "Side B.mp3").write_bytes(b"b")
+(box / "Side A.mp3").write_bytes(b"a")
+(box / "Empty.wav").write_bytes(b"")
+(box / "letter.txt").write_text("not a recording", encoding="utf-8")
+(box / "Inner").mkdir()
+(box / "Inner" / "Deep.mp3").write_bytes(b"d")
+(box / "Done before.m4a").write_bytes(b"x")
+(box / "Done before - transcript.md").write_text(
+    '---\nrecording: "Done before.m4a"\n---\nold words\n', encoding="utf-8")
+(box / "Other.mp3").write_bytes(b"o")
+(box / "Other - transcript.md").write_text(
+    '---\nrecording: "Other.wav"\n---\na different recording with the same name\n',
+    encoding="utf-8")
+in_box = lambda p: (os.path.realpath(p), str(box)) \
+    if os.path.realpath(p).startswith(str(box)) else None
+fplan, fcard = T.prepare({"path": str(box)}, tier_of=ASK, allowed=in_box, framework=ON)
+names = [Path(i["recording"]).name for i in fplan["items"]]
+check("a folder plan lists the recordings directly inside it, in name order",
+      names == ["Other.mp3", "Side A.mp3", "Side B.mp3"], str(names))
+check("a recording whose transcript names it is skipped; a same-named other one is not",
+      "Done before.m4a" not in names and "Other.mp3" in names
+      and Path(fplan["items"][0]["output"]).name == "Other - transcript (2).md",
+      str(fplan["items"][0]))
+check("sub-folders, empty files and non-recordings are left out",
+      "Deep.mp3" not in names and "Empty.wav" not in names and "letter.txt" not in names)
+check("the folder card counts them, names them and says what was skipped",
+      "Turn 3 recording(s)" in fcard and "Side A.mp3" in fcard
+      and "1 that already have a transcript" in fcard and "1 that could not be used" in fcard
+      and "Sub-folders are not looked in" in fcard and "carries on" in fcard, fcard)
+check("preparing a folder wrote nothing", not (box / "Side A - transcript.md").exists())
+before = len(T._load_jobs())
+fout = T.run(fplan, spawn=lambda fn: None)
+check("running a folder plan queues all of them under one batch",
+      fout["ok"] and fout["count"] == 3 and fout["batch"].startswith("trb_")
+      and len(T._load_jobs()) == before + 3
+      and {j.get("batch") for j in T._load_jobs()[-3:]} == {fout["batch"]}, str(fout))
+again = refused(lambda: T.prepare({"path": str(box)}, tier_of=ASK, allowed=in_box,
+                                  framework=ON))
+check("asking for the same folder again while they wait queues nothing twice",
+      "no recordings to transcribe" in again and "3 are already being done" in again, again)
+check("a stale folder card queues nothing that is already waiting",
+      T.run(fplan, spawn=lambda fn: None)["ok"] is False)
+row = T.status()["batches"][0]
+check("status says how far the folder has got",
+      row["batch"] == fout["batch"] and row["total"] == 3 and row["progress"] == "0 of 3 done",
+      str(row))
+T.work_queue(decode=fake_decode, transcribe=parts, labels=labels)
+row = T.status()["batches"][0]
+check("after the worker the folder reads finished",
+      row["done"] == 3 and row["progress"] == "3 of 3 done - finished", str(row))
+check("each recording got its own transcript beside it",
+      (box / "Side A - transcript.md").exists() and (box / "Side B - transcript.md").exists()
+      and (box / "Other - transcript (2).md").exists())
+none_left = refused(lambda: T.prepare({"path": str(box)}, tier_of=ASK, allowed=in_box,
+                                      framework=ON))
+check("a finished folder asked for again has nothing left to do",
+      "no recordings to transcribe" in none_left
+      and "4 already have a transcript" in none_left, none_left)
+check("the files the user had are untouched",
+      (box / "Done before - transcript.md").read_text(encoding="utf-8").endswith("old words\n")
+      and (box / "Side A.mp3").read_bytes() == b"a")
+
+# The list never pushes out a recording still to do.
+many = [{"id": f"tr_old{i}", "state": "done"} for i in range(T.MAX_JOBS_KEPT + 5)]
+many.insert(0, {"id": "tr_first_waiting", "state": "waiting"})
+kept = T._trim(many)
+check("trimming keeps every waiting job and the newest finished ones",
+      kept[0]["id"] == "tr_first_waiting" and len(kept) == T.MAX_JOBS_KEPT + 1, str(len(kept)))
+
+# At most MAX_BATCH recordings per card, the rest next time.
+big = tmp / "Big box"
+big.mkdir()
+for i in range(T.MAX_BATCH + 3):
+    (big / f"t{i:03d}.mp3").write_bytes(b"x")
+in_big = lambda p: (os.path.realpath(p), str(big)) \
+    if os.path.realpath(p).startswith(str(big)) else None
+bplan, bcard = T.prepare({"path": str(big)}, tier_of=ASK, allowed=in_big, framework=ON)
+check("a folder over the limit takes the first MAX_BATCH and says the rest wait",
+      len(bplan["items"]) == T.MAX_BATCH and "3 more recording(s) wait" in bcard
+      and f"and {T.MAX_BATCH - T.CARD_NAMES} more" in bcard, bcard[:300])
+
+# The startup plug-in: installs once, adds no route, resumes later.
+class _Handler:
+    def do_GET(self):
+        return "get"
+
+    def do_POST(self):
+        return "post"
+
+
+timers = []
+real_timer = T.threading.Timer
+T.threading.Timer = lambda delay, fn: timers.append((delay, fn)) or type(
+    "_T", (), {"daemon": True, "start": lambda self: None})()
+try:
+    T._WORKER.pop("installed", None)
+    said_install = T.install(_Handler, origin_ok=None, token_ok=None, read_body=None)
+    said_twice = T.install(_Handler)
+finally:
+    T.threading.Timer = real_timer
+check("install wraps no route and only schedules the pick-up, once",
+      _Handler.do_GET(None) == "get" and len(timers) == 1
+      and timers[0][0] == T.STARTUP_DELAY_SECONDS and "already on" in said_twice
+      and said_install.startswith("transcripts"), str(timers))
+import json as _json  # noqa: E402
+plugin = _json.loads((HERE.parent / "plugins" / "ready" / "transcripts" / "plugin.json")
+                     .read_text(encoding="utf-8"))
+check("the ready plug-in names this module and its install",
+      plugin["module"] == "jarvis_transcripts" and plugin["install"] == "handler", str(plugin))
+
 # --- through the agent ----------------------------------------------------------
 try:
     import jarvis_agent as AG
@@ -246,6 +359,24 @@ if AG is not None:
     check("agent: the list answers names and states", listing["ok"] and listing["jobs"])
     check("agent: run with no plan starts nothing",
           AG._run_my_files({"action": "transcribe"}, None)["ok"] is False)
+    agent_box = tmp / "Agent box"
+    agent_box.mkdir()
+    (agent_box / "One.mp3").write_bytes(b"1")
+    (agent_box / "Two.mp3").write_bytes(b"2")
+    real_allowed = T._allowed
+    T._allowed = lambda p: (os.path.realpath(p), str(agent_box)) \
+        if os.path.realpath(p).startswith(str(agent_box)) else None
+    real_tier, real_spawn = T._tier, T._ensure_worker
+    T._tier = lambda action: "ask"
+    T._ensure_worker = lambda spawn=None: None
+    try:
+        a_plan, a_card = AG._prepare_my_files({"action": "transcribe", "path": str(agent_box)})
+        a_out = AG._run_my_files({"action": "transcribe", "path": str(agent_box)}, a_plan)
+    finally:
+        T._allowed, T._tier, T._ensure_worker = real_allowed, real_tier, real_spawn
+    check("agent: a folder goes through the same door and queues every recording",
+          "Turn 2 recording(s)" in a_card and a_out.get("ok") and a_out.get("count") == 2,
+          str(a_out))
 
 print(f"\n{len(PASSED)} ok, {len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)
