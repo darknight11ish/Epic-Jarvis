@@ -1,0 +1,1 @@
+- **Two small logs are now trimmed, and the form picture on the phone tells screen readers what a tap does:** the self-check score history and the deletion trail keep their newest lines once they pass a size limit (far more than either app ever shows), and the phone's form picture now says "see the picture bigger" and "Close" to TalkBack.
