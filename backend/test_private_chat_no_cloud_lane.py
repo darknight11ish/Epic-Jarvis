@@ -70,21 +70,9 @@ with PC.turn({"private": True}):
     check("inside `with turn(...)` the lanes are gone too", P.cloud_lanes() == [])
 check("after the block the lanes are back", P.cloud_lanes() == [P.CLOUD_LANE])
 
-# The wiring, from the two files that fix the order: private-chat.patch's first
-# hunk adds `_private = _private_chat(body)` straight after the line that checks
-# the body is a JSON object, and in the published hud that line comes BEFORE
-# the router is asked for a lane - so the flag is set in time.
-here = Path(__file__).resolve().parent
-patch = (here / "private-chat.patch").read_text(encoding="utf-8").replace("\r\n", "\n")
-first = patch.split("\n@@")[1]
-check("private-chat.patch reads the flag right after the body is checked",
-      'return self._send(400, {"error": "body must be a JSON object"})\n+' in first.replace("\n+        # ", "\n+")
-      or ("body must be a JSON object" in first and "_private = _private_chat(body)" in first),
-      first[:200])
-base = (here.parent / "jarvis-backend" / "jarvis_hud.py").read_text(encoding="utf-8")
-at_check = base.rfind('{"error": "body must be a JSON object"}', 0, base.find("decision = jarvis_router.choose("))
-check("in the published hud that body check comes before the router is asked for a lane",
-      0 < at_check < base.find("decision = jarvis_router.choose("))
+# NOT proven here on purpose: that the hud calls is_private(body) before it asks the
+# router for a lane. That is private-chat.patch's first hunk (`_private = _private_chat(body)`
+# right after the body check); a test may not pin source text (test_no_source_pins).
 
 print(f"\n{len(PASSED)} passed, {len(FAILS)} failed")
 sys.exit(1 if FAILS else 0)
