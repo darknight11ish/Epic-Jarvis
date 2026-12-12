@@ -3069,6 +3069,11 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **Naming the microphone "Hey Atlas" hears you on is phone-only** (2026-12-12). Under "Listen on
+  this phone" a line says whether Android routed the wake recorder to the phone's own microphone,
+  a wired or USB headset, or a Bluetooth headset (`voice/WakeMic.kt`). It only names the route; the
+  recorder is opened exactly as before, so earbuds are not pushed into call mode to listen. The PC
+  has one microphone setting of its own and no Bluetooth route to name.
 - **The "Hey Atlas" counters are phone-only** (2026-12-12). The phone counts how often its spotter
   fired, what the PC did with each clip, how long listening was on, and how far the battery
   fell (`voice/WakeStats.kt`, shown under "Listen on this phone" with a Reset). Battery cost and an

@@ -4066,3 +4066,31 @@ thead .st-cell {
 #dictate[aria-pressed="true"] {
   animation: mic-pulse 1.1s ease-in-out infinite;
 }
+
+/* The project list under the bar (chat-project.js): one plain button per
+   project, never more than the PC's own list. */
+.project-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 160px;
+  overflow-y: auto;
+  margin: 4px 0;
+}
+.project-menu[hidden] {
+  display: none;
+}
+.project-menu-item {
+  text-align: left;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface-2);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.project-menu-item:hover,
+.project-menu-item:focus-visible {
+  border-color: var(--border-accent);
+}

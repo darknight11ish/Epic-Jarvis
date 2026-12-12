@@ -2108,6 +2108,8 @@ class MainActivity : FragmentActivity() {
         val temporaryChat by chat.temporary.collectAsState()
         // A project chat (net/ChatProject.kt): the marker above the box names it.
         val projectChat by chat.project.collectAsState()
+        // A project Atlas OFFERS because the words named it (net/ProjectOffer.kt).
+        val projectOffer by chat.projectOffer.collectAsState()
         // "Think about this one" (the owner's decision of 2026-10-11): the
         // owner asked Jarvis to think about the NEXT question. Collected here
         // so the key beside the chat box lights while it is on, and goes out
@@ -4544,6 +4546,7 @@ class MainActivity : FragmentActivity() {
                                 .takeIf { keepAliveOfferShown },
                             temporary = temporaryChat,
                             projectChat = projectChat?.name,
+                            projectOffer = projectOffer?.name,
                             // "Think about this one" (the owner's decision of
                             // 2026-10-11): the key beside the chat box asks
                             // Jarvis to think about the next question, and
@@ -4812,6 +4815,8 @@ class MainActivity : FragmentActivity() {
                                 onDismissChatNote = { chat.dismissChatNote() },
                                 // A temporary chat: no card and no hold - it only
                                 // makes Jarvis stricter. A PC without it says so.
+                                onAcceptProjectOffer = { JarvisRuntime.acceptProjectOffer() },
+                                onDeclineProjectOffer = { JarvisRuntime.declineProjectOffer() },
                                 onToggleTemporary = {
                                     JarvisRuntime.setTemporaryChat(!chat.temporary.value)
                                         ?.takeIf { it == com.jarvis.client.net.TemporaryChat.UNAVAILABLE }
