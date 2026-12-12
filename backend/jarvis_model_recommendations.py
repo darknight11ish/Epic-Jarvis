@@ -39,14 +39,24 @@ that matters to the gate: no model is downloaded, switched or applied. A
 measurement does LOAD the model on the graphics card for a few seconds - the
 same thing asking it a question does - and that is said plainly in the answer.
 
-DESKTOP-ONLY, ON PURPOSE. The owner's standing rule is that the phone must not
-grow a model catalogue (CLAUDE.md; the install-from-phone amendment of
-2026-09-20 allows a TYPED ref and nothing to browse). All seven routes here
-refuse another device with 403 before reading a body, using the project's ONE
-rule: `jarvis_owner_check.from_this_pc(peer, local)` - the same call
+DESKTOP-ONLY, ON PURPOSE - EXCEPT TWO READS. The owner's standing rule is that
+the phone must not grow a model catalogue (CLAUDE.md; the install-from-phone
+amendment of 2026-09-20 allows a TYPED ref and nothing to browse). Five of the
+seven routes here - the Hugging Face lookup, the benchmark, the advisor's
+recommendations and the two preset routes - refuse another device with 403
+before reading a body, using the project's ONE rule:
+`jarvis_owner_check.from_this_pc(peer, local)` - the same call
 `jarvis_brain_reads`, `jarvis_media_index` and the other PC-only routes wrap.
-`docs/ARCHITECTURE.md` section 8 says so in words. The phone's existing model
-routes (`/api/models/install`, `/api/models/switch`) are untouched.
+
+The two that a paired phone may read (2026-12-12, the owner: the phone is the
+app they mainly use, and "every feature and function" should work there) are
+`GET /api/models/resources` and `GET /api/models/measured`: what is loaded now
+and what benchmarks already measured. Neither is a catalogue - they list no
+model that is not already on this PC - and neither changes anything, so they
+keep the server's own origin and token checks and drop only the PC-only one
+(`PHONE_READABLE`). `docs/ARCHITECTURE.md` section 8 says so in words. The
+phone's existing model routes (`/api/models/install`, `/api/models/switch`) are
+untouched.
 
 WHERE THE NETWORK COMES FROM - the repo's existing capability, not a new key.
 
@@ -215,6 +225,10 @@ PATH_BENCHMARK = "/api/models/benchmark"
 PATH_PRESET_RECOMMEND = "/api/presets/recommend"
 PATH_OPINION = "/api/presets/recommend/opinion"
 GET_PATHS = (PATH_RECOMMENDATIONS, PATH_RESOURCES, PATH_MEASURED)
+#: The two reads a paired phone may make (2026-12-12): what is loaded now and
+#: what benchmarks already measured. Neither lists a model this PC does not
+#: already have, so neither is a catalogue; every other route stays PC-only.
+PHONE_READABLE = (PATH_RESOURCES, PATH_MEASURED)
 POST_PATHS = (PATH_CHECK, PATH_BENCHMARK, PATH_PRESET_RECOMMEND, PATH_OPINION)
 
 #: The EXISTING carded routes recommendations point AT, never through. Named
@@ -226,8 +240,8 @@ APPLY_ROUTE = "/api/work/apply"           # the preset card (jarvis_presets.appl
 #: What another device is told. One plain sentence, the same shape as the other
 #: PC-only refusals (`jarvis_media_index.PC_ONLY_REFUSAL`, `jarvis_documents`).
 DESKTOP_ONLY_REFUSAL = (
-    "Model recommendations and measured results are a PC screen: the phone has "
-    "no model catalogue, so nothing was read or changed.")
+    "Model recommendations and benchmarks are a PC screen: the phone has no "
+    "model catalogue, so nothing was read or changed.")
 
 #: Card fit policy. These are POLICY, not measurements: a model within 85% of a
 #: measured card is called "fits" (room for the desktop and another lane), up to
@@ -1590,7 +1604,7 @@ def presets_only(*, path: Optional[Path] = None,
 
 
 # --------------------------------------------------------------------------
-#   Wiring: seven routes, PC only, and nothing else touched
+#   Wiring: seven routes, PC only but for two reads, and nothing else touched
 # --------------------------------------------------------------------------
 
 def _peer_local(handler) -> tuple:
@@ -1654,9 +1668,10 @@ def install(handler_cls, *, origin_ok, token_ok, read_body,
     origin and token checks. Every other request goes to the original handler
     untouched. Returns the banner line.
 
-    PC ONLY, on every method: a phone bearer token must never reach a model
-    catalogue (`CLAUDE.md`'s standing rule), so `from_this_pc` is checked before
-    a body is read. It is injectable so a suite can drive both sides with no
+    PC ONLY, on every method but two reads: a phone bearer token must never
+    reach a model catalogue (`CLAUDE.md`'s standing rule), so `from_this_pc` is
+    checked before a body is read. `PHONE_READABLE` (what is loaded now, and
+    what was already measured) skips only that check: no POST is ever in it. It is injectable so a suite can drive both sides with no
     network; the shipped default is `jarvis_owner_check.from_this_pc` - the
     project's one rule, not a second one of this module's.
 
@@ -1666,7 +1681,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body,
     get0 = getattr(handler_cls, "do_GET", None)
     post0 = getattr(handler_cls, "do_POST", None)
     if getattr(post0, "_jarvis_model_recommendations", False):
-        return "  models     recommendations already on (seven PC-only routes)"
+        return "  models     recommendations already on (five PC-only routes, two reads)"
 
     def _pc(handler) -> bool:
         check = from_this_pc
@@ -1681,7 +1696,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body,
         except Exception:
             return False
 
-    def _allowed(handler) -> bool:
+    def _allowed(handler, route: str = "") -> bool:
         try:
             if not origin_ok(handler):
                 handler._send(403, {"error": "cross-origin request refused"})
@@ -1692,6 +1707,8 @@ def install(handler_cls, *, origin_ok, token_ok, read_body,
         except Exception:
             handler._send(401, {"error": "bad or missing X-Jarvis-Token"})
             return False
+        if route in PHONE_READABLE:
+            return True                   # a read the phone may make too
         if not _pc(handler):
             handler._send(403, {"ok": False, "error": DESKTOP_ONLY_REFUSAL})
             return False
@@ -1703,7 +1720,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body,
             if get0 is None:
                 return self._send(404, {"error": "that address is not a Jarvis route"})
             return get0(self)
-        if not _allowed(self):
+        if not _allowed(self, route):
             return None
         try:
             if route == PATH_RESOURCES:
@@ -1753,4 +1770,5 @@ def install(handler_cls, *, origin_ok, token_ok, read_body,
     handler_cls.do_GET = do_GET
     handler_cls.do_POST = do_POST
     return ("  models     recommendations ready at /api/models/recommendations, "
-            "/api/models/resources and /api/models/measured (PC only)")
+            "/api/models/resources and /api/models/measured (the last two "
+            "readable from a paired phone)")

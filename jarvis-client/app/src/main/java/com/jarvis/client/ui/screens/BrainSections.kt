@@ -332,6 +332,8 @@ internal object BrainSections {
             hint = "",
             plates = listOf(
                 Plate("models", guard = "brain.model.models"),
+                Plate("model-loaded", guard = "brain.model.resources"),
+                Plate("model-measured", guard = "brain.model.measured"),
                 Plate("hardware", guard = "settings.hardware"),
                 Plate("tutorials", guard = "brain.model.tutorials"),
                 Plate("pc-help", guard = "brain.model.pc-help"),

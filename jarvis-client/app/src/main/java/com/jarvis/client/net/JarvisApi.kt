@@ -696,6 +696,17 @@ class JarvisApi(
     /** `GET /api/update/status` - versions, phase, and whether asking is allowed. */
     suspend fun updateStatus(): ApiResult<JsonObject> = probe(PhoneUpdate.STATUS_PATH)
 
+    // ------------------------------------------------------- model status ----
+    // "Loaded now" and "Measured results" (docs/JARVIS-API.md 160.1 and 160.2;
+    // shapes in [ModelStatus]). Two reads the PC allows a paired phone since
+    // 2026-12-12; neither changes anything, and neither is a model catalogue.
+
+    /** `GET /api/models/resources` - what is loaded on the PC right now. */
+    suspend fun modelResources(): ApiResult<JsonObject> = probe(ModelStatus.RESOURCES_PATH)
+
+    /** `GET /api/models/measured` - the benchmark results already stored on the PC. */
+    suspend fun modelMeasured(): ApiResult<JsonObject> = probe(ModelStatus.MEASURED_PATH)
+
     /**
      * `POST /api/update/request` - ask for the update. The body is fixed and
      * empty ([PhoneUpdate.REQUEST_BODY]); the PC answers 202 `pending` while its

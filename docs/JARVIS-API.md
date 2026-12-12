@@ -30889,6 +30889,13 @@ second, video memory and context window, and says exactly that.
 
 ### 160.1 What is loaded right now, and what it costs: `GET /api/models/resources` (added 2026-11-09)
 
+**On the phone too since 2026-12-12.** A paired phone may make this read
+(`jarvis_model_recommendations.PHONE_READABLE`): the owner made the phone their
+main app. The phone's Brain shows the answer's `words`, `warnings` and
+`read_at_words` on its "Loaded now" plate (`ModelStatusPlate.kt`), read-only.
+The server's own origin and token checks still run; every other advisor route
+stays PC-only.
+
 The owner's ask of 2026-11-08, from two Brain -> Model screenshots: *"the model
 section should tell me whats currently loaded into jarvis, how much memory is
 jarvis using of each gpu, how much other computer resources jarvis is uses
@@ -30992,6 +30999,11 @@ The route is PC-only and `GET`-only: a phone is refused 403 before the read
 radar - see `docs/ARCHITECTURE.md` §8 for that one-sided decision and why.
 
 ### 160.2 Measured results: `GET /api/models/measured` (added 2026-11-09)
+
+**On the phone too since 2026-12-12**, the same way as 160.1: the phone's
+"Measured results" plate shows `words` and up to five of `runs` then
+`scorecards` (each row's `day`, `model` or `suite_label`, and `words`). Starting
+a benchmark (`POST /api/models/benchmark`) stays PC-only.
 
 **What it is.** The Brain Model pane's "Measured results" card: the benchmark
 results that are ALREADY stored on this PC, in the two plain stores section 205

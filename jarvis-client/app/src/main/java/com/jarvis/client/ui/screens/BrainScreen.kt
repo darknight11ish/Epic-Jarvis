@@ -1438,6 +1438,21 @@ fun BrainScreen(
                     }
                 }
 
+                // "Loaded now" and "Measured results" (2026-12-12; JARVIS-API
+                // sections 160.1 and 160.2): the PC's own words for what is
+                // loaded and what was already measured. Read-only; each reads
+                // through JarvisRuntime itself (ModelStatusPlate.kt).
+                if (menus.shows("brain.model.resources")) plate("model-loaded", drawn = { true }) {
+                    MenuFrame(menus, "brain.model.resources") {
+                        ModelLoadedSection()
+                    }
+                }
+                if (menus.shows("brain.model.measured")) plate("model-measured", drawn = { true }) {
+                    MenuFrame(menus, "brain.model.measured") {
+                        ModelMeasuredSection()
+                    }
+                }
+
                 // backend/hardware.patch (docs/HARDWARE-PROFILES.md 4.6, "Phone"):
                 // the cards and the three setups, above the second card's own
                 // switches. Reads and acts through JarvisRuntime directly
