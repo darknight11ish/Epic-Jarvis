@@ -1810,15 +1810,17 @@ PROFILES: dict = {
             "Search what was said in recordings, and read one recording's words",
             "Make a NEW spreadsheet, Word document or slide deck from text you give it, "
             "after one card that shows the full text",
+            "Turn a recording of up to four hours into a NEW transcript file beside it, "
+            "with time stamps and who spoke, after one card; it runs in the background",
         ],
         "touches": "files",
         "limits": [
             "Only inside \"Folders Jarvis may look in\". With no folder listed the "
             "tool is not offered at all",
             "One part of one file per call - a long document comes back in pieces",
-            "Reading, except two actions that each ask first: turning pictures into a PDF "
-            "and making a new office file. Both write ONE NEW file only; it never "
-            "overwrites, renames, moves or deletes a file",
+            "Reading, except three actions that each ask first: turning pictures into a PDF, "
+            "making a new office file and saving a recording's transcript. Each writes ONE "
+            "NEW file only; it never overwrites, renames, moves or deletes a file",
             "A file or folder on the \"Protected from Jarvis\" list is refused "
             "before it is opened",
         ],

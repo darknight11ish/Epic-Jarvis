@@ -1075,6 +1075,10 @@ product_check_enable     = "ask"
 # showing the full text, then the write. Off until [office] enabled is "on".
 office_create_file       = "ask"
 
+# Turning one recording into a NEW transcript file beside it (jarvis_transcripts.py,
+# 2026-12-12): one card per recording, then the work runs on this PC in the background.
+recording_transcript_write = "ask"
+
 # Comparing the installed models, one after another (jarvis_model_compare.py, 2026-12-11):
 # one card naming the models, then the run. Nothing changes which model Atlas uses.
 model_compare_run        = "ask"

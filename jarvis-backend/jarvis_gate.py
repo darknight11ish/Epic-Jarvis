@@ -4401,3 +4401,23 @@ _RISK.update({
 _RISK.update({
     "job_page_read": ("no", "outbound", "makes this PC fetch the one web page named on the card, to check a job posting for the warning signs of a fake job; that website will see the address of this PC and the request cannot be taken back; nothing of yours (resume, email, files, memory) goes with it, and no link on the page is followed"),
 })
+
+# --------------------------------------------------------------------------
+#   Turning a recording into a transcript file (jarvis_transcripts.py, 2026-12-12)
+# --------------------------------------------------------------------------
+# `recording_transcript_write` is the action the `my_files` tool's `transcribe`
+# is asked under (one recording in a folder the owner listed under "Folders
+# Jarvis may look in" becomes ONE new transcript file beside it). It has its own
+# "ask" line in both shipped settings copies and `jarvis_transcripts.prepare()`
+# refuses any other tier, so it asks every time; the rows only make the card say
+# what really happens. HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base
+# + repair tool, never a new patch).
+_TOOL_ACTIONS.update({
+    "recording_transcript_write": "recording_transcript_write",
+})
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "recording_transcript_write",  # jarvis_transcripts.py acts only on tier "ask": ONE card per recording; a denial answers that recording, never a standing rule (2026-12-12)
+}
+_RISK.update({
+    "recording_transcript_write": ("yes", "local", "turns the speech in one recording into words on this PC and saves them as ONE new transcript file beside it; the recording is not changed, no existing file is overwritten (a new name is used instead), nothing is sent anywhere, and the new file can be deleted again, which is the whole change"),
+})

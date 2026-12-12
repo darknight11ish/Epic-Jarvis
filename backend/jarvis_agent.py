@@ -1766,6 +1766,9 @@ FILES_CONVERT_ACTION = "convert_images"
 #: The one write of `make_file` (jarvis_office.py, 2026-12-11): a NEW spreadsheet,
 #: document or slide file inside a listed folder, one card each.
 FILES_OFFICE_ACTION = "office_create_file"
+#: The one write of `transcribe` (jarvis_transcripts.py, 2026-12-12): ONE new
+#: transcript file beside a recording in a listed folder, one card each.
+FILES_TRANSCRIPT_ACTION = "recording_transcript_write"
 #: One answer reads at most this many parts of documents - a part is at most
 #: jarvis_documents.PART_TOKENS (1,200), and the 8 GB card's whole working
 #: memory is about 8,000 tokens (docs/feasibility-2026-09-26/hardware.md).
@@ -1983,6 +1986,18 @@ def _prepare_my_files(args: dict):
         except Exception as exc:                  # noqa: BLE001
             return None, f"Make an office file (unavailable: {type(exc).__name__})"
         return OFFICE.prepare(args)
+    if action in ("transcribe", "transcripts"):
+        # A recording into ONE new transcript file beside it (jarvis_transcripts.py,
+        # 2026-12-12). `transcribe` checks everything and returns the card's
+        # words; nothing is written until the ordinary card says yes.
+        # `transcripts` only reads the job list (names and counts, never words).
+        try:
+            import jarvis_transcripts as TR
+        except Exception as exc:                  # noqa: BLE001
+            return None, f"Make a transcript (unavailable: {type(exc).__name__})"
+        if action == "transcripts":
+            return {"status": True}, "See how the recordings being transcribed are going"
+        return TR.prepare(args)
     try:
         import jarvis_documents as DOCS
     except Exception as exc:
@@ -2082,6 +2097,19 @@ def _run_my_files(args: dict, plan_obj, **_) -> dict:
         if not state:
             return {"ok": False, "error": "that file was not worked out, so nothing was written."}
         return OFFICE.make(state)
+    if action in ("transcribe", "transcripts"):
+        try:
+            import jarvis_transcripts as TR
+        except Exception as exc:                  # noqa: BLE001
+            return {"ok": False, "error": f"making transcripts is not available here "
+                                          f"({type(exc).__name__})"}
+        if action == "transcripts":
+            return TR.status()
+        state = plan_obj if isinstance(plan_obj, dict) else None
+        if not state or not state.get("recording"):
+            return {"ok": False, "error": "that recording was not worked out, so nothing "
+                                          "was started."}
+        return TR.run(state)
     try:
         import jarvis_documents as DOCS
     except Exception as exc:                      # noqa: BLE001
@@ -7947,14 +7975,16 @@ TOOLS: dict = {
         "read_media: one recording's words. search_media: stored spoken and "
         "on-screen recording words. convert: pictures to one PDF, or one "
         "picture to another format. make_file: a NEW spreadsheet, document or "
-        "slides file.",
+        "slides file. transcribe: a recording into a NEW transcript file beside it. "
+        "transcripts: how those are going.",
         {"type": "object", "properties": {
             "action": {"type": "string", "enum": ["find", "search", "read", "map", "read_media",
-                                                  "search_media", "convert", "make_file"]},
+                                                  "search_media", "convert", "make_file",
+                                                  "transcribe", "transcripts"]},
             "words": {"type": "string", "description": "a few words; for read, the part; for map, "
                                                        "the question"},
-            "path": {"type": "string", "description": "read / read_media: the full path; map: a "
-                                                      "folder or a project id"},
+            "path": {"type": "string", "description": "read / read_media / transcribe: the full "
+                                                      "path; map: a folder or a project id"},
             "part": {"type": "integer", "description": "read: which part, from its list"},
             "paths": {"type": "array", "items": {"type": "string"},
                       "description": "convert: the pictures, in order"},
@@ -7974,6 +8004,8 @@ TOOLS: dict = {
             if str((args or {}).get("action") or "").strip().lower() == "convert"
             else FILES_OFFICE_ACTION
             if str((args or {}).get("action") or "").strip().lower() == "make_file"
+            else FILES_TRANSCRIPT_ACTION
+            if str((args or {}).get("action") or "").strip().lower() == "transcribe"
             else "file_read"),
         instead={"notes_search": "For Obsidian or Joplin notes, use notes_search.",
                  "file_read": "For a PDF or Word file, use this, not file_read."}),
@@ -11011,7 +11043,8 @@ _NUDGE_TOOL_WORDS = {
     "calendar_read": ("calendar", "appointment", "meeting", "schedule"),
     "email_check": ("email", "inbox", "messages", "mail"),
     "notes_search": ("notes", "search", "find", "jot"),
-    "my_files": ("files", "document", "folder", "find", "spreadsheet", "slides"),
+    "my_files": ("files", "document", "folder", "find", "spreadsheet", "slides",
+                 "transcript"),
     "home_control": ("light", "turn off", "switch", "dim", "lock", "unlock"),
     "home_read": ("light", "door", "thermostat", "locked", "state"),
     "todo_add": ("to-do", "todo", "task", "list"),
@@ -14681,7 +14714,8 @@ TOOL_HINTS = {
     "my_files": (r"\bfiles?\b", r"\bdocuments?\b", r"\bfolder\b", r"\bfind\b",
                  r"\binvoice\b", r"\bpdf\b", r"\blease\b", r"\bagreement\b", r"where is",
                  r"\bspreadsheet\b", r"\bexcel\b", r"\bslides?\b", r"\bslide deck\b",
-                 r"\bpowerpoint\b", r"\bword (doc|document)\b"),
+                 r"\bpowerpoint\b", r"\bword (doc|document)\b",
+                 r"\btranscri(?:be|bed|bing|pt|pts|ption)\b"),
     "send_file_to_phone": (r"\bsend\b.*\bfiles?\b", r"\bfiles?\b.*\bphone\b",
                            r"\bdownload\b", r"\bview (it|the file)\b",
                            r"\bto my phone\b"),

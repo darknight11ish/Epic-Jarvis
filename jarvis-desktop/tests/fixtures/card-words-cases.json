@@ -495,6 +495,10 @@
       "title": "Atlas wants to record a call"
     },
     {
+      "action": "recording_transcript_write",
+      "title": "Atlas wants to turn a recording into a transcript file"
+    },
+    {
       "action": "referee_tick",
       "title": "Atlas wants to tick a goal step whose number reached its target"
     },
@@ -2105,6 +2109,18 @@
       "notice": {
         "title": "Atlas wants to record a call",
         "summary": "Atlas wants to record a call.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "recording_transcript_write",
+      "notice": {
+        "title": "Atlas wants to turn a recording into a transcript file",
+        "summary": "Atlas wants to turn a recording into a transcript file.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
