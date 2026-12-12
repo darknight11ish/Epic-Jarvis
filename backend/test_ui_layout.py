@@ -186,8 +186,9 @@ check("each device sees it in ITS OWN words",
       and U.pending_for("desktop")[0]["region"] == "left_rail"
       and U.pending_for("phone")[0]["card"] == "brain.work.today"
       and U.pending_for("phone")[0]["region"] == "composer")
-check("what a device fetches is only names, never free text",
-      set(U.pending_for("desktop")[0]) == {"id", "verb", "card", "region", "size", "layout", "created", "expires"})
+check("what a device fetches is only names, never free text (a saved layout's name is a checked short name)",
+      set(U.pending_for("desktop")[0]) == {"id", "verb", "card", "region", "size", "layout", "name",
+                                           "created", "expires"})
 check("an unknown device gets nothing", U.pending_for("tv") == [])
 check("answering removes it from that device's list only",
       U.answer("uc-1", "desktop", True, "ok") and U.pending_for("desktop") == []
@@ -411,6 +412,45 @@ check("an undo the desktop had nothing for is not 'said no', and offers redo",
       "said no" not in w and "stayed as it is" in w and "redo that layout change" in w
       and "to put it back" not in w)
 check("'show the calendar' still belongs to the calendar", P("show the calendar") is None)
+
+# --- saved layouts by name (2026-12-12) ----------------------------------------
+c = P("save this layout as my morning layout")
+check("save this layout as morning -> save, desktop only, a tidy name",
+      c and c["verb"] == "save" and c["name"] == "Morning" and c["devices"] == ["desktop"])
+c = P("use my evening layout")
+check("use my evening layout -> the desktop's own saved layout, by name",
+      c and c["verb"] == "layout" and c["layout"] == "" and c["name"] == "Evening")
+check("the three hint names work without 'my'", P("switch to the focus layout")["name"] == "Focus")
+check("any other name needs 'my' (the dark layout is still not ours)",
+      P("switch to the dark layout") is None and P("switch to my dark layout")["name"] == "Dark")
+check("a built-in name cannot be saved over, said plainly",
+      "built-in" in P("save this layout as simple")["problem"])
+check("the phone has no saved layouts, said plainly",
+      "not saved layouts" in P("save this layout as morning on my phone")["problem"])
+check("'save the file as morning' is not a layout sentence", P("save the file as morning") is None)
+fresh()
+row = U.submit({"verb": "save", "name": "Morning", "devices": ["desktop"]})
+check("a save is queued with its name for the desktop alone",
+      row["name"] == "Morning" and [c["name"] for c in U.pending_for("desktop")] == ["Morning"])
+for bad in ({"verb": "save", "name": "", "devices": ["desktop"]},
+            {"verb": "save", "name": "<b>x</b>", "devices": ["desktop"]},
+            {"verb": "save", "name": "Simple", "devices": ["desktop"]},
+            {"verb": "layout", "name": "Morning", "devices": ["phone"]}):
+    try:
+        U.submit(bad)
+        check(f"refused: {bad}", False)
+    except ValueError:
+        check(f"refused: {bad}", True)
+w = U.words_for({"verb": "save", "name": "Morning", "devices": ["desktop"],
+                 "results": {"desktop": {"ok": True, "said": ""}}})
+check("the done line names the saved layout", "saved this layout as Morning on your desktop" in w)
+w = U.words_for({"verb": "layout", "layout": "", "name": "Morning", "devices": ["desktop"],
+                 "results": {"desktop": {"ok": False, "said": "You have no saved layout called Morning."}}})
+check("a name the desktop has not saved is the desktop's own words", "no saved layout called Morning" in w)
+js = (HERE.parent / "jarvis-desktop" / "src" / "hud-chat-layout.js").read_text(encoding="utf-8")
+check("the desktop's verbs are the backend's",
+      re.search(r"CHAT_VERBS = Object\.freeze\(\[([^\]]*)\]", js).group(1).replace('"', "").replace(" ", "")
+      == ",".join(U.VERBS))
 
 print(f"\n{len(PASSED)} passed, 0 skipped, {len(FAILS)} failed")
 sys.exit(1 if FAILS else 0)

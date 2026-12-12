@@ -3073,6 +3073,10 @@ backend routes, in both directions; the rest are listed here only.
   phone show it; the quick bar is the one-line box for a quick question and has no room for an
   editable list, so a several-step message typed there is sent as written. Its switch, like every chat
   helper's, is per app (Settings -> Chat helpers), because each helper is drawn by the app.
+- **Saved layouts by name are the desktop's alone** (2026-12-12). "Save this layout as Morning" and
+  "use my morning layout" keep and switch named layouts in Edit HUD's own Layouts list. The phone has
+  one Home with four groups of cards and no whole layouts to keep, so chat tells it so plainly; moving,
+  hiding and showing its cards by chat still work there.
 - **"What Atlas did" has a button on the PC's main window and none on the phone** (2026-12-12). The
   phone opens the same list when asked ("what did you do today?", typed or in Atlas Live); its Home has
   no room for another standing button, and the phone already has the Undo shelf and Past approvals on

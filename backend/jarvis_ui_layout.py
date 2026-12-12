@@ -207,7 +207,20 @@ DESKTOP_FIXED = {
     "right now": "Right now", "settings": "Settings",
 }
 
-VERBS = ("move", "size", "hide", "show", "undo", "redo", "layout")
+VERBS = ("move", "size", "hide", "show", "undo", "redo", "layout", "save")
+
+#: THE OWNER'S OWN SAVED LAYOUTS BY NAME (2026-12-12, the owner's "saved
+#: morning/focus/evening layouts"). "Save this layout as Morning" keeps the
+#: desktop's current arrangement under that name in Edit HUD's own Layouts list
+#: (`hud-edit.js` `saveLayoutAs`), and "use my morning layout" switches back to
+#: it. The backend never sees the layouts themselves: it passes the NAME, and
+#: the desktop finds it in its own list or says it has none by that name. These
+#: three names are understood even without "my"; any other name needs "my", so
+#: "switch to the dark layout" is still not ours to guess.
+SAVED_HINTS = ("morning", "focus", "evening")
+#: The longest name a saved layout may have, in chat (Edit HUD keeps more).
+SAVED_NAME_MAX = 30
+_SAVED_NAME = re.compile(r"^[a-z0-9][a-z0-9 ']{0,29}$")
 SIZES = ("wider", "narrower", "taller", "shorter", "bigger", "smaller", "full", "half")
 
 
@@ -316,6 +329,18 @@ def find_layout(phrase: str) -> Optional[str]:
     return None
 
 
+def saved_name(phrase: str) -> str:
+    """The owner's own layout name, tidied ("my morning" -> "Morning"), or ""
+    when it is not a short plain name. A built-in layout's name is not one: it
+    already has a place, and saving over it would hide which is which."""
+    p = _norm(phrase or "")
+    p = re.sub(r"^(?:the|my|a)\s+", "", p)
+    p = re.sub(r"\s+(?:layout|one|screen|setup|view)$", "", p).strip()
+    if not p or not _SAVED_NAME.match(p) or find_layout(p) is not None:
+        return ""
+    return " ".join(w[:1].upper() + w[1:] for w in p.split(" "))
+
+
 def find_region(phrase: str) -> Optional[str]:
     p = re.sub(r"^(?:the|my)\s+", "", _norm(phrase))
     for rid, names in REGIONS.items():
@@ -351,6 +376,10 @@ _LAYOUT_SWITCH = re.compile(
     r"^(?:switch|change|go|swap|flip)(?:\s+(?:over\s+)?(?:to|back\s+to))\s+(?P<name>.+?)\s+layout$"
     r"|^(?:use|load|open|apply|set)\s+(?:the\s+|my\s+)?(?P<name2>.+?)\s+layout$"
     r"|^go\s+back\s+to\s+(?P<name3>just talk|simple|one box|custom grid|face only)$")
+
+_SAVE_AS = re.compile(
+    r"^(?:save|keep|store)\s+(?:this|the current|my current|the|my)\s+(?:layout|screen|setup)\s+as\s+"
+    r"(?:my\s+|the\s+|a\s+)?(?P<name>.+?)(?:\s+(?:layout|one|screen|setup))?$")
 
 _UNDO = re.compile(
     r"^(?:undo|take back|reverse)\s+(?:that|the last|my last)\s+(?:layout|screen|card)\s+change$"
@@ -394,11 +423,45 @@ def parse(text: str) -> Optional[dict]:
     if _REDO.match(t):
         out["verb"] = "redo"
         return out
+    sm = _SAVE_AS.match(t)
+    if sm:
+        name = saved_name(sm.group("name"))
+        builtin = find_layout(sm.group("name"))
+        if builtin is not None:
+            out.update(verb="save", devices=[], problem=(
+                f"{LAYOUTS[builtin][0]} is one of the built-in layouts, so it keeps its own "
+                "arrangement. Pick another name, like Morning, Focus or Evening."))
+            return out
+        if not name:
+            return None
+        out["verb"] = "save"
+        out["name"] = name
+        out["devices"] = ["desktop"]
+        if "phone" in wanted and "desktop" not in wanted:
+            out["devices"] = []
+            out["problem"] = ("The phone has one Home with four groups of cards, not saved "
+                              "layouts. Layouts are on the desktop - say it again without "
+                              "\"on my phone\".")
+        return out
     lm = _LAYOUT_SWITCH.match(t)
     if lm:
-        got = find_layout(lm.group("name") or lm.group("name2") or lm.group("name3"))
+        raw = lm.group("name") or lm.group("name2") or lm.group("name3")
+        got = find_layout(raw)
         if got is None:
-            return None                 # "switch to the dark layout" is not ours to guess
+            name = saved_name(raw)
+            mine = re.search(r"\bmy\b", t) is not None
+            if not name or not (mine or name.lower() in SAVED_HINTS):
+                return None             # "switch to the dark layout" is not ours to guess
+            out["verb"] = "layout"
+            out["layout"] = ""
+            out["name"] = name
+            out["devices"] = ["desktop"]
+            if "phone" in wanted and "desktop" not in wanted:
+                out["devices"] = []
+                out["problem"] = ("The phone has one Home with four groups of cards, not saved "
+                                  "layouts. Layouts are on the desktop - say it again without "
+                                  "\"on my phone\".")
+            return out
         out["verb"] = "layout"
         out["layout"] = got
         out["devices"] = ["desktop"]
@@ -541,11 +604,14 @@ def submit(cmd: dict, *, now: Optional[float] = None) -> dict:
     pregion = str(cmd.get("phone_region") or "")
     size = str(cmd.get("size") or "")
     layout = str(cmd.get("layout") or "")
-    if verb == "layout":
-        if layout not in LAYOUTS:
-            raise ValueError("unknown layout")
-        if "phone" in devices:
-            raise ValueError("the phone has no whole layouts")
+    name = str(cmd.get("name") or "")
+    if verb in ("layout", "save") and not layout:
+        if not name or saved_name(name) != name:
+            raise ValueError("that is not a layout name I can use")
+    if verb == "layout" and layout and layout not in LAYOUTS:
+        raise ValueError("unknown layout")
+    if verb in ("layout", "save") and "phone" in devices:
+        raise ValueError("the phone has no whole layouts")
     if verb in ("move", "size", "hide", "show"):
         if "desktop" in devices:
             if card not in CARDS:
@@ -570,7 +636,7 @@ def submit(cmd: dict, *, now: Optional[float] = None) -> dict:
         data = _load()
         row = {"id": f"uc-{data['next']}", "verb": verb, "card": card, "phone_card": pcard,
                "region": region, "phone_region": pregion,
-               "size": size, "layout": layout, "devices": devices, "created": now, "expires": now + LIFETIME_S,
+               "size": size, "layout": layout, "name": name, "devices": devices, "created": now, "expires": now + LIFETIME_S,
                "results": {}}
         data["next"] += 1
         data["commands"] = (data["commands"] + [row])[-MAX_KEPT:]
@@ -584,7 +650,8 @@ def submit(cmd: dict, *, now: Optional[float] = None) -> dict:
 
 def pending_for(device: str, *, now: Optional[float] = None) -> list:
     """What `device` has not answered yet and that has not expired. The command
-    carries no free text: only the verb and catalogue names."""
+    carries no free text: only the verb and catalogue names, and for a saved
+    layout its short plain name (`saved_name`: letters, digits, spaces)."""
     now = _clock() if now is None else now
     if device not in DEVICES:
         return []
@@ -595,7 +662,7 @@ def pending_for(device: str, *, now: Optional[float] = None) -> list:
                     and device not in (c.get("results") or {})
                     and float(c.get("expires") or 0) > now):
                 row = {k: c.get(k) for k in
-                       ("id", "verb", "card", "region", "size", "layout", "created", "expires")}
+                       ("id", "verb", "card", "region", "size", "layout", "name", "created", "expires")}
                 if device == "phone":
                     # The phone reads the same keys; they hold ITS words.
                     row["card"] = c.get("phone_card") or ""
@@ -655,6 +722,10 @@ def _what(cmd: dict, device: str = "desktop") -> str:
                 "bigger": f"made {label} bigger", "smaller": f"made {label} smaller",
                 "full": f"made {label} full width",
                 "half": f"made {label} half width"}.get(cmd.get("size"), f"resized {label}")
+    if verb == "save":
+        return f"saved this layout as {cmd.get('name') or 'that name'}"
+    if verb == "layout" and not cmd.get("layout"):
+        return f"switched to your {cmd.get('name') or 'saved'} layout"
     if verb == "layout":
         return f"switched to the {LAYOUTS.get(cmd.get('layout'), ('that',))[0]} layout"
     if verb == "undo":

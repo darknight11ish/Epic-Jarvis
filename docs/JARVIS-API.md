@@ -43189,6 +43189,18 @@ event link is stale, and keeps chat's own short undo history in memory. A device
 applier is told so in chat with nothing queued for it.
 See ARCHITECTURE.md section 8.
 
+**Saved layouts by name** (2026-12-12, desktop only). "Save this layout as Morning"
+queues `{"verb": "save", "name": "Morning"}`, and "use my morning layout" queues
+`{"verb": "layout", "layout": "", "name": "Morning"}`. `name` is a short plain name
+(letters, digits, spaces, at most 30 characters; never a built-in layout's name),
+checked again by `submit` and by the desktop. The desktop keeps the current
+arrangement under that name in Edit HUD's own Layouts list (`hud-presets.js`
+`saveLayoutAs`: saying it again updates that layout in place) and switches to it by
+name (`userLayoutNamed`, any case); a name it has not saved is answered with its own
+words, and nothing changes. Morning, Focus and Evening are understood without "my";
+any other name needs "my", so "switch to the dark layout" is still left to the rest of
+chat. The phone has one Home and no saved layouts, and chat says so.
+
 ## Google Tasks (stage 1 read, stage 2 add and tick off)
 
 Installed by `plugins/ready/google-tasks` (no patch). All routes sit behind the

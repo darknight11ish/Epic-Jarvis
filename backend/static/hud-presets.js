@@ -317,6 +317,38 @@ export function applyUserLayout(doc, id) {
   });
 }
 
+/** One saved layout by its NAME, any case, or null (2026-12-12: "use my
+ *  morning layout" said in chat names a layout, it does not know its id). */
+export function userLayoutNamed(doc, name) {
+  const want = String(name || "").trim().replace(/\s+/g, " ").toLowerCase();
+  if (!want) return null;
+  return userLayouts(normalizeLayout(doc)).find((entry) => String(entry.name || "")
+    .trim().replace(/\s+/g, " ").toLowerCase() === want) || null;
+}
+
+/**
+ * "Save this layout as Morning" (2026-12-12). Keeps the CURRENT arrangement
+ * under that name and makes it the active layout. A layout already saved under
+ * the same name (any case) is replaced in place - same id, new arrangement -
+ * so saying it again updates Morning rather than making "Morning copy". A full
+ * list refuses, exactly as Duplicate does.
+ */
+export function saveLayoutAs(doc, name) {
+  const clean = normalizeLayout(doc);
+  const wanted = String(name || "").trim().replace(/\s+/g, " ").slice(0, USER_NAME_MAX);
+  if (!wanted) return { doc: clean, refused: "A name is needed.", replaced: false };
+  const same = userLayoutNamed(clean, wanted);
+  if (!same && userLayouts(clean).length >= MAX_USER_PRESETS) {
+    return { doc: clean, refused: `You can keep up to ${MAX_USER_PRESETS} layouts. Delete one first.`, replaced: false };
+  }
+  const id = same ? same.id : newLayoutId(clean, clean.base_preset);
+  const entry = entryFromDocument(clean, wanted, id);
+  const library = same
+    ? userLayouts(clean).map((item) => (item.id === id ? entry : item))
+    : [...userLayouts(clean), entry];
+  return { doc: withLibrary({ ...clean, id, name: wanted }, library, id, wanted), refused: "", replaced: Boolean(same) };
+}
+
 /** Delete a user layout. Deleting the active one falls back to its base. */
 export function deleteUserLayout(doc, id) {
   const clean = normalizeLayout(doc);

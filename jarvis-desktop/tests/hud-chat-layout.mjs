@@ -117,7 +117,7 @@ const verb = (name, card = "") => ({ id: "uc-1", verb: name, card, region: "", s
 
 /* ------------------------ 2. a command is ONE editor action --------------- */
 {
-  check("the verbs are the backend's seven", CHAT_VERBS.join() === "move,size,hide,show,undo,redo,layout");
+  check("the verbs are the backend's eight", CHAT_VERBS.join() === "move,size,hide,show,undo,redo,layout,save");
   const m = actionFor(move("calendar", "right_rail"));
   check("move becomes moveCard with the id and region",
     m.action && m.action.type === "moveCard" && m.action.id === "calendar" && m.action.region === "right_rail");
@@ -308,6 +308,42 @@ const verb = (name, card = "") => ({ id: "uc-1", verb: name, card, region: "", s
   check("the five regions chat names map to what the desktop can use",
     EDIT_REGIONS.length === 3 && CHAT_SIZE_WORDS.length === 8);
   ok("wiring");
+}
+
+/* ------------------------ saved layouts by name (2026-12-12) --------------- */
+{
+  const save = actionFor({ verb: "save", name: "Morning" });
+  check("save becomes the editor's saveLayoutAs with the name",
+    save.action && save.action.type === "saveLayoutAs" && save.action.name === "Morning");
+  const use = actionFor({ verb: "layout", layout: "", name: "Morning" });
+  check("a layout by name becomes useUserLayoutNamed",
+    use.action && use.action.type === "useUserLayoutNamed" && use.action.name === "Morning");
+  check("an odd name is refused in words",
+    /not a layout name/.test(actionFor({ verb: "save", name: "<b>x</b>" }).said)
+    && /not a layout name/.test(actionFor({ verb: "save", name: "" }).said));
+  const editor = fakeEditor(presetLayout("cockpit"));
+  const chat = createChatLayout(editor);
+  const missing = chat.handle({ verb: "layout", layout: "", name: "Morning" });
+  check("switching to a name never saved says so, and changes nothing",
+    !missing.ok && /no saved layout called Morning/.test(missing.said) && editor.layout.id === "cockpit");
+  const saved = chat.handle({ verb: "save", name: "Morning" });
+  check("save keeps the current arrangement under the name and makes it active",
+    saved.ok && /Saved this layout as Morning/.test(saved.said) && editor.layout.name === "Morning"
+    && editor.layout.base_preset === "cockpit");
+  chat.handle({ verb: "layout", layout: "simple" });
+  check("...another layout can then be used", editor.layout.id === "simple");
+  const back = chat.handle({ verb: "layout", layout: "", name: "morning" });
+  check("use my morning layout brings it back, any case",
+    back.ok && /Switched to your morning layout/.test(back.said) && editor.layout.name === "Morning"
+    && editor.layout.base_preset === "cockpit");
+  const ids = editor.layout.user_presets.map((e) => e.id);
+  chat.handle({ verb: "save", name: "MORNING" });
+  check("saving under the same name again updates it in place, no copy",
+    editor.layout.user_presets.filter((e) => e.name.toLowerCase() === "morning").length === 1
+    && editor.layout.user_presets.map((e) => e.id).join() === ids.join());
+  const undo = chat.handle({ verb: "undo" });
+  check("undo that layout change still works after a save", undo.ok);
+  ok("saved layouts by name");
 }
 
 console.log(`\n${passed} passed, ${fails.length} failed`);

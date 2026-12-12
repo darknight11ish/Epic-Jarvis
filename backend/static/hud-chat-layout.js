@@ -33,7 +33,7 @@ import { CHAT_SIZE_WORDS, EDIT_REGIONS } from "./hud-edit.js";
 import { CARD_REGISTRY, PROTECTED_IDS } from "./hud-layout.js";
 
 /** The verbs a command may carry. Anything else is refused. */
-export const CHAT_VERBS = Object.freeze(["move", "size", "hide", "show", "undo", "redo", "layout"]);
+export const CHAT_VERBS = Object.freeze(["move", "size", "hide", "show", "undo", "redo", "layout", "save"]);
 
 /** The whole layouts chat may switch to: the built-in ids (`hud-presets.js`'s
  * LAYOUT_CHOICES, `contract/hud-presets.json`) and the words chat says back. */
@@ -70,6 +70,15 @@ export function actionFor(command) {
   const verb = String(cmd.verb || "");
   if (!CHAT_VERBS.includes(verb)) return { said: "I do not know that screen change." };
   if (verb === "undo" || verb === "redo") return { history: verb };
+  // The owner's own saved layouts, by name (2026-12-12): "save this layout as
+  // Morning" and "use my morning layout". Only a short plain name is taken.
+  const savedName = String(cmd.name || "").trim();
+  if (verb === "layout" && !cmd.layout && !savedName) return { said: "I do not know that layout." };
+  if ((verb === "save" || (verb === "layout" && !cmd.layout)) && !/^[A-Za-z0-9][A-Za-z0-9 ']{0,29}$/.test(savedName)) {
+    return { said: "That is not a layout name I can use." };
+  }
+  if (verb === "save") return { action: { type: "saveLayoutAs", name: savedName } };
+  if (verb === "layout" && !cmd.layout) return { action: { type: "useUserLayoutNamed", name: savedName }, layoutName: savedName };
   if (verb === "layout") {
     const layoutId = String(cmd.layout || "");
     if (!Object.prototype.hasOwnProperty.call(CHAT_LAYOUTS, layoutId)) {
@@ -164,6 +173,8 @@ export function createChatLayout(editor) {
     if (!result.changed) return { ok: true, said: cut(result.note || "Nothing needed to change.") };
     remember(before, editor.layout);
     if (plan.action.type === "usePreset") return { ok: true, said: cut(`Switched to the ${plan.layoutName} layout.`) };
+    if (plan.action.type === "useUserLayoutNamed") return { ok: true, said: cut(`Switched to your ${plan.layoutName} layout.`) };
+    if (plan.action.type === "saveLayoutAs") return { ok: true, said: cut(result.note || "Saved this layout.") };
     const label = LABEL.get(plan.action.id);
     if (plan.action.type === "moveCard") return { ok: true, said: cut(`Moved ${label} to ${plan.where}.`) };
     if (plan.action.type === "setVisible") {

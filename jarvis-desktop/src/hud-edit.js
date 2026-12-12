@@ -79,6 +79,8 @@ import {
   layoutDisplayName,
   layoutSubtitle,
   renameUserLayout,
+  saveLayoutAs,
+  userLayoutNamed,
 } from "./hud-presets.js";
 
 /* =========================================================================
@@ -1062,6 +1064,23 @@ export function applyAction(layout, action, { pendingCount = 0 } = {}) {
       if (!entry) return refuse("That layout is not saved here.");
       return whole(deleteUserLayout(base, entry.id), `Deleted "${entry.name}".`);
     }
+    // Saved layouts by name, said in chat (2026-12-12, hud-chat-layout.js).
+    case "saveLayoutAs": {
+      const saved = saveLayoutAs(base, act.name);
+      if (saved.refused) return refuse(saved.refused);
+      return whole(saved.doc, saved.replaced
+        ? `Updated your ${saved.doc.name} layout to this one.`
+        : `Saved this layout as ${saved.doc.name}.`);
+    }
+    case "useUserLayoutNamed": {
+      const entry = userLayoutNamed(base, act.name);
+      if (!entry) {
+        return refuse(`You have no saved layout called ${String(act.name || "").trim() || "that"}. `
+          + `Say "save this layout as ${String(act.name || "").trim() || "Morning"}" first.`);
+      }
+      if (base.id === entry.id) return { layout: base, changed: false, refused: false, note: `${entry.name} is already on.` };
+      return whole(applyUserLayout(base, entry.id), `Layout: ${entry.name}.`);
+    }
     case "duplicateLayout": {
       const copy = duplicateLayout(base);
       if (copy.refused) return refuse(copy.refused);
@@ -1108,6 +1127,7 @@ function clampInt(value, lo, hi, fallback) {
  *  skipped for them. */
 const LAYOUT_LIBRARY_ACTIONS = new Set([
   "usePreset", "useUserLayout", "renameUserLayout", "deleteUserLayout", "duplicateLayout",
+  "saveLayoutAs", "useUserLayoutNamed",
 ]);
 
 /** The Cards drawer's column headings, in plain words. */
