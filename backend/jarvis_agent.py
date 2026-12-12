@@ -1769,6 +1769,10 @@ FILES_OFFICE_ACTION = "office_create_file"
 #: The one write of `transcribe` (jarvis_transcripts.py, 2026-12-12): ONE new
 #: transcript file beside a recording in a listed folder, one card each.
 FILES_TRANSCRIPT_ACTION = "recording_transcript_write"
+#: Step 3 of the family-book plan (2026-12-12): giving names to the speakers in
+#: ONE transcript Atlas made ("Speaker 1" -> "Grandma"), one card each; the old
+#: version is copied through the File Guardian first.
+FILES_NAMES_ACTION = "transcript_speaker_names"
 #: One answer reads at most this many parts of documents - a part is at most
 #: jarvis_documents.PART_TOKENS (1,200), and the 8 GB card's whole working
 #: memory is about 8,000 tokens (docs/feasibility-2026-09-26/hardware.md).
@@ -1986,6 +1990,15 @@ def _prepare_my_files(args: dict):
         except Exception as exc:                  # noqa: BLE001
             return None, f"Make an office file (unavailable: {type(exc).__name__})"
         return OFFICE.prepare(args)
+    if action == "name_speakers":
+        # Names for the speakers in ONE transcript Atlas made (jarvis_transcripts.py,
+        # step 3, 2026-12-12): the card lists each rename and how many lines it
+        # changes; nothing is written until it says yes.
+        try:
+            import jarvis_transcripts as TR
+        except Exception as exc:                  # noqa: BLE001
+            return None, f"Name the speakers (unavailable: {type(exc).__name__})"
+        return TR.prepare_names(args)
     if action in ("transcribe", "transcripts"):
         # A recording into ONE new transcript file beside it, or every recording
         # directly inside one folder, one card for the lot (jarvis_transcripts.py,
@@ -2098,6 +2111,17 @@ def _run_my_files(args: dict, plan_obj, **_) -> dict:
         if not state:
             return {"ok": False, "error": "that file was not worked out, so nothing was written."}
         return OFFICE.make(state)
+    if action == "name_speakers":
+        try:
+            import jarvis_transcripts as TR
+        except Exception as exc:                  # noqa: BLE001
+            return {"ok": False, "error": f"naming speakers is not available here "
+                                          f"({type(exc).__name__})"}
+        state = plan_obj if isinstance(plan_obj, dict) else None
+        if not state or not state.get("transcript"):
+            return {"ok": False, "error": "that change was not worked out, so nothing was "
+                                          "changed."}
+        return TR.run_names(state)
     if action in ("transcribe", "transcripts"):
         try:
             import jarvis_transcripts as TR
@@ -7978,11 +8002,13 @@ TOOLS: dict = {
         "picture to another format. make_file: a NEW spreadsheet, document or "
         "slides file. transcribe: a recording or a folder into NEW transcript files "
         "beside them. "
-        "transcripts: how those are going.",
+        "transcripts: how those are going. name_speakers: in one transcript, words "
+        "like 'Speaker 1 = Grandma'.",
         {"type": "object", "properties": {
             "action": {"type": "string", "enum": ["find", "search", "read", "map", "read_media",
                                                   "search_media", "convert", "make_file",
-                                                  "transcribe", "transcripts"]},
+                                                  "transcribe", "transcripts",
+                                                  "name_speakers"]},
             "words": {"type": "string", "description": "a few words; for read, the part; for map, "
                                                        "the question"},
             "path": {"type": "string", "description": "read / read_media / transcribe: the full "
@@ -8008,6 +8034,8 @@ TOOLS: dict = {
             if str((args or {}).get("action") or "").strip().lower() == "make_file"
             else FILES_TRANSCRIPT_ACTION
             if str((args or {}).get("action") or "").strip().lower() == "transcribe"
+            else FILES_NAMES_ACTION
+            if str((args or {}).get("action") or "").strip().lower() == "name_speakers"
             else "file_read"),
         instead={"notes_search": "For Obsidian or Joplin notes, use notes_search.",
                  "file_read": "For a PDF or Word file, use this, not file_read."}),

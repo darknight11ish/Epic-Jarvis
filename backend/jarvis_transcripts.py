@@ -70,6 +70,7 @@ from __future__ import annotations
 import datetime as _dt
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -866,6 +867,255 @@ def resume(spawn: Optional[Callable] = None) -> int:
     return waiting
 
 
+# --------------------------------------------------------------------------
+#   Step 3 - name the speakers ("Speaker 1" -> "Grandma")
+# --------------------------------------------------------------------------
+
+NAMES_ACTION = "transcript_speaker_names"
+NAMES_VERB = "name_speakers"
+MAX_TRANSCRIPT_BYTES = 8 * 1024 * 1024
+MAX_NAME_CHARS = 40
+ATLAS_MARK = 'transcribed_on: "this PC (Atlas)"'
+_LINE = re.compile(r"^(\[\d{2}:\d{2}:\d{2}\] )([^:\n]+): (.*)$")
+_PAIR = re.compile(r"^\s*(.+?)\s*(?:=|->|→)\s*(.+?)\s*$")
+
+
+def parse_names(words: str) -> list:
+    """`Speaker 1 = Grandma; Speaker 2 -> Uncle Joe` into [(old, new), ...].
+    ValueError with one plain sentence when a part cannot be read."""
+    if not isinstance(words, str) or not words.strip():
+        raise ValueError("say who is who, for example: Speaker 1 = Grandma; Speaker 2 = Joe")
+    pairs = []
+    for part in re.split(r"[;\n]|,(?=[^,]*(?:=|->|→))", words):
+        if not part.strip():
+            continue
+        got = _PAIR.match(part)
+        if not got:
+            raise ValueError(f"I could not read \"{part.strip()[:60]}\" - write it as "
+                             f"Speaker 1 = Grandma")
+        old, new = got.group(1).strip().strip('"'), got.group(2).strip().strip('"')
+        if not new or len(new) > MAX_NAME_CHARS:
+            raise ValueError(f"a name must be 1 to {MAX_NAME_CHARS} characters")
+        if any(ch in new for ch in ":[]\r\n\t") or new.startswith("(") \
+                or any(ord(ch) < 32 for ch in new):
+            raise ValueError(f"\"{new[:40]}\" cannot be a name here (no colons, brackets "
+                             f"or line breaks)")
+        pairs.append((old, new))
+    if not pairs:
+        raise ValueError("say who is who, for example: Speaker 1 = Grandma")
+    if len({old.casefold() for old, _ in pairs}) != len(pairs):
+        raise ValueError("each speaker can be given one name at a time")
+    return pairs
+
+
+def _is_transcript(text: str) -> bool:
+    return text.startswith("---\n") and ATLAS_MARK in text[:1200]
+
+
+def _read_transcript(path: str) -> tuple:
+    """(text, bytes) of an Atlas transcript file, or ValueError."""
+    if not os.path.isfile(path):
+        raise ValueError("that transcript is not there any more")
+    size = os.path.getsize(path)
+    if size > MAX_TRANSCRIPT_BYTES:
+        raise ValueError("that transcript is bigger than 8 MB, which is more than this "
+                         "can change")
+    with open(path, "rb") as handle:
+        data = handle.read()
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        raise ValueError("that file is not a transcript Atlas made")
+    if not _is_transcript(text):
+        raise ValueError("that file is not a transcript Atlas made, so I will not change it")
+    return text, data
+
+
+def _header_list(text: str, key: str) -> list:
+    for line in text.split("\n")[:20]:
+        if line.startswith(key + ": "):
+            try:
+                value = json.loads(line[len(key) + 2:])
+            except ValueError:
+                return []
+            return [str(v) for v in value] if isinstance(value, list) else []
+    return []
+
+
+def apply_names(text: str, pairs: list) -> tuple:
+    """(new text, {old: lines changed}). Only the speaker label at the start of
+    a `[HH:MM:SS] label: words` line and the header's speaker list change;
+    the words people said are never touched."""
+    mapping = {old: new for old, new in pairs}
+    counts = {old: 0 for old in mapping}
+    out = []
+    lines = text.split("\n")
+    in_head = lines[:1] == ["---"]
+    closing = out_closing = 0
+    for index, line in enumerate(lines):
+        if in_head and index > 0 and line == "---":
+            in_head = False
+            closing, out_closing = index, len(out)
+            out.append(line)
+            continue
+        if in_head:
+            if line.startswith("speakers: "):
+                names = _header_list(text, "speakers")
+                renamed = []
+                for name in names:
+                    name = mapping.get(name, name)
+                    if name not in renamed:
+                        renamed.append(name)
+                out.append("speakers: " + json.dumps(renamed))
+                continue
+            if line.startswith("named_speakers: "):
+                continue                              # rewritten below
+            out.append(line)
+            continue
+        got = _LINE.match(line)
+        if got and got.group(2) in mapping:
+            counts[got.group(2)] += 1
+            out.append(got.group(1) + mapping[got.group(2)] + ": " + got.group(3))
+            continue
+        if line.startswith("Speakers: ") and index < closing + 8:
+            names = _header_list(text, "speakers")
+            renamed = []
+            for name in names:
+                name = mapping.get(name, name)
+                if name not in renamed:
+                    renamed.append(name)
+            out.append("Speakers: " + (", ".join(renamed) if renamed else "Speaker") + ".")
+            continue
+        out.append(line)
+    # The names given so far, kept in the header so the book (step 5) and a
+    # later rename both know them. Earlier ones are carried forward.
+    earlier = {}
+    for line in lines[:closing]:
+        if line.startswith("named_speakers: "):
+            try:
+                earlier = dict(json.loads(line[len("named_speakers: "):]))
+            except (ValueError, TypeError):
+                earlier = {}
+    for old, new in mapping.items():
+        source = next((k for k, v in earlier.items() if v == old), old)
+        earlier[source] = new
+    if closing:
+        out.insert(out_closing, "named_speakers: " + json.dumps(earlier, ensure_ascii=False))
+    return "\n".join(out), counts
+
+
+def prepare_names(args: dict, *, tier_of: Optional[Callable] = None,
+                  allowed: Optional[Callable] = None,
+                  framework: Optional[dict] = None):
+    """(plan, card) for giving names to the speakers in ONE transcript Atlas
+    made. Writes nothing."""
+    if not enabled(framework):
+        raise ValueError(OFF_MESSAGE)
+    tier = (tier_of or _tier)(NAMES_ACTION)
+    if tier != "ask":
+        raise ValueError(NOT_ASKED.format(tier=tier).replace("save a transcript",
+                                                              "change a transcript"))
+    raw = args.get("path")
+    if not isinstance(raw, str) or not raw.strip():
+        raise ValueError("say which transcript - its full path")
+    pairs = parse_names(args.get("words") or args.get("names") or "")
+    try:
+        got = (allowed or _allowed)(raw.strip())
+    except Exception as exc:                                # noqa: BLE001
+        raise ValueError(f"the folder list could not be read ({type(exc).__name__}), "
+                         f"so nothing was opened")
+    if not got:
+        raise ValueError("that transcript is not inside a folder on your list, so it was "
+                         "not opened")
+    real = str(got[0])
+    if Path(real).suffix.lower() != ".md":
+        raise ValueError("that is not a transcript file (they end in .md)")
+    text, data = _read_transcript(real)
+    if not os.access(real, os.W_OK):
+        raise ValueError("I cannot change that file (it is read-only)")
+    new_text, counts = apply_names(text, pairs)
+    missing = [old for old, n in counts.items() if n == 0
+               and old not in _header_list(text, "speakers")]
+    if missing:
+        have = _header_list(text, "speakers") or ["Speaker"]
+        raise ValueError(f"{', '.join(missing)} is not a speaker in that transcript; it has "
+                         f"{', '.join(have)}")
+    if new_text == text:
+        raise ValueError("those names are already in that transcript, so nothing would change")
+    import hashlib
+    plan = {"transcript": real, "pairs": [list(p) for p in pairs],
+            "sha256": hashlib.sha256(data).hexdigest(), "action": NAMES_ACTION}
+    rows = [f"{old} becomes {new} ({counts[old]} line(s))" for old, new in pairs]
+    plain = "Speaker" in [old for old, _ in pairs] and \
+        _header_list(text, "speakers") in (["Speaker"], [])
+    card = "\n".join(
+        [f"Give names to the speakers in one transcript: {os.path.basename(real)}",
+         f"Folder: {os.path.dirname(real)}"]
+        + rows
+        + (["This transcript could not tell the voices apart, so EVERY line gets that "
+            "name."] if plain else [])
+        + ["Only the speaker names change - never the words people said. The version "
+           "before is saved by the File Guardian first, so it can be put back. Nothing is "
+           "sent off this PC."])
+    return plan, card
+
+
+def run_names(plan: dict, *, snapshot: Optional[Callable] = None) -> dict:
+    """After the card: check the file is unchanged since the card, save the old
+    version through the File Guardian, then replace the file in one go."""
+    import hashlib
+    if not isinstance(plan, dict) or not plan.get("transcript") or not plan.get("pairs"):
+        return {"ok": False, "error": "that change was not worked out, so nothing was changed."}
+    path = str(plan["transcript"])
+    try:
+        text, data = _read_transcript(path)
+    except (ValueError, OSError) as exc:
+        return {"ok": False, "error": f"{exc}. Nothing was changed."}
+    if hashlib.sha256(data).hexdigest() != plan.get("sha256"):
+        return {"ok": False, "error": "that transcript changed after the card was shown, so "
+                                      "nothing was changed. Ask again to see the new card."}
+    pairs = [(str(a), str(b)) for a, b in plan["pairs"]]
+    new_text, counts = apply_names(text, pairs)
+    try:
+        if snapshot is not None:
+            kept = snapshot(path)
+        else:
+            import jarvis_file_guardian as FG
+            kept = FG.snapshot_before_write(
+                path, reason="transcript speaker names: before an approved rename")
+    except Exception as exc:                                # noqa: BLE001
+        kept = {"ok": False, "error": type(exc).__name__}
+    if not isinstance(kept, dict) or not kept.get("ok"):
+        return {"ok": False, "error": "the copy of the old version could not be saved, so "
+                                      "nothing was changed."}
+    try:
+        _replace_file(path, new_text)
+    except OSError as exc:
+        return {"ok": False, "error": f"the transcript could not be saved "
+                                      f"({type(exc).__name__}); the old version is unchanged."}
+    _audit("named", {"lines": sum(counts.values())})
+    done = "; ".join(f"{old} is now {new} on {counts[old]} line(s)" for old, new in pairs)
+    return {"ok": True, "transcript": path, "changed": counts,
+            "say": (f"Done in {os.path.basename(path)}: {done}. The version before is kept "
+                    f"by the File Guardian, so it can be put back.")}
+
+
+def _replace_file(path: str, text: str) -> None:
+    folder = os.path.dirname(path) or "."
+    fd, tmpname = tempfile.mkstemp(prefix="." + os.path.basename(path) + ".",
+                                   suffix=".atlas-save", dir=folder)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(text)
+        os.replace(tmpname, path)
+    except BaseException:
+        try:
+            os.unlink(tmpname)
+        except OSError:
+            pass
+        raise
+
+
 STARTUP_DELAY_SECONDS = 60.0
 
 
@@ -894,6 +1144,8 @@ def install(handler_cls, *, origin_ok=None, token_ok=None, read_body=None) -> st
 
 
 __all__ = ["ACTION", "TOOL_VERB", "STATUS_VERB", "prepare", "run", "status", "batches",
+           "NAMES_ACTION", "NAMES_VERB", "parse_names", "apply_names", "prepare_names",
+           "run_names",
            "already_transcribed", "install",
            "work_queue", "transcribe_job", "decode_to_wav", "render", "transcript_path",
            "write_new", "resume", "enabled", "Refused"]

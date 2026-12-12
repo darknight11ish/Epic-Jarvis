@@ -1365,6 +1365,9 @@ HARD_LIMITS = frozenset({
     # Turning a recording into a NEW transcript file (jarvis_transcripts.py, 2026-12-12): ONE card
     # per recording or per folder; the module refuses any other tier, so the page never offers to loosen it.
     "recording_transcript_write",
+    # Naming the speakers in a transcript (jarvis_transcripts.py step 3, 2026-12-12): ONE card per
+    # transcript; the module refuses any other tier, so the page never offers to loosen it.
+    "transcript_speaker_names",
     # Locking or unlocking a private file (jarvis_lock_card.py, 2026-12-11): ONE card per change;
     # locking is stricter, but unlocking is looser and both ride the one action, so never loosened.
     "lock_private_file",
@@ -1630,6 +1633,8 @@ GROUPS = (
                       "office_create_file",
                       # A recording into a NEW transcript file (jarvis_transcripts.py, 2026-12-12).
                       "recording_transcript_write",
+                      # Naming a transcript's speakers (jarvis_transcripts.py step 3, 2026-12-12).
+                      "transcript_speaker_names",
                       # Locking or unlocking a private file (jarvis_lock_card.py, 2026-12-11).
                       "lock_private_file",
                       "control_browser", "browser_form_submit", "obscura_enable",

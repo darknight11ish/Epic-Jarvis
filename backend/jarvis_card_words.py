@@ -433,6 +433,8 @@ TITLES = {
     "office_create_file": "make a new spreadsheet, document or slide file",
     # Turning a recording into a new transcript file beside it (2026-12-12).
     "recording_transcript_write": "turn a recording into a transcript file",
+    # Naming the speakers in a transcript Atlas made (2026-12-12, step 3).
+    "transcript_speaker_names": "give names to the speakers in a transcript",
 }
 
 #: The SHORT words on a card, keyed on the same action names as TITLES - what
@@ -708,6 +710,8 @@ SUMMARY = {
     "office_create_file": "make a new spreadsheet, document or slide file",
     # Turning a recording into a new transcript file beside it (2026-12-12).
     "recording_transcript_write": "turn a recording into a transcript file",
+    # Naming the speakers in a transcript Atlas made (2026-12-12, step 3).
+    "transcript_speaker_names": "give names to the speakers in a transcript",
 }
 
 #: The most words a summary may be. Long enough for the honest ones above
