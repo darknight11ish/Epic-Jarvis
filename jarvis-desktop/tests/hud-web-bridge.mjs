@@ -22,6 +22,7 @@
  *   7. the one launcher focuses the page's own chat box in a browser;
  *   8. no client-side speech recogniser exists in any of the three twins, and
  *      the web mic says web voice is not here yet instead of listening;
+ *   8b. the pairing sheet names the real terminal step (no invented button);
  *   9. the host-change guard refuses to send the remembered key elsewhere.
  *
  * The real iPad/PWA device rows are NOT-TESTABLE in this container: this is
@@ -623,6 +624,26 @@ await check("all three twins: no client-side speech recogniser, and the web mic 
   const spoken = afterClick.note + " " + afterClick.stt + " " + String(facts.micTitle);
   assert.ok(/HTTPS/.test(spoken) && /web-voice/.test(spoken),
     "clicking the web mic did not say it needs both HTTPS and the web-voice update: " + spoken);
+});
+
+/* ── 8b. The pairing sheet sends the owner somewhere real (2026-12-12) ── */
+await check("all three bridge twins: the pairing sheet names the real terminal step, not a button that does not exist", async () => {
+  const bridges = [
+    path.join(SRC, "hud-web-bridge.js"),
+    path.join(HERE, "..", "..", "backend", "static", "hud-web-bridge.js"),
+    path.join(HERE, "..", "..", "jarvis-backend", "hud-web-bridge.js"),
+  ];
+  const first = fs.readFileSync(bridges[0], "utf8");
+  for (const file of bridges) {
+    const js = fs.readFileSync(file, "utf8");
+    assert.equal(js, first, `${file} is not byte-identical to the desktop's copy`);
+    assert.ok(!/Add a browser device/.test(js),
+      `${file} points at "Add a browser device", a Settings button that has never existed`);
+    assert.ok(js.includes("--add-device") && js.includes("--kind laptop"),
+      `${file} does not give the laptop's terminal step`);
+    assert.ok(!/["'][^"'\n]*\bJarvis\b[^"'\n]*["']/.test(js.split("\n").filter((l) => /textContent|aria-label/.test(l)).join("\n")),
+      `${file} still names the assistant Jarvis in the pairing sheet`);
+  }
 });
 
 /* ── 9. Host-change guard: the remembered key is not sent elsewhere ─── */
