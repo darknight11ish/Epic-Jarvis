@@ -397,6 +397,43 @@ export function windowStops(row) {
   return stops.length ? { chosen, stops } : null;
 }
 
+/** The memory size (context window) a preset row runs at, in the PC's own
+ *  numbers: the saved slider choice (`windows.chosen`) when the row has a
+ *  slider, else the row's own `context`. 0 when the PC sends neither - nothing
+ *  is guessed. (Owner's report 2026-12-11: the menu named the selected preset
+ *  but not its window.) Same rule as the phone's `FocusPresets.contextTokens`. */
+export function presetContextTokens(row) {
+  const block = row && typeof row === "object" && row.windows
+    && typeof row.windows === "object" ? row.windows : null;
+  const chosen = block && Number.isFinite(block.chosen) && block.chosen > 0 ? Number(block.chosen) : 0;
+  const own = row && Number.isFinite(row.context) && row.context > 0 ? Number(row.context) : 0;
+  return chosen || own;
+}
+
+/** "64K memory" - the stop's own label when the row has one, else tokens / 1024.
+ *  "" when the PC names no size. The phone says the same words. */
+export function presetMemoryWords(row) {
+  const tokens = presetContextTokens(row);
+  if (!tokens) return "";
+  const stop = row.windows && Array.isArray(row.windows.rungs)
+    ? row.windows.rungs.find((r) => r && Number(r.ctx) === tokens && typeof r.label === "string" && r.label)
+    : null;
+  return `${stop ? stop.label : `${Math.round(tokens / 1024)}K`} memory`;
+}
+
+/** The line above the focus presets: which preset is chosen and its memory
+ *  size ("In use now: General \u00b7 64K memory"), or "" when none is chosen. */
+export function chosenPresetWords(payload) {
+  const body = payload && typeof payload === "object" ? payload : {};
+  const rows = Array.isArray(body.presets) ? body.presets : [];
+  const id = typeof body.chosen_preset === "string" ? body.chosen_preset : "";
+  const row = rows.find((r) => r && typeof r === "object" && r.id === id);
+  if (!row) return "";
+  const title = typeof row.title === "string" && row.title ? row.title : row.id;
+  const memory = presetMemoryWords(row);
+  return `In use now: ${memory ? `${title} \u00b7 ${memory}` : title}`;
+}
+
 export function modelPresetRows(payload) {
   const body = payload && typeof payload === "object" ? payload : {};
   if (body.available === false) return [];
@@ -1198,6 +1235,14 @@ export function mountHudPresets(options = {}) {
     if (!rows.length && !cloud) {
       group.appendChild(note("The PC listed no presets."));
       return group;
+    }
+    // The selected preset AND its memory size, above the list (owner's report
+    // 2026-12-11: the phone's menu named the preset but not its window).
+    const inUse = chosenPresetWords(pcPresets);
+    if (inUse) {
+      const line = note(inUse, "hud-presets-empty hud-presets-inuse");
+      line.dataset.presetInUse = "true";
+      group.appendChild(line);
     }
     group.appendChild(note("Local presets switch at once when you pick one - pick another to switch straight back. Coding and Medical (they pause both other models first) and Cloud (it changes where your words go) still ask for the PC's ONE approval card."));
     for (const row of rows) {
