@@ -245,3 +245,4 @@ Status: NOT TESTED on a real phone. Unit tests only.
 | T1 | Type `add to my logseq journal: finished the fence today` (with Logseq set up) | Atlas offers to add the line to the journal, not a message about connecting accounts. NOT TESTED |
 | T2 | Type `what's the difference between a list and a tuple in python` | An ordinary answer about Python, not one about timers or Coming up. NOT TESTED |
 | T3 | Type `don't let me forget the dentist on Thursday at 2`, then `stick eggs on the grocery run`, then `I did the laundry thing, cross it off` | A reminder card, a to-do added, and the to-do marked done. Each action still asks first where it did before. NOT TESTED |
+| T4 | Type `remind me at 5 to call the garage`, then `move it to 6`; separately send any text, then type `do that again` | The reminder moves to 6 (with its card if moves ask first); the same request runs again, asking first exactly as the first time did. NOT TESTED |
