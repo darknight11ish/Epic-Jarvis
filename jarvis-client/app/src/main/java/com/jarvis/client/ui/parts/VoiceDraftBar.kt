@@ -38,7 +38,7 @@ fun VoiceDraftBar(onWords: (String) -> Unit, modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     val chrome = LocalChrome.current
     var open by remember { mutableStateOf(false) }
-    var phase by remember { mutableStateOf(Phase.IDLE) }
+    var phase by remember { mutableStateOf(DraftPhase.IDLE) }
     var playing by remember { mutableStateOf<Long?>(null) }
     var said by remember { mutableStateOf<String?>(null) }
     val stop = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
@@ -64,7 +64,7 @@ fun VoiceDraftBar(onWords: (String) -> Unit, modifier: Modifier = Modifier) {
                 )
                 Quiet(
                     if (playing == piece.id) "Stop" else "Play",
-                    enabled = phase == Phase.IDLE || playing == piece.id,
+                    enabled = phase == DraftPhase.IDLE || playing == piece.id,
                     modifier = Modifier.semantics { contentDescription = "Play back piece ${i + 1}" },
                     onClick = {
                         if (playing == piece.id) {
@@ -81,7 +81,7 @@ fun VoiceDraftBar(onWords: (String) -> Unit, modifier: Modifier = Modifier) {
                 Quiet(
                     "Remove",
                     color = chrome.textLo,
-                    enabled = phase == Phase.IDLE,
+                    enabled = phase == DraftPhase.IDLE,
                     modifier = Modifier.semantics { contentDescription = "Remove piece ${i + 1}" },
                     onClick = {
                         if (playing == piece.id) voice.stopDraftPlayback()
@@ -93,27 +93,27 @@ fun VoiceDraftBar(onWords: (String) -> Unit, modifier: Modifier = Modifier) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Quiet(
                 when (phase) {
-                    Phase.RECORDING -> "Done with this piece"
+                    DraftPhase.RECORDING -> "Done with this piece"
                     else -> if (state.pieces.isEmpty()) "Record" else "Record another piece"
                 },
-                enabled = phase != Phase.WRITING &&
-                    (phase == Phase.RECORDING || state.secondsLeft >= VoiceDraft.MIN_PIECE_SECONDS),
+                enabled = phase != DraftPhase.WRITING &&
+                    (phase == DraftPhase.RECORDING || state.secondsLeft >= VoiceDraft.MIN_PIECE_SECONDS),
                 onClick = {
-                    if (phase == Phase.RECORDING) {
+                    if (phase == DraftPhase.RECORDING) {
                         stop.set(true)
                         return@Quiet
                     }
                     voice.stopDraftPlayback()
                     stop.set(false)
                     said = null
-                    phase = Phase.RECORDING
+                    phase = DraftPhase.RECORDING
                     scope.launch {
                         val got = voice.recordDraftPiece(
                             maxSeconds = state.secondsLeft,
                             onLevel = {},
                             stopWhen = { stop.get() },
                         )
-                        phase = Phase.IDLE
+                        phase = DraftPhase.IDLE
                         when (got) {
                             is VoiceDraft.Recorded.No -> said = got.why
                             is VoiceDraft.Recorded.Got -> when (draft.add(got.wav, got.seconds)) {
@@ -127,16 +127,16 @@ fun VoiceDraftBar(onWords: (String) -> Unit, modifier: Modifier = Modifier) {
             )
             if (state.pieces.isNotEmpty()) {
                 Quiet(
-                    if (phase == Phase.WRITING) "Writing it down…" else "Write it down",
-                    enabled = phase == Phase.IDLE,
+                    if (phase == DraftPhase.WRITING) "Writing it down…" else "Write it down",
+                    enabled = phase == DraftPhase.IDLE,
                     onClick = {
                         val wav = draft.combined() ?: return@Quiet
                         voice.stopDraftPlayback()
                         said = null
-                        phase = Phase.WRITING
+                        phase = DraftPhase.WRITING
                         scope.launch {
                             val got = voice.dictateDraft(wav)
-                            phase = Phase.IDLE
+                            phase = DraftPhase.IDLE
                             when (got) {
                                 // The pieces go only after the words arrived: a failed
                                 // send keeps the draft so nothing has to be re-recorded.
@@ -154,7 +154,7 @@ fun VoiceDraftBar(onWords: (String) -> Unit, modifier: Modifier = Modifier) {
             Quiet(
                 if (state.pieces.isEmpty()) "Close" else "Throw away",
                 color = chrome.textLo,
-                enabled = phase == Phase.IDLE,
+                enabled = phase == DraftPhase.IDLE,
                 onClick = {
                     voice.stopDraftPlayback()
                     draft.clear()
@@ -169,4 +169,4 @@ fun VoiceDraftBar(onWords: (String) -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-private enum class Phase { IDLE, RECORDING, WRITING }
+private enum class DraftPhase { IDLE, RECORDING, WRITING }
