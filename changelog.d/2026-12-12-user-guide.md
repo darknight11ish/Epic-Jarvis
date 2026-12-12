@@ -1,0 +1,1 @@
+- **A plain-words user guide** - `docs/USER-GUIDE.md` covers getting started, what Atlas can do, chat and Atlas Live voice, approval cards, changing settings by asking, phone vs desktop, privacy controls and troubleshooting, with features still being built marked "coming soon".
