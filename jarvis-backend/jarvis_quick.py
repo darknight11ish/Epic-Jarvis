@@ -3398,6 +3398,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _job_page_phrase(text)
     if got is not None:
         return got
+    # Wake my PC (2026-12-12): the PC's own network card address and the setup steps, read here.
+    got = _wake_pc_phrase(text)
+    if got is not None:
+        return got
     # Audio episodes (2026-12-12): strict phrases; written and spoken on this PC.
     got = _audio_episode_phrase(text)
     if got is not None:
@@ -45927,6 +45931,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_photo_search(intent.f)
     if n == "audio_episode":
         return _run_audio_episode(intent.f)
+    if n == "wake_pc":
+        return _run_wake_pc(intent.f)
     if n == "gtasks":
         return _run_gtasks(intent.f)
     if n == "voicestudio_state":
@@ -47523,6 +47529,9 @@ READ_ONLY_INTENTS = frozenset({
     # Audio episodes by chat (2026-12-12): a script and a sound file made on this PC, each in a new
     # file that is never overwritten; nothing leaves the PC.
     "audio_episode",
+    # Wake my PC (2026-12-12): reads this PC's network card address and says the setup steps;
+    # changes no setting and sends nothing.
+    "wake_pc",
     # Google Tasks by chat (2026-12-10): a read, or a write that waits on its own
     # approval card inside jarvis_google_tasks - nothing here for "cancel that"
     # to take back, because an approved write is already at Google.
@@ -52284,6 +52293,41 @@ def _run_phone_updates(f: dict) -> Result:
     except Exception:                                        # noqa: BLE001 - older PC
         return Result("Progress updates to the phone are not on this backend yet.", "phone_updates", private=True)
     return Result(PP.chat((f or {}).get("do") or "status"), "phone_updates", private=True)
+
+
+# Wake my PC (2026-12-12): the phone wakes a sleeping PC on the home Wi-Fi; the PC says its address.
+_WK_PC = r"(?:my\s+|this\s+|the\s+)?(?:pc|computer|desktop)(?:'s)?"
+_WK_ADDRESS = re.compile(
+    r"^\W*(?:what(?:'s|\s+is)|tell\s+me|show\s+me|give\s+me)\s+" + _WK_PC +
+    r"\s+(?:wake(?:-?up)?|network\s+card|mac)\s+address\s*[.!?]*$", re.I)
+_WK_SETUP = re.compile(
+    r"^\W*(?:how\s+(?:do|can)\s+i\s+(?:set\s+up\s+)?(?:waking|wake)\s+" + _WK_PC +
+    r"(?:\s+(?:up\s+)?from\s+(?:my|the)\s+phone)?"
+    r"|(?:set\s+up|turn\s+on)\s+wake[\s-]+on[\s-]+lan"
+    r"|how\s+do\s+i\s+set\s+up\s+wake[\s-]+on[\s-]+lan)\s*[.!?]*$", re.I)
+
+
+def _wake_pc_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 120:
+            return None
+        if _WK_ADDRESS.match(head):
+            return Intent("wake_pc", {"do": "address"})
+        if _WK_SETUP.match(head):
+            return Intent("wake_pc", {"do": "setup"})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_wake_pc(f: dict) -> Result:
+    """This PC's network card address, or the steps that let the phone wake it."""
+    try:
+        import jarvis_wake_pc as WK
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Waking this PC from the phone is not on this backend yet.", "wake_pc", private=True)
+    return Result(WK.chat((f or {}).get("do") or "address"), "wake_pc", private=True)
 
 
 # Audio episodes (2026-12-12): "make an audio episode about how bees make honey". Strict phrases.

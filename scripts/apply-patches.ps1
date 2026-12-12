@@ -2334,6 +2334,7 @@ $SHIPPED = @(
     'jarvis_deep_research.py'    # deep research (2026-12-12): a report with sources behind two cards (search words, then pages); local model; on unless [deep_research] enabled is off
     'jarvis_photo_search.py'     # photo search (2026-12-12): descriptions of one owner-named photos folder, written on this PC; off unless [photo_search] enabled is on
     'jarvis_audio_episode.py'    # audio episodes (2026-12-12): a script and a spoken .wav made on this PC; nothing leaves it
+    'jarvis_wake_pc.py'          # wake my PC (2026-12-12): says this PC's network card address for the phone; changes nothing
     'jarvis_model_compare.py'    # model comparison (2026-12-10): speed, context accuracy, plain answers, tool use; saved dated; nothing calls it yet
     'jarvis_office.py'           # office helpers core (2026-12-09): off unless [office] enabled is on; nothing calls it yet
     'jarvis_transcripts.py'      # recording transcripts (2026-12-12): one recording into ONE new transcript file beside it, one ask card each; my_files `transcribe`

@@ -3237,6 +3237,13 @@ backend routes, in both directions; the rest are listed here only.
   the file yet: there is no route that hands a saved sound file to an app, and adding one is the
   next step, for both apps together. Until then the answer names the file and the owner opens it
   in any music player on the PC.
+- **Wake my PC is on the phone only** (2026-12-12). A sleeping PC cannot run Atlas, so the
+  button that wakes it can only live on the phone (Brain, PC help, Wake my PC; `WakePc.kt`).
+  The desktop app runs ON the PC it would wake, so it has no such button, on purpose. The PC's
+  half is a chat answer both apps reach the same way: "what is my PC's wake address?" and "how do
+  I set up waking my PC?" (`jarvis_wake_pc.py`). The wake-up signal is the network card's address
+  repeated, sent only to the home Wi-Fi's "everyone" address; it carries no words or token, it is
+  not a way of talking to Atlas, and the phone still reaches Atlas only over Tailscale or Meshnet.
 - **Deep research is a chat phrase with two approval cards, and has no screen in either app
   yet** (2026-12-12). "Deep research: <question>" (or "research <question> in depth") has the
   local model plan up to four sets of search words, raises ONE `deep_research_search` card that

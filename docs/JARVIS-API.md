@@ -44695,3 +44695,11 @@ No new route, and no new field in any answer. `jarvis_audio_episode.py`, reached
 - **Speak and save:** each paragraph through `jarvis_speech._synthesise` (a custom voice, else Kokoro), joined with 0.6 s pauses into one 16-bit WAV, written as `YYYY-MM-DD-HHMM-<title>.wav` with a `.txt` beside it, each through a temporary file.
 - **Check, list, stop:** "how is my episode going?" says the step, or the file and its length; "list my episodes" names the newest five; "stop making my episode" and Stop everything stop it between paragraphs, and nothing half-made is saved.
 - **Tests:** `backend/test_audio_episode.py`. **Not field-tested on a real PC or phone.**
+
+## Wake my PC (added 2026-12-12)
+
+No new route, and no new field in any answer. Two halves:
+
+- **The PC's half, by chat:** `jarvis_wake_pc.py`, reached by the chat door in `jarvis_quick.py` (`quick: "wake_pc"`). "What is my PC's wake address?" reads Windows' own list of network cards (`getmac /fo csv /nh /v`, no shell), skips virtual cards (Tailscale, NordVPN, Hyper-V and the like), and names the connected wired card first, warning when the best one is Wi-Fi. "How do I set up waking my PC?" gives the Device Manager and start-up settings steps. Nothing is changed and nothing is sent. No approval card.
+- **The phone's half:** Brain, PC help, **Wake my PC** (`WakePc.kt`, `WakePcPrefs`). The owner types the address once; it is kept on the phone only. The button sends the standard 102-byte wake-up signal (six `0xFF` bytes, then the address sixteen times) to `255.255.255.255` on ports 9 and 7, which reaches only the phone's current Wi-Fi network. The words after a send never claim the PC woke.
+- **Tests:** `backend/test_wake_pc.py`, `jarvis-client/.../WakePcTest.kt`. **Not field-tested on a real PC or phone.**
