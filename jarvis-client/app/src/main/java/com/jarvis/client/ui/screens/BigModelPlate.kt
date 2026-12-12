@@ -8,6 +8,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -248,10 +251,17 @@ internal fun DeepQuestionsSection(canAct: Boolean) {
     var closed by remember { mutableStateOf(setOf<String>()) }
 
     val running = deep?.anyRunning == true
+    // Only while the app is on screen (battery check, 2026-12-12): a slow
+    // question can run for many minutes, and the plate stays composed with
+    // the app in the background. The `deep` event still refreshes it.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(running) {
-        while (running) {
-            delay(BigModel.DEEP_POLL_MS)
-            JarvisRuntime.refreshDeep()
+        if (!running) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                delay(BigModel.DEEP_POLL_MS)
+                JarvisRuntime.refreshDeep()
+            }
         }
     }
 

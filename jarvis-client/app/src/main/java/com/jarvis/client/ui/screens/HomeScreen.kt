@@ -69,6 +69,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -3701,12 +3704,21 @@ private fun PcMediaPlate(canAct: Boolean, actions: HomeActions) {
     var said by remember { mutableStateOf<String?>(null) }
     var state by remember { mutableStateOf(com.jarvis.client.net.PcMedia.State.NONE) }
     var busy by remember { mutableStateOf(false) }
+    // Only while the app is on screen (battery check, 2026-12-12): Home stays
+    // composed with the app in the background, so a plain loop here asked the
+    // PC every 15 seconds all day while Home was the last screen open. It
+    // reads again at once when the app comes back.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(canAct) {
-        while (canAct) {
-            val read = actions.onPcMedia()
-            said = read
-            state = com.jarvis.client.net.PcMedia.state(read)
-            delay(com.jarvis.client.net.PcMedia.POLL_MS)
+        if (canAct) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    val read = actions.onPcMedia()
+                    said = read
+                    state = com.jarvis.client.net.PcMedia.state(read)
+                    delay(com.jarvis.client.net.PcMedia.POLL_MS)
+                }
+            }
         }
         // The link went down: nothing is known, so nothing is claimed.
         said = null
