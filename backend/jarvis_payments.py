@@ -193,7 +193,7 @@ def status(path: Optional[Path] = None, card: Optional[dict] = None, service: Op
     lines = ["How Atlas may pay (every purchase still asks you first, with the exact price):"]
     for m in METHODS:
         lines.append(f"- {METHOD_NAMES[m].capitalize()}: {'on' if doc['methods'][m] else 'off'}.")
-    lines.append(f"- Spending cap: {money(doc['cap_cents'])} for one purchase.")
+    lines.append(f"- Purchase cap: {money(doc['cap_cents'])} for one purchase.")
     card = saved_card_summary() if card is None else card
     lines.append(f"- Saved card: {card['label']}." if card else "- Saved card: none saved on this PC.")
     service = card_service_connected() if service is None else service
