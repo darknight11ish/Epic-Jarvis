@@ -210,6 +210,9 @@ class MainActivity : FragmentActivity() {
      */
     private val sharedText = mutableStateOf<String?>(null)
 
+    /** Words picked from another app's text menu, "Rewrite with Atlas" (RewriteText). Consumed once. */
+    private val processText = mutableStateOf<String?>(null)
+
     /**
      * A photo handed to this app by another app's share sheet, waiting to be
      * attached to the next question - under the Photo button's own rule
@@ -1266,6 +1269,15 @@ class MainActivity : FragmentActivity() {
      * needs the `onNewIntent` half too.
      */
     private fun readShareIntent(intent: Intent?, fresh: Boolean = true) {
+        // "Rewrite with Atlas" from another app's text menu (2026-12-12): the
+        // selected words are held like a share, and nothing is sent here.
+        if (intent?.action == com.jarvis.client.net.RewriteText.ACTION) {
+            val text = com.jarvis.client.net.RewriteText.take(
+                intent.getCharSequenceExtra(com.jarvis.client.net.RewriteText.EXTRA),
+            )
+            if (fresh && text != null) processText.value = text
+            return
+        }
         if (intent?.action != Intent.ACTION_SEND) return
         // "Talk about this in Live": the same share, through the second
         // entry (activity-alias ShareToLive). Text only; held for the Live
@@ -1576,6 +1588,16 @@ class MainActivity : FragmentActivity() {
             val text = sharedText.value ?: return@LaunchedEffect
             sharedHeld = Provenance.joinShared(sharedHeld, text)
             sharedText.value = null
+            nav.resetTo(Screen.HOME)
+        }
+
+        // "Rewrite with Atlas": the same Shared text chip, plus a suggested
+        // question in the box when the box is empty. The owner still taps Send.
+        LaunchedEffect(processText.value) {
+            val text = processText.value ?: return@LaunchedEffect
+            sharedHeld = Provenance.joinShared(sharedHeld, text)
+            draft = com.jarvis.client.net.RewriteText.draftFor(draft)
+            processText.value = null
             nav.resetTo(Screen.HOME)
         }
 
