@@ -2404,8 +2404,15 @@ class Scheduler:
         self._changed(jid, kind)
         return jid
 
-    def _changed(self, jid: str, kind: str) -> None:
-        self._publish("schedule", {"id": jid, "kind": kind, "state": "changed"})
+    def _changed(self, jid: str, kind: str, done: bool = False) -> None:
+        data = {"id": jid, "kind": kind, "state": "changed"}
+        if done:
+            # The owner ticked a to-do off (act("done"), 2026-12-12): the faces
+            # give one small cheer. Still a "changed" event, so every reader
+            # that re-reads the list on it works as before; `done` is one more
+            # yes/no, never the item's words.
+            data["done"] = True
+        self._publish("schedule", data)
         self.poke()
 
     # ---- checks shared by every way in ---------------------------------------
@@ -3586,7 +3593,7 @@ class Scheduler:
                 return 400, {"ok": False, "error": "do is one of: pause, resume, delete, done, "
                                                    "add_time, snooze, edit, move, reorder"}
         _audit("schedule.act", {"id": jid, "kind": kind, "do": do})
-        self._changed(jid, kind)
+        self._changed(jid, kind, done=(do == "done"))
         return 200, {"ok": True, "id": jid, "said": said}
 
     # ---- Phase 2: edit / move / reorder (2026-10-22) --------------------------------

@@ -374,6 +374,15 @@ def t_one_job_at_a_time():
     check("the same to-do twice is one item", w.s.add_todo("Buy milk").get("already") is True
           and len(w.s.todos()) == 1)
     check("done on a to-do", w.s.act(d["id"], "done")[0] == 200 and w.s.todos() == [])
+    # The faces' small cheer (2026-12-12): ticking a to-do off says so on its
+    # "changed" event with `done`, and nothing else does - no words ride along.
+    last = [dd for k, dd in w.events if k == "schedule"][-1]
+    check("ticking a to-do off marks its changed event done, with no words",
+          last == {"id": d["id"], "kind": "todo", "state": "changed", "done": True})
+    p = w.s.add_todo("post the letter")
+    w.s.act(p["id"], "delete")
+    check("deleting a to-do is a plain change, never a cheer",
+          "done" not in [dd for k, dd in w.events if k == "schedule"][-1])
     check("done is only for a to-do", w.s.act(w.s.add_timer(60)["id"], "done")[0] == 409)
     S._SCHED = w.s
     try:

@@ -2346,7 +2346,12 @@ object JarvisRuntime {
             // changed (`{"id", "kind", "state"}` only - a doorbell, never the
             // words). The list on Mind reads itself again; a job that went
             // off is read by id and shown as a notification.
-            com.jarvis.client.net.Schedule.EVENT -> onScheduleEvent(event.data, event.id)
+            com.jarvis.client.net.Schedule.EVENT -> {
+                // A to-do ticked off: the face's small cheer (2026-12-12) - not
+                // for a replayed one.
+                com.jarvis.client.face.AnimalNow.scheduleEvent(event.data, replayed)
+                onScheduleEvent(event.data, event.id)
+            }
             // An event was added, changed or deleted on the PC, or the
             // calendar's own switch was flipped there (`{"id", "state"}` only
             // - a doorbell, never a title). The calendar screen, the Brain row

@@ -955,6 +955,8 @@ private fun GLFaceSurface(
             else -> Unit
         }
 
+        drawMomentRing(cx, cy, w, hot, f.momentRing)
+
         val at = f.ringAt
         if (at != null && f.ringFrac in 0f..1f) {
             drawCircle(
@@ -988,6 +990,12 @@ data class FaceFrame(
     val flinch: Offset,
     val ringAt: Offset?,
     val ringFrac: Float,
+    /**
+     * How far the moment ring has got, 0..1, or -1 for none (2026-12-12): a
+     * fact saved, a long answer ready or a to-do ticked off, on a face that
+     * is not a character (AnimalNow.momentRingFrac).
+     */
+    val momentRing: Float = -1f,
     val yaw: Float,
     val pitch: Float,
     val t: Float,
@@ -1252,6 +1260,11 @@ class FaceHost {
     // face it is (FaceFrame.faceId); null until the first advance.
     private var character = false
     private var faceId: String? = null
+    // Still, a serious moment and not connected, as last handed to [advance]:
+    // the moment ring (AnimalNow.momentRingFrac) plays under none of them.
+    private var stillOn = false
+    private var seriousOn = false
+    private var offlineOn = false
     // When the face on screen began to be drawn by this host (t): at its
     // first advance, or when it was switched to. See [restedS].
     private var bornAt = 0f
@@ -1556,6 +1569,9 @@ class FaceHost {
         // composable's onStateChange).
         feed.onState(state, voiceIn != null || voiceMouth != null) { talkingGesture(face, motionT.toFloat()) }
         this.calm = calm
+        stillOn = still
+        seriousOn = serious
+        offlineOn = offline
         val speedK = if (speed.isFinite() && speed > 0f) speed else 1f
         // Exactly 1 when calm is off and speed is 1, so a default face
         // advances exactly as it always has.
@@ -1822,6 +1838,9 @@ class FaceHost {
             flinch = flinch,
             ringAt = tapAt,
             ringFrac = ringFrac,
+            momentRing = AnimalNow.momentRingFrac(
+                System.nanoTime(), state, character, calm, stillOn, seriousOn, offlineOn,
+            ),
             yaw = yaw,
             pitch = pitch,
             t = motionT.toFloat(),
@@ -2053,6 +2072,8 @@ private fun DrawScope.drawFace(
             else -> Unit
         }
 
+        drawMomentRing(cx, cy, w, lifted, f.momentRing)
+
         val at = f.ringAt
         if (at != null && f.ringFrac in 0f..1f) {
             drawCircle(
@@ -2148,6 +2169,25 @@ private fun DrawScope.drawApprovalClock(
  *
  * @param w the face's box, its shorter side - see [OVERLAY_R_FRAC].
  */
+/**
+ * The moment ring (2026-12-12; the desktop's `drawMomentRing`): one thin ring
+ * spreading out from the middle and fading, for a fact saved, a long answer
+ * ready or a to-do ticked off, on a face that is not a character. [frac] is
+ * 0..1 ([AnimalNow.momentRingFrac]); anything else draws nothing. A ring is
+ * positional and soft - never a brightness flash.
+ */
+private fun DrawScope.drawMomentRing(cx: Float, cy: Float, w: Float, tint: Color, frac: Float) {
+    if (frac !in 0f..1f) return
+    val inv = 1f - frac
+    val spread = 1f - inv * inv * inv
+    drawCircle(
+        color = tint.copy(alpha = inv * inv * AnimalNow.MOMENT_RING_ALPHA),
+        radius = w * (0.18f + 0.28f * spread),
+        center = Offset(cx, cy),
+        style = Stroke(width = max(1f, w * 0.005f)),
+    )
+}
+
 private fun DrawScope.drawOfflineRing(w: Float, colour: Color) {
     drawCircle(
         colour,
