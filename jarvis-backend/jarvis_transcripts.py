@@ -2,8 +2,8 @@
 
 WHAT IT IS, IN PLAIN WORDS (the owner's request, 2026-12-12: a family book with
 their grandma, so "every recording analyzed and turned into a transcript")
-    You name ONE recording inside a folder you listed under "Folders Jarvis may
-    look in". After one approval card, Atlas turns its speech into words on this
+    You name ONE recording (or, since step 2, a whole folder of them) inside a
+    folder you listed under "Folders Jarvis may look in". After one approval card, Atlas turns its speech into words on this
     PC and saves them as a NEW file beside it, `<recording> - transcript.md`,
     with a time stamp on every line and who was speaking ("You" for your own
     trained voice, "Speaker 1", "Speaker 2" ... for everyone else). The
@@ -22,6 +22,17 @@ WHAT IT REUSES, NEVER A NEW MODEL
     * Decoding: the PC's own ffmpeg, as a bounded child process with no network
       protocols, into ONE private temporary WAV that is deleted afterwards.
       A WAV that is already 16 kHz mono 16-bit needs no ffmpeg.
+
+A WHOLE FOLDER AT ONCE (step 2, the same day)
+    Name a folder instead of a recording and ONE card lists every recording
+    directly inside it (not its sub-folders), in name order, leaving out any
+    that already have a transcript (a transcript beside it whose header names
+    it) or are already in the list - at most MAX_BATCH per card. They are done
+    one at a time, `status()` says "7 of 23 done" per folder, and after a
+    restart the ready plug-in `transcripts` calls `install()`, which picks the
+    list back up a minute later: waiting recordings carry on, and the one that
+    was half-done starts again from its beginning (a transcript is written in
+    one go at the end, so a half-written one is never left behind).
 
 THE TWO STEPS (the approval card sits between them)
     prepare(args)  checks the request and returns the card's words and the plan
@@ -87,6 +98,8 @@ MAX_WAV_BYTES = MAX_SECONDS * RATE * 2 + 1024
 DECODE_SECONDS_FLOOR = 300.0
 DECODE_SECONDS_PER_HOUR = 600.0
 MAX_JOBS_KEPT = 200
+MAX_BATCH = 200                           # recordings per folder card
+CARD_NAMES = 25                           # names spelled out on that card
 
 STATE_FOLDER = "recording-transcripts"
 STATE_FILE = "jobs.json"
@@ -205,13 +218,20 @@ def _load_jobs() -> list:
     return [j for j in jobs if isinstance(j, dict)] if isinstance(jobs, list) else []
 
 
+def _trim(jobs: list) -> list:
+    """Keep every job still to do, and the newest MAX_JOBS_KEPT finished ones -
+    a big folder must never push a waiting recording out of the list."""
+    finished = [i for i, j in enumerate(jobs) if j.get("state") not in ("waiting", "working")]
+    drop = set(finished[:max(0, len(finished) - MAX_JOBS_KEPT)])
+    return [j for i, j in enumerate(jobs) if i not in drop]
+
+
 def _save_jobs(jobs: list) -> None:
     path = _state_path()
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"jobs": jobs[-MAX_JOBS_KEPT:]}, indent=1),
-                       encoding="utf-8")
+        tmp.write_text(json.dumps({"jobs": _trim(jobs)}, indent=1), encoding="utf-8")
         os.replace(tmp, path)
     except OSError:
         pass
@@ -264,7 +284,8 @@ def _waiting_outputs() -> list:
 def prepare(args: dict, *, tier_of: Optional[Callable] = None,
             allowed: Optional[Callable] = None,
             framework: Optional[dict] = None):
-    """(plan, the card's words) for one recording, or ValueError with ONE plain
+    """(plan, the card's words) for one recording, or for every recording
+    directly inside one folder (step 2), or ValueError with ONE plain
     sentence. Writes nothing; `run()` happens only after the card said yes."""
     if not enabled(framework):
         raise ValueError(OFF_MESSAGE)
@@ -273,11 +294,11 @@ def prepare(args: dict, *, tier_of: Optional[Callable] = None,
         raise ValueError(NOT_ASKED.format(tier=tier))
     raw = args.get("path")
     if not isinstance(raw, str) or not raw.strip():
-        raise ValueError("say which recording to turn into a transcript - its full path")
-    if Path(raw.strip()).suffix.lower() not in MEDIA_EXTS:
-        raise ValueError(NOT_MEDIA)
+        raise ValueError("say which recording to turn into a transcript - its full path, "
+                         "or the folder that holds the recordings")
+    check = allowed or _allowed
     try:
-        got = (allowed or _allowed)(raw.strip())
+        got = check(raw.strip())
     except Exception as exc:                                # noqa: BLE001
         raise ValueError(f"the folder list could not be read ({type(exc).__name__}), "
                          f"so nothing was opened")
@@ -285,6 +306,10 @@ def prepare(args: dict, *, tier_of: Optional[Callable] = None,
         raise ValueError("that recording is not inside a folder on your list, so it was "
                          "not opened")
     real = str(got[0])
+    if os.path.isdir(real):
+        return _prepare_folder(real, check)
+    if Path(real).suffix.lower() not in MEDIA_EXTS:
+        raise ValueError(NOT_MEDIA)
     if not os.path.isfile(real):
         raise ValueError("that recording is not there any more")
     try:
@@ -317,15 +342,135 @@ def prepare(args: dict, *, tier_of: Optional[Callable] = None,
     return plan, card
 
 
+def already_transcribed(recording: str) -> bool:
+    """True when a transcript beside `recording` names it in its header - so a
+    folder asked for twice does not do the same recording twice. Reads at most
+    the first 600 bytes of each `<name> - transcript*.md` beside it."""
+    src = Path(recording)
+    try:
+        names = os.listdir(src.parent)
+    except OSError:
+        return False
+    head_line = f"recording: {json.dumps(src.name)}"
+    prefix = (src.stem + " - transcript").casefold()
+    for name in names:
+        low = name.casefold()
+        if not (low.startswith(prefix) and low.endswith(".md")):
+            continue
+        try:
+            with open(src.parent / name, "r", encoding="utf-8", errors="replace") as handle:
+                head = handle.read(600)
+        except OSError:
+            continue
+        if head_line in head.splitlines():
+            return True
+    return False
+
+
+def _prepare_folder(folder: str, check: Callable):
+    """Step 2: every recording DIRECTLY inside `folder` (not its sub-folders),
+    in name order, minus any that already have a transcript or are already in
+    the list. One card for all of them; at most MAX_BATCH per card."""
+    if not os.access(folder, os.W_OK):
+        raise ValueError(f"I cannot write in {folder}, so I could not save transcripts "
+                         f"there")
+    try:
+        names = sorted(os.listdir(folder), key=lambda n: (n.casefold(), n))
+    except OSError as exc:
+        raise ValueError(f"that folder could not be read ({type(exc).__name__})")
+    in_list = {str(j.get("recording") or "").casefold() for j in _load_jobs()
+               if j.get("state") in ("waiting", "working")}
+    taken = _waiting_outputs()
+    items, done_before, queued_before, unreadable = [], 0, 0, 0
+    more = 0
+    for name in names:
+        if Path(name).suffix.lower() not in MEDIA_EXTS:
+            continue
+        path = os.path.join(folder, name)
+        try:
+            got = check(path)
+        except Exception:                                   # noqa: BLE001
+            got = None
+        if not got or not os.path.isfile(str(got[0])):
+            continue
+        real = str(got[0])
+        if os.path.dirname(real) != folder:
+            continue                                         # a link out of the folder
+        if real.casefold() in in_list:
+            queued_before += 1
+            continue
+        if already_transcribed(real):
+            done_before += 1
+            continue
+        try:
+            size = os.path.getsize(real)
+        except OSError:
+            unreadable += 1
+            continue
+        if size <= 0 or size > MAX_BYTES:
+            unreadable += 1
+            continue
+        if len(items) >= MAX_BATCH:
+            more += 1
+            continue
+        try:
+            output = transcript_path(real, taken=taken)
+        except Refused:
+            unreadable += 1
+            continue
+        taken.append(output)
+        items.append({"recording": real, "output": output, "bytes": size})
+    if not items:
+        why = []
+        if done_before:
+            why.append(f"{done_before} already have a transcript")
+        if queued_before:
+            why.append(f"{queued_before} are already being done")
+        if unreadable:
+            why.append(f"{unreadable} could not be used (empty, over 4 GB or unreadable)")
+        raise ValueError("there are no recordings to transcribe directly inside that folder"
+                         + (" (" + "; ".join(why) + ")" if why else "")
+                         + ". Sub-folders are not looked in; name one of them to do it.")
+    plan = {"folder": folder, "items": items, "action": ACTION,
+            "bytes": sum(i["bytes"] for i in items)}
+    shown = [os.path.basename(i["recording"]) for i in items[:CARD_NAMES]]
+    lines = [f"Turn {len(items)} recording(s) in one folder into transcripts on this PC.",
+             f"Folder: {folder}",
+             "Recordings: " + ", ".join(shown)
+             + (f", and {len(items) - len(shown)} more" if len(items) > len(shown) else "")]
+    skipped = []
+    if done_before:
+        skipped.append(f"{done_before} that already have a transcript")
+    if queued_before:
+        skipped.append(f"{queued_before} already being done")
+    if unreadable:
+        skipped.append(f"{unreadable} that could not be used")
+    if skipped:
+        lines.append("Skipped: " + "; ".join(skipped) + ".")
+    if more:
+        lines.append(f"{more} more recording(s) wait for next time (at most {MAX_BATCH} "
+                     f"per card); ask for this folder again once these are done.")
+    lines += [
+        "Each gets a NEW file beside it, \"<name> - transcript.md\", with a time stamp "
+        "and who was speaking on every line. English speech only. Sub-folders are not "
+        "looked in.",
+        "No recording is changed, no existing file is overwritten, and nothing is sent "
+        "off this PC. They are done one at a time; ask \"how are my transcripts going?\" "
+        "at any time, and if Atlas restarts it carries on where it left off.",
+    ]
+    return plan, "\n".join(lines)
+
+
 def run(plan: dict, *, spawn: Optional[Callable] = None) -> dict:
-    """Queue the approved recording and return at once (the my_files run half)."""
+    """Queue the approved recording(s) and return at once (the my_files run
+    half). A folder plan queues every recording under one batch id."""
     _resume_once(spawn)
+    if isinstance(plan, dict) and isinstance(plan.get("items"), list) and plan.get("items"):
+        return _run_folder(plan, spawn)
     if not isinstance(plan, dict) or not plan.get("recording") or not plan.get("output"):
         return {"ok": False, "error": "that recording was not worked out, so nothing was "
                                       "started."}
-    job = {"id": "tr_" + uuid.uuid4().hex[:16], "recording": str(plan["recording"]),
-           "output": str(plan["output"]), "state": "waiting", "created_at": _now(),
-           "updated_at": _now(), "message": "Waiting its turn."}
+    job = _new_job(plan["recording"], plan["output"])
     with _LOCK:
         jobs = _load_jobs()
         jobs.append(job)
@@ -340,6 +485,47 @@ def run(plan: dict, *, spawn: Optional[Callable] = None) -> dict:
                     f"on this PC.{queue} It will be saved as "
                     f"{os.path.basename(job['output'])} beside the recording. A long "
                     f"recording takes a while; ask how your transcripts are going any time.")}
+
+
+def _new_job(recording: str, output: str, batch: str = "", folder: str = "") -> dict:
+    job = {"id": "tr_" + uuid.uuid4().hex[:16], "recording": str(recording),
+           "output": str(output), "state": "waiting", "created_at": _now(),
+           "updated_at": _now(), "message": "Waiting its turn."}
+    if batch:
+        job["batch"] = batch
+        job["folder"] = str(folder)
+    return job
+
+
+def _run_folder(plan: dict, spawn: Optional[Callable]) -> dict:
+    folder = str(plan.get("folder") or "")
+    batch = "trb_" + uuid.uuid4().hex[:12]
+    new = []
+    with _LOCK:
+        jobs = _load_jobs()
+        busy = {str(j.get("recording") or "").casefold() for j in jobs
+                if j.get("state") in ("waiting", "working")}
+        for item in plan["items"][:MAX_BATCH]:
+            if not isinstance(item, dict) or not item.get("recording") or not item.get("output"):
+                continue
+            if str(item["recording"]).casefold() in busy:
+                continue                                     # queued since the card
+            new.append(_new_job(item["recording"], item["output"], batch, folder))
+        jobs.extend(new)
+        _save_jobs(jobs)
+    if not new:
+        return {"ok": False, "error": "those recordings are already being done, so nothing "
+                                      "new was started."}
+    _audit("queued", {"batch": batch, "count": len(new)})
+    _ensure_worker(spawn)
+    return {"ok": True, "batch": batch, "count": len(new),
+            "folder": os.path.basename(folder) or folder,
+            "say": (f"Started turning {len(new)} recording(s) from "
+                    f"{os.path.basename(folder) or folder} into transcripts on this PC, one "
+                    f"at a time. Each is saved beside its recording as \"<name> - "
+                    f"transcript.md\". This can take a long while; ask how your transcripts "
+                    f"are going any time, and if Atlas restarts it carries on where it left "
+                    f"off.")}
 
 
 def status(limit: int = 20) -> dict:
@@ -359,8 +545,37 @@ def status(limit: int = 20) -> dict:
     counts = {}
     for job in jobs:
         counts[str(job.get("state") or "")] = counts.get(str(job.get("state") or ""), 0) + 1
-    return {"ok": True, "jobs": rows, "counts": counts,
+    return {"ok": True, "jobs": rows, "counts": counts, "batches": batches(jobs),
             "what": "the recordings being turned into transcripts on this PC"}
+
+
+def batches(jobs: Optional[list] = None) -> list:
+    """One row per folder request, newest first: how many are done of how many
+    ("7 of 23 done"), and how many failed. Names and counts only."""
+    jobs = _load_jobs() if jobs is None else jobs
+    order, rows = [], {}
+    for job in jobs:
+        bid = str(job.get("batch") or "")
+        if not bid:
+            continue
+        if bid not in rows:
+            order.append(bid)
+            rows[bid] = {"batch": bid, "folder": str(job.get("folder") or ""),
+                         "total": 0, "done": 0, "failed": 0, "waiting": 0, "working": 0}
+        row = rows[bid]
+        row["total"] += 1
+        state = str(job.get("state") or "")
+        if state in ("done", "failed", "waiting", "working"):
+            row[state] += 1
+    out = []
+    for bid in reversed(order):
+        row = rows[bid]
+        finished = row["done"] + row["failed"]
+        row["progress"] = (f"{row['done']} of {row['total']} done"
+                           + (f", {row['failed']} could not be made" if row["failed"] else "")
+                           + ("" if finished < row["total"] else " - finished"))
+        out.append(row)
+    return out
 
 
 # --------------------------------------------------------------------------
@@ -651,7 +866,35 @@ def resume(spawn: Optional[Callable] = None) -> int:
     return waiting
 
 
-__all__ = ["ACTION", "TOOL_VERB", "STATUS_VERB", "prepare", "run", "status",
+STARTUP_DELAY_SECONDS = 60.0
+
+
+def install(handler_cls, *, origin_ok=None, token_ok=None, read_body=None) -> str:
+    """Called once by the plug-in loader when Atlas starts (the ready plug-in
+    `transcripts` names this module). It adds NO route and wraps nothing: it
+    only picks the transcript list back up, a minute after start so the start
+    itself is not slowed, so recordings that were waiting or half-done when
+    Atlas stopped carry on by themselves. Never raises."""
+    if _WORKER.get("installed"):
+        return "transcripts     carry on with waiting recordings (already on)"
+    _WORKER["installed"] = True
+
+    def _later():
+        try:
+            _resume_once()
+        except Exception:                                   # noqa: BLE001
+            pass
+    try:
+        timer = threading.Timer(STARTUP_DELAY_SECONDS, _later)
+        timer.daemon = True
+        timer.start()
+    except Exception:                                       # noqa: BLE001
+        pass
+    return "transcripts     carry on with waiting recordings after a restart"
+
+
+__all__ = ["ACTION", "TOOL_VERB", "STATUS_VERB", "prepare", "run", "status", "batches",
+           "already_transcribed", "install",
            "work_queue", "transcribe_job", "decode_to_wav", "render", "transcript_path",
            "write_new", "resume", "enabled", "Refused"]
 

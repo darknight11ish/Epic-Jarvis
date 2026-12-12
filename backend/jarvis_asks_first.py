@@ -1363,7 +1363,7 @@ HARD_LIMITS = frozenset({
     # text; a looser line would hide the only consent for a file write, so never loosened.
     "office_create_file",
     # Turning a recording into a NEW transcript file (jarvis_transcripts.py, 2026-12-12): ONE card
-    # per recording; the module refuses any other tier, so the page never offers to loosen it.
+    # per recording or per folder; the module refuses any other tier, so the page never offers to loosen it.
     "recording_transcript_write",
     # Locking or unlocking a private file (jarvis_lock_card.py, 2026-12-11): ONE card per change;
     # locking is stricter, but unlocking is looser and both ride the one action, so never loosened.

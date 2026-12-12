@@ -4419,5 +4419,5 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
     "recording_transcript_write",  # jarvis_transcripts.py acts only on tier "ask": ONE card per recording; a denial answers that recording, never a standing rule (2026-12-12)
 }
 _RISK.update({
-    "recording_transcript_write": ("yes", "local", "turns the speech in one recording into words on this PC and saves them as ONE new transcript file beside it; the recording is not changed, no existing file is overwritten (a new name is used instead), nothing is sent anywhere, and the new file can be deleted again, which is the whole change"),
+    "recording_transcript_write": ("yes", "local", "turns the speech in one recording - or in each recording directly inside one folder, one at a time - into words on this PC and saves each as a NEW transcript file beside it; no recording is changed, no existing file is overwritten (a new name is used instead), nothing is sent anywhere, and the new files can be deleted again, which is the whole change"),
 })

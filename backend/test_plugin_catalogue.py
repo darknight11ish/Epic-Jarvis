@@ -169,6 +169,10 @@ NO_PATCH = {
     # The lock card (2026-12-11, jarvis_lock_card.py): GET/POST /api/lock from
     # its own install(), no patch, the same shape.
     "lock-settings",
+    # Recording transcripts carry on after a restart (2026-12-12,
+    # jarvis_transcripts.py step 2): its install() adds no route at all, it only
+    # picks the transcript list back up, so no patch is added.
+    "transcripts",
 }
 
 

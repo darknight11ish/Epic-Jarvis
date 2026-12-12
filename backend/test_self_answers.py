@@ -841,7 +841,13 @@ def asking_answer_is_the_pages_own_rows():
     check("it says where the full list is",
           '"What asks first"' in reply and "Settings" in reply)
     # It must not be a made-up "all tools ask": the page says some do not.
-    check("it does not claim every action asks", len(want) < 136, str(len(want)))
+    # Compared with the page's own row count since 2026-12-12; the fixed 136
+    # this used to hold was a count of rows, and the four family-book actions
+    # (recording transcripts, steps 1-5) took the ask rows past it while the
+    # page still had rows that do not ask.
+    total = sum(len(group.get("rows") or ()) for group in view.get("groups") or ())
+    check("it does not claim every action asks", len(want) < total,
+          f"{len(want)} of {total}")
 
 
 # ---------------------------------------------------------------------------
