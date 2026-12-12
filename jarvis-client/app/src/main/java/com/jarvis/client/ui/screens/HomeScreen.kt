@@ -1325,6 +1325,12 @@ fun HomeScreen(
     // bar (the owner's ask of 2026-10-25: one shared menu rather than two that
     // can drift apart). Hoisted here, so both surfaces open the same dialog.
     var moreOpen by rememberSaveable { mutableStateOf(false) }
+    // "Chat only" (the owner's ask of 2026-12-11: full-screen chat that keeps the
+    // box and the chat's options but drops everything else). A visit-long
+    // switch like "Show chat", not a saved setting, and saveable so turning the
+    // phone does not drop it. The status line, approval cards and the Stop plate
+    // are NOT dressing: they stay (rule 4), as does the More menu.
+    var chatOnly by rememberSaveable { mutableStateOf(false) }
     // The Home cards, behind the "Cards" button beside the chat box (the
     // owner's choice 1A, 2026-11-30). Saveable, so turning the phone does not
     // shut the list the owner is reading.
@@ -1403,7 +1409,7 @@ fun HomeScreen(
     var peekChat by rememberSaveable(state.faceSize) { mutableStateOf(false) }
     val taskShowing = state.activity == Activity.WORKING || state.activity == Activity.PAUSED
     val voiceMode = state.faceSize.voiceOnly && state.voiceOffered &&
-        !hasPending && !taskShowing && !peekChat
+        !hasPending && !taskShowing && !peekChat && !chatOnly
 
     // Whether the keyboard is up. A derived boolean over the inset, so the
     // keyboard's own slide - a new inset every frame - flips this once
@@ -1480,12 +1486,21 @@ fun HomeScreen(
         // the row's whole height on the first frame and takes it back on the
         // last, so the face below jumped by the row's height each way.
         AnimatedVisibility(
-            visible = navShown,
+            visible = navShown && !chatOnly,
             enter = expandVertically(motion.enter(), expandFrom = Alignment.Top) + fadeIn(motion.enter()),
             exit = shrinkVertically(motion.micro(), shrinkTowards = Alignment.Top) + fadeOut(motion.micro()),
         ) {
             NavRow(state, actions)
         }
+        if (chatOnly) {
+            // The one way back, always on screen while the rest is hidden.
+            Row(
+                Modifier.fillMaxWidth().background(LocalChrome.current.surface1).padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                Quiet(MoreMenuWords.CHAT_ONLY_EXIT, onClick = { chatOnly = false })
+            }
+        } else {
         state.updateLine?.let { UpdateLine(it, actions.onOpenUpdate) }
         // Jarvis Live's sign on Home while it is on (here or on the PC) -
         // the review's C2: Live was invisible here, and hard to find.
@@ -1493,6 +1508,7 @@ fun HomeScreen(
         state.keepAliveOffer?.let { KeepAliveOffer(it, actions.onKeepLinkAlive, actions.onDismissKeepAlive) }
         // One gentle tip when the words just sent fit it (ui/screens/AbilityTipsPlate.kt).
         AbilityTipLine(said = state.lastUserText, streaming = state.streaming)
+        }
 
         val listState = rememberLazyListState()
         // Where "Open the approval →" actually lands. The id used to be set and
@@ -1642,7 +1658,7 @@ fun HomeScreen(
                 hasFinishedAnswer = hasFinishedAnswer,
             )
         } else {
-            if (state.faceSize.hidden) {
+            if (state.faceSize.hidden || chatOnly) {
                 // No face at all: the conversation takes the whole room, and
                 // there is no split, so no handle either. Nothing about the
                 // face is composed, so its frame loop does not run.
@@ -1654,7 +1670,7 @@ fun HomeScreen(
                 // menu"). They are drawn here as well as in FaceBlock, from the
                 // same composable, so the doors outlive the face.
                 Column(Modifier.weight(1f).fillMaxWidth()) {
-                    ModelDoorsRow(
+                    if (!chatOnly) ModelDoorsRow(
                         actions = actions,
                         color = LocalChrome.current.textLo,
                         modifier = Modifier
@@ -1785,14 +1801,16 @@ fun HomeScreen(
             // One box (the owner's choice 1A, 2026-11-30): the things that need
             // the owner in a hurry sit right above the chat box, where a thumb
             // is, and every other Home card is one tap behind "Cards".
-            PresetLoadingLine()
-            HomeBar(
-                layout = hudLayout,
-                menus = hudMenus,
-                onOpen = actions.onOpenHudCard,
-                onStop = { stopScope.launch { actions.onStopEverything() } },
-                onOpenCards = { cardsOpen = true },
-            )
+            if (!chatOnly) {
+                PresetLoadingLine()
+                HomeBar(
+                    layout = hudLayout,
+                    menus = hudMenus,
+                    onOpen = actions.onOpenHudCard,
+                    onStop = { stopScope.launch { actions.onStopEverything() } },
+                    onOpenCards = { cardsOpen = true },
+                )
+            }
             Composer(
                 state,
                 draft,
@@ -1824,6 +1842,7 @@ fun HomeScreen(
             menus = hudMenus,
             onDismiss = { moreOpen = false },
             onCoachThis = { coachTick += 1 },
+            onChatOnly = { chatOnly = true },
         )
     }
     if (cardsOpen) {
@@ -6561,6 +6580,7 @@ private fun HomeMoreMenu(
     menus: MenuView,
     onDismiss: () -> Unit,
     onCoachThis: () -> Unit,
+    onChatOnly: () -> Unit,
 ) {
     // The chat's three modes moved one tap further on 2026-10-30, behind ONE
     // "Modes" row. The flag swaps the dialog's own content instead of opening a
@@ -6583,6 +6603,7 @@ private fun HomeMoreMenu(
                 menus = menus,
                 onDismiss = onDismiss,
                 onOpenModes = { modesOpen = true },
+                onChatOnly = onChatOnly,
             )
         }
     }
@@ -6600,6 +6621,7 @@ private fun HomeMoreMain(
     menus: MenuView,
     onDismiss: () -> Unit,
     onOpenModes: () -> Unit,
+    onChatOnly: () -> Unit,
 ) {
     val chrome = LocalChrome.current
     Column(
@@ -6707,6 +6729,11 @@ private fun HomeMoreMain(
         // Quick note (backend/note-capture.patch): opens the plate in the
         // conversation, the same one the home-screen widget's Note opens.
         MoreRow(MoreMenuWords.QUICK_NOTE) { onDismiss(); actions.onQuickNoteOpenChange(true) }
+
+        // Chat only: hides the face, the tabs row and the cards, keeps the box.
+        MoreRow(MoreMenuWords.CHAT_ONLY, detail = MoreMenuWords.CHAT_ONLY_DETAIL) {
+            onDismiss(); onChatOnly()
+        }
 
         Gap(8)
         Rule()

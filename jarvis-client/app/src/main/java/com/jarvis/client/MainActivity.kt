@@ -1786,7 +1786,7 @@ class MainActivity : FragmentActivity() {
         // recent-apps picture must not be able to take it.
         val backupCodeShown = com.jarvis.client.net.Backup.codeShown.collectAsState().value > 0
         LaunchedEffect(
-            security.appLock, security.privateLists, pairingKeyShown, handoffShown,
+            security.appLock, security.privateLists, security.allowCapture, pairingKeyShown, handoffShown,
             formPictureShown, backupCodeShown,
         ) {
             val secure = SecurityRules.blockScreenCapture(
@@ -2226,6 +2226,24 @@ class MainActivity : FragmentActivity() {
             val change = menuChangeTarget ?: return@LaunchedEffect
             JarvisRuntime.menus.apply(change.action, change.target)
             chat.consumeMenuChange()
+        }
+        // "Allow screenshots" / "block screenshots again" (X-Jarvis-Route
+        // `screenshots`, ScreenshotRoute): applied to this phone's own Security
+        // setting through changeSecurity, so allowing is a loosening and asks the
+        // fingerprint or PIN first (never silent, never skipped); blocking is
+        // instant. A notice says what happened either way. Consumed once.
+        val screenshotWish by chat.screenshotChange.collectAsState()
+        LaunchedEffect(screenshotWish) {
+            val allow = screenshotWish ?: return@LaunchedEffect
+            chat.consumeScreenshotChange()
+            val now = currentSecurity()
+            if (now.allowCapture == allow) {
+                JarvisRuntime.setNotice(
+                    if (allow) "Screenshots are already allowed." else "Screenshots are already blocked.",
+                )
+            } else {
+                changeSecurity(now.copy(allowCapture = allow))
+            }
         }
         // "Make the animal sharper" by voice or chat (X-Jarvis-Route
         // `face_tuning`, 2026-09-28): per device, so the PC changed nothing
@@ -5600,6 +5618,9 @@ class MainActivity : FragmentActivity() {
             if (to.appLock && !from.appLock) lockSession.lockTurnedOn()
             JarvisRuntime.settings.setSecurity(to)
             lockTick.intValue += 1
+            if (from.allowCapture && !to.allowCapture) {
+                JarvisRuntime.setNotice("Screenshots are blocked again while the lock is on.")
+            }
             return
         }
         ownerCheck(
@@ -5609,7 +5630,14 @@ class MainActivity : FragmentActivity() {
             onStop = { securityNotice.value = it },
         ) {
             // Only if nothing else changed them while the prompt was up.
-            if (currentSecurity() == from) JarvisRuntime.settings.setSecurity(to)
+            if (currentSecurity() == from) {
+                JarvisRuntime.settings.setSecurity(to)
+                if (to.allowCapture && !from.allowCapture) {
+                    JarvisRuntime.setNotice(
+                        "Screenshots are allowed. Say \"block screenshots again\" to undo.",
+                    )
+                }
+            }
         }
     }
 

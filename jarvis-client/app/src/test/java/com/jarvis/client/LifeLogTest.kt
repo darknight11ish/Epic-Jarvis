@@ -129,6 +129,21 @@ class LifeLogTest {
     }
 
     @Test
+    fun `the mood grid has one cell per day, oldest first, blanks stay blank`() {
+        val rows = listOf(LifeLog.MoodRow("2026-12-10", 5, ""), LifeLog.MoodRow("2026-12-08", 1, ""))
+        val end = java.time.LocalDate.of(2026, 12, 10)
+        assertEquals(listOf(7, 30, 365), LifeLog.MoodRange.values().map { it.days })
+        val week = LifeLog.moodGrid(rows, LifeLog.MoodRange.WEEK, end)
+        assertEquals(7, week.cells.size)
+        assertEquals("2026-12-10", week.cells.last().day)
+        assertEquals(5, week.cells.last().value)
+        assertEquals(1, week.cells[4].value)
+        assertNull(week.cells[5].value)
+        assertEquals(4, week.lead) // 2026-12-04 is a Friday: Monday to Thursday are blank
+        assertEquals(365, LifeLog.moodGrid(rows, LifeLog.MoodRange.YEAR, end).cells.size)
+    }
+
+    @Test
     fun `nothing here computes a score, streak, percentage or average`() {
         for (path in listOf("net/LifeLog.kt", "ui/screens/HabitsMoodPlate.kt")) {
             val code = source(path).lines().filterNot { it.trim().startsWith("*") || it.trim().startsWith("//") || it.trim().startsWith("/*") }
