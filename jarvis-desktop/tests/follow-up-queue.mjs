@@ -91,7 +91,7 @@ check("the limits and words match the phone's file", () => {
   assert.ok(kt.includes(FQ_WORDS.paused.offline));
 });
 check("the page wires Stop, the list, and the drain", () => {
-  for (const needle of ['id="stop"', 'id="followups"', "async function fqDrain", 'SEND_RESULT = "ok"',
+  for (const needle of ['id="stop"', 'id="followups"', "async function fqDrain", "async function sendOrQueue", 'SEND_RESULT = "ok"',
     '$("stop").addEventListener("click", stopAnswer)', "if(text && (SEND_INFLIGHT || FQ.running)"]) {
     assert.ok(html.includes(needle), `page lacks: ${needle}`);
   }

@@ -7765,7 +7765,7 @@ await check("follow-ups wait while an answer is held, go in order after it, and 
     { jarvis: false, ollama: true, proxy: false, chatGates: gates });
   const typeAndSend = (t) => page.evaluate((x) => {
     const box = document.getElementById("input");
-    box.value = x; box.dispatchEvent(new InputEvent("input", { bubbles: true })); window.send();
+    box.value = x; box.dispatchEvent(new InputEvent("input", { bubbles: true })); window.sendOrQueue();
   }, t);
   await typeAndSend("first");
   await page.waitForTimeout(300);

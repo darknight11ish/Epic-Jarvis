@@ -8215,7 +8215,7 @@ function fqCreate(){
 }
 /*FQ-PURE-END*/
 const FQ = fqCreate();
-/** "ok" | "failed" | "stopped" | null - how the newest sendTurn() ended. */
+/** "ok" | "failed" | "stopped" | null - how the newest send() ended. */
 let SEND_RESULT = null;
 let STOP_ASKED = false;
 
@@ -8278,14 +8278,14 @@ async function fqDrain(){
       const item = FQ.takeNext();       // leaves the list as it goes: never sent twice
       if(!item) break;
       fqPaint();
-      // sendTurn reads and empties the box before it waits, so the owner's own
+      // send() reads and empties the box before it waits, so the owner's own
       // half-typed words are put back straight after - exactly as the choice
       // buttons do.
       const draft = $("input").value, tag = S.inputTag;
       $("input").value = item.text;
       S.inputTag = item.provenance;
       SEND_RESULT = null;
-      const turn = sendTurn();
+      const turn = send();
       $("input").value = draft;
       S.inputTag = tag;
       await turn;
@@ -8313,7 +8313,7 @@ function stopAnswer(){
   SEND_INFLIGHT.abort();
 }
 
-async function send(){
+async function sendOrQueue(){
   const text = $("input").value.trim();
   // Atlas is answering (or the list is handing over its next message): the new
   // words wait in line instead of going out beside it. A "was this answer
@@ -8335,13 +8335,13 @@ async function send(){
   }
   SEND_RESULT = null;
   STOP_ASKED = false;
-  await sendTurn();
+  await send();
   if(SEND_RESULT === "ok") await fqDrain();
   else if(SEND_RESULT) FQ.holdFor(SEND_RESULT === "stopped" ? "stopped" : "failed");
   fqPaint();
 }
 
-async function sendTurn(){
+async function send(){
   const text = $("input").value.trim();
   if(!text) return;
   // The owner's field test, 2026-11-01: "was this answer right?" typed here
@@ -8714,13 +8714,15 @@ async function sendTurn(){
     // would carry two consecutive user messages upstream.
     const last = S.messages[S.messages.length - 1];
     if(last && last.role === "user" && last.content === text) S.messages.pop();
-    const why = stoppedByOwner ? "you stopped it"
-      : err && err.name === "AbortError" ? "the request was cancelled or timed out" : (err.message || String(err));
+    const why = err && err.name === "AbortError" ? "the request was cancelled or timed out" : (err.message || String(err));
     // The PC's own sentence (Ollama not running, a model not installed) is
     // not "could not reach": Jarvis was reached and said what is wrong.
-    addMessage("system", stoppedByOwner
-      ? "You stopped this answer." + (FQ.items.length ? " The waiting messages are on hold." : "")
-      : (err && err.fromServer ? "Atlas could not answer: " : "Could not reach Atlas: ") + why);
+    if(stoppedByOwner){
+      addMessage("system", "You stopped this answer." + (FQ.items.length ? " The waiting messages are on hold." : ""));
+      reactor.set("idle");
+      return;
+    }
+    addMessage("system", (err && err.fromServer ? "Atlas could not answer: " : "Could not reach Atlas: ") + why);
     reactor.set("idle");
     return;
   }
@@ -8763,11 +8765,11 @@ function setView(v){
 document.querySelectorAll(".mode").forEach(b =>
   b.addEventListener("click", () => setView(b.dataset.view)));
 
-$("send").addEventListener("click", send);
+$("send").addEventListener("click", sendOrQueue);
 $("stop").addEventListener("click", stopAnswer);
 $("input").addEventListener("input", () => { if(FQ.items.length) fqPaint(); });
 $("input").addEventListener("keydown", e => {
-  if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); send(); }
+  if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); sendOrQueue(); }
 });
 $("input").addEventListener("input", e => {
   e.target.style.height = "auto";
