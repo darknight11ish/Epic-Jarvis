@@ -1,0 +1,108 @@
+"""Each app's own settings, changed by chat or Live (2026-12-12).
+
+The owner asked that "every setting and tool can be adjusted through chat or
+atlas live on both the phone and desktop". Some settings are kept by the app
+itself, not by the PC's Atlas (the theme, the floating face, the phone's App
+lock), so the PC changes nothing and names the change in X-Jarvis-Route's
+`app_setting`; the app that asked applies it. This suite proves:
+
+1. The phrases match, and words that are not one of these settings do not.
+2. The answer says what changed, where, and how to undo it, and a phone
+   Security loosening says the phone will ask for the fingerprint or PIN.
+3. An app that does not keep the setting gets an honest refusal and NO
+   directive (nothing to apply).
+4. The two apps read exactly the keys and values the PC can send:
+   jarvis-desktop/src/app-settings-route.js `PC_KEYS` and
+   jarvis-client's AppSettingRoute.kt `PHONE_KEYS`.
+"""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import _where  # noqa: F401
+
+import jarvis_quick as Q
+import jarvis_settings_registry as R
+
+REPO = Path(__file__).resolve().parent.parent
+passed = failed = 0
+
+
+def check(name, ok):
+    global passed, failed
+    passed, failed = passed + bool(ok), failed + (not ok)
+    print(("ok    " if ok else "FAIL  ") + name)
+
+
+def run(said, surface):
+    intent = Q.match(said)
+    if intent is None or intent.name != "app_setting":
+        return intent, None
+    return intent, Q._run_app_setting(intent.f, None, None, surface)
+
+
+# 1. The phrases.
+for said, key, value in (
+    ("turn off the floating face", "floating_face", False),
+    ("switch to the light theme", "theme", "daylight"),
+    ("turn on the progress box", "progress_box", True),
+    ("turn off the app lock", "app_lock", False),
+    ("set picture in picture to the conversation", "pip", "thread"),
+):
+    intent = Q.match(said)
+    check(f"{said!r} is {key} {value}",
+          intent is not None and intent.name == "app_setting"
+          and intent.f == {"key": key, "value": value})
+for said, other in (("turn on the kitchen light", "app_setting"),
+                    ("turn off web search", "app_setting"),
+                    ("hide the finance menu", "app_setting")):
+    intent = Q.match(said)
+    check(f"{said!r} is not an app setting", intent is None or intent.name != other)
+
+# 2. What the answer says and the directive it carries.
+_, res = run("turn off the floating face", "hud")
+check("the PC app gets the directive",
+      res is not None and Q.route_fields(res).get("app_setting") == {"key": "floating_face", "value": "off"})
+check("the answer says how to undo it", res is not None and "To undo it" in res.reply)
+_, res = run("turn off the app lock", "phone")
+check("the phone gets the directive",
+      res is not None and res.app_setting == {"key": "app_lock", "value": "off"})
+check("a loosening says the phone asks first",
+      res is not None and "fingerprint or PIN" in res.reply)
+_, res = run("switch to the light theme", "phone")
+check("a named theme says it stops following the system",
+      res is not None and "following the system" in res.reply)
+
+# 3. The app that does not keep it.
+_, res = run("turn off the floating face", "phone")
+check("the phone is told the floating face is the PC's, with nothing to apply",
+      res is not None and res.app_setting is None and "PC app" in res.reply)
+_, res = run("turn on picture in picture", "hud")
+check("the PC is told picture in picture is the phone's, with nothing to apply",
+      res is not None and res.app_setting is None and "phone app" in res.reply)
+
+
+# 4. The apps read exactly what the PC can send.
+def sent(app):
+    out = {}
+    for s in R.APP_SETTINGS:
+        if app in s.apps:
+            out[s.key] = sorted(set(s.options().values())) if s.choices else ["off", "on"]
+    return out
+
+
+js = (REPO / "jarvis-desktop/src/app-settings-route.js").read_text(encoding="utf-8")
+block = js[js.index("export const PC_KEYS"):js.index("});", js.index("export const PC_KEYS"))]
+pc = {k: sorted(re.findall(r'"([a-z]+)"', v)) for k, v in re.findall(r"(\w+): \[([^\]]*)\]", block)}
+check("the PC app reads exactly the PC's keys and values", pc == sent(R.APP_PC))
+
+kt = (REPO / "jarvis-client/app/src/main/java/com/jarvis/client/net/AppSettingRoute.kt").read_text(encoding="utf-8")
+body = kt[kt.index("val PHONE_KEYS"):kt.index(")\n\n", kt.index("val PHONE_KEYS"))]
+phone = {}
+for k, v in re.findall(r'"(\w+)" to (ON_OFF|listOf\([^)]*\))', body):
+    phone[k] = ["off", "on"] if v == "ON_OFF" else sorted(re.findall(r'"([a-z]+)"', v))
+check("the phone reads exactly the phone's keys and values", phone == sent(R.APP_PHONE))
+
+print(f"{passed} passed, 0 skipped, {failed} failed")
+raise SystemExit(1 if failed else 0)

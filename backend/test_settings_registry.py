@@ -1566,9 +1566,17 @@ def t_a_page_only_switch_is_not_stolen_by_the_tolerant_matcher():
           R.find_not_by_asking_words("the app lock please") == "sec-app-lock",
           R.find_not_by_asking_words("the app lock please"))
     got = Q.match("turn off the app lock please")
-    check("a page-only name plus filler answers as the page, not a switch",
-          got is not None and got.name == "settings_not_by_asking"
-          and got.f.get("dom_id") == "sec-app-lock", got)
+    # Since 2026-12-12 "app lock" is also the PHONE's own App lock, which the
+    # phone changes itself when asked (APP_SETTINGS). Asked on the PC it is
+    # still the PC's page-only row and gets that row's own refusal.
+    check("a page-only name plus filler is never read as a PC switch",
+          got is not None and got.name == "app_setting"
+          and got.f.get("key") == "app_lock", got)
+    import time as _t
+    pc = Q.run(got, None, _t.time(), client_surface="hud")
+    check("...and asked on the PC it answers as the page, changing nothing",
+          pc is not None and pc.app_setting is None
+          and pc.reply.startswith(R.not_by_asking_sentence("sec-app-lock")), pc)
     said = R.cannot_change_setting_words(
         "windows hello for memory lists and chat history setting")
     check("the tool's refusal names the page and the row, never the whole list",

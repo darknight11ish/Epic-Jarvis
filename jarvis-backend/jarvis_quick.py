@@ -2421,6 +2421,14 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- each app's own settings (2026-12-12) ---------------------------------
+    # "turn off the floating face", "turn on app lock", "switch to the daylight
+    # theme": settings the APP keeps itself. Before the menu block ("hide ...")
+    # and the page-only guard further down, which used to refuse these.
+    got = _app_setting(s)
+    if got is not None:
+        return got
+
     # --- "why can't I take screenshots of Atlas?" (2026-12-11) ---------------
     got = _screenshot_block(s)
     if got is not None:
@@ -7565,6 +7573,91 @@ _SCREEN_HIDING_OFF = re.compile(
     r"(?:(?:turn|switch) off (?:screen hiding|hide (?:atlas|jarvis) from " + _CAPTURE + r")"
     r"|(?:stop hiding|do not hide|don't hide) (?:atlas|jarvis|yourself) from " + _CAPTURE + r"|"
     r"show (?:atlas|jarvis) on " + _CAPTURE + r")")
+
+
+# --- each app's own settings (jarvis_settings_registry.APP_SETTINGS) --------
+# A WHOLE-sentence grammar over a CLOSED list of names: a sentence naming no
+# app setting falls through untouched. The value is decided here; which app
+# applies it (or says where it lives) is decided at run time from the surface.
+_APP_ON = r"(?:turn on|switch on|enable|put on)"
+_APP_OFF = r"(?:turn off|switch off|disable)"
+_APP_TAIL = r"(?: (?:on|for) (?:this|my|the) (?:phone|computer|pc|app))?(?: please)?"
+_APP_SET = re.compile(r"(?:please )?(?:set|change|switch|make) (?P<name>.+?) (?:to|into) "
+                      r"(?P<value>.+?)" + _APP_TAIL)
+_APP_TOGGLE = re.compile(r"(?:please )?(?:(?P<on>" + _APP_ON + r")|(?P<off>" + _APP_OFF
+                         + r")) (?P<name>.+?)" + _APP_TAIL)
+_APP_TOGGLE_AFTER = re.compile(r"(?:please )?(?:turn|switch) (?P<name>.+?) (?P<dir>on|off)"
+                               + _APP_TAIL)
+_APP_THEME = re.compile(r"(?:please )?(?:switch|change|go) (?:over )?to (?:the )?(?P<value>.+?)"
+                        r" (?:theme|mode)" + _APP_TAIL
+                        + r"|(?:please )?use (?:the )?(?P<value2>.+?) theme" + _APP_TAIL)
+_APP_DARK = re.compile(r"(?:please )?(?:(?P<on>" + _APP_ON + r")|(?P<off>" + _APP_OFF
+                       + r")) (?P<mode>dark|light) mode" + _APP_TAIL)
+
+
+def _app_setting(s: str) -> Optional[Intent]:
+    try:
+        import jarvis_settings_registry as R
+    except Exception:
+        return None
+    m = _APP_DARK.fullmatch(s)
+    if m:
+        dark = (m.group("mode") == "dark") == bool(m.group("on"))
+        return Intent("app_setting", {"key": "theme", "value": "reactor" if dark else "daylight"})
+    m = _APP_THEME.fullmatch(s)
+    if m:
+        theme = R.app_setting("theme")
+        value = theme.options().get(_squash(m.group("value") or m.group("value2") or ""))
+        if value is not None:
+            return Intent("app_setting", {"key": "theme", "value": value})
+        return None
+    m = _APP_SET.fullmatch(s)
+    if m:
+        setting = R.find_app_setting(m.group("name"))
+        if setting is not None and setting.choices:
+            value = setting.options().get(_squash(m.group("value")))
+            if value is not None:
+                return Intent("app_setting", {"key": setting.key, "value": value})
+        if setting is not None and not setting.choices and m.group("value") in ("on", "off"):
+            return Intent("app_setting", {"key": setting.key, "value": m.group("value") == "on"})
+        return None
+    on = None
+    m = _APP_TOGGLE.fullmatch(s)
+    if m:
+        name, on = m.group("name"), bool(m.group("on"))
+    else:
+        m = _APP_TOGGLE_AFTER.fullmatch(s)
+        if m:
+            name, on = m.group("name"), m.group("dir") == "on"
+    if on is None:
+        return None
+    setting = R.find_app_setting(name)
+    if setting is None:
+        return None
+    if setting.choices:
+        value = setting.on_value if on else setting.off_value
+        if not value:
+            return None
+        return Intent("app_setting", {"key": setting.key, "value": value})
+    return Intent("app_setting", {"key": setting.key, "value": on})
+
+
+def _squash(words: str) -> str:
+    return " ".join(str(words or "").replace("-", " ").split()).removeprefix("the ").strip()
+
+
+def _run_app_setting(f: dict, peer, local, client_surface: Optional[str] = None) -> Result:
+    """One app's own setting (2026-12-12). The PC changes nothing: the app
+    that asked applies `app_setting` from X-Jarvis-Route to its own setting,
+    through its own Settings code (a loosening asks the phone's fingerprint or
+    PIN first). An app that does not keep the setting gets words only."""
+    import jarvis_settings_registry as R
+    setting = R.app_setting(str(f.get("key") or ""))
+    if setting is None:
+        return Result(SETTINGS_MISSING, "app_setting")
+    surface = _client_surface(peer, local, client_surface)
+    words, directive = R.app_setting_words(setting, f.get("value"), surface)
+    return Result(words, "app_setting", app_setting=directive)
 
 
 def _screen_hiding(s: str) -> Optional[Intent]:
@@ -39449,6 +39542,10 @@ class Result:
     # "hide atlas from screen capture" (2026-12-03): True/False for the PC app
     # that heard it to apply. None for every other answer.
     screen_hiding: Optional[bool] = None
+    # An app's own setting asked for by chat or Live (2026-12-12,
+    # jarvis_settings_registry.APP_SETTINGS): {"key", "value"} for the app
+    # that asked to apply to itself. None for every other answer.
+    app_setting: Optional[dict] = None
     # "allow screenshots" / "block screenshots again" (2026-12-11): "allow" or
     # "block", for the PHONE that heard it to apply to its own Security
     # setting (allowing asks its fingerprint or PIN). None otherwise.
@@ -42628,6 +42725,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_heritage(f)
     if n == "screen_hiding":
         return _run_screen_hiding(f)
+    if n == "app_setting":
+        return _run_app_setting(f, peer, local, client_surface)
     if n == "screenshot_block":
         return _run_screenshot_block(f)
     if n == "screenshot_set":
@@ -44197,6 +44296,9 @@ READ_ONLY_INTENTS = frozenset({
     # change nothing, so neither may take back what "cancel that" would undo.
     "two_entity_answer", "focus_presets",
     "settings_choice_help", "settings_help", "settings_not_by_asking", "settings_only",
+    # An app's own setting (2026-12-12): the app changes it, the PC changes
+    # nothing, so "cancel that" keeps its record for the PC's own changes.
+    "app_setting",
     # Self-knowledge answers (2026-11-07): all four read fixed words or the
     # shipped record and write nothing, so "cancel that" must not lose its
     # record to them.
@@ -45799,6 +45901,10 @@ def route_fields(res: Result) -> dict:
             out["open_app_note"] = res.open_app_note
     if res.screen_hiding is not None:
         out["screen_hiding"] = res.screen_hiding
+    if res.app_setting:
+        # An app's own setting by chat or Live (2026-12-12): the app that
+        # asked applies it to itself; every other reader ignores the key.
+        out["app_setting"] = dict(res.app_setting)
     if res.screenshots is not None:
         out["screenshots"] = res.screenshots
     if res.menu_visibility:

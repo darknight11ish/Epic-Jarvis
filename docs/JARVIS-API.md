@@ -944,6 +944,20 @@ capture" or "turn off screen hiding". The setting is the PC app's own: the
 desktop applies it, asking Windows Hello before turning it off. The phone
 ignores the field.
 
+**`app_setting` in `X-Jarvis-Route`** (2026-12-12): `{"key": "<key>", "value":
+"<value>"}` on a fast-path answer (`"quick": "app_setting"`) to "turn off the floating
+face", "switch to the light theme", "turn off the app lock" and the like. The setting
+is kept by the app that asked, so the PC changes nothing: the app applies it through
+its own Settings code. A switch's value is `"on"` or `"off"`; `theme` is `"reactor"`,
+`"daylight"` or `"contrast"`; `pip` is `"off"`, `"face"`, `"thread"` or `"live"`. The
+PC app reads `floating_face`, `floating_click_through`, `progress_box`,
+`follow_system`, `heard_sound`, `open_bar_button` and `theme`; the phone reads
+`follow_system`, `heard_sound`, `theme`, `floating_bubble`, `pip`, `app_lock`,
+`private_lists` and `swipe_to_decide`. A key the app does not keep is never sent to it
+(the answer says where the setting lives instead), and each app ignores any key or
+value outside its list. A phone Security change that loosens asks for the fingerprint
+or PIN first. The closed list is `APP_SETTINGS` in `jarvis_settings_registry.py`.
+
 **`screenshots` in `X-Jarvis-Route`** (2026-12-11): `"allow"` or `"block"` on a
 fast-path answer (`"quick": "screenshot_set"`) to "allow screenshots" or "block
 screenshots again". The phone applies it to its own Security setting "Allow
