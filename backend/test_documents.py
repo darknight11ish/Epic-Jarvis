@@ -1096,8 +1096,8 @@ def t_the_tool_is_offered_only_with_a_folder():
     # the office files (`make_file`); measured 593 there. Two pins, one number.
     # RAISED 605 -> 645 on 2026-12-12 with it, for `transcribe`/`transcripts`,
     # and 645 -> 680 the same day for `name_speakers`, then 680 -> 710 for
-    # `clean_transcript`.
-    check("its words fit the tool budget", AG.estimate_tokens(tool.schema()) <= 710,
+    # `clean_transcript`, then 710 -> 740 for `make_book`.
+    check("its words fit the tool budget", AG.estimate_tokens(tool.schema()) <= 740,
           AG.estimate_tokens(tool.schema()))
     check("it is a reading tool (outside text)", "my_files" not in AG._NOT_READING)
     fresh()

@@ -452,6 +452,77 @@ check("the folder clean-up made one new file each and changed no original",
       fcout["ok"] and len(fcout["made"]) == 3
       and (box / "Side A - transcript (clean).md").exists(), str(fcout))
 
+# --- step 5: stories and a Word draft of the book -----------------------------------
+interview = T.render(recording="Farm.mp3", seconds=90, lines=[
+    {"start": 1, "speaker": "You", "text": "Where did you grow up?"},
+    {"start": 5, "speaker": "Speaker 1", "text": "On a farm by the river."},
+    {"start": 9, "speaker": "Speaker 1", "text": "We had six cows."},
+    {"start": 20, "speaker": "You", "text": "Wow."},
+    {"start": 30, "speaker": "You", "text": "What was school like?"},
+    {"start": 34, "speaker": "Speaker 1", "text": "Cold, & a long walk <in> snow."}],
+    speakers=["You", "Speaker 1"], gaps=[{"start": 40, "reason": "busy"}])
+named, _ = T.apply_names(interview, [("Speaker 1", "Grandma"), ("You", "Tanner")])
+chapter = T.chapter_of(named, "Farm.mp3")
+check("each question the owner asked starts a story, headed by the question",
+      ("Heading2", "Where did you grow up?") in chapter
+      and ("Heading2", "What was school like?") in chapter, str(chapter))
+check("lines in a row from one speaker join into one paragraph, opened by the name",
+      ("Normal", "Grandma: On a farm by the river. We had six cows.") in chapter
+      and ("Normal", "Tanner: Wow.") in chapter, str(chapter))
+check("a part that could not be transcribed is a plain note, never words",
+      any(style == "Note" and "could not be transcribed" in w for style, w in chapter))
+check("the chapter heading is the recording's name", chapter[0] == ("Heading1", "Farm"))
+book_box = tmp / "Book box"
+book_box.mkdir()
+(book_box / "Farm - transcript.md").write_text(named, encoding="utf-8")
+clean_farm, _r, _d = T.clean_text(named, "Farm - transcript.md")
+(book_box / "Farm - transcript (clean).md").write_text(clean_farm, encoding="utf-8")
+(book_box / "City - transcript.md").write_text(T.render(
+    recording="City.wav", seconds=10, lines=[{"start": 1, "speaker": "Speaker", "text": "Hello."}],
+    speakers=["Speaker"]), encoding="utf-8")
+(book_box / "notes.md").write_text("# my own notes", encoding="utf-8")
+in_book = lambda p: (os.path.realpath(p), str(book_box)) \
+    if os.path.realpath(p).startswith(str(book_box)) else None
+bkplan, bkcard = T.prepare_book({"path": str(book_box), "words": "Grandma's Stories"},
+                                tier_of=ASK, allowed=in_book, framework=ON)
+check("the book card names the new file, the chapters and that nothing is reworded",
+      "Grandma's Stories.docx" in bkcard and "2 chapter(s)" in bkcard
+      and "City, Farm" in bkcard and "1 chapter(s) use the clean copy" in bkcard
+      and "Nothing is reworded" in bkcard and bkplan["action"] == "family_book_write", bkcard)
+check("one chapter per recording, the clean copy chosen when there is one",
+      [Path(s["transcript"]).name for s in bkplan["sources"]]
+      == ["City - transcript.md", "Farm - transcript (clean).md"], str(bkplan["sources"]))
+check("preparing the book wrote nothing", not (book_box / "Grandma's Stories.docx").exists())
+check("a single file is refused: the book is made from a folder", "not one file" in refused(
+    lambda: T.prepare_book({"path": str(book_box / "City - transcript.md")}, tier_of=ASK,
+                           allowed=in_book, framework=ON)))
+check("making the book asks first too", "asks first" in refused(lambda: T.prepare_book(
+    {"path": str(book_box)}, tier_of=lambda a: "auto", allowed=in_book, framework=ON)))
+bkout = T.run_book(bkplan)
+docx = book_box / "Grandma's Stories.docx"
+check("after the card ONE new Word file is made", bkout["ok"] and docx.is_file()
+      and bkout["chapters"] == 2 and bkout["stories"] == 2, str(bkout))
+import zipfile  # noqa: E402
+import xml.dom.minidom  # noqa: E402
+with zipfile.ZipFile(docx) as z:
+    doc_xml = z.read("word/document.xml").decode("utf-8")
+    names_in_zip = z.namelist()
+xml.dom.minidom.parseString(doc_xml)
+check("the Word file is a well-formed package with the story text escaped",
+      "[Content_Types].xml" in names_in_zip and "word/styles.xml" in names_in_zip
+      and "Cold, &amp; a long walk &lt;in&gt; snow." in doc_xml
+      and "Chapter 2: Farm" in doc_xml and "Where did you grow up?" in doc_xml, doc_xml[:300])
+check("the transcripts are unchanged by the book",
+      (book_box / "Farm - transcript.md").read_text(encoding="utf-8") == named)
+again_book, _ = T.prepare_book({"path": str(book_box), "words": "Grandma's Stories"},
+                               tier_of=ASK, allowed=in_book, framework=ON)
+check("a second book never overwrites the first", again_book["output"].endswith(
+    "Grandma's Stories (2).docx"), again_book["output"])
+check("a title with odd characters becomes a safe file name",
+      T._book_title('Our: "Family" / Book?') == "Our Family Book"
+      and T._book_title("") == T.BOOK_TITLE,
+      T._book_title('Our: "Family" / Book?'))
+
 # --- through the agent ----------------------------------------------------------
 try:
     import jarvis_agent as AG
@@ -468,6 +539,8 @@ if AG is not None:
           tool.gate_lookup_name({"action": "name_speakers"}) == "transcript_speaker_names")
     check("agent: a clean copy is decided under transcript_clean_write",
           tool.gate_lookup_name({"action": "clean_transcript"}) == "transcript_clean_write")
+    check("agent: the book is decided under family_book_write",
+          tool.gate_lookup_name({"action": "make_book"}) == "family_book_write")
     check("agent: both actions are in the tool's own list",
           {"transcribe", "transcripts", "name_speakers"} <= set(
               tool.schema()["function"]["parameters"]["properties"]["action"]["enum"]))

@@ -1385,6 +1385,9 @@ HARD_LIMITS = frozenset({
     # Making a clean copy of a transcript (jarvis_transcripts.py step 4, 2026-12-12): ONE card each;
     # the module refuses any other tier, so the page never offers to loosen it.
     "transcript_clean_write",
+    # Making a Word draft of a book from transcripts (jarvis_transcripts.py step 5, 2026-12-12): ONE card each;
+    # the module refuses any other tier, so the page never offers to loosen it.
+    "family_book_write",
     # Locking or unlocking a private file (jarvis_lock_card.py, 2026-12-11): ONE card per change;
     # locking is stricter, but unlocking is looser and both ride the one action, so never loosened.
     "lock_private_file",
@@ -1665,6 +1668,8 @@ GROUPS = (
                       "transcript_speaker_names",
                       # Making a clean copy of a transcript (jarvis_transcripts.py step 4, 2026-12-12).
                       "transcript_clean_write",
+                      # Making a Word draft of a book from transcripts (jarvis_transcripts.py step 5, 2026-12-12).
+                      "family_book_write",
                       # Locking or unlocking a private file (jarvis_lock_card.py, 2026-12-11).
                       "lock_private_file",
                       # Undoing a tool update (jarvis_tool_updates.py, 2026-12-13).
