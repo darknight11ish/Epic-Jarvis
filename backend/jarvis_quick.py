@@ -3992,6 +3992,19 @@ def _run_preset_advice(intent: Intent, now: float, conversation, messages,
     import jarvis_preset_advisor as PA
     task = _newest_owner_words(messages, text)
     if not task.strip():
+        # B18 (field run 2026-12-11): a bare "should I switch presets?" used to get
+        # only a request for a task and nothing to tap. Offer the other ready
+        # presets and "Stay"; the switch is the ordinary preset change card.
+        over = PA.overview()
+        if over.get("offered"):
+            options = [(c["label"], c["description"],
+                        Intent("settings_choice", {"key": "focus_preset", "value": tid}))
+                       for c, tid in zip(over["choices"], over["targets"])]
+            options.append((over["choices"][-1]["label"], over["choices"][-1]["description"],
+                            Intent("preset_advice_answer", {"act": "not_now", "target": "",
+                                                             "reason": "overview"})))
+            return _ask_choice(conversation, over["line"] + "\n" + over["why"], options, now,
+                               intent="preset_advice")
         return Result("Tell me what you are about to do, then ask again, and I will say "
                       "whether another preset would suit it better. Nothing was changed.",
                       "preset_advice")
