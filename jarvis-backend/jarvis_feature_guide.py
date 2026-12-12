@@ -611,6 +611,11 @@ def _read_match_style():
     return M.touch_enabled("match_style") is True
 
 
+def _read_read_moment():
+    import jarvis_manner as M
+    return M.touch_enabled("read_moment") is True
+
+
 def _read_voice_follows_face():
     import jarvis_voices as M
     return ((M.status().get("face_voice") or {}).get("enabled")) is True
@@ -770,6 +775,7 @@ STATE_READERS = {
     "pc_quiet_hours": lambda: _read_notify("notif_quiet_enabled"),
     "humor": _read_humor,
     "match_style": _read_match_style,
+    "read_moment": _read_read_moment,
     "voice_follows_face": _read_voice_follows_face,
     "better_voice": _read_better_voice,
     # The universal-control pass (2026-10-22). One entry per switch added to
@@ -837,7 +843,7 @@ def _registry():
 #: must still name one switch afterwards - `test_feature_guide.py` checks both,
 #: so the entry cannot quietly remove a row's only control.
 SECTION_MATES_NOT_THIS_FEATURE = {
-    "anti-slop": ("humor", "match_style"),
+    "anti-slop": ("humor", "match_style", "read_moment"),
 }
 
 
@@ -4007,6 +4013,7 @@ CARD_FREE_SWITCHES = frozenset({
     "prompt_coach",   # "Neither direction asks" registry:566-568
     "humor",          # "At once either way" registry:910-912
     "match_style",    # "at once either way - it changes wording only" (2026-12-12)
+    "read_moment",    # "at once either way - it changes wording only" (2026-12-12)
     "write_like_me",  # "No card either way" registry:976-979
     "pictures",       # "BOTH directions ... neither asks" registry:736-738
     "antislop",       # "No card either way - it changes only how an answer is

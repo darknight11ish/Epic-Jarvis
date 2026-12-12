@@ -1322,6 +1322,19 @@ def set_match_style(on: bool, *, peer=None, local=None) -> Outcome:
     return _say(code, out, on_ok=("Done." if on else "Done - I'll stop matching your style."))
 
 
+def set_read_moment(on: bool, *, peer=None, local=None) -> Outcome:
+    """"Read the moment" (the owner's "All of the above", 2026-12-12): gentler
+    and shorter late at night, quicker in the morning, extra short by voice.
+    The same `jarvis_manner.handle_set` the Settings switch calls, at once
+    either way - it changes wording only, so no card."""
+    try:
+        import jarvis_manner as MN
+    except Exception:
+        return _missing("reading the moment")
+    code, out = MN.handle_set({"read_moment": bool(on)})
+    return _say(code, out, on_ok=("Done." if on else "Done - same tone at any hour."))
+
+
 def set_voice_follows_face(on: bool, *, peer=None, local=None) -> Outcome:
     """`jarvis_voices.set_face_voice({"enabled": ...})` - at once, no card
     either way (jarvis_voices.py:1340)."""
@@ -2199,6 +2212,21 @@ SETTINGS_ROWS: tuple = (
         fallback=True,
         data_live=True),
     SettingRow(
+        "mn-read-moment",
+        "read_moment",
+        "",
+        "",
+        "mn-read-moment-detail",
+        'Read the moment',
+        '',
+        11,
+        "manner",
+        "desktop",
+        indent=10,
+        has_detail=True,
+        fallback=True,
+        data_live=True),
+    SettingRow(
         "coach-enabled",
         "prompt_coach",
         "",
@@ -2206,7 +2234,7 @@ SETTINGS_ROWS: tuple = (
         "coach-enabled-detail",
         'Prompt coach',
         '',
-        11,
+        12,
         "prompt-coach",
         "desktop",
         indent=10,
@@ -2220,7 +2248,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Show who new emails are from',
         'The briefing lists who your newest unread emails are from (up to 5), next to how many there are. Off: the number only. Turning it on shows you an approval card first; turning it off happens at once.',
-        12,
+        13,
         "briefing-settings",
         "desktop",
         indent=10,
@@ -2233,7 +2261,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Alarms and urgent alerts',
         'Alarms and urgent "tell me when" alerts ring until dismissed. They break through Windows Focus Assist so you do not miss them.',
-        13,
+        14,
         "notifications",
         "desktop",
         indent=8,
@@ -2247,7 +2275,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Reminders, timers and to-dos',
         'Timers, reminders and to-do items chime once when they are due and offer Snooze.',
-        14,
+        15,
         "notifications",
         "desktop",
         indent=8,
@@ -2261,7 +2289,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Morning briefing',
         'Tells you when your morning briefing is ready to read in the Brain.',
-        15,
+        16,
         "notifications",
         "desktop",
         indent=8,
@@ -2275,7 +2303,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Website needs you (Solve it here)',
         'Tells you when a website or support chat pauses at a captcha or sign-in page.',
-        16,
+        17,
         "notifications",
         "desktop",
         indent=8,
@@ -2289,7 +2317,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Personalize Atlas',
         'Reminds you, once at launch, that the Personalize Atlas quiz is still unfinished.',
-        17,
+        18,
         "notifications",
         "desktop",
         indent=8,
@@ -2303,7 +2331,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Turn on quiet hours',
         "",
-        18,
+        19,
         "notifications",
         "desktop",
         indent=8,
@@ -2320,7 +2348,7 @@ SETTINGS_ROWS: tuple = (
         'opens the Jarvis bar ready to type. Off: the button is not drawn\n'
         'there. The chat box, its Send and the microphone button are\n'
         'unchanged, and Alt+Space still opens the Jarvis bar.\n'),
-        19,
+        20,
         "hud-window",
         "desktop",
         indent=8,
@@ -2333,7 +2361,7 @@ SETTINGS_ROWS: tuple = (
         "sec-app-lock-detail",
         'App lock',
         '',
-        20,
+        21,
         "security",
         "desktop",
         indent=8,
@@ -2347,7 +2375,7 @@ SETTINGS_ROWS: tuple = (
         "sec-private-detail",
         'Windows Hello for memory lists and chat history',
         '',
-        21,
+        22,
         "security",
         "desktop",
         indent=8,
@@ -2366,7 +2394,7 @@ SETTINGS_ROWS: tuple = (
         'recovery code is showing, or while a lock has something hidden. On\n'
         'a remote screen it then looks black or missing. Off: anything that\n'
         'can see your screen can see those too.'),
-        22,
+        23,
         "security",
         "desktop",
         indent=8,
@@ -2389,7 +2417,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Background learning',
         "",
-        23,
+        24,
         "learning",
         "desktop",
         indent=10,
@@ -2402,7 +2430,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Also remember sensitive topics automatically',
         "",
-        24,
+        25,
         "learning",
         "desktop",
         indent=10,
@@ -2415,7 +2443,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Save facts even when Atlas had to reword them',
         "",
-        25,
+        26,
         "learning",
         "desktop",
         indent=10,
@@ -2428,7 +2456,7 @@ SETTINGS_ROWS: tuple = (
         "cv-face-detail",
         'Voice follows the face',
         '',
-        26,
+        27,
         "voices",
         "desktop",
         indent=12,
@@ -2442,7 +2470,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Make custom voices on the second graphics card',
         'A more natural copy of the voice. Turning it on shows you an approval card first; turning it off happens at once.',
-        27,
+        28,
         "voices",
         "desktop",
         indent=12,
@@ -2455,7 +2483,7 @@ SETTINGS_ROWS: tuple = (
         "ws-enabled-detail",
         'Web search',
         '',
-        28,
+        29,
         "web-search",
         "desktop",
         indent=10,
@@ -2469,7 +2497,7 @@ SETTINGS_ROWS: tuple = (
         "ws-ask-detail",
         'Ask before every web search',
         '',
-        29,
+        30,
         "web-search",
         "desktop",
         indent=10,
@@ -2483,7 +2511,7 @@ SETTINGS_ROWS: tuple = (
         "",
         '',
         "",
-        30,
+        31,
         "spending",
         "desktop",
         indent=12,
@@ -2500,7 +2528,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Turn on Picture mode (slow)',
         "",
-        31,
+        32,
         "screen-look",
         "desktop",
         indent=10,
@@ -2513,7 +2541,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Let Atlas use the windowless browser (Obscura)',
         "",
-        32,
+        33,
         "browser-engine",
         "desktop",
         indent=10,
@@ -2542,7 +2570,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Making pictures',
         "",
-        33,
+        34,
         "pictures",
         "desktop",
         indent=10,
@@ -2555,7 +2583,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Let Atlas Desktop start and stop Atlas',
         "",
-        34,
+        35,
         "start-jarvis",
         "desktop",
         indent=10),
@@ -2567,7 +2595,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Start Atlas Desktop when Windows starts',
         "",
-        35,
+        36,
         "more-options",
         "desktop",
         indent=10),
@@ -2583,7 +2611,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Let Atlas run small Python scripts for sums and averages',
         "",
-        36,
+        37,
         "sandbox",
         "desktop",
         indent=10,
@@ -2596,7 +2624,7 @@ SETTINGS_ROWS: tuple = (
         "hf-enabled-detail",
         'Hands-free mode',
         '',
-        37,
+        38,
         "handsfree",
         "desktop",
         indent=10,
@@ -2997,6 +3025,12 @@ BOOL_SETTINGS: tuple = (
                ("matching my style", "match my style", "matching my writing style",
                 "style matching", "mirroring my style", "the match my style switch"),
                "manner", set_match_style),
+    # "Read the moment" (settings.html id="mn-read-moment", 2026-12-12): softer
+    # late at night, quicker in the morning, shorter by voice. Wording only.
+    BoolSetting("read_moment",
+               ("reading the moment", "read the moment", "time of day tone",
+                "adjusting to the time of day", "the read the moment switch"),
+               "manner", set_read_moment),
     # "Voice follows the face" (settings.html id="cv-face-switch"): a face may
     # pick its own voice. Cosmetic, at once, no card.
     BoolSetting("voice_follows_face",

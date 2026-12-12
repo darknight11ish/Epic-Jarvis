@@ -528,7 +528,8 @@
         "type": "section_switch",
         "setting_keys": [
           "humor",
-          "match_style"
+          "match_style",
+          "read_moment"
         ],
         "turn_on": "turn on humour",
         "turn_off": "turn off humour",
@@ -578,7 +579,8 @@
       },
       "own_keys": [
         "humor",
-        "match_style"
+        "match_style",
+        "read_moment"
       ],
       "own_intents": [
         "manner_from_now_on"
@@ -10238,6 +10240,24 @@
       "reason": "switch present on the desktop Settings page"
     },
     {
+      "key": "read_moment",
+      "names": [
+        "reading the moment",
+        "read the moment",
+        "time of day tone",
+        "adjusting to the time of day",
+        "the read the moment switch"
+      ],
+      "section": "manner",
+      "desktop_row": "mn-read-moment",
+      "turn_on": "turn on reading the moment",
+      "turn_off": "turn off reading the moment",
+      "resolved": true,
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "switch present on the desktop Settings page"
+    },
+    {
       "key": "learn_sensitive_topics",
       "names": [
         "remembering sensitive topics automatically",
@@ -10950,6 +10970,16 @@
     {
       "id": "mn-match-style",
       "label": "Match my style",
+      "section": "manner",
+      "owner": "desktop",
+      "phone_key": null,
+      "in_settings_html": true,
+      "in_desktop_catalog": true,
+      "in_phone_catalog": false
+    },
+    {
+      "id": "mn-read-moment",
+      "label": "Read the moment",
       "section": "manner",
       "owner": "desktop",
       "phone_key": null,

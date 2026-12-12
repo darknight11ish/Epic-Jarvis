@@ -18375,6 +18375,50 @@ def with_style_match_note(msgs: list, *, crisis: bool = False) -> list:
 
 
 # --------------------------------------------------------------------------
+#   "Read the moment" (the owner's "All of the above", 2026-12-12)
+# --------------------------------------------------------------------------
+#
+# Softer and shorter late at night, quicker in the morning, extra short by
+# voice. ONE switch (jarvis_manner.touch_enabled("read_moment"), on by default)
+# turns it off. The hour is this PC's own clock. Unlike "Match my style" it is
+# given on spoken turns too - that is half of what it is for - but, like it,
+# never on a conversation's first question (the request pinned byte for byte)
+# and never on a crisis turn. A daytime typed turn adds nothing: 0 tokens.
+
+def moment_message(*, spoken: bool = False, crisis: bool = False,
+                   now: Optional[float] = None) -> Optional[dict]:
+    """The read-the-moment note, or None (switch off, crisis, nothing to say,
+    or any error). `now` is for tests; the PC's clock otherwise."""
+    if crisis:
+        return None
+    try:
+        import time as _time
+        import jarvis_manner
+        if not jarvis_manner.touch_enabled("read_moment"):
+            return None
+        hour = _time.localtime(_time.time() if now is None else now).tm_hour
+        text = jarvis_manner.moment_note(hour, spoken=bool(spoken))
+    except Exception:
+        return None
+    return {"role": "system", "content": text} if text else None
+
+
+def with_moment_note(msgs: list, *, spoken: bool = False, crisis: bool = False,
+                     now: Optional[float] = None) -> list:
+    """A new list: `msgs` with the read-the-moment note just before the newest
+    user message - never first, never on a first question. `msgs` itself is
+    not changed."""
+    users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+    if not users or not _has_earlier_exchange(msgs, users[-1]):
+        return list(msgs)
+    note = moment_message(spoken=spoken, crisis=crisis, now=now)
+    if note is None:
+        return list(msgs)
+    at = users[-1]
+    return list(msgs[:at]) + [note] + list(msgs[at:])
+
+
+# --------------------------------------------------------------------------
 #   Briefer during focus (feasibility I144, 2026-09-27)
 # --------------------------------------------------------------------------
 #
@@ -19618,6 +19662,10 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
     # is said aloud rather than pointed at, exactly as `live` is read below.
     out = with_manner_note(out, manner, crisis=crisis, spoken_live=live,
                            conversation_id=conversation_id)
+    # "Read the moment" (2026-12-12): typed AND spoken turns, right after the
+    # manner note and further from the question than every other HOW note
+    # (layout, focus, spoken, cut-off, crisis), so those keep their places.
+    out = with_moment_note(out, spoken=spoken or live, crisis=crisis)
     if not spoken:
         # The typed answer's layout (jarvis_answer_style.py, 2026-11-25):
         # bullet points when an answer has several parts. Never on a spoken

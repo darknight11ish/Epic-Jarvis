@@ -41,8 +41,6 @@ const mn = {
   humor: $("mn-humor"),
   humorDetail: $("mn-humor-detail"),
   humorLabel: null,
-  matchStyle: $("mn-match-style"),
-  matchStyleDetail: $("mn-match-style-detail"),
   presetsBlock: $("mn-presets-block"),
   presetsNote: $("mn-presets-note"),
   hearNote: $("mn-hear-note"),
@@ -61,6 +59,13 @@ const mn = {
   customBase: $("mn-custom-base"),
   customStatus: $("mn-custom-status"),
 };
+
+/** The personal touches' rows on this page (2026-12-12): the PC's touch id,
+ * its switch and its detail span. The PC's own list decides which are shown. */
+const TOUCH_ROWS = [
+  ["match_style", $("mn-match-style"), $("mn-match-style-detail")],
+  ["read_moment", $("mn-read-moment"), $("mn-read-moment-detail")],
+];
 
 /** The personality half of the answer (personalities.js). */
 let persona = null;
@@ -139,7 +144,7 @@ function paint() {
   if (mn.humorTitle) mn.humorTitle.textContent = view.humorTitle;
   if (mn.humor) mn.humor.checked = view.humor;
   say(mn.humorDetail, view.humorDetail);
-  paintTouch(mn.matchStyle, mn.matchStyleDetail, "match_style");
+  for (const [id, box, detail] of TOUCH_ROWS) paintTouch(box, detail, id);
   paintPersona();
   syncButtons();
 }
@@ -239,9 +244,8 @@ async function changeTouch(id, on, box) {
   await load();
 }
 
-if (mn.matchStyle) {
-  mn.matchStyle.addEventListener("change", () =>
-    changeTouch("match_style", mn.matchStyle.checked, mn.matchStyle));
+for (const [id, box] of TOUCH_ROWS) {
+  if (box) box.addEventListener("change", () => changeTouch(id, box.checked, box));
 }
 
 onLink(() => syncButtons());

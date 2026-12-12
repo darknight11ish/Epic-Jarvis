@@ -65,6 +65,9 @@ AG.answer_style_message = lambda: None
 # per-turn note before a short or casual newest message; test_match_style.py
 # owns it, and this suite pins the request word for word, so it is left out.
 AG.style_match_message = lambda *a, **k: None
+# "Read the moment" (jarvis_agent.moment_message, 2026-12-12) adds a one-line
+# note for the time of day or a spoken turn; test_read_moment.py owns it.
+AG.moment_message = lambda *a, **k: None
 import _ollama_wire as W  # noqa: E402
 
 PASSED, FAILED = [], []

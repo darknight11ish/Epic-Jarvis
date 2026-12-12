@@ -674,6 +674,13 @@
     "id": "match_style",
     "on": true,
     "title": "Match my style"
+   },
+   {
+    "default": true,
+    "detail": "Gentler and shorter late at night, quicker in the morning, and extra short when you talk. Wording only. On by default.",
+    "id": "read_moment",
+    "on": true,
+    "title": "Read the moment"
    }
   ],
   "user_personalities": [],

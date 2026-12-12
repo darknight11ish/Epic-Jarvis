@@ -9517,6 +9517,31 @@ is the one list both apps, chat and Atlas Live read.
   its reply. `backend/test_match_style.py` proves the note, the switch, the
   placing and both doors; the model's behaviour is a field test.
 
+### 27.9 Personal touches: "Read the moment" (added 2026-12-12)
+
+The second personal touch, from the same "All of the above": gentler and
+shorter late at night, quicker in the morning, and extra short when the owner
+talks. One boolean in `manner.json` (`read_moment`, on by default), in the same
+`jarvis_manner.TOUCHES` table, so both apps draw it with no new app code.
+
+- **Routes**: the same as 27.8. `POST /api/manner` takes
+  `{"read_moment": true|false}`, at once, no approval card either way.
+- **The note**: `jarvis_agent.with_moment_note`, from
+  `jarvis_manner.moment_note(hour, spoken)` and the **PC's local clock**.
+  22:00 to 04:59 asks for a gentle, calm, short reply; 05:00 to 09:59 asks for
+  a quick one; a spoken or Live turn adds "keep it extra short, a sentence or
+  two, unless the owner asked for more". Daytime and typed adds nothing (0
+  tokens). Wording only, never stored in history.
+- **Where it is NOT added**: a conversation's first question (pinned byte for
+  byte) and a crisis turn.
+- **Changing it**: Settings -> How Atlas talks on both apps (`#mn-read-moment`
+  on the desktop, the PC's `touches` list on the phone); by chat or by voice in
+  Live: "turn off reading the moment" / "turn on read the moment"
+  (`BoolSetting("read_moment")`, `CHANGE_BY_ASKING`).
+- **Not measured**: whether the 8B model on the PC really softens or shortens
+  its reply. `backend/test_read_moment.py` proves the note at fixed hours, the
+  switch, the placing and both doors; the model's behaviour is a field test.
+
 ## 28. Stop everything (added 2026-09-25)
 
 The owner's decision of 2026-09-25 (CLAUDE.md, after the "Build Your Own

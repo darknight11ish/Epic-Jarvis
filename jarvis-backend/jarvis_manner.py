@@ -121,6 +121,15 @@ TOUCHES = {
         "said": {True: "Atlas will match your style: short gets short, casual gets casual.",
                  False: "Atlas will stop matching your style."},
     },
+    "read_moment": {
+        "default": True,
+        "title": "Read the moment",
+        "detail": ("Gentler and shorter late at night, quicker in the morning, and "
+                   "extra short when you talk. Wording only. On by default."),
+        "said": {True: "Atlas will read the moment: calmer at night, quicker in the morning, "
+                       "shorter by voice.",
+                 False: "Atlas will stop adjusting to the time of day and to voice."},
+    },
 }
 TOUCH_KEYS = tuple(TOUCHES)
 
@@ -164,6 +173,38 @@ _SHORT_WORDS = 6
 STYLE_SHORT = "The owner wrote briefly: keep this reply short too, unless the question needs steps or detail."
 STYLE_CASUAL = "Their tone is casual: answer in the same relaxed way, within your personality."
 STYLE_PREFIX = "Match the owner's style, wording only."
+
+
+# ---- "Read the moment": the per-turn note ----
+#
+# Built from this PC's own clock (the owner's PC is in the owner's time zone)
+# and from whether the turn is spoken. Daytime typed turns add nothing at all.
+# The hours are fixed and said here so they can be checked, not guessed:
+# late night is 22:00 to 04:59, morning 05:00 to 09:59.
+LATE_FROM, LATE_UNTIL = 22, 5
+MORNING_UNTIL = 10
+MOMENT_PREFIX = "Read the moment, wording only."
+MOMENT_LATE = "It is late at night for the owner: keep this reply gentle, calm and short."
+MOMENT_MORNING = "It is morning for the owner: be quick and to the point."
+MOMENT_SPOKEN = ("This reply is spoken aloud: keep it extra short, a sentence or two, "
+                 "unless the owner asked for more.")
+
+
+def moment_note(hour, spoken: bool = False) -> str:
+    """The one-line "read the moment" note for a local `hour` (0-23) and a
+    spoken or typed turn, or "" (daytime and typed, or a bad hour). Pure:
+    reads no setting, so the caller checks touch_enabled("read_moment")."""
+    parts = []
+    if isinstance(hour, int) and not isinstance(hour, bool) and 0 <= hour <= 23:
+        if hour >= LATE_FROM or hour < LATE_UNTIL:
+            parts.append(MOMENT_LATE)
+        elif hour < MORNING_UNTIL:
+            parts.append(MOMENT_MORNING)
+    if spoken:
+        parts.append(MOMENT_SPOKEN)
+    if not parts:
+        return ""
+    return MOMENT_PREFIX + " " + " ".join(parts)
 
 
 def _looks_casual(text: str) -> bool:

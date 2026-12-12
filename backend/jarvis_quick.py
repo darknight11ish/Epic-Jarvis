@@ -18825,6 +18825,9 @@ CHANGE_BY_ASKING = frozenset({
     # way (jarvis_settings_registry.set_match_style); its reader answers a real
     # True/False (jarvis_feature_guide._read_match_style).
     "match_style",
+    # "Read the moment" (2026-12-12): the same - wording only, at once, no card
+    # (jarvis_settings_registry.set_read_moment, jarvis_feature_guide._read_read_moment).
+    "read_moment",
     # The Anti-Slop filter (2026-10-28): instant in both directions, no card
     # either way (jarvis_settings_registry.set_antislop). Its reader answers a
     # real True/False (`_read_antislop`), so the read-back below is a read and
