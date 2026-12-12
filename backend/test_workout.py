@@ -552,6 +552,129 @@ def t_the_log_route():
     check("an entry with no name is a plain 400", code == 400 and out["ok"] is False, str(out))
 
 
+# --------------------------------------------------------------------------
+#   Step 3: progress - history and bests per exercise
+# --------------------------------------------------------------------------
+
+#: 2026-12-10, after every seeded day (NOW is 2026-11-01).
+LATER = 1797019200.0
+
+
+def _seed():
+    fresh()
+    for f in ({"exercise": "Bench press", "sets": 3, "reps": 8, "weight": 135, "day": "2026-11-20"},
+              {"exercise": "bench press", "sets": 3, "reps": 5, "weight": 155, "day": "2026-11-27"},
+              {"exercise": "Bench Press", "sets": 3, "reps": 8, "weight": 155, "day": "2026-12-04"},
+              {"exercise": "push-up", "reps": 20, "day": "2026-12-04"},
+              {"exercise": "Push ups", "reps": 25, "day": "2026-12-05"},
+              {"exercise": "bag", "rounds": 5, "feel": "hard", "day": "2026-12-05"},
+              {"exercise": "squat", "sets": 3, "reps": 5, "weight": 80, "unit": "kg", "day": "2026-12-05"},
+              {"exercise": "squat", "sets": 3, "reps": 8, "weight": 175, "unit": "lb", "day": "2026-12-06"}):
+        W.log_entry(dict(f), source="app", now=LATER)
+
+
+def t_progress_keeps_only_what_was_logged():
+    _seed()
+    check("names that differ only in case, spaces or a plural are one exercise",
+          W.exercise_key("Push ups") == W.exercise_key("push-up") == W.exercise_key("pushups")
+          and W.exercise_key("Bench Press") == W.exercise_key("bench press")
+          and W.exercise_key("press") == "press")
+    p = W.progress(90, now=LATER)
+    names = {g["key"]: g for g in p["exercises"]}
+    bench = names[W.exercise_key("bench press")]
+    check("bench: three sessions grouped as one", bench["times"] == 3, str(bench)[:200])
+    check("... the heaviest is a logged number, and the tie goes to more reps",
+          bench["best"]["weight"] == {"weight": 155.0, "unit": "lb", "reps": 8, "day": "2026-12-04"},
+          str(bench["best"]))
+    check("... history newest first", bench["history"][0]["day"] == "2026-12-04"
+          and bench["first_day"] == "2026-11-20", str(bench["history"]))
+    pu = names[W.exercise_key("push ups")]
+    check("push ups: most reps 25 from two spellings", pu["best"]["reps"] == 25 and pu["times"] == 2)
+    sq = names[W.exercise_key("squat")]
+    check("kg and lb are compared fairly: 80 kg beats 175 lb",
+          sq["best"]["weight"]["weight"] == 80.0 and sq["best"]["weight"]["unit"] == "kg",
+          str(sq["best"]))
+    check("rounds count as a best too", names["bag"]["best"]["rounds"] == 5)
+    check("no estimate is invented: no one-rep max, no score",
+          all(set(g["best"]) <= {"weight", "reps", "rounds", "minutes"} for g in p["exercises"]))
+    check("days trained is counted, never a streak", p["days_trained"] == 5
+          and "streak" not in json.dumps(p).lower(), str(p["days_trained"]))
+    one = W.progress(90, exercise="push-ups", now=LATER)
+    check("asking for one exercise gives only that one",
+          [g["key"] for g in one["exercises"]] == [W.exercise_key("push ups")])
+
+
+def t_progress_in_words():
+    _seed()
+    said = W.describe_progress(90, now=LATER)
+    check("the overview names each exercise's best in plain words",
+          "Bench press: heaviest 155 lb for 8" in said and "most rounds 5" in said, said)
+    check("... and says rest days count", W.PROGRESS_WORDS_TEXT["rest"] in said, said)
+    one = W.describe_exercise("bench press", 90, now=LATER)
+    check("one exercise: times, since when, best and recent",
+          one.startswith("Bench press: logged 3 times since 2026-11-20.")
+          and "Best: heaviest 155 lb for 8" in one, one)
+    fresh()
+    check("an empty log says how to start, and never scolds",
+          W.describe_progress(90, now=LATER) == W.PROGRESS_WORDS_TEXT["empty"])
+    all_words = " ".join(W.PROGRESS_WORDS_TEXT.values()).lower()
+    for bad in ("streak", "score", "great job", "well done", "push harder", "jarvis", "failed"):
+        check(f"no {bad!r} in the progress words", bad not in all_words)
+
+
+def t_progress_sentences():
+    _seed()
+    P = W.parse_progress_phrase
+    for sentence in ("show my workout progress", "my workout bests", "what are my personal records",
+                     "show my prs", "how is my training going"):
+        check(f"{sentence!r} is the overview", P(sentence) == ("progress", {}), str(P(sentence)))
+    check("'show my workout progress on squats' names one",
+          P("show my workout progress on squats") == ("progress_one", {"exercise": "squats"}))
+    import unittest.mock as mock
+    with mock.patch.object(time, "time", return_value=LATER):
+        check("'my best bench press' names a logged exercise",
+              P("what's my best bench press") == ("progress_one", {"exercise": "bench press"}),
+              str(P("what's my best bench press")))
+        check("'how am I doing on push ups' names a logged exercise",
+              P("how am i doing on push ups") == ("progress_one", {"exercise": "push ups"}))
+        for sentence in ("how am i doing on my goals", "what's my best time", "my best friend",
+                         "show my progress on atlas", "my progress on the house move"):
+            check(f"{sentence!r} is not ours (nothing logged by that name)", P(sentence) is None,
+                  str(P(sentence)))
+        import jarvis_quick as Q
+        intent = Q._match("what's my best bench press?", LATER)
+        check("the fast path matches a progress sentence", intent is not None
+              and intent.name == "workout_progress", str(intent))
+        res = Q._run_workout_progress(intent)
+        check("... read only, answered privately", res.private is True
+              and res.reply.startswith("Bench press: logged 3 times"), res.reply)
+        res = Q._run_workout_progress(Q._match("show my workout progress on curls", LATER))
+        check("an exercise with nothing logged says so plainly",
+              res.reply == "I have nothing logged for curls in the last 90 days.", res.reply)
+
+
+def t_the_progress_route():
+    _seed()
+    Handler = _handler_class()
+    W.install(Handler, origin_ok=lambda h: True, token_ok=lambda h: True,
+              read_body=lambda h: h.body)
+    import unittest.mock as mock
+    with mock.patch.object(time, "time", return_value=LATER):
+        code, out = Handler(path="/api/workout/progress").do_GET()
+        check("GET /api/workout/progress answers every exercise, newest first",
+              code == 200 and out["days"] == 90 and out["exercises"][0]["last_day"] == "2026-12-06"
+              and out["words"] == W.PROGRESS_WORDS_TEXT, str(out)[:240])
+        check("... each with a best line both apps can show",
+              all("best_line" in g and "history" in g for g in out["exercises"]))
+        code, out = Handler(path="/api/workout/progress?exercise=Bench%20Press&days=30").do_GET()
+        check("?exercise= narrows to one", code == 200 and len(out["exercises"]) == 1
+              and out["exercises"][0]["times"] == 3, str(out)[:200])
+        code, out = Handler(path="/api/workout/progress?days=999").do_GET()
+        check("a bad days is a plain 400", code == 400, str(out))
+        code, out = Handler(path="/api/workout/progress", body=b"{}").do_POST()
+        check("progress is read-only: POST is not a route", code == 404, str(out))
+
+
 def main():
     tests = [t_no_profile_means_the_starting_values,
              t_a_save_changes_only_the_fields_it_names,
@@ -570,7 +693,11 @@ def main():
              t_delete_and_undo,
              t_the_log_sentences,
              t_logging_through_the_fast_path,
-             t_the_log_route]
+             t_the_log_route,
+             t_progress_keeps_only_what_was_logged,
+             t_progress_in_words,
+             t_progress_sentences,
+             t_the_progress_route]
     for fn in tests:
         print("\n-- " + fn.__name__ + " " + "-" * 40)
         try:

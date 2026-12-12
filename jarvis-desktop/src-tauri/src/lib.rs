@@ -1332,6 +1332,7 @@ pub fn run() {
             brain::workout::brain_workout_log,
             brain::workout::brain_workout_log_add,
             brain::workout::brain_workout_log_delete,
+            brain::workout::brain_workout_progress,
             brain::progress::brain_progress_activity,
             brain::progress::brain_progress_balance,
             brain::progress::brain_progress_balance_save,

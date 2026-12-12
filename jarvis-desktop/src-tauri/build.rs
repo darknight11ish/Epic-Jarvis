@@ -1034,6 +1034,7 @@ fn main() {
             "brain_workout_log",
             "brain_workout_log_add",
             "brain_workout_log_delete",
+            "brain_workout_progress",
             // Activity heatmap and balance chart (docs/GOALS-PROGRESS-DESIGN.md
             // part C, JARVIS-API.md section 105): read the days, read the
             // balance areas, save the picked areas. No card; the save held on a

@@ -289,3 +289,62 @@ export function dayLabel(day, today) {
   }
   return day;
 }
+
+/* ==========================================================================
+   Step 3: progress (2026-12-12; JARVIS-API.md section 244). History and
+   bests per exercise, read from the log only. A best is a number the owner
+   logged - nothing is estimated, scored or compared with anyone - and a quiet
+   week is never called a failure.
+   ========================================================================== */
+
+export const PROGRESS_TITLE = "Progress";
+export const PROGRESS_DAYS = 90;
+export const PROGRESS_EMPTY =
+  "Nothing to show yet. Log a few workouts first, and your bests and history appear here.";
+export const PROGRESS_REST = "Rest days count as progress too.";
+
+/** `GET /api/workout/progress`, read. Exercises newest first, as the PC sends them. */
+export function readProgress(raw) {
+  if (!raw || typeof raw !== "object") return { available: false, why: WORKOUT_MISSING };
+  if (raw.available === false) return { available: false, why: String(raw.why || WORKOUT_MISSING) };
+  if (!Array.isArray(raw.exercises)) return { available: false, why: WORKOUT_MISSING };
+  const exercises = [];
+  for (const g of raw.exercises) {
+    if (!g || typeof g !== "object" || typeof g.key !== "string" || !g.key) continue;
+    const history = Array.isArray(g.history)
+      ? g.history.filter((h) => h && typeof h.day === "string" && typeof h.summary === "string")
+        .map((h) => ({ day: h.day, summary: h.summary }))
+      : [];
+    exercises.push({
+      key: g.key,
+      name: typeof g.name === "string" && g.name ? g.name : g.key,
+      times: Number.isInteger(g.times) ? g.times : history.length,
+      lastDay: typeof g.last_day === "string" ? g.last_day : "",
+      firstDay: typeof g.first_day === "string" ? g.first_day : "",
+      bestLine: typeof g.best_line === "string" ? g.best_line : "",
+      history,
+    });
+  }
+  return {
+    available: true,
+    days: Number.isInteger(raw.days) ? raw.days : PROGRESS_DAYS,
+    today: typeof raw.today === "string" ? raw.today : "",
+    daysTrained: Number.isInteger(raw.days_trained) ? raw.days_trained : 0,
+    exercises,
+  };
+}
+
+/** One line per exercise: "Bench press - heaviest 155 lb for 8. 3 times, last Today." */
+export function progressLine(g, today) {
+  const best = g.bestLine ? ` - ${g.bestLine}` : "";
+  const times = `${g.times} time${g.times === 1 ? "" : "s"}`;
+  const last = g.lastDay ? `, last ${dayLabel(g.lastDay, today)}` : "";
+  return `${g.name}${best}. ${times}${last}.`;
+}
+
+/** The line over the list: days trained, in plain words, never a streak. */
+export function progressHeader(view) {
+  if (!view || !view.available || !view.exercises.length) return "";
+  const d = view.daysTrained;
+  return `You trained on ${d} day${d === 1 ? "" : "s"} in the last ${view.days}. ${PROGRESS_REST}`;
+}

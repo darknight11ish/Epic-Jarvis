@@ -14,7 +14,8 @@ The owner picked seven steps, built one pull request at a time:
      settings the coach's code reads - weight units, days a week, rest
      between sets, how to move forward, and things to stay away from;
   2. logging a workout by voice or chat (the workout log, below);
-  3. progress views;
+  3. progress views: history and bests per exercise, read from the log only
+     (a best is a number the owner logged; nothing is estimated);
   4. next-session ideas;
   5. a recovery check;
   6. a workout mode on the phone;
@@ -910,14 +911,212 @@ def run_log_phrase(kind: str, f: dict) -> str:
 
 
 # --------------------------------------------------------------------------
+#   Step 3: progress - history and bests per exercise (2026-12-12)
+# --------------------------------------------------------------------------
+# Read from the log and nothing else. A "best" is only ever a number the owner
+# logged; nothing is estimated (no one-rep-max formula), nothing is ranked
+# against anyone, and a quiet week is never called a failure: rest days count.
+
+DEFAULT_PROGRESS_DAYS = 90
+HISTORY_SHOWN = 8
+HISTORY_ONE = 50
+_KG_IN_LB = 2.20462
+
+PROGRESS_WORDS_TEXT = {
+    "empty": ('Nothing to show yet. Log a few workouts first - say "log bench press '
+              '3 sets of 8 at 135" or use the Log part of the Workout card.'),
+    "rest": "Rest days count as progress too.",
+    "not_found": "I have nothing logged for {name} in the last {days} days.",
+}
+
+
+def exercise_key(name: str) -> str:
+    """The name two entries share: case, spaces and a plural "s" do not
+    matter ("Push ups" and "push-up" are one exercise)."""
+    k = re.sub(r"[^a-z0-9 ]+", " ", str(name or "").lower())
+    k = " ".join(k.split())
+    k = re.sub(r"^(?:the|my)\s+", "", k)
+    for a, b in (("push up", "pushup"), ("pull up", "pullup"), ("sit up", "situp"),
+                 ("chin up", "chinup")):
+        k = k.replace(a, b)
+    words = [w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w
+             for w in k.split()]
+    return " ".join(words)
+
+
+def _as_lb(weight: float, unit: Optional[str]) -> float:
+    return weight * _KG_IN_LB if unit == "kg" else weight
+
+
+def _best_line(best: dict, units: str) -> str:
+    """Plain words for an exercise's bests: only the kinds it has."""
+    bits = []
+    w = best.get("weight")
+    if w:
+        line = f"{_num_words(w['weight'])} {w.get('unit') or units}"
+        if w.get("reps"):
+            line += f" for {w['reps']}"
+        bits.append("heaviest " + line)
+    if best.get("reps") and not w:
+        bits.append(f"most reps {best['reps']}")
+    if best.get("rounds"):
+        bits.append(f"most rounds {best['rounds']}")
+    if best.get("minutes"):
+        bits.append(f"longest {_num_words(best['minutes'])} minutes")
+    return ", ".join(bits)
+
+
+def _pretty(name: str) -> str:
+    """"BENCH Press" and "bench press" both show as "Bench press"."""
+    name = " ".join(str(name or "Workout").lower().split())
+    return name[:1].upper() + name[1:]
+
+
+def progress(days: int = DEFAULT_PROGRESS_DAYS, exercise: Optional[str] = None,
+             now: Optional[float] = None) -> dict:
+    """History and bests per exercise for the last `days` days. With
+    `exercise`, only that one, with a longer history."""
+    days = max(1, min(int(days), MAX_DAYS_BACK))
+    want = exercise_key(exercise) if exercise else None
+    units = profile()["units"]
+    rows = log_entries(days, now)                     # newest first
+    groups: dict = {}
+    for e in rows:
+        key = exercise_key(e["exercise"])
+        if not key or (want is not None and key != want):
+            continue
+        g = groups.setdefault(key, {"key": key, "name": _pretty(e["exercise"]), "times": 0,
+                                    "days": set(), "first_day": e["day"], "last_day": e["day"],
+                                    "best": {}, "history": []})
+        g["times"] += 1
+        g["days"].add(e["day"])
+        g["first_day"] = e["day"]                     # rows run newest to oldest
+        cap = HISTORY_ONE if want is not None else HISTORY_SHOWN
+        if len(g["history"]) < cap:
+            g["history"].append({"id": e["id"], "day": e["day"], "summary": e["summary"]})
+        b = g["best"]
+        if e["weight"]:
+            cur = b.get("weight")
+            score = (_as_lb(e["weight"], e["unit"]), e["reps"] or 0)
+            if cur is None or score > (_as_lb(cur["weight"], cur.get("unit")), cur.get("reps") or 0):
+                b["weight"] = {"weight": e["weight"], "unit": e["unit"], "reps": e["reps"],
+                               "day": e["day"]}
+        for k in ("reps", "rounds", "minutes"):
+            if e[k] and (b.get(k) is None or e[k] > b[k]):
+                b[k] = e[k]
+    out = []
+    for g in groups.values():
+        g["days_logged"] = len(g.pop("days"))
+        g["best_line"] = _best_line(g["best"], units)
+        out.append(g)
+    out.sort(key=lambda g: (g["last_day"], g["times"]), reverse=True)
+    trained = len({e["day"] for e in rows})
+    return {"ok": True, "days": days, "units": units, "today": _today(now),
+            "days_trained": trained, "exercises": out}
+
+
+def describe_progress(days: int = DEFAULT_PROGRESS_DAYS, now: Optional[float] = None) -> str:
+    p = progress(days, now=now)
+    if not p["exercises"]:
+        return PROGRESS_WORDS_TEXT["empty"]
+    lines = [f"Your bests, the last {days} days (only what you logged):"]
+    for g in p["exercises"][:8]:
+        best = g["best_line"] or "logged"
+        lines.append(f"- {g['name']}: {best} ({g['times']} time{'s' if g['times'] != 1 else ''})")
+    more = len(p["exercises"]) - 8
+    if more > 0:
+        lines.append(f"...and {more} more on the Workout card.")
+    lines.append(PROGRESS_WORDS_TEXT["rest"])
+    return "\n".join(lines)
+
+
+def describe_exercise(name: str, days: int = DEFAULT_PROGRESS_DAYS,
+                      now: Optional[float] = None) -> Optional[str]:
+    p = progress(days, exercise=name, now=now)
+    if not p["exercises"]:
+        return None
+    g = p["exercises"][0]
+    times = f"{g['times']} time{'s' if g['times'] != 1 else ''}"
+    lines = [f"{g['name']}: logged {times} since {g['first_day']}."]
+    if g["best_line"]:
+        lines.append("Best: " + g["best_line"] + ".")
+    lines.append("Recent:")
+    for h in g["history"][:5]:
+        lines.append(f"- {h['day']}: {h['summary']}")
+    return "\n".join(lines)
+
+
+def has_exercise(name: str, days: int = MAX_DAYS_BACK, now: Optional[float] = None) -> bool:
+    try:
+        return bool(progress(days, exercise=name, now=now)["exercises"])
+    except Exception:                                             # noqa: BLE001
+        return False
+
+
+_PROG_ALL = re.compile(
+    r"(?:show|read|tell\s+me|give\s+me|what\s+are)\s+(?:me\s+)?my\s+"
+    r"(?:workout|training|gym|lifting)\s+(?:progress|bests|records|prs)|"
+    r"my\s+(?:workout|training|gym|lifting)\s+(?:progress|bests|records|prs)|"
+    r"(?:show|what\s+are)\s+(?:me\s+)?my\s+(?:personal\s+(?:bests|records)|prs)|"
+    r"how(?:'s|\s+is)\s+my\s+(?:workout|training)\s+(?:progress\s+)?going")
+_PROG_ONE_WORKOUT = re.compile(
+    r"(?:(?:show|read|tell\s+me|give\s+me)\s+(?:me\s+)?)?my\s+workout\s+progress\s+"
+    r"(?:on|for|with|in)\s+(?P<ex>[a-z][a-z0-9'& -]{1,60})")
+_PROG_ONE_SOFT = re.compile(
+    r"(?:what(?:'s|\s+is)\s+)?my\s+(?:best|record|pr|personal\s+best)\s+(?:on\s+|for\s+|at\s+)?"
+    r"(?P<ex>[a-z][a-z0-9'& -]{1,60})|"
+    r"how\s+am\s+i\s+doing\s+(?:on|with|at)\s+(?P<ex2>[a-z][a-z0-9'& -]{1,60})|"
+    r"(?:(?:show|read|tell\s+me|give\s+me)\s+(?:me\s+)?)?my\s+progress\s+(?:on|for|with|in)\s+"
+    r"(?P<ex3>[a-z][a-z0-9'& -]{1,60})")
+
+
+def parse_progress_phrase(s: str):
+    """(kind, fields) for a progress sentence, else None. "progress" is the
+    overview; "progress_one" names one exercise. The soft shapes ("my best
+    bench", "how am I doing on squats") match only an exercise that is in the
+    log, so "how am I doing on my goals" is left to the rest of chat."""
+    s = " ".join(str(s or "").split()).strip().lower().rstrip(".!?")
+    if not s or len(s) > 120:
+        return None
+    if _PROG_ALL.fullmatch(s):
+        return "progress", {}
+    m = _PROG_ONE_WORKOUT.fullmatch(s)
+    if m:
+        return "progress_one", {"exercise": _tidy_name(m.group("ex"))}
+    m = _PROG_ONE_SOFT.fullmatch(s)
+    if m:
+        name = _tidy_name(m.group("ex") or m.group("ex2") or m.group("ex3"))
+        if name and has_exercise(name):
+            return "progress_one", {"exercise": name}
+    return None
+
+
+def run_progress_phrase(kind: str, f: dict) -> str:
+    try:
+        if kind == "progress":
+            return describe_progress()
+        if kind == "progress_one":
+            name = str(f.get("exercise") or "")
+            said = describe_exercise(name)
+            if said is None:
+                return PROGRESS_WORDS_TEXT["not_found"].format(
+                    name=name, days=DEFAULT_PROGRESS_DAYS)
+            return said
+    except Exception as exc:                                     # noqa: BLE001
+        return f"Your workout progress could not be read ({type(exc).__name__})."
+    return "I did not understand that."
+
+
+# --------------------------------------------------------------------------
 #   The routes both apps call
 # --------------------------------------------------------------------------
 
 PREFIX = "/api/workout"
 PROFILE_PATH = PREFIX + "/profile"
 LOG_PATH = PREFIX + "/log"
+PROGRESS_PATH = PREFIX + "/progress"
 
-_ROUTES_GET = (PROFILE_PATH, LOG_PATH)
+_ROUTES_GET = (PROFILE_PATH, LOG_PATH, PROGRESS_PATH)
 _ROUTES_POST = (PROFILE_PATH, LOG_PATH)
 
 _NOT_HERE = "That address is not part of the workout coach on this PC."
@@ -934,11 +1133,11 @@ def _log_limits() -> dict:
             "days_back": MAX_DAYS_BACK, "feels": list(FEELS)}
 
 
-def _query_days(query: str) -> int:
+def _query_days(query: str, default: int = DEFAULT_LOG_DAYS) -> int:
     from urllib.parse import parse_qs
     raw = (parse_qs(query or "").get("days") or [""])[0].strip()
     if not raw:
-        return DEFAULT_LOG_DAYS
+        return default
     if not raw.isdigit() or not 1 <= int(raw) <= MAX_DAYS_BACK:
         raise ValueError(f"days is a whole number from 1 to {MAX_DAYS_BACK}.")
     return int(raw)
@@ -956,6 +1155,18 @@ def handle_get(route: str, query: str = "") -> tuple:
         return 200, {"ok": True, "days": days, "today": _today(),
                      "units": profile()["units"], "entries": log_entries(days),
                      "limits": _log_limits(), "words": dict(LOG_WORDS)}
+    if route == PROGRESS_PATH:
+        from urllib.parse import parse_qs
+        try:
+            days = _query_days(query, DEFAULT_PROGRESS_DAYS)
+        except ValueError as exc:
+            return 400, {"ok": False, "error": str(exc)}
+        name = (parse_qs(query or "").get("exercise") or [""])[0].strip()
+        if len(name) > MAX_EXERCISE:
+            return 400, {"ok": False, "error": f"The name is longer than {MAX_EXERCISE} characters."}
+        out = progress(days, exercise=name or None)
+        out["words"] = dict(PROGRESS_WORDS_TEXT)
+        return 200, out
     return 404, {"ok": False, "error": _NOT_HERE}
 
 
@@ -1052,7 +1263,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     except Exception:
         has = False
     return ("  workout    Workout coach: " + ("your style is saved" if has else "no style yet")
-            + " (GET/POST /api/workout/profile, /api/workout/log)")
+            + " (GET/POST /api/workout/profile, /api/workout/log; GET /api/workout/progress)")
 
 
 _ARMED = False

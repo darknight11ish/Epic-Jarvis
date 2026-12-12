@@ -1,6 +1,6 @@
 {
   "name": "workout",
-  "summary": "the workout coach: the owner's own training style in their own words, plus units, days a week, rest between sets and how to move forward, and a log of what the owner did, by voice or chat, kept on this PC and never learned.",
+  "summary": "the workout coach: the owner's own training style in their own words, plus units, days a week, rest between sets and how to move forward, a log of what the owner did, by voice or chat, and their bests from that log, kept on this PC and never learned.",
   "module": "jarvis_workout",
   "install": "handler",
   "stack_order": 194

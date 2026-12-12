@@ -51,6 +51,8 @@ import kotlinx.coroutines.launch
  *
  * Step 2 ([WorkoutLogPart]): log what you did, and see the last week's entries
  * with a Delete on each. Notes are blanked while the private lists are hidden.
+ *
+ * Step 3 ([WorkoutProgressPart]): bests and history per exercise, read only.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -211,6 +213,7 @@ internal fun WorkoutSection(
                     Gap(6)
                     Text(Workout.CHAT_TIP, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
                     WorkoutLogPart(canAct = canAct, privateHidden = privateHidden, tick = tick)
+                    WorkoutProgressPart(tick = tick)
                     Text(Workout.SAFETY, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
                 }
             }
@@ -409,4 +412,86 @@ private fun NumberBox(label: String, value: String, onChange: (String) -> Unit) 
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
         keyboardActions = KeyboardActions.Default,
     )
+}
+
+/**
+ * Step 3 (docs/JARVIS-API.md section 244): bests and history per exercise,
+ * from the log only. Read only, so nothing here waits on the link. The tick
+ * moves when an entry is added or deleted, so the list follows the log.
+ */
+@Composable
+private fun WorkoutProgressPart(tick: Int) {
+    val chrome = LocalChrome.current
+    var reads by remember { mutableIntStateOf(0) }
+    var progress by remember { mutableStateOf<Workout.Progress?>(null) }
+    var readError by remember { mutableStateOf<String?>(null) }
+    var missing by remember { mutableStateOf(false) }
+    var open by remember { mutableStateOf(setOf<String>()) }
+
+    LaunchedEffect(reads, tick) {
+        when (val r = JarvisRuntime.workoutProgress()) {
+            is ApiResult.Ok -> {
+                val p = Workout.parseProgress(r.value)
+                if (p == null) missing = true else {
+                    progress = p
+                    missing = false
+                }
+                readError = null
+            }
+            is ApiResult.Failed -> if (Workout.missing(r.error)) {
+                missing = true
+                readError = null
+            } else {
+                readError = JarvisRuntime.noticeFor(r.error)
+            }
+        }
+    }
+
+    Text(Workout.PROGRESS_TITLE, style = MaterialTheme.typography.titleSmall, color = chrome.textHi)
+    val p = progress
+    val err = readError
+    when {
+        missing -> Text(Workout.MISSING, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+        p == null -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                if (err != null) "Couldn't read your progress: $err" else "Reading…",
+                style = MaterialTheme.typography.bodySmall,
+                color = if (err != null) chrome.warnInk else chrome.textLo,
+            )
+            if (err != null) Quiet("Retry", onClick = { reads += 1 })
+        }
+        p.exercises.isEmpty() -> Text(
+            Workout.PROGRESS_EMPTY, style = MaterialTheme.typography.bodySmall, color = chrome.textLo,
+        )
+        else -> {
+            Text(Workout.progressHeader(p), style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+            Gap(4)
+            p.exercises.forEach { g ->
+                val isOpen = g.key in open
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        Workout.progressLine(g, p.today),
+                        style = MaterialTheme.typography.bodySmall, color = chrome.textHi,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Quiet(if (isOpen) "Hide" else "History", onClick = {
+                        open = if (isOpen) open - g.key else open + g.key
+                    })
+                }
+                if (isOpen) {
+                    g.history.forEach { h ->
+                        Text(
+                            "${Workout.dayLabel(h.day, p.today)}: ${h.summary}",
+                            style = MaterialTheme.typography.labelSmall, color = chrome.textMid,
+                        )
+                    }
+                    Gap(4)
+                }
+            }
+        }
+    }
+    Gap(6)
 }

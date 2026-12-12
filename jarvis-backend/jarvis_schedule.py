@@ -6557,6 +6557,24 @@ def workout_log_run(kind: str, fields: dict) -> str:
     return fn(kind, fields)
 
 
+def workout_progress_parse(sentence: str):
+    """(kind, fields) when a whole chat sentence asks for workout progress
+    ("show my workout progress", "my best bench press"), else None. The same
+    seam as `workout_log_parse`."""
+    wk = _optional_module("jarvis_workout")
+    fn = getattr(wk, "parse_progress_phrase", None) if wk is not None else None
+    return fn(sentence) if callable(fn) else None
+
+
+def workout_progress_run(kind: str, fields: dict) -> str:
+    """Bests and history, in plain sentences."""
+    wk = _optional_module("jarvis_workout")
+    fn = getattr(wk, "run_progress_phrase", None) if wk is not None else None
+    if not callable(fn):
+        return "The workout coach is not set up on this PC yet."
+    return fn(kind, fields)
+
+
 def timeline_phrase_parse(sentence: str):
     """(kind, fields) when a whole chat sentence is a timeline command ("what was
     I doing on Tuesday", "turn on chats in my timeline"), else None. Reached
