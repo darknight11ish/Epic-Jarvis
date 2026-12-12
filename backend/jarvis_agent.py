@@ -15962,6 +15962,12 @@ CASUAL_HINTS = {
     "github_pr_scan": (r"\bsafe to (?:ship|merge|land)\b", r"\bopen (?:change|changes|pr|prs)\b"),
     "github_pr_detail": (r"\bsafe to (?:ship|merge|land)\b", r"\bopen (?:change|pr)\b",
                          r"\bbuild (?:go|goes|went|is|turn(?:ed)?) red\b"),
+    # Follow-ups that point back at something just set ("move it to 6",
+    # "push that to Friday", "scrap it"): read together with the owner's
+    # previous request (followup_question), these show the scheduler's own
+    # change and cancel tools beside the tool that made the thing.
+    "edit_scheduled": (r"\b(?:move|push|shift|bump|change|make) (?:it|that|this|them)\b",),
+    "cancel_scheduled": (r"\b(?:scrap|drop|ditch|bin|kill) (?:it|that|this|them)\b",),
     "github_ci_status": (r"\bsafe to (?:ship|merge|land)\b",
                          r"\bbuild (?:go|goes|went|is|turn(?:ed)?) (?:red|green)\b",
                          r"\b(?:build|checks?|ci) (?:failing|broken|failed|red|green)\b"),
@@ -19929,6 +19935,104 @@ def with_offer_yes_note(msgs: list) -> list:
 
 
 # --------------------------------------------------------------------------
+#   Follow-ups: "do that again", "move it to Friday" (2026-12-12)
+# --------------------------------------------------------------------------
+# The tool-use audit found two gaps. "do that again" had no handler at all, and
+# a short follow-up that only points back ("move it to Friday", "add sunscreen
+# to it", "why is the first one failing") matched no tool hint of its own, so
+# the model was shown either the wrong tools or every tool. Above all when the
+# earlier turn was a quick command (a reminder set with no model), nothing
+# carried the tools forward.
+#
+# Both fixes read the OWNER'S OWN earlier message only (its first text part,
+# never an attached file's words or anything a tool returned) and only decide
+# what is SHOWN plus one system line; every call still goes through the gate
+# and its card exactly as before.
+FOLLOWUP_MAX_WORDS = 10
+FOLLOWUP_PREVIOUS_MAX = 300
+_FOLLOWUP_REF = re.compile(
+    r"\b(?:it|that|this|them|those|these|one more|another one|"
+    r"the (?:first|second|third|fourth|fifth|last|other|same|next|previous|earlier)(?: one| ones)?)\b",
+    re.I)
+_REPEAT_ASK = re.compile(
+    r"^(?:(?:can|could|would) you\s+|please\s+)?"
+    r"(?:(?:do|run|try|send|set) (?:that|it|this|the same(?: thing)?) (?:again|one more time|once more)"
+    r"|do the same(?: thing)?(?: again)?|same again|again|one more time|once more|repeat that"
+    r"|do it again|do that again|redo (?:that|it))"
+    r"(?:\s+please)?[.!?]*$", re.I)
+REPEAT_NOTE = (
+    "The owner's newest message asks you to do the same again. Their previous "
+    "request, in their own words, was: \"{prev}\". Do that again now, the same way, "
+    "with the same tool if one was used. Anything that changes something still "
+    "asks first through its own card.")
+
+
+def _owner_words_of(content) -> str:
+    """The owner's own words in one message: a plain string, or the FIRST text
+    part of a list (what this PC appends, such as a file's words, always comes
+    after it). One line, trimmed."""
+    if isinstance(content, list):
+        content = next((str(p.get("text") or "") for p in content
+                        if isinstance(p, dict) and p.get("type") in (None, "text")), "")
+    return " ".join(str(content or "").split())
+
+
+def looks_like_followup(text) -> bool:
+    """A short message that only points back at an earlier one: a repeat ask
+    ("do that again") or a reference ("move it to Friday", "the first one")."""
+    words = " ".join(str(text or "").split())
+    if not words or len(words.split()) > FOLLOWUP_MAX_WORDS:
+        return False
+    return bool(_REPEAT_ASK.match(words) or _FOLLOWUP_REF.search(words))
+
+
+def followup_previous(msgs) -> str:
+    """The owner's previous request when the newest owner message is a
+    follow-up, else "". A chain of repeats ("again", "again") walks back to the
+    last real request. Read-only; never raises on odd input."""
+    try:
+        users = [_owner_words_of(m.get("content")) for m in (msgs or [])
+                 if isinstance(m, dict) and m.get("role") == "user"]
+        users = [u for u in users if u]
+        if len(users) < 2 or not looks_like_followup(users[-1]):
+            return ""
+        for earlier in reversed(users[:-1]):
+            if _REPEAT_ASK.match(earlier) or earlier.lower() == users[-1].lower():
+                continue
+            return earlier.replace('"', "'")[:FOLLOWUP_PREVIOUS_MAX]
+        return ""
+    except Exception:
+        return ""
+
+
+def followup_question(msgs) -> str:
+    """The words the tool picker reads this turn: the newest owner message, plus
+    the owner's previous request when the newest only points back at it."""
+    newest = _newest_user_text(msgs)
+    prev = followup_previous(msgs)
+    return newest + "\n" + prev if prev else newest
+
+
+def with_repeat_note(msgs: list) -> list:
+    """A new list with REPEAT_NOTE just before the newest user message when that
+    message asks to do the previous request again. Otherwise a plain copy."""
+    try:
+        users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+        if not users or users[-1] == 0:
+            return list(msgs)
+        if not _REPEAT_ASK.match(_owner_words_of(msgs[users[-1]].get("content"))):
+            return list(msgs)
+        prev = followup_previous(msgs)
+        if not prev:
+            return list(msgs)
+        note = {"role": "system", "content": REPEAT_NOTE.format(prev=prev)}
+        at = users[-1]
+        return list(msgs[:at]) + [note] + list(msgs[at:])
+    except Exception:
+        return list(msgs)
+
+
+# --------------------------------------------------------------------------
 #   The crisis help line (2026-09-27)
 # --------------------------------------------------------------------------
 #
@@ -20894,6 +20998,8 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
         out = with_cut_off_note(out, cut_off)
     # A bare "yes" to Atlas's own offer carries it on (E14, 2026-12-12).
     out = with_offer_yes_note(out)
+    # "do that again" repeats the owner's previous request (2026-12-12).
+    out = with_repeat_note(out)
     if crisis:
         # The crisis help line (jarvis_wellbeing.py): nearest the question
         # of every note here, never first.
@@ -21358,6 +21464,14 @@ def _fill_offer(offer: dict, names: list, question: str = "",
     selection = tool_diet_selection(question, base + extra_names,
                                     limit=int(limit) - (1 if more else 0),
                                     extra_hints=extra_hints)
+    if selection["fallback"] and looks_like_followup(question.split("\n")[0]):
+        # A follow-up that matched nothing ("add sunscreen to it") means the
+        # tools this conversation already used, not every tool (2026-12-12).
+        carried = [n for n in sticky_tool_names(conversation_id)
+                   if n in set(base + extra_names)]
+        if carried:
+            selection = {"tools": carried, "fallback": False, "matched": 0,
+                         "named": 0, "multi_step": False, "followup": True}
     # The small fallback (2026-12-12, FALLBACK_ESCAPE above): an unrecognised
     # question no longer hands the model every schema. It keeps what the
     # conversation already carries plus the settings door, and `more_tools`
@@ -22188,7 +22302,9 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # `conv_id` carries the earlier questions' tools forward too, so the list
     # is the same across TURNS of one conversation (KV prefix cache,
     # MAX_STICKY_TOOLS above).
-    diet_question = phone_open_question(_newest_user_text(messages), live=bool(live_turn))
+    # A follow-up that only points back ("move it to Friday", "do that again")
+    # is read together with the owner's previous request (2026-12-12).
+    diet_question = phone_open_question(followup_question(messages), live=bool(live_turn))
 
     def reoffer() -> None:
         _fill_offer(offer, names, question=diet_question, conversation_id=conv_id)

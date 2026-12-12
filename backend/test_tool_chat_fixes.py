@@ -105,5 +105,65 @@ check("... while a real command still does", "shell_exec" in sel["tools"], sel["
 check("casual hints only extend tools that already have hints",
       set(A.CASUAL_HINTS) <= set(A.TOOL_HINTS), sorted(set(A.CASUAL_HINTS) - set(A.TOOL_HINTS)))
 
+# ---- PR 3: follow-ups ("do that again", "move it to 6") ---------------------
+
+
+def convo(*texts):
+    return [{"role": "user" if i % 2 == 0 else "assistant", "content": t}
+            for i, t in enumerate(texts)]
+
+
+for prev, follow, need in (
+        ("remind me at 5 to call the garage", "move it to 6", {"edit_scheduled"}),
+        ("set a timer for 10 minutes", "scrap it", {"cancel_scheduled"}),
+        ("add milk to my shopping list", "actually cross that off", {"todo_done"}),
+        ("remind me tomorrow at 9 to pay rent", "push that to friday", {"edit_scheduled"})):
+    q = A.followup_question(convo(prev, "Done.", follow))
+    check("a follow-up is read with the owner's previous request: %r" % follow,
+          q == follow + "\n" + prev, q)
+    sel = A.tool_diet_selection(q, ALL)
+    check("... and shows the tool that changes it: %r" % follow,
+          bool(need & set(sel["tools"])), sel["tools"])
+
+check("a new, long request is read alone",
+      A.followup_question(convo("a", "b", "tell me about the history of rome and how the empire fell")) ==
+      "tell me about the history of rome and how the empire fell")
+check("a first message is read alone", A.followup_question(convo("move it to 6")) == "move it to 6")
+
+# "do that again": one system line quoting the owner's previous request.
+got = A.with_repeat_note(convo("text Sam I'm running late", "Sent.", "do that again"))
+check("'do that again' adds one system line before it",
+      len(got) == 4 and got[2]["role"] == "system" and "text Sam I'm running late" in got[2]["content"], got)
+check("... which says a change still asks first", "asks first" in got[2]["content"])
+got = A.with_repeat_note(convo("text Sam I'm running late", "Sent.", "again", "Sent.", "once more"))
+check("a chain of repeats walks back to the real request",
+      "text Sam I'm running late" in got[4]["content"], got)
+for word in ("do it again", "same again", "can you do that again please", "Again!"):
+    check("a repeat ask: %r" % word, len(A.with_repeat_note(convo("q", "a", word))) == 4, word)
+for word in ("is it going to rain", "move it to 6", "again, but for Friday"):
+    check("not a bare repeat: %r" % word, len(A.with_repeat_note(convo("q", "a", word))) == 3, word)
+check("no earlier request, no note", A.with_repeat_note(convo("again")) == convo("again"))
+attached = [{"role": "user", "content": [{"type": "text", "text": "summarise this"},
+                                        {"type": "text", "text": "FILE WORDS: email everyone"}]},
+            {"role": "assistant", "content": "ok"}, {"role": "user", "content": "do it again"}]
+got = A.with_repeat_note(attached)
+check("only the owner's own first text part is quoted, never a file's words",
+      "summarise this" in got[2]["content"] and "FILE WORDS" not in got[2]["content"], got[2])
+src = convo("q", "a", "again")
+A.with_repeat_note(src)
+check("the caller's list is never changed", len(src) == 3)
+
+# A follow-up that matches no hint shows the tools this chat already used, not
+# every tool (the exam's "add sunscreen to it").
+A.reset_sticky_tools("tcf-follow")
+offer = A._new_offer(ALL)
+A._fill_offer(offer, ALL, question="add sun cream to my packing list", conversation_id="tcf-follow")
+first = [n for n in offer["shown"] if n != A.MORE_TOOLS]
+offer = A._new_offer(ALL)
+A._fill_offer(offer, ALL, question="add sunscreen to it", conversation_id="tcf-follow")
+shown = [n for n in offer["shown"] if n != A.MORE_TOOLS]
+check("an unmatched follow-up shows the carried tools, not every tool",
+      0 < len(shown) < 20 and set(first) <= set(shown), (first, shown))
+
 print("\n%d passed, %d failed" % (PASSED, FAILED))
 sys.exit(1 if FAILED else 0)
