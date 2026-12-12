@@ -34,7 +34,7 @@ import com.jarvis.client.ui.theme.LocalChrome
 import kotlinx.coroutines.launch
 
 /**
- * One-button clipboard push (2026-12-12, docs/JARVIS-API.md section 241).
+ * One-button clipboard push (2026-12-12, docs/JARVIS-API.md section 242).
  *
  * Two buttons, never automatic. "Send my clipboard to the PC" reads this
  * phone's clipboard at the moment it is pressed (the app is on screen, which is

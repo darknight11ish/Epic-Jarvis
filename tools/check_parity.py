@@ -877,7 +877,7 @@ CLASSIFICATION = {
     "/api/devices/remove": ("ported", "Remove ONE device, immediate, no card (it only takes access away, like Forget); a list is refused. Both apps ask \"Remove <name>?\" first."),
     "/api/devices/label": ("ported", "The owner's own name for a device he already paired (docs/MULTI-DEVICE-DESIGN.md, the first slice, 2026-10-09): kept beside the key and shown in both apps; immediate, no card, and never held - a label grants nothing and revokes nothing, unlike the pairing card it can never raise. An empty label clears it, and the device goes back to the name it gave itself. Both apps: Settings, Devices (devices.js, DevicesPlate.kt)."),
     "/api/devices/abilities": ("deliberate", "The per-phone abilities page (2026-12-11, docs/JARVIS-API.md section 239): one on/off switch per thing a paired phone may do (media buttons, notifications, sending files to the PC, receiving files from it), all ON until the owner turns one OFF. **Desktop only, one-sided on purpose:** switched from THIS PC ONLY, immediate and no card (everything starts on; a phone is refused, so it can never widen itself). Desktop: Settings, Devices, a checkbox list on each phone's row (devices.js). The phone only READS the list (GET /api/devices) and shows 'Switched off on your PC: ...' under each phone (DevicesPlate.kt), because a phone that could flip its own switches could widen its own limits; docs/ARCHITECTURE.md section 8 records it."),
-    # One-button clipboard push (2026-12-12, docs/JARVIS-API.md section 241): the
+    # One-button clipboard push (2026-12-12, docs/JARVIS-API.md section 242): the
     # phone presses a button to push to the PC, the PC presses one to push to the
     # phone; each side's text waits in a holding slot until a person presses Copy.
     "/api/clip/send": ("deliberate", "The PC's button: reads THIS PC's clipboard when pressed and holds it for the phone (PC only, held on a stale link). **Desktop only, one-sided on purpose:** it is the PC's half of a two-way push; the phone's half is POST /api/clip/push (docs/ARCHITECTURE.md section 8). Desktop: Settings, Devices, Clipboard (devices.js, devices_clip). Nothing is written to the phone's clipboard until Copy is pressed there."),
@@ -1040,9 +1040,9 @@ STATUSES = {"ported", "deliberate", "todo", "not-backend", "planned"}
 # "phone-only"    - kept off the desktop on purpose; the reason is the point
 # "desktop-todo"  - the desktop should have it too, and nobody has built it
 PHONE_ONLY = {
-    "/api/clip/push": ("phone-only", "The phone's button: sends the phone's clipboard to the PC's holding slot when pressed (docs/JARVIS-API.md section 241). The desktop is the PC and has its own half (POST /api/clip/send), so it never calls this (docs/ARCHITECTURE.md section 8). A per-phone switch (clip_send)."),
-    "/api/clip/inbox": ("phone-only", "What the PC is holding for this phone, to show the Copy card (docs/JARVIS-API.md section 241). The desktop is the sender, so it does not read it back (docs/ARCHITECTURE.md section 8). A per-phone switch (clip_receive)."),
-    # Battery both ways (2026-12-12; docs/JARVIS-API.md section 240). The phone
+    "/api/clip/push": ("phone-only", "The phone's button: sends the phone's clipboard to the PC's holding slot when pressed (docs/JARVIS-API.md section 242). The desktop is the PC and has its own half (POST /api/clip/send), so it never calls this (docs/ARCHITECTURE.md section 8). A per-phone switch (clip_send)."),
+    "/api/clip/inbox": ("phone-only", "What the PC is holding for this phone, to show the Copy card (docs/JARVIS-API.md section 242). The desktop is the sender, so it does not read it back (docs/ARCHITECTURE.md section 8). A per-phone switch (clip_receive)."),
+    # Battery both ways (2026-12-12; docs/JARVIS-API.md section 241). The phone
     # tells the PC its charge and asks for the PC's. The desktop IS the PC, so
     # it never calls either: it reads the phone's charge off GET /api/devices
     # (a `battery` key on a phone's row), which both apps already call.

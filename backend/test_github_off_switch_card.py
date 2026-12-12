@@ -12,7 +12,7 @@ WHAT THE OWNER RULED, and what was measured before this suite existed:
 The measured answer to "can you create a repository?" ended:
 
     "Its own tool, github_create_repo, is switched OFF in Settings, What asks
-     first, under \\"Jarvis's own tools\\" - switching it on is one card on the
+     first, under \\"Atlas's own tools\\" - switching it on is one card on the
      PC. While it is off, I cannot ask GitHub to create one."
 
 Every word of that was true and it still failed him: the ONE card it named was
@@ -363,7 +363,7 @@ def t_an_on_tool_raises_no_card():
 def t_a_pc_that_cannot_raise_it_says_the_settings_sentence():
     with _carded(request=lambda *a, **k: (503, {
             "ok": False,
-            "error": ("Your PC's Jarvis cannot ask Windows Hello itself yet, so no tool "
+            "error": ("Your PC's Atlas cannot ask Windows Hello itself yet, so no tool "
                       "can be offered to the AI model from the app - run "
                       "apply-patches.ps1 on the PC.")})) as (calls, _seen):
         _intent, reply = _ask("can you create a repository?")

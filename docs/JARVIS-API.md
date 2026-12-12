@@ -43214,7 +43214,7 @@ No new route, and no new field in any answer. Atlas can send short progress line
 A named project is only said back ("Opening your projects (\"Atlas\" is on the list.)"); the screen shows every project. Not field-tested on a real PC or phone.
 
 
-## 240. Battery both ways (added 2026-12-12)
+## 241. Battery both ways (added 2026-12-12)
 
 KDE Connect idea 2 (ideas only). In `backend/jarvis_devices.py`; no new module or patch.
 
@@ -43226,7 +43226,7 @@ KDE Connect idea 2 (ideas only). In `backend/jarvis_devices.py`; no new module o
 - **Tests:** `backend/test_devices.py` (`t_battery_both_ways`), `jarvis-desktop/tests/devices.mjs`, `DevicesTest.kt`. **Not field-tested on a real phone.**
 
 
-## 241. One-button clipboard push (added 2026-12-12)
+## 242. One-button clipboard push (added 2026-12-12)
 
 KDE Connect idea 3 (ideas only). In `backend/jarvis_devices.py`. Not a synced clipboard: text moves only when a person presses a button, waits in ONE holding slot per direction, and reaches the other device's clipboard only when a person presses Copy there.
 
