@@ -67,12 +67,51 @@ object WakeRules {
      * the listener keeps listening and says why it did not send.
      */
     fun mayPost(answered: Boolean, status: VoiceStatus, stale: Boolean): String? =
-        mayListen(answered, status)
+        (if (!answered) OUTAGE_NOT_SENT else mayListen(answered, status))
             ?: if (stale) {
                 "Heard \"Hey Atlas\", but the link to your desktop is down, so nothing was sent."
             } else {
                 null
             }
+
+    /**
+     * What a status read made WHILE ALREADY LISTENING means. Null: keep
+     * listening; otherwise the sentence to stop with.
+     *
+     * Only the desktop's own "off" stops it. An unanswered read - the PC
+     * asleep, the phone between Wi-Fi and mobile data, the private network
+     * reconnecting - used to stop listening for good, and Android lets only
+     * the app's own screen start it again, so one blip at night left "Hey
+     * Atlas" dead until the app was next opened (the review of 2026-12-12).
+     * Now the phone keeps listening on its own and sends nothing:
+     * [mayPost] still refuses every clip while the PC has not answered, so
+     * no audio leaves the phone during the outage either way. Starting still
+     * needs an answer ([mayListen]): an unanswered status is not "on".
+     */
+    fun stopWhileListening(answered: Boolean, status: VoiceStatus): String? =
+        if (answered) mayListen(true, status) else null
+
+    /** How long until the next status read while listening: soon during an outage, so it recovers quickly. */
+    fun checkEveryMs(answered: Boolean): Long = if (answered) STATUS_EVERY_MS else OUTAGE_RETRY_MS
+
+    /**
+     * The threshold to listen with. The PC's own while it answers; through an
+     * outage, the last one it gave ([last]), not the default an unanswered
+     * read leaves behind - so a bar the owner tuned holds while the PC is away.
+     */
+    fun heldThreshold(answered: Boolean, status: VoiceStatus, last: Float): Float =
+        if (answered) threshold(status) else last
+
+    /** The notification while listening through an outage. */
+    const val OUTAGE_LISTENING =
+        "Your PC can't be reached right now. Still listening here, but nothing is sent until it's back."
+
+    /** Heard during an outage: nothing was recorded or sent. */
+    const val OUTAGE_NOT_SENT =
+        "Heard \"Hey Atlas\", but your PC can't be reached, so nothing was sent."
+
+    const val STATUS_EVERY_MS = 5 * 60 * 1000L
+    const val OUTAGE_RETRY_MS = 60 * 1000L
 
     /**
      * Whether asking the desktop to change the wake word may go now. Null means

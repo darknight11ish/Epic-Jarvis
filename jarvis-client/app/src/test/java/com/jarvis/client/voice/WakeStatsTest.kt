@@ -49,4 +49,19 @@ class WakeStatsTest {
         assertTrue(!WakeStats(heard = 2, ignored = 2, listenMs = 20 * 60_000L).sentence()!!.contains("per hour"))
         assertTrue(WakeStats(heard = 2, ignored = 2, listenMs = 2 * WakeStats.HOUR_MS).sentence()!!.contains("1.0 ignored per hour"))
     }
+
+    @Test
+    fun anAnswerOnTheOtherDeviceIsNotAWrongWake() {
+        val s = WakeStats().onHeard().onOtherDevice()
+        assertEquals(1, s.otherDevice)
+        assertEquals(0, s.ignored)
+        assertTrue(s.copy(listenMs = WakeStats.HOUR_MS).sentence()!!.contains("1 answered on your PC instead"))
+    }
+
+    @Test
+    fun oldSevenNumberCountersStillRead() {
+        assertEquals(WakeStats(1, 2, 3, 4, 5L, 6, 7L), WakeStats.decode("1,2,3,4,5,6,7"))
+        val s = WakeStats(1, 2, 3, 4, 5L, 6, 7L, 8)
+        assertEquals(s, WakeStats.decode(s.encode()))
+    }
 }
