@@ -12647,11 +12647,38 @@ def needs_a_tool(question: str, offered) -> bool:
     return not got.get("fallback") and bool(got.get("tools"))
 
 
+def tool_trouble(steps) -> bool:
+    """True when a tool step this turn went wrong in a way a stronger model may
+    avoid: it ran and failed, it was the same call again, or it named a tool
+    that does not exist. A card the owner denied, or a step the rules refused,
+    is NOT trouble - that is the owner's or the rules' answer, not the model's."""
+    for step in steps or ():
+        if not isinstance(step, dict):
+            continue
+        name = str(step.get("tool") or "")
+        outcome = str(step.get("outcome") or "")
+        if step.get("ran") and step.get("ok") is False:
+            return True
+        if outcome.startswith("refused - the same call"):
+            return True
+        # A made-up name never runs; a plug-in program's tool (mcp...) or the
+        # "more tools" door is not in TOOLS by design.
+        if (name and not step.get("ran") and name not in TOOLS and name != MORE_TOOLS
+                and not name.startswith("mcp")):
+            return True
+    return False
+
+
 def preset_postscript(question: str, *, model_said_no: bool, offered, conversation,
-                      url: str, advisor=None, quick=None, now: Optional[float] = None) -> str:
-    """The one preset offer a turn adds to its answer, or "". Never raises."""
-    if not model_said_no or not needs_a_tool(question, offered):
-        return ""
+                      url: str, steps=(), advisor=None, quick=None,
+                      now: Optional[float] = None) -> str:
+    """The one preset offer a turn adds to its answer, or "". Never raises.
+
+    In order: the model could not use tools and the request needed one (fix 6);
+    a tool step went wrong (fix 7); or the request itself suits another preset
+    better (fix 7, the advisor's own task signals, unprompted). Each one goes
+    through the advisor, so off, "don't suggest this again", "Not now" and the
+    spacing always apply."""
     try:
         PA = advisor
         if PA is None:
@@ -12659,8 +12686,22 @@ def preset_postscript(question: str, *, model_said_no: bool, offered, conversati
         Q = quick
         if Q is None:
             import jarvis_quick as Q
-        got = PA.tools_offer(PA.NO_TOOLS, conversation=conversation, now=now,
-                             can_use_tools=lambda m: _model_can_use_tools(url, str(m or "")))
+        tools = lambda m: _model_can_use_tools(url, str(m or ""))  # noqa: E731
+        if model_said_no:
+            if not needs_a_tool(question, offered):
+                return ""
+            got = PA.tools_offer(PA.NO_TOOLS, conversation=conversation, now=now,
+                                 can_use_tools=tools)
+        elif tool_trouble(steps):
+            got = PA.tools_offer(PA.TOOL_TROUBLE, conversation=conversation, now=now,
+                                 can_use_tools=tools)
+        else:
+            # Unprompted: only when the words raise one of the advisor's own
+            # signals, so an ordinary turn reads no preset rows at all.
+            if not PA.signals(question):
+                return ""
+            got = PA.advise(question, conversation=conversation, now=now,
+                            respect_spacing=True)
         if not got.get("offered"):
             return ""
         return str(Q.preset_offer_line(conversation, got, now) or "")
@@ -23593,14 +23634,15 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             if _kind == "claimed_undone":
                 claimed_undone = True
             tell_owner(_line)
-        # ONE preset offer when this model could not use tools and the owner's
-        # request needed one (2026-12-12, fix 6): see `preset_postscript`. Not on
-        # a private, crisis or abandoned turn.
-        if model_said_no and not private and not watch.crisis and not out.gone:
+        # ONE preset offer (2026-12-12, fixes 6 and 7): this model could not use
+        # tools and the request needed one, a tool step went wrong, or the
+        # request suits another preset - see `preset_postscript`. Not on a
+        # private, crisis or abandoned turn.
+        if not private and not watch.crisis and not out.gone:
             _preset_line = preset_postscript(
-                _newest_user_text(messages), model_said_no=True,
+                _newest_user_text(messages), model_said_no=model_said_no,
                 offered=offered_tools(enabled_tools), conversation=conv_id,
-                url=cur["url"])
+                url=cur["url"], steps=steps)
             if _preset_line:
                 tell_owner(_preset_line)
         # ONE check-and-retry after the answer (jarvis_verify.py, 2026-12-08).
