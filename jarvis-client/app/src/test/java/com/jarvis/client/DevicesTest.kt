@@ -239,8 +239,8 @@ class DevicesTest {
     @Test
     fun `the design's sentences, word for word`() {
         assertEquals(
-            "This phone's key was removed on your PC, so Jarvis no longer answers it. Pair again with the QR " +
-                "code in Settings, Devices, on your PC.",
+            "Your PC doesn't know this phone's key: it was removed there, or this is a new or reinstalled PC. " +
+                "Pair again with the QR code in Settings, Devices, on your PC.",
             KeyRefusal.DEVICE_REMOVED_WORDS,
         )
         assertEquals(

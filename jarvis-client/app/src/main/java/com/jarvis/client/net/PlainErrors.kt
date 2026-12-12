@@ -84,8 +84,7 @@ object PlainErrors {
         ),
         "token_wrong" to Kind(
             "Your PC didn't accept this app's pairing key.",
-            "Enter the key again in the connection settings. The PC's desktop app shows it: " +
-                "Settings, \"Show the token for my phone\".",
+            "Pair again with the QR code in Settings, Devices, on your PC.",
             CONNECTION,
         ),
         "not_paired" to Kind(

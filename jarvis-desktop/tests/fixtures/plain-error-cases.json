@@ -363,7 +363,7 @@
   "token_wrong": {
    "action": "connection",
    "button": "Check the connection settings",
-   "fix": "Enter the key again in the connection settings. The PC's desktop app shows it: Settings, \"Show the token for my phone\".",
+   "fix": "Pair again with the QR code in Settings, Devices, on your PC.",
    "says": "Your PC didn't accept this app's pairing key."
   },
   "unreadable": {

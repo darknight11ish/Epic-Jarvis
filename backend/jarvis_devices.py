@@ -248,9 +248,11 @@ PHONE_WORDS = {
 
 #: Why a key was refused (design 5.3) - added to the 401 as `"key"`.
 KEY_WORDS = {
-    "device_removed": ("This phone's key was removed on your PC, so Jarvis no longer "
-                       "answers it. Pair again with the QR code in Settings, Devices, on "
-                       "your PC."),
+    # Also a new or reinstalled PC: an unknown key reads the same as a
+    # removed one, and the owner who moved PCs removed nothing (2026-12-12).
+    "device_removed": ("Your PC doesn't know this phone's key: it was removed there, or "
+                       "this is a new or reinstalled PC. Pair again with the QR code in "
+                       "Settings, Devices, on your PC."),
     "shared_retired": ("This phone was using the old shared key, which has been retired on "
                        "your PC. Pair it with the QR code in Settings, Devices, on your PC."),
     # The first pairing is done (a device holds a key of its own): the shared
