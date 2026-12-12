@@ -3085,6 +3085,11 @@ backend routes, in both directions; the rest are listed here only.
   satellite already, and pairs the same way (a per-device key minted on the PC). The switch lives in
   the desktop's own settings file and not on the PC, because it describes that one computer, so it is
   not a registry setting and is not adjustable from the phone or by chat on the PC.
+- **Keeping the PC awake is desktop-only** (2026-12-12). Settings, Connection's **When nobody is using
+  this PC** (`keep_awake.rs`) asks Windows not to sleep the PC when idle while Atlas Desktop runs, so the
+  owner's laptop and phone can still reach Atlas. Only the computer that runs Atlas can be kept awake,
+  and the phone never runs it, so the phone has no such choice; on a satellite the choice is greyed out
+  and holds nothing. It is the desktop's own setting, kept in its own settings file.
 - **Progress updates to the phone are a settings-file switch and a chat phrase, and have no screen in
   either app yet** (2026-12-11). `jarvis_phone_updates.py` sends short fixed lines OUT through the
   owner's own ntfy server, reached only over Tailscale, when a background task checkpoints, finishes,

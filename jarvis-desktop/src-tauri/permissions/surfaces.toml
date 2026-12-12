@@ -929,6 +929,10 @@ permissions = [
   "allow-satellite-status",
   "allow-set-satellite",
   "allow-satellite-check",
+  # Keep the PC awake (2026-12-12): only decides whether Windows may sleep the
+  # PC when idle, so it grants nothing and is never held.
+  "allow-get-keep-awake",
+  "allow-set-keep-awake",
   # "Clean up duplicate/inactive devices" (the owner's ruling 5.6, 2026-11-21).
   # The dry run is a READ: it answers what WOULD be removed (names and how long
   # since each was last seen), preserves anything active in the last 30 days,

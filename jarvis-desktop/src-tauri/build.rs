@@ -784,6 +784,8 @@ fn main() {
             "satellite_status",
             "set_satellite",
             "satellite_check",
+            "get_keep_awake",
+            "set_keep_awake",
             "devices_abilities",
             "devices_shared",
             // The owner's dry-run-first clean-up of duplicate/inactive devices

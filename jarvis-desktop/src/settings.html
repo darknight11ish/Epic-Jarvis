@@ -621,6 +621,18 @@
           </div>
         </div>
 
+        <!-- Keep the PC awake (2026-12-12): the owner reaches Atlas from his
+             laptop and phone, and a sleeping PC answers neither. A word, not a
+             yes/no, so a "wake it from another device" choice can join later. -->
+        <label class="field" for="keep-awake">
+          <span class="label">When nobody is using this PC</span>
+          <select id="keep-awake">
+            <option value="awake">Keep it awake, so my other devices can reach Atlas</option>
+            <option value="sleep">Let Windows put it to sleep</option>
+          </select>
+        </label>
+        <p class="note" id="keep-awake-status" role="status"></p>
+
         <!-- Always on screen: whether the event stream is live is what decides
              whether anything can be approved, so it never moves into a
              closed section. -->

@@ -83,6 +83,7 @@ pub mod hud_nav;
 pub mod hud_proxy;
 pub mod hud_schedule;
 pub mod hud_secret_handoff;
+pub mod keep_awake;
 pub mod limits;
 pub mod live;
 pub mod lock;
@@ -1668,6 +1669,8 @@ pub fn run() {
             satellite::satellite_status,
             satellite::set_satellite,
             satellite::satellite_check,
+            keep_awake::get_keep_awake,
+            keep_awake::set_keep_awake,
             devices::devices_abilities,
             devices::devices_shared,
             devices::devices_cleanup,
@@ -2223,6 +2226,10 @@ pub fn run() {
             // the tray colour, the approval queue in all three windows, the
             // online pill — is fed from here and nowhere else.
             stream::spawn(handle.clone());
+
+            // Keep the PC awake so Atlas answers the owner's other devices
+            // (keep_awake.rs). Holds nothing on a satellite.
+            keep_awake::spawn(handle.clone());
 
             // A Watch with me session that was on when this app started gets
             // its sign back (look.rs).

@@ -145,6 +145,8 @@ const dom = {
   satelliteOn: $("satellite-on"),
   satelliteCheck: $("satellite-check"),
   satelliteStatus: $("satellite-status"),
+  keepAwake: $("keep-awake"),
+  keepAwakeStatus: $("keep-awake-status"),
   connectionStatus: $("connection-status"),
   linkState: $("link-state"),
   linkText: $("link-text"),
@@ -288,6 +290,7 @@ const OPEN_READS = new Set([
   "get_voice_status",
   "get_backend_capabilities",
   "satellite_status",
+  "get_keep_awake",
 ]);
 
 /** The budget and the sentence for a read that did not answer are NOT here: they
@@ -577,6 +580,7 @@ dom.satelliteOn.addEventListener("change", async () => {
   dom.satelliteOn.disabled = true;
   try {
     paintSatellite(await invoke("set_satellite", { on: wanted }));
+    loadKeepAwake();
   } catch (error) {
     dom.satelliteOn.checked = !wanted;
     report(dom.satelliteStatus, problemWords(error), "bad");
@@ -596,6 +600,36 @@ dom.satelliteCheck.addEventListener("click", async () => {
     dom.satelliteCheck.disabled = false;
   }
 });
+
+/* Keep the PC awake (Settings -> Connection, 2026-12-12). The sentence comes
+ * from Rust (`keep_awake.rs`): kept awake, Windows decides, or "this computer
+ * is a satellite", where the choice does nothing. */
+function paintKeepAwake(state) {
+  if (!state) return;
+  dom.keepAwake.value = state.mode === "sleep" ? "sleep" : "awake";
+  dom.keepAwake.disabled = Boolean(state.satellite);
+  report(dom.keepAwakeStatus, state.words || "");
+}
+
+async function loadKeepAwake() {
+  if (!IS_TAURI) return;
+  try {
+    paintKeepAwake(await invoke("get_keep_awake"));
+  } catch (error) {
+    report(dom.keepAwakeStatus, problemWords(error), "bad");
+  }
+}
+
+dom.keepAwake.addEventListener("change", async () => {
+  dom.keepAwake.disabled = true;
+  try {
+    paintKeepAwake(await invoke("set_keep_awake", { mode: dom.keepAwake.value }));
+  } catch (error) {
+    report(dom.keepAwakeStatus, problemWords(error), "bad");
+    dom.keepAwake.disabled = false;
+  }
+});
+loadKeepAwake();
 
 // A saved address can clear (or raise) the "what is missing" sentence.
 dom.saveConnection.addEventListener("click", () => setTimeout(loadSatellite, 500));
