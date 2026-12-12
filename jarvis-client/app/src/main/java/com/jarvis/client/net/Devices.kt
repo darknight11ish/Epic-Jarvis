@@ -73,6 +73,14 @@ object Devices {
          * null when the PC's row has no such field (an older PC).
          */
         val approvalKey: String? = null,
+        /**
+         * What the owner switched OFF for this phone on the PC (the per-phone
+         * abilities page, 2026-12-11), each as the PC's own words
+         * ("Send files and photos to this PC"). Empty when everything is on,
+         * which is also how an older PC reads. The phone only SHOWS this: the
+         * switches are changed on the PC, so a phone can never widen itself.
+         */
+        val abilitiesOff: List<String> = emptyList(),
     ) {
         /** The name to show, working the same way on an older PC. */
         val displayName: String get() = shown.ifBlank { label.ifBlank { name } }
@@ -137,6 +145,10 @@ object Devices {
                 label = o.str("label").orEmpty(),
                 shown = o.str("shown").orEmpty(),
                 approvalKey = approvalKeyOf(o["approval_key"]),
+                abilitiesOff = (o["abilities"] as? JsonArray).orEmpty().mapNotNull { a ->
+                    val ao = a as? JsonObject ?: return@mapNotNull null
+                    if (ao.bool("on") == false) ao.str("what") ?: ao.str("id") else null
+                },
             )
         }
         val s = obj["shared"] as? JsonObject
@@ -242,6 +254,17 @@ object Devices {
      * open read "last used just now" beside a phone the owner had not touched.
      * The old wording claimed deliberate use, which the number cannot support.
      */
+    /**
+     * "Switched off on your PC: ...", or null when everything is on. Words
+     * for the Devices screen; the switches themselves are on the PC.
+     */
+    fun abilitiesLine(device: Device): String? =
+        if (device.abilitiesOff.isEmpty()) null
+        else "Switched off on your PC: " + device.abilitiesOff.joinToString("; ") + "."
+
+    /** Said under the list: where these switches are. */
+    const val ABILITIES_HELP = "What each phone may do is switched on or off on your PC, in Settings, Devices."
+
     fun detailLine(device: Device, nowSec: Long, locale: Locale = Locale.getDefault()): String {
         val parts = mutableListOf(if (device.kind == "pc") "PC" else device.kind)
         device.created?.let { parts += "paired " + day(it, locale) }

@@ -776,6 +776,7 @@ fn main() {
             "devices_list",
             "devices_remove",
             "devices_label",
+            "devices_abilities",
             "devices_shared",
             // The owner's dry-run-first clean-up of duplicate/inactive devices
             // (Gemini ruling 5.6, 2026-11-21): the dry run is a READ; the

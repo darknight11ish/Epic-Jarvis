@@ -43147,6 +43147,18 @@ Not a route: a model tool, offered only when both its Tools-page switch and `[me
 
 The `quiz_me` tool's `mode: "teach"` now also starts from `transcript` (pasted words, time stamps and "[Music]" cues removed) or `video` (a YouTube link). A video raises the same one approval card per link as the video quiz (`jarvis_youtube`, `purpose: "lesson"`); after the tap, `op: status` starts the lesson from the captions, which the module hands over once and does not keep. Both are outside text. Lines of a source that read like instructions to Atlas (`jarvis_injection` medium or high) are dropped and the learner is told how many; an answer that reads like an instruction to the marker (high) can never be a "got it". Design record: `decisions.d/2026-12-09-tutor-video-sources-and-settings.md`.
 
+
+## 239. What each paired phone may do: per-phone abilities (added 2026-12-11)
+
+KDE Connect idea 1 (ideas only). Until now every ability was a PC-wide switch; since a device key names its device (section 90) the PC can narrow ONE phone. `backend/jarvis_devices.py` (shipped whole, no patch).
+
+- **The abilities** (`ABILITIES` in the module, same ids everywhere): `media` (`/api/media`, `/api/media/control`), `notifications` (`/api/notifications/phone`), `upload` (`/api/upload/*`), `receive_files` (`/api/files/send`, `/download`, `/ack`). A prefix matches the path and anything below it, never a lookalike.
+- **All ON until switched OFF.** A device row holds only `abilities_off` (a list of ids). Absent means everything on, so no registry is migrated; an id this build does not know is kept and ignored; a list that is not a list of strings makes the registry unreadable, like a bad label. A removed and re-paired phone starts with everything on.
+- **`GET /api/devices`** adds `abilities: [{"id", "what", "on"}]` to every paired phone's row (not the PC's) and `can_set_abilities` (true only for a request from this PC).
+- **`POST /api/devices/abilities`** `{"id", "ability", "on"}` - this PC only (`403 {"pc_only": true}` from any other device, so a phone cannot widen itself), no card (everything starts on, and the owner is at the PC). **200** `{"ok", "id", "ability", "on", "abilities", "said"}`; **400** `bad_request` / `no_such_ability` / `not_narrowable` (the PC); **404** `no_such_device`. Audit line `devices.ability` (ids only).
+- **Enforcement** is in the token check, by path, for a device key only; this PC and the old shared key are never narrowed. A switched-off route answers **423** `{"ok": false, "reason": "ability_off", "ability": "<id>", "error": "<sentence>"}`. It is not 401/403 on purpose: the phone reads those as "your key is bad, pair again".
+- **Desktop:** Settings, Devices, a checkbox per ability on each phone (`devices.js`, command `devices_abilities`). **Phone:** read-only "Switched off on your PC: ..." under each phone (`Devices.abilitiesLine`). See `docs/ARCHITECTURE.md` section 8.
+- **Tests:** `backend/test_devices.py` (`t_per_phone_abilities`), `jarvis-desktop/tests/devices.mjs`, `DevicesTest.kt`. **Not field-tested on a real phone.**
 ## Open the Projects screen by chat (2026-12-11)
 
 "Open my projects", "open projects", "open the project board", "show my projects" and "show the Atlas project" (the name must be a project in projects.db; otherwise the sentence is not claimed and goes on as before) open the Brain's Projects tab. They never reach the model, raise no card and change nothing. `X-Jarvis-Route` carries `quick: "open_app"` (for "open ...") or `quick: "project_open"` (for "show ...") plus:
