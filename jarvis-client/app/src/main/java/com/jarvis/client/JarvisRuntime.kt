@@ -3876,8 +3876,24 @@ object JarvisRuntime {
      * sentence ("Paused: ..."), or null when it could not be read. A read:
      * never held. What is playing is only shown - never saved or sent on.
      */
+    /** File history, one read (net/FileHistory.kt); [query] from [FileHistory] only. */
+    suspend fun fileHistoryRead(path: String, query: String): com.jarvis.client.net.FileHistory.Reply =
+        api.fileHistoryRead(path, query)
+
+    /**
+     * "Put this version back" (net/FileHistory.kt). Held on a stale link like
+     * every change (rule 4): the blocker's sentence comes back as a reply with
+     * no status, so nothing was sent. Otherwise the PC raises the approval card
+     * and this waits for the answer.
+     */
+    suspend fun fileHistoryRestore(json: String): Pair<String?, com.jarvis.client.net.FileHistory.Reply?> {
+        actionBlocker()?.let { return it to null }
+        return null to api.fileHistoryRestore(json)
+    }
+
     /** "Searchable recordings and videos", read-only (net/MediaIndex.kt). */
     suspend fun mediaIndex(): ApiResult<JsonObject> = api.mediaIndex()
+
 
     suspend fun pcMedia(): String? = when (val r = api.pcMedia()) {
         is ApiResult.Ok -> com.jarvis.client.net.PcMedia.said(r.value)

@@ -1321,6 +1321,17 @@ fun BrainScreen(
                     }
                 }
 
+                // "File history" (the owner's ruling of 2026-12-12; JARVIS-API
+                // section 140; FileHistoryPlate.kt): the copies Atlas took of a
+                // file before changing it, the difference, and "Put this version
+                // back" behind the usual approval card - the desktop's Brain ->
+                // Projects -> File history drawer. Not guarded, because the
+                // desktop draws it with no menu id either. Its name has no
+                // "-hidden", so it is not drawn while the private lists are.
+                plate("file-history", drawn = { true }) {
+                    FileHistorySection(canAct = canAct, hidden = privateHidden)
+                }
+
                 // "Goals" (the owner's "build it now", 2026-09-27): a plan the
                 // owner writes and edits, one approval card for its weekly
                 // check-in, no card for ticking a step or Stop tracking

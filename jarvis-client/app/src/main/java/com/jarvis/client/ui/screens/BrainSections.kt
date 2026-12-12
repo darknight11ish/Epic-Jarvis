@@ -314,6 +314,9 @@ internal object BrainSections {
                 Plate("progress", guard = "brain.projects.progress"),
                 Plate("pictures", guard = "brain.projects.pictures"),
                 Plate("projects", guard = "brain.tab.projects"),
+                // Not guarded: the desktop's File history drawer has no menu id
+                // either (2026-12-12, the owner's ruling bringing it to the phone).
+                Plate("file-history", note = "always drawn; the desktop's File history drawer has no menu id either"),
                 Plate("goals", guard = "brain.work.goals"),
             ),
         ),

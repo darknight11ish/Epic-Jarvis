@@ -3,7 +3,7 @@
 The owner's feature list, as data: 184 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 c9c7692de23a840b4bb554c6e45509607b75f4f812b6ae2cfb085086c77c3c86); the apps' Features pages read their own
+`features/features.json` (sha256 fcb886ea0d1ad0ca26e8bbbab7ecefd02f01d5952a4c4d86077b86666a123f88); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "c9c7692de23a840b4bb554c6e45509607b75f4f812b6ae2cfb085086c77c3c86"
+SOURCE_SHA256 = "fcb886ea0d1ad0ca26e8bbbab7ecefd02f01d5952a4c4d86077b86666a123f88"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -1798,11 +1798,10 @@ FEATURES = (
         "group": "The PC itself",
         "title": "File history",
         "what": "Jarvis keeps a copy of a file before it changes one, so you can see exactly what changed and put a version back.",
-        "where": "Brain -> Projects -> File history. Show the difference draws the change in the module's own bounded diff; Put this version back asks first.",
-        "asks": "Showing a difference asks nothing. A restore raises ONE card in the Jarvis bar; a denied or timed-out card changes nothing. The whole drawer hides while App lock or Hide memory lists and chat history is on.",
-        "limit": "This PC only: the copies are files on this PC, and a phone has no page for them.",
-        "surface": "desktop",
-        "surface_reason": "The copies are files on this PC, and a phone has no page for them (the row's own limit).",
+        "where": "Brain -> Projects -> File history, in both apps. Show the difference draws the change in the module's own bounded diff; Put this version back asks first.",
+        "asks": "Showing a difference asks nothing. A restore raises ONE approval card, whichever app asked; a denied or timed-out card changes nothing. The whole list hides while App lock or Hide memory lists and chat history is on.",
+        "limit": "The copies themselves stay on the PC; since 2026-12-12 (the owner's ruling) the phone shows the list and the difference and can ask for a restore.",
+        "surface": "both",
         "aliases": ["file history", "version history", "keep a copy of a file before it changes one, so you can see exactly what changed and put a version back"],
         "covers": ["guardian_history"],
     },

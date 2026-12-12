@@ -8142,8 +8142,8 @@
       "id": "file-history",
       "name": "File history",
       "group": "The PC itself",
-      "surface": "desktop",
-      "where": "Brain -> Projects -> File history. Show the difference draws the change in the module's own bounded diff; Put this version back asks first.",
+      "surface": "both",
+      "where": "Brain -> Projects -> File history, in both apps. Show the difference draws the change in the module's own bounded diff; Put this version back asks first.",
       "control": {
         "type": "refused",
         "setting_keys": [],

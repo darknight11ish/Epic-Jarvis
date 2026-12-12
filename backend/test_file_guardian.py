@@ -74,7 +74,7 @@ What it proves:
     restores what it replaced; a denied/timed-out/unraisable card, an unknown
     saved version or a path outside the allowed folders changes nothing (and a
     denial raises no write at all); a failed save-before-write aborts with the
-    file untouched; another device is refused BEFORE the body is read; the
+    file untouched; the paired phone may ask too (2026-12-12); the
     route is POST-only (a GET goes to the original handler and calls nothing)
     and the HTTP door never names a gate - the module's real jarvis_gate.check()
     is the one asked.
@@ -1474,7 +1474,10 @@ def t_a_missing_saved_version_is_refused_plainly():
           body)
 
 
-def t_only_this_pc_may_ask_and_nothing_is_read_first():
+def t_the_paired_phone_may_read_the_history_too():
+    """The owner's ruling of 2026-12-12 brought file history to the phone,
+    replacing the 2026-10-18 this-PC-only rule: a request that is not from
+    this PC (the paired phone, past the token) gets the same answer."""
     fresh()
     path = write("note.txt", b"one\n")
     snapshot(path)
@@ -1490,12 +1493,14 @@ def t_only_this_pc_may_ask_and_nothing_is_read_first():
     finally:
         B._from_this_pc = real_check
         G.rows = real_rows
-    check("a request from another device gets 403 with the route's own empty shape",
-          code == 403 and body["ok"] is False and body["why"] == "not_this_pc"
-          and body["snapshots"] == [], (code, body))
-    check("... and the same 403 for the diff route", code2 == 403
-          and body2["why"] == "not_this_pc" and body2["diff"] == "", (code2, body2))
-    check("... and the guardian's journal was never read", reads == [], reads)
+    check("a request from the paired phone gets the history, not a 403",
+          code == 200 and body.get("why") != "not_this_pc"
+          and len(body["snapshots"]) >= 1, (code, body))
+    check("... and the diff route answers it the same way", code2 == 200
+          and body2.get("why") != "not_this_pc", (code2, body2))
+    check("... and the guardian's journal was really read", reads != [], reads)
+    check("there is no this-PC-only sentence left for the guardian",
+          not hasattr(B, "NOT_THIS_PC"), getattr(B, "NOT_THIS_PC", None))
     check("the real owner check calls loopback this PC",
           B._from_this_pc("127.0.0.1", "127.0.0.1") is True)
     check("... and treats no peer as the in-process caller it is",
@@ -1777,24 +1782,40 @@ def t_a_failed_save_before_write_aborts_before_any_write():
           and tree_bytes(store) == before_store, (receipts_count(), journal_rows()))
 
 
-def t_another_device_is_refused_before_the_body_is_read():
+def t_the_paired_phone_may_ask_for_a_restore_and_the_card_still_decides():
+    """Since 2026-12-12 the phone may ask for a restore. It is not let off
+    anything: the request reaches the same restore_version, which raises the
+    same undo_action card."""
     fresh()
     read_calls = []
+    seen = []
 
     def read_body(_handler):
         read_calls.append(1)
         return b'{"path": "x", "sha_before": "y"}'
 
     real_check = B._from_this_pc
+    real = G.restore_version
+
+    def fake_restore(path, sha_before, *a, **k):
+        seen.append((path, sha_before))
+        return {"ok": False, "refused": True, "gated": True, "path": path,
+                "words": "The card was denied, so nothing was put back.",
+                "receipt_id": ""}
+
+    G.restore_version = fake_restore
     try:
         B._from_this_pc = lambda peer, local: False
         code, body = post_door(read=read_body)
     finally:
         B._from_this_pc = real_check
-    check("a request from another device gets 403 with the restore's own shape",
-          code == 403 and body.get("ok") is False and body.get("why") == "not_this_pc"
-          and body.get("receipt_id") == "", (code, body))
-    check("... and the request body was never read", read_calls == [], read_calls)
+        G.restore_version = real
+    check("a request from the paired phone is not refused as another device",
+          body.get("why") != "not_this_pc", (code, body))
+    check("... its body was read and it reached the guardian's own restore",
+          read_calls == [1] and seen == [("x", "y")], (read_calls, seen))
+    check("... which is what raises the card (a denied card puts nothing back)",
+          body.get("gated") is True and body.get("ok") is False, body)
 
 
 def t_the_route_is_post_only_and_a_get_cannot_mutate():

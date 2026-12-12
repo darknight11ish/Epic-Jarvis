@@ -2916,6 +2916,45 @@ class JarvisApi(
     suspend fun turnOffGithubMode(): ApiResult<DesktopWrite.Outcome> =
         postWrite(AsksFirst.TOOLS_PATH, AsksFirst.githubModeOffBody())
 
+    /**
+     * File history (2026-12-12, [FileHistory]; docs/JARVIS-API.md section
+     * 140): one READ of the guardian's snapshots or one diff, the status and
+     * body kept raw so an older PC's `not_this_pc` refusal reads as "update the
+     * PC" and not as a bad key. [query] comes from [FileHistory] only.
+     */
+    suspend fun fileHistoryRead(path: String, query: String): FileHistory.Reply =
+        guardianCall(Request.Builder().get(), path + query, shortCall)
+
+    /**
+     * `POST /api/guardian/restore {"path","sha_before"}` - "Put this version
+     * back". The PC raises the EXISTING `undo_action` card and answers only
+     * once a person has said yes or no (or the card timed out), so this rides
+     * [cardCall], which outlasts the card's own wait. Sending it approves
+     * nothing.
+     */
+    suspend fun fileHistoryRestore(json: String): FileHistory.Reply =
+        guardianCall(
+            Request.Builder().post(json.toRequestBody("application/json".toMediaType())),
+            FileHistory.RESTORE_PATH,
+            cardCall,
+        )
+
+    private suspend fun guardianCall(
+        builder: Request.Builder,
+        pathAndQuery: String,
+        call: OkHttpClient,
+    ): FileHistory.Reply = withContext(Dispatchers.IO) {
+        val target = url(pathAndQuery) ?: return@withContext FileHistory.Reply(0, null)
+        val req = builder.url(target).authed().build()
+        runCatching {
+            call.newCall(req).execute().use { resp ->
+                val text = resp.body?.string().orEmpty()
+                val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }.getOrNull()
+                FileHistory.Reply(resp.code, obj)
+            }
+        }.getOrElse { FileHistory.Reply(0, null) }
+    }
+
     /** `GET /api/media` - what is playing on the PC, in its own sentence ([PcMedia]). */
     suspend fun pcMedia(): ApiResult<JsonObject> = probeKeeping503(PcMedia.PATH)
 
