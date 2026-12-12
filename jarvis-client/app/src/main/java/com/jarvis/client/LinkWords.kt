@@ -180,4 +180,23 @@ object LinkWords {
         /** After Android said network [handle] was lost; another network's loss changes nothing. */
         fun lostNetwork(handle: Long): NetworkSeen = if (handle == this.handle) copy(lost = true) else this
     }
+
+    /**
+     * Home's short status line while the link is down (2026-12-12). The
+     * stream's `linkDetail` is a reason CODE as much as a sentence - other
+     * screens match "Token refused" and "Server said " as written - so the
+     * codes stay as they are and only what Home prints is put in plain words.
+     * A reason this does not know (already a sentence, from PlainErrors) is
+     * shown as it came, so a new one is never hidden.
+     */
+    fun statusLine(detail: String?): String = when {
+        detail.isNullOrBlank() -> "Offline"
+        detail == "Token refused" -> "Your PC didn't accept this phone's key"
+        detail == "This server has no event stream" -> "That address isn't an Atlas PC"
+        detail.startsWith("Server said ") -> "Atlas on your PC ran into a problem"
+        detail == "Empty response" -> "Your PC sent back nothing"
+        detail.startsWith("Stream ended") -> "Reconnecting to your PC"
+        detail.startsWith("No keepalive for ") -> "Your PC went quiet"
+        else -> detail
+    }
 }

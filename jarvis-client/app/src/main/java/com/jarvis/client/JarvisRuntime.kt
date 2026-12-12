@@ -273,7 +273,10 @@ object JarvisRuntime {
      */
     private val crashes = CoroutineExceptionHandler { _, t ->
         Log.e(TAG, "unhandled in the runtime scope", t)
-        _notice.value = t.message ?: "Something went wrong in the background."
+        // The app's own sentence, never the platform's: an exception's message
+        // is for the log above (it can name internals, addresses and ports).
+        _notice.value = if (t is java.io.IOException) com.jarvis.client.net.PlainErrors.networkSays(t)
+        else "Something went wrong in the background. Try again."
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + crashes)
@@ -6053,14 +6056,19 @@ object JarvisRuntime {
         }
     }
 
-    fun actionBlocker(): String? =
-        if (_stale.value || _link.value != LinkState.CONNECTED) {
-            // The plain words both apps use for a link that is catching up
-            // (PlainErrors "link_stale"): what is happening, then what to do.
+    fun actionBlocker(): String? = when {
+        // The link is down, not merely catching up: "wait a moment" was
+        // wrong for a PC that had been asleep for hours (2026-12-12), so
+        // say it isn't answering and what to check (PlainErrors
+        // "pc_unreachable", the words both apps use).
+        _link.value == LinkState.OFFLINE ->
+            com.jarvis.client.net.PlainErrors.shown("pc_unreachable").text
+        // Reconnecting, or up but not trusted yet: the plain words both apps
+        // use for a link that is catching up (PlainErrors "link_stale").
+        _stale.value || _link.value != LinkState.CONNECTED ->
             com.jarvis.client.net.PlainErrors.shown("link_stale").text
-        } else {
-            null
-        }
+        else -> null
+    }
 
     // -------------------------------------------------------- decisions ----
 
