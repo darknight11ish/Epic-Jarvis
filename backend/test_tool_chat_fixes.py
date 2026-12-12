@@ -451,5 +451,64 @@ check("the turn marks a small model before the list is filled",
       and src8.index('offer["small"] = small_model(cur["model"])')
       < src8.index("_fill_offer(offer, names, question=diet_question"))
 
+
+# ---- PR 5: the settings sentences that went to the model ------------------
+# The contract's own example sentences for three settings never resolved.
+# Each now reaches the ONE setter the Settings control calls, and the value
+# it hands over is the one the sentence named. Spies stand in for the setters,
+# so nothing on this machine changes.
+import jarvis_settings_registry as R5  # noqa: E402
+import jarvis_card_summary as CS5  # noqa: E402
+import dataclasses  # noqa: E402
+
+calls5 = []
+
+
+def _spy5(name):
+    def spy(*args, peer=None, local=None):
+        calls5.append((name,) + tuple(args))
+        return R5.Outcome(True, "spy: %s changed" % name)
+    return spy
+
+
+saved5 = (R5.set_reading_tool, R5.set_card_mode, R5.CHOICE_SETTINGS)
+R5.set_reading_tool = _spy5("set_reading_tool")
+R5.set_card_mode = _spy5("set_card_mode")
+R5.CHOICE_SETTINGS = tuple(
+    dataclasses.replace(c, set=_spy5("set_handoff_front")) if c.key == "handoff_front" else c
+    for c in saved5[2])
+try:
+    for text, want in (
+            ("stop offering the calendar tool to the model",
+             ("set_reading_tool", "calendar_read", False)),
+            ("start offering my email to the AI model",
+             ("set_reading_tool", "email_read", True)),
+            ("offer web search to the model", ("set_reading_tool", "web_search", True)),
+            ("don't offer notes to the model", ("set_reading_tool", "notes_search", False)),
+            ("make the approval cards shorter", ("set_card_mode", CS5.START_SHORT)),
+            ("make my approval cards longer", ("set_card_mode", CS5.ALWAYS_FULL)),
+            ("bring the handoff to the front", ("set_handoff_front", "bring_to_front")),
+            ("leave the handoff in place", ("set_handoff_front", "leave_in_place"))):
+        del calls5[:]
+        got = Q.match(text)
+        out = Q.run(got, None, 0.0, conversation=None, peer="127.0.0.1", local=True) \
+            if got is not None else None
+        check("%r reaches %s with %r" % (text, want[0], want[1:]),
+              calls5 == [want] and out is not None and "spy:" in (out.reply or ""),
+              (got, calls5, out and out.reply))
+finally:
+    R5.set_reading_tool, R5.set_card_mode, R5.CHOICE_SETTINGS = saved5
+
+# Near misses keep their own paths: no alias, no word "approval", a device.
+for text in ("stop offering coffee to the model", "make the cards shorter",
+             "offer to help the model", "bring the kids to the front"):
+    got = Q.match(text)
+    check("%r is not a settings change" % text,
+          got is None or got.name not in ("settings_tool", "settings_card_mode",
+                                          "settings_choice"), got)
+check("the old handoff window sentence still works",
+      (Q.match("bring the captcha window to the front") or Q.Intent("x", {})).f.get("value")
+      == "bring_to_front")
+
 print("\n%d passed, %d failed" % (PASSED, FAILED))
 sys.exit(1 if FAILED else 0)
