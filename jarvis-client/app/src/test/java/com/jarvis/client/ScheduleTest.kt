@@ -350,6 +350,23 @@ class ScheduleTest {
     }
 
     @Test
+    fun aChosenPersonalityWordsTheNoticeButNeverWhenLocked() {
+        val job = Schedule.parseOne(obj(
+            """{"job":{"id":"s0000000003","kind":"reminder","text":"call Mum","state":"fired",
+               "lock_screen":"Jarvis: a reminder is due.","fired_at":1.0,
+               "voice":{"title":"Gentle nudge","body":"Heads up: call Mum"}}}""",
+        ))
+        assertEquals("Gentle nudge" to "Heads up: call Mum",
+            Schedule.notification("reminder", job, private = false))
+        assertEquals("Reminder" to "Jarvis: a reminder is due.",
+            Schedule.notification("reminder", job, private = true))
+        val plain = Schedule.parseOne(obj(
+            """{"job":{"id":"s0000000004","kind":"reminder","text":"call Mum","state":"fired","fired_at":1.0}}""",
+        ))
+        assertEquals("Reminder" to "call Mum", Schedule.notification("reminder", plain, private = false))
+    }
+
+    @Test
     fun aMatchNotifiesTheAlertAndOnlyTheGenericWordsWhenLocked() {
         val j = Schedule.job(tellme)!!
         assertEquals("Tell me when" to "An email from Alex arrived.", Schedule.notification("tellme", j, false))
