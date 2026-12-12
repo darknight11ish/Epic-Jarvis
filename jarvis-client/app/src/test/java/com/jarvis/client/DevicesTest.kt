@@ -381,4 +381,29 @@ class DevicesTest {
         assertEquals("Battery 41%", Devices.batteryLineOf(v.devices[0]))
         assertNull(Devices.batteryLineOf(v.devices[1]))
     }
+
+    // One-button clipboard push (2026-12-12): text moves only on a press.
+    @Test
+    fun `the clipboard push words, limits and bodies`() {
+        assertEquals("""{"text":"hello \"you\""}""", Devices.clipPushBody("hello \"you\""))
+        assertTrue(Devices.CLIP_PUSH_PATH in Devices.POST_PATHS)
+        assertTrue(Devices.CLIP_CLEAR_PATH in Devices.POST_PATHS)
+        assertEquals("""{"which":"to_phone"}""", Devices.CLIP_CLEAR_BODY)
+        assertNull(Devices.clipProblem("hello"))
+        assertTrue(Devices.clipProblem("   ")!!.contains("empty"))
+        assertTrue(Devices.clipProblem(null)!!.contains("empty"))
+        assertTrue(Devices.clipProblem("x".repeat(Devices.CLIP_MAX_CHARS + 1))!!.contains("too long"))
+        assertNull("the longest allowed text is fine", Devices.clipProblem("x".repeat(Devices.CLIP_MAX_CHARS)))
+        assertEquals("hi", Devices.clipInbox(obj("""{"ok": true, "has": true, "chars": 2, "text": "hi"}""")))
+        assertNull(Devices.clipInbox(obj("""{"ok": true, "has": false}""")))
+        assertNull(Devices.clipInbox(null))
+        assertEquals("Your PC sent 1 character. It waits for ten minutes.", Devices.clipInboxLine(1))
+        assertEquals("Your PC sent 12 characters. It waits for ten minutes.", Devices.clipInboxLine(12))
+        assertTrue(Devices.clipPushSaid(200, null).contains("nothing changes on the PC until you press Copy"))
+        assertEquals(
+            "Sending your clipboard is switched off for this phone on the PC.",
+            Devices.clipPushSaid(423, obj("""{"ok": false, "error": "Sending your clipboard is switched off for this phone on the PC."}""")),
+        )
+        assertTrue(Devices.clipPushSaid(400, null).contains("Nothing was sent"))
+    }
 }

@@ -3091,6 +3091,13 @@ backend routes, in both directions; the rest are listed here only.
   always-open phone microphone are phone things; the PC listens from the wall. The PC's own wake
   word has no such counter yet - its false wake-ups are counted by hand (field test B23/W12).
   Whole numbers only, kept on the phone, never audio or words, never sent.
+- **The clipboard push is two buttons that meet in a holding slot** (2026-12-12). The phone presses
+  "Send my clipboard to the PC" (`POST /api/clip/push`) and the PC presses "Send my clipboard to my
+  phone" (`POST /api/clip/send`); each side's text waits in memory for ten minutes and is copied only
+  when a person presses Copy on the receiving device, so a stolen key can never swap what you paste.
+  The desktop reads what a phone sent from `/api/clip/held` (PC only) and the phone reads what the PC
+  sent from `/api/clip/inbox`; each app calls only its own half on purpose. Not a synced clipboard.
+
 - **Battery both ways: the phone reports and asks, the desktop only reads** (2026-12-12). The phone
   sends `POST /api/devices/battery` (a whole number and charging or not, on app open) and reads
   `GET /api/pc/battery`; the desktop IS the PC, so it shows each phone's charge from the `battery`

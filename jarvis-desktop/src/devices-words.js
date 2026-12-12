@@ -153,6 +153,19 @@ export function batteryLine(battery, nowSec) {
   return `Battery ${battery.percent}%${where}${when}`;
 }
 
+/** The clipboard push's words (2026-12-12). */
+export const CLIP_SENT = "Sent. Your phone can copy it for the next ten minutes.";
+export const CLIP_COPIED = "Copied to this PC's clipboard.";
+export const CLIP_FORGOTTEN = "Forgotten.";
+
+/** "Your Garden phone sent 15 characters." for the held slot, or "" when nothing waits. */
+export function clipHeldLine(held) {
+  if (!held || held.has !== true || !Number.isInteger(held.chars)) return "";
+  const from = typeof held.from === "string" && held.from ? held.from : "Your phone";
+  const n = held.chars === 1 ? "1 character" : `${held.chars} characters`;
+  return `${from} sent ${n}. It waits here for a few minutes.`;
+}
+
 /** What is said once the PC has taken a switch: the PC's own sentence, else this. */
 export function abilityDone(said) {
   return String(said || "That is changed.");

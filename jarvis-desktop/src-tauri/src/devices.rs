@@ -59,6 +59,9 @@ const VERSION_PATH: &str = "/api/version";
 const REMOVE_PATH: &str = "/api/devices/remove";
 const LABEL_PATH: &str = "/api/devices/label";
 const ABILITIES_PATH: &str = "/api/devices/abilities";
+const CLIP_SEND_PATH: &str = "/api/clip/send";
+const CLIP_HELD_PATH: &str = "/api/clip/held";
+const CLIP_CLEAR_PATH: &str = "/api/clip/clear";
 const SHARED_PATH: &str = "/api/devices/shared";
 const CLEANUP_PATH: &str = "/api/devices/cleanup";
 const PAIR_START_PATH: &str = "/api/pair/start";
@@ -1124,6 +1127,62 @@ pub async fn devices_abilities(
     )
     .await?;
     change_answer(status, &text)
+}
+
+/// The one-button clipboard push (2026-12-12). ONE command, five fixed actions,
+/// so the text never has to pass through the page unless the owner asks to see
+/// it:
+///
+/// * `send` - read THIS PC's clipboard now and hold it for the phone. Held on
+///   a stale link (it is the one action that sends something out), and only
+///   ever on a button press: nothing here runs by itself.
+/// * `held` - what a phone sent, for the panel (the text is for "Show").
+/// * `copy` - put what a phone sent on this PC's clipboard, as a private copy
+///   (no Windows clipboard history or cloud sync). Never done without a press.
+/// * `clear_held` / `clear_sent` - forget the one slot.
+#[tauri::command]
+pub async fn devices_clip(app: AppHandle, action: String) -> Result<serde_json::Value, String> {
+    use tauri_plugin_clipboard_manager::ClipboardExt;
+    match action.as_str() {
+        "send" => {
+            if stale(&app) {
+                return Err(STALE.to_string());
+            }
+            let text = app
+                .clipboard()
+                .read_text()
+                .map_err(|_| "This PC's clipboard has no text to send.".to_string())?;
+            let (status, body) =
+                post_raw(&app, CLIP_SEND_PATH, serde_json::json!({ "text": text })).await?;
+            change_answer(status, &body)
+        }
+        "held" => {
+            let (status, body) = get_raw(&app, CLIP_HELD_PATH).await?;
+            change_answer(status, &body)
+        }
+        "copy" => {
+            let (status, body) = get_raw(&app, CLIP_HELD_PATH).await?;
+            let held = change_answer(status, &body)?;
+            let text = held
+                .get("text")
+                .and_then(|t| t.as_str())
+                .filter(|_| held.get("has").and_then(|h| h.as_bool()) == Some(true))
+                .ok_or_else(|| "Nothing from a phone is waiting any more.".to_string())?;
+            crate::clipboard_privacy::write_private(text)?;
+            Ok(serde_json::json!({ "ok": true, "copied": true }))
+        }
+        "clear_held" | "clear_sent" => {
+            let which = if action == "clear_held" {
+                "from_phone"
+            } else {
+                "to_phone"
+            };
+            let (status, body) =
+                post_raw(&app, CLIP_CLEAR_PATH, serde_json::json!({ "which": which })).await?;
+            change_answer(status, &body)
+        }
+        _ => Err("That is not something this app can do with the clipboard.".to_string()),
+    }
 }
 
 /// Retires the old shared key for other devices (`retired: true`,

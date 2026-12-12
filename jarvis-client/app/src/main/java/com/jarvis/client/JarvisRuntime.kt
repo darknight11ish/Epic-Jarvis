@@ -7311,6 +7311,36 @@ object JarvisRuntime {
     }
 
     /**
+     * The one-button clipboard push, phone to PC (2026-12-12): sends [text]
+     * ONLY because the owner pressed the button, to a holding slot on the PC.
+     * Nothing is written to the PC's clipboard until a person presses Copy
+     * there. @return the sentence to show.
+     */
+    suspend fun pushClipboard(text: String?): String {
+        com.jarvis.client.net.Devices.clipProblem(text)?.let { return it }
+        return when (val r = api.devicesPost(
+            com.jarvis.client.net.Devices.CLIP_PUSH_PATH,
+            com.jarvis.client.net.Devices.clipPushBody(text.orEmpty()),
+        )) {
+            is ApiResult.Ok -> com.jarvis.client.net.Devices.clipPushSaid(r.value.first, r.value.second)
+            is ApiResult.Failed -> "Not sent. " + describe(r.error)
+        }
+    }
+
+    /** What the PC is holding for this phone (text), or null. A read; never copies anything. */
+    suspend fun clipInbox(): String? =
+        (api.probe(com.jarvis.client.net.Devices.CLIP_INBOX_PATH) as? ApiResult.Ok)
+            ?.let { com.jarvis.client.net.Devices.clipInbox(it.value) }
+
+    /** Forgets what the PC held for this phone (after it was copied or dismissed). */
+    suspend fun clearClipInbox() {
+        api.devicesPost(
+            com.jarvis.client.net.Devices.CLIP_CLEAR_PATH,
+            com.jarvis.client.net.Devices.CLIP_CLEAR_BODY,
+        )
+    }
+
+    /**
      * How full the PC's battery is, in words, or null when it could not be
      * read (including the owner having switched it off for this phone). A read.
      */

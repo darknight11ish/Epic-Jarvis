@@ -999,6 +999,10 @@ ABILITIES = (
     # Battery both ways (2026-12-12). A number and a yes/no, nothing else.
     ("battery", "Tell this PC how full its battery is", ("/api/devices/battery",)),
     ("pc_battery", "See how full this PC's battery is", ("/api/pc/battery",)),
+    # One-button clipboard push (2026-12-12): only when someone presses a button.
+    ("clip_send", "Send its clipboard to this PC when you press the button", ("/api/clip/push",)),
+    ("clip_receive", "Receive the clipboard you send from this PC",
+     ("/api/clip/inbox", "/api/clip/clear")),
 )
 ABILITY_IDS = tuple(a[0] for a in ABILITIES)
 ABILITY_OFF_WORDS = ("{what} is switched off for this phone on the PC. "
@@ -1204,6 +1208,129 @@ def pc_battery() -> tuple:
         return 200, {"ok": True, "present": False}
     return 200, {"ok": True, "present": True, "percent": read["percent"],
                  "charging": bool(read["charging"]), "at": int(_wall())}
+
+
+# ---------------------------------------------------------------------------
+# One-button clipboard push (2026-12-12, KDE Connect idea 3 - ideas only)
+# ---------------------------------------------------------------------------
+#
+# NOT a synced clipboard. Text moves only when a person presses a button on the
+# sending device, and it lands in a HOLDING SLOT on the other one - nothing is
+# ever written into the other device's own clipboard until a person presses
+# Copy there. So a stolen phone key cannot swap what the owner pastes on the PC
+# (the classic "replaced wallet address" trick), and the PC cannot do it to the
+# phone. One slot each way, in memory only (never the registry, never the audit
+# log, gone on restart), CLIP_MAX characters, forgotten after CLIP_TTL_S.
+# The audit line says a device id and a LENGTH, never the text: a clipboard is
+# where a copied password sits.
+
+CLIP_MAX = 20000
+CLIP_TTL_S = 600
+_CLIP: dict = {"to_phone": None, "from_phone": None}
+_CLIP_LOCK = threading.Lock()
+CLIP_WORDS = {
+    "empty": "There is nothing to send: the clipboard is empty.",
+    "too_long": "That is too long to send (the most is {n} characters).",
+    "bad_text": "That text cannot be sent.",
+}
+
+
+def _clip_text(body) -> tuple:
+    """(text, error answer or None) for a body of exactly {"text": str}."""
+    if not isinstance(body, dict) or set(body) != {"text"} or not isinstance(body["text"], str):
+        return None, (400, {"ok": False, "reason": "bad_request",
+                            "error": 'need {"text": "<what to send>"} and nothing else'})
+    text = body["text"]
+    if not text.strip():
+        return None, (400, {"ok": False, "reason": "empty", "error": CLIP_WORDS["empty"]})
+    if len(text) > CLIP_MAX:
+        return None, (400, {"ok": False, "reason": "too_long",
+                            "error": CLIP_WORDS["too_long"].format(n=CLIP_MAX)})
+    if "\x00" in text:
+        return None, (400, {"ok": False, "reason": "bad_text", "error": CLIP_WORDS["bad_text"]})
+    return text, None
+
+
+def _clip_slot(which: str) -> Optional[dict]:
+    with _CLIP_LOCK:
+        slot = _CLIP.get(which)
+        if slot is not None and _wall() - slot["at"] > CLIP_TTL_S:
+            _CLIP[which] = slot = None
+        return dict(slot) if slot else None
+
+
+def _clip_view(slot: Optional[dict], *, text: bool) -> dict:
+    if not slot:
+        return {"ok": True, "has": False}
+    out = {"ok": True, "has": True, "chars": len(slot["text"]), "at": slot["at"],
+           "expires_in": max(0, int(CLIP_TTL_S - (_wall() - slot["at"])))}
+    if slot.get("from"):
+        out["from"] = slot["from"]
+    if text:
+        out["text"] = slot["text"]
+    return out
+
+
+def clip_push(body, *, you: str) -> tuple:
+    """POST /api/clip/push {"text"} - a phone's button. Only a device key, and
+    it lands in the PC's holding slot; it writes to no clipboard."""
+    if not _ID_RE.fullmatch(str(you or "")):
+        return 400, {"ok": False, "reason": "not_a_device",
+                     "error": "Only a paired phone can send its clipboard to this PC."}
+    text, bad = _clip_text(body)
+    if bad:
+        return bad
+    try:
+        doc, why = load()
+        shown = row_shown(_live_row(doc, you)) if not why else ""
+    except Exception:
+        shown = ""
+    with _CLIP_LOCK:
+        _CLIP["from_phone"] = {"text": text, "at": int(_wall()), "from": shown or "your phone"}
+    _audit("devices.clip_push", {"id": you, "chars": len(text)})
+    _publish("devices", {})
+    return 200, {"ok": True, "chars": len(text)}
+
+
+def clip_send(body, *, here: bool) -> tuple:
+    """POST /api/clip/send {"text"} - the PC's button. PC only; it lands in the
+    phone's holding slot and writes to no phone clipboard."""
+    if not here:
+        return 403, {"ok": False, "pc_only": True, "error": PC_ONLY}
+    text, bad = _clip_text(body)
+    if bad:
+        return bad
+    with _CLIP_LOCK:
+        _CLIP["to_phone"] = {"text": text, "at": int(_wall())}
+    _audit("devices.clip_send", {"chars": len(text)})
+    _publish("devices", {})
+    return 200, {"ok": True, "chars": len(text)}
+
+
+def clip_inbox() -> tuple:
+    """GET /api/clip/inbox - what the PC is holding for the phone (text included)."""
+    return 200, _clip_view(_clip_slot("to_phone"), text=True)
+
+
+def clip_held(*, here: bool) -> tuple:
+    """GET /api/clip/held - what the PC is holding from a phone. PC only."""
+    if not here:
+        return 403, {"ok": False, "pc_only": True, "error": PC_ONLY}
+    return 200, _clip_view(_clip_slot("from_phone"), text=True)
+
+
+def clip_clear(body, *, here: bool) -> tuple:
+    """POST /api/clip/clear {"which": "to_phone" | "from_phone"}. The PC may
+    clear either slot; a phone may clear only what was sent to it."""
+    if not isinstance(body, dict) or set(body) != {"which"} or body["which"] not in _CLIP:
+        return 400, {"ok": False, "reason": "bad_request",
+                     "error": "Say which held item to clear: the one waiting for the phone, or the one that came from the phone."}
+    if body["which"] == "from_phone" and not here:
+        return 403, {"ok": False, "pc_only": True, "error": PC_ONLY}
+    with _CLIP_LOCK:
+        _CLIP[body["which"]] = None
+    _publish("devices", {})
+    return 200, {"ok": True}
 
 
 def _empty() -> dict:
@@ -2183,6 +2310,8 @@ def _reset_for_tests() -> None:
         _CACHE.update(stamp=None, doc=None, why="")
     with _BATTERY_LOCK:
         _BATTERY.clear()
+    with _CLIP_LOCK:
+        _CLIP.update(to_phone=None, from_phone=None)
 
 
 def start(body, *, here: bool, default_port: Optional[int] = None,
@@ -3640,10 +3769,12 @@ def check_signed_approval(body, row: dict, device_id: str) -> Optional[tuple]:
 WEB_SESSION_ROUTE = "/api/devices/web-session"
 WEB_LOGOUT_ROUTE = "/api/devices/web-logout"
 
-GET_ROUTES = ("/api/pair/session", "/api/devices", "/api/pc/battery")
+GET_ROUTES = ("/api/pair/session", "/api/devices", "/api/pc/battery",
+              "/api/clip/inbox", "/api/clip/held")
 POST_ROUTES = ("/api/pair/start", "/api/pair/cancel", "/api/pair/claim", "/api/pair/collect",
                "/api/devices/remove", "/api/devices/label", "/api/devices/shared",
                "/api/devices/abilities", "/api/devices/battery",
+               "/api/clip/push", "/api/clip/send", "/api/clip/clear",
                CLEANUP_ROUTE, "/api/devices/approval-key",
                "/api/approve/challenge", WEB_SESSION_ROUTE, WEB_LOGOUT_ROUTE)
 #: The only routes in Jarvis that take no key: the phone has none yet, and
@@ -3817,6 +3948,10 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
                 code, out = session_view(here=here)
             elif route == "/api/pc/battery":
                 code, out = pc_battery()
+            elif route == "/api/clip/inbox":
+                code, out = clip_inbox()
+            elif route == "/api/clip/held":
+                code, out = clip_held(here=here)
             else:
                 code, out = 200, devices_view(you=_who(self), here=here)
         except Exception as exc:
@@ -3877,6 +4012,12 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
                     code, out = label(body, you=you)
                 elif route == "/api/devices/battery":
                     code, out = set_battery(body, you=you)
+                elif route == "/api/clip/push":
+                    code, out = clip_push(body, you=you)
+                elif route == "/api/clip/send":
+                    code, out = clip_send(body, here=here)
+                elif route == "/api/clip/clear":
+                    code, out = clip_clear(body, here=here)
                 elif route == "/api/devices/abilities":
                     code, out = set_ability(body, here=here)
                 elif route == CLEANUP_ROUTE:

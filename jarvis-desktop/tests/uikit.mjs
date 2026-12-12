@@ -3854,6 +3854,20 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             return { ok: true, id: args.id, label: row.label, name: row.name,
                      shown: row.shown, was_this_device: false, http: 200 };
           }
+          case "devices_clip": {
+            const d = window.__devices;
+            if (d.clipFails) throw new Error(d.clipFails);
+            d.clip = d.clip || { held: null, sent: 0, copied: 0, cleared: 0 };
+            if (args.action === "held") {
+              return d.clip.held
+                ? { ok: true, has: true, chars: d.clip.held.text.length, from: d.clip.held.from, text: d.clip.held.text, http: 200 }
+                : { ok: true, has: false, http: 200 };
+            }
+            if (args.action === "send") { d.clip.sent += 1; return { ok: true, chars: 5, http: 200 }; }
+            if (args.action === "copy") { d.clip.copied += 1; return { ok: true, copied: true }; }
+            if (args.action === "clear_held") { d.clip.cleared += 1; d.clip.held = null; return { ok: true, http: 200 }; }
+            throw new Error("That is not something this app can do with the clipboard.");
+          }
           case "devices_abilities": {
             const d = window.__devices;
             if (d.abilitiesFails) throw new Error(d.abilitiesFails);

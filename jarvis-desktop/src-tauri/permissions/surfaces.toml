@@ -895,6 +895,7 @@ permissions = [
   "allow-devices-remove",
   "allow-devices-label",
   "allow-devices-abilities",
+  "allow-devices-clip",
   "allow-devices-shared",
   # "Clean up duplicate/inactive devices" (the owner's ruling 5.6, 2026-11-21).
   # The dry run is a READ: it answers what WOULD be removed (names and how long

@@ -43224,3 +43224,17 @@ KDE Connect idea 2 (ideas only). In `backend/jarvis_devices.py`; no new module o
 - **Switches:** `battery` ("Tell this PC how full its battery is") and `pc_battery` ("See how full this PC's battery is") are per-phone abilities (section 239), on by default. A switched-off one answers 423 `ability_off`.
 - **Phone:** reports on app open (`JarvisRuntime.reportBattery`, quiet on any failure), shows the PC's line and other phones' lines in Settings, Devices. **Desktop:** a "Battery 83% and charging, just now" line on each phone's row. Neither app shows a battery on a timer.
 - **Tests:** `backend/test_devices.py` (`t_battery_both_ways`), `jarvis-desktop/tests/devices.mjs`, `DevicesTest.kt`. **Not field-tested on a real phone.**
+
+
+## 242. One-button clipboard push (added 2026-12-12)
+
+KDE Connect idea 3 (ideas only). In `backend/jarvis_devices.py`. Not a synced clipboard: text moves only when a person presses a button, waits in ONE holding slot per direction, and reaches the other device's clipboard only when a person presses Copy there.
+
+- **`POST /api/clip/push`** `{"text"}` - a phone's button (device key only; `400 not_a_device` otherwise). Lands in the PC's slot. **200** `{"ok", "chars"}`; **400** `bad_request` / `empty` / `too_long` (20,000 characters) / `bad_text` (a NUL).
+- **`POST /api/clip/send`** `{"text"}` - the PC's button (this PC only, else `403 pc_only`). Same checks. Lands in the phone's slot.
+- **`GET /api/clip/inbox`** - what is held for the phone: `{"ok", "has": false}` or `{"ok", "has": true, "chars", "at", "expires_in", "text"}`. **`GET /api/clip/held`** - what a phone sent, the same shape plus `from` (PC only).
+- **`POST /api/clip/clear`** `{"which": "to_phone" | "from_phone"}` - the PC may clear either; a phone only `to_phone`.
+- **Privacy:** memory only (never the registry), forgotten after ten minutes (`CLIP_TTL_S`) or on restart; the audit lines `devices.clip_push` / `devices.clip_send` carry a device id and a length, never text. No approval card: the text lands in a slot, never on a clipboard.
+- **Switches** (section 239), on by default: `clip_send` (`/api/clip/push`) and `clip_receive` (`/api/clip/inbox`, `/api/clip/clear`). A switched-off one answers 423 `ability_off`.
+- **Desktop:** Settings, Devices, Clipboard (`devices_clip`, five fixed actions; Send reads this PC's clipboard in Rust and is held on a stale link; Copy writes a private copy). **Phone:** Settings, Clipboard (`ClipboardPlate.kt`; reads the phone's clipboard only on the button press; Copy marks the text sensitive).
+- **Tests:** `backend/test_devices.py` (`t_clipboard_push_one_button`), `jarvis-desktop/tests/devices.mjs`, `DevicesTest.kt`. **Not field-tested on a real phone.**

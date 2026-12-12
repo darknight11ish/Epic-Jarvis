@@ -857,6 +857,7 @@ fun SettingsScreen(
                     val version by com.jarvis.client.JarvisRuntime.version.collectAsState()
                     if (version?.can("pairing") == true) {
                         DevicesSection(onPair = onPairWithPc)
+                        ClipboardSection()
                     } else {
                         Section("Devices") {
                             Plate {
