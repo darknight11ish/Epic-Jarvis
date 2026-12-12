@@ -431,6 +431,8 @@ TITLES = {
     "product_check_enable": "turn on the product check",
     # Making a new spreadsheet, document or slide file (2026-12-09).
     "office_create_file": "make a new spreadsheet, document or slide file",
+    # Turning a recording into a new transcript file beside it (2026-12-12).
+    "recording_transcript_write": "turn a recording into a transcript file",
 }
 
 #: The SHORT words on a card, keyed on the same action names as TITLES - what
@@ -704,6 +706,8 @@ SUMMARY = {
     "product_check_enable": "turn on the product check",
     # Making a new spreadsheet, document or slide file (2026-12-09).
     "office_create_file": "make a new spreadsheet, document or slide file",
+    # Turning a recording into a new transcript file beside it (2026-12-12).
+    "recording_transcript_write": "turn a recording into a transcript file",
 }
 
 #: The most words a summary may be. Long enough for the honest ones above

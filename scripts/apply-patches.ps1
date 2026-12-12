@@ -2332,6 +2332,7 @@ $SHIPPED = @(
     'jarvis_phone_updates.py'    # progress updates to the phone (2026-12-11): fixed short lines via the owner's own ntfy over Tailscale; off unless [progress_push] enabled is on
     'jarvis_model_compare.py'    # model comparison (2026-12-10): speed, context accuracy, plain answers, tool use; saved dated; nothing calls it yet
     'jarvis_office.py'           # office helpers core (2026-12-09): off unless [office] enabled is on; nothing calls it yet
+    'jarvis_transcripts.py'      # recording transcripts (2026-12-12): one recording into ONE new transcript file beside it, one ask card each; my_files `transcribe`
     'jarvis_sealed_db.py'        # memory lock (2026-12-11, DEF-055): whole-file lock for memory.db; off unless [memory] encrypt is on
     'jarvis_lock_card.py'        # lock private files (2026-12-11): GET/POST /api/lock from its own install(), called by plugins/ready/lock-settings - no patch; one ask card per change
     'jarvis_job_prefill.py'      # job-form prefill core (2026-12-09): Greenhouse only, types never submits; nothing calls it yet

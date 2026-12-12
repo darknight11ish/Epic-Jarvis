@@ -408,6 +408,9 @@ SHIPPED = (
     # Office helpers core (2026-12-09): new .xlsx/.docx/.pptx from text, preview then approved write; off
     # unless `[office] enabled` is "on"; nothing calls it yet - no patch
     "jarvis_office.py",
+    # Recording transcripts (2026-12-12): one recording in a listed folder into ONE new transcript
+    # file beside it, after one card; reached through my_files' `transcribe` - no patch
+    "jarvis_transcripts.py",
     # Memory lock (2026-12-11, DEF-055): memory.db can be locked as a whole file (SQLCipher); off unless
     # `[memory] encrypt` is on; jarvis_memory.py opens through it - no patch
     "jarvis_sealed_db.py",

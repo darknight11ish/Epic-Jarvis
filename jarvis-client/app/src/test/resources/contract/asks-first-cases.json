@@ -674,6 +674,17 @@
        "windows_hello": false
       },
       {
+       "action": "recording_transcript_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "recording_transcript_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn a recording into a transcript file",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -3813,6 +3824,17 @@
        "windows_hello": false
       },
       {
+       "action": "recording_transcript_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "recording_transcript_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn a recording into a transcript file",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -6945,6 +6967,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Make a new spreadsheet, document or slide file",
+       "windows_hello": false
+      },
+      {
+       "action": "recording_transcript_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "recording_transcript_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn a recording into a transcript file",
        "windows_hello": false
       },
       {
@@ -10091,6 +10124,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Make a new spreadsheet, document or slide file",
+       "windows_hello": false
+      },
+      {
+       "action": "recording_transcript_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "recording_transcript_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn a recording into a transcript file",
        "windows_hello": false
       },
       {
@@ -13242,6 +13286,17 @@
        "windows_hello": false
       },
       {
+       "action": "recording_transcript_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "recording_transcript_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn a recording into a transcript file",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -16387,6 +16442,17 @@
        "windows_hello": false
       },
       {
+       "action": "recording_transcript_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "recording_transcript_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn a recording into a transcript file",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -19522,6 +19588,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Make a new spreadsheet, document or slide file",
+       "windows_hello": false
+      },
+      {
+       "action": "recording_transcript_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "recording_transcript_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn a recording into a transcript file",
        "windows_hello": false
       },
       {
@@ -22665,6 +22742,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Make a new spreadsheet, document or slide file",
+       "windows_hello": false
+      },
+      {
+       "action": "recording_transcript_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "recording_transcript_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn a recording into a transcript file",
        "windows_hello": false
       },
       {
@@ -25822,6 +25910,17 @@
        "windows_hello": false
       },
       {
+       "action": "recording_transcript_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "recording_transcript_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn a recording into a transcript file",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -28963,6 +29062,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Make a new spreadsheet, document or slide file",
+       "windows_hello": false
+      },
+      {
+       "action": "recording_transcript_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "recording_transcript_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn a recording into a transcript file",
        "windows_hello": false
       },
       {
@@ -32116,6 +32226,17 @@
        "windows_hello": false
       },
       {
+       "action": "recording_transcript_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "recording_transcript_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn a recording into a transcript file",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -35258,6 +35379,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Make a new spreadsheet, document or slide file",
+       "windows_hello": false
+      },
+      {
+       "action": "recording_transcript_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "recording_transcript_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn a recording into a transcript file",
        "windows_hello": false
       },
       {
