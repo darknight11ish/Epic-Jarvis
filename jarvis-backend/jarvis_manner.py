@@ -1082,7 +1082,7 @@ def _alias_index() -> dict:
 _ALIAS = _alias_index()
 
 
-def normalize_personality_id(value) -> "str | None":
+def normalize_personality_id(value) -> str | None:
     """"warm" -> "warm_peer", "plain" -> "tactical_ops", "TARS" -> "dry_wit".
 
     Accepts every built-in id and alias, the two legacy manner words above, and
@@ -1252,7 +1252,7 @@ def all_personalities() -> list:
     return [p for p in out if p]
 
 
-def current_personality(conversation_id: "str | None" = None) -> str:
+def current_personality(conversation_id: str | None = None) -> str:
     """The active preset id: the temporary-chat override first (in memory
     only), then the saved setting, then the contract default."""
     if isinstance(conversation_id, str) and conversation_id:
@@ -1270,7 +1270,7 @@ def current_personality(conversation_id: "str | None" = None) -> str:
     return _DEFAULT_PERSONALITY
 
 
-def _temporary_override(conversation_id: "str | None") -> bool:
+def _temporary_override(conversation_id: str | None) -> bool:
     """True when this conversation has its own temporary-chat preset."""
     if not (isinstance(conversation_id, str) and conversation_id):
         return False
@@ -1279,7 +1279,7 @@ def _temporary_override(conversation_id: "str | None") -> bool:
     return bool(pid) and preset(pid) is not None
 
 
-def current_preset(conversation_id: "str | None" = None) -> dict:
+def current_preset(conversation_id: str | None = None) -> dict:
     """The full active preset (never None: a bad saved value is the default)."""
     return preset(current_personality(conversation_id)) or preset(_DEFAULT_PERSONALITY)
 
@@ -1349,7 +1349,7 @@ def _dial_value(name: str, value):
     return word if word in spec["values"] else None
 
 
-def dials(conversation_id: "str | None" = None) -> dict:
+def dials(conversation_id: str | None = None) -> dict:
     """The active preset's four dials, with the saved overrides applied."""
     active = current_preset(conversation_id)
     out = dict(active["dials"])
@@ -1389,7 +1389,7 @@ def _compose(active: dict, effective_dials: dict, spoken_live: bool,
 
 
 def prompt_block(*, crisis_active: bool = False, temporary_chat: bool = False,
-                 spoken_live: bool = False, conversation_id: "str | None" = None) -> str:
+                 spoken_live: bool = False, conversation_id: str | None = None) -> str:
     """The system text for the active personality, for THIS PC's model.
 
     `crisis_active` returns the calm support block INSTEAD of all persona text
@@ -1434,7 +1434,7 @@ TOOLS_STILL_APPLY = ("Personality is wording only: still use a tool whenever the
 
 
 def post_history_hint(spoken_live: bool = False,
-                      conversation_id: "str | None" = None) -> str:
+                      conversation_id: str | None = None) -> str:
     """One line for just before the final generation step, so a long chat or
     a long Jarvis Live session does not drift out of character.
 
@@ -1474,7 +1474,7 @@ def sync_voice_enabled() -> bool:
     return value if isinstance(value, bool) else True
 
 
-def personality_chosen(conversation_id: "str | None" = None) -> bool:
+def personality_chosen(conversation_id: str | None = None) -> bool:
     """True when the owner actually chose a PRESET (the new way), in a
     temporary chat or saved.
 
