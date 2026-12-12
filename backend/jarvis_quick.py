@@ -3843,7 +3843,18 @@ def _run_model_lab_download(f: dict, name: str) -> Result:
 
     def _start():
         try:
-            holder["result"] = L.download(row, quant=label)
+            try:
+                import jarvis_task_control as _TC
+                _busy = _TC.busy("download", "Downloading a model")
+            except Exception:                              # noqa: BLE001
+                _busy = None
+            if _busy is not None:
+                _busy.__enter__()
+            try:
+                holder["result"] = L.download(row, quant=label)
+            finally:
+                if _busy is not None:
+                    _busy.__exit__(None, None, None)
         except Exception as exc:                           # noqa: BLE001
             holder["error"] = "%s: %s" % (type(exc).__name__, exc)
 
@@ -31022,7 +31033,22 @@ _K_PRESET_LOAD = re.compile(
 _K_NOW = re.compile(
     r"what\s+are\s+you\s+(?:doing|working\s+on)\s+right\s+now\s*\??$"
     r"|how\s+far\s+(?:along|through)\s+are\s+you\s*\??$"
-    r"|what\s+is\s+atlas\s+(?:doing|working\s+on)(?:\s+right\s+now)?\s*\??$")
+    r"|what\s+is\s+atlas\s+(?:doing|working\s+on)(?:\s+right\s+now)?\s*\??$"
+    # 2026-12-11: the ways a person really asks "how is it going".
+    # Bare "how's it going" is the greeting (wellbeing_now), so only "that/this" is claimed.
+    r"|how(?:'?s|\s+is)\s+(?:that|this)\s+going\s*\??$"
+    r"|how(?:'?s|\s+is)\s+(?:it|that|this)\s+coming(?:\s+along)?\s*\??$"
+    r"|how(?:'?s|\s+is)\s+(?:the|that|my)\s+(?:download|install|installation|"
+    r"update|task|job|scan|search|backup)\s+(?:going|coming(?:\s+along)?)\s*\??$"
+    r"|(?:is|are)\s+(?:it|that|this|you)\s+(?:done|finished|ready)(?:\s+yet)?\s*\??$"
+    r"|(?:are\s+you\s+)?(?:done|finished)\s+yet\s*\??$"
+    # "any updates?" alone is the app-update question (update_ask), so only "progress" is claimed here.
+    r"|(?:any|got\s+any)\s+progress(?:\s+yet)?\s*\??$"
+    r"|what(?:'?s|\s+is)\s+(?:taking|the\s+hold\s*up)(?:\s+so\s+long)?\s*\??$"
+    r"|what(?:'?s|\s+is)\s+the\s+(?:progress|status)\s*\??$"
+    r"|(?:give\s+me\s+)?(?:a\s+)?(?:progress|status)\s+update\s*\??$"
+    r"|are\s+you\s+(?:still\s+)?(?:working|busy)\s*\??$"
+    r"|(?:is\s+)?(?:anything|something)\s+(?:running|happening)(?:\s+right\s+now)?\s*\??$")
 
 
 def _run_working_now() -> Result:
