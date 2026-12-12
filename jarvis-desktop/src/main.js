@@ -324,7 +324,7 @@ import {
 // automatic restart apart from a deliberate stop.
 import { paintAutoNotice } from "./lane-auto.js";
 import { buttonsFromLine, buttonsFromBody, drawButtons } from "./answer-buttons.js";
-import { readPref, savePref, fromRoute as uiPrefFromRoute } from "./ui-prefs.js";
+import { readPref, savePref, saveCalmMinutes, fromRoute as uiPrefFromRoute } from "./ui-prefs.js";
 
 const TAURI = globalThis.__TAURI__;
 const IS_TAURI = Boolean(TAURI && TAURI.core && TAURI.core.invoke);
@@ -1801,9 +1801,19 @@ function applyHeaderRoute(route) {
   // "Turn off the plan preview" (Chat helpers, ui-prefs.js): this computer's own switch.
   const uiPref = uiPrefFromRoute(state.turnRoute);
   if (uiPref) savePref(uiPref.key, uiPref.on);
+  if (uiPref && uiPref.minutes) saveCalmMinutes(uiPref.minutes);
   // "What did you do today?" (What Atlas did): the quick bar has no list of its
   // own, so it opens the Brain at Work, where the Undo shelf and Activity are.
   if (state.turnRoute?.ui_show === "did") invoke("open_fix_place", { place: "work" });
+  // "Go calm" (Calm mode): the main window goes calm, not this bar. It hears
+  // the ask through the storage both windows share.
+  if (state.turnRoute?.ui_show === "calm") {
+    try {
+      localStorage.setItem("jarvis.ui.calm.now", String(Date.now()));
+    } catch {
+      /* no storage: the main window still goes calm by itself after its wait */
+    }
+  }
   cloudOfferFromRoute(state.turnRoute);
   state.choices = Array.isArray(state.turnRoute?.choices) ? state.turnRoute.choices : [];
   openBrainFromRoute(state.turnRoute);

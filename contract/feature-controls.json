@@ -77,7 +77,7 @@
       "name": "Chat helpers: buttons inside answers and the plan preview",
       "group": "Talking",
       "surface": "both",
-      "where": "Settings, Chat helpers. Each helper has its own switch there, on the PC and on the phone. You can also say \"turn off the plan preview\" or \"hide the answer buttons\".",
+      "where": "Settings, Chat helpers. Each helper has its own switch there, on the PC and on the phone. You can also say \"turn off the plan preview\" or \"hide the answer buttons\". On the PC, calm mode is there too, with how long to wait: say \"calm mode after 10 minutes\", \"turn off calm mode\" or \"go calm\".",
       "control": {
         "type": "adjust",
         "setting_keys": [],

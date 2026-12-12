@@ -7691,15 +7691,35 @@ def _ui_pref(s: str) -> Optional[Intent]:
     return Intent("ui_show", {"show": show}) if show else None
 
 
+def _asked_from_phone() -> bool:
+    """True only when the PC is sure the phone asked (jarvis_surface)."""
+    try:
+        import jarvis_surface as S
+        return S.current() == S.PHONE
+    except Exception:                       # noqa: BLE001
+        return False
+
+
 def _run_ui_pref(f: dict) -> Result:
     import jarvis_ui_prefs as UP
     key, on = str(f["key"]), bool(f["on"])
-    return Result(UP.said(key, on), "ui_pref", ui_pref={"key": key, "on": on})
+    # Calm mode (2026-12-12) is the desktop's alone: from the phone the answer
+    # says so and names no change, so no app claims a switch it does not have.
+    if key in getattr(UP, "DESKTOP_ONLY", ()) and _asked_from_phone():
+        return Result(UP.said_desktop_only(key), "ui_pref")
+    pref = {"key": key, "on": on}
+    minutes = f.get("minutes")
+    if isinstance(minutes, int) and 1 <= minutes <= 60:
+        pref["minutes"] = minutes
+        return Result(UP.said(key, on, minutes), "ui_pref", ui_pref=pref)
+    return Result(UP.said(key, on), "ui_pref", ui_pref=pref)
 
 
 def _run_ui_show(f: dict) -> Result:
     import jarvis_ui_prefs as UP
     name = str(f["show"])
+    if name in getattr(UP, "DESKTOP_ONLY_SHOWS", ()) and _asked_from_phone():
+        return Result(UP.said_desktop_only("calm_mode"), "ui_show")
     return Result(UP.said_show(name), "ui_show", ui_show=name)
 
 

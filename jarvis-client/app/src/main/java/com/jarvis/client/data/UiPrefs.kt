@@ -43,6 +43,14 @@ object UiPrefTable {
         ),
     )
 
+    /**
+     * Switches only the PC's Atlas window draws (`DESKTOP_ONLY` in
+     * jarvis_ui_prefs.py). Calm mode shrinks the desktop to its face when idle;
+     * the phone has its own lock screen, so it gets no row here and a route
+     * naming it is ignored ([fromRoute] answers null).
+     */
+    val DESKTOP_ONLY: Set<String> = setOf("calm_mode")
+
     fun row(key: String): Row? = ROWS.firstOrNull { it.key == key }
 
     /** Every switch at its default. */

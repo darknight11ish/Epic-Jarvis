@@ -3518,6 +3518,18 @@ html[data-hud-shell="split-stage"] .dock-label{
   .did-panel .did-what{flex:1;min-width:0}
   .did-panel .did-why{flex-basis:100%;opacity:.7;font-size:.9em}
   .did-panel .did-note{margin:0 0 6px;opacity:.8}
+  /* Calm mode (2026-12-12): after a few quiet minutes everything but the face,
+     one line about what's next, and the fixed Stop everything button goes
+     invisible. `visibility` keeps every box where it is, so the face stays in
+     its own place and nothing re-lays out when calm ends. */
+  #calm-view{display:none}
+  html[data-calm="on"] body{visibility:hidden}
+  html[data-calm="on"] .reactor-wrap,
+  html[data-calm="on"] #hud-stop,
+  html[data-calm="on"] #calm-view{visibility:visible}
+  html[data-calm="on"] .core-expand{visibility:hidden}
+  html[data-calm="on"] #calm-view{display:block;position:fixed;left:0;right:0;bottom:12vh;
+    text-align:center;font-size:1.05rem;opacity:.85;pointer-events:none;padding:0 24px}
 </style>
 
 <!-- ==================================================================== *
@@ -3539,6 +3551,8 @@ html[data-hud-shell="split-stage"] .dock-label{
  *  keep their ids and words in every shell too.
  * ==================================================================== -->
 <body data-hud-shell="three-column" data-hud-density="comfortable">
+<!-- Calm mode's one line (2026-12-12). Empty and not shown until calm starts. -->
+<div id="calm-view" role="status" aria-live="polite"></div>
 
 <!-- H4 (2026-10-22): the safety rail. A shell-owned strip, NOT a card:
      it is outside #shell, has no data-hud-card / data-hud-region, is not in
@@ -8304,7 +8318,7 @@ function offerAnswerButtons(node, b){
  * approval card; the preview itself does nothing.
  */
 const UI_PREF_KEY = "jarvis.ui.prefs";
-const UI_PREF_DEFAULTS = { answer_buttons: true, plan_preview: true };
+const UI_PREF_DEFAULTS = { answer_buttons: true, plan_preview: true, calm_mode: true };
 function uiPref(key){
   if(!(key in UI_PREF_DEFAULTS)) return false;
   try{
@@ -8563,6 +8577,127 @@ async function showDidPanel(){
     return li;
   }));
 }
+
+/* ---- Calm mode (2026-12-12, the owner's UI idea 6) -------------------------
+ * When nothing has happened for a few minutes (no key, no mouse, nothing
+ * typed, no card waiting, Atlas idle and not editing the layout), this window
+ * shows only its face, one line about what's next, and the fixed Stop
+ * everything button. Any key, click, mouse move or scroll brings everything
+ * back, and so does a card arriving or Atlas starting to listen, think or
+ * speak. It hides; it never closes, approves or changes anything. On by
+ * default; Settings -> Chat helpers, or "turn off calm mode" / "calm mode
+ * after 10 minutes" / "go calm" in the chat. calmMayStart and calmNextLine are
+ * pure and held by tests/calm-mode.mjs. */
+const CALM_MINUTES_KEY = "jarvis.ui.calm.minutes";
+const CALM_MINUTES_DEFAULT = 5;
+function calmMinutes(){
+  let v = NaN;
+  try{ v = Number(localStorage.getItem(CALM_MINUTES_KEY)); }catch(e){}
+  return (Number.isInteger(v) && v >= 1 && v <= 60) ? v : CALM_MINUTES_DEFAULT;
+}
+function saveCalmMinutes(m){
+  if(!Number.isInteger(m) || m < 1 || m > 60) return;
+  try{ localStorage.setItem(CALM_MINUTES_KEY, String(m)); }catch(e){}
+}
+/*CALM-BEGIN*/
+const CALM_LINE_MAX = 80;
+const CALM_KINDS = { timer: "a timer", alarm: "an alarm", reminder: "a reminder" };
+function calmMayStart(now){
+  if(!now || now.state !== "idle") return false;
+  if(now.cardWaiting || now.typing || now.editing || now.dialogOpen) return false;
+  return now.online !== false;
+}
+function calmNextLine(jobs, nowMs){
+  const list = Array.isArray(jobs) ? jobs : [];
+  let best = null, bestAt = Infinity;
+  for(const j of list){
+    if(!j || typeof j !== "object" || !CALM_KINDS[j.kind] || j.state !== "active") continue;
+    let at = null;
+    if(j.kind === "timer" && typeof j.left === "number" && isFinite(j.left)) at = nowMs / 1000 + j.left;
+    else if(typeof j.due === "number" && isFinite(j.due)) at = j.due;
+    if(at === null || at < nowMs / 1000 - 60) continue;
+    if(at < bestAt){ best = j; bestAt = at; }
+  }
+  if(!best) return "Nothing coming up.";
+  const what = (!best.hidden && typeof best.text === "string" && best.text.trim())
+    ? best.text.trim() : CALM_KINDS[best.kind];
+  let when = "";
+  if(best.kind === "timer"){
+    const mins = Math.max(1, Math.ceil(best.left / 60));
+    when = mins === 1 ? "1 minute left" : mins + " minutes left";
+  }else if(typeof best.when === "string" && best.when.trim()){
+    when = best.when.trim();
+  }
+  let line = "Next: " + what + (when ? ", " + when : "");
+  if(line.length > CALM_LINE_MAX) line = line.slice(0, CALM_LINE_MAX - 1).trimEnd() + "…";
+  return line;
+}
+/*CALM-END*/
+let calmLastActive = Date.now();
+function calmIsOn(){ return document.documentElement.dataset.calm === "on"; }
+function calmNowState(){
+  const approvals = document.getElementById("approvals");
+  const input = document.getElementById("input");
+  return {
+    state: S.state,
+    cardWaiting: !!(approvals && !approvals.hidden && approvals.childElementCount > 0),
+    typing: !!(input && input.value && input.value.trim()),
+    editing: document.body.dataset.hudEdit === "on",
+    dialogOpen: !!document.querySelector("dialog[open]"),
+    online: S.online
+  };
+}
+function calmEnd(){
+  if(!calmIsOn()) return;
+  delete document.documentElement.dataset.calm;
+  const line = document.getElementById("calm-view");
+  if(line) line.textContent = "";
+}
+async function calmStart(){
+  if(calmIsOn()) return;
+  const line = document.getElementById("calm-view");
+  let text = "Nothing coming up.";
+  try{
+    const r = await window.fetch("/api/schedule", { cache: "no-store", headers: { "X-Jarvis-Client": "hud" } });
+    const data = r.ok ? await r.json() : null;
+    if(data && Array.isArray(data.jobs)) text = calmNextLine(data.jobs, Date.now());
+  }catch(e){ /* the PC did not answer: the plain line stands */ }
+  // Someone may have moved the mouse while the PC was answering.
+  if(!calmMayStart(calmNowState())) return;
+  if(line) line.textContent = text;
+  document.documentElement.dataset.calm = "on";
+}
+let calmWanted = false;
+function calmNow(){
+  // Asked for in words ("go calm"): start as soon as Atlas has finished saying
+  // so, without the usual wait and even with the switch off. The next key or
+  // mouse move ends it, as always.
+  calmWanted = true;
+}
+(function calmWatch(){
+  const wake = () => { calmLastActive = Date.now(); calmWanted = false; calmEnd(); };
+  for(const ev of ["pointermove", "pointerdown", "keydown", "wheel", "touchstart", "focusin"]){
+    document.addEventListener(ev, wake, { passive: true, capture: true });
+  }
+  // "Go calm" said to the Atlas bar (main.js): the bar leaves a time stamp in
+  // the storage both windows share, and this window takes it as the same ask.
+  window.addEventListener("storage", (e) => {
+    if(e.key !== "jarvis.ui.calm.now") return;
+    const at = Number(e.newValue);
+    if(Number.isFinite(at) && Math.abs(Date.now() - at) < 60000) calmWanted = true;
+  });
+  window.setInterval(() => {
+    const now = calmNowState();
+    if(calmIsOn()){
+      if(!calmMayStart(now)) calmEnd();
+      return;
+    }
+    if(document.hidden) return;
+    const due = calmWanted ||
+      (uiPref("calm_mode") && Date.now() - calmLastActive >= calmMinutes() * 60000);
+    if(due && calmMayStart(now)){ calmWanted = false; calmStart(); }
+  }, 2000);
+})();
 (function(){
   const open = document.getElementById("hud-did-open");
   if(open) open.addEventListener("click", () => showDidPanel());
@@ -8958,10 +9093,13 @@ async function send(){
         // computer's own switch, applied here; the reply already says so.
         if(route.ui_pref && typeof route.ui_pref === "object"){
           saveUiPref(String(route.ui_pref.key || ""), route.ui_pref.on);
+          if(route.ui_pref.key === "calm_mode") saveCalmMinutes(route.ui_pref.minutes);
         }
         // "What did you do today?" (2026-12-12): the panel this window draws
         // from its own two reads; the PC only names it.
         if(route.ui_show === "did") showDidPanel();
+        // "Go calm" (2026-12-12): calm mode now, until the next key or mouse move.
+        if(route.ui_show === "calm") calmNow();
         if(typeof route.face_tuning === "string"){
           const change = route.face_tuning;
           Promise.all([import("./animal-shared.js"), import("./face-tuning.js")]).then(([a, t]) => {

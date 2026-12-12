@@ -46,7 +46,27 @@ PREFS = {
          "showing the steps first", "showing steps first", "the steps first",
          "steps first"),
     ),
+    "calm_mode": (
+        "Calm mode",
+        "On the PC, when nothing has happened for a few minutes, Atlas "
+        "shrinks to its face and one line about what's next. Any key or "
+        "mouse move brings everything back.",
+        True,
+        ("calm mode", "the calm view", "calm view", "calm screen",
+         "the calm screen"),
+    ),
 }
+
+#: Switches only the desktop draws. The phone has its own lock screen, so a
+#: calm view there would only hide what the phone already hides. A sentence
+#: about one of these, asked from the phone, gets a plain "that's the PC's"
+#: reply and no route field (`said_desktop_only`).
+DESKTOP_ONLY = frozenset({"calm_mode"})
+
+#: Calm mode's wait, in minutes. Settings offers the choices; a sentence may
+#: name any whole number from 1 to 60.
+CALM_MINUTES_DEFAULT = 5
+CALM_MINUTE_CHOICES = (1, 2, 5, 10, 15, 30, 60)
 
 #: The order both apps list the switches in.
 ORDER = tuple(PREFS)
@@ -75,6 +95,12 @@ _ON = r"(?:turn on|switch on|enable|show|bring back|start showing)"
 _OFF = r"(?:turn off|switch off|disable|hide|stop showing|get rid of|no more)"
 
 
+_CALM_AFTER = re.compile(
+    r"(?:(?:turn on |switch on |set |start )?(?:the )?calm mode|go calm|calm)"
+    r" (?:after|in|when idle for|after being idle for|once idle for) (\d{1,2}) ?(?:minutes?|mins?|m)"
+)
+
+
 def parse(s: str) -> Optional[dict]:
     """The words, already lower-cased by the caller, or None.
 
@@ -85,6 +111,12 @@ def parse(s: str) -> Optional[dict]:
     t = re.sub(r"[.!?]+$", "", (s or "").strip().lower())
     t = re.sub(r"\s+(?:please|thanks|thank you)$", "", t)
     t = re.sub(r"^(?:please|can you|could you|atlas,?|jarvis,?)\s+", "", t)
+    m = _CALM_AFTER.fullmatch(t)
+    if m:
+        minutes = int(m.group(1))
+        if 1 <= minutes <= 60:
+            return {"key": "calm_mode", "on": True, "minutes": minutes}
+        return None
     for name, key in _names():
         n = re.escape(name)
         the = r"(?:the |my )?"
@@ -99,10 +131,21 @@ def parse(s: str) -> Optional[dict]:
     return None
 
 
-def said(key: str, on: bool) -> str:
+def said(key: str, on: bool, minutes: Optional[int] = None) -> str:
     """The reply. Per device, so it says where the change lands and how to
     undo it - never that every app changed."""
     name = title(key)
+    if key in DESKTOP_ONLY and not minutes:
+        if on:
+            return (f"{name} is on in this PC's Atlas window. Say \"turn off "
+                    f"{name.lower()}\" to stop it. It's also in Settings, Chat helpers.")
+        return (f"{name} is off in this PC's Atlas window. Say \"turn on "
+                f"{name.lower()}\" to bring it back. It's also in Settings, Chat helpers.")
+    if key == "calm_mode" and on and minutes:
+        unit = "minute" if minutes == 1 else "minutes"
+        return (f"Calm mode is on in this PC's Atlas window, after {minutes} "
+                f"{unit} with nothing going on. Say \"turn off calm mode\" to "
+                "stop it. It's also in Settings, Chat helpers.")
     if on:
         return (f"{name} is on in the app you asked from. Say \"turn off "
                 f"{name.lower()}\" to hide it again. It's also in Settings, "
@@ -110,6 +153,13 @@ def said(key: str, on: bool) -> str:
     return (f"{name} is off in the app you asked from. Say \"turn on "
             f"{name.lower()}\" to bring it back. It's also in Settings, "
             "Chat helpers.")
+
+
+def said_desktop_only(key: str) -> str:
+    """The reply when the phone asks for a switch only the desktop draws."""
+    return (f"{title(key)} is only on the PC, because the phone has its own lock "
+            "screen. Ask in the Atlas window on your PC, or find it in Settings, "
+            "Chat helpers there.")
 
 
 # -- panels shown by asking ---------------------------------------------------
@@ -126,7 +176,19 @@ SHOWS = {
         "What Atlas did",
         "Here's what I did in the last day, newest first. Anything I can undo has an Undo button.",
     ),
+    "calm": (
+        "Calm mode",
+        "Going calm. Move the mouse or press a key to bring everything back.",
+    ),
 }
+
+#: Panels only the desktop draws (see DESKTOP_ONLY).
+DESKTOP_ONLY_SHOWS = frozenset({"calm"})
+
+_CALM_NOW = re.compile(
+    r"(?:go calm|go into calm mode|calm mode now|calm the screen|calm down the screen"
+    r"|(?:start|show|enter) calm mode(?: now)?|(?:switch to|go to) the calm (?:view|screen))"
+)
 
 _DID = re.compile(
     r"(?:(?:so |and )?what (?:did|have) (?:you|atlas|jarvis) (?:do|done)"
@@ -147,6 +209,8 @@ def parse_show(s: str) -> Optional[str]:
     t = t.replace("\u2019", "'")
     if _DID.fullmatch(t):
         return "did"
+    if _CALM_NOW.fullmatch(t):
+        return "calm"
     return None
 
 

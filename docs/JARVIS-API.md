@@ -6668,6 +6668,21 @@ Live) is answered by the quick path with no model, and the reply carries
 that asked applies it to its own switch and nothing else. The PC writes
 nothing.
 
+**Calm mode** (2026-12-12, `jarvis_ui_prefs.py` `calm_mode`, desktop only).
+After a few quiet minutes (5 by default) the PC's main window shows only its
+face, one line about the soonest timer, alarm or reminder (from the same
+`GET /api/schedule` read Reminders uses, never words the PC hid), and the fixed
+Stop everything button. Any key, click, mouse move or scroll brings everything
+back, and so does a card arriving or Atlas starting to listen, think or speak;
+calm never starts while a card waits, words are in the box or Edit HUD is open.
+Its switch and its wait are in **Settings -> Chat helpers** on the PC. "Calm
+mode after 10 minutes" carries `"ui_pref": {"key": "calm_mode", "on": true,
+"minutes": 10}` (1 to 60); "go calm" carries `"ui_show": "calm"`, and the main
+window goes calm as soon as Atlas is idle (from the Atlas bar, the bar hands the
+ask to the main window through the storage both share). Asked from the phone
+(`jarvis_surface` says phone), the reply says calm mode is the PC's and the
+route names nothing.
+
 **What Atlas did** (2026-12-12, `jarvis_ui_prefs.py` `SHOWS`). Asking "what
 did you do today?" (or "show me what you did", "what Atlas did", typed or in
 Atlas Live) is answered by the quick path with no model, and the reply carries

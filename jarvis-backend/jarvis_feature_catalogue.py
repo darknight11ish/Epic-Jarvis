@@ -3,7 +3,7 @@
 The owner's feature list, as data: 185 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 2229691ae0c4fa8f629ffc5d1de0a32f82dc9e802f956f8264c970c4271562d5); the apps' Features pages read their own
+`features/features.json` (sha256 b0fe5d4c1131a286bcfa7998190b725ff99d6bf57a2f9f807dd6155efeb8f5a2); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "2229691ae0c4fa8f629ffc5d1de0a32f82dc9e802f956f8264c970c4271562d5"
+SOURCE_SHA256 = "b0fe5d4c1131a286bcfa7998190b725ff99d6bf57a2f9f807dd6155efeb8f5a2"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -37,10 +37,10 @@ FEATURES = (
         "id": "chat-helpers",
         "group": "Talking",
         "title": "Chat helpers: buttons inside answers and the plan preview",
-        "what": "When an answer asks you to pick, the choices show as buttons under it. When you type several things in one message, the steps show first so you can change, reorder or remove them before anything starts.",
-        "where": "Settings, Chat helpers. Each helper has its own switch there, on the PC and on the phone. You can also say \"turn off the plan preview\" or \"hide the answer buttons\".",
+        "what": "When an answer asks you to pick, the choices show as buttons under it. When you type several things in one message, the steps show first so you can change, reorder or remove them before anything starts. On the PC, calm mode shrinks Atlas to its face and one line about what is next after a few quiet minutes.",
+        "where": "Settings, Chat helpers. Each helper has its own switch there, on the PC and on the phone. You can also say \"turn off the plan preview\" or \"hide the answer buttons\". On the PC, calm mode is there too, with how long to wait: say \"calm mode after 10 minutes\", \"turn off calm mode\" or \"go calm\".",
         "asks": "No card. A button or Run only sends words for you.",
-        "limit": "Each app keeps its own switches. Spoken answers get no buttons, and the quick bar shows no plan preview.",
+        "limit": "Each app keeps its own switches. Spoken answers get no buttons, and the quick bar shows no plan preview. Calm mode is the PC's alone, because the phone has its own lock screen.",
         "surface": "both",
         "aliases": ["chat helpers", "plan preview", "answer buttons", "buttons inside answers"],
         "covers": ["settings.chat-helpers"],

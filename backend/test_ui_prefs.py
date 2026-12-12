@@ -62,7 +62,8 @@ check("a menu sentence is still the menu's, not a chat helper",
 
 # -- the same keys everywhere ---------------------------------------------------
 keys = set(P.PREFS)
-check("two switches so far", keys == {"answer_buttons", "plan_preview"}, keys)
+check("three switches so far", keys == {"answer_buttons", "plan_preview", "calm_mode"}, keys)
+check("calm mode is the desktop's alone", P.DESKTOP_ONLY == frozenset({"calm_mode"}))
 check("every switch has a title, a detail and an on/off default",
       all(isinstance(P.title(k), str) and P.title(k) and isinstance(P.default(k), bool)
           for k in keys))
@@ -73,9 +74,54 @@ for k in keys:
           re.search(rf"\b{k}\s*:\s*\{{\s*title:\s*\"{re.escape(P.title(k))}\"", js) is not None)
 
 kt = (REPO / "jarvis-client/app/src/main/java/com/jarvis/client/data/UiPrefs.kt").read_text(encoding="utf-8")
-for k in keys:
+for k in keys - P.DESKTOP_ONLY:
     check(f"the phone's UiPrefs.kt knows {k}, with the same title",
           f'"{k}"' in kt and f'"{P.title(k)}"' in kt)
+for k in P.DESKTOP_ONLY:
+    check(f"the phone names {k} as the desktop's, and draws no row for it",
+          f'setOf("{k}")' in kt and f'Row(\n            {k.upper()}' not in kt
+          and f'"{P.title(k)}"' not in kt)
+
+# -- calm mode (2026-12-12) -----------------------------------------------------
+for words, want in [
+    ("turn on calm mode", {"key": "calm_mode", "on": True}),
+    ("turn off calm mode", {"key": "calm_mode", "on": False}),
+    ("calm mode off", {"key": "calm_mode", "on": False}),
+    ("calm mode after 10 minutes", {"key": "calm_mode", "on": True, "minutes": 10}),
+    ("calm mode in 1 minute", {"key": "calm_mode", "on": True, "minutes": 1}),
+    ("go calm after 3 minutes", {"key": "calm_mode", "on": True, "minutes": 3}),
+]:
+    check(f"{words!r} changes calm mode", P.parse(words) == want, P.parse(words))
+for words in ("calm mode after 0 minutes", "calm mode after 90 minutes", "i feel calm",
+              "why is calm mode on", "keep calm and carry on", "calm down",
+              "turn on calm", "calm off"):
+    check(f"{words!r} is not a calm mode switch", P.parse(words) is None, P.parse(words))
+for words in ("go calm", "calm mode now", "go into calm mode", "start calm mode"):
+    check(f"{words!r} asks for calm now", P.parse_show(words) == "calm" and P.parse(words) is None)
+check("the calm reply names the PC's window, not the app you asked from",
+      "PC's Atlas window" in P.said("calm_mode", True) and "app you asked from" not in P.said("calm_mode", False))
+check("the calm reply with a wait says the minutes",
+      "after 10 minutes" in P.said("calm_mode", True, 10) and "after 1 minute " in P.said("calm_mode", True, 1))
+check("the phone gets a plain that's-the-PC's reply", "only on the PC" in P.said_desktop_only("calm_mode"))
+
+import jarvis_surface as SURF
+for surface, routed in ((SURF.PHONE, False), (SURF.DESKTOP, True), (SURF.UNKNOWN, True)):
+    SURF.set_current(surface)
+    try:
+        r = Q.answer("calm mode after 10 minutes")
+        rt = Q.route_fields(r) if hasattr(Q, "route_fields") else {}
+    finally:
+        SURF.set_current(SURF.UNKNOWN)
+    got = getattr(r, "ui_pref", None)
+    check(f"asked from {surface}: calm mode {'is' if routed else 'is not'} named in the route",
+          (got == {"key": "calm_mode", "on": True, "minutes": 10}) == routed, got)
+    SURF.set_current(surface)
+    try:
+        r2 = Q.answer("go calm")
+    finally:
+        SURF.set_current(SURF.UNKNOWN)
+    check(f"asked from {surface}: go calm {'shows' if routed else 'does not show'} the calm view",
+          (getattr(r2, "ui_show", None) == "calm") == routed, getattr(r2, "ui_show", None))
 
 for copy in ("jarvis-desktop/src/jarvis_hud.html", "backend/jarvis_hud.html", "jarvis-backend/jarvis_hud.html"):
     hud = (REPO / copy).read_text(encoding="utf-8")

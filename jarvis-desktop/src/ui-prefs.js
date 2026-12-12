@@ -33,7 +33,40 @@ export const PREFS = {
     detail: "When you ask for several things in one message, shows the steps first so you can change, reorder or remove them before Atlas starts.",
     on: true,
   },
+  calm_mode: {
+    title: "Calm mode",
+    detail: "On the PC, when nothing has happened for a few minutes, Atlas shrinks to its face and one line about what's next. Any key or mouse move brings everything back.",
+    on: true,
+  },
 };
+
+/** Calm mode's wait (2026-12-12): its own key, a whole number of minutes. */
+export const CALM_MINUTES_KEY = "jarvis.ui.calm.minutes";
+export const CALM_MINUTES_DEFAULT = 5;
+export const CALM_MINUTE_CHOICES = Object.freeze([1, 2, 5, 10, 15, 30, 60]);
+
+/** How many quiet minutes before calm mode, here. Anything odd is the default. */
+export function readCalmMinutes(storage = globalThis.localStorage) {
+  let v = NaN;
+  try {
+    v = Number(storage ? storage.getItem(CALM_MINUTES_KEY) : NaN);
+  } catch {
+    /* no storage */
+  }
+  return Number.isInteger(v) && v >= 1 && v <= 60 ? v : CALM_MINUTES_DEFAULT;
+}
+
+/** Saves the wait and answers with what was really saved. */
+export function saveCalmMinutes(minutes, storage = globalThis.localStorage) {
+  const v = Number(minutes);
+  if (!Number.isInteger(v) || v < 1 || v > 60) return readCalmMinutes(storage);
+  try {
+    storage.setItem(CALM_MINUTES_KEY, String(v));
+  } catch {
+    /* no storage: the default stands next time */
+  }
+  return v;
+}
 
 function readAll(storage) {
   try {
@@ -65,10 +98,17 @@ export function savePref(key, on, storage = globalThis.localStorage) {
   return Boolean(on);
 }
 
-/** `{ key, on }` from an answer's route, or null for anything else. */
+/**
+ * `{ key, on }` from an answer's route, or null for anything else. Calm mode's
+ * "after 10 minutes" also carries `minutes` (1 to 60).
+ */
 export function fromRoute(route) {
   const p = route && route.ui_pref;
   if (!p || typeof p !== "object") return null;
   if (!PREFS[p.key] || typeof p.on !== "boolean") return null;
-  return { key: p.key, on: p.on };
+  const out = { key: p.key, on: p.on };
+  if (p.key === "calm_mode" && Number.isInteger(p.minutes) && p.minutes >= 1 && p.minutes <= 60) {
+    out.minutes = p.minutes;
+  }
+  return out;
 }
