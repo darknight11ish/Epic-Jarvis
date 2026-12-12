@@ -15787,6 +15787,9 @@ MAX_STICKY_TOOLS = 9
 #: Conversations remembered at once; the oldest is forgotten first.
 _STICKY_MAX = 200
 _STICKY: "dict[str, tuple]" = {}          # conversation_id -> names, oldest first
+#: conversation_id -> {tool name: the shown list its description was written
+#: for}. See `frozen_offered` (2026-12-12, the Atlas tool review's change 2).
+_STICKY_TEXT: "dict[str, dict]" = {}
 _STICKY_LOCK = threading.Lock()
 
 
@@ -15822,12 +15825,18 @@ def sticky_tool_names(conversation_id) -> list:
 
 def _remember_sticky_tools(conversation_id, names) -> None:
     """Keep `names` for this conversation; the oldest conversation is
-    forgotten past _STICKY_MAX. At most MAX_STICKY_TOOLS are remembered (the
-    first ones in canonical order); a longer list this turn - a multi-step
-    chain - is shown whole but only its canonical head is carried."""
+    forgotten past _STICKY_MAX. At most MAX_STICKY_TOOLS are remembered.
+
+    IN THE ORDER THEY WERE SHOWN (2026-12-12, the Atlas tool review's change
+    2). This used to re-sort them into canonical order, so a tool picked on a
+    later turn could land in the MIDDLE of the list and change the bytes of
+    every tool after it. Now the remembered list is the shown list itself, so
+    the next turn can start with exactly these bytes and add to the end. A
+    longer list this turn - a multi-step chain - is shown whole but only its
+    first MAX_STICKY_TOOLS are carried."""
     if not _usable_conversation_id(conversation_id):
         return
-    kept = tuple(_canonical_tool_order(names)[:MAX_STICKY_TOOLS])
+    kept = tuple(list(dict.fromkeys(str(n) for n in (names or ())))[:MAX_STICKY_TOOLS])
     with _STICKY_LOCK:
         _STICKY.pop(conversation_id, None)
         _STICKY[conversation_id] = kept
@@ -15844,8 +15853,10 @@ def reset_sticky_tools(conversation_id=None) -> None:
     with _STICKY_LOCK:
         if conversation_id is None:
             _STICKY.clear()
+            _STICKY_TEXT.clear()
         else:
             _STICKY.pop(conversation_id, None)
+            _STICKY_TEXT.pop(conversation_id, None)
     try:
         import jarvis_tool_router
         jarvis_tool_router.reset_shown_tools(conversation_id)
@@ -15854,16 +15865,28 @@ def reset_sticky_tools(conversation_id=None) -> None:
 
 
 def sticky_tool_union(conversation_id, chosen, allowed, *, cap: int = MAX_STICKY_TOOLS) -> list:
-    """The tool names this turn shows: `chosen`, plus what this conversation
-    already showed, in canonical order, at most `cap` (`MAX_STICKY_TOOLS` for
-    every turn now; a Live turn's `[live] tool_limit` is a floor that can only
-    raise it, never a smaller cap - 2026-11-01).
+    """The tool names this turn shows: what this conversation already showed,
+    IN THE ORDER IT SHOWED THEM, then this turn's new picks added at the end
+    (in canonical order among themselves), at most `cap` (`MAX_STICKY_TOOLS`
+    for every turn now; a Live turn's `[live] tool_limit` is a floor that can
+    only raise it, never a smaller cap - 2026-11-01).
+
+    WHY THE SHOWN ORDER (2026-12-12, the Atlas tool review's change 2). The
+    union used to be re-sorted into canonical order every turn, so a new tool
+    that sorts early (calendar_read, say) went in front of tools the chat had
+    already been shown, and the array's bytes changed from that point on:
+    Ollama then read the rest of the tools AND the whole earlier conversation
+    again. Adding at the end keeps the last turn's array as the start of this
+    one - the same rule the router's `_monotonic_union` follows (owner ruling
+    Q2, 2026-11-30). tools/tool_prefix_check.py counts how often it holds.
 
     `chosen` - this turn's own diet pick - is never cut: a multi-step chain
     legitimately picks up to TOOL_DIET_MULTI_LIMIT tools, and must not lose
-    one because a conversation is already carrying the full cap. Names not in
-    `allowed` are dropped (a plug-in program that stopped, an owner's setting
-    that changed) - what a turn may use never widens here.
+    one because a conversation is already carrying the full cap. Past the cap
+    the OLDEST carried names that this turn did not pick are dropped (the
+    prefix cannot hold then, whatever is dropped). Names not in `allowed` are
+    dropped (a plug-in program that stopped, an owner's setting that changed)
+    - what a turn may use never widens here.
     """
     chosen = _canonical_tool_order(chosen)
     if not _usable_conversation_id(conversation_id):
@@ -15873,19 +15896,61 @@ def sticky_tool_union(conversation_id, chosen, allowed, *, cap: int = MAX_STICKY
     chosen = [n for n in chosen if n in allowed_names]
     if len(chosen) >= cap:
         return chosen
-    union = _canonical_tool_order(
-        [n for n in sticky_tool_names(conversation_id) if n in allowed_names] + chosen)
-    if len(union) <= cap:
-        return union
-    keep = set(chosen)
-    out = [n for n in union if n in keep]
-    for n in union:
-        if len(out) >= cap:
-            break
-        if n not in keep:
-            out.append(n)
-            keep.add(n)
-    return _canonical_tool_order(out)
+    carried = [n for n in sticky_tool_names(conversation_id) if n in allowed_names]
+    new = [n for n in chosen if n not in carried]
+    if len(carried) + len(new) <= cap:
+        return carried + new
+    picked = set(chosen)
+    spare = cap - len(chosen)          # carried names this turn did not pick
+    kept = []
+    for n in reversed(carried):        # newest first, so the oldest go
+        if n in picked:
+            kept.append(n)
+        elif spare > 0:
+            kept.append(n)
+            spare -= 1
+    kept_set = set(kept)
+    return [n for n in carried if n in kept_set] + new
+
+
+def frozen_offered(conversation_id, shown) -> dict:
+    """{tool name: the list of names its description is written against} for
+    this turn's `shown` list, kept per conversation (2026-12-12, the Atlas tool
+    review's change 2).
+
+    WHY. A tool's description is not fixed: `Tool.schema(offered)` adds an
+    "instead" sentence for each look-alike tool that is ALSO shown
+    (email_check gains "To send, use send_email." once send_email is on the
+    list). So adding send_email at the END of the list still changed
+    email_check's text near the START, and the bytes broke there. Measured with
+    tools/tool_prefix_check.py, that was the most common break left once the
+    order was kept.
+
+    WHAT. A tool keeps the description it was first sent with for as long as
+    every tool that description was written against is still shown; a tool
+    shown for the first time is written against this turn's whole list. If
+    one of those tools is gone (the cap dropped it, a setting turned it off)
+    its description is written again against this turn's list - the prefix
+    has broken by then anyway, and a sentence must never point at a tool the
+    model is not shown. No conversation id: {} (every description is written
+    against this turn's list, exactly as before).
+    """
+    shown = [str(n) for n in (shown or ())]
+    if not _usable_conversation_id(conversation_id):
+        return {}
+    now = set(shown)
+    with _STICKY_LOCK:
+        before = dict(_STICKY_TEXT.get(conversation_id) or {})
+    out = {}
+    for name in shown:
+        snap = before.get(name)
+        out[name] = snap if snap is not None and set(snap) <= now else tuple(shown)
+    with _STICKY_LOCK:
+        _STICKY_TEXT.pop(conversation_id, None)
+        _STICKY_TEXT[conversation_id] = out
+        while len(_STICKY_TEXT) > _STICKY_MAX:
+            _STICKY_TEXT.pop(next(iter(_STICKY_TEXT)))
+    return out
 
 
 def prefix_compacted(messages, budget) -> bool:
@@ -16706,7 +16771,7 @@ def tool_text_tokens(names, *, extra=None) -> int:
 
 
 def _schemas_for(shown: list, groups: list, extra: dict,
-                 *, include_all_extra: bool = True) -> list:
+                 *, include_all_extra: bool = True, offered_for=None) -> list:
     """The tool schemas a request may carry, every one checked by the shipped
     sanitiser first (`_schema_for_sending`). A tool whose shape cannot be sent
     honestly is LEFT OUT here rather than sent weakened; `check_call` turns a
@@ -16717,14 +16782,19 @@ def _schemas_for(shown: list, groups: list, extra: dict,
     tool that the selector did NOT name stays unshown like a built-in one;
     every other caller keeps the old behaviour (all extras offered), which is
     the full-list fallback requirement for a question the selector cannot
-    classify."""
+    classify.
+
+    `offered_for` ({name: names}, from `frozen_offered`): the list a carried
+    tool's "instead" sentences are written against, so its text does not change
+    when a later turn adds a tool. None, or a name it lacks, uses `shown`."""
     out = []
+    offered_for = offered_for or {}
     for n in shown:
         if n == MORE_TOOLS:
             continue
         tool = TOOLS.get(n) or extra.get(n)
         if tool is not None:
-            item = _schema_for_sending(tool, shown)
+            item = _schema_for_sending(tool, list(offered_for.get(n) or shown))
             if item is not None:
                 out.append(item)
     for n, tool in extra.items():
@@ -20110,7 +20180,8 @@ def _fill_offer(offer: dict, names: list, question: str = "",
         # reordering (the KV-cache requirement).
         _remember_sticky_tools(conversation_id, shown)
         offer["schemas"] = _schemas_for(offer["shown"], offer["groups"], extra,
-                                        include_all_extra=False)
+                                        include_all_extra=False,
+                                        offered_for=frozen_offered(conversation_id, shown))
         offer["tool_routing"] = dict(routed.get("telemetry") or {})
         return
     selection = tool_diet_selection(question, base + extra_names,
@@ -20121,7 +20192,9 @@ def _fill_offer(offer: dict, names: list, question: str = "",
     # conversation already carries plus the settings door, and `more_tools`
     # below when it is reachable. The carried list is NOT re-remembered
     # (nothing was selected), so the next recognised question still gets its
-    # own diet on top of it.
+    # own diet on top of it. (Change 2, the same day: the small list IS now
+    # carried, below, because what a chat was shown should stay at the start
+    # of its next turn's list; see sticky_tool_union.)
     # A list no longer than the diet itself is not a dump - showing it costs
     # no more than a recognised question would - so a PC with only a handful
     # of tools enabled keeps showing them, and a turn is never left with no
@@ -20150,7 +20223,13 @@ def _fill_offer(offer: dict, names: list, question: str = "",
     # floor since 2026-11-01, not a cap).
     # A turn that offers no tools at all (a crisis turn, a model that cannot
     # use tools) changes nothing: its empty list is not a selection either.
-    if not selection["fallback"] and names:
+    # The SMALL fallback is carried like a selection (2026-12-12, change 2):
+    # it is a short list the model was really shown, so the next turn keeps
+    # it at the front and adds its own diet after it, instead of dropping the
+    # settings tools and changing the array's first bytes. The full-list
+    # fallback (`[tools] full_list_fallback = true`) is still not carried.
+    offered_for = None
+    if (not selection["fallback"] or small) and names:
         # The same cap for every turn. It used to be min(MAX_STICKY_TOOLS, the
         # Live limit), so a Live conversation carried three fewer forward
         # (min(9, 6) = 6) than a typed one and could lose a tool it had already
@@ -20161,11 +20240,13 @@ def _fill_offer(offer: dict, names: list, question: str = "",
                                   base + extra_names, cap=cap)
         offer["shown"] = shown + ([MORE_TOOLS] if MORE_TOOLS in offer["shown"] else [])
         _remember_sticky_tools(conversation_id, shown)
+        offered_for = frozen_offered(conversation_id, shown)
     # F4: a plug-in tool the selector did NOT name stays unshown, exactly like
     # a built-in one; on tool_diet_selection's fallback every name is shown,
     # so include_all_extra keeps the full-list fallback as before.
     offer["schemas"] = _schemas_for(offer["shown"], offer["groups"], extra,
-                                    include_all_extra=(selection["fallback"] and not small))
+                                    include_all_extra=(selection["fallback"] and not small),
+                                    offered_for=offered_for)
     if mode == "shadow" and routed is not None:
         # Shadow records what the router WOULD have done and still sends the
         # legacy schemas above, so the owner's turns are byte-identical while

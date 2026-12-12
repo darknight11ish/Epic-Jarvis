@@ -255,6 +255,10 @@ def t_a_real_question_starts_the_same_way():
     fake = Fake()
     try:
         settings(manner="warm")
+        # A FIRST question: nothing carried from this file's earlier "hi"
+        # turns in the same conversation id (since 2026-12-12 the small
+        # fallback those turns showed is carried, like any shown list).
+        AG.reset_sticky_tools("conv-warm-1")
         real = json.loads(real_turn(fake, "what is on my calendar tomorrow", enabled=EVERY))
         _out, sent = warm(fake, enabled=EVERY)
         w = json.loads(sent)
