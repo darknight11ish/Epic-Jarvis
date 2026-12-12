@@ -2465,6 +2465,10 @@ mod tests {
     // ---- never guessing at a folder -------------------------------------
 
     #[test]
+    #[cfg_attr(
+        not(windows),
+        ignore = "Windows path rules: these paths only parse as Windows paths"
+    )]
     fn a_path_is_only_ever_taken_from_somewhere_the_owner_put_it() {
         // The order, and the whole of it. Nothing here searches the disk.
         let (got, why) = backend_folder(
@@ -2497,6 +2501,10 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(
+        not(windows),
+        ignore = "Windows path rules: these paths only parse as Windows paths"
+    )]
     fn a_bare_script_name_is_not_a_folder() {
         // `jarvis_hud.py` with no folder means the working directory, which is
         // exactly the guess this module refuses to make.
