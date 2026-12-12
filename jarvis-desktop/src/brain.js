@@ -274,8 +274,14 @@ import {
   LOG_HINT as WORKOUT_LOG_HINT,
   LOG_NOTE_HINT as WORKOUT_LOG_NOTE_HINT,
   LOG_TITLE as WORKOUT_LOG_TITLE,
+  PROGRESS_DAYS as WORKOUT_PROGRESS_DAYS,
+  PROGRESS_EMPTY as WORKOUT_PROGRESS_EMPTY,
   PROGRESS_LABELS as WORKOUT_PROGRESS_LABELS,
+  PROGRESS_TITLE as WORKOUT_PROGRESS_TITLE,
+  progressHeader as workoutProgressHeader,
+  progressLine as workoutProgressLine,
   readLog as readWorkoutLog,
+  readProgress as readWorkoutProgress,
   readProfile as readWorkout,
   restWords as workoutRestWords,
   summaryLine as workoutSummary,
@@ -11814,6 +11820,7 @@ function paintWorkout() {
   if (v.hidden) kids.push(el("p", "empty", WORKOUT_HIDDEN));
   kids.push(el("p", "note", WORKOUT_CHAT_TIP));
   kids.push(...workoutLogPart());
+  kids.push(...workoutProgressPart());
   kids.push(el("p", "note", WORKOUT_SAFETY));
   box.replaceChildren(...kids);
 }
@@ -11925,6 +11932,7 @@ function workoutLogPart() {
     if (await lifeLogWrite("brain_workout_log_add", { entry: res.fields }, "Logged.")) {
       wl.form = blankLogForm();
       await loadWorkoutLog();
+      await loadWorkoutProgress();
     }
   }, { live: true, title: "Adds this to your workout log on your PC. No approval card." }));
   out.push(actions);
@@ -11942,6 +11950,7 @@ function workoutLogPart() {
         item.append(" ", button("Delete", async () => {
           if (await lifeLogWrite("brain_workout_log_delete", { id: e.id }, "Removed that entry.")) {
             await loadWorkoutLog();
+            await loadWorkoutProgress();
           }
         }, { danger: true, live: true, title: "Removes this one entry from your log." }));
         list.append(item);
@@ -11953,11 +11962,84 @@ function workoutLogPart() {
   return out;
 }
 
+/* Step 3: progress (JARVIS-API.md section 244). Read only: bests and history
+   per exercise from the log. A best is a number the owner logged. */
+
+const wp = { view: null, error: "", loading: false, again: false, at: 0, open: new Set() };
+
+async function loadWorkoutProgress() {
+  if (!IS_TAURI) return;
+  if (wp.loading) {
+    wp.again = true;
+    return;
+  }
+  wp.loading = true;
+  try {
+    wp.view = readWorkoutProgress(await invoke("brain_workout_progress", { days: WORKOUT_PROGRESS_DAYS }));
+    wp.error = "";
+  } catch (error) {
+    wp.error = errorText(error);
+  } finally {
+    wp.loading = false;
+    wp.at = Date.now();
+  }
+  if (wp.again) {
+    wp.again = false;
+    await loadWorkoutProgress();
+    return;
+  }
+  if (state.view === "work") paintWorkout();
+}
+
+function workoutProgressPart() {
+  const out = [el("h3", "workout-sub", WORKOUT_PROGRESS_TITLE)];
+  const v = wp.view;
+  if (!v) {
+    const line = el("p", "empty", wp.error ? `Could not read your progress: ${wp.error}` : "Reading\u2026");
+    if (wp.error) {
+      line.classList.add("failed");
+      line.append(" ", button("Retry", loadWorkoutProgress));
+    }
+    out.push(line);
+    return out;
+  }
+  if (!v.available) {
+    out.push(el("p", "empty", v.why));
+    return out;
+  }
+  if (!v.exercises.length) {
+    out.push(el("p", "empty", WORKOUT_PROGRESS_EMPTY));
+    return out;
+  }
+  out.push(el("p", "note", workoutProgressHeader(v)));
+  const list = el("ul", "workout-entries");
+  for (const g of v.exercises) {
+    const item = el("li", "workout-progress");
+    const row = el("div", "workout-entry");
+    row.append(el("span", "", workoutProgressLine(g, v.today)));
+    const open = wp.open.has(g.key);
+    row.append(" ", button(open ? "Hide history" : "History", () => {
+      if (open) wp.open.delete(g.key); else wp.open.add(g.key);
+      paintWorkout();
+    }, { title: "Shows the last few times you logged it." }));
+    item.append(row);
+    if (open) {
+      const hist = el("ul", "workout-history");
+      for (const h of g.history) hist.append(el("li", "note", `${workoutDayLabel(h.day, v.today)}: ${h.summary}`));
+      item.append(hist);
+    }
+    list.append(item);
+  }
+  out.push(list);
+  return out;
+}
+
 function renderWorkout() {
   paintWorkout();
   if (!IS_TAURI) return;
   if (!wk.loading && Date.now() - wk.at > LIFE_LOG_READ_MS) loadWorkout();
   if (!wl.loading && Date.now() - wl.at > LIFE_LOG_READ_MS) loadWorkoutLog();
+  if (!wp.loading && Date.now() - wp.at > LIFE_LOG_READ_MS) loadWorkoutProgress();
 }
 
 /* ==========================================================================
@@ -14202,11 +14284,13 @@ if (IS_TAURI && TAURI.event && TAURI.event.listen) {
     md.at = 0;
     wk.at = 0;
     wl.at = 0;
+    wp.at = 0;
     if (state.view === "work") {
       loadHabits();
       loadMood();
       loadWorkout();
       loadWorkoutLog();
+      loadWorkoutProgress();
     }
   };
   TAURI.event.listen("security-changed", rereadLifeLog);

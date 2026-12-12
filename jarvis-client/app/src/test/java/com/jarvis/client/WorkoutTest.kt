@@ -199,4 +199,42 @@ class WorkoutTest {
             assertFalse(bad2, words.contains(bad2))
         }
     }
+
+    // ---- step 3: progress ----
+
+    private val progressRaw = """
+        {"ok": true, "days": 90, "today": "2026-12-12", "days_trained": 5,
+         "exercises": [
+           {"key": "bench press", "name": "Bench press", "times": 3, "first_day": "2026-11-20",
+            "last_day": "2026-12-12", "best": {}, "best_line": "heaviest 155 lb for 8",
+            "history": [{"id": 3, "day": "2026-12-12", "summary": "Bench press: 3 sets of 8 at 155 lb."}]},
+           {"key": "bag", "name": "Bag", "times": 1, "first_day": "2026-12-11", "last_day": "2026-12-11",
+            "best_line": "most rounds 5", "history": []},
+           {"name": "no key"}
+         ]}
+    """.trimIndent()
+
+    @Test
+    fun `step 3 - reading progress keeps the PC's exercises and drops broken ones`() {
+        val p = Workout.parseProgress(obj(progressRaw))!!
+        assertEquals(2, p.exercises.size)
+        assertEquals("heaviest 155 lb for 8", p.exercises[0].bestLine)
+        assertEquals(1, p.exercises[0].history.size)
+        assertEquals(5, p.daysTrained)
+        assertNull(Workout.parseProgress(obj("""{"ok": true}""")))
+        assertEquals("/api/workout/progress?days=90", Workout.progressPath())
+    }
+
+    @Test
+    fun `step 3 - one plain line per exercise, and days counted, never a streak`() {
+        val p = Workout.parseProgress(obj(progressRaw))!!
+        assertEquals("Bench press - heaviest 155 lb for 8. 3 times, last Today.", Workout.progressLine(p.exercises[0], p.today))
+        assertEquals("Bag - most rounds 5. 1 time, last Yesterday.", Workout.progressLine(p.exercises[1], p.today))
+        assertTrue(Workout.progressHeader(p).startsWith("You trained on 5 days in the last 90. Rest days count"))
+        val words = listOf(Workout.PROGRESS_TITLE, Workout.PROGRESS_EMPTY, Workout.PROGRESS_REST, Workout.progressHeader(p))
+            .joinToString(" ").lowercase()
+        for (bad in listOf("streak", "score", "great job", "well done", "push harder", "jarvis", "failed")) {
+            assertFalse(bad, words.contains(bad))
+        }
+    }
 }

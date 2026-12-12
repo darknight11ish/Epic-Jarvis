@@ -212,6 +212,53 @@ await check("step 2 CONTROL: log writes held, notes redacted, wiring agrees", as
   assert.match(js, /lifeLogWrite\("brain_workout_log_delete"/);
 });
 
+const PROG_RAW = {
+  ok: true, days: 90, today: "2026-12-12", days_trained: 5,
+  exercises: [
+    { key: "bench press", name: "Bench press", times: 3, first_day: "2026-11-20", last_day: "2026-12-12",
+      best: {}, best_line: "heaviest 155 lb for 8",
+      history: [{ id: 3, day: "2026-12-12", summary: "Bench press: 3 sets of 8 at 155 lb." }] },
+    { key: "bag", name: "Bag", times: 1, first_day: "2026-12-05", last_day: "2026-12-05",
+      best_line: "most rounds 5", history: [] },
+    { name: "no key" },
+  ],
+};
+
+await check("step 3: reading progress keeps the PC's exercises and drops broken ones", async () => {
+  const v = W.readProgress(PROG_RAW);
+  assert.equal(v.available, true);
+  assert.equal(v.exercises.length, 2);
+  assert.equal(v.exercises[0].bestLine, "heaviest 155 lb for 8");
+  assert.equal(v.daysTrained, 5);
+  assert.equal(W.readProgress({ ok: true }).why, W.WORKOUT_MISSING);
+  assert.equal(W.readProgress({ available: false, why: "old" }).why, "old");
+});
+
+await check("step 3: one plain line per exercise, and a header that counts days, not streaks", async () => {
+  const v = W.readProgress(PROG_RAW);
+  assert.equal(W.progressLine(v.exercises[0], v.today), "Bench press - heaviest 155 lb for 8. 3 times, last Today.");
+  assert.match(W.progressLine(v.exercises[1], v.today), /^Bag - most rounds 5\. 1 time, last .*Dec 5\.$/);
+  assert.match(W.progressHeader(v), /^You trained on 5 days in the last 90\. Rest days count/);
+  assert.equal(W.progressHeader(W.readProgress({ exercises: [] })), "");
+  const all = [W.PROGRESS_TITLE, W.PROGRESS_EMPTY, W.PROGRESS_REST, W.progressHeader(v)].join(" ").toLowerCase();
+  for (const bad of ["streak", "score", "great job", "well done", "push harder", "jarvis", "failed"]) {
+    assert.ok(!all.includes(bad), bad);
+  }
+});
+
+await check("step 3 CONTROL: progress is a read on the Brain window only", async () => {
+  const rs = read("src-tauri/src/brain/workout.rs");
+  const f = rs.slice(rs.indexOf("pub async fn brain_workout_progress("));
+  const body = f.slice(0, f.indexOf("\n}\n"));
+  assert.ok(!/post_to\(|require_link_live/.test(body), "progress must only read");
+  assert.match(read("src-tauri/build.rs"), /"brain_workout_progress"/);
+  assert.match(read("src-tauri/src/lib.rs"), /brain::workout::brain_workout_progress,/);
+  const sets = read("src-tauri/permissions/surfaces.toml").split("[[set]]").slice(1);
+  const holders = sets.filter((s) => s.includes('"allow-brain-workout-progress"'))
+    .map((s) => s.match(/identifier = "([^"]+)"/)[1]);
+  assert.deepEqual(holders, ["brain-workout"]);
+});
+
 console.log(fails.length ? `\n${fails.length} failed: ${fails.join(", ")}`
   : "\nWorkout coach: the owner's own style, only changed fields sent, no card, held on a stale link");
 process.exit(fails.length ? 1 : 0);

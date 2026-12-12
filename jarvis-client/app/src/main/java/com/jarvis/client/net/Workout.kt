@@ -392,4 +392,78 @@ object Workout {
         if (!worked) return false to line
         return true to (reply.body?.text("said")?.takeIf { it.isNotEmpty() } ?: ok)
     }
+
+    // ------------------------------------------------------- progress ----
+    // Step 3 (section 244): history and bests per exercise, read from the log
+    // only. A best is a number the owner logged; nothing is estimated, scored
+    // or compared with anyone, and a quiet week is never called a failure.
+
+    const val PROGRESS_PATH = "/api/workout/progress"
+    const val PROGRESS_DAYS = 90
+    fun progressPath(days: Int = PROGRESS_DAYS): String = "$PROGRESS_PATH?days=${days.coerceIn(1, 366)}"
+
+    const val PROGRESS_TITLE = "Progress"
+    const val PROGRESS_EMPTY =
+        "Nothing to show yet. Log a few workouts first, and your bests and history appear here."
+    const val PROGRESS_REST = "Rest days count as progress too."
+
+    data class HistoryLine(val day: String, val summary: String)
+
+    data class Exercise(
+        val key: String,
+        val name: String,
+        val times: Int,
+        val firstDay: String,
+        val lastDay: String,
+        /** The PC's own words for the bests ("heaviest 155 lb for 8"), or "". */
+        val bestLine: String,
+        val history: List<HistoryLine>,
+    )
+
+    data class Progress(val days: Int, val today: String, val daysTrained: Int, val exercises: List<Exercise>)
+
+    /** `GET /api/workout/progress`, read - or null when it is not progress (no `exercises` list). */
+    fun parseProgress(body: JsonObject): Progress? {
+        val rows = body["exercises"] as? JsonArray ?: return null
+        val exercises = rows.mapNotNull { row ->
+            val o = row as? JsonObject ?: return@mapNotNull null
+            val key = o.text("key")?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            val history = (o["history"] as? JsonArray)?.mapNotNull { h ->
+                val ho = h as? JsonObject ?: return@mapNotNull null
+                val day = ho.text("day") ?: return@mapNotNull null
+                val summary = ho.text("summary") ?: return@mapNotNull null
+                HistoryLine(day, summary)
+            }.orEmpty()
+            Exercise(
+                key = key,
+                name = o.text("name")?.takeIf { it.isNotEmpty() } ?: key,
+                times = o.whole("times") ?: history.size,
+                firstDay = o.text("first_day").orEmpty(),
+                lastDay = o.text("last_day").orEmpty(),
+                bestLine = o.text("best_line").orEmpty(),
+                history = history,
+            )
+        }
+        return Progress(
+            days = body.whole("days") ?: PROGRESS_DAYS,
+            today = body.text("today").orEmpty(),
+            daysTrained = body.whole("days_trained") ?: 0,
+            exercises = exercises,
+        )
+    }
+
+    /** One line per exercise: "Bench press - heaviest 155 lb for 8. 3 times, last Today." */
+    fun progressLine(g: Exercise, today: String): String {
+        val best = if (g.bestLine.isNotEmpty()) " - ${g.bestLine}" else ""
+        val times = "${g.times} time" + if (g.times == 1) "" else "s"
+        val last = if (g.lastDay.isNotEmpty()) ", last ${dayLabel(g.lastDay, today)}" else ""
+        return "${g.name}$best. $times$last."
+    }
+
+    /** The line over the list: days trained, in plain words, never a streak. */
+    fun progressHeader(p: Progress): String {
+        if (p.exercises.isEmpty()) return ""
+        val d = p.daysTrained
+        return "You trained on $d day" + (if (d == 1) "" else "s") + " in the last ${p.days}. $PROGRESS_REST"
+    }
 }
