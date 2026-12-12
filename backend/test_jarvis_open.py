@@ -407,12 +407,17 @@ BRAIN_SENTENCES = [
     ("open tutorials", "tutorials"),
     ("open the tutorial", "tutorials"),
     ("open the FAQ", "tutorials"),
+    ("open projects", "projects"),
+    ("open my projects", "projects"),
+    ("open the project board", "projects"),
+    ("open the projects screen", "projects"),
 ]
 
 BRAIN_WORDS = {
     "brain": "Opening the Brain on this PC.",
     "history": "Opening your earlier chats on this PC.",
     "tutorials": "Opening the tutorials and the FAQ on this PC.",
+    "projects": "Opening your projects on this PC.",
 }
 
 
@@ -548,6 +553,37 @@ def t_the_program_path_refusals_and_calendar_are_unchanged():
         got = where(said)
         check(f"{said!r} still takes the pre-existing program path",
               got is not None and got[:2] == ("app", "calendar"), got)
+
+
+def t_show_the_named_project_opens_the_projects_screen():
+    # 2026-12-11: "open my projects" used to be a Windows program called
+    # "projects"; "show the Atlas project" was not a command at all.
+    import types
+    fake = types.SimpleNamespace()
+    class Store:
+        def exists(self): return True
+        def list(self): return [{"id": "p1", "name": "Atlas"}, {"id": "p2", "name": "Garden"}]
+    fake.get = lambda: Store()
+    sys.modules["jarvis_projects"] = fake
+    try:
+        for said in ("show my projects", "show the Atlas project", "open the atlas project",
+                     "go to my projects screen"):
+            got = Q.match(said)
+            check(f"{said!r} is the project_open intent", got is not None and got.name == "project_open", got)
+            r = Q.route_fields(Q.run(got, None, 0.0))
+            check(f"{said!r} carries open_brain='projects' and no program", r.get("open_brain") == "projects"
+                  and "open_app" not in r, r)
+        none = Q.match("show the nonexistent project")
+        check("a name that is not a project is not claimed",
+              none is None or none.name != "project_open", none)
+        check("a question about projects is untouched",
+              Q.match("what projects do i have").name == "project_working")
+        ph = Q.run(Q.match("show my projects"), None, 0.0, peer="100.64.0.9", local="100.64.0.1")
+        r = Q.route_fields(ph)
+        check("from the phone the route carries open_place='projects'",
+              r.get("open_place") == "projects" and "open_brain" not in r, r)
+    finally:
+        sys.modules.pop("jarvis_projects", None)
 
 
 def main():

@@ -217,6 +217,9 @@ class R8SourcePinTest {
             "JarvisBoardWidgetOne",
             "JarvisBoardWidgetTwo",
             "JarvisBoardWidgetThree",
+            "JarvisBoardWidgetFour",
+            "JarvisBoardWidgetFive",
+            "JarvisBoardWidgetSix",
         )
         for (name in classes) {
             val keep = Regex("(?m)^-keep class com\\.jarvis\\.client\\.widget\\.$name$")

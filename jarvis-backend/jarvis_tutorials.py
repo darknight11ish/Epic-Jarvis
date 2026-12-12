@@ -1826,7 +1826,7 @@ CATALOGUE = (
         "id": "reverse-engineering",
         "version": 1,
         "section": "both",
-        "title": "Inspect a program or app statically",
+        "title": "Look inside a program or app (reverse engineering)",
         "why": "Static analysis (REA) of a program, app or binary, off by default.",
         "minutes": 2,
         "steps": (
