@@ -3,8 +3,8 @@
   "name": "tool exam: hard cases",
   "notes": "Made-up requests only. kind: plain, unusual (everyday wording that avoids the tool's own words - the trigger for meaning-based matching), followup (judged on the last request), notool (needs no tool). needs: every inner list must have at least one of its tools shown. never: must not be shown. quick_wrong: requests a quick command takes and answers wrongly; remove an entry when it is fixed. floors: per picker, the fewest requests it may pass among those that reach the model, and quick_wrong_max, the most wrong quick answers allowed. A floor only ever goes up.",
   "floors": {
-    "today": 73,
-    "new": 83,
+    "today": 86,
+    "new": 93,
     "quick_wrong_max": 0
   },
   "quick_wrong": {},

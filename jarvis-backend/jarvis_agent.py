@@ -14978,6 +14978,91 @@ TOOL_HINTS = {
                                     r"\bobsidian\b[\s\S]{0,20}\bproject\b",
                                     r"\bcopy\b[\s\S]{0,20}\b(?:vault|note)\b"),
 }
+#: EVERYDAY WORDING (2026-12-12, the tool-use audit). The owner's tool exam
+#: (tools/tool_exam.py) showed both pickers missing the tool for plain casual
+#: sentences that avoid the tool's own words: only 9 of its 22 "unusual" cases
+#: passed ("don't let me forget the dentist", "stick eggs on the grocery run",
+#: "cross it off", "hit up Sam", "kill the lamps"). These phrases are ADDED to a
+#: tool's own hints, scored by exactly the same one-point-per-pattern rule, and
+#: only for tools that already have hints. They only decide what is SHOWN; every
+#: call still goes through the gate and its card. Written as families of
+#: wording, not copies of the exam's sentences, and checked against a second,
+#: held-out set of phrasings in backend/test_tool_chat_fixes.py.
+CASUAL_HINTS = {
+    "set_reminder": (r"\b(?:don'?t|do not) let me forget\b", r"\bping me\b",
+                     r"\bnudge me\b", r"\bgive me a (?:shout|heads[- ]?up|buzz|nudge)\b",
+                     r"\bmake sure i (?:remember|don'?t forget)\b", r"\bjog my memory\b",
+                     r"\bnag me\b", r"\bpoke me\b"),
+    "set_timer": (r"\bping me in\b", r"\b(?:give me a )?(?:shout|buzz|nudge) in\b",
+                  r"\bin (?:\d+|a|an|one|two|three|five|ten|fifteen|twenty|thirty|"
+                  r"forty|fifty|sixty) (?:minutes?|mins?|hours?|seconds?|secs?)\b"),
+    "todo_add": (r"\b(?:stick|throw|chuck|pop|toss|slap|jot|bung)\b[\s\S]{0,30}\b(?:on|onto|in)\b"
+                 r"[\s\S]{0,20}\b(?:list|run|shop|shopping|groceries|grocery)\b",
+                 r"\b(?:grocery|shopping|supermarket|store) (?:run|trip|list)\b",
+                 r"\bwe(?:'re| are) (?:out of|low on|almost out of)\b",
+                 r"\b(?:i|we) need to (?:buy|get|pick up)\b",
+                 r"^(?:please\s+)?add\s+(?!.*\b(?:to|on|in|into)\b)[a-z' ]{2,30}$"),
+    "todo_done": (r"\bcross (?:it|that|this|\w+) off\b", r"\bcross off\b",
+                  r"\btick (?:it|that|this) off\b", r"\bcheck (?:it|that|this) off\b",
+                  r"\bi (?:did|finished|got through|sorted|handled) the\b",
+                  r"\b(?:got|have|had) (?:it|that) done\b",
+                  r"\bknock(?:ed)?\b[\s\S]{0,25}\boff\b", r"\bthat'?s done\b",
+                  r"\boff (?:my|the) (?:list|to-?do)\b"),
+    "coming_up": (r"\bon my plate\b", r"\bon (?:the|my) (?:agenda|schedule)\b",
+                  r"\bwhat (?:have|do) i (?:got|have) (?:on|going on|lined up)\b",
+                  r"\bwhat'?s (?:ahead|lined up)\b"),
+    "calendar_read": (r"\bon my plate\b", r"\bam i (?:free|busy)\b",
+                      r"\bmy day look\b", r"\bwhat (?:have|do) i (?:got|have) (?:on|going on)\b"),
+    "send_text_message": (r"\bhit (?:up|\w+ up)\b", r"\bshoot (?:\w+ )?(?:a )?(?:text|message|msg)\b",
+                          r"\bdrop\b[\s\S]{0,20}\ba (?:line|message|msg|note)\b",
+                          r"\blet \w+ know\b", r"\b(?:tell|say to) \w+ (?:that )?i'?m\b",
+                          r"\bmessage \w+\b"),
+    "send_email": (r"\bdrop\b[\s\S]{0,20}\ba line\b", r"\blet \w+ know\b",
+                   r"\bfire off\b[\s\S]{0,20}\b(?:note|message|mail)\b"),
+    "home_control": (r"\b(?:kill|cut|douse|shut off|shut down|brighten|crank)\b[\s\S]{0,20}"
+                     r"\b(?:lamps?|lights?|plugs?|fans?|heater|heating|aircon|ac)\b",
+                     r"\blamps?\b", r"\blights? (?:on|off|out|up|down)\b",
+                     r"\b(?:lights?|lamps?)\b[\s\S]{0,15}\b(?:downstairs|upstairs|outside|kitchen|"
+                     r"bedroom|living room|hall|garage)\b"),
+    "tidy_inbox": (r"\b(?:clear|clean|junk|declutter|sweep|purge)\b[\s\S]{0,25}\b(?:mail|inbox|e-?mails?)\b",
+                   r"\bjunk mail\b", r"\bspam\b", r"\bnewsletters?\b"),
+    "conversation_find": (r"\bwhat (?:was|were|did) (?:i|we) (?:yapping|rambling|going on|on about|"
+                          r"banging on|discussing)\b",
+                          r"\b(?:talked|chatted|spoke) (?:about|with you)\b",
+                          r"\blast (?:time|week|month) (?:we|i) (?:talked|chatted|spoke)\b",
+                          r"\bour (?:last|earlier|old) (?:chat|talk|conversation)\b"),
+    "goal_add": (r"\bambitions?\b", r"\baspirations?\b", r"\bresolutions?\b",
+                 r"\b(?:new|a) (?:goal|target|ambition)\b",
+                 r"\bby (?:spring|summer|autumn|fall|winter|the end of|next year)\b"),
+    "vault_write": (r"\bjot\b", r"\bscribble\b", r"\b(?:note|write|put) (?:this|that|it) down\b",
+                    r"\bmake a note\b",
+                    r"\b(?:tidy|sort out|sort|organi[sz]e|clean up)\b[\s\S]{0,25}\b(?:notes?|notebook|vault)\b",
+                    r"\bnotebook\b[\s\S]{0,30}\b(?:mess|messy|tidy|sort)\b"),
+    "append_obsidian_daily": (r"\bjot\b", r"\b(?:note|write|put) (?:this|that|it) down\b",
+                              r"\bdaily note\b"),
+    "create_joplin_note": (r"\bjot\b", r"\bmake a note\b"),
+    "append_logseq_journal": (r"\bjot\b", r"\bjournal\b"),
+    "notes_search": (r"\bnotebook\b", r"\bmy notes\b"),
+    "vault_read": (r"\bnotebook\b", r"\bmy notes\b"),
+    "approve_web_search_for_conversation": (
+        r"\b(?:stop|quit) asking\b[\s\S]{0,40}\b(?:search|searches|web|look ?ups?)\b",
+        r"\b(?:don'?t|do not|no need to) ask\b[\s\S]{0,40}\b(?:search|searches|web|look ?ups?)\b"),
+    "github_pr_scan": (r"\bsafe to (?:ship|merge|land)\b", r"\bopen (?:change|changes|pr|prs)\b"),
+    "github_pr_detail": (r"\bsafe to (?:ship|merge|land)\b", r"\bopen (?:change|pr)\b",
+                         r"\bbuild (?:go|goes|went|is|turn(?:ed)?) red\b"),
+    "github_ci_status": (r"\bsafe to (?:ship|merge|land)\b",
+                         r"\bbuild (?:go|goes|went|is|turn(?:ed)?) (?:red|green)\b",
+                         r"\b(?:build|checks?|ci) (?:failing|broken|failed|red|green)\b"),
+}
+for _name, _extra in CASUAL_HINTS.items():
+    if _name in TOOL_HINTS:
+        TOOL_HINTS[_name] = tuple(TOOL_HINTS[_name]) + tuple(_extra)
+# "grocery run" and "school run" are errands, not a shell command: the bare
+# `run` hint showed the shell tool for "stick eggs on the grocery run".
+if "shell_exec" in TOOL_HINTS:
+    TOOL_HINTS["shell_exec"] = tuple(
+        r"(?<!grocery )(?<!shopping )(?<!school )(?<!store )\brun\b" if rx == r"\brun\b" else rx
+        for rx in TOOL_HINTS["shell_exec"])
 _TOOL_HINTS_RX = {name: tuple(re.compile(rx, re.I) for rx in patterns)
                   for name, patterns in TOOL_HINTS.items()}
 
