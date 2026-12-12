@@ -44684,3 +44684,14 @@ No new route, and no new field in any answer. `jarvis_photo_search.py`, reached 
 - **Find:** "find photos of <words>", "show me pictures from <words>", "search my photos for <words>", "any photos of <words>". Up to 8 matches, best first, each with its path inside the folder, its date (the photo's own date when Pillow can read it, else the file's time) and the description. Every answer says the descriptions can be wrong.
 - **Forget:** "forget the photo index" deletes `photo-search-index.json`. The photos themselves are untouched.
 - **Tests:** `backend/test_photo_search.py`. **Not field-tested on a real PC or phone.**
+
+## Audio episodes by chat (added 2026-12-12)
+
+No new route, and no new field in any answer. `jarvis_audio_episode.py`, reached by the chat door in `jarvis_quick.py` (`quick: "audio_episode"`). No approval card: the model and the voice are both on this PC, nothing is searched or read from the web, and each episode is a new file that never overwrites another.
+
+- **Switch:** `[audio_episodes] enabled` (on by default; "off" turns it off) and `folder` (empty means `episodes` in the settings folder; a network share or a relative path is ignored).
+- **Make:** "make an audio episode about <topic>", "make a podcast about <topic>", "create an audio overview on <topic>". A bare "episode" does not start one, because it may be a story. The everyday model writes a title and 3 to 12 spoken paragraphs (at most 6,000 characters); addresses and markdown are removed. The first spoken paragraph says it was written from what the model knows and may be wrong.
+- **From a report:** "make an episode from my research report", "turn my research report into an audio episode". Uses the last finished deep research report, which is kept in memory only; with none, the answer says how to make one.
+- **Speak and save:** each paragraph through `jarvis_speech._synthesise` (a custom voice, else Kokoro), joined with 0.6 s pauses into one 16-bit WAV, written as `YYYY-MM-DD-HHMM-<title>.wav` with a `.txt` beside it, each through a temporary file.
+- **Check, list, stop:** "how is my episode going?" says the step, or the file and its length; "list my episodes" names the newest five; "stop making my episode" and Stop everything stop it between paragraphs, and nothing half-made is saved.
+- **Tests:** `backend/test_audio_episode.py`. **Not field-tested on a real PC or phone.**

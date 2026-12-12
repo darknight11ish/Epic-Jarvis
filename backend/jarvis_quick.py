@@ -3398,6 +3398,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _job_page_phrase(text)
     if got is not None:
         return got
+    # Audio episodes (2026-12-12): strict phrases; written and spoken on this PC.
+    got = _audio_episode_phrase(text)
+    if got is not None:
+        return got
     # Photo search (2026-12-12): strict phrases; everything stays on this PC.
     got = _photo_search_phrase(text)
     if got is not None:
@@ -45921,6 +45925,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_deep_research(intent.f)
     if n == "photo_search":
         return _run_photo_search(intent.f)
+    if n == "audio_episode":
+        return _run_audio_episode(intent.f)
     if n == "gtasks":
         return _run_gtasks(intent.f)
     if n == "voicestudio_state":
@@ -47514,6 +47520,9 @@ READ_ONLY_INTENTS = frozenset({
     # Photo search by chat (2026-12-12): a search of descriptions on this PC, or the owner's own
     # indexing pass over the folder they named; nothing leaves the PC and nothing to take back.
     "photo_search",
+    # Audio episodes by chat (2026-12-12): a script and a sound file made on this PC, each in a new
+    # file that is never overwritten; nothing leaves the PC.
+    "audio_episode",
     # Google Tasks by chat (2026-12-10): a read, or a write that waits on its own
     # approval card inside jarvis_google_tasks - nothing here for "cancel that"
     # to take back, because an approved write is already at Google.
@@ -52275,6 +52284,55 @@ def _run_phone_updates(f: dict) -> Result:
     except Exception:                                        # noqa: BLE001 - older PC
         return Result("Progress updates to the phone are not on this backend yet.", "phone_updates", private=True)
     return Result(PP.chat((f or {}).get("do") or "status"), "phone_updates", private=True)
+
+
+# Audio episodes (2026-12-12): "make an audio episode about how bees make honey". Strict phrases.
+# The script and the sound are both made on this PC (jarvis_audio_episode).
+_AE_NOUN = r"(?:audio\s+episode|episode|podcast(?:\s+episode)?|audio\s+overview)"
+# Making one needs "audio episode", "podcast" or "audio overview": a bare "episode" may be a story.
+_AE_MAKE_NOUN = r"(?:audio\s+episode|podcast(?:\s+episode)?|audio\s+overview)"
+_AE_MAKE = re.compile(
+    r"^\W*(?:please\s+)?(?:can\s+you\s+|could\s+you\s+)?(?:make|create|record|produce)\s+"
+    r"(?:me\s+)?(?:an?\s+|a\s+short\s+)?(?:short\s+)?" + _AE_MAKE_NOUN + r"\s+(?:about|on)\s+(.{3,300}?)\s*[.!?]*$",
+    re.I | re.S)
+_AE_REPORT = re.compile(
+    r"^\W*(?:please\s+)?(?:(?:turn|make)\s+(?:my|the)\s+(?:last\s+)?(?:deep\s+)?research(?:\s+report)?\s+into\s+"
+    r"(?:an?\s+)?" + _AE_NOUN +
+    r"|(?:make|create)\s+(?:me\s+)?(?:an?\s+)?" + _AE_NOUN + r"\s+(?:from|of|out\s+of)\s+(?:my|the)\s+"
+    r"(?:last\s+)?(?:deep\s+)?research(?:\s+report)?)\s*[.!?]*$", re.I)
+_AE_STATUS = re.compile(
+    r"^\W*(?:how(?:'s|\s+is)\s+(?:my|the)\s+" + _AE_NOUN + r"\s+(?:going|coming\s+along|doing)"
+    r"|is\s+(?:my|the)\s+" + _AE_NOUN + r"\s+(?:ready|done))\s*[.!?]*$", re.I)
+_AE_LIST = re.compile(
+    r"^\W*(?:(?:list|show)\s+(?:me\s+)?my\s+(?:audio\s+episodes|episodes|podcasts)"
+    r"|where\s+are\s+my\s+(?:audio\s+episodes|episodes|podcasts))\s*[.!?]*$", re.I)
+_AE_STOP = re.compile(r"^\W*(?:stop|cancel)\s+(?:making\s+)?(?:my|the)\s+" + _AE_NOUN + r"\s*[.!]*$", re.I)
+
+
+def _audio_episode_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 360:
+            return None
+        for rx, do in ((_AE_REPORT, "report"), (_AE_STATUS, "status"), (_AE_LIST, "list"), (_AE_STOP, "stop")):
+            if rx.match(head):
+                return Intent("audio_episode", {"do": do})
+        m = _AE_MAKE.match(head)
+        if m and m.group(1).strip():
+            return Intent("audio_episode", {"do": "make", "topic": m.group(1).strip()})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_audio_episode(f: dict) -> Result:
+    """Make, check, list or stop an audio episode. All on this PC."""
+    try:
+        import jarvis_audio_episode as AE
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Audio episodes are not on this backend yet.", "audio_episode", private=True)
+    f = f or {}
+    return Result(AE.chat(f.get("do") or "status", f.get("topic") or ""), "audio_episode", private=True)
 
 
 # Photo search (2026-12-12): "find photos of the dog at the lake". Strict phrases. The search runs

@@ -2921,6 +2921,20 @@ enabled = "off"
 folder = ""
 
 # ------------------------------------------------------------------------
+# AUDIO EPISODES (jarvis_audio_episode.py, 2026-12-12)
+#
+# "Make an audio episode about how bees make honey", or "make an episode
+# from my research report". The everyday model on this PC writes a short
+# spoken script and Atlas's own voice reads it into ONE .wav file, saved
+# with its script (.txt) in the "episodes" folder inside this settings
+# folder, or in `folder` (a full path on this PC). Nothing leaves the PC and
+# no file is ever overwritten. On by default; "off" turns it off.
+# ------------------------------------------------------------------------
+[audio_episodes]
+enabled = "on"
+folder = ""
+
+# ------------------------------------------------------------------------
 # VOICESTUDIO - a separate voice program on this PC (owner-approved 2026-11-04)
 #
 # OFF by default, and it stays a SEPARATE program: VoiceStudio is AGPL-3.0, so

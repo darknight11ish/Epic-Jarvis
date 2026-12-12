@@ -3228,6 +3228,15 @@ backend routes, in both directions; the rest are listed here only.
   `photo-search-index.json` in the settings folder, which the memory lock does not cover yet;
   the photos are never moved, copied or changed. Answers list file names and dates, so seeing
   the photo itself in either app is the next step, for both apps together.
+- **Audio episodes are a chat phrase, and are listened to on the PC for now** (2026-12-12).
+  "Make an audio episode about <topic>", "make an episode from my research report", "how is my
+  episode going?", "list my episodes" and "stop making my episode" reach
+  `jarvis_audio_episode.py` the same way from the phone and the desktop. The everyday model on
+  this PC writes the script and Atlas's own voice (`jarvis_speech._synthesise`) reads it into one
+  .wav, saved with its .txt script in the settings folder's `episodes` folder. Neither app plays
+  the file yet: there is no route that hands a saved sound file to an app, and adding one is the
+  next step, for both apps together. Until then the answer names the file and the owner opens it
+  in any music player on the PC.
 - **Deep research is a chat phrase with two approval cards, and has no screen in either app
   yet** (2026-12-12). "Deep research: <question>" (or "research <question> in depth") has the
   local model plan up to four sets of search words, raises ONE `deep_research_search` card that
