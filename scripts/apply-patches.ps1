@@ -3446,6 +3446,7 @@ $SHIPPED = @(
     'jarvis_modes.py'            # modes: one sentence for several wording and look settings, previewed first, undone in one (2026-12-08)
     'jarvis_homework.py'         # the homework loop: the routing replay, the honest explanation, the merge gate that names the seven checks
     'jarvis_answer_buttons.py'   # buttons inside answers: choices, a number slider or a Do it button, read from the answer's end; a button only types words (2026-12-12)
+    'jarvis_ui_prefs.py'         # the chat helpers switches: their names and words, and the sentence that turns one on or off in the app it was said in (2026-12-12)
     'jarvis_bench.py'
 )
 

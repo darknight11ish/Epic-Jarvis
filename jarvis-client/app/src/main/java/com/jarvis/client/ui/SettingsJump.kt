@@ -65,8 +65,8 @@ object SettingsJump {
         "talking", "Talking and learning",
         "Voice, hands-free, how replies sound, what is learned.",
         listOf(
-            "voice", "handsfree", "manner", "prompt-coach", "idle-new", "learning",
-            "setup-questionnaire",
+            "voice", "handsfree", "manner", "chat-helpers", "prompt-coach", "idle-new",
+            "learning", "setup-questionnaire",
         ),
     )
     val ALLOWED = Group(
@@ -119,6 +119,8 @@ object SettingsJump {
         // label is this section's own title.
         Entry("Hands-free", "handsfree"),
         Entry("How Jarvis talks", "manner"),
+        // The helpers this phone draws in the chat (ChatHelpersPlate.kt).
+        Entry("Chat helpers", "chat-helpers"),
         Entry("Prompt coach", "prompt-coach"),
         // The desktop's own words for the same section (settings.html, `#idle-new`).
         Entry("A new conversation starts after", "idle-new"),

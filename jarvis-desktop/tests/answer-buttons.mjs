@@ -101,6 +101,7 @@ assert.match(hud, /s\.startsWith\(": jarvis-buttons "\)/);
 assert.match(hud, /turnButtons = j\.jarvis_buttons \|\| null;/);
 assert.match(hud, /turnRoute = null;\n  turnButtons = null;/);
 
+let uiPrefOn = true;
 function runHud(buttons) {
   const log = new El("div");
   const msg = log.appendChild(new El("div"));
@@ -113,6 +114,7 @@ function runHud(buttons) {
     send: () => { calls.push([input.value, env.S.inputTag]); input.value = ""; },
     document: doc,
     setTimeout: () => 0,
+    uiPref: () => uiPrefOn,
   };
   // eslint-disable-next-line no-new-func
   const offer = new Function(...Object.keys(env), fnSrc + "\nreturn offerAnswerButtons;")(...Object.values(env));
@@ -137,6 +139,12 @@ row = r.msg.children.find((c) => /answer-buttons/.test(c.className));
 row.querySelector("input").value = "4";
 buttonsOf(row)[0].click();
 assert.deepEqual(r.calls, [["4", "typed"]]);
+uiPrefOn = false;
+r = runHud({ kind: "choices", options: ["Tuesday", "Thursday"] });
+assert.ok(!r.msg.children.some((c) => /answer-buttons/.test(c.className)), "switched off in Settings: no buttons");
+uiPrefOn = true;
+assert.match(hud, /if\(!uiPref\("answer_buttons"\)\) return;/);
+console.log("ok    the Chat helpers switch hides the buttons");
 r = runHud({ kind: "nope" });
 assert.equal(r.msg.children.length, 1, "an unknown kind draws nothing in the main window");
 console.log("ok    the main window's Do it and slider send plain words; an unknown kind draws nothing");

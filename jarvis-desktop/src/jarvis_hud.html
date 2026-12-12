@@ -3505,6 +3505,12 @@ html[data-hud-shell="split-stage"] .dock-label{
   .answer-buttons-row{flex-direction:row;flex-wrap:wrap;align-items:center}
   .answer-slider{display:flex;align-items:center;gap:8px}
   .answer-slider output{min-width:3ch;font-variant-numeric:tabular-nums}
+  .plan-preview .plan-title{font-weight:600;margin:0 0 6px}
+  .plan-preview ol{margin:0 0 8px;padding-left:22px;display:flex;flex-direction:column;gap:4px}
+  .plan-preview li{display:flex;align-items:center;gap:4px}
+  .plan-preview li input{flex:1;min-width:0;font:inherit;color:inherit;background:transparent;border:1px solid var(--line, currentColor);border-radius:6px;padding:4px 6px}
+  .plan-preview li button{padding:2px 7px}
+  .plan-preview .plan-actions{display:flex;flex-wrap:wrap;gap:6px}
 </style>
 
 <!-- ==================================================================== *
@@ -8223,6 +8229,7 @@ function offerChoices(node, route){
 function offerAnswerButtons(node, b){
   const bubble = node && node.closest(".msg");
   if(!bubble || !b || typeof b !== "object") return;
+  if(!uiPref("answer_buttons")) return;
   const row = document.createElement("div");
   row.className = "answer-choices answer-buttons";
   row.setAttribute("role", "group");
@@ -8274,6 +8281,144 @@ function offerAnswerButtons(node, b){
   bubble.appendChild(row);
   $("log").scrollTop = $("log").scrollHeight;
   setTimeout(() => row.remove(), 5 * 60 * 1000);
+}
+
+/* ---- Chat helpers' switches and the plan preview (2026-12-12) -------- *
+ * The owner's "everything throughout atlas adjustable in settings and through
+ * the chat or atlas live", and the "plan preview" idea. Each helper's switch
+ * is this computer's own (ui-prefs.js keeps the same storage key and the
+ * Settings card, "Chat helpers"); "turn off the plan preview" in chat comes
+ * back as `ui_pref` in the route and is applied here. The step splitter is the
+ * same rule as the phone's PlanSteps.kt and is held to
+ * contract/plan-steps-cases.json by tests/plan-steps.mjs. Running a plan sends
+ * ONE ordinary typed message, so every step that acts still raises its own
+ * approval card; the preview itself does nothing.
+ */
+const UI_PREF_KEY = "jarvis.ui.prefs";
+const UI_PREF_DEFAULTS = { answer_buttons: true, plan_preview: true };
+function uiPref(key){
+  if(!(key in UI_PREF_DEFAULTS)) return false;
+  try{
+    const all = JSON.parse(localStorage.getItem(UI_PREF_KEY) || "{}");
+    if(all && typeof all[key] === "boolean") return all[key];
+  }catch(e){}
+  return UI_PREF_DEFAULTS[key];
+}
+function saveUiPref(key, on){
+  if(!(key in UI_PREF_DEFAULTS) || typeof on !== "boolean") return;
+  try{
+    let all = JSON.parse(localStorage.getItem(UI_PREF_KEY) || "{}");
+    if(!all || typeof all !== "object" || Array.isArray(all)) all = {};
+    all[key] = on;
+    localStorage.setItem(UI_PREF_KEY, JSON.stringify(all));
+  }catch(e){}
+}
+/*PLAN-STEPS-BEGIN*/
+function planSteps(text) {
+  let t = String(text || "").trim();
+  if (!t || t.length > 600 || t.indexOf("```") >= 0) return null;
+  let forced = false;
+  const pre = /^(?:plan first|plan it|make a plan|plan)\s*:\s*/i.exec(t);
+  if (pre) { forced = true; t = t.slice(pre[0].length).trim(); }
+  if (!forced && /\?\s*$/.test(t)) return null;
+  const seps = forced
+    ? /\s*(?:;|\n|,\s*and then\s+|,\s*then\s+|\s+and then\s+|,\s*after that,?\s+|,\s*and finally\s+|\.\s+|,\s+)\s*/i
+    : /\s*(?:;|\n|,\s*and then\s+|,\s*then\s+|\s+and then\s+|\.\s+then\s+|\.\s+next,?\s+|,\s*after that,?\s+|\.\s+after that,?\s+|,\s*and finally\s+|\.\s+finally,?\s+)\s*/i;
+  const parts = t.split(seps);
+  const steps = [];
+  for (const raw of parts) {
+    let s = String(raw || "").trim();
+    s = s.replace(/^(?:\d+[.)]\s*)/, "");
+    s = s.replace(/^(?:and then|and|then|after that,?|next,?|finally,?|first,?)\s+/i, "");
+    s = s.replace(/[\s.,;!]+$/, "").trim();
+    if (!s) continue;
+    steps.push(s.charAt(0).toUpperCase() + s.slice(1));
+  }
+  // A trailing separator with nothing after it ("..., then") is a sentence
+  // that was not finished, not a plan.
+  if (/(?:,|;)\s*(?:and\s+)?then\s*[.!]?$/i.test(t)) return null;
+  if (steps.length < 2 || steps.length > 8) return null;
+  return steps;
+}
+/*PLAN-STEPS-END*/
+const PLAN_RUN_INTRO = "Please do these steps in order, one at a time. Stop and tell me if one fails.";
+let PLAN_SKIP_ONCE = false;
+function planRunText(steps){
+  const lines = steps.map(x => String(x || "").trim()).filter(Boolean).map((x, i) => (i + 1) + ". " + x);
+  return PLAN_RUN_INTRO + "\n" + lines.join("\n");
+}
+// True when the words became a plan preview instead of being sent.
+function offerPlanPreview(text){
+  if(PLAN_SKIP_ONCE){ PLAN_SKIP_ONCE = false; return false; }
+  if(!uiPref("plan_preview") || S.inputTag !== "typed" || ATTACH) return false;
+  const found = planSteps(text);
+  if(!found) return false;
+  document.querySelectorAll("#log .plan-preview").forEach(el => el.remove());
+  let steps = found.slice();
+  const bubble = addMessage("system", "");
+  const msg = bubble.closest(".msg");
+  msg.classList.add("plan-preview");
+  bubble.textContent = "";
+  const title = document.createElement("p");
+  title.className = "plan-title";
+  title.textContent = "Here are the steps. Change, reorder or remove any, then run them.";
+  const list = document.createElement("ol");
+  const actions = document.createElement("div");
+  actions.className = "answer-choices plan-actions";
+  const btn = (label, fn, aria) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = label;
+    if(aria) b.setAttribute("aria-label", aria);
+    b.addEventListener("click", fn);
+    return b;
+  };
+  const go = (words) => {
+    msg.remove();
+    const draft = $("input").value, tag = S.inputTag;
+    $("input").value = words;
+    S.inputTag = "typed";
+    PLAN_SKIP_ONCE = true;
+    sendOrQueue().finally(() => { PLAN_SKIP_ONCE = false; });
+    if(draft){ $("input").value = draft; S.inputTag = tag; }
+  };
+  const paint = () => {
+    list.replaceChildren(...steps.map((step, i) => {
+      const li = document.createElement("li");
+      const input = document.createElement("input");
+      input.value = step;
+      input.setAttribute("aria-label", "Step " + (i + 1));
+      input.addEventListener("input", () => { steps[i] = input.value; });
+      const up = btn("↑", () => { if(i > 0){ [steps[i - 1], steps[i]] = [steps[i], steps[i - 1]]; paint(); } }, "Move step " + (i + 1) + " up");
+      up.disabled = i === 0;
+      const down = btn("↓", () => { if(i < steps.length - 1){ [steps[i + 1], steps[i]] = [steps[i], steps[i + 1]]; paint(); } }, "Move step " + (i + 1) + " down");
+      down.disabled = i === steps.length - 1;
+      const del = btn("✕", () => { steps.splice(i, 1); paint(); }, "Remove step " + (i + 1));
+      li.append(input, up, down, del);
+      return li;
+    }));
+    run.disabled = !steps.some(x => String(x || "").trim());
+  };
+  const run = btn("Run these steps", () => {
+    const kept = steps.map(x => String(x || "").trim()).filter(Boolean);
+    if(!kept.length) return;
+    go(kept.length === 1 ? kept[0] : planRunText(kept));
+  });
+  run.classList.add("primary");
+  const add = btn("Add a step", () => { steps.push(""); paint(); const last = list.querySelector("li:last-child input"); if(last) last.focus(); });
+  const asIs = btn("Send as I wrote it", () => go(text));
+  const cancel = btn("Cancel", () => {
+    msg.remove();
+    if(!$("input").value.trim()){ $("input").value = text; S.inputTag = "typed"; }
+    $("input").focus();
+  });
+  actions.append(run, add, asIs, cancel);
+  bubble.append(title, list, actions);
+  paint();
+  $("input").value = "";
+  $("input").style.height = "auto";
+  const first = list.querySelector("input");
+  if(first) first.focus();
+  return true;
 }
 
 /*FQ-PURE-BEGIN*/
@@ -8435,6 +8580,9 @@ function stopAnswer(){
 
 async function sendOrQueue(){
   const text = $("input").value.trim();
+  // Several things asked for in one typed message: the steps are shown first
+  // (the plan preview). Nothing is sent until Run or "Send as I wrote it".
+  if(text && !SEND_INFLIGHT && !FQ.running && offerPlanPreview(text)) return;
   // Atlas is answering (or the list is handing over its next message): the new
   // words wait in line instead of going out beside it. A "was this answer
   // right?" is an answer mark, not a question, so it is left to the old path.
@@ -8659,6 +8807,11 @@ async function send(){
         // the PC names the change and THIS computer applies it - the same
         // rule and the same storage as the Jarvis bar (animal-shared.js
         // stepTuning, face-tuning.js). Only a listed change is acted on.
+        // "Turn off the plan preview" (Chat helpers, 2026-12-12): this
+        // computer's own switch, applied here; the reply already says so.
+        if(route.ui_pref && typeof route.ui_pref === "object"){
+          saveUiPref(String(route.ui_pref.key || ""), route.ui_pref.on);
+        }
         if(typeof route.face_tuning === "string"){
           const change = route.face_tuning;
           Promise.all([import("./animal-shared.js"), import("./face-tuning.js")]).then(([a, t]) => {

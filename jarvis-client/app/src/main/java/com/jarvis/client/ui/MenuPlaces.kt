@@ -64,6 +64,8 @@ object MenuPlaces {
         // menu id still needs a place here - MenuVisibilityTest fails without
         // this line, and the phone could otherwise not hide the row.
         "idle-new" to "settings.idle-new",
+        // "Chat helpers" (2026-12-12): a CLIENT-SIDE row, like idle-new.
+        "chat-helpers" to "settings.chat-helpers",
         "web-search" to "settings.web-search",
         "prompt-coach" to "settings.prompt-coach",
         "asks-first" to "settings.asks-first",

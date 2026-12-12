@@ -173,6 +173,9 @@ object OpenPlace {
         // Settings. OpenPlaceTest's own new-section check is what requires a
         // decision here for every registry Section.
         "idle-new" to Where.Go(Screen.SETTINGS, "idle-new"),
+        // "Chat helpers" (2026-12-12): its own Settings row on the phone
+        // (SettingsScreen.kt, item "chat-helpers"; ChatHelpersPlate.kt).
+        "chat-helpers" to Where.Go(Screen.SETTINGS, "chat-helpers"),
         // "Data and maths sandbox" (LM-1C, 2026-10-18): the registry's own
         // Section for the switch that offers the small read-only Python tool to
         // the AI model. An ordinary Settings row on the phone

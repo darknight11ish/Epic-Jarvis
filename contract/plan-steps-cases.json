@@ -1,0 +1,24 @@
+{
+  "about": "The plan preview's step splitter (2026-12-12). Both apps split a typed message into steps with the same rule: jarvis-desktop/src/plan-steps.js (and the main window's inline copy) and the phone's net/PlanSteps.kt. Each case is the words typed and the steps both must find, or null for 'not a plan, send it as it is'. The rule only reads the owner's own words; it never calls a model.",
+  "run_intro": "Please do these steps in order, one at a time. Stop and tell me if one fails.",
+  "max_steps": 8,
+  "max_chars": 600,
+  "cases": [
+    {"text": "Check the weather, then email Sam the forecast", "steps": ["Check the weather", "Email Sam the forecast"]},
+    {"text": "first find my last invoice, then add it to the Acme folder, and finally remind me to send it on Friday", "steps": ["Find my last invoice", "Add it to the Acme folder", "Remind me to send it on Friday"]},
+    {"text": "Open the budget sheet; add a row for rent; total the column", "steps": ["Open the budget sheet", "Add a row for rent", "Total the column"]},
+    {"text": "Look up flights to Denver and then text Mia the cheapest one.", "steps": ["Look up flights to Denver", "Text Mia the cheapest one"]},
+    {"text": "Summarize today's notes. Then file them under Work. After that, set a reminder for 5pm.", "steps": ["Summarize today's notes", "File them under Work", "Set a reminder for 5pm"]},
+    {"text": "plan: tidy my downloads, back up my photos, check for updates", "steps": ["Tidy my downloads", "Back up my photos", "Check for updates"]},
+    {"text": "Plan first: clean up the desktop. Empty the bin", "steps": ["Clean up the desktop", "Empty the bin"]},
+    {"text": "What's the weather like?", "steps": null},
+    {"text": "Buy salt and pepper", "steps": null},
+    {"text": "If it rains then remind me to take an umbrella", "steps": null},
+    {"text": "Can you check the weather, then tell me if I need a coat?", "steps": null},
+    {"text": "Email Sam; ", "steps": null},
+    {"text": "plan: email Sam", "steps": null},
+    {"text": "a; b; c; d; e; f; g; h; i", "steps": null},
+    {"text": "Turn on the lights, then", "steps": null},
+    {"text": "Write a poem about rain, then translate it to French", "steps": ["Write a poem about rain", "Translate it to French"]}
+  ]
+}

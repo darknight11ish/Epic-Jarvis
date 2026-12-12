@@ -594,6 +594,10 @@ data class HomeState(
     val choices: List<com.jarvis.client.net.AnswerChoices.Choice> = emptyList(),
     /** Buttons for the question the answer ends on ([com.jarvis.client.net.AnswerButtons]). */
     val answerButtons: com.jarvis.client.net.AnswerButtons.Buttons? = null,
+    /** The plan preview (2026-12-12, net/PlanSteps.kt): the steps found in a
+     *  typed message that asked for several things, or null. Drawn above the
+     *  box until Run, "Send as I wrote it" or Cancel. */
+    val planSteps: List<String>? = null,
     /**
      * The Undo strip for the newest inbox tidy still open to it ("Inbox tidy
      * by voice", 2026-09-28; docs/JARVIS-API.md section 95), or null when
@@ -1102,6 +1106,10 @@ data class HomeActions(
      *  their five minutes running out. A tap approves nothing. */
     val onAnswerButton: (String) -> Unit = {},
     val onAnswerButtonsExpired: () -> Unit = {},
+    /** The plan preview's Run, with the steps as edited; an EMPTY list is
+     *  "Send as I wrote it". Either way ONE ordinary typed message goes. */
+    val onPlanRun: (List<String>) -> Unit = {},
+    val onPlanCancel: () -> Unit = {},
     /** Dismisses [HomeState.cloudOffer] without asking anything. */
     val onDismissCloudOffer: () -> Unit = {},
     /**
@@ -1833,6 +1841,9 @@ fun HomeScreen(
                     onStop = { stopScope.launch { actions.onStopEverything() } },
                     onOpenCards = { cardsOpen = true },
                 )
+            }
+            state.planSteps?.let { found ->
+                PlanPreviewCard(found, actions.onPlanRun, actions.onPlanCancel)
             }
             Composer(
                 state,
@@ -7015,6 +7026,79 @@ private fun AnswerButtonsRow(
                 )
                 Quiet("Send $picked", onClick = { onWords(picked.toString()) })
             }
+        }
+    }
+}
+
+/**
+ * The plan preview (2026-12-12): the steps Atlas found in a typed message that
+ * asked for several things, each one editable, with Up, Down and Remove, and
+ * "Add a step". Run sends ONE ordinary typed message with the numbered steps
+ * (PlanSteps.runText), so every step that acts still raises its own approval
+ * card; "Send as I wrote it" sends the words untouched; Cancel puts them back
+ * in the box. The same card as the desktop's (jarvis_hud.html offerPlanPreview).
+ */
+@Composable
+private fun PlanPreviewCard(
+    found: List<String>,
+    onRun: (List<String>) -> Unit,
+    onCancel: () -> Unit,
+) {
+    val chrome = LocalChrome.current
+    val steps = androidx.compose.runtime.remember(found) {
+        androidx.compose.runtime.mutableStateListOf<String>().apply { addAll(found) }
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(chrome.surface1)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        Text(
+            "Here are the steps. Change, reorder or remove any, then run them.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = chrome.textHi,
+        )
+        steps.forEachIndexed { i, step ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("${i + 1}.", color = chrome.textLo, modifier = Modifier.padding(end = 6.dp))
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .background(chrome.surface2)
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                ) {
+                    BasicTextField(
+                        value = step,
+                        onValueChange = { steps[i] = it },
+                        textStyle = LocalTextStyle.current.merge(
+                            MaterialTheme.typography.bodyMedium.copy(color = chrome.textHi),
+                        ),
+                        cursorBrush = SolidColor(chrome.textHi),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { contentDescription = "Step ${i + 1}" },
+                    )
+                }
+                Quiet("↑", enabled = i > 0, onClick = {
+                    if (i > 0) { val t = steps[i - 1]; steps[i - 1] = steps[i]; steps[i] = t }
+                }, modifier = Modifier.semantics { contentDescription = "Move step ${i + 1} up" })
+                Quiet("↓", enabled = i < steps.size - 1, onClick = {
+                    if (i < steps.size - 1) { val t = steps[i + 1]; steps[i + 1] = steps[i]; steps[i] = t }
+                }, modifier = Modifier.semantics { contentDescription = "Move step ${i + 1} down" })
+                Quiet("✕", onClick = { steps.removeAt(i) },
+                    modifier = Modifier.semantics { contentDescription = "Remove step ${i + 1}" })
+            }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Quiet(
+                "Run these steps",
+                enabled = steps.any { it.isNotBlank() },
+                onClick = { onRun(steps.toList().filter { it.isNotBlank() }) },
+            )
+            Quiet("Add a step", onClick = { steps.add("") })
+            Quiet("Send as I wrote it", onClick = { onRun(emptyList()) })
+            Quiet("Cancel", onClick = onCancel)
         }
     }
 }

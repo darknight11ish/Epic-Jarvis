@@ -170,6 +170,7 @@
             <span class="settings-jump-place-label">Talk and voice</span>
             <a href="#voice">Voice</a>
             <a href="#manner">How Jarvis talks</a>
+            <a href="#chat-helpers">Chat helpers</a>
             <a href="#idle-new">A new conversation starts after</a>
             <a href="#prompt-coach">Prompt coach</a>
           </div>
@@ -1478,6 +1479,24 @@
            decision of 2026-09-28 is unchanged - the old conversation stays in
            History, and "Continue this chat" brings it back. The phone's
            Settings has the same five, in the same words. -->
+      <!-- ── Chat helpers (2026-12-12) ──────────────────────────────────────
+           The owner's "everything throughout atlas adjustable in settings and
+           through the chat or atlas live". One switch per helper the apps draw
+           in the chat. A local choice: ui-prefs-settings.js keeps it in this
+           computer's storage, so it changes at once, raises no approval card
+           and sends nothing. The phone's Settings has the same switches, in the
+           same words, for itself. "Turn off the plan preview" in chat or Atlas
+           Live changes the switch in the app that heard it
+           (backend/jarvis_ui_prefs.py). -->
+      <section class="card" id="chat-helpers">
+        <h2>Chat helpers</h2>
+        <p class="note">Small helpers in the chat. Saved on this computer only, and each one changes at once. You can also say "turn off the plan preview" in the chat or in Atlas Live.</p>
+        <div id="chat-helpers-list"></div>
+        <div class="row">
+          <span class="status" id="chat-helpers-status" role="status"></span>
+        </div>
+      </section>
+
       <section class="card" id="idle-new">
         <h2 id="in-heading">A new conversation starts after</h2>
         <p class="note" id="in-detail">The next message starts a new conversation after this long with nothing said. The old one stays in History, and Continue brings it back.</p>
@@ -4328,6 +4347,7 @@
     <script type="module" src="calendar-settings.js"></script>
     <script type="module" src="voiceprint-settings.js"></script>
     <script type="module" src="idle-new-settings.js"></script>
+    <script type="module" src="ui-prefs-settings.js"></script>
 <script type="module" src="todo-carryover-settings.js"></script>
     <script type="module" src="prompt-coach-settings.js"></script>
     <script type="module" src="thinking-settings.js"></script>

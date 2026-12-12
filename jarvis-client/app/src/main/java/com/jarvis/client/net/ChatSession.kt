@@ -567,6 +567,20 @@ class ChatSession(
         _screenshotChange.value = null
     }
 
+    private val _uiPrefChange = MutableStateFlow<Pair<String, Boolean>?>(null)
+
+    /**
+     * "Turn off the plan preview" (Chat helpers, 2026-12-12,
+     * [com.jarvis.client.data.UiPrefTable.fromRoute]): the switch and its new
+     * value, or null. `MainActivity` applies it to this phone's own switch,
+     * once, then calls [consumeUiPrefChange].
+     */
+    val uiPrefChange: StateFlow<Pair<String, Boolean>?> = _uiPrefChange.asStateFlow()
+
+    fun consumeUiPrefChange() {
+        _uiPrefChange.value = null
+    }
+
     private val _faceTuningChange = MutableStateFlow<String?>(null)
 
     /**
@@ -812,6 +826,7 @@ class ChatSession(
         _openSettings.value = null
         _menuChange.value = null
         _screenshotChange.value = null
+        _uiPrefChange.value = null
         _callRecordDirective.value = null
         _fileUnder.value = null
         _topicPick.value = null
@@ -1051,6 +1066,8 @@ class ChatSession(
                         _menuChange.value = MenuRoute.fromRoute(routeHeader)
                         // "Allow screenshots": this phone's own Security switch.
                         _screenshotChange.value = ScreenshotRoute.fromRoute(routeHeader)
+                        // "Turn off the plan preview": this phone's own switch.
+                        _uiPrefChange.value = com.jarvis.client.data.UiPrefTable.fromRoute(routeHeader)
                         // "Record call" (2026-11-04): arm or stop this phone's
                         // call recorder. A machine directive, read from the
                         // same header - nothing is said on screen by it.
@@ -1428,6 +1445,7 @@ class ChatSession(
         _openSettings.value = null
         _menuChange.value = null
         _screenshotChange.value = null
+        _uiPrefChange.value = null
         _callRecordDirective.value = null
         _fileUnder.value = null
         _topicPick.value = null

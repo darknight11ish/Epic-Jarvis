@@ -206,6 +206,16 @@ object SettingsSearch {
             ),
         ),
         Row(
+            // "Chat helpers" (2026-12-12): the switches for the helpers this
+            // phone draws in the chat, saved on this phone. The two switch
+            // names are UiPrefTable's rows, named in the label.
+            key = "chat-helpers", title = "Chat helpers",
+            label = "Chat helpers; plan preview; show the steps first; buttons inside answers; " +
+                "answer buttons; choice buttons",
+            quotes = listOf("Small helpers in the chat."),
+            source = JUMP + listOf(PLATES + "ChatHelpersPlate.kt"),
+        ),
+        Row(
             key = "prompt-coach", title = "Prompt coach",
             label = "Coach this; rewrite a question; score a prompt",
             quotes = listOf("Prompt coach"),

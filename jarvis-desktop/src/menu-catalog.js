@@ -461,6 +461,28 @@ export const MENUS = [
     ]
   },
   {
+    "id": "settings.chat-helpers",
+    "title": "Chat helpers",
+    "about": "Switches for the small helpers in the chat, like the plan preview.",
+    "apps": [
+      "desktop",
+      "phone"
+    ],
+    "area": "settings",
+    "view": "",
+    "kind": "card",
+    "group": null,
+    "parent": null,
+    "hide": true,
+    "collapse": true,
+    "why": "",
+    "names": [
+      "chat helpers",
+      "the chat helpers",
+      "chat helper switches"
+    ]
+  },
+  {
     "id": "settings.idle-new",
     "title": "A new conversation starts after",
     "about": "How long a chat can sit idle before the next message starts a new one.",
@@ -3133,6 +3155,8 @@ export const ALIASES = {
   "captcha hand-off": "settings.handoff",
   "captcha window": "settings.handoff-front",
   "chat card": "settings.second-card.chat-card",
+  "chat helper switches": "settings.chat-helpers",
+  "chat helpers": "settings.chat-helpers",
   "chat history": "brain.tab.history",
   "chat history and conversations": "brain.history.conversations",
   "chat tags": "brain.history.tags",

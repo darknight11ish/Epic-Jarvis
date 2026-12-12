@@ -324,6 +324,7 @@ import {
 // automatic restart apart from a deliberate stop.
 import { paintAutoNotice } from "./lane-auto.js";
 import { buttonsFromLine, buttonsFromBody, drawButtons } from "./answer-buttons.js";
+import { readPref, savePref, fromRoute as uiPrefFromRoute } from "./ui-prefs.js";
 
 const TAURI = globalThis.__TAURI__;
 const IS_TAURI = Boolean(TAURI && TAURI.core && TAURI.core.invoke);
@@ -1797,6 +1798,9 @@ function applyHeaderRoute(route) {
   }
   openSettingsFromRoute(state.turnRoute);
   applyFaceTuningFromRoute(state.turnRoute);
+  // "Turn off the plan preview" (Chat helpers, ui-prefs.js): this computer's own switch.
+  const uiPref = uiPrefFromRoute(state.turnRoute);
+  if (uiPref) savePref(uiPref.key, uiPref.on);
   cloudOfferFromRoute(state.turnRoute);
   state.choices = Array.isArray(state.turnRoute?.choices) ? state.turnRoute.choices : [];
   openBrainFromRoute(state.turnRoute);
@@ -4802,7 +4806,7 @@ function paintChoices() {
   const list = state.phase === "done" ? state.choices || [] : [];
   // No "which one?" question from the PC: the answer's own buttons, if it
   // asked for any. A tap types words and sends them; it approves nothing.
-  if (!list.length && state.phase === "done" && state.answerButtons) {
+  if (!list.length && state.phase === "done" && state.answerButtons && readPref("answer_buttons")) {
     const drawn = drawButtons(box, state.answerButtons, (words) => {
       state.answerButtons = null;
       paintChoices();

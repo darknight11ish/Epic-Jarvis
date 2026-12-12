@@ -295,6 +295,12 @@ SECTIONS: tuple = (
     # Settings row, where the five choices are made by hand; there is no spoken
     # "adjust", on purpose - there is no existing function to call, and a
     # spoken change would have to be a new, parallel mutation path.
+    # "Chat helpers" (2026-12-12): the switches for the helpers the apps
+    # draw in the chat - buttons inside answers and the plan preview first.
+    # BOTH apps: settings.html's id="chat-helpers" and the phone's Settings
+    # row with the same item key. Each app keeps its own switches; turning
+    # one by name is jarvis_ui_prefs.py's sentence, not this table's.
+    Section("chat-helpers", ("chat helpers", "the chat helpers", "chat helper switches")),
     Section("idle-new", ("a new conversation starts after", "when a new conversation starts",
                          "new conversation timing", "how long a chat stays open",
                          "how long before a new chat", "the quiet minutes",

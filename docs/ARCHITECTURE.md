@@ -3069,6 +3069,10 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **The plan preview is not on the desktop's quick bar** (2026-12-12). The PC's main window and the
+  phone show it; the quick bar is the one-line box for a quick question and has no room for an
+  editable list, so a several-step message typed there is sent as written. Its switch, like every chat
+  helper's, is per app (Settings -> Chat helpers), because each helper is drawn by the app.
 - **Progress updates to the phone are a settings-file switch and a chat phrase, and have no screen in
   either app yet** (2026-12-11). `jarvis_phone_updates.py` sends short fixed lines OUT through the
   owner's own ntfy server, reached only over Tailscale, when a background task checkpoints, finishes,

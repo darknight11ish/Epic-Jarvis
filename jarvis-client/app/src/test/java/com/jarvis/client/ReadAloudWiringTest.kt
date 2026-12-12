@@ -122,7 +122,9 @@ class ReadAloudWiringTest {
         val activity = source("MainActivity.kt")
         assertEquals(
             "a typed send still calls the session directly",
-            3,
+            // The fourth is the plan preview's Run (2026-12-12), which sends
+            // through the same wrapper.
+            4,
             activity.split("JarvisRuntime.sendTypedChat(").size - 1,
         )
         assertEquals(

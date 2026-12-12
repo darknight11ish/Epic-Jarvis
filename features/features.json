@@ -14,6 +14,25 @@
     ]
   },
   {
+    "id": "chat-helpers",
+    "group": "Talking",
+    "title": "Chat helpers: buttons inside answers and the plan preview",
+    "what": "When an answer asks you to pick, the choices show as buttons under it. When you type several things in one message, the steps show first so you can change, reorder or remove them before anything starts.",
+    "where": "Settings, Chat helpers. Each helper has its own switch there, on the PC and on the phone. You can also say \"turn off the plan preview\" or \"hide the answer buttons\".",
+    "asks": "No card. A button or Run only sends words for you.",
+    "limit": "Each app keeps its own switches. Spoken answers get no buttons, and the quick bar shows no plan preview.",
+    "surface": "both",
+    "covers": [
+      "settings.chat-helpers"
+    ],
+    "aliases": [
+      "chat helpers",
+      "plan preview",
+      "answer buttons",
+      "buttons inside answers"
+    ]
+  },
+  {
     "id": "prompt-coach",
     "group": "Talking",
     "title": "Check a prompt before you send it",

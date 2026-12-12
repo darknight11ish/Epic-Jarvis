@@ -277,6 +277,13 @@ MENUS: tuple = (
     # same five on both apps - 30 minutes (the default), 10 minutes, 1 hour,
     # 4 hours, or never (a conversation then ends only when the owner starts a
     # new one). Each app keeps its own; nothing about it is sent anywhere.
+    # "Chat helpers" (2026-12-12): one switch per helper the apps draw in the
+    # chat (buttons inside answers, the plan preview, ...). Each app keeps its
+    # own switches (ui-prefs.js, UiPrefs.kt); "turn off the plan preview" in
+    # chat changes the app that heard it (jarvis_ui_prefs.py).
+    _m("settings.chat-helpers", "Chat helpers",
+       "Switches for the small helpers in the chat, like the plan preview.",
+       names=("chat helpers", "the chat helpers", "chat helper switches")),
     _m("settings.idle-new", "A new conversation starts after",
        "How long a chat can sit idle before the next message starts a new one.",
        names=("a new conversation starts after", "new conversation timing",

@@ -2981,6 +2981,9 @@ ADJUST_SECTIONS = {
                        ("turn on the sun and moon", "switch"),
                        ("use home assistant for the weather", "choice")),
     "menu-visibility": (("hide the brain menu", "menu"),),
+    # The chat helpers (2026-12-12, jarvis_ui_prefs.py): each switch is the
+    # asking app's own, flipped by the ui_pref route field, like menu-visibility.
+    "chat-helpers": (("turn off the plan preview", "switch"),),
     "handoff": (("set the captcha hand-off to patient", "choice"),),
     "handoff-front": (("bring the captcha window to the front", "choice"),),
     # A pseudo-place for the Brain Memory topic picker: the topic mode IS
@@ -3445,6 +3448,7 @@ OWN_CONTROLS = {
     "limits": ((), ("settings_budget",), {}),
     "manner": ((), ("manner_from_now_on",), {}),
     "menu-visibility": ((), ("menu_visibility",), {}),
+    "chat-helpers": ((), ("ui_pref",), {}),
     "picture-mode": (("screen_picture",), ("settings_bool",), {}),
     "reach": ((), ("settings_tool",), {}),
     "topics": ((), ("topic_mode",), {}),

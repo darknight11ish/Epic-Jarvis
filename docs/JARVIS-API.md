@@ -6645,6 +6645,29 @@ quick bar (`offerAnswerButtons()`, `answer-buttons.js`) and the phone
 (`net/AnswerButtons.kt`, Home) draw the same buttons; they go with the next
 message or after five minutes, and a half written message in the box is kept.
 
+**Plan preview and the chat helpers' switches** (2026-12-12,
+`jarvis_ui_prefs.py`). When the owner TYPES several things in one message
+("check the weather, then email Sam the forecast"), the PC's main window and
+the phone show the steps first, before anything is sent: each step can be
+edited, moved up or down, or removed, and a step can be added. **Run these
+steps** sends ONE typed message, a fixed opening line and a numbered list, so
+the model does them in order and anything that acts still raises its own card;
+**Send as I wrote it** sends the original words. The split is the same on both
+apps and is held to one cases file (`contract/plan-steps-cases.json`): a
+question is never split unless it starts with "plan:", and nothing over eight
+steps or 600 characters is split. Nothing changes on the PC: no route, no new
+field in a request.
+
+The buttons inside answers and the plan preview each have an on/off switch in
+**Settings -> Chat helpers** on both apps. Each switch is saved in the app it
+was changed in (this PC's app storage, `src/ui-prefs.js`; the phone's
+`UiPrefs.kt`), because each helper is drawn by that app. Saying "turn off the
+plan preview" (or "show buttons inside answers", and the like, typed or in Atlas
+Live) is answered by the quick path with no model, and the reply carries
+`"ui_pref": {"key": "plan_preview", "on": false}` in `X-Jarvis-Route`; the app
+that asked applies it to its own switch and nothing else. The PC writes
+nothing.
+
 **A temporary chat** still sets the reminder - it is an action, not memory -
 and, as for any temporary chat, the chat is not kept and nothing is learned.
 

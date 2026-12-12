@@ -1013,6 +1013,8 @@ class MainActivity : FragmentActivity() {
         // is the least useful thing it could say about that.
         runCatching { JarvisRuntime.initialize(this) }
             .onFailure { startupError.value = it.stackTraceToString() }
+        // The chat helpers' switches (Settings, Chat helpers; data/UiPrefs.kt).
+        runCatching { com.jarvis.client.data.UiPrefs.load(this) }
 
         lastCrash.value = CrashLog.read(this)
         // The body tap only focuses a card and is harmless to re-read; the
@@ -1566,6 +1568,11 @@ class MainActivity : FragmentActivity() {
         // It used to be appended into the draft, where it became - to the
         // PC - the owner's own words.
         var sharedHeld by rememberSaveable { mutableStateOf<String?>(null) }
+        // The plan preview (2026-12-12, net/PlanSteps.kt): the steps found in a
+        // typed message that asked for several things, shown above the box
+        // until Run, "Send as I wrote it" or Cancel. Nothing is sent before.
+        var planSteps by remember { mutableStateOf<List<String>?>(null) }
+        var planOriginal by remember { mutableStateOf("") }
 
         // A share from another app's share sheet arrives as an Intent extra,
         // not through the runtime, so it is picked up here rather than sent
@@ -2130,6 +2137,17 @@ class MainActivity : FragmentActivity() {
         val cloudCard by chat.cloudCard.collectAsState()
         val answerChoices by chat.choices.collectAsState()
         val answerButtons by chat.answerButtons.collectAsState()
+        // The chat helpers' switches (Settings, Chat helpers; data/UiPrefs.kt).
+        val uiPrefs by com.jarvis.client.data.UiPrefs.state.collectAsState()
+        // "Turn off the plan preview" by chat or Atlas Live (X-Jarvis-Route
+        // `ui_pref`): this phone's own switch, applied once, with a notice.
+        val uiPrefWish by chat.uiPrefChange.collectAsState()
+        LaunchedEffect(uiPrefWish) {
+            val (key, on) = uiPrefWish ?: return@LaunchedEffect
+            chat.consumeUiPrefChange()
+            com.jarvis.client.data.UiPrefs.set(this@MainActivity, key, on)
+            JarvisRuntime.setNotice(com.jarvis.client.data.UiPrefTable.notice(key, on))
+        }
         // "Inbox tidy by voice" (2026-09-28; docs/JARVIS-API.md section 95):
         // the newest tidy still open to Undo, as the PC last said - its
         // minutes run down on the runtime's clock, and an Undo whose ten
@@ -4570,7 +4588,10 @@ class MainActivity : FragmentActivity() {
                             cloudOffer = cloudOffer,
                             cloudCard = cloudCard,
                             choices = answerChoices,
-                            answerButtons = answerButtons,
+                            answerButtons = answerButtons.takeIf {
+                                uiPrefs[com.jarvis.client.data.UiPrefTable.ANSWER_BUTTONS] != false
+                            },
+                            planSteps = planSteps,
                             inboxTidy = inboxTidyHeld?.let { held ->
                                 com.jarvis.client.net.InboxTidy.strip(
                                     com.jarvis.client.net.InboxTidy.aged(
@@ -4691,6 +4712,20 @@ class MainActivity : FragmentActivity() {
                                                 draftPasted = false
                                             }
                                         }
+                                    } else if (
+                                        pic == null && doc == null && shared == null &&
+                                        tag == Provenance.TYPED &&
+                                        uiPrefs[com.jarvis.client.data.UiPrefTable.PLAN_PREVIEW] != false &&
+                                        com.jarvis.client.net.PlanSteps.steps(text) != null
+                                    ) {
+                                        // Several things in one typed message:
+                                        // show the steps first (the plan preview).
+                                        // Nothing is sent until Run or "Send as
+                                        // I wrote it" (onPlanRun below).
+                                        planSteps = com.jarvis.client.net.PlanSteps.steps(text)
+                                        planOriginal = text
+                                        draft = ""
+                                        draftPasted = false
                                     } else if (note != null) {
                                         scope.launch {
                                             if (JarvisRuntime.fileChatNote(note) && draft == text) {
@@ -5151,6 +5186,33 @@ class MainActivity : FragmentActivity() {
                                 onChoicesExpired = { chat.dismissChoices() },
                                 onAnswerButton = { words -> scope.launch { chat.pickAnswerButton(words) } },
                                 onAnswerButtonsExpired = { chat.dismissAnswerButtons() },
+                                // The plan preview: Run sends ONE ordinary typed
+                                // message (PlanSteps.runText), so every step that
+                                // acts still raises its own approval card.
+                                onPlanRun = { steps ->
+                                    planSteps = null
+                                    val kept = steps.map { it.trim() }.filter { it.isNotEmpty() }
+                                    val words = when (kept.size) {
+                                        0 -> planOriginal
+                                        1 -> kept[0]
+                                        else -> com.jarvis.client.net.PlanSteps.runText(kept)
+                                    }
+                                    scope.launch {
+                                        val answer = JarvisRuntime.sendTypedChat(
+                                            words, provenance = Provenance.TYPED, shared = null, attachment = null,
+                                        )
+                                        putBackUnsent(answer, null, null)
+                                        // A send that never got through puts the
+                                        // owner's own words back in the box, as an
+                                        // ordinary failed message keeps them there.
+                                        val back = StagedLine.comesBack(answer, JarvisRuntime.chat.error.value != null)
+                                        if (back && draft.isBlank()) draft = planOriginal
+                                    }
+                                },
+                                onPlanCancel = {
+                                    planSteps = null
+                                    if (draft.isBlank()) draft = planOriginal
+                                },
                                 onDismissCloudOffer = { chat.dismissCloudOffer() },
                                 // "Inbox tidy by voice": Undo, one tap, no
                                 // card. Held on a stale link in the runtime.
