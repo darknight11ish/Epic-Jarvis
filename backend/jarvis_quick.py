@@ -12891,7 +12891,11 @@ def _run_skill_menu_info() -> Result:
     root, note = _skill_menu_words()
     # "What skills do you have?" lands here too, so the answer also LISTS them
     # (2026-12-11), and the connectors beside them, when there are any.
-    listed = _skills_connectors_words(when_empty=False)
+    # B16 (field run 2026-12-11): with nothing installed this added nothing, so
+    # "what skills do you have" described the menu while "what connectors do you
+    # have" said "none installed yet" - two answers that read as a contradiction.
+    # Both now say the same installed facts.
+    listed = _skills_connectors_words(when_empty=True)
     return Result(
         "Yes - there is a real Skills menu on this PC: Settings, Skills. It installs "
         "a SKILL.md from a folder or a .zip, imports Hermes skills from " + root +
@@ -41712,7 +41716,7 @@ def _skills_connectors_words(*, when_empty: bool) -> str:
         lines.append(f"Skills I can follow ({len(skills)}): "
                      + "; ".join(_skill_line(n, d) for n, d in shown) + more + ".")
     else:
-        lines.append("Skills I can follow: none installed yet.")
+        lines.append("Skills I can follow: none installed yet (Settings, Skills installs one).")
     if off:
         lines.append("Turned off (kept, not used): " + ", ".join(n for n, _ in off[:12])
                      + ". Turning one on asks you first.")
