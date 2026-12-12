@@ -43202,7 +43202,7 @@ KDE Connect idea 1 (ideas only). Until now every ability was a PC-wide switch; s
 A named project is only said back ("Opening your projects (\"Atlas\" is on the list.)"); the screen shows every project. Not field-tested on a real PC or phone.
 
 
-## 240. Battery both ways (added 2026-12-12)
+## 241. Battery both ways (added 2026-12-12)
 
 KDE Connect idea 2 (ideas only). In `backend/jarvis_devices.py`; no new module or patch.
 
