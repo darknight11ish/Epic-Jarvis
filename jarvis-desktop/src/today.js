@@ -174,7 +174,7 @@ export const PROPOSALS_DETAIL =
   "created until you act on one.";
 export const PROPOSALS_OFF =
   "Said-I'd-do suggestions are off. Turning them on asks for your approval first: " +
-  "Jarvis reads your own words in recent chats (never an incognito or crisis chat).";
+  "Atlas reads your own words in recent chats (never an incognito or crisis chat).";
 export const PROPOSALS_ON_LABEL = "Turn on (asks first)";
 export const PROPOSALS_OFF_LABEL = "Turn off";
 export const PROPOSALS_WAITING = "Waiting for your approval. Nothing has changed yet.";
@@ -182,16 +182,16 @@ export const PROPOSALS_TURNED_ON = "Said-I'd-do suggestions are on.";
 export const PROPOSALS_TURNED_OFF = "Said-I'd-do suggestions are off.";
 
 /** A due reminder's own controls. */
-export const DO_THIS_LABEL = "⚡ Do This With Jarvis";
-export const DO_THIS_COPIED = "Prompt copied - paste it into the Jarvis bar.";
+export const DO_THIS_LABEL = "⚡ Do This With Atlas";
+export const DO_THIS_COPIED = "Prompt copied - paste it into the Atlas bar.";
 export const DO_THIS_COPY_FAILED = "Could not copy the prompt.";
 export const BREAK_LABEL = "✨ Break Into 3 Easy Steps";
-export const BREAK_COPIED = "Prompt copied - paste it into the Jarvis bar to break it up.";
+export const BREAK_COPIED = "Prompt copied - paste it into the Atlas bar to break it up.";
 export const SNOOZE_LABEL = "⏱ Snooze";
 export const SNOOZED_SAID = "Snoozed.";
 export const SNOOZE_FAILED = "Could not snooze that.";
 export const SENSITIVE_NOTE =
-  "Sensitive: Jarvis will not offer to break this into steps.";
+  "Sensitive: Atlas will not offer to break this into steps.";
 
 /** A proposal's one tap: a prompt for the owner to send, never a reminder. */
 export const REMIND_LABEL = "Remind me…";
@@ -230,7 +230,7 @@ export function cockpitOf(view) {
  *  2026-10-27, row 5). A page that draws nothing here draws a clear day, which
  *  is a claim it cannot make: the question was never answered. */
 export const BOARD_UNREADABLE =
-  "Jarvis could not read today's board from your PC. That does not mean nothing is due - " +
+  "Atlas could not read today's board from your PC. That does not mean nothing is due - " +
   "it means this page could not ask. Try again in a moment.";
 
 /** Did the board's own read fail (as opposed to a PC that has no board)? */

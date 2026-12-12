@@ -4019,7 +4019,7 @@ html[data-hud-shell="split-stage"] .dock-label{
            shell there is no gear, so this door stays hidden. -->
       <button class="ghost hud-head-door" id="hud-ai-mode-door" type="button"
               aria-haspopup="menu" aria-expanded="false"
-              title="AI Mode: how Jarvis thinks and talks">AI Mode: <span id="hud-ai-mode-name">Auto</span><span class="hud-head-caret" aria-hidden="true"> &#9662;</span></button>
+              title="AI Mode: how Atlas thinks and talks">AI Mode: <span id="hud-ai-mode-name">Auto</span><span class="hud-head-caret" aria-hidden="true"> &#9662;</span></button>
       <button class="ghost hud-head-door" id="hud-open-brain-door" type="button"
               title="Open the Brain window: memory, models, skills, history">Open Brain</button>
       <button class="ghost hud-head-door" id="hud-settings-door" type="button"
@@ -4129,7 +4129,7 @@ html[data-hud-shell="split-stage"] .dock-label{
           Talk
         </button>
         <button type="button" class="hud-nav-tab" data-hud-nav="galaxy"
-                aria-pressed="false" title="Memory Map: the Galaxy picture of what Jarvis remembers">
+                aria-pressed="false" title="Memory Map: the Galaxy picture of what Atlas remembers">
           <span class="hud-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.2" cy="7" r="1.9"/><circle cx="18" cy="9" r="1.9"/><circle cx="9" cy="17.4" r="1.9"/><path d="M7.8 8.2l7.4 1.1M16.6 10.4l-5.8 5.3"/></svg></span>
           Memory Map
         </button>
@@ -4212,7 +4212,7 @@ html[data-hud-shell="split-stage"] .dock-label{
              orb below stands in this same box only while that page has not
              loaded (or cannot be served); see "the browser HUD's face" in
              the style. -->
-        <iframe id="reactor" title="Jarvis" tabindex="-1" aria-hidden="true"></iframe>
+        <iframe id="reactor" title="Atlas" tabindex="-1" aria-hidden="true"></iframe>
         <div class="reactor-orb" aria-hidden="true"></div>
         <div class="reactor-state" id="reactor-state">standing by</div>
         <!-- Cockpit layout: the core sits large while the conversation is
@@ -4655,7 +4655,7 @@ html[data-hud-shell="split-stage"] .dock-label{
       <!-- Cockpit layout hides the six dash rows until a turn has actually
            run, and says this instead. The rows are always in the document:
            the page's tests read them, and a later turn fills them. -->
-      <p class="bento-empty" id="telemetry-empty">Ask Jarvis a question to see speed stats</p>
+      <p class="bento-empty" id="telemetry-empty">Ask Atlas a question to see speed stats</p>
       <div class="readout"><span class="k">answered by</span><span class="v gold" id="r-model">—</span></div>
       <div class="readout"><span class="k">latency</span><span class="v" id="r-latency">—</span></div>
       <div class="readout"><span class="k">tokens</span><span class="v" id="r-tokens">—</span></div>
@@ -9496,7 +9496,7 @@ async function loadPresets(){
     // A read that did not land is not a "yes": fail closed.
     S.cloudEscalate = false;
     renderPresets();
-    presetWords("This PC's Jarvis did not list its focus presets ("
+    presetWords("This PC's Atlas did not list its focus presets ("
       + ((e && e.message) || "no answer") + "). Update the backend by running "
       + "apply-patches.ps1, then reload this window.");
   }
@@ -9791,7 +9791,7 @@ async function boot(){
     addMessage("jarvis", "Ready. What are we working on?");
     if(S.jarvisMemory){
       addMessage("system",
-        "Routing is holding everything on the local model. Jarvis is injecting " +
+        "Routing is holding everything on the local model. Atlas is injecting " +
         "your stored facts server-side into every request, so escalating would " +
         "send them to a free-tier cloud model. Set agent.context_from_memory = " +
         "false in config.toml and the HUD will handle recall itself — relevance " +
@@ -9853,8 +9853,8 @@ async function readGraph({ atBoot = false } = {}){
     graph.nodes.forEach(n => { if(n && n.group === "core") n.label = "Atlas"; });
     if(atBoot && graph.nodes.length < 3){
       addMessage("system", graph.nodes.length
-        ? "Your brain map is small so far. It fills in as you keep facts Jarvis learns."
-        : "Your brain map is empty so far. It fills in as you keep facts Jarvis learns.");
+        ? "Your brain map is small so far. It fills in as you keep facts Atlas learns."
+        : "Your brain map is empty so far. It fills in as you keep facts Atlas learns.");
     }
   }catch(e){
     graph = atBoot ? demoGraph() : null;
@@ -10628,7 +10628,7 @@ function apprCardHtml(p, now){
     + `<div class="who">${apprEscape(apprTitle(p))}</div>`;
   if(raised){
     html += `<div class="raised"><b>${apprEscape(raised.text
-              || "Tier raised - something Jarvis read tried to rush you")}</b>`
+              || "Tier raised - something Atlas read tried to rush you")}</b>`
       + (raised.quote ? `<div class="quote">\u201c${apprEscape(raised.quote)}\u201d</div>` : "")
       + (raised.source ? `<div class="src">from ${apprEscape(raised.source)}</div>` : "")
       + `<div class="src">Take your time: nothing runs until you decide.</div></div>`;
@@ -10649,7 +10649,7 @@ function apprCardHtml(p, now){
   }
   if(apprCutOff(p)){
     html += `<div class="risk">This request was cut off before it reached this card, `
-      + `so it cannot be approved here. Deny it and ask Jarvis for a shorter plan.</div>`;
+      + `so it cannot be approved here. Deny it and ask Atlas for a shorter plan.</div>`;
   }
   // Deny on the left, Approve on the right: the same order on every screen.
   // A card with no readable detail has NO Approve to press (2026-11-18) - it
@@ -10815,7 +10815,7 @@ function shInvoke(name, args){
   const tauri = window.__TAURI__;
   const fn = tauri && tauri.core && tauri.core.invoke;
   if(typeof fn !== "function") {
-    return Promise.reject(new Error("This needs the Jarvis desktop window."));
+    return Promise.reject(new Error("This needs the Atlas desktop window."));
   }
   return fn(name, args);
 }
@@ -12820,7 +12820,7 @@ subscribe();
     var tauri = window.__TAURI__;
     var fn = tauri && tauri.core && tauri.core.invoke;
     if (typeof fn !== "function") {
-      return Promise.reject(new Error("Changing reminders needs the Jarvis desktop window."));
+      return Promise.reject(new Error("Changing reminders needs the Atlas desktop window."));
     }
     return fn(name, args);
   }
@@ -14364,11 +14364,11 @@ subscribe();
       var path = $("rem-then-path").value.trim();
       return (path ? "At its time it names " + path + " and waits for you to press Open."
         : "The whole path of a picture, PDF, text or Office file, in a folder " +
-          "Jarvis may look in (Settings, Folders).")
+          "Atlas may look in (Settings, Folders).")
         + " It opens on this PC, never on the phone, and nothing opens on its own.";
     }
     if (kind === "run-task") {
-      return "At its time Jarvis asks you ONCE on a card before it " +
+      return "At its time Atlas asks you ONCE on a card before it " +
         taskWords($("rem-then-task").value) + ". Nothing happens unless you say yes, " +
         "and if you say no the reminder stays in your list as it was.";
     }
@@ -14439,7 +14439,7 @@ subscribe();
           "C:\\Users\\you\\Pictures\\taxes.png.");
       }
       if (/["<>|]/.test(path)) {
-        return new Error("That is not a file path Jarvis will open.");
+        return new Error("That is not a file path Atlas will open.");
       }
       return { kind: "open-file", path: path };
     }
@@ -14708,7 +14708,7 @@ subscribe();
      *  real calendar (2026-10-30, the fail-open fix). It says so, and says
      *  where the events still are, so an unreadable answer can never look
      *  like an empty week. */
-    var UNKNOWN_NOTE = "Your PC's Jarvis answered in a shape this window does not "
+    var UNKNOWN_NOTE = "Your PC's Atlas answered in a shape this window does not "
       + "understand, so nothing is drawn from it - not an event, not an empty day. "
       + "Your events are kept on the PC.";
 
@@ -15129,7 +15129,7 @@ subscribe();
         banner.textContent = OFF_BANNER;
       } else if (!read.available) {
         banner.textContent = "The calendar isn't available right now: "
-          + (read.why || "your PC's Jarvis did not answer.") + " Everything else in Jarvis still works.";
+          + (read.why || "your PC's Jarvis did not answer.") + " Everything else in Atlas still works.";
       } else if (read.hidden) {
         banner.textContent = "App lock is on: titles, places and notes are hidden. "
           + "The dates, times and counts are still right.";
@@ -15320,7 +15320,7 @@ subscribe();
           box.appendChild(el("p", "cal-day-empty",
             "The Jarvis Calendar is off, so this day is not being read."));
         } else if (before) {
-          box.appendChild(el("p", "cal-day-empty", "Jarvis's calendar starts on "
+          box.appendChild(el("p", "cal-day-empty", "Atlas's calendar starts on "
             + longDay(state.read.window.start) + ", so this day was not read."));
         } else if (state.read && state.read.available === false) {
           box.appendChild(el("p", "cal-day-empty", "The calendar could not be read, so this is not a claim that the day is empty."));
@@ -15414,9 +15414,9 @@ subscribe();
         return "Your PC's Jarvis does not have the calendar yet. Update Jarvis on the PC to add it.";
       }
       if (status === 401 || status === 403) {
-        return "Your PC's Jarvis refused the read (HTTP " + status + "). Pair this app again if it keeps saying that.";
+        return "Your PC's Atlas refused the read (HTTP " + status + "). Pair this app again if it keeps saying that.";
       }
-      return "Your PC's Jarvis answered HTTP " + status + ".";
+      return "Your PC's Atlas answered HTTP " + status + ".";
     }
     function refresh(force) {
       if (state.loading) return Promise.resolve();
@@ -15440,7 +15440,7 @@ subscribe();
         })
         .catch(function () {
           state.read = readCalendar({ available: false,
-            error: "Cannot reach your PC's Jarvis right now. Your events are kept on the PC." });
+            error: "Cannot reach your PC's Atlas right now. Your events are kept on the PC." });
         })
         .then(function () {
           state.loading = false;
@@ -15732,7 +15732,7 @@ subscribe();
     }
     /** What a page with no shell says instead of pretending a write happened. */
     function noShell() {
-      return Promise.reject(new Error("The calendar needs the Jarvis desktop window."));
+      return Promise.reject(new Error("The calendar needs the Atlas desktop window."));
     }
 
     /* ---- navigation ---------------------------------------------------- */
@@ -16342,7 +16342,7 @@ mountOneBoxMenu();
     // Everything else is already a sentence written for a person (live.rs: a
     // stale link, App lock, a non-local server). Repeat it, never soften it,
     // and never claim it started.
-    return why || "This PC did not say why. Check that Jarvis is running, then try again.";
+    return why || "This PC did not say why. Check that Atlas is running, then try again.";
   }
 
   let refusalTimer = 0;
@@ -16512,7 +16512,7 @@ window.hudHistoryHost = {
     if (record) {
       addMessage(
         "system",
-        "This is a record of a conversation with someone other than Jarvis, kept in History. " +
+        "This is a record of a conversation with someone other than Atlas, kept in History. " +
           "It can be read here, and it cannot be carried on: what you type now starts a new chat."
       );
     }

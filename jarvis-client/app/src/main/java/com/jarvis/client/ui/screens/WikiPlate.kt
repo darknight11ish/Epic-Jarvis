@@ -142,7 +142,7 @@ private fun WikiBody(
         Gap(8)
         if (v.sources.isEmpty()) {
             Text(
-                "Sources is empty. Put .md or .txt files in Jarvis Wiki/Sources in your " +
+                "Sources is empty. Put .md or .txt files in Atlas Wiki/Sources in your " +
                     "vault. Other kinds of file are not read yet.",
                 style = MaterialTheme.typography.bodySmall,
                 color = chrome.textLo,

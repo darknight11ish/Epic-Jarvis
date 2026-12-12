@@ -377,7 +377,7 @@ export const SUGGEST_ERRORS = Object.freeze({
 });
 /** This app's own words (not in the shared list): a PC that cannot suggest tags yet. */
 export const SUGGEST_OLD_PC =
-  "This PC's Jarvis cannot suggest tags yet. Update it by running apply-patches.ps1 on the PC.";
+  "This PC's Atlas cannot suggest tags yet. Update it by running apply-patches.ps1 on the PC.";
 export const SUGGEST_ASKING = "Asking your PC…";
 export const SUGGEST_READING = "Reading…";
 

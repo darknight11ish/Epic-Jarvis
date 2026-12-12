@@ -111,8 +111,8 @@ object AutoLearn {
             path = "/api/memory/learning/paraphrase",
             action = "learning_paraphrase_enable",
             title = "Save facts even when Jarvis had to reword them",
-            under = "When a fact's words are Jarvis's own rather than yours, it saves it and " +
-                "marks it \"Jarvis's own words\" instead of asking. It may write down " +
+            under = "When a fact's words are Atlas's own rather than yours, it saves it and " +
+                "marks it \"Atlas's own words\" instead of asking. It may write down " +
                 "something you did not say, so every one is listed here with Forget. " +
                 "Nothing else is relaxed.",
             key = "paraphrase",
@@ -126,7 +126,7 @@ object AutoLearn {
 
     /** Said under the mark, for a long press or a screen reader. */
     const val REWORDED_NOTE =
-        "Jarvis reworded this in its own words, and you turned on \"Save facts even " +
+        "Atlas reworded this in its own words, and you turned on \"Save facts even " +
             "when Jarvis had to reword them\". Forget it if it does not say what you said."
 
     fun enabledBody(on: Boolean): String = "{\"enabled\":$on}"
@@ -383,7 +383,7 @@ object AutoLearn {
         is DesktopWrite.Outcome.Waiting -> waitingLine(which)
         is DesktopWrite.Outcome.Refused -> "Not changed. ${outcome.why}"
         is DesktopWrite.Outcome.Done -> outcome.said?.let { DesktopWrite.asSentence(it) } ?: when (which) {
-            Which.AUTO -> if (on) "Jarvis learns automatically." else
+            Which.AUTO -> if (on) "Atlas learns automatically." else
                 "Atlas no longer learns automatically. New facts wait for your yes."
             Which.SENSITIVE -> if (on) "Sensitive topics are remembered automatically." else
                 "Sensitive topics wait for your yes again."
@@ -566,13 +566,13 @@ object AutoLearn {
      * both apps.
      */
     const val FORGET_CONFIRM =
-        "Jarvis keeps a record that it once knew this, but will not use it again. " +
+        "Atlas keeps a record that it once knew this, but will not use it again. " +
             "This cannot be undone."
 
     const val FORGOTTEN = "Forgotten. Jarvis will not use it again."
 
     /** Said when the PC answers 404: there is no such fact, so it is not recalled either way. */
-    const val ALREADY_GONE = "Jarvis had no such fact any more."
+    const val ALREADY_GONE = "Atlas had no such fact any more."
 
     /**
      * After a 2xx from `/api/memory/forget`: whether it is forgotten, and what
@@ -665,6 +665,6 @@ object AutoLearn {
     fun rememberedLine(count: Int): String? = when {
         count <= 0 -> null
         count == 1 -> "Atlas remembered 1 thing"
-        else -> "Jarvis remembered $count things"
+        else -> "Atlas remembered $count things"
     }
 }

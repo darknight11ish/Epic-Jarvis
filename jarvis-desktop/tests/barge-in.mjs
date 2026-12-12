@@ -70,7 +70,7 @@ await check("the setting: on unless saved off, and on when storage cannot be rea
   // The words say what happens on a PC: "ignored", never "not listening".
   assert.match(B.describeBargeIn(true), /^On: while Jarvis talks, this PC keeps listening\. Say "stop"/);
   assert.match(B.describeBargeIn(false), /^Off: while Jarvis talks, what this PC hears is ignored, even "stop" and "hey Atlas"\./);
-  assert.match(B.describeBargeIn(false), /press Esc in the Jarvis bar/);
+  assert.match(B.describeBargeIn(false), /press Esc in the Atlas bar/);
   assert.doesNotMatch(B.describeBargeIn(false), /not listen/);
 });
 

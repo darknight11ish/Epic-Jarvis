@@ -720,7 +720,7 @@ class FindAnythingTest {
             "and it must say that finding a place changes nothing",
             FindWords.SEARCHES.contains("nothing here changes anything"),
         )
-        assertEquals("1 thing Jarvis can do", FindWords.allLine(1))
+        assertEquals("1 thing Atlas can do", FindWords.allLine(1))
         assertEquals("${all.size} things Jarvis can do", FindWords.allLine(all.size))
         assertEquals(
             "every row is drawn under one of the desktop's own four headings",

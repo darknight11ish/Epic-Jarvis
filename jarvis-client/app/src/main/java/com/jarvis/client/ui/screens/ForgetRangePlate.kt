@@ -105,7 +105,7 @@ internal fun ForgetRangeSection(
     suspend fun readList() {
         val path = ForgetRange.previewPath(if (choice == "custom") null else choice, from, to, kinds)
         if (path == null) {
-            said = if (kinds.isEmpty()) "Choose what Jarvis learned, chats, or both." else ForgetRange.w("bad_date")
+            said = if (kinds.isEmpty()) "Choose what Atlas learned, chats, or both." else ForgetRange.w("bad_date")
             return
         }
         when (val r = JarvisRuntime.forgetRangeRead(path)) {

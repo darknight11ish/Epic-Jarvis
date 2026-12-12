@@ -47,7 +47,7 @@ export const DEFAULT_WHY =
 export const ENABLED_LABEL = "Web search";
 export const ENABLED_DETAIL =
   "On (the default): Jarvis may search the web when it needs to, with the search you chose below. Off: Jarvis searches nothing and the AI model is not offered the search at all. Turning it off is immediate; turning it back on asks you with an approval card.";
-export const OFF_LINE = "Web search is off, so Jarvis searches nothing until you turn it back on.";
+export const OFF_LINE = "Web search is off, so Atlas searches nothing until you turn it back on.";
 export const WAITING_CARD = "Waiting for your approval card.";
 export const ASK_LABEL = "Ask before every web search";
 export const ASK_DETAIL =
@@ -67,7 +67,7 @@ export const DEFAULT_ADDRESS = "http://127.0.0.1:8888";
 
 export const TITLE = "Web search";
 export const DETAIL =
-  "Choose where Jarvis searches the web. Only the search words are sent, to the search you " +
+  "Choose where Atlas searches the web. Only the search words are sent, to the search you " +
   "choose, and never quietly to another one: if it is not working, Jarvis says so and offers " +
   "to switch.";
 export const MISSING = "Your PC's Jarvis does not have web search yet - run apply-patches.ps1 on the PC.";

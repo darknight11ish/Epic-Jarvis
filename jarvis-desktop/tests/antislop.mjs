@@ -106,7 +106,7 @@ check("each state has its own sentence, and OFF says what it costs", () => {
   assert.match(A.saidFor("code", false), /Code comments/);
   assert.match(A.saidFor("gate", true), /Delivery Gate/);
   assert.match(A.modeSaid("after"), /audit and list findings/);
-  assert.match(A.modeSaid("during"), /filter while Jarvis writes/);
+  assert.match(A.modeSaid("during"), /filter while Atlas writes/);
 });
 
 check("the PC's own sentence is read from `words`, the key it really sends", () => {

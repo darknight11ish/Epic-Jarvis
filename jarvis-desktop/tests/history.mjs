@@ -244,7 +244,7 @@ await check("a keep change says what it did", async () => {
 
 await check("the wording is the contract's, word for word (section 5)", async () => {
   assert.equal(SWITCH_LABEL, "Keep chat history on this PC");
-  assert.equal(SWITCH_DETAIL, "Your chats, including what you say to Jarvis by voice, are kept on this PC, encrypted. Nothing is sent anywhere.");
+  assert.equal(SWITCH_DETAIL, "Your chats, including what you say to Atlas by voice, are kept on this PC, encrypted. Nothing is sent anywhere.");
   assert.equal(OFF_REPLY, "Chat history is off. Nothing new is kept. What is already kept stays until you delete it.");
   // "messages", never "turns", and the phone's dates (the chat audit, 2026-09-28).
   assert.match(rowMeta({ updated: NOW - 120, turns: 1 }, NOW * 1000),

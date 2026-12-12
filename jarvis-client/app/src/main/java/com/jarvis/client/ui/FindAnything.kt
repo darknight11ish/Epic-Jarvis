@@ -512,7 +512,7 @@ object FindWords {
     const val BUTTON = "Find"
 
     /** The field's own name, for a screen reader. */
-    const val LABEL = "Search what Jarvis can do"
+    const val LABEL = "Search what Atlas can do"
     const val PLACEHOLDER = "Type a few letters - a screen, a setting, an action…"
 
     /**
@@ -527,7 +527,7 @@ object FindWords {
             "It only takes you there: nothing here changes anything."
 
     /** The list with nothing typed: a plain count, not a bare number. */
-    const val ALL_ONE = "1 thing Jarvis can do"
+    const val ALL_ONE = "1 thing Atlas can do"
     const val ALL_MANY = "{n} things Jarvis can do"
 
     /** A search that matched nothing. */

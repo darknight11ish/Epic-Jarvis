@@ -291,21 +291,21 @@ export function saveMoment(on, storage = globalThis.localStorage) {
 export function describeMoment(on) {
   // One literal each: the phone's VoiceFlowTest finds these very lines here.
   return on
-    ? "On: when Jarvis has to look something up for a spoken question, it says \"One moment.\" first, once, in its own voice."
-    : "Off: Jarvis stays quiet until its answer is ready.";
+    ? "On: when Atlas has to look something up for a spoken question, it says \"One moment.\" first, once, in its own voice."
+    : "Off: Atlas stays quiet until its answer is ready.";
 }
 
 /** The chat/Live sentence turned the PC's own half off. Says WHICH half, and
  *  what turns it back on - the row above must never read "On" while this is
  *  true (the behaviour ANDs both halves). */
 export const MOMENT_OFF_ON_THE_PC =
-  "Off: a chat sentence turned the PC's own half of this off, so Jarvis stays " +
+  "Off: a chat sentence turned the PC's own half of this off, so Atlas stays " +
   "quiet. Say \"start saying one moment again\" in chat to turn it back on.";
 
 /** This window has it on, but the PC has not said whether its half is on - and
  *  the behaviour only plays it when BOTH are. Never drawn as "On". */
 export const MOMENT_NOT_CONFIRMED =
-  "Not playing for now: this window has it on, but Jarvis has not confirmed the " +
+  "Not playing for now: this window has it on, but Atlas has not confirmed the " +
   "PC's own half. This row updates itself when the PC answers.";
 
 /**
@@ -368,8 +368,8 @@ export function saveHeard(on, storage = globalThis.localStorage) {
 export function describeHeard(on) {
   // One literal each: the phone's VoiceFlowTest finds these very lines here.
   return on
-    ? "On: a short two-note sound plays as you finish speaking, so you know Jarvis heard you."
-    : "Off: no sound; Jarvis just answers.";
+    ? "On: a short two-note sound plays as you finish speaking, so you know Atlas heard you."
+    : "Off: no sound; Atlas just answers.";
 }
 
 /* ── "I heard you" ── */

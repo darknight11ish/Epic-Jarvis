@@ -184,7 +184,7 @@ await check("forgetting asks before it acts, and warns it cannot be undone", asy
   assert.match(asked, /cannot be undone/i, `the confirm said "${asked}"`);
   // Both apps' words, and the same question as "Saved automatically".
   assert.equal(asked, forgetQuestion({ text: "Works in Europe/London." }));
-  assert.match(asked, /Jarvis keeps a record that it once knew this, but will not use it again\./);
+  assert.match(asked, /Atlas keeps a record that it once knew this, but will not use it again\./);
   assert.equal(sent.length, 0, "dismissing the confirm still sent the write");
 });
 

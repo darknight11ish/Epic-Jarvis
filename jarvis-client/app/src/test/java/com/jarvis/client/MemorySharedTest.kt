@@ -24,7 +24,7 @@ class MemorySharedTest {
     fun theWordsAreBothAppsWordForWord() {
         assertEquals("Between us", MemoryShared.TITLE)
         assertEquals(
-            "Shared jokes and nicknames. Jarvis may bring one up when it fits - never in Plain manner.",
+            "Shared jokes and nicknames. Atlas may bring one up when it fits - never in Plain manner.",
             MemoryShared.UNDER,
         )
         assertEquals("Between us", MemoryShared.SHARE)

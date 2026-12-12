@@ -84,7 +84,7 @@ await check("the Watch button starts a session (no card), then stops it", async 
   await emit(page, "screen-status", { status: WATCHING, stale: false });
   await page.waitForTimeout(80);
   assert.equal(await page.isHidden("#watch-strip"), false);
-  assert.equal((await page.textContent("#watch-title")).trim(), "Jarvis is watching");
+  assert.equal((await page.textContent("#watch-title")).trim(), "Atlas is watching");
   assert.match(await page.textContent("#watch-detail"), /24 min left/);
   assert.equal(await page.getAttribute("#watch-toggle", "aria-pressed"), "true");
   assert.equal(await page.isHidden("#watch-stop"), false);
@@ -184,7 +184,7 @@ await check("the badge: the sign, Stop, and 20 more minutes only near the end", 
   const page = await K.open(browser, base, "watch-badge.html", { chatReplies: [], screen: { status: STATUS.off, never: NEVER } });
   await emit(page, "screen-status", { status: WATCHING, stale: false });
   await page.waitForTimeout(60);
-  assert.equal((await page.textContent("#title")).trim(), "Jarvis is watching");
+  assert.equal((await page.textContent("#title")).trim(), "Atlas is watching");
   assert.equal(await page.isHidden("#stop"), false);
   assert.equal(await page.isHidden("#more"), true);
   await emit(page, "screen-status", { status: { ...WATCHING, left_s: 45, ending_soon: true }, stale: false });

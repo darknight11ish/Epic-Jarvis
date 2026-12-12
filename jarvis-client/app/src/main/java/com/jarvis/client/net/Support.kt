@@ -365,7 +365,7 @@ object Support {
             return "Type the company's help page, starting with https://"
         }
         val g = goal.trim()
-        if (g.isEmpty()) return "Say what Jarvis should get done."
+        if (g.isEmpty()) return "Say what Atlas should get done."
         if (g.length > MAX_GOAL_CHARS) return "The goal is longer than $MAX_GOAL_CHARS characters."
         val d = detailRows(rows)
         if (d.size > MAX_DETAILS) return "At most $MAX_DETAILS details."

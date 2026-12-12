@@ -855,7 +855,7 @@ await check("app words and readers: shapes of section 7.1, plain sentences", asy
   assert.equal(APP_WORDS.merge_pasted, "You pasted this change in on your PC.");
   assert.equal(APP_WORDS.cant_run, "Jarvis cannot run this yet. Run it yourself and log the number.");
   assert.equal(APP_WORDS.only_here, "This app's files are only on this PC.");
-  assert.equal(APP_WORDS.new_app, "An app Jarvis builds");
+  assert.equal(APP_WORDS.new_app, "An app Atlas builds");
   assert.equal(APP_WORDS.adopt_title, "Add an app I already have");
   const a = readApp(appObj({ merge: { waiting: T1, last: { task: T2, outcome: "merged", message: OUTCOMES.merged, at: 1 } } }));
   assert.equal(a.full, true);

@@ -45,7 +45,7 @@ class HandsfreeNoticeTest {
         "Priya",
         "running late",
         "the message",
-        "Jarvis wants to send",
+        "Atlas wants to send",
         "90s",
         "models_switch",
     )

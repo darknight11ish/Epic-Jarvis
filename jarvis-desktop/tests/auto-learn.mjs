@@ -96,8 +96,8 @@ await check("the wording is the contract's, word for word (section 5)", async ()
   assert.equal(SENSITIVE_LABEL, "Also remember sensitive topics automatically");
   assert.equal(SENSITIVE_DETAIL, "Health, money, and private details about other people. When this " +
     "is off, Jarvis asks you first. Passwords, PINs, account and ID numbers, birthdays, phone numbers and email addresses always wait for your yes.");
-  assert.equal(rememberedLine(2), "Jarvis remembered 2 things");
-  assert.equal(rememberedLine(1), "Jarvis remembered 1 thing");
+  assert.equal(rememberedLine(2), "Atlas remembered 2 things");
+  assert.equal(rememberedLine(1), "Atlas remembered 1 thing");
   assert.equal(rememberedLine(0), "");
   assert.equal(SWITCHES.auto.action, "learning_auto_enable");
   assert.equal(SWITCHES.sensitive.action, "learning_sensitive_enable");
@@ -106,7 +106,7 @@ await check("the wording is the contract's, word for word (section 5)", async ()
   assert.equal(PARAPHRASE_LABEL, "Save facts even when Jarvis had to reword them");
   assert.equal(SWITCHES.paraphrase.action, "learning_paraphrase_enable");
   assert.equal(SWITCHES.paraphrase.command, "brain_memory_learning_paraphrase");
-  assert.equal(REWORDED_MARK, "Jarvis's own words");
+  assert.equal(REWORDED_MARK, "Atlas's own words");
   assert.match(REWORDED_TITLE, /may not say what you said/);
 });
 
@@ -643,8 +643,8 @@ await check("saves while the Brain was closed are counted: Rust hands them over,
   await page.waitForTimeout(250);
   const calls = (await autoState(page)).unseenCalls;
   await page.close();
-  assert.equal(line.trim(), "Jarvis remembered 2 things");
-  assert.equal(line2.trim(), "Jarvis remembered 3 things");
+  assert.equal(line.trim(), "Atlas remembered 2 things");
+  assert.equal(line2.trim(), "Atlas remembered 3 things");
   assert.deepEqual(calls, [false, true], "the count was not read on open, or not cleared when seen");
   // CONTROL: the Rust keeps them from the event stream, ids only.
   const stream = read("src-tauri/src/stream.rs");
@@ -736,14 +736,14 @@ await check("memory_saved: a quiet line with the count, the list read again, no 
   await page.waitForTimeout(250);
   const focused = await page.evaluate(() => document.activeElement && document.activeElement.id);
   await page.close();
-  assert.equal(line.trim(), "Jarvis remembered 2 things");
+  assert.equal(line.trim(), "Atlas remembered 2 things");
   assert.doesNotMatch(line, /dentist|Logseq/);
   assert.ok(readsAfter > readsBefore, "the list was not read again");
   assert.match(rows[0], /Has a dentist on Fridays/);
   assert.equal(rows.length, 4);
   assert.equal(toastShown, false, "a pop-up for a saved fact");
   assert.equal(popped, false);
-  assert.equal(line2.trim(), "Jarvis remembered 3 things");
+  assert.equal(line2.trim(), "Atlas remembered 3 things");
   assert.doesNotMatch(opened, /Jarvis remembered/, "opening the facts left the line");
   assert.deepEqual(asked, [[20, 21, 22]], "the three facts were not read by id");
   assert.equal(facts.length, 2, `22 is not on the PC: ${facts}`);
@@ -766,7 +766,7 @@ await check("a memory_saved on another tab waits for the Memory tab, and the lis
   const line = await page.locator("#memory-saved-line").innerText();
   const rows = await listText(page);
   await page.close();
-  assert.equal(line.trim(), "Jarvis remembered 1 thing");
+  assert.equal(line.trim(), "Atlas remembered 1 thing");
   assert.match(rows, /Drives a blue car/);
 });
 

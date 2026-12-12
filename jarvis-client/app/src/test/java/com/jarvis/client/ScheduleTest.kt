@@ -434,7 +434,7 @@ class ScheduleTest {
         assertFalse(Schedule.heardLate(null, went, ageSeconds = 100.0))
         assertTrue(Schedule.heardLate(null, went, ageSeconds = 601.0))
         assertEquals("Missed at 07:00. Wake up", Schedule.missedWords("07:00", "Wake up"))
-        assertEquals("Missed earlier. Jarvis: alarm.", Schedule.missedWords("", "Jarvis: alarm."))
+        assertEquals("Missed earlier. Atlas: alarm.", Schedule.missedWords("", "Atlas: alarm."))
         // The desktop's words, word for word.
         val rs = listOf(java.io.File("../../jarvis-desktop/src-tauri/src/brain/schedule.rs"),
             java.io.File("../jarvis-desktop/src-tauri/src/brain/schedule.rs"))

@@ -167,7 +167,7 @@ object HudLayout {
         Card("brain.memory.wiki", "Wiki", "The wiki Jarvis builds from your notes.", BODY, menu = "brain.memory.wiki"),
         Card("brain.model.models", "Models", "Which model answers, and where it runs.", BODY, menu = "brain.model.models"),
         Card("brain.model.compute", "Compute", "What the cards are doing.", BODY, menu = "brain.model.compute"),
-        Card("brain.model.skills", "Skills", "What Jarvis has been taught to do.", BODY, menu = "brain.model.skills"),
+        Card("brain.model.skills", "Skills", "What Atlas has been taught to do.", BODY, menu = "brain.model.skills"),
         Card("brain.trust.ledger", "Audit chain", "The record of what was approved and when.", BODY, menu = "brain.trust.ledger"),
         Card("brain.watch.watchlist", "GitHub watchlist", "Repos Atlas watches for you.", BODY, menu = "brain.watch.watchlist"),
         Card("brain.projects.progress", "Progress", "How the projects are moving.", BODY, menu = "brain.projects.progress"),

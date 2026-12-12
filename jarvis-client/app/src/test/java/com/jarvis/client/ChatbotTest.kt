@@ -188,7 +188,7 @@ class ChatbotTest {
         val v = view("latest_none")
         assertTrue(v.anyBuilt)
         assertNull(Chatbot.formProblem(v, "gemini_web", "Find out about ferns", "5", "10"))
-        assertEquals("Say what Jarvis should find out.", Chatbot.formProblem(v, "gemini_web", " ", "5", "10"))
+        assertEquals("Say what Atlas should find out.", Chatbot.formProblem(v, "gemini_web", " ", "5", "10"))
         assertEquals("Most messages: 1 to 8 in this version.",
             Chatbot.formProblem(v, "gemini_web", "x", "9", "10"))
         assertEquals("Choose a chatbot.", Chatbot.formProblem(v, "nope", "x", "5", "10"))
@@ -271,7 +271,7 @@ class ChatbotTest {
         assertEquals("Pick at least 2 chatbots to compare.",
             Chatbot.compareFormProblem(v, listOf("gemini_web"), "x", "3", "10"))
         assertNull(Chatbot.compareFormProblem(v, listOf("gemini_web", "chatgpt_web"), "x", "3", "10"))
-        assertEquals("Say what Jarvis should find out.",
+        assertEquals("Say what Atlas should find out.",
             Chatbot.compareFormProblem(v, listOf("gemini_web", "chatgpt_web"), " ", "3", "10"))
         assertEquals(Chatbot.COMPARE_NOT_ENOUGH,
             Chatbot.compareFormProblem(view("not_ready"), listOf("gemini_web", "x"), "x", "3", "10"))

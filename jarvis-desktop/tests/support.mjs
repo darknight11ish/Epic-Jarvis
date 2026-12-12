@@ -142,7 +142,7 @@ await check("the form's own checks", async () => {
   const ok = { company: "groupon", address: "", goal: "Refund my voucher", rows: [],
     messages: "15", minutes: "30", queue: "45" };
   assert.equal(formProblem(v, ok), "");
-  assert.equal(formProblem(v, { ...ok, goal: " " }), "Say what Jarvis should get done.");
+  assert.equal(formProblem(v, { ...ok, goal: " " }), "Say what Atlas should get done.");
   assert.equal(formProblem(v, { ...ok, company: "other" }), "Type the company's help page, starting with https://");
   assert.equal(formProblem(v, { ...ok, company: "other", address: "https://help.example.com" }), "");
   assert.equal(formProblem(v, { ...ok, rows: [{ name: "Email", value: "" }] }), "The detail \"Email\" has no value.");

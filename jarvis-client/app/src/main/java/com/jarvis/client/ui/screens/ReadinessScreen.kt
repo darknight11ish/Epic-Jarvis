@@ -613,7 +613,7 @@ private fun WakeWordSummaryCard(
         val desktopLine = when {
             state == WakeWord.ON -> "Your desktop takes \"${OrtWakeModels.WAKE_PHRASE}\"."
             state == WakeWord.OFF && pending -> "A card to turn it on is waiting on your PC."
-            state == WakeWord.OFF -> "Off. Nothing can wake Jarvis by speaking a phrase; the talk button still works."
+            state == WakeWord.OFF -> "Off. Nothing can wake Atlas by speaking a phrase; the talk button still works."
             else -> "The desktop has not answered, so this is not known."
         }
         val phoneLine = if (phone.on) "This phone is listening." else "This phone is not listening."

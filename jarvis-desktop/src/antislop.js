@@ -37,7 +37,7 @@ export const DETAIL =
 export const OFF_NOTE =
   "Off: costs 0 prompt tokens. Nothing is added to a prompt and no answer is rewritten.";
 export const MISSING =
-  "Your PC's Jarvis cannot filter AI slop yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Atlas cannot filter AI slop yet - run apply-patches.ps1 on the PC.";
 
 /**
  * What is really enforced, in ONE sentence, in the owner's plain words
@@ -58,7 +58,7 @@ export const MISSING =
  * `tests/antislop.mjs` fails if that shape leaves the copy.
  */
 export const REALITY =
-  "Guides what Jarvis writes, then checks a fixed list in code (em-dashes, buzzwords, comment banners, dead buttons, contrast, focus rings, glass and glow caps); layout, taste and rendered sizes are guidance only.";
+  "Guides what Atlas writes, then checks a fixed list in code (em-dashes, buzzwords, comment banners, dead buttons, contrast, focus rings, glass and glow caps); layout, taste and rendered sizes are guidance only.";
 
 /**
  * The em-dash exemption (2026-10-28, Gemini review Q3; `R-02` vs `R-37`).
@@ -94,13 +94,13 @@ export const SCOPES = Object.freeze([
 export const MODES = Object.freeze([
   Object.freeze({
     id: "during",
-    label: "During - filter as Jarvis writes",
+    label: "During - filter as Atlas writes",
     why: "The rules go into the turn and the answer is cleaned before you read it. This is the default.",
   }),
   Object.freeze({
     id: "after",
     label: "After - audit and list numbered findings",
-    why: "Jarvis changes nothing and shows a numbered list of what is wrong, so you pick what to fix.",
+    why: "Atlas changes nothing and shows a numbered list of what is wrong, so you pick what to fix.",
   }),
 ]);
 
@@ -161,7 +161,7 @@ export function saidFor(what, on) {
 export function modeSaid(mode) {
   return mode === "after"
     ? "Anti-Slop will audit and list findings, and change nothing."
-    : "Anti-Slop will filter while Jarvis writes.";
+    : "Anti-Slop will filter while Atlas writes.";
 }
 
 function text(v, fallback) {

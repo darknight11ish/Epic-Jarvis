@@ -155,7 +155,7 @@ ok("a known per-card share is named per card",
     gpu_share: { known: true, cards: [0] },
     gpus: [{ index: 0, name: "NVIDIA GeForce RTX 2060", total_mb: 12288,
       used_mb: 6064, free_mb: 6224, jarvis_mb: 5700 }] }).share
-      .some((line) => line.includes("Jarvis's models use 5.6 GB")),
+      .some((line) => line.includes("Atlas's models use 5.6 GB")),
   R.plateModel({ ...ZERO_SPILL, gpu_share: { known: true },
     gpus: [{ index: 0, total_mb: 12288, used_mb: 6064, free_mb: 6224,
       jarvis_mb: 5700 }] }).share);
