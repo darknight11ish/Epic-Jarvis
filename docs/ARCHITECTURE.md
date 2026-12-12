@@ -3156,6 +3156,12 @@ backend routes, in both directions; the rest are listed here only.
   I set up waking my PC?" (`jarvis_wake_pc.py`). The wake-up signal is the network card's address
   repeated, sent only to the home Wi-Fi's "everyone" address; it carries no words or token, it is
   not a way of talking to Atlas, and the phone still reaches Atlas only over Tailscale or Meshnet.
+- **Unknown callers are on the phone only** (2026-12-12). The calls ring on the phone, and only
+  Android can hand an app the calls from numbers outside the contacts, so the PC has nothing to
+  show (Settings, under Call recording; `UnknownCallersPlate.kt`, `AtlasCallScreener.kt`). Off by
+  default. Choosing "Just list them" or "Silence them" asks for Android's "Caller ID and spam"
+  role on Android's own screen. Atlas never answers, rejects, records or transcribes a call, so
+  Washington's all-party consent rule is not touched, and the list of numbers stays on the phone.
 - **The meeting prep facts are in both apps, through the morning brief** (2026-12-12). The
   brief's "2-minute prep" cards now carry saved facts about the people and topics a meeting
   names (`jarvis_prep_facts.py`, wired in `jarvis_briefing.live_deps()`), and both apps already

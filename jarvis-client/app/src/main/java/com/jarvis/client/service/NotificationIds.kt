@@ -71,6 +71,10 @@ object NotificationIds {
     // `place:<id>`, so each reminder has its own notice.
     const val PLACE_REMINDER = 0x3206
 
+    // A call from an unknown number that Atlas silenced (2026-12-12,
+    // AtlasCallScreener): one notice, replaced by the next silenced call.
+    const val UNKNOWN_CALLER = 0x3207
+
     // Approvals: one summary line, then one number per waiting card from FIRST up.
     const val APPROVAL_SUMMARY = 0x4AFF
     const val APPROVAL_FIRST = 0x4B00
@@ -97,6 +101,7 @@ object NotificationIds {
         "CALL_RECORD_WAITING" to CALL_RECORD_WAITING,
         "JOB_DONE" to JOB_DONE,
         "PLACE_REMINDER" to PLACE_REMINDER,
+        "UNKNOWN_CALLER" to UNKNOWN_CALLER,
         "APPROVAL_SUMMARY" to APPROVAL_SUMMARY,
         "APPROVAL_FIRST" to APPROVAL_FIRST,
     )

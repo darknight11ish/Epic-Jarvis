@@ -30,6 +30,9 @@ class ManifestGuardTest {
         // The recognition stub the voice-interaction XML resolves by component;
         // the system binds it and this is its signature permission.
         "android.permission.BIND_RECOGNITION_SERVICE",
+        // Unknown callers (2026-12-12): the system binds the call screener with
+        // this, and only once the owner gave Atlas the role on Android's screen.
+        "android.permission.BIND_SCREENING_SERVICE",
     )
 
     private fun elements(doc: org.w3c.dom.Document, tag: String): List<Element> {
