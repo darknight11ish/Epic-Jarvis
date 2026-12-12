@@ -261,18 +261,45 @@ def t_a_new_conversation_still_gets_the_top_k_diet():
 
 
 def t_a_full_list_fallback_is_not_carried():
+    # 2026-12-12: an unrecognised question shows the SMALL fallback
+    # (AG.FALLBACK_ESCAPE: the settings door, plus whatever the conversation
+    # already carries) instead of every allowed tool. The old full list is
+    # still one switch away (`[tools] full_list_fallback = true`), and either
+    # way nothing a fallback shows is carried forward.
     reset()
     allowed = AG.offered_tools(None)
     fallback = turn("hi", cid="conv-kv-fallback")[0][0]
-    check("an unrecognised question still falls back to the WHOLE allowed list",
-          tool_names(fallback) == AG._canonical_tool_order(allowed),
-          len(tool_names(fallback)))
+    check("an unrecognised question shows the small fallback, not the whole list",
+          tool_names(fallback) == AG.small_fallback("conv-kv-fallback", allowed)
+          and len(tool_names(fallback)) < len(allowed),
+          tool_names(fallback))
     check("... and nothing is carried from that fallback",
           AG.sticky_tool_names("conv-kv-fallback") == [],
           AG.sticky_tool_names("conv-kv-fallback"))
     after = turn(Q_B, cid="conv-kv-fallback")[0][0]
     check("... so the next recognised question gets its own diet, not a union",
           tool_names(after) == ["calendar_read"], tool_names(after))
+    # A fallback turn INSIDE a conversation keeps what it carries: the
+    # follow-up's tools array starts with the bytes the last turn sent.
+    again = turn("hi", cid="conv-kv-fallback")[0][0]
+    check("a later unrecognised question keeps the conversation's carried tools first",
+          tool_names(again)[:1] == ["calendar_read"], tool_names(again))
+    check("... and its array starts with the previous turn's exact bytes",
+          tool_bytes(again).startswith(tool_bytes(after)[:-1]),
+          (tool_names(after), tool_names(again)))
+    check("... and the carried list is unchanged by it",
+          AG.sticky_tool_names("conv-kv-fallback") == ["calendar_read"],
+          AG.sticky_tool_names("conv-kv-fallback"))
+    saved = AG.full_list_fallback_on
+    AG.full_list_fallback_on = lambda: True
+    try:
+        reset()
+        old = turn("hi", cid="conv-kv-fallback-old")[0][0]
+    finally:
+        AG.full_list_fallback_on = saved
+    check("[tools] full_list_fallback = true brings the WHOLE allowed list back",
+          tool_names(old) == AG._canonical_tool_order(allowed),
+          len(tool_names(old)))
 
 
 # --------------------------------------------------------------------------

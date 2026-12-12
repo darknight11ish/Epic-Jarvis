@@ -15126,6 +15126,65 @@ def tool_diet_on() -> bool:
     return TOOL_DIET_DEFAULT
 
 
+#: What a turn shows when the diet recognises nothing in the question (the
+#: "small fallback", 2026-12-12). It used to be EVERY allowed tool: on the
+#: tool exam (tools/tool_exam.py, every tool allowed) that was 14 of the 93
+#: requests that reach the model, each one handing it all 98 schemas, and
+#: every bit of chit-chat ("thanks", "good night") was one of them. On the
+#: owner's PC the dump is the enabled set, about 15,000 tokens by the
+#: 2026-11-30 record - roughly 8 seconds of reading before the first word on
+#: a request the model has not seen (1,500-1,900 tokens a second, the same
+#: record). The in-place router (jarvis_tool_router.py, Decision 4) already
+#: answers an unrecognised question with a minimal escape set instead; this
+#: gives today's picker the same answer:
+#:   * the tools this conversation already carries (sticky_tool_names), in the
+#:     order it carries them - so a follow-up such as "why is the first one
+#:     failing" keeps the tools the chat was just using, and its `tools` array
+#:     is the bytes the last turn sent;
+#:   * the configuration doors - change_setting, the standing Cloud switch
+#:     (cloud_escalation) and approval_policy, each only when it is allowed -
+#:     so "can you do X?" about a switched-off ability can still be met with
+#:     "it is built in, shall I turn it on?", and a settings sentence the fast
+#:     path missed can still raise its card. These are the configuration
+#:     tools docs/LIVE-DESIGN.md (section 3.8b) says a fallback turn must carry,
+#:     and test_live_settings_parity.py holds the fallback to them;
+#:   * `more_tools` when the existing reachability rules give it a schema.
+#: A tool that is not shown can still be CALLED (check_call reads the allowed
+#: list), so this changes what the model reads, never what the gate allows.
+#: A PC whose whole allowed list is no longer than TOOL_DIET_LIMIT keeps it:
+#: that is not a dump. `[tools] full_list_fallback = true` brings the old
+#: full list back.
+FALLBACK_ESCAPE = ("change_setting", "cloud_escalation", "approval_policy")
+#: The code default for `[tools] full_list_fallback`: the small fallback.
+FULL_LIST_FALLBACK_DEFAULT = False
+
+
+def full_list_fallback_on() -> bool:
+    """`[tools] full_list_fallback` in jarvis-framework.toml;
+    FULL_LIST_FALLBACK_DEFAULT when it is not set or cannot be read. Only a
+    real `true` brings the old show-every-tool fallback back."""
+    try:
+        import jarvis_framework
+        tools = (jarvis_framework.load_framework() or {}).get("tools") or {}
+        if "full_list_fallback" in tools:
+            return tools.get("full_list_fallback") is True
+    except Exception:
+        pass
+    return FULL_LIST_FALLBACK_DEFAULT
+
+
+def small_fallback(conversation_id, allowed) -> list:
+    """The names an unrecognised question shows instead of the full list:
+    this conversation's carried tools (in their carried order), then the
+    FALLBACK_ESCAPE tools that are allowed. Never `more_tools` (the caller
+    appends it when it is reachable) and never a name outside `allowed`.
+    Pure apart from reading the conversation's carried list."""
+    aset = set(allowed or ())
+    out = [n for n in sticky_tool_names(conversation_id) if n in aset]
+    out += [n for n in FALLBACK_ESCAPE if n in aset and n not in out]
+    return out
+
+
 def tool_diet_selection(question: str, allowed, *, limit: int = TOOL_DIET_LIMIT,
                         extra_hints: Optional[dict] = None) -> dict:
     """What a question shows from `allowed`, and how sure the selector is.
@@ -20057,6 +20116,22 @@ def _fill_offer(offer: dict, names: list, question: str = "",
     selection = tool_diet_selection(question, base + extra_names,
                                     limit=int(limit) - (1 if more else 0),
                                     extra_hints=extra_hints)
+    # The small fallback (2026-12-12, FALLBACK_ESCAPE above): an unrecognised
+    # question no longer hands the model every schema. It keeps what the
+    # conversation already carries plus the settings door, and `more_tools`
+    # below when it is reachable. The carried list is NOT re-remembered
+    # (nothing was selected), so the next recognised question still gets its
+    # own diet on top of it.
+    # A list no longer than the diet itself is not a dump - showing it costs
+    # no more than a recognised question would - so a PC with only a handful
+    # of tools enabled keeps showing them, and a turn is never left with no
+    # tool at all just because its words matched nothing.
+    small = (bool(selection["fallback"]) and not full_list_fallback_on()
+             and len(base + extra_names) > TOOL_DIET_LIMIT)
+    if small:
+        selection = dict(selection, tools=small_fallback(conversation_id,
+                                                         base + extra_names),
+                         small_fallback=True)
     diet = selection["tools"]
     offer["shown"] = diet + ([MORE_TOOLS] if more else [])
     # The Live cap also used to trim the diet's full-list fallback, so an
@@ -20090,7 +20165,7 @@ def _fill_offer(offer: dict, names: list, question: str = "",
     # a built-in one; on tool_diet_selection's fallback every name is shown,
     # so include_all_extra keeps the full-list fallback as before.
     offer["schemas"] = _schemas_for(offer["shown"], offer["groups"], extra,
-                                    include_all_extra=selection["fallback"])
+                                    include_all_extra=(selection["fallback"] and not small))
     if mode == "shadow" and routed is not None:
         # Shadow records what the router WOULD have done and still sends the
         # legacy schemas above, so the owner's turns are byte-identical while

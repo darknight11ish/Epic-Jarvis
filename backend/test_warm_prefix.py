@@ -270,11 +270,15 @@ def t_a_real_question_starts_the_same_way():
         ordered = [t["function"]["name"] for t in w["tools"] or []]
         real_tools = [t["function"]["name"] for t in real["tools"] or []]
         allowed_now = AG.offered_tools(EVERY)
-        check("... the warm-up shows the whole allowed list (its word is not a question)",
-              ordered == AG.tool_offer(allowed_now, short=False), ordered)
+        # 2026-12-12: an unrecognised word shows the SMALL fallback (the
+        # configuration doors, AG.FALLBACK_ESCAPE), not every allowed tool.
+        check("... the warm-up shows the small fallback (its word is not a question)",
+              ordered == AG.small_fallback(None, allowed_now)
+              + [n for n in AG.tool_offer(allowed_now, short=False) if n == AG.MORE_TOOLS],
+              ordered)
         check("... and the real question shows the diet for its own words",
-              real_tools == AG.tool_diet("what is on my calendar tomorrow", ordered),
-              (real_tools, AG.tool_diet("what is on my calendar tomorrow", ordered)))
+              real_tools == AG.tool_diet("what is on my calendar tomorrow", allowed_now),
+              (real_tools, AG.tool_diet("what is on my calendar tomorrow", allowed_now)))
         check("... every other field but messages, max_tokens and tools is the same",
               {k: v for k, v in real.items() if k not in ("messages", "max_tokens", "tools")}
               == {k: v for k, v in w.items() if k not in ("messages", "max_tokens", "tools")})
