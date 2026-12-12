@@ -47887,13 +47887,16 @@ def _run_obfuscate_unavailable() -> Result:
 #: sentence existed, the question was read as a request to OPEN a program called
 #: "model on my phone".
 ONDEVICE_MODEL_ANSWER = (
-    "Yes - but it is a separate chat, and it is off by default. The phone app "
-    "ships a small on-device engine, so you can load a model file on the phone "
-    "and talk to it with no PC and no internet; it has no network path at all. "
-    "The switch is off until you turn it on in Home -> More -> Local AI. It has "
-    "no link to this PC: it cannot see your memory, your files or your tools, "
-    "and nothing it says comes from this PC. The ordinary Jarvis chat still "
-    "uses the model on this PC, which is the one that knows your things.")
+    "Yes - it is off by default. The phone app ships a small on-device engine, "
+    "so you can load a model file on the phone and talk to it with no PC and no "
+    "internet; it has no network path at all. Turn it on in Home -> More -> "
+    "Local AI, or say \"turn on the phone's model\" to the phone. Once it is "
+    "on, a typed question the phone sends while this PC can't be reached is "
+    "answered by that phone model instead, marked as answered on the phone. It "
+    "has no link to this PC: it cannot see your memory, your files or your "
+    "tools, and nothing it says comes from this PC. The ordinary Atlas chat "
+    "still uses the model on this PC whenever it can be reached, which is the "
+    "one that knows your things.")
 
 
 def _run_card_wait() -> Result:
