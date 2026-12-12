@@ -24264,7 +24264,7 @@ no Raise control, no price box and no `WRITE_PATHS` entry until the caller that 
 exists (CLAUDE.md's "a `WRITE_PATHS` entry must ship with its caller or not at all"). The
 plate draws only what the PC sent, in the PC's own words - each service's own `line`, its
 model, its model's price `line` with `source` `yours`/`default` and the `UNVERIFIED` mark
-(a default price is drawn in the warning ink), its answer-length `cap`, and `about`,
+(a default price is drawn in the warning ink), its answer-length `cap`, its `privacy` line (what the company's own terms say happens to what you send, with the date they were read; `""` when this project has not read them - added 2026-12-12), and `about`,
 `estimates` and `pc_only` - plus the desktop's own figures sentence for that row
 (`chatbot-api-keys-settings.js`'s `moneyRow`: "Spent this month: ... Left: ..."), whose
 three values are the PC's `spent_words`, `left_words` and `until`, unchanged. Nothing is
