@@ -2330,6 +2330,7 @@ $SHIPPED = @(
     'jarvis_job_read.py'         # job page reading (2026-12-11): ONE approval card per page, one guarded GET, a plain-words check; off unless [jobs] enabled is on
     'jarvis_job_files.py'        # job cover letter + Word files (2026-12-11): local model, truth guard, the office card; off unless [jobs] enabled is on
     'jarvis_phone_updates.py'    # progress updates to the phone (2026-12-11): fixed short lines via the owner's own ntfy over Tailscale; off unless [progress_push] enabled is on
+    'jarvis_deep_research.py'    # deep research (2026-12-12): a report with sources behind two cards (search words, then pages); local model; on unless [deep_research] enabled is off
     'jarvis_model_compare.py'    # model comparison (2026-12-10): speed, context accuracy, plain answers, tool use; saved dated; nothing calls it yet
     'jarvis_office.py'           # office helpers core (2026-12-09): off unless [office] enabled is on; nothing calls it yet
     'jarvis_sealed_db.py'        # memory lock (2026-12-11, DEF-055): whole-file lock for memory.db; off unless [memory] encrypt is on

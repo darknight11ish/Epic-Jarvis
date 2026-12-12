@@ -158,6 +158,12 @@ read_web_page              = "ask"
 # BEFORE any fetch; only that address is read, never a link on it, and its words
 # are outside text. Must stay "ask". Off until `[jobs] enabled` is "on".
 job_page_read              = "ask"
+# DEEP RESEARCH (jarvis_deep_research.py, 2026-12-12): TWO cards per report.
+# The first prints every set of search words; the second lists every page
+# address before any is read. Both must stay "ask". The switch is
+# `[deep_research] enabled` below.
+deep_research_search       = "ask"
+deep_research_read         = "ask"
 # Up to THREE pages behind ONE card (jarvis_readpages.py, 2026-12-02): the card
 # lists every address in full and is raised BEFORE any fetch; only the listed
 # pages are fetched, and their words are outside text. Must stay "ask".
@@ -2813,6 +2819,20 @@ reply_apps = []
 # ------------------------------------------------------------------------
 [progress_push]
 enabled = "off"
+
+# ------------------------------------------------------------------------
+# DEEP RESEARCH (jarvis_deep_research.py, 2026-12-12)
+#
+# "deep research: <question>" plans a few web searches on this PC, shows
+# every set of search words on an approval card, then lists the pages it
+# would read on a second card. The local model writes the report, and every
+# point it makes is checked against the page's own words. Only the search
+# words and the page addresses leave this PC. It stops while Lockdown is on
+# or a chat is private, and the web search switch must be on. ON by default
+# (every report waits on two cards); set "off" to turn it off.
+# ------------------------------------------------------------------------
+[deep_research]
+enabled = "on"
 
 # ------------------------------------------------------------------------
 # VOICESTUDIO - a separate voice program on this PC (owner-approved 2026-11-04)

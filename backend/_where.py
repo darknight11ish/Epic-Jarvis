@@ -402,6 +402,9 @@ SHIPPED = (
     # Progress updates to the phone (2026-12-11): short fixed lines through the owner's own ntfy server,
     # Tailscale-only, off unless `[progress_push] enabled`; reached by jarvis_tasks and the chat door - no patch
     "jarvis_phone_updates.py",
+    # Deep research (2026-12-12): a report with sources behind TWO approval cards (search words, then
+    # pages); the local model writes it and every quote is checked; reached by the chat door - no patch
+    "jarvis_deep_research.py",
     # Model comparison (2026-12-10): speed, context-size accuracy, plain answers and tool use for several
     # local models, saved dated; nothing calls it yet - no patch
     "jarvis_model_compare.py",
