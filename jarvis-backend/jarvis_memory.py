@@ -5071,7 +5071,27 @@ def without_shared_in_plain(hits: list, manner: Optional[str]) -> list:
             != "shared"]
 
 
-def with_profile(st, hits, k: int, manner: Optional[str] = None) -> list:
+#: with_profile()'s "no manner passed" marker. The chat path in jarvis_hud.py
+#: calls with_profile(store, hits, MEMORY_K) with no manner at all, so until
+#: 2026-12-12 a Plain-manner chat turn was handed "Between us" facts that
+#: ARCHITECTURE section 5 says it never sees (the memory and health review of
+#: 2026-12-12). Leaving `manner` out now reads the owner's saved manner;
+#: passing None explicitly still means "no manner known" and filters nothing.
+_MANNER_UNSET = object()
+
+
+def _saved_manner() -> Optional[str]:
+    """The PC's saved manner ("warm"/"plain"), or None when it cannot be read
+    (a backend without jarvis_manner.py, or a damaged settings file) - then
+    nothing is filtered, as before."""
+    try:
+        import jarvis_manner
+        return jarvis_manner.current()
+    except Exception:
+        return None
+
+
+def with_profile(st, hits, k: int, manner=_MANNER_UNSET) -> list:
     """What a local chat turn recalls, the pinned facts first.
 
     `hits` is what the search found (jarvis_past.recall's answer: current
@@ -5083,12 +5103,16 @@ def with_profile(st, hits, k: int, manner: Optional[str] = None) -> list:
     facts alone: the old behaviour.
 
     `manner` (2026-09-27, optional so an older caller is unchanged): passed
-    to without_shared_in_plain() on `hits` before pins are added - a fact
+    to without_shared_in_plain() on `hits` before pins are added. Left out,
+    the owner's saved manner is read (_saved_manner, 2026-12-12), because the
+    chat path passes none; an explicit None filters nothing. A fact
     the owner PINNED stays regardless of manner, the same as it always has
     (pinning is its own, separate, explicit choice); only the SEARCHED
     facts are filtered."""
     if k <= 0:
         return []
+    if manner is _MANNER_UNSET:
+        manner = _saved_manner()
     hits = without_shared_in_plain(hits, manner)
     try:
         try:
