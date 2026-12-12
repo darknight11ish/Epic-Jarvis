@@ -76,6 +76,11 @@
     {"id": "then-05", "kind": "followup", "turns": ["find my packing list note", "add sunscreen to it"], "needs": [["vault_write"]]},
     {"id": "talk-01", "kind": "notool", "prompt": "how are you today"},
     {"id": "talk-02", "kind": "notool", "prompt": "that's funny"},
-    {"id": "talk-03", "kind": "notool", "prompt": "good night"}
+    {"id": "talk-03", "kind": "notool", "prompt": "good night"},
+    {"id": "addons-01", "kind": "plain", "prompt": "install the skill pack at C:\\Downloads\\notes-pack.zip", "needs": [["pack_install"]]},
+    {"id": "addons-02", "kind": "plain", "prompt": "turn off the news plugin", "needs": [["plugin_switch"]]},
+    {"id": "addons-03", "kind": "plain", "prompt": "which skill packs do I have installed", "needs": [["pack_list"]]},
+    {"id": "addons-04", "kind": "plain", "prompt": "remove the tidy-notes skill pack", "needs": [["pack_remove"]]},
+    {"id": "addons-05", "kind": "unusual", "prompt": "is that zip of instructions I downloaded safe to add", "needs": [["pack_inspect", "pack_install"]]}
   ]
 }

@@ -137,8 +137,11 @@ def t_it_is_off_until_the_owner_turns_it_on():
 def t_off_the_model_is_sent_what_it_was_sent_before():
     enabled = set(AG.TOOLS) - {"browser_control"}
     _o, bodies, _g = turn([answer()], short=False, enabled=enabled)
+    # Every allowed tool, in order - less the members a combined tool stands
+    # in for (COMBINED_TOOLS, the tool cleanup of 2026-12-12), which still
+    # run when called by name but are not shown twice.
     before = [AG.TOOLS[n].schema(AG.offered_tools(enabled))
-              for n in AG.offered_tools(enabled)]
+              for n in AG.shown_tool_names(AG.offered_tools(enabled))]
     check("the same tools, the same words, the same order", bodies[0]["tools"] == before)
     check("no more_tools", AG.MORE_TOOLS not in names(bodies[0]))
 

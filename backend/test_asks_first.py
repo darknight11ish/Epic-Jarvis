@@ -898,9 +898,14 @@ def t_offering_a_tool_is_a_different_thing_from_loosening():
                                           if t not in AF.NOT_A_SWITCH)
                                   + AF.TIER_UNLISTED + AF.TIER_EXTRA)
           and len(AF.TOOLS_SWITCHABLE) == 92 and "calendar_read" in AF.TIER_A)
+    # A combined tool (skills_and_plugins, the tool cleanup of 2026-12-12) has
+    # no switch of its own: it is offered exactly when one of the tools it
+    # stands in for is switched on (jarvis_agent.offered_tools), so it is in
+    # neither list.
+    own = set(AG.TOOLS) - set(getattr(AG, "COMBINED_TOOLS", {}))
     check("the tier lists plus the exceptions ARE the model's own tool list",
-          set(AF.TOOLS_SWITCHABLE) | set(AF.NOT_A_SWITCH) == set(AG.TOOLS),
-          sorted(set(AG.TOOLS) ^ (set(AF.TOOLS_SWITCHABLE) | set(AF.NOT_A_SWITCH))))
+          set(AF.TOOLS_SWITCHABLE) | set(AF.NOT_A_SWITCH) == own,
+          sorted(own ^ (set(AF.TOOLS_SWITCHABLE) | set(AF.NOT_A_SWITCH))))
     check("the exceptions are the sandbox, the product check, the two "
           "web-search grant tools and the cloud escalation switch",
           set(AF.NOT_A_SWITCH) == {"run_data_script", "product_check"}

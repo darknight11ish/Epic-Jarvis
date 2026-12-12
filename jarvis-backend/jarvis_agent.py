@@ -3308,7 +3308,7 @@ def _plan_step_excluded(tool_name: str) -> bool:
     quietly drifts from the one it was copied from (CLAUDE.md: the phone's
     and desktop's own "open a chat" phrase lists, before they were unified)."""
     return (tool_name in _PLAN_EXCLUDED_STEPS or tool_name in SCHEDULE_TOOLS
-            or tool_name in GOAL_TOOLS)
+            or tool_name in GOAL_TOOLS or tool_name in COMBINED_TOOLS)
 
 
 class _PlanStepVerdict:
@@ -8859,6 +8859,148 @@ TOOLS: dict = {
 }
 
 
+# --------------------------------------------------------------------------
+#   Combined tools (the tool cleanup of 2026-12-12)
+# --------------------------------------------------------------------------
+#
+# WHY. Every tool the model is shown is a description it has to read and a
+# name it has to choose between, and a small local model chooses worst when
+# the list is long. Some tools are one subject split into several names: the
+# four skill-pack tools and the two plug-in tools were six of the 34 tools a
+# fresh install turns on, about 1,200 tokens whenever the picker shows every
+# tool. A COMBINED tool shows that subject as ONE name with a `do` choice.
+#
+# WHAT IT CHANGES - only what the model is SHOWN. A call to a combined tool is
+# rewritten, before anything else looks at it, into a call to the member tool
+# its `do` names (expand_combined_call), and from there it is that member's
+# call in every way: the same check_call, the same special branch in
+# _one_call, the same gate action, the same card, the same receipt. Nothing
+# about what asks or what may run moves, so no gate row is added for the
+# combined name - it never reaches the gate.
+#
+# THE MEMBERS STAY. Each member is still in TOOLS, still allowed by its own
+# `[tools].enabled` line and still runs when called by its own name - an
+# older chat, a saved plan or a hand-written call keeps working. It is only
+# left off the shown list (shown_tool_names) while its combined tool is
+# allowed. The combined tool is allowed when at least one member is
+# (offered_tools), and a `do` whose member is switched off is refused in
+# words, so the combined tool can never reach a member the owner turned off.
+#
+# test_combined_tools.py pins every rule above.
+
+#: The combined tool for skill packs and drop-in plug-ins.
+SKILLS_AND_PLUGINS_TOOL = "skills_and_plugins"
+
+#: {combined tool: {`do` value: (member tool, {its argument: the member's
+#: argument}, {fixed member arguments})}}. An argument a `do` does not list is
+#: not passed on, so a stray field can never reach a member that does not take it.
+COMBINED_TOOLS = {
+    SKILLS_AND_PLUGINS_TOOL: {
+        "list_packs": (PACK_LIST_TOOL, {}, {}),
+        "inspect_pack": (PACK_INSPECT_TOOL, {"source": "source"}, {}),
+        "install_pack": (PACK_INSTALL_TOOL, {"source": "source"}, {}),
+        "remove_pack": (PACK_REMOVE_TOOL, {"name": "name"}, {}),
+        "list_plugins": (PLUGIN_LIST_TOOL, {}, {}),
+        "plugin_on": (PLUGIN_SWITCH_TOOL, {"name": "plugin"}, {"action": "on"}),
+        "plugin_off": (PLUGIN_SWITCH_TOOL, {"name": "plugin"}, {"action": "off"}),
+    },
+}
+
+#: Each member tool -> the combined tool that stands in for it.
+COMBINED_MEMBER_OF = {member: combined
+                      for combined, spec in COMBINED_TOOLS.items()
+                      for member, _renames, _fixed in spec.values()}
+
+
+def combined_members(name: str) -> tuple:
+    """The member tools a combined tool stands in for, in `do` order, each
+    once; () for any other name."""
+    out = []
+    for member, _renames, _fixed in (COMBINED_TOOLS.get(name) or {}).values():
+        if member not in out:
+            out.append(member)
+    return tuple(out)
+
+
+def expand_shown(shown) -> list:
+    """`shown` with each combined tool followed by its members: the tools a
+    turn really put in reach. For anything that asks "was tool X offered?"
+    (the tool exam, a claim check) - never for building the request."""
+    out = []
+    for n in list(shown or ()):
+        out.append(n)
+        out += [m for m in combined_members(n) if m not in out]
+    return out
+
+
+def _combined_not_run(text: str) -> None:
+    """The combined tool's own prepare/execute: never reached, because every
+    call to it is rewritten into its member's call first. Refuses rather than
+    runs, so no path that skipped the rewrite can act."""
+    raise ValueError(text)
+
+
+def expand_combined_call(call: dict, names) -> tuple:
+    """(call, None) - `call` itself when it is not a combined tool's, else the
+    same call rewritten to the member its `do` names; or (None, problem), one
+    plain sentence for the model, when the combined call cannot be rewritten.
+    `names` are the tools this turn allows: a member that is not among them is
+    refused, never reached."""
+    fn = (call or {}).get("function") or {}
+    name = fn.get("name")
+    spec = COMBINED_TOOLS.get(name) if isinstance(name, str) else None
+    if spec is None or name not in set(names or ()):
+        return call, None          # not a combined call: check_call judges it
+    raw = fn.get("arguments")
+    if raw is None or (isinstance(raw, str) and not raw.strip()):
+        args = {}
+    elif isinstance(raw, str):
+        try:
+            args = json.loads(raw)
+        except ValueError:
+            return None, (f"The arguments for {name} were not valid JSON. Write the "
+                          f"call again with the arguments as one JSON object.")
+    else:
+        args = raw
+    if not isinstance(args, dict):
+        return None, (f"The arguments for {name} must be one JSON object. Nothing ran.")
+    do = str(args.get("do") or "").strip().lower()
+    if do not in spec:
+        return None, (f"{name} needs `do` set to one of: {', '.join(spec)}. "
+                      f"Nothing ran.")
+    member, renames, fixed = spec[do]
+    if member not in set(names or ()):
+        return None, (f"{name} cannot {do.replace('_', ' ')} here: that part is "
+                      f"switched off in Settings -> Tools. Nothing ran; tell the "
+                      f"owner it is off.")
+    margs = {renames[k]: v for k, v in args.items() if k in renames}
+    margs.update(fixed)
+    rewritten = dict(call)
+    rewritten["function"] = dict(fn, name=member, arguments=json.dumps(margs))
+    return rewritten, None
+
+
+TOOLS[SKILLS_AND_PLUGINS_TOOL] = Tool(
+    SKILLS_AND_PLUGINS_TOOL,
+    "Atlas's add-ons: skill packs (instructions from a folder or .zip) and "
+    "plugins (code). `do`: list_packs; inspect_pack (safety scan, writes "
+    "nothing); install_pack (scanned; code is refused; a clean pack raises ONE "
+    "card); remove_pack (ONE card); list_plugins; plugin_on (ONE card); plugin_off. "
+    "A plugin change takes effect the NEXT time Atlas starts - say so. Take "
+    "names from the lists; never invent one.",
+    {"type": "object", "properties": {
+        "do": {"type": "string", "enum": list(COMBINED_TOOLS[SKILLS_AND_PLUGINS_TOOL])},
+        "source": {"type": "string", "description":
+                   "inspect_pack / install_pack: a folder or .zip path"},
+        "name": {"type": "string", "description":
+                 "remove_pack / plugin_on / plugin_off: the name as listed"}},
+     "required": ["do"]},
+    lambda args: _combined_not_run(
+        "skills_and_plugins is rewritten into its member's call before it runs"),
+    lambda args, state, **_: _combined_not_run(
+        "skills_and_plugins is rewritten into its member's call before it runs"))
+
+
 #: The scheduler's tools (jarvis_schedule.py), which are NOT put to the gate
 #: in _one_call. The owner decided on 2026-09-25 that a timer, an alarm or a
 #: reminder that goes off once needs no approval card, and on 2026-09-26
@@ -14195,6 +14337,14 @@ def offered_tools(enabled_tools) -> list:
     else:
         # OFF means it is never offered - even if a hand-edited list names it.
         wanted.discard(SANDBOX_TOOL)
+    for combined in COMBINED_TOOLS:
+        # A combined tool (the tool cleanup of 2026-12-12) is allowed when at
+        # least one of its members is, and only then: it adds no ability of
+        # its own, and a `do` whose member is not allowed is refused in words.
+        if any(m in wanted for m in combined_members(combined)):
+            wanted.add(combined)
+        else:
+            wanted.discard(combined)
     return [n for n in TOOLS if n in wanted]
 
 
@@ -14399,6 +14549,11 @@ TOOL_GROUPS = (
       # Same group for the same reason - a group's members cost nothing extra in
       # more_tools' own enum, so test_short_tool_list.py's pin does not move.
       PACK_LIST_TOOL, PACK_INSPECT_TOOL, PACK_INSTALL_TOOL, PACK_REMOVE_TOOL,
+      # The one combined tool that stands in for the four pack tools and the
+      # two plugin tools on the shown list (the tool cleanup of 2026-12-12).
+      # Its members stay in this same group, so opening it shows the one
+      # combined tool in place of six.
+      SKILLS_AND_PLUGINS_TOOL,
       # Re-reading the self portrait (REFRESH_ABILITIES_TOOL, 2026-11-03)
       # shares this group for the same reason: it is a read of Jarvis's own
       # abilities and settings, and a group's members cost nothing extra in
@@ -14754,7 +14909,10 @@ TOOL_HINTS = {
     "vault_write": (r"\bvault\b", r"\bobsidian\b", r"\btag\b", r"\brename\b",
                     r"\bmove\b", r"\bcopy\b", r"\bedit\b"),
     "vault_delete": (r"\bvault\b", r"\bobsidian\b", r"\bdelete\b", r"\btrash\b",
-                     r"\bmerge\b"),
+                     r"\bmerge\b",
+                     # "get rid of the old copy of the packing list note" (tool
+                     # exam odd-03): everyday words for deleting a note.
+                     r"\b(?:get rid of|remove|throw out)\b[\s\S]{0,40}\bnotes?\b"),
     "propose_plan": (r"\bplan\b", r"\bsteps?\b", r"\borgani[sz]e\b", r"\bworkflow\b"),
     "set_timer": (r"\btimer\b", r"\bcountdown\b", r"\bminutes? timer\b"),
     "set_reminder": (r"\breminder\b", r"\bremind\b", r"\balarm\b", r"\bwake me\b"),
@@ -14966,6 +15124,12 @@ TOOL_HINTS = {
                                     r"\bobsidian\b[\s\S]{0,20}\bproject\b",
                                     r"\bcopy\b[\s\S]{0,20}\b(?:vault|note)\b"),
 }
+# A combined tool (the tool cleanup of 2026-12-12) is reached by every word its
+# members are: their own patterns, in member order, each once - one home for
+# the words, so the combined tool can never miss a request a member caught.
+for _combined in COMBINED_TOOLS:
+    TOOL_HINTS[_combined] = tuple(dict.fromkeys(
+        rx for _m in combined_members(_combined) for rx in TOOL_HINTS.get(_m, ())))
 _TOOL_HINTS_RX = {name: tuple(re.compile(rx, re.I) for rx in patterns)
                   for name, patterns in TOOL_HINTS.items()}
 
@@ -15260,6 +15424,18 @@ def short_list_extras(question: str, allowed, shown) -> list:
     return [n for n in sel["tools"] if n not in have][:TOOL_DIET_LIMIT]
 
 
+def shown_tool_names(allowed) -> list:
+    """`allowed`, in its own order, less every tool another allowed tool now
+    stands in for: a member of a COMBINED_TOOLS tool while that combined tool
+    is allowed. What may RUN is not changed - callers keep checking calls
+    against the full allowed list, so a member still runs when something calls
+    it by its own name (an older chat, a saved plan)."""
+    allowed = list(allowed or ())
+    aset = set(allowed)
+    return [n for n in allowed
+            if not (n in COMBINED_MEMBER_OF and COMBINED_MEMBER_OF[n] in aset)]
+
+
 def tool_offer(allowed, opened=(), *, short: bool, plugins: bool = False) -> list:
     """The built-in tool names a round shows the model, in a fixed order,
     with MORE_TOOLS last when there is anything to open.
@@ -15267,8 +15443,11 @@ def tool_offer(allowed, opened=(), *, short: bool, plugins: bool = False) -> lis
     Short list off: every allowed tool, as before. On: the allowed CORE_TOOLS
     in CORE_TOOLS order, then each OPENED group's allowed tools in
     TOOL_GROUPS order (never the order they were opened in, so two chats
-    that opened the same groups send the same list)."""
-    allowed = list(allowed or ())
+    that opened the same groups send the same list).
+
+    A tool a combined tool stands in for (COMBINED_TOOLS) is left out while
+    that combined tool is allowed; it still runs if called by name."""
+    allowed = shown_tool_names(allowed)
     aset = set(allowed)
     if not short:
         shown = list(allowed)
@@ -21768,6 +21947,12 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             for call in calls:
                 if out.gone:
                     raise ClientGone()
+                # A combined tool's call is its member's call from here on
+                # (expand_combined_call), so the repeat check and the
+                # after-outside-text rule below judge the member, by name.
+                _expanded, _cproblem = expand_combined_call(call, names)
+                if _expanded is not None:
+                    call = _expanded
                 call_fn = call.get("function") or {}
                 call_key = (str(call_fn.get("name") or ""),
                             canonical_call_args(call_fn.get("arguments")))
@@ -24169,12 +24354,22 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
     # check_call, because the schema marks `repo` required on most of these
     # tools and the empty field is exactly the state that has to be filled.
     call = _github_repo_call(call, every, watch)
+    # A combined tool's call (the tool cleanup of 2026-12-12) becomes its
+    # member's call here, before check_call, so everything below - the special
+    # branches, the gate, the card - is the member's own (expand_combined_call).
+    expanded, problem = expand_combined_call(call, names)
+    if expanded is not None:
+        call = expanded
     fn = (call.get("function") or {})
+    name = fn.get("name", "") if problem is None else name
     # Checked BEFORE prepare() and the gate: a call whose arguments are not
     # JSON, not an object, or wrong for the tool's own schema is never
     # prepared and never raises a card (see check_call). It used to become
     # {} and carry on - a shell_exec card with an empty command.
-    args, problem = check_call(name, fn.get("arguments"), names, every)
+    if problem is None:
+        args, problem = check_call(name, fn.get("arguments"), names, every)
+    else:
+        args = None
     if problem is not None:
         say_step("tool_refused", name)
         label = name if isinstance(name, str) and name in every else "a tool that does not exist"

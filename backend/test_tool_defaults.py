@@ -188,7 +188,11 @@ OFFERED_NO_FOLDER = ["calculator", "memory_search", "phone_apps", "plugin_list",
                      "conversation_find", "conversation_open",
                      "approval_policy",
                      "approve_web_search_for_conversation",
-                     "stop_web_search_approval"]
+                     "stop_web_search_approval",
+                     # The one tool shown in place of the four pack tools and
+                     # the two plugin tools (the tool cleanup of 2026-12-12):
+                     # offered whenever one of them is, last in TOOLS order.
+                     "skills_and_plugins"]
 
 #: What a PC with at least one folder listed is offered: my_files joins it.
 OFFERED_WITH_FOLDER = ["calculator", "memory_search", "phone_apps", "plugin_list",
@@ -215,7 +219,8 @@ OFFERED_WITH_FOLDER = ["calculator", "memory_search", "phone_apps", "plugin_list
                        "conversation_find", "conversation_open",
                        "approval_policy",
                        "approve_web_search_for_conversation",
-                       "stop_web_search_approval"]
+                       "stop_web_search_approval",
+                       "skills_and_plugins"]
 
 #: Every tool that reaches off this PC, another program, an account or a file
 #: outside Jarvis's own store must stay OUT of the shipped list: a fresh

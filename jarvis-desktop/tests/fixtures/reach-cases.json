@@ -1664,6 +1664,10 @@
      "name": "Building an Android app with Gradle in one of your app tasks, or putting a built one on your phone (one card each)"
     },
     {
+     "id": "skills_and_plugins",
+     "name": "Skill packs and plugins as one tool: each job is done by one of the pack or plugin tools, with that tool's own card"
+    },
+    {
      "id": "browser_control",
      "name": "Browser control"
     }

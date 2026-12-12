@@ -3337,5 +3337,40 @@
     "required": []
    }
   }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "skills_and_plugins",
+   "description": "Atlas's add-ons: skill packs (instructions from a folder or .zip) and plugins (code). `do`: list_packs; inspect_pack (safety scan, writes nothing); install_pack (scanned; code is refused; a clean pack raises ONE card); remove_pack (ONE card); list_plugins; plugin_on (ONE card); plugin_off. A plugin change takes effect the NEXT time Atlas starts - say so. Take names from the lists; never invent one.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "do": {
+      "type": "string",
+      "enum": [
+       "list_packs",
+       "inspect_pack",
+       "install_pack",
+       "remove_pack",
+       "list_plugins",
+       "plugin_on",
+       "plugin_off"
+      ]
+     },
+     "source": {
+      "type": "string",
+      "description": "inspect_pack / install_pack: a folder or .zip path"
+     },
+     "name": {
+      "type": "string",
+      "description": "remove_pack / plugin_on / plugin_off: the name as listed"
+     }
+    },
+    "required": [
+     "do"
+    ]
+   }
+  }
  }
 ]

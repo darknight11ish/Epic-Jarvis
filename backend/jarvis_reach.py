@@ -274,6 +274,12 @@ TOOL_NAMES = {
                     "(one card showing the whole scan; nothing lands until you say yes)",
     "pack_remove": "Removing ONE skill pack: one card naming exactly the files it "
                    "would delete, and the files it did not write are kept",
+    # The one tool shown in place of the six above (the tool cleanup of
+    # 2026-12-12). It runs nothing itself: each job is the matching pack or
+    # plugin tool, with that tool's own card.
+    "skills_and_plugins": "Skill packs and plugins as one tool: each job is "
+                          "done by one of the pack or plugin tools, with that "
+                          "tool's own card",
     # The product check (2026-11-04, the owner's choice "wire the existing
     # product check"): ONE Amazon product page read in the owner's own
     # signed-in browser, behind one PC-only card. Listed here because
