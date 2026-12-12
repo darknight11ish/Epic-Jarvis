@@ -3927,7 +3927,10 @@ class _Loading:
                     p = by_id(self.pid)
                     times[self.pid] = {"s": took, "sig": load_signature(p) if p else ""}
                     _config_dir().mkdir(parents=True, exist_ok=True)
-                    _times_path().write_text(json.dumps(times) + "\n", encoding="utf-8")
+                    target = _times_path()
+                    tmp = target.with_name(target.name + ".tmp")
+                    tmp.write_text(json.dumps(times) + "\n", encoding="utf-8")
+                    os.replace(tmp, target)
                 except Exception:
                     pass
         return False

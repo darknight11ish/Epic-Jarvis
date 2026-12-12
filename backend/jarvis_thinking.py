@@ -203,7 +203,11 @@ def _write_settings(data: dict) -> None:
     with _CONFIG_LOCK:
         p = settings_path()
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        # Atomic (.tmp + os.replace): a crash mid-write must not leave a
+        # half-written file that reads back as no settings at all.
+        tmp = p.with_name(p.name + ".tmp")
+        tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        os.replace(tmp, p)
 
 
 def _ollama_url() -> str:

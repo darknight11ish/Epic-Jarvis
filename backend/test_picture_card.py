@@ -729,6 +729,31 @@ def t_its_hunk_applies_to_the_stack_at_its_own_turn():
           f"measured {stats['materialised']}, pinned {_stack.RATCHET['jarvis_hud.py']}")
 
 
+def t_a_failed_save_keeps_the_old_settings_whole():
+    """A save that dies part-way must leave the old file readable, not half a
+    file that reads back as the defaults. The writer goes through a `.tmp` and
+    os.replace, so a failure before the swap leaves the old file untouched."""
+    where = Path(tempfile.mkdtemp(prefix="pc-atomic-")) / "picture-card.json"
+    PC.save_settings({"option": None}, where)
+    before = where.read_bytes()
+    real = os.replace
+
+    def boom(*_a, **_k):
+        raise OSError("the disk filled up mid-save")
+    os.replace = boom
+    try:
+        try:
+            PC.save_settings({"option": None, "extra": "x" * 50}, where)
+            raised = False
+        except OSError:
+            raised = True
+    finally:
+        os.replace = real
+    check("a save that fails before the swap raises instead of pretending", raised)
+    check("... and the old settings file is still whole and unchanged",
+          where.read_bytes() == before and json.loads(before.decode("utf-8")) is not None)
+
+
 def main() -> int:
     for name, fn in sorted(globals().items()):
         if name.startswith("t_") and callable(fn):
