@@ -60,12 +60,12 @@ export const WORDS = {
   on: "On",
   lockedStatus: "Locked",
   offLine:
-    "Off. Nothing you copy is being kept. Turning this on keeps what you copy from now on — in this window's memory only, never on disk — until you turn it off, forget everything, or Jarvis locks.",
+    "Off. Nothing you copy is being kept. Turning this on keeps what you copy from now on — in this window's memory only, never on disk — until you turn it off, forget everything, or Atlas locks.",
   onLine:
-    "On. Copies from now on are kept in this window's memory only. Nothing is written to disk, and the lot is forgotten when Jarvis locks.",
+    "On. Copies from now on are kept in this window's memory only. Nothing is written to disk, and the lot is forgotten when Atlas locks.",
   empty: "Nothing kept yet. Copy something after turning it on, and it will appear here.",
   locked:
-    "Jarvis is locked. It forgot every kept copy when the lock began; unlock it and open clipboard history again.",
+    "Atlas is locked. It forgot every kept copy when the lock began; unlock it and open clipboard history again.",
   unreadable: "The clipboard history is not available in this window.",
   turnOn: "Turn on",
   turnOff: "Turn off",
@@ -79,7 +79,7 @@ export const WORDS = {
   copyFailed: "The clipboard would not take that copy.",
   transformUnavailable: "That copy could not be transformed.",
   staleCopy: "That copy is no longer in the list.",
-  noBridge: "Clipboard history needs the Jarvis desktop app.",
+  noBridge: "Clipboard history needs the Atlas desktop app.",
 };
 
 /** Collapse one copied text into a single short preview line. */

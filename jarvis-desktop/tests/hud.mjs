@@ -6889,7 +6889,7 @@ await check("H4: offline uses Rust's own first sentence, and Deny stays enabled"
   await LINK(page, { connected: false, stale: true, error: "Jarvis is not answering. Start it on the PC." });
   await page.waitForTimeout(300);
   const words = await page.locator("#hud-safety-link").innerText();
-  assert.ok(words.startsWith("No link to Jarvis on your PC: "), words);
+  assert.ok(words.startsWith("No link to Atlas on your PC: "), words);
   assert.ok(words.includes("Jarvis is not answering."), "Rust's own sentence was not carried");
   assert.equal(await page.locator("#approvals .appr .no").first().isEnabled(), true);
   assert.equal(await page.locator("#approvals .appr .yes").first().isDisabled(), true);

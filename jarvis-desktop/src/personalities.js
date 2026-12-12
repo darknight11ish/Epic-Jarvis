@@ -216,7 +216,7 @@ export const DIALS = Object.freeze({
     ]),
   }),
   address: Object.freeze({
-    label: "How Jarvis Addresses You",
+    label: "How Atlas Addresses You",
     choices: Object.freeze([
       Object.freeze({ id: "first_name", label: "First Name" }),
       Object.freeze({ id: "sir", label: "\u201cSir\u201d" }),

@@ -855,7 +855,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             }
             if (args && args.private !== true && args.temporary === true &&
                 window.__temporaryOk !== true) {
-              throw new Error("Incognito isn't available on this PC's version of Jarvis, " +
+              throw new Error("Incognito isn't available on this PC's version of Atlas, " +
                 "so nothing was sent. Run apply-patches.ps1 on the PC to update it.");
             }
             const reply = (window.__chatReplies || []).shift();
@@ -2420,7 +2420,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           case "brain_retirement_defaults":
           case "brain_retirement_run": {
             const rt = window.__retirement;
-            if (!rt) throw new Error("Your PC's Jarvis cannot work out a retirement what-if yet - run apply-patches.ps1 on the PC.");
+            if (!rt) throw new Error("Your PC's Atlas cannot work out a retirement what-if yet - run apply-patches.ps1 on the PC.");
             rt.calls.push({ cmd, ...(cmd === "brain_retirement_run" ? { values: args.values } : {}) });
             if (cmd === "brain_retirement_run" && state.stale) throw new Error("the event stream is stale");
             if ((window.__security.hidden && !window.__security.revealed) || window.__appLock) {
@@ -2929,7 +2929,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             // the Jarvis bar (the owner, 2026-09-28).
             if (window.__appLock && !["stop_everything", "brief_me"].includes(args.action)) {
               window.__barOpened = (window.__barOpened || 0) + 1;
-              return "App lock is on, so this opens the Jarvis bar instead. Unlock it, then ask Jarvis there.";
+              return "App lock is on, so this opens the Atlas bar instead. Unlock it, then ask Atlas there.";
             }
             if (state.stale && !["stop_everything", "brief_me"].includes(args.action)) {
               throw new Error("the event stream is stale");
@@ -3560,7 +3560,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             }
             if (h.searchFails) throw new Error(h.searchFails);
             if (h.searchMissing) {
-              return { available: false, why: "This PC's Jarvis can only search titles. To search " +
+              return { available: false, why: "This PC's Atlas can only search titles. To search " +
                 "what was said, update it by running apply-patches.ps1 on the PC." };
             }
             const words = String(args.query).trim().split(/\s+/).filter((w) => w.length >= 2);
@@ -3677,7 +3677,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           case "spending_categories_reset":
           case "spending_suggest": {
             const sp = window.__spending;
-            if (!sp) throw new Error("Your PC's Jarvis cannot add up spending yet - run apply-patches.ps1 on the PC.");
+            if (!sp) throw new Error("Your PC's Atlas cannot add up spending yet - run apply-patches.ps1 on the PC.");
             sp.calls.push({ cmd, args: JSON.parse(JSON.stringify(args || {})) });
             if (sp.fails && sp.fails[cmd]) throw new Error(sp.fails[cmd]);
             const writes = cmd !== "chat_table" && cmd !== "get_spending" && cmd !== "spending_profile_read";

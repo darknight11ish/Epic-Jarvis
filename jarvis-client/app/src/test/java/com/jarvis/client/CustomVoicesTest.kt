@@ -76,7 +76,7 @@ class CustomVoicesTest {
         val s = status("fallback")
         assertEquals("kokoro", s.speakingWith)
         assertEquals(
-            "Jarvis is using its built-in voice instead, because ZipVoice could not be loaded (RuntimeError).",
+            "Atlas is using its built-in voice instead, because ZipVoice could not be loaded (RuntimeError).",
             CustomVoices.fallbackLine(s),
         )
         assertEquals(
@@ -542,8 +542,8 @@ class CustomVoicesTest {
         assertEquals("Asking the PC for the sound…", CustomVoices.TRY_ASKING)
         assertEquals("Playing the Red Panda's voice.", CustomVoices.tryPlaying("Red Panda"))
         assertEquals("That was the Red Panda's voice.", CustomVoices.tryDone("Red Panda"))
-        assertEquals("Jarvis is busy talking or listening. Try it again in a moment.", CustomVoices.TRY_BUSY)
-        assertEquals("Stopped, because Jarvis is talking or listening now.", CustomVoices.TRY_STOPPED)
+        assertEquals("Atlas is busy talking or listening. Try it again in a moment.", CustomVoices.TRY_BUSY)
+        assertEquals("Stopped, because Atlas is talking or listening now.", CustomVoices.TRY_STOPPED)
         assertEquals(
             "Your PC cannot play an animal's voice yet. In PowerShell on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis.",
             CustomVoices.TRY_UPDATE,
@@ -642,8 +642,8 @@ class CustomVoicesTest {
         // The same sentences as custom-voices.js (the desktop's
         // tests/custom-voices.mjs reads this file and holds the two together).
         assertEquals("Hear it", CustomVoices.HEAR_LABEL)
-        assertEquals("Jarvis is busy talking or listening. Try again in a moment.", CustomVoices.HEAR_BUSY)
-        assertEquals("Jarvis is locked right now. Unlock it, then try again.", CustomVoices.HEAR_LOCKED)
+        assertEquals("Atlas is busy talking or listening. Try again in a moment.", CustomVoices.HEAR_BUSY)
+        assertEquals("Atlas is locked right now. Unlock it, then try again.", CustomVoices.HEAR_LOCKED)
         assertEquals(
             "Your PC cannot play voice samples yet. In PowerShell on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis.",
             CustomVoices.HEAR_UPDATE,

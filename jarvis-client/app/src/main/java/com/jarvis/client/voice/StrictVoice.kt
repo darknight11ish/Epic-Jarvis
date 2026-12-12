@@ -86,7 +86,7 @@ object StrictVoice {
         Choice(
             VoiceStrict.VOICE_IS_ENOUGH,
             "Voice check is enough",
-            "Jarvis reads those answers aloud when your voice passes the very strict check. " +
+            "Atlas reads those answers aloud when your voice passes the very strict check. " +
                 "Anyone near the speaker will hear them.",
         ),
     )
@@ -149,7 +149,7 @@ object StrictVoice {
         Choice(
             VoiceStrict.BUTTON_ONLY,
             "Only trust the talk button",
-            "Hey Atlas still works, but it cannot teach Jarvis facts without a card, and memory or " +
+            "Hey Atlas still works, but it cannot teach Atlas facts without a card, and memory or " +
                 "private answers stay on screen. Safer if a recording of your voice could be played " +
                 "near the microphone.",
         ),

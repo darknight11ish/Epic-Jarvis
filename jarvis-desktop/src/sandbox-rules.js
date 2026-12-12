@@ -14,7 +14,7 @@
  *  drop-in folder - one command adds it. Never an HTTP code on screen. */
 export const MISSING =
   "This PC's Jarvis does not have the data sandbox switch yet. In PowerShell on the PC, in the " +
-  "Jarvis folder, run: .\\scripts\\add-plugin.ps1 -Name sandbox . Then restart Jarvis.";
+  "Atlas folder, run: .\\scripts\\add-plugin.ps1 -Name sandbox . Then restart Atlas.";
 export const UNREAD =
   "Could not read this switch. The switch shows as not known until a read works - it does not " +
   "pretend to be off.";

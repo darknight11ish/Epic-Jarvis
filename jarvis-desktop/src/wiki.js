@@ -221,7 +221,7 @@ export function renderWiki(container, plate, ui) {
   }
   if (!v.sources.length) {
     list.append(el("p", "empty",
-      "Sources is empty. Put .md or .txt files in Jarvis Wiki/Sources in your vault. "
+      "Sources is empty. Put .md or .txt files in Atlas Wiki/Sources in your vault. "
       + "Other kinds of file are not read yet."));
   }
   container.append(list);
@@ -236,7 +236,7 @@ export function renderWiki(container, plate, ui) {
   }
   if (v.folder && plate.onOpen) {
     foot.append(button("Open the wiki folder", () => plate.onOpen(), {
-      title: "Opens Jarvis Wiki in Explorer. Only when Jarvis runs on this PC.",
+      title: "Opens Atlas Wiki in Explorer. Only when Atlas runs on this PC.",
     }));
   }
   container.append(foot);

@@ -204,7 +204,7 @@ export const IDLE_NEW_TAIL = "Saved on this app. Your phone keeps its own choice
 export const IDLE_NEW_CHOICES = Object.freeze([
   Object.freeze({
     id: "30m", ms: IDLE_NEW_MS, label: "30 minutes (default)", wait: "30 quiet minutes",
-    why: "What Jarvis has always done. The same words in both apps.",
+    why: "What Atlas has always done. The same words in both apps.",
   }),
   Object.freeze({
     id: "10m", ms: 10 * 60 * 1000, label: "10 minutes", wait: "10 quiet minutes",

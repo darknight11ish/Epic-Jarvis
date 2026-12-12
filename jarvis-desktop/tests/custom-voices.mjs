@@ -79,13 +79,13 @@ await check("which voice speaks, what makes it, and why the built-in voice is us
   assert.equal(CV.speakingLine(V.speaking_custom),
     "Jarvis speaks in \"Grandpa\". The next sentence is made with the chosen voice, made on this PC's processor.");
   assert.equal(CV.speakingLine(V.voice_added), "Jarvis speaks in its built-in voice.");
-  assert.equal(CV.fallbackLine(V.fallback), `Jarvis is using its built-in voice instead, because ${V.fallback.fallback}.`);
+  assert.equal(CV.fallbackLine(V.fallback), `Atlas is using its built-in voice instead, because ${V.fallback.fallback}.`);
   assert.equal(CV.fallbackLine(V.speaking_custom), null);
   assert.equal(CV.pendingLine(V.switch_waiting, WHERE),
     `Waiting for your approval to speak in "Grandpa". Approve it ${WHERE} — nothing changes until you do.`);
   assert.equal(CV.lastLine(V.switch_withdrawn), V.switch_withdrawn.last.why);
   assert.deepEqual(CV.voiceRows(V.voice_added).map((r) => [r.id, r.detail, r.active]), [
-    ["builtin", "Jarvis's own voice. Always there to fall back on.", true],
+    ["builtin", "Atlas's own voice. Always there to fall back on.", true],
     ["grandpa", "A 5.0-second recording.", false],
   ]);
   assert.deepEqual(CV.timingLines(V.fallback), [
@@ -95,7 +95,7 @@ await check("which voice speaks, what makes it, and why the built-in voice is us
 
 await check("the answers, in words: a card, at once, the owner's voice refused", async () => {
   assert.deepEqual(CV.voiceReply(P("create_owner_voice"), WHERE), {
-    text: "This sounds like you, so Jarvis won't copy it.",
+    text: "This sounds like you, so Atlas won't copy it.",
     detail: CV.sentence(T.voice_posts.create_owner_voice.body.error),
     tone: "bad", waiting: false,
   });
@@ -209,7 +209,7 @@ await check("the owner's own voice: a plain sentence, and the PC's reason under 
   const said = await text(page, "cv-add-status");
   const detail = await text(page, "cv-add-detail");
   await page.close();
-  assert.equal(said, "This sounds like you, so Jarvis won't copy it.");
+  assert.equal(said, "This sounds like you, so Atlas won't copy it.");
   assert.match(detail, /^This recording sounds too much like YOUR voice/);
 });
 

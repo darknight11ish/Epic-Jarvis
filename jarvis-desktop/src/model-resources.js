@@ -113,7 +113,7 @@ export function shareWords(payload) {
   for (const gpu of payload.gpus || []) {
     const jarvis = gbWords(gpu.jarvis_mb);
     if (!jarvis) continue;
-    lines.push(`Card ${gpu.index}: Jarvis's models use ${jarvis} of the `
+    lines.push(`Card ${gpu.index}: Atlas's models use ${jarvis} of the `
       + `${gbWords(gpu.used_mb)} other programs are not using on it.`);
   }
   return lines;
@@ -129,7 +129,7 @@ export function gpuLines(payload) {
     let line = `Card ${gpu.index} - ${gpu.name || "graphics card"}: `
       + `${free || "free memory not reported"} free of ${total}`;
     const jarvis = gbWords(gpu.jarvis_mb);
-    if (jarvis) line += `; Jarvis's models use ${jarvis}`;
+    if (jarvis) line += `; Atlas's models use ${jarvis}`;
     lines.push(line);
   }
   return lines;
@@ -146,7 +146,7 @@ export function jarvisWords(jarvis) {
     bits.push(`${Number(jarvis.cpu_percent).toFixed(1)}% of the processor on average since it started`);
   }
   let said = bits.length ? `Jarvis itself is using ${bits.join(" and ")}.`
-    : "Jarvis's own memory use was not reported on this PC.";
+    : "Atlas's own memory use was not reported on this PC.";
   if (Number.isFinite(Number(jarvis.model_servers_rss_mb))) {
     said += ` The Ollama model servers it runs are using ${Math.round(Number(jarvis.model_servers_rss_mb))} MiB more.`;
   }

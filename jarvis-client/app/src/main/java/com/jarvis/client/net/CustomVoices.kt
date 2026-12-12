@@ -629,10 +629,10 @@ object CustomVoices {
     const val TRY_ASKING = "Asking the PC for the sound…"
 
     /** Refused: Jarvis is talking, or listening to the owner. */
-    const val TRY_BUSY = "Jarvis is busy talking or listening. Try it again in a moment."
+    const val TRY_BUSY = "Atlas is busy talking or listening. Try it again in a moment."
 
     /** Cut short: a question or an answer started while it played. */
-    const val TRY_STOPPED = "Stopped, because Jarvis is talking or listening now."
+    const val TRY_STOPPED = "Stopped, because Atlas is talking or listening now."
 
     /** A PC whose backend has no "Try it" route yet. */
     const val TRY_UPDATE = "Your PC cannot play an animal's voice yet. In PowerShell on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis."
@@ -656,10 +656,10 @@ object CustomVoices {
     const val HEAR_LABEL = "Hear it"
 
     /** Refused: Jarvis is talking, or listening to the owner, or Jarvis Live has the microphone. */
-    const val HEAR_BUSY = "Jarvis is busy talking or listening. Try again in a moment."
+    const val HEAR_BUSY = "Atlas is busy talking or listening. Try again in a moment."
 
     /** Refused: App lock would ask again (the button is out of reach then; belt and braces). */
-    const val HEAR_LOCKED = "Jarvis is locked right now. Unlock it, then try again."
+    const val HEAR_LOCKED = "Atlas is locked right now. Unlock it, then try again."
 
     /** A PC whose backend has no sample route yet. */
     const val HEAR_UPDATE = "Your PC cannot play voice samples yet. In PowerShell on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis."
@@ -706,7 +706,7 @@ object CustomVoices {
     }
 
     /** The head line for the "it sounds like you" refusal - the owner's wording. */
-    const val SOUNDS_LIKE_YOU = "This sounds like you, so Jarvis won't copy it."
+    const val SOUNDS_LIKE_YOU = "This sounds like you, so Atlas won't copy it."
 
     /**
      * The head line when the PC could not run the "is this your own voice?"
@@ -715,7 +715,7 @@ object CustomVoices {
      * recording is refused either way. The desktop's words.
      */
     const val OWNER_CHECK_FAILED =
-        "Jarvis could not make sure this is not your own voice, so it won't copy it."
+        "Atlas could not make sure this is not your own voice, so it won't copy it."
 
     /** What to show after a POST, from the PC's answer. The PC's words are kept as they are. */
     fun answerLine(a: Answer): String = when {
@@ -887,13 +887,13 @@ object CustomVoices {
         if (s.active == BUILTIN) {
             "Jarvis speaks in its built-in voice."
         } else {
-            "Jarvis speaks in \"${s.activeName}\", made by ${engineWords(s.speakingWith)}."
+            "Atlas speaks in \"${s.activeName}\", made by ${engineWords(s.speakingWith)}."
         }
 
     /** Why the built-in voice is used instead of the chosen one, or null. */
     fun fallbackLine(s: Status): String? =
         s.fallback.takeIf { it.isNotBlank() && s.active != BUILTIN }
-            ?.let { "Jarvis is using its built-in voice instead, because " + it.trim().trimEnd('.') + "." }
+            ?.let { "Atlas is using its built-in voice instead, because " + it.trim().trimEnd('.') + "." }
 
     /** A card is waiting: one line, or null. */
     fun pendingLine(s: Status): String? {
@@ -962,7 +962,7 @@ object CustomVoices {
     /** What deleting [v] does, asked before it is done. */
     fun deleteQuestion(v: Voice, s: Status): String =
         "Delete the voice \"${v.name}\"? Its recording is deleted from your PC and cannot be " +
-            "brought back." + (if (s.active == v.id) " Jarvis goes back to its built-in voice." else "")
+            "brought back." + (if (s.active == v.id) " Atlas goes back to its built-in voice." else "")
 
     /** The better voice's switch: the line under it. */
     fun betterLine(s: Status): String {

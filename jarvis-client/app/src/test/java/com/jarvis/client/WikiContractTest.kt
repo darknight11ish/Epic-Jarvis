@@ -80,7 +80,7 @@ class WikiContractTest {
     fun `no wiki folder says what to make`() {
         val v = Wiki.read(body("status_no_wiki_folder"))
         assertFalse(v.folderOk)
-        assertTrue(v.folderWhy.contains("Jarvis Wiki"))
+        assertTrue(v.folderWhy.contains("Atlas Wiki"))
     }
 
     @Test

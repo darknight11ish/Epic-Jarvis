@@ -148,7 +148,7 @@ await check("every real answer reads: version, conversation, buttons", async () 
   assert.equal(formProblem(none, { chatbot: "gemini_web", goal: "x", messages: "5", minutes: "10" }),
     `${CASES.not_ready.chatbots[0].note}.`);
   assert.equal(formProblem(built, { chatbot: "gemini_web", goal: " ", messages: "5", minutes: "10" }),
-    "Say what Jarvis should find out.");
+    "Say what Atlas should find out.");
   assert.equal(formProblem(built, { chatbot: "gemini_web", goal: "x", messages: "20", minutes: "10" }),
     "Most messages: 1 to 8 in this version.");
   assert.equal(formProblem(built, { chatbot: "gemini_web", goal: "x", messages: "5", minutes: "10" }), "");
@@ -198,7 +198,7 @@ await check("a comparison reads: every chatbot, its lines, the summary, the form
     { ...form, chatbots: ["gemini_web", "chatgpt_web", "claude_web", "grok_web"] }),
   "Pick at most 3 chatbots in this version.");
   assert.equal(compareFormProblem(none, { ...form, goal: " ", chatbots: ["gemini_web", "chatgpt_web"] }),
-    "Say what Jarvis should find out.");
+    "Say what Atlas should find out.");
   assert.equal(compareFormProblem(none, { ...form, chatbots: ["gemini_web", "chatgpt_web"] }), "");
   assert.equal(compareFormProblem(readChatbot(CASES.not_ready), { ...form, chatbots: ["gemini_web", "x"] }),
     WORDS.compare_not_enough);

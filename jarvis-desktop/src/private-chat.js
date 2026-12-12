@@ -24,15 +24,15 @@
 
 export const PRIVATE_LABEL = "Incognito";
 export const PRIVATE_LINE =
-  "Incognito: Jarvis won't use or learn from your memory, keeps nothing, and won't run tools or change anything.";
+  "Incognito: Atlas won't use or learn from your memory, keeps nothing, and won't run tools or change anything.";
 export const PRIVATE_ON_TITLE =
-  "Start an incognito chat: Jarvis won't use memory, keep anything, or run tools";
+  "Start an incognito chat: Atlas won't use memory, keep anything, or run tools";
 export const PRIVATE_OFF_TITLE = "End the incognito chat and start a normal one";
 export const PRIVATE_STARTED =
-  "Incognito chat started. Jarvis won't use memory, keep anything, or run tools.";
+  "Incognito chat started. Atlas won't use memory, keep anything, or run tools.";
 export const PRIVATE_ENDED = "Incognito chat ended. Your next question starts a normal chat.";
 export const PRIVATE_UNAVAILABLE =
-  "Incognito isn't available on this PC's version of Jarvis, so nothing was sent. " +
+  "Incognito isn't available on this PC's version of Atlas, so nothing was sent. " +
   "Run apply-patches.ps1 on the PC to update it.";
 export const PRIVATE_NOT_CONFIRMED =
   "Your PC did not confirm this was an incognito chat, so this answer may have used your " +

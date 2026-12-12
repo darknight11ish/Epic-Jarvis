@@ -159,7 +159,7 @@ check("a card with no readable detail says the PC's words and offers the PC's Re
 
 check("Deny is left of Approve on every desktop surface", () => {
   const bar = page("index.html");
-  assert.ok(bar.indexOf('id="approval-deny"') < bar.indexOf('id="approval-approve"'), "Jarvis bar");
+  assert.ok(bar.indexOf('id="approval-deny"') < bar.indexOf('id="approval-approve"'), "Atlas bar");
   const widget = page("widget.html");
   assert.ok(widget.indexOf('id="btn-appr-no"') < widget.indexOf('id="btn-appr-yes"'), "widget");
   const html = hud.apprCardHtml({ id: "h", action: "send_email", tier: "ask",

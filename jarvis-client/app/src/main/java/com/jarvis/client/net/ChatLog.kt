@@ -97,7 +97,7 @@ object ChatLog {
 
     const val SWITCH = "Keep chat history on this PC"
     const val UNDER =
-        "Your chats, including what you say to Jarvis by voice, are kept on this PC, " +
+        "Your chats, including what you say to Atlas by voice, are kept on this PC, " +
             "encrypted. Nothing is sent anywhere."
     const val OFF_SAID =
         "Chat history is off. Nothing new is kept. What is already kept stays until you delete it."
@@ -134,7 +134,7 @@ object ChatLog {
     const val SEARCH_NONE = "No kept conversation has all of those words."
     /** A PC without the search: the box narrows titles, and says so. */
     const val SEARCH_OLD =
-        "This PC's Jarvis can only search titles. To search what was said, update it by running " +
+        "This PC's Atlas can only search titles. To search what was said, update it by running " +
             "apply-patches.ps1 on the PC."
     /** The shortest search sent to the PC. */
     const val SEARCH_MIN = 2
@@ -1293,7 +1293,7 @@ object ChatLog {
      * a cloud model's answer, or one that did not finish. The PC does not say
      * which, so neither does this. The same sentence as the desktop's.
      */
-    const val NOT_KEPT_LINE = "Jarvis's answer to this was not kept: it came from a cloud model, or it did not finish."
+    const val NOT_KEPT_LINE = "Atlas's answer to this was not kept: it came from a cloud model, or it did not finish."
 
     const val UNKNOWN_MARK = "not known where from"
     const val VOICE_MARK = "voice"
@@ -1347,7 +1347,7 @@ object ChatLog {
 
     /** Above the list, with how many facts the chat taught. */
     fun chatFactsIntro(n: Int): String = if (n == 1) {
-        "Jarvis learned 1 fact from this chat. It is kept unless you tick it - a ticked fact is forgotten, like Forget in the Brain."
+        "Atlas learned 1 fact from this chat. It is kept unless you tick it - a ticked fact is forgotten, like Forget in the Brain."
     } else {
         "Jarvis learned $n facts from this chat. They are kept unless you tick them - each ticked fact is forgotten, like Forget in the Brain."
     }
@@ -1366,7 +1366,7 @@ object ChatLog {
         "Delete this conversation from your PC? This cannot be undone. $DELETE_STAYS"
     } else {
         "Delete this conversation and forget $n ${if (n == 1) "fact" else "facts"}? The chat cannot be " +
-            "brought back. A forgotten fact is not used again; it stays in Jarvis's history until you erase its words. " +
+            "brought back. A forgotten fact is not used again; it stays in Atlas's history until you erase its words. " +
             DELETE_STAYS_TICKED
     }
 

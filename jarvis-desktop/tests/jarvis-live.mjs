@@ -243,7 +243,7 @@ await check("talk-to-type and Live on the microphone: two-sided, and the words n
   assert.ok(free.includes("Err(MIC_LIVE)"));
   const rules = read("src-tauri/src/talk_type/rules.rs");
   const m = rules.match(/const MIC_LIVE: &str = "([^;]*)";/s);
-  assert.ok(m && m[1].includes("Jarvis Live") && !m[1].includes("hey Jarvis"), "MIC_LIVE names Jarvis Live");
+  assert.ok(m && m[1].includes("Atlas Live") && !m[1].includes("hey Jarvis"), "MIC_LIVE names Jarvis Live");
   // A pause ending while talk-to-type holds the microphone makes Live wait, not end.
   const live = read("src-tauri/src/live.rs");
   const hold = live.slice(live.indexOf("fn apply_hold"), live.indexOf("fn spawn_watcher"));

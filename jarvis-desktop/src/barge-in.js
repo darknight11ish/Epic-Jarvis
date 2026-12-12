@@ -59,7 +59,7 @@ export const BARGE_IN_NAME = "Interrupt Jarvis while it talks";
 /** Under the "Interrupting Jarvis" choices in Settings: this PC's own
  *  honest detail. */
 export const INTERRUPT_CHOICES_NOTE =
-  "Unless you choose Interrupt by voice, what this PC hears while Jarvis talks is ignored, even \"stop\" and \"hey Atlas\". Esc in the Jarvis bar still stops a reply.";
+  "Unless you choose Interrupt by voice, what this PC hears while Atlas talks is ignored, even \"stop\" and \"hey Atlas\". Esc in the Atlas bar still stops a reply.";
 
 /** Whether talking over Jarvis may stop it: "Interrupt by voice" only. ON
  *  when nothing was saved (or storage is unreadable), as ever. */
@@ -84,10 +84,10 @@ export function ignoreWhileTalking(bargeIn, talking) {
 /** The switch's line in Settings - the phone's `BargeIn.describe`, for a PC. */
 export function describeBargeIn(on) {
   return on
-    ? "On: while Jarvis talks, this PC keeps listening. Say \"stop\" to silence it, or \"hey Atlas\" " +
-        "to cut in with something new. Or just start talking: Jarvis pauses, and stops if your PC " +
+    ? "On: while Atlas talks, this PC keeps listening. Say \"stop\" to silence it, or \"hey Atlas\" " +
+        "to cut in with something new. Or just start talking: Atlas pauses, and stops if your PC " +
         "hears it is you. It hears you best when Windows' echo cancelling is working; " +
-        "the Jarvis bar says when it is."
-    : "Off: while Jarvis talks, what this PC hears is ignored, even \"stop\" and \"hey Atlas\". " +
-        "To stop a reply, press Esc in the Jarvis bar until it closes.";
+        "the Atlas bar says when it is."
+    : "Off: while Atlas talks, what this PC hears is ignored, even \"stop\" and \"hey Atlas\". " +
+        "To stop a reply, press Esc in the Atlas bar until it closes.";
 }

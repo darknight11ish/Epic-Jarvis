@@ -28,7 +28,7 @@ export const INERT_SENTENCE =
 export const MISSING =
   "This PC's Jarvis cannot show the skills menu yet. On the PC, in the Jarvis folder, run " +
   "apply-patches.ps1 (and .\\scripts\\add-plugin.ps1 -Name skill-menu if the card still says " +
-  "so), then restart Jarvis.";
+  "so), then restart Atlas.";
 
 export const WAITING_LINK = "Waiting for the connection to your PC.";
 export const ASKING = "Asking your PC…";

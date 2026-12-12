@@ -51,7 +51,7 @@ export const LIGHTS_WAITING = "Waiting for your yes on the approval card, on you
 
 /** The desktop's own line when the PC did not see this request come from itself. */
 export const NOT_HERE =
-  "Jarvis did not see this request come from the PC itself, so it will not let this go " +
+  "Atlas did not see this request come from the PC itself, so it will not let this go " +
   "ahead without asking from here.";
 /** While another loosening card waits: one at a time. */
 export const ONE_AT_A_TIME = "Answer the card that is waiting first.";

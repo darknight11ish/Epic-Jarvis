@@ -27,7 +27,7 @@ class ChatSourcesTest {
                 "on the PC to update it.",
             ChatSources.MISSING,
         )
-        assertEquals("not found in what Jarvis read", ChatSources.QUOTE_WARNING_LABEL)
+        assertEquals("not found in what Atlas read", ChatSources.QUOTE_WARNING_LABEL)
         assertEquals("Where this came from", ChatSources.TITLE)
         // The desktop's copy (jarvis-desktop/src/memory-used.js) says the same.
         val js = repoFile("jarvis-desktop/src/memory-used.js").readText()

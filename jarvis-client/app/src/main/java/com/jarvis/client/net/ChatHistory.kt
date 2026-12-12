@@ -435,7 +435,7 @@ object ChatHistory {
     val IDLE_NEW_CHOICES: List<IdleNewChoice> = listOf(
         IdleNewChoice(
             "30m", IDLE_NEW_MS, "30 minutes (default)", "30 quiet minutes",
-            "What Jarvis has always done. The same words in both apps.",
+            "What Atlas has always done. The same words in both apps.",
         ),
         IdleNewChoice(
             "10m", 10L * 60 * 1000, "10 minutes", "10 quiet minutes",

@@ -135,10 +135,10 @@ export const ADDRESS_PLACEHOLDER = Object.freeze({
 });
 
 export const ADDRESS_HELP = Object.freeze({
-  imap_host: "The server Jarvis reads your inbox from. Your email provider's help page calls it the IMAP server.",
+  imap_host: "The server Atlas reads your inbox from. Your email provider's help page calls it the IMAP server.",
   imap_port: "993 is the usual port for a mail server you read securely. Leave empty to use 993.",
   imap_mailbox: "Which folder to read. Leave empty for INBOX.",
-  smtp_host: "The server Jarvis sends mail through. Leave empty and Jarvis works it out from the mail server above when it starts with “imap.” (imap.gmail.com → smtp.gmail.com).",
+  smtp_host: "The server Atlas sends mail through. Leave empty and Atlas works it out from the mail server above when it starts with “imap.” (imap.gmail.com → smtp.gmail.com).",
   smtp_port: "465 keeps the usual default (encrypted from the first byte). 587 is the other common one.",
   smtp_tls: "Encrypted before logging in (STARTTLS) is the safe choice on any port but 465. “Not encrypted” is allowed only to a server on this PC or your own networks - a local mail bridge - never across the internet.",
   home_url: "Home Assistant's own address, e.g. http://homeassistant.local:8123 or the address you open it at. Plain http:// is allowed only on this PC or your own networks (home network, Tailscale, NordNet Meshnet); use https:// for anything else.",
@@ -190,7 +190,7 @@ export function readAccountAddresses(answer) {
 export function addressStatusLine(entry) {
   if (!entry) return "Could not check.";
   if (entry.envSet) {
-    return `Already set as ${entry.envVar} on this PC - that is what Jarvis uses, so what is typed here is ignored until it is removed there.`;
+    return `Already set as ${entry.envVar} on this PC - that is what Atlas uses, so what is typed here is ignored until it is removed there.`;
   }
   if (entry.value) return "Saved on this PC.";
   return "Not set.";

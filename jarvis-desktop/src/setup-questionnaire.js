@@ -86,12 +86,12 @@ export const NOTHING_CHANGED =
 export const UPDATE_WORDS =
   "This PC's Jarvis does not have the setup questionnaire yet. In PowerShell " +
   "on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then " +
-  "restart Jarvis and open this again.";
+  "restart Atlas and open this again.";
 export const BAD_READ_WORDS =
-  "Jarvis answered, but not in a way this app can read. Update the backend by " +
+  "Atlas answered, but not in a way this app can read. Update the backend by " +
   "running apply-patches.ps1.";
 export const BAD_PLAN_WORDS =
-  "Jarvis answered, but not with a readable plan. Update the backend by " +
+  "Atlas answered, but not with a readable plan. Update the backend by " +
   "running apply-patches.ps1.";
 export const APPLY_HELD =
   "The connection to Jarvis is catching up. Applying your answers waits until " +
@@ -180,9 +180,9 @@ export const KEPT_WORDS =
   "to walk the whole quiz from the first question.";
 export const KEEP_CURRENT_WORDS =
   "Keep current settings writes no answer and changes nothing: it just records " +
-  "that you are happy as things are, so Jarvis stops offering this.";
+  "that you are happy as things are, so Atlas stops offering this.";
 export const NOT_NOW_WORDS =
-  "Not now hides this offer. The card stays exactly where it is, and Jarvis " +
+  "Not now hides this offer. The card stays exactly where it is, and Atlas " +
   "will not offer it again for a day.";
 /** How long "Not now" hides the offer, in seconds - the same 24 hours the
  *  toast honours (`setup_offer::DISMISS_QUIET_SECS`), because one press must

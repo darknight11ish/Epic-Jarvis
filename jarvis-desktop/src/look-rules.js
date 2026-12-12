@@ -171,7 +171,7 @@ export function refusedWords(error) {
 export const SETTINGS = Object.freeze({
   title: "Look at this and Watch with me",
   detail:
-    "Jarvis looks at your screen only when you ask. \"Look at this\" reads the words on the window in front, once " +
+    "Atlas looks at your screen only when you ask. \"Look at this\" reads the words on the window in front, once " +
     "(its key is under Shortcuts). \"Watch with me\" keeps a sign on screen the whole time and takes a fresh look each " +
     "time you start a question. By default Jarvis reads only the words. Picture mode, below, lets a small picture reader " +
     "look at a cleaned picture; nothing is saved, and what it read is never kept in your chats. " +
@@ -179,10 +179,10 @@ export const SETTINGS = Object.freeze({
     "boxes, on private browser windows, on anything on the list below, and on windows that ask not to be captured.",
   neverTitle: "Never look at list",
   neverDetail:
-    "Programs and websites Jarvis never looks at - it starts with password managers, Windows sign-in and streaming " +
-    "video sites. A window on this list is painted black in what Jarvis looks at, even when it is behind another " +
+    "Programs and websites Atlas never looks at - it starts with password managers, Windows sign-in and streaming " +
+    "video sites. A window on this list is painted black in what Atlas looks at, even when it is behind another " +
     "window; so is a private browser window. " +
-    "Adding one is instant. Taking one off asks you first, with a card, because it lets Jarvis read that one again. " +
+    "Adding one is instant. Taking one off asks you first, with a card, because it lets Atlas read that one again. " +
     "This list lives on this PC only.",
   empty: "You have not added any yet. Type your bank's website or program name below and press Add to the list.",
   kindProgram: "A program (like MyBank.exe)",
@@ -201,11 +201,11 @@ export const SETTINGS = Object.freeze({
   pending: "Waiting for your yes on the card in the Jarvis bar.",
   added: "Added. Jarvis will not look at it.",
   already: "It was already on the list.",
-  askedCard: "A card is waiting for your yes in the Jarvis bar. It stays on the list until you say yes.",
+  askedCard: "A card is waiting for your yes in the Atlas bar. It stays on the list until you say yes.",
   unreadable:
     "Your Never look at list could not be read, so Jarvis is not looking at anything until it can be. " +
     "Nothing on it can be changed either.",
-  thisPcOnly: "The list can only be seen and changed on the PC Jarvis runs on.",
+  thisPcOnly: "The list can only be seen and changed on the PC Atlas runs on.",
 });
 
 /* ── Settings: Picture mode (slow, uses the main chip) ────────────────── */
@@ -240,7 +240,7 @@ export const PICTURE = Object.freeze({
   copied: "Copied. Paste it into PowerShell.",
   asking: "Asking...",
   turningOff: "Turning it off...",
-  askedCard: "A card is waiting for your yes in the Jarvis bar. Picture mode stays off until you say yes.",
+  askedCard: "A card is waiting for your yes in the Atlas bar. Picture mode stays off until you say yes.",
   off: "Picture mode is off. Jarvis reads the words on your screen only.",
 });
 

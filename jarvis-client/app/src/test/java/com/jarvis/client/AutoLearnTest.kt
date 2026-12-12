@@ -49,7 +49,7 @@ class AutoLearnTest {
         )
         assertEquals("Saved automatically", AutoLearn.TITLE)
         assertEquals("said aloud", AutoLearn.VOICE_MARK)
-        assertEquals("Jarvis remembered 2 things", AutoLearn.rememberedLine(2))
+        assertEquals("Atlas remembered 2 things", AutoLearn.rememberedLine(2))
         assertEquals("Atlas remembered 1 thing", AutoLearn.rememberedLine(1))
         assertNull(AutoLearn.rememberedLine(0))
         assertNull(AutoLearn.rememberedLine(-3))
@@ -441,7 +441,7 @@ class AutoLearnTest {
     fun forgetUsesTheOneWordingForBothApps() {
         // Fit audit item 25; the owner kept the question (decision 24).
         assertEquals(
-            "Jarvis keeps a record that it once knew this, but will not use it again. This cannot be undone.",
+            "Atlas keeps a record that it once knew this, but will not use it again. This cannot be undone.",
             AutoLearn.FORGET_CONFIRM,
         )
         assertEquals("Forgotten. Jarvis will not use it again.", AutoLearn.FORGOTTEN)
@@ -682,7 +682,7 @@ class AutoLearnTest {
         assertEquals("paraphrase", Which.PARAPHRASE.key)
         assertEquals("paraphrase_waiting", Which.PARAPHRASE.waitingKey)
         assertEquals("paraphrase_last", Which.PARAPHRASE.lastKey)
-        assertEquals("Jarvis's own words", AutoLearn.REWORDED_MARK)
+        assertEquals("Atlas's own words", AutoLearn.REWORDED_MARK)
         // A PC that has never had this switch says nothing about it, and the
         // switch then reads unknown, never on (the same rule as the other two).
         val old = AutoLearn.status(obj("""{"auto": true, "auto_sensitive": false}"""))

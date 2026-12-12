@@ -174,7 +174,7 @@ export function readReadAloud(reply) {
              words: String(reply.words || "") };
   }
   return { known: false, enabled: DEFAULT_ON, available: true,
-           why: "Jarvis answered, but not in a way this app can read. " +
+           why: "Atlas answered, but not in a way this app can read. " +
                 "Update the backend by running apply-patches.ps1.",
            words: "" };
 }

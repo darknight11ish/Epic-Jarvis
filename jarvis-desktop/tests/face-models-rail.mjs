@@ -228,14 +228,14 @@ await check("the panel is the page's existing popover, with its own title", () =
   const section = presetsSrc.slice(at);
   assert.ok(section.includes('"hud-presets-menu hud-faces-panel"'),
     "the panel does not wear the page's existing popover classes");
-  assert.ok(section.includes('nodeOf(doc, "p", "hud-presets-title", "Jarvis faces")'),
+  assert.ok(section.includes('nodeOf(doc, "p", "hud-presets-title", "Atlas faces")'),
     "the panel has no title of its own");
   for (const cls of ["hud-presets-scroll", "hud-presets-item", "hud-presets-line",
     "hud-presets-empty", "hud-presets-close", "hud-models-actions"]) {
     assert.ok(section.includes(cls), `the panel does not reuse ${cls}`);
   }
   assert.match(section, /panel\.setAttribute\("role", "dialog"\)/, "the panel is not a dialog");
-  assert.match(section, /aria-label", "Jarvis faces"/, "the panel has no accessible name");
+  assert.match(section, /aria-label", "Atlas faces"/, "the panel has no accessible name");
   assert.match(page, /\.hud-faces-panel\{/, "the panel has no width rule");
   assert.match(page, /\.hud-faces-item\[aria-pressed="true"\]\{[\s\S]*?border-color:var\(--ice\)/,
     "the current face has no pressed style (the page's own ice-pressed look)");
@@ -330,7 +330,7 @@ await check("a click sends ONE command with ONE face id", async () => {
   assert.deepEqual(calls, [["hud_set_face", { face: "redpanda" }]],
     "the face is not switched through the HUD's one narrow command");
   // No shell -> the honest sentence, and nothing sent.
-  await assert.rejects(() => P.setFaceOnPc({}, "redpanda"), /Jarvis desktop window/);
+  await assert.rejects(() => P.setFaceOnPc({}, "redpanda"), /Atlas desktop window/);
 });
 
 await check("the panel's save is that function, and a no-op on the face already worn", async () => {
@@ -353,7 +353,7 @@ await check("the panel's save is that function, and a no-op on the face already 
   await settle();
   assert.deepEqual(calls, ["redpanda"], "clicking the current face sent a pointless save");
   assert.match(picker.panel().querySelector(".hud-presets-line").textContent,
-    /already the face Jarvis wears/);
+    /already the face Atlas wears/);
 });
 
 await check("the save is the SAME set_appearance the Faces window uses, and a reload keeps it", () => {
@@ -410,7 +410,7 @@ await check("the door opens the one panel and says it is expanded", () => {
   assert.equal(door.getAttribute("aria-expanded"), "true",
     "the door does not say the panel is open");
   assert.equal(panel.getAttribute("role"), "dialog");
-  assert.equal(panel.getAttribute("aria-label"), "Jarvis faces");
+  assert.equal(panel.getAttribute("aria-label"), "Atlas faces");
   const rows = panel.querySelectorAll(".hud-faces-item");
   assert.equal(rows.length, FACES.length,
     `the panel draws ${rows.length} rows where the spec has ${FACES.length}`);
@@ -427,7 +427,7 @@ await check("picking marks the face the shell says was saved - not the one click
   const picker = P.mountFacePicker({
     document: doc, window: win, spec: SPEC,
     // A save that REFUSES: the panel must not mark the click.
-    setFace: async () => { throw new Error("Jarvis is not answering"); },
+    setFace: async () => { throw new Error("Atlas is not answering"); },
   });
   door.click();
   rowNamed(picker, "Red Panda").click();
@@ -438,7 +438,7 @@ await check("picking marks the face the shell says was saved - not the one click
   assert.equal(marked[0].dataset.face, FACES[0].id,
     "a failed save moved the mark anyway");
   assert.match(picker.panel().querySelector(".hud-presets-line").textContent,
-    /The face did not change: Jarvis is not answering/,
+    /The face did not change: Atlas is not answering/,
     "a failed save did not say so in the PC's own words");
   // The shell pushes the document it saved; THAT is what moves the mark.
   win.dispatch("jarvis-appearance", { detail: { face: "redpanda", bindings: {}, updated: 5 } });

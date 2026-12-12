@@ -242,12 +242,12 @@ private val FAQS = listOf(
             "using one that phones home.",
     ),
     Faq(
-        "It says \"Your PC isn't answering\" or \"Jarvis isn't running on your PC\". Now what?",
+        "It says \"Your PC isn't answering\" or \"Atlas isn't running on your PC\". Now what?",
         "\"Your PC isn't answering\" means nothing answered at all: the PC may be " +
             "asleep or switched off, or your private network (Tailscale, or " +
             "NordVPN's Meshnet) may be off at one end. Wake the PC first, then " +
             "check the private network is running on both the phone and the PC. " +
-            "\"Jarvis isn't running on your PC\" means the PC answered but nothing " +
+            "\"Atlas isn't running on your PC\" means the PC answered but nothing " +
             "was listening for the phone: Atlas is not started (on the PC, start " +
             "it the way you set it up, or in Atlas Desktop's Settings, More " +
             "options, Start), or it is running but listens on the PC only - " +
@@ -311,7 +311,7 @@ private val FAQS = listOf(
         // (ease-of-use audit 2026-09-27, #8e). The desktop's own FAQ says the
         // same - in the Brain's "Tutorials and the FAQ" since 2026-10-08.
         "How do I update Jarvis?",
-        "Most of it in one command. In PowerShell, in your copy of the Jarvis " +
+        "Most of it in one command. In PowerShell, in your copy of the Atlas " +
             "files, run scripts/update-jarvis.ps1: it stops Jarvis, gets the " +
             "newest files, patches the backend, updates the desktop app, starts " +
             "Atlas again and runs the live check. It prints the whole plan first " +

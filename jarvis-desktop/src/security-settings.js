@@ -41,7 +41,7 @@ export const APPROVAL_CHOICES = Object.freeze([
  */
 export const RISKY_WORDS =
   "approvals that cannot be undone, that send something off this PC, that " +
-  "Jarvis has not sorted by risk, or that something tried to rush you into";
+  "Atlas has not sorted by risk, or that something tried to rush you into";
 
 /**
  * A value as Rust sent it, read the way lock.rs reads its own file: anything
@@ -111,7 +111,7 @@ export function helloLine(hello, settings) {
       return "Windows Hello did not answer just now. It is asked again when you " +
         "change something here.";
     case "not-windows":
-      return "Windows Hello is a Windows feature, and this copy of Jarvis is not " +
+      return "Windows Hello is a Windows feature, and this copy of Atlas is not " +
         "running on Windows.";
     default:
       return "Could not check Windows Hello on this PC.";
@@ -119,7 +119,7 @@ export function helloLine(hello, settings) {
 }
 
 export function appLockDetail() {
-  return "Opening the Jarvis bar, the Brain, Settings or the HUD window needs " +
+  return "Opening the Atlas bar, the Brain, Settings or the HUD window needs " +
     "Windows Hello. The widget stays on the desktop, but while this is on it " +
     "shows only a short title for an approval, and its Approve opens the " +
     "Jarvis bar to approve there. Notes to Jarvis are added in the Jarvis bar " +
@@ -128,7 +128,7 @@ export function appLockDetail() {
 
 export function relockNote(settings) {
   const s = normalise(settings);
-  const base = "How long you can be away from the Jarvis bar, the Brain, " +
+  const base = "How long you can be away from the Atlas bar, the Brain, " +
     "Settings and the HUD window before Windows Hello is asked again.";
   return s.appLock || s.privateAnswers
     ? base
@@ -146,7 +146,7 @@ export function approvalsNote(where) {
     `is nothing below Risky only in this app. Cards are still approved ${where}; ` +
     "on this PC, Windows Hello " +
     "checks it is you before an approval counts. For a risky one, an " +
-    "up-to-date Jarvis backend asks itself, so you are asked once, and a " +
+    "up-to-date Atlas backend asks itself, so you are asked once, and a " +
     "program that goes around this app is asked too. The card-alone ones " +
     "are the backend's own choice: say \"check the small approvals too\" to ask " +
     "for those as well. With no Windows Hello set up, risky " +
@@ -166,7 +166,7 @@ export const PRIVATE_HIDES = "Your memory lists, chat history and deep questions
 
 export function privateDetail() {
   return `${PRIVATE_HIDES} Show, in the Brain, asks Windows Hello first. ` +
-    "The Galaxy picture and answers in the Jarvis bar are not hidden.";
+    "The Galaxy picture and answers in the Atlas bar are not hidden.";
 }
 
 /** One sentence for what is now stored. */
@@ -177,8 +177,8 @@ export function savedLine(prev, next) {
   if (a.relockAfterSecs !== b.relockAfterSecs) {
     const choice = RELOCK_CHOICES.find((c) => c.id === b.relockAfterSecs);
     return b.relockAfterSecs === 0
-      ? "Jarvis locks again as soon as you leave it."
-      : `Jarvis locks again after ${choice.label} away.`;
+      ? "Atlas locks again as soon as you leave it."
+      : `Atlas locks again after ${choice.label} away.`;
   }
   if (a.approvals !== b.approvals) {
     return b.approvals === "every"

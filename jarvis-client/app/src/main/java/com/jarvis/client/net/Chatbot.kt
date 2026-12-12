@@ -621,7 +621,7 @@ object Chatbot {
             }
             return "${bot.name} is not built yet."
         }
-        if (goal.isBlank()) return "Say what Jarvis should find out."
+        if (goal.isBlank()) return "Say what Atlas should find out."
         if (goal.trim().length > MAX_GOAL_CHARS) return "The goal is longer than 1000 characters."
         if (limitOf(messages, v.tier.turnsMax) == null) {
             return "Most messages: 1 to ${v.tier.turnsMax} in this version."

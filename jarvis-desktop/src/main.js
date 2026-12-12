@@ -1623,7 +1623,7 @@ function showProblem(problem, details = problem.details || "", status = "Not ans
   openCard(status);
   dom.cursor.hidden = true;
   state.buffer = problem.kind === "pc_said"
-    ? `**Jarvis could not answer.**\n\n${problem.says}`
+    ? `**Atlas could not answer.**\n\n${problem.says}`
     : `**${problem.says}**\n\n${problem.fix}`;
   paintProblem(problem, details);
   paint({ immediate: true });
@@ -2105,7 +2105,7 @@ function applyHealth(report) {  if (!report || !Array.isArray(report.services)) 
       label: "Offline",
       model: null,
       why: core.detail
-        ? `Jarvis is not answering: ${core.detail}`
+        ? `Atlas is not answering: ${core.detail}`
         : `Jarvis is not answering at ${currentLink().base || "the address set in Settings"}.`,
     });
   } else if (state.route.tier === "offline") {
@@ -2605,7 +2605,7 @@ function renderOptions(approval) {
   if (dom.approvalOptionsWhy) {
     dom.approvalOptionsWhy.hidden = !multiple;
     dom.approvalOptionsWhy.textContent = multiple
-      ? `Jarvis offered ${options.length} ways to do this. The desktop can't yet tell it which one you picked, so approving is off here. Deny still works.`
+      ? `Atlas offered ${options.length} ways to do this. The desktop can't yet tell it which one you picked, so approving is off here. Deny still works.`
       : "";
   }
   if (!multiple) return;
@@ -2832,8 +2832,8 @@ function syncAttention() {
     ? "Unmute"
     : "Mute until tomorrow";
   dom.attentionMute.title = a.muted
-    ? "Let Jarvis speak again today"
-    : "Jarvis stays silent until tomorrow. There is no mute without an end.";
+    ? "Let Atlas speak again today"
+    : "Atlas stays silent until tomorrow. There is no mute without an end.";
 
   if (wasHidden || state.digest === null) loadDigest();
   syncWindowHeight();
@@ -3360,7 +3360,7 @@ function paintApprovalClock() {
   const approval = state.approval;
   const parts = ["Nothing runs until you decide."];
   if (approval && approval.cutOff) {
-    parts.push("This request was cut off before it reached this card, so it cannot be approved here - deny it and ask Jarvis for a shorter plan.");
+    parts.push("This request was cut off before it reached this card, so it cannot be approved here - deny it and ask Atlas for a shorter plan.");
   } else if (isHeavy(approval) && !heavyGate.ok) {
     // Feasibility I110. Two conditions, said as one sentence rather than
     // two, since they clear together and the owner only needs to know
@@ -3541,7 +3541,7 @@ async function decideApproval(approved, optionId = null) {
       inboxTidyView.watchQuickly();
     }
     // The card's own title (card-words.js), not the code name.
-    let decisionLine = `${approved ? "Approved" : "Denied"} in the Jarvis bar: ${cardTitle(approval)}.`;
+    let decisionLine = `${approved ? "Approved" : "Denied"} in the Atlas bar: ${cardTitle(approval)}.`;
     if (approved) {
       const cue = desktopUndoNotice(approval);
       if (cue) decisionLine += `\n> ${cue}`;
@@ -3629,7 +3629,7 @@ function answerTypedDecision(approved) {
   if (approved && !quickActionable(approval)) {
     const why = approval.raised
       ? "Press Approve. Something in this card tried to rush you, so the decision takes the button, not a typed word."
-      : "Press Approve. This card is not one Jarvis marked safe to answer in a hurry, so it takes the button, not a typed word.";
+      : "Press Approve. This card is not one Atlas marked safe to answer in a hurry, so it takes the button, not a typed word.";
     dom.approvalHint.textContent = why;
     announce(why);
     return true;
@@ -3750,15 +3750,15 @@ async function sendTaskAction(kind) {
       await pauseTask();
       noteToFeed(
         "Pause requested — sent. This button will only say Resume once " +
-          "Jarvis itself reports it has actually paused."
+          "Atlas itself reports it has actually paused."
       );
     } else if (kind === "resume") {
       await resumeTask();
       // Resume only ASKS (task-control.patch) - see widget.js.
-      noteToFeed("Resume sent. Nothing runs yet: Jarvis shows an approval card listing the steps that are left, and continues only if you approve it.");
+      noteToFeed("Resume sent. Nothing runs yet: Atlas shows an approval card listing the steps that are left, and continues only if you approve it.");
     } else {
       await stopTask();
-      noteToFeed("Stop sent. Jarvis stops before its next step; steps already done stay done.");
+      noteToFeed("Stop sent. Atlas stops before its next step; steps already done stay done.");
     }
   } catch (error) {
     noteToFeed(String((error && error.message) || error));
@@ -3784,7 +3784,7 @@ async function sendTaskNote() {
     await injectTaskNote(note);
     dom.taskNoteInput.value = "";
     noteToFeed(
-      "Sent — applies to what Jarvis does next. Jarvis reads it when the " +
+      "Sent — applies to what Atlas does next. Atlas reads it when the " +
         "current step finishes; it changes no step you already approved."
     );
   } catch (error) {
@@ -6079,10 +6079,10 @@ async function setAutoListening(enabled) {
     state.autoListening = false;
     dom.voiceAuto.setAttribute("aria-pressed", "false");
     delete dom.mic.dataset.auto;
-    dom.mic.title = "Hold to talk to Jarvis";
+    dom.mic.title = "Hold to talk to Atlas";
     if (dom.micLabel) {
       dom.micLabel.textContent =
-        "Hold to talk to Jarvis - hold Space or Enter, speak, then let go";
+        "Hold to talk to Atlas - hold Space or Enter, speak, then let go";
     }
     await invoke("stop_automatic_listening");
   }
@@ -6096,10 +6096,10 @@ function listeningLine(info) {
   // "Interrupt Jarvis while it talks" is off in Settings: say so, rather
   // than promise a "stop" that will be ignored.
   if (!loadBargeIn()) {
-    return `Listening for "hey Atlas"${mic}. While Jarvis talks, what it hears is ignored (Settings, Voice).`;
+    return `Listening for "hey Atlas"${mic}. While Atlas talks, what it hears is ignored (Settings, Voice).`;
   }
   return info && info.echoCancelling
-    ? `Listening for "hey Atlas"${mic}. Say "stop" to interrupt Jarvis while it talks.`
+    ? `Listening for "hey Atlas"${mic}. Say "stop" to interrupt Atlas while it talks.`
     : `Listening for "hey Atlas"${mic}.`;
 }
 
@@ -6180,7 +6180,7 @@ async function setPinned(pinned, { silent = false } = {}) {
     if (!silent) {
       dom.pin.title = pinned
         ? "Unpin (auto-hide on focus loss)"
-        : "Keep Jarvis open when it loses focus";
+        : "Keep Atlas open when it loses focus";
     }
   }
   await invoke("set_quickbar_pinned", { pinned });
@@ -6897,7 +6897,7 @@ listen("quick-note-summon", (event) => {
 // notice, the same place a refused look speaks.
 listen("capture-failed", (event) => {
   const why = String(event.payload || "").trim();
-  screenNotice(why || "Jarvis could not attach a picture of your screen.");
+  screenNotice(why || "Atlas could not attach a picture of your screen.");
 });
 
 listen("health-report", (event) => applyHealth(event.payload));
@@ -7114,9 +7114,9 @@ onEvent(createReadAloudStop({
 const LIVE_TRAIN_PLACE = "voice";
 /** Shown once, the first time Live is on here, until the first answer. */
 const LIVE_EXPLAINED_KEY = "jarvis.live.explained";
-const LIVE_TYPE_HINT = "Type to Jarvis - typed answers stay on screen";
+const LIVE_TYPE_HINT = "Type to Atlas - typed answers stay on screen";
 const LIVE_EXPLAINER =
-  "Jarvis now listens after every answer - just talk, no \"Hey Atlas\" needed. Your voice is checked once for this Live session, not on every sentence.";
+  "Atlas now listens after every answer - just talk, no \"Hey Atlas\" needed. Your voice is checked once for this Live session, not on every sentence.";
 
 function liveOnHere() {
   return onHere(live.status, LIVE_ME);
@@ -7772,7 +7772,7 @@ function paintWatch() {
   dom.watchToggle.setAttribute("aria-pressed", String(on));
   dom.watchToggle.title = on
     ? "Watch with me is on - click to stop"
-    : "Watch with me: Jarvis looks at your screen when you ask, and pauses on passwords. A sign stays on screen.";
+    : "Watch with me: Atlas looks at your screen when you ask, and pauses on passwords. A sign stays on screen.";
   const endedAgo = now && now.state === "ended" ? Math.floor((Date.now() - screen.at) / 1000) : null;
   const sign = watchSign(now, { stale: screen.stale, endedAgo });
   const held = lookHeld(now);
@@ -8005,8 +8005,8 @@ onLink((link) => {
       `Core: ${link.connected ? "event stream live" : "not answering"}`
     );
     dot.title = link.connected
-      ? `Jarvis: event stream live${link.activity === "idle" ? "" : ` · ${link.activity}`}`
-      : `Jarvis: ${link.error || "no event stream"}`;
+      ? `Atlas: event stream live${link.activity === "idle" ? "" : ` · ${link.activity}`}`
+      : `Atlas: ${link.error || "no event stream"}`;
   }
   // The offline bar, and the one thing there is to do about it. Also shown
   // while connected but stale - the stream is up and the queue could not be

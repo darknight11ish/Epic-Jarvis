@@ -34,13 +34,13 @@
 
 export const TITLE = "Widgets";
 export const DETAIL =
-  "Describe a small widget and Jarvis makes a preview: a heading, numbers, short lists, a bar " +
+  "Describe a small widget and Atlas makes a preview: a heading, numbers, short lists, a bar " +
   "and up to four buttons, from a fixed menu. You see the preview first, and nothing is added " +
   "until you tap Add. Delete removes one at once.";
 export const HINT =
   "For example: \"my next 3 reminders, my to-do count and a 10-minute timer button\". You can " +
-  "also say \"make me a widget showing ...\" to Jarvis. Show one on your desktop from the " +
-  "widget window's \"Your widget\" list, or on your phone's home screen as a Jarvis widget.";
+  "also say \"make me a widget showing ...\" to Atlas. Show one on your desktop from the " +
+  "widget window's \"Your widget\" list, or on your phone's home screen as an Atlas widget.";
 export const EMPTY = "No widgets yet.";
 export const MISSING =
   "Your PC's Jarvis cannot make widgets yet - run apply-patches.ps1 on the PC.";
@@ -115,7 +115,7 @@ export const ACTIONS = {
 /** Under App lock, every other button opens the Jarvis bar instead of acting
  *  (the owner, 2026-09-28). brain/widgets.rs `LOCKED_OPENS_BAR`. */
 export const LOCKED_OPENS_BAR =
-  "App lock is on, so this opens the Jarvis bar instead. Unlock it, then ask Jarvis there.";
+  "App lock is on, so this opens the Atlas bar instead. Unlock it, then ask Atlas there.";
 /** Buttons that still work on a stale link: they only stop, or only open. */
 export const NEVER_HELD = ["stop_everything", "brief_me"];
 export const PRIVATE_SOURCES = ["current_task", "events", "jobs_tracked", "now_playing", "reminders", "timers", "today", "todo"];

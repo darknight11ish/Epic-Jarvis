@@ -296,7 +296,7 @@
     wrap.id = OVERLAY_ID;
     wrap.setAttribute("role", "dialog");
     wrap.setAttribute("aria-modal", "true");
-    wrap.setAttribute("aria-label", "Pair this browser with your PC's Jarvis");
+    wrap.setAttribute("aria-label", "Pair this browser with your PC's Atlas");
     wrap.style.cssText = "position:fixed;inset:0;z-index:90;display:flex;" +
       "align-items:center;justify-content:center;padding:16px;" +
       "background:rgba(3,7,12,.82);font:14px/1.5 system-ui,sans-serif;color:#e6edf5;";
@@ -312,7 +312,7 @@
     card.appendChild(h);
 
     var lead = document.createElement("p");
-    lead.textContent = "Jarvis showed a pairing key for this browser on your PC. " +
+    lead.textContent = "Atlas showed a pairing key for this browser on your PC. " +
       "Paste it here once; this browser keeps only the PC's own secure cookie afterwards.";
     lead.style.cssText = "margin:0 0 12px;color:#b9c6d4;";
     card.appendChild(lead);

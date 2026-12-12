@@ -122,7 +122,7 @@ check("the off line and the privacy line make the promises this feature keeps", 
   assert.match(WORDS.offLine, /never on disk/i);
   assert.match(WORDS.offLine, /until you turn it off/i);
   assert.match(WORDS.onLine, /memory only/i);
-  assert.match(WORDS.onLine, /forgotten when Jarvis locks/i);
+  assert.match(WORDS.onLine, /forgotten when Atlas locks/i);
   assert.match(WORDS.privacy, /password managers/i);
   assert.match(WORDS.privacy, /one-time codes/i);
   assert.match(WORDS.privacy, /card numbers/i);

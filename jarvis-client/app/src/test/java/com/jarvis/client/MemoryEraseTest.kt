@@ -25,7 +25,7 @@ class MemoryEraseTest {
     fun theWordsAreBothAppsWordForWord() {
         assertEquals("Erase the words", MemoryErase.LABEL)
         assertEquals(
-            "Erase the words of this fact from your PC for good? Jarvis keeps only the date it was saved, " +
+            "Erase the words of this fact from your PC for good? Atlas keeps only the date it was saved, " +
                 "so its history shows something was erased here. This cannot be undone.",
             MemoryErase.CONFIRM,
         )
@@ -117,8 +117,8 @@ class MemoryEraseTest {
         val none = MemoryErase.chatStays(0, "chat")
         assertTrue(none.startsWith("Facts Jarvis learned stay."))
         assertTrue(none.contains("Copies in older backups stay until they age out."))
-        assertTrue(MemoryErase.chatStays(1, "chat").startsWith("1 other fact Jarvis learned in that chat stays."))
-        assertTrue(MemoryErase.chatStays(3, "live").startsWith("3 other facts Jarvis learned in that chat stay."))
+        assertTrue(MemoryErase.chatStays(1, "chat").startsWith("1 other fact Atlas learned in that chat stays."))
+        assertTrue(MemoryErase.chatStays(3, "live").startsWith("3 other facts Atlas learned in that chat stay."))
         assertTrue(MemoryErase.chatStays(2, "support").contains("customer-support chat"))
         assertFalse(MemoryErase.chatStays(2, "chat").contains("customer-support"))
     }

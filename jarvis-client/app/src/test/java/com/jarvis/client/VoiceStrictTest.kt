@@ -311,7 +311,7 @@ class VoiceStrictTest {
             StrictVoice.PRIVACY[0].detail,
         )
         assertEquals(
-            "Jarvis reads those answers aloud when your voice passes the very strict check. Anyone " +
+            "Atlas reads those answers aloud when your voice passes the very strict check. Anyone " +
                 "near the speaker will hear them.",
             StrictVoice.PRIVACY[1].detail,
         )

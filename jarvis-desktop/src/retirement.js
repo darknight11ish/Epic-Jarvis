@@ -41,9 +41,9 @@ export const STILL_HIDDEN =
 export const DISCLAIMER = "This is a simplified what-if, not financial advice.";
 /** The desktop's own line for a PC that has no what-if yet (Rust says the same). */
 export const MISSING =
-  "Your PC's Jarvis cannot work out a retirement what-if yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Atlas cannot work out a retirement what-if yet - run apply-patches.ps1 on the PC.";
 export const NO_FORM = "Could not read the what-if's form from your PC.";
-export const NO_RESULT = "Jarvis answered, but not in a way this app can read.";
+export const NO_RESULT = "Atlas answered, but not in a way this app can read.";
 /** The link is stale: nothing new can be worked out (rule 4). */
 export const STALE_LINE =
   "Waiting for the link to catch up. Nothing can be sent until it does.";

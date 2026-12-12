@@ -170,7 +170,7 @@ await check("turning it on is one press, and the words say memory only", async (
   assert.ok(justOn.calls.includes("clipboard_tm_enable"), "Turn on did not call the command");
   assert.equal(justOn.disable, false, "Turn off is not offered while on");
   assert.match(withCopy, /memory only/i);
-  assert.match(withCopy, /forgotten when Jarvis locks/i);
+  assert.match(withCopy, /forgotten when Atlas locks/i);
 });
 
 /* ── Copies: newest first, three transforms each, a dry run on click ────── */

@@ -255,7 +255,7 @@ internal fun PicturesSection(
                 return@Section
             }
             if (r == null) {
-                Text("Asking Jarvis…", style = MaterialTheme.typography.bodySmall)
+                Text("Asking Atlas…", style = MaterialTheme.typography.bodySmall)
                 return@Section
             }
             if (!r.available) {
@@ -449,7 +449,7 @@ private fun PictureRow(
         if (image != null) {
             Image(
                 bitmap = image.asImageBitmap(),
-                contentDescription = shot.prompt.ifBlank { "A picture Jarvis drew" },
+                contentDescription = shot.prompt.ifBlank { "A picture Atlas drew" },
                 modifier = Modifier.size(220.dp),
             )
             Gap(6)

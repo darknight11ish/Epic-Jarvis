@@ -361,7 +361,7 @@ check("a control in another window is answered in words, not faked", () => {
   // nothing and saying so.
   const prompt = T.pointAt({ point: { desktop: "prompt-field" } }, { querySelector: () => null });
   assert.ok(prompt.includes(T.LABELS.otherWindow), prompt);
-  assert.ok(prompt.includes("Jarvis bar"), prompt);
+  assert.ok(prompt.includes("Atlas bar"), prompt);
   const card = T.pointAt({ point: { desktop: "approval-card" } }, { querySelector: () => null });
   assert.ok(card.includes("approval card"), card);
 });
