@@ -2212,9 +2212,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _reminders_question(text)
     if got is not None:
         return got
-    got = _bare_when(s, now)
-    if got is not None:
-        return got
+    # A bare "1" / "two" is the owner's PICK when Atlas's own last words offered
+    # a numbered list (B20, field test 2026-12-11: "1" set a stray 01:00
+    # reminder). The pending choice wins, so the sentence goes to the model.
+    if not _answers_numbered_choice(s, said):
+        got = _bare_when(s, now)
+        if got is not None:
+            return got
 
     # --- (a) actionable quick paths FIRST (2026-10-31 integration) ----------
     # A real action beats an "off" answer: the note writer, the organizer and
@@ -4747,6 +4751,29 @@ def _routine_title(labels: list) -> str:
     would be a word the owner never said."""
     first = labels[0] if labels else "Routine"
     return first[:60] if first else "Routine"
+
+
+_PICK_WORDS = {"1": 1, "one": 1, "first": 1, "2": 2, "two": 2, "second": 2,
+               "3": 3, "three": 3, "third": 3, "4": 4, "four": 4, "fourth": 4,
+               "5": 5, "five": 5, "fifth": 5, "6": 6, "six": 6, "sixth": 6,
+               "7": 7, "seven": 7, "seventh": 7, "8": 8, "eight": 8, "eighth": 8,
+               "9": 9, "nine": 9, "ninth": 9}
+_NUMBERED_LINE = re.compile(r"^\s*(?:[-*]\s*)?\(?(\d{1,2})[.):]\s+\S", re.M)
+
+
+def _answers_numbered_choice(s: str, said: Optional[str]) -> bool:
+    """True when `s` is only a pick ("1", "two", "the second one", "option 3")
+    and Atlas's newest words listed numbered options that include that number.
+    Such a sentence is an answer, never a time."""
+    if not said:
+        return False
+    word = re.sub(r"^(?:the\s+|option\s+|number\s+|no\.?\s*)+", "", str(s or "").strip(" .!?"))
+    word = re.sub(r"\s+one$", "", word) or word
+    pick = _PICK_WORDS.get(word)
+    if pick is None:
+        return False
+    listed = {int(n) for n in _NUMBERED_LINE.findall(str(said))}
+    return len(listed) >= 2 and pick in listed
 
 
 def _bare_when(s: str, now: float) -> Optional[Intent]:

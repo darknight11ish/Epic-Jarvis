@@ -76,5 +76,17 @@ for owner in ("Forget this fact: my dog is called Rex.", "Delete my note called 
     check(f"a change request is not nudged as a lookup: {owner!r}",
           A.no_call_nudge(owner, "That is done in Settings.", SHOWN) == "")
 
+# E15 (field test 2026-12-07): "list my packs" got "what kind of packs?" back.
+SHOWN_P = SHOWN + ["pack_list"]
+for owner in ("list my packs", "what packs do I have"):
+    got = A.no_call_nudge(owner, "What kind of packs do you mean?", SHOWN_P)
+    check(f"{owner!r} is nudged to pack_list even when the reply asks back", "pack_list" in got, got)
+check("a pack_list nudge also fires for a plain wrong answer",
+      "pack_list" in A.no_call_nudge("list my packs", "You have none.", SHOWN_P))
+check("an asked-back reply is still not nudged for other tools",
+      A.no_call_nudge("am I free on Friday afternoon", "Which Friday?", SHOWN_P) == "")
+check("pack_list is not named when it is not shown",
+      "pack_list" not in A.no_call_nudge("list my packs", "What kind?", SHOWN))
+
 print(f"\n{len(PASSED)} passed, {len(FAILS)} failed")
 sys.exit(1 if FAILS else 0)
