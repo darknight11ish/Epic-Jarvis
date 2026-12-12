@@ -405,6 +405,9 @@ SHIPPED = (
     # Deep research (2026-12-12): a report with sources behind TWO approval cards (search words, then
     # pages); the local model writes it and every quote is checked; reached by the chat door - no patch
     "jarvis_deep_research.py",
+    # Photo search (2026-12-12): descriptions of the owner's own photos folder, written by the Pictures
+    # lane after the screen-safety door, searched on this PC; off by default; chat door - no patch
+    "jarvis_photo_search.py",
     # Model comparison (2026-12-10): speed, context-size accuracy, plain answers and tool use for several
     # local models, saved dated; nothing calls it yet - no patch
     "jarvis_model_compare.py",

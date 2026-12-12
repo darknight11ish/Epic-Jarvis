@@ -2839,6 +2839,22 @@ enabled = "off"
 enabled = "on"
 
 # ------------------------------------------------------------------------
+# PHOTO SEARCH (jarvis_photo_search.py, 2026-12-12)
+#
+# "Find photos of the dog at the lake." Name ONE folder of photos on this PC
+# (a full path, not a network share). "Index my photos" then has the Pictures
+# graphics-card lane describe each photo once, after the same safety door
+# every picture goes through (passwords, keys and card numbers painted
+# black; a photo that cannot be checked is skipped). The descriptions are
+# kept in photo-search-index.json in this settings folder; the photos are
+# never moved or changed, and nothing leaves this PC. OFF by default.
+# "Forget the photo index" deletes that file.
+# ------------------------------------------------------------------------
+[photo_search]
+enabled = "off"
+folder = ""
+
+# ------------------------------------------------------------------------
 # VOICESTUDIO - a separate voice program on this PC (owner-approved 2026-11-04)
 #
 # OFF by default, and it stays a SEPARATE program: VoiceStudio is AGPL-3.0, so
