@@ -5,6 +5,7 @@
   "floors": {
     "today": 88,
     "new": 93,
+    "fast": 95,
     "quick_wrong_max": 0
   },
   "quick_wrong": {},

@@ -62,9 +62,10 @@ DUMP_LIMIT = 24
 #: The moment every request is read at, so a score never depends on the clock
 #: (2026-12-01 10:00 UTC).
 NOW = 1796119200.0
-PICKERS = ("today", "new")
-#: The picker's name -> the routing mode that produces it.
-MODE_OF = {"today": "off", "new": "on"}
+PICKERS = ("today", "new", "fast")
+#: The picker's name -> the routing mode that produces it. "fast" is today's
+#: picker on a small model (the Fast preset's shorter list, 2026-12-12).
+MODE_OF = {"today": "off", "new": "on", "fast": "off"}
 KINDS = ("plain", "unusual", "followup", "notool")
 
 
@@ -158,6 +159,8 @@ def shown_for(case: dict, picker: str, agent) -> list:
         shown: list = []
         for turn in case["turns"]:
             offer = agent._new_offer(names)
+            if picker == "fast":
+                offer["small"] = True
             agent._fill_offer(offer, names, question=turn,
                               conversation_id=conversation)
             shown = [n for n in offer["shown"] if n != agent.MORE_TOOLS]

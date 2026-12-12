@@ -14620,6 +14620,39 @@ TOOL_DIET_MULTI_LIMIT = 16
 CHAIN_CORE = ("calendar_read", "set_reminder", "memory_search", "notes_search",
               "web_search", "home_read", "home_control", "calculator")
 
+# --- a shorter tool list for a small model (2026-12-12, fix 8) ----------------
+# The Fast preset runs a 4-billion-parameter model. Every tool description it is
+# shown costs room and attention, and an unrecognised question used to show it
+# all of them (about 5,000 tokens of tool text). On a small model the list is
+# shorter: at most SMALL_MODEL_DIET_LIMIT tools for a plain request, at most
+# SMALL_MODEL_MULTI_LIMIT for a several-step one, and an unrecognised question
+# is shown the small everyday core (SMALL_MODEL_FALLBACK) instead of every tool.
+# Nothing becomes impossible: a tool not shown can still be CALLED, exactly as
+# with the ordinary short list (check_call reads the allowed list).
+SMALL_MODEL_DIET_LIMIT = 5
+SMALL_MODEL_MULTI_LIMIT = 8
+SMALL_MODEL_STICKY = 6
+SMALL_MODEL_FALLBACK = ("web_search", "memory_search", "set_reminder", "calculator")
+#: A model tag that names a size of four billion parameters or fewer.
+_SMALL_TAG = re.compile(r"[:\-_](?:0?\.\d+|[1-4](?:\.\d+)?)b\b", re.I)
+
+
+def small_model(model) -> bool:
+    """True for the Fast preset's own model, or any model whose tag says four
+    billion parameters or fewer ("llama3.2:3b", "qwen3.5:4b"). Never raises."""
+    ref = str(model or "").strip().lower()
+    if not ref:
+        return False
+    try:
+        import jarvis_presets as _P
+        fast = next((p for p in _P.PRESETS if getattr(p, "id", "") == "fast"), None)
+        fref = str(getattr(fast, "model", "") or "").lower()
+        if fref and ref in (fref, fref + ":latest"):
+            return True
+    except Exception:           # noqa: BLE001 - fall back to the tag alone
+        pass
+    return bool(_SMALL_TAG.search(ref))
+
 #: An action word a multi-step prompt uses at least twice (check ... then set).
 _MULTI_ACTION_RX = re.compile(
     r"\b(?:check|look|find|read|search|see|tell|add|set|remind|draft|send|turn|"
@@ -20312,8 +20345,11 @@ def _fill_offer(offer: dict, names: list, question: str = "",
     extra_names = [n for n in extra if n not in base]
     extra_hints = {n: _outside_tool_hints(extra[n]) for n in extra_names}
     limit = offer.get("limit") or TOOL_DIET_LIMIT
+    small = bool(offer.get("small"))
     if looks_multi_step(question):
-        limit = max(int(limit), TOOL_DIET_MULTI_LIMIT)
+        limit = max(int(limit), SMALL_MODEL_MULTI_LIMIT if small else TOOL_DIET_MULTI_LIMIT)
+    elif small:
+        limit = min(int(limit), SMALL_MODEL_DIET_LIMIT)
     # THE IN-PLACE ROUTER (jarvis_tool_router.py; PR2 of the approved plan).
     # "off" is today's exact bytes; "shadow" (the default while it is being
     # proven) records what it WOULD pick and still sends the legacy schemas;
@@ -20353,6 +20389,19 @@ def _fill_offer(offer: dict, names: list, question: str = "",
         if carried:
             selection = {"tools": carried, "fallback": False, "matched": 0,
                          "named": 0, "multi_step": False, "followup": True}
+    if small and selection["fallback"]:
+        # A small model is shown the everyday core, not every tool (fix 8).
+        core = [n for n in SMALL_MODEL_FALLBACK if n in set(base)]
+        if core:
+            selection = {"tools": core, "fallback": False, "matched": 0, "named": 0,
+                         "multi_step": False, "small_core": True}
+    if small and not selection["fallback"] and selection.get("multi_step"):
+        # A chain on a small model keeps the tools the request MATCHED or named
+        # first, then the everyday chain core fills what room is left.
+        _picked = list(selection["tools"])
+        _first = [n for n in _picked if n not in CHAIN_CORE]
+        _then = [n for n in _picked if n in CHAIN_CORE]
+        selection = dict(selection, tools=(_first + _then)[:SMALL_MODEL_MULTI_LIMIT])
     diet = selection["tools"]
     offer["shown"] = diet + ([MORE_TOOLS] if more else [])
     # The Live cap also used to trim the diet's full-list fallback, so an
@@ -20376,7 +20425,7 @@ def _fill_offer(offer: dict, names: list, question: str = "",
         # Live limit), so a Live conversation carried three fewer forward
         # (min(9, 6) = 6) than a typed one and could lose a tool it had already
         # used - a narrower list by another route (2026-11-01).
-        cap = MAX_STICKY_TOOLS
+        cap = SMALL_MODEL_STICKY if small else MAX_STICKY_TOOLS
         shown = sticky_tool_union(conversation_id,
                                   [n for n in offer["shown"] if n != MORE_TOOLS],
                                   base + extra_names, cap=cap)
@@ -21059,6 +21108,9 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     except Exception:
         _live_limit = None
     offer: dict = _new_offer(names, opened_groups(conv_id), limit=_live_limit)
+    # A small model (the Fast preset) is shown a shorter list - fix 8, above
+    # SMALL_MODEL_DIET_LIMIT.
+    offer["small"] = small_model(cur["model"])
     # The diet reads the owner's newest own words ONCE for this turn, so every
     # round shows the same tool list (prompt reuse depends on that) - and
     # `conv_id` carries the earlier questions' tools forward too, so the list
