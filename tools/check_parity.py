@@ -1034,7 +1034,7 @@ STATUSES = {"ported", "deliberate", "todo", "not-backend", "planned"}
 # "phone-only"    - kept off the desktop on purpose; the reason is the point
 # "desktop-todo"  - the desktop should have it too, and nobody has built it
 PHONE_ONLY = {
-    # Battery both ways (2026-12-12; docs/JARVIS-API.md section 240). The phone
+    # Battery both ways (2026-12-12; docs/JARVIS-API.md section 241). The phone
     # tells the PC its charge and asks for the PC's. The desktop IS the PC, so
     # it never calls either: it reads the phone's charge off GET /api/devices
     # (a `battery` key on a phone's row), which both apps already call.

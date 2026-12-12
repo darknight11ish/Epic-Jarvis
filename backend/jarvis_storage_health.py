@@ -279,6 +279,9 @@ TOP_SUBFOLDER_SECONDS = 0.8
 MAX_TEMP_DIR_FILES = 2000
 MAX_PLAN_ITEMS = 60
 MAX_BUILD_CACHES = 12
+#: The whole search for build caches stops after this long, however many folders
+#: the repository holds (each cache's own walk is also capped).
+REGENERABLE_SECONDS = 4.0
 
 #: One plan may be carried out within this window; after that the owner plans
 #: again (the card and the paths may be stale).
@@ -982,7 +985,8 @@ def _regenerable(repo: Optional[Path]) -> list:
         return []
     found: list = []
     stack = [(os.fspath(repo), 0)]
-    while stack and len(found) < MAX_BUILD_CACHES:
+    deadline = time.monotonic() + REGENERABLE_SECONDS
+    while stack and len(found) < MAX_BUILD_CACHES and time.monotonic() <= deadline:
         folder, depth = stack.pop(0)
         try:
             entries = list(os.scandir(folder))
@@ -1083,10 +1087,17 @@ def scan(roots=None, *, now=None, refresh=False) -> dict:
         if cached is not None and 0 <= age <= SCAN_TTL_SECONDS:
             return cached
     entries = _root_list(roots)
-    built_roots = [_scan_root(entry) for entry in entries]
-    cands = candidates(entries)
+    # The folders are on a disk, so the waiting overlaps: read them side by
+    # side instead of one after another (a slow disk made one scan take minutes).
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        root_jobs = [pool.submit(_scan_root, entry) for entry in entries]
+        cand_job = pool.submit(candidates, entries)
+        build_job = pool.submit(_regenerable, _roots_map(entries).get(REPO))
+        built_roots = [job.result() for job in root_jobs]
+        cands = cand_job.result()
+        build = build_job.result()
     unsafe = list(cands.pop("_unsafe", []) or [])
-    build = _regenerable(_roots_map(entries).get(REPO))
     notes = []
     skipped = sum(r["skipped_reparse"] for r in built_roots)
     if skipped:

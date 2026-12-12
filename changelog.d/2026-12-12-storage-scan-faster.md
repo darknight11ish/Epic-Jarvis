@@ -1,0 +1,1 @@
+- **The storage scan no longer takes minutes on a slow disk.** Atlas now reads its folders side by side instead of one after another, and the search for build caches stops after four seconds however many folders there are.

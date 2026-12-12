@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""test_github_own_repo.py - Jarvis uses the repository it already knows.
+"""test_github_own_repo.py - Atlas uses the repository it already knows.
 
     python3 backend/test_github_own_repo.py
 
@@ -305,7 +305,7 @@ def t_the_owners_own_repository_is_named_in_his_own_words():
         GH._check_repo("Epic-Jarvis")
     except GH.GitHubError as exc:
         check("... while a WRITE check keeps the strict owner/name rule",
-              str(exc) == ('Jarvis needs a repository named like "owner/name" '
+              str(exc) == ('Atlas needs a repository named like "owner/name" '
                            "(letters, numbers, dot, dash and underscore only)."),
               str(exc))
     else:
@@ -359,7 +359,7 @@ WRITE_PLANS = {
     "github_issue_state": (GH.plan_issue_state,
                            {"number": "7", "action": "close", "title": "T"}),
 }
-_BARE_NEEDS_OWNER = ('Jarvis needs a repository named like "owner/name" '
+_BARE_NEEDS_OWNER = ('Atlas needs a repository named like "owner/name" '
                      "(letters, numbers, dot, dash and underscore only).")
 
 
@@ -545,7 +545,7 @@ def t_a_foreign_repository_is_never_replaced_by_the_owners():
     except GH.GitHubError as exc:
         words = str(exc)
         check("a bare name that is not his own is refused as today",
-              words == ('Jarvis needs a repository named like "owner/name" '
+              words == ('Atlas needs a repository named like "owner/name" '
                         "(letters, numbers, dot, dash and underscore only)."),
               words)
     else:
@@ -999,7 +999,7 @@ def t_a_list_over_the_read_cap_still_returns_every_row():
     """A list longer than the old cap comes back as the list, page by page.
 
     BEFORE THE FIX: `GH.run(GH.plan_list(...))` answered `CUT_ANSWER` - "GitHub's
-    answer was longer than Jarvis reads in one go" - because ONE GET held all ten
+    answer was longer than Atlas reads in one go" - because ONE GET held all ten
     rows (227,073 characters in the field battery against a 200,000 cap) and the
     cut JSON could not be parsed. Not one pull request number was in the answer.
     """
