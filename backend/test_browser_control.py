@@ -1745,6 +1745,72 @@ def t_a_ticker_trade_goal_is_refused_by_plan_run_and_run_steps():
           and steps.get("done") == [], repr(steps))
 
 
+def t_a_bank_password_manager_or_webmail_site_is_refused_outright():
+    """2026-12-12: the model's browser tool (plan/run) refuses these sites with
+    no card - the check used to live only in bind_tab/run_steps."""
+    for url, cat in (("https://secure.chase.com/login", "banking"),
+                     ("https://vault.bitwarden.com/", "password manager"),
+                     ("https://mail.google.com/mail/u/0/", "webmail")):
+        live = page(url=url, elements=[("button", "Sign in", True)])
+        with NoRealAction():
+            p = B.plan("sign in", "s",
+                       [{"role": "button", "name": "Sign in", "action": "click",
+                         "why": "x"}], read=lambda _s, live=live: live)
+        check(f"{cat}: a plan on the page itself has no steps",
+              p.steps == [] and p.refusal is not None, repr(p.refusal))
+        check(f"{cat}: no yes is offered", p.refusal is not None
+              and p.refusal.get("allowed_with_approval") is False, repr(p.refusal))
+        check(f"{cat}: the words name the category and say it is a hard rule",
+              p.refusal is not None and cat in p.refusal["why"]
+              and "hard rule" in p.refusal["why"], repr(p.refusal))
+        with NoRealAction():
+            p2 = B.plan("go there", "s",
+                        [{"action": "navigate", "value": url, "why": "x"}],
+                        read=lambda _s: page())
+        check(f"{cat}: navigating there from an ordinary page is refused too",
+              p2.steps == [] and p2.refusal is not None, repr(p2.refusal))
+    with NoRealAction():
+        p3 = B.plan("look", "s", [{"action": "read_page", "value": "0", "why": "x"}],
+                    allowed_domains=["example.com", "wellsfargo.com"],
+                    read=lambda _s: page())
+    check("a fence widened to a bank is refused", p3.refusal is not None, repr(p3.refusal))
+
+
+def t_run_refuses_a_hand_built_plan_on_a_bank_before_reading():
+    import dataclasses
+    with NoRealAction():
+        p = B.plan("read", "s", [{"action": "read_page", "value": "0", "why": "x"}],
+                   read=lambda _s: page())
+    check("CONTROL: the ordinary plan has a step", len(p.steps) == 1, repr(p))
+    p.steps[0] = dataclasses.replace(p.steps[0], url="https://www.paypal.com/myaccount")
+    out = B.run(p, approved=True,
+                read=lambda _s: (_ for _ in ()).throw(AssertionError("read ran")),
+                act=lambda _s: (_ for _ in ()).throw(AssertionError("act ran")))
+    check("run() refuses it before reading or acting",
+          out.get("code") == "outright_refused_category"
+          and out.get("category") == "sensitive_site", repr(out))
+
+
+def t_a_click_that_leads_to_webmail_is_outside_every_fence():
+    with NoRealAction():
+        p = B.plan("read", "s", [{"action": "read_page", "value": "0", "why": "x"}],
+                   allowed_domains=["google.com"], read=lambda _s: page(
+                       url="https://www.google.com/"))
+    fence = B._fence_for(p)
+    check("CONTROL: an ordinary page in the fence is allowed",
+          fence("https://www.google.com/search?q=x"))
+    check("a webmail page under an allowed domain is not", not fence(
+        "https://mail.google.com/mail/u/0/"))
+    words = B._outside_words("the page went to", "https://mail.google.com/mail/u/0/")
+    check("the stop names it as a webmail site", "webmail site" in words, words)
+
+
+def t_ordinary_and_health_sites_are_not_refused_outright():
+    for url in ("https://example.com/support", "https://www.healthline.com/a",
+                "https://www.bbc.co.uk/news"):
+        check(f"CONTROL: {url} is not refused outright", B.refused_site(url) == "", url)
+
+
 if __name__ == "__main__":
     for fn in (t_planning_sends_no_input, t_unmatched_requests_do_not_become_steps,
                t_disabled_element_is_treated_as_unmatched,
@@ -1811,7 +1877,11 @@ if __name__ == "__main__":
                t_outright_refusal_refuses_ticker_trades_and_allows_own_account,
                t_a_ticker_trade_goal_is_refused_by_plan_run_and_run_steps,
                t_the_cdp_reader_hands_back_the_box_it_already_worked_out,
-               t_the_record_shape_is_pinned_where_ci_can_see_it):
+               t_the_record_shape_is_pinned_where_ci_can_see_it,
+               t_a_bank_password_manager_or_webmail_site_is_refused_outright,
+               t_run_refuses_a_hand_built_plan_on_a_bank_before_reading,
+               t_a_click_that_leads_to_webmail_is_outside_every_fence,
+               t_ordinary_and_health_sites_are_not_refused_outright):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()
