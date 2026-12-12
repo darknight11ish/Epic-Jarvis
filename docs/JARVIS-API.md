@@ -44723,3 +44723,7 @@ No new route, and no new field in any answer. Phone only:
 - **Permissions:** `ACCESS_FINE_LOCATION` (and coarse) asked on the first Save; `ACCESS_BACKGROUND_LOCATION` only from the "Allow all the time" button. Without it, places are noticed only while Atlas is open, and the plate says so.
 - **The PC:** "remind me to ... when I get to/leave ..." and "set a location reminder" reach the chat door (`quick: "place_reminder"`), which answers in fixed words where to set one. Nothing is set and nothing is sent.
 - **Tests:** `jarvis-client/.../PlaceRemindersTest.kt`, `backend/test_place_reminder_words.py`. **Not field-tested on a real phone.**
+
+## Rewrite with Atlas (added 2026-12-12)
+
+No new route. Phone only: an `activity-alias` named `.RewriteWithAtlas` answers Android's `PROCESS_TEXT` (the text-selection menu in any app, labelled "Rewrite with Atlas"). `MainActivity` reads `EXTRA_PROCESS_TEXT` (`RewriteText.take`: trimmed, at most 4,000 characters), holds it as the Shared text chip (`Provenance.joinShared`, the same chip as the Share sheet), and, only when the box is empty, puts "Rewrite the shared text so it reads clearly, in my own voice. Give me only the new text." in it. Nothing is sent until the owner taps Send; the question then goes through `POST /api/chat` with the words as `shared` outside text, answered by the PC's own model. The new words are not written back into the other app. **Tests:** `RewriteTextTest.kt`, `ManifestGuardTest.kt`. **Not field-tested on a real phone.**

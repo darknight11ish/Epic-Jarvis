@@ -1,0 +1,1 @@
+- **Rewrite with Atlas, from any app on the phone.** Select some words in any app, then pick "Rewrite with Atlas" from the menu that pops up. Atlas opens with your words held and a suggested question ready; change the question if you like, then tap Send, and copy the new words from the answer. Nothing is sent until you tap Send.

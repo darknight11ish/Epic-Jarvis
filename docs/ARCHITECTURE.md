@@ -3244,6 +3244,15 @@ backend routes, in both directions; the rest are listed here only.
   I set up waking my PC?" (`jarvis_wake_pc.py`). The wake-up signal is the network card's address
   repeated, sent only to the home Wi-Fi's "everyone" address; it carries no words or token, it is
   not a way of talking to Atlas, and the phone still reaches Atlas only over Tailscale or Meshnet.
+- **"Rewrite with Atlas" is in the phone's text menu only** (2026-12-12). Android lets an app add
+  an entry to every other app's text-selection menu (`PROCESS_TEXT`); the phone's alias
+  `.RewriteWithAtlas` holds the selected words as a Shared text chip, with a suggested question
+  in the box, and sends nothing until the owner taps Send (`RewriteText.kt`). The words are
+  outside text, tagged "shared" and never learned from, exactly like the Share sheet. Windows
+  has no shared text-selection menu an app can join, so the desktop has no such entry, on
+  purpose: there, the owner pastes the words into the chat. The new words come back in the
+  chat with its Copy button; they are not written into the other app by themselves.
+
 - **Place reminders are on the phone only** (2026-12-12). "Remind me to buy milk when I get to
   the store" needs to know where the owner is, and only the phone knows that. The phone keeps
   and watches them itself (Reminders, Place reminders; `PlaceAlerts.kt`), with Android's own

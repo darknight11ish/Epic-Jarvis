@@ -103,14 +103,15 @@ class ManifestGuardTest {
     }
 
     @Test
-    fun `exported activities are only the launcher and the share alias`() {
+    fun `exported activities are only the launcher and the two text aliases`() {
         val exportedActivities = elements(manifest, "activity") + elements(manifest, "activity-alias")
         val exported = exportedActivities.filter { attr(it, "exported") == "true" }
             .map { attr(it, "name") }
             .toSet()
         assertEquals(
             "exported activities: $exported",
-            setOf(".MainActivity", ".ShareToLive"),
+            // ShareToLive: the Share sheet. RewriteWithAtlas: the text-selection menu (2026-12-12).
+            setOf(".MainActivity", ".ShareToLive", ".RewriteWithAtlas"),
             exported,
         )
         // MainActivity is the launcher, i.e. the exported activity the system

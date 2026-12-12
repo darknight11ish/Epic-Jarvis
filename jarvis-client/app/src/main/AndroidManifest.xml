@@ -371,6 +371,24 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- "Rewrite with Atlas" (2026-12-12; net/RewriteText.kt): an entry in
+             every app's text-selection menu. The same MainActivity (an alias),
+             which holds the selected words as a Shared text chip with a
+             suggested question in the box. A selection is outside text like any
+             share: nothing is sent until the owner taps Send, it is tagged
+             "shared" and never learned from. No permission is needed. -->
+        <activity-alias
+            android:name=".RewriteWithAtlas"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:label="@string/rewrite_with_atlas_label">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity-alias>
+
         <!-- The newer path: RoleManager.ROLE_ASSISTANT, which some launchers
              offer the assist gesture to exclusively rather than to anything
              with a plain ACTION_ASSIST intent-filter. The assistant role adds

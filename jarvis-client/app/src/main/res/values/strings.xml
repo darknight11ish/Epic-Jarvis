@@ -172,6 +172,7 @@
          second Share entry (activity-alias ShareToLive). -->
     <string name="live_tile_label">Atlas Live</string>
     <string name="share_to_live_label">Talk about this in Live</string>
+    <string name="rewrite_with_atlas_label">Rewrite with Atlas</string>
 
     <!-- The link tile's own label (service/LinkTileService.kt draws
          data/QuickTiles.kt's LINK_TILE_LABEL into the shade; the manifest gives
