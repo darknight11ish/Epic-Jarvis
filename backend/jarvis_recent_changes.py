@@ -19,11 +19,11 @@ from pathlib import Path
 #: The newest user-visible changes on record, newest first. Each is the
 #: record's own bold title, with its trailing date removed.
 BULLETS = (
-    'Memory stays quiet when it does not help',
-    'Memory keeps your own sentence beside each fact it learns',
-    'Memory cards you never answer leave the queue after 30 days',
-    'Ask Atlas how many tokens you have used',
-    'Atlas now says so when it promised something and did nothing',
+    'A wrong answer you keep as a test can now also be saved as a private example',
+    'Atlas knows why screenshots of it are blocked, and can let them through when you ask',
+    'Atlas now names the model that is really answering',
+    'The update started from Atlas no longer stops when the `py` launcher is missing',
+    'Chat now understands "update atlas to the latest"',
 )
 
 

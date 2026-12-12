@@ -28,6 +28,12 @@ object Devices {
     const val LABEL_PATH = "/api/devices/label"
     const val SHARED_PATH = "/api/devices/shared"
 
+    /** This phone tells the PC how full its battery is (battery both ways, 2026-12-12). */
+    const val BATTERY_PATH = "/api/devices/battery"
+
+    /** This phone asks how full the PC's battery is. A read. */
+    const val PC_BATTERY_PATH = "/api/pc/battery"
+
     /**
      * Every route [JarvisApi.devicesPost] is allowed to send.
      *
@@ -39,7 +45,7 @@ object Devices {
      * the owner to run `apply-patches.ps1` against a PC that was perfectly up to
      * date. Measured 2026-10-10 (`docs/ANDROID-PAIRED-AUDIT-2026-10-10.md`).
      */
-    val POST_PATHS: Set<String> = setOf(REMOVE_PATH, LABEL_PATH, SHARED_PATH)
+    val POST_PATHS: Set<String> = setOf(REMOVE_PATH, LABEL_PATH, SHARED_PATH, BATTERY_PATH)
 
     const val SHARED_PROMPT_RETIRE =
         "Your phone now signs risky approvals. Retire the old shared key now so unverified devices cannot approve risky actions."
@@ -73,6 +79,17 @@ object Devices {
          * null when the PC's row has no such field (an older PC).
          */
         val approvalKey: String? = null,
+        /**
+         * What the owner switched OFF for this phone on the PC (the per-phone
+         * abilities page, 2026-12-11), each as the PC's own words
+         * ("Send files and photos to this PC"). Empty when everything is on,
+         * which is also how an older PC reads. The phone only SHOWS this: the
+         * switches are changed on the PC, so a phone can never widen itself.
+         */
+        val abilitiesOff: List<String> = emptyList(),
+        /** Another phone's battery as the PC last heard it (0-100), or null. */
+        val batteryPercent: Int? = null,
+        val batteryCharging: Boolean = false,
     ) {
         /** The name to show, working the same way on an older PC. */
         val displayName: String get() = shown.ifBlank { label.ifBlank { name } }
@@ -137,6 +154,12 @@ object Devices {
                 label = o.str("label").orEmpty(),
                 shown = o.str("shown").orEmpty(),
                 approvalKey = approvalKeyOf(o["approval_key"]),
+                batteryPercent = ((o["battery"] as? JsonObject)?.long("percent"))?.toInt()?.takeIf { it in 0..100 },
+                batteryCharging = (o["battery"] as? JsonObject).bool("charging") == true,
+                abilitiesOff = (o["abilities"] as? JsonArray).orEmpty().mapNotNull { a ->
+                    val ao = a as? JsonObject ?: return@mapNotNull null
+                    if (ao.bool("on") == false) ao.str("what") ?: ao.str("id") else null
+                },
             )
         }
         val s = obj["shared"] as? JsonObject
@@ -242,6 +265,42 @@ object Devices {
      * open read "last used just now" beside a phone the owner had not touched.
      * The old wording claimed deliberate use, which the number cannot support.
      */
+    /**
+     * "Switched off on your PC: ...", or null when everything is on. Words
+     * for the Devices screen; the switches themselves are on the PC.
+     */
+    fun abilitiesLine(device: Device): String? =
+        if (device.abilitiesOff.isEmpty()) null
+        else "Switched off on your PC: " + device.abilitiesOff.joinToString("; ") + "."
+
+    /** One phone's battery line from the PC's list, or null. */
+    fun batteryLineOf(device: Device): String? = batteryLine(device.batteryPercent, device.batteryCharging)
+
+    /** The body of `POST /api/devices/battery`: a whole number and a yes/no, nothing else. */
+    fun batteryBody(percent: Int, charging: Boolean): String =
+        JsonObject(
+            mapOf("percent" to JsonPrimitive(percent.coerceIn(0, 100)), "charging" to JsonPrimitive(charging)),
+        ).toString()
+
+    /** "Battery 83% and charging", or null when the PC did not say. */
+    fun batteryLine(percent: Int?, charging: Boolean): String? =
+        if (percent == null || percent !in 0..100) null
+        else "Battery $percent%" + if (charging) " and charging" else ""
+
+    /**
+     * What `GET /api/pc/battery` said, in words. A PC with no battery (most
+     * desktops) is an answer, not an error. Null when the answer cannot be read.
+     */
+    fun pcBatteryLine(obj: JsonObject?): String? {
+        if (obj == null || obj.bool("ok") != true) return null
+        if (obj.bool("present") != true) return "This PC has no battery."
+        val line = batteryLine(obj.long("percent")?.toInt(), obj.bool("charging") == true) ?: return null
+        return "This PC: " + line.replaceFirst("Battery", "battery")
+    }
+
+    /** Said under the list: where these switches are. */
+    const val ABILITIES_HELP = "What each phone may do is switched on or off on your PC, in Settings, Devices."
+
     fun detailLine(device: Device, nowSec: Long, locale: Locale = Locale.getDefault()): String {
         val parts = mutableListOf(if (device.kind == "pc") "PC" else device.kind)
         device.created?.let { parts += "paired " + day(it, locale) }

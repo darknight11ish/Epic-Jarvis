@@ -274,15 +274,16 @@ def t_setting_links_are_real():
     # typed switch is real, but neither app draws a Settings control for it yet
     # (the contract records that gap with owner setup-ui), so it is eighteen.
     orphans = sorted(keys - {r.setting for r in R.DESKTOP_ROWS if r.setting})
-    check("...and the BoolSettings with no desktop row are the known twenty (product_check joined 2026-12-03 like price_radar: the typed switch is real, no Settings control yet; talk_to_type joined 2026-12-02: its desktop control is the Talk-to-type choice box, not a generated toggle row)",
+    check("...and the BoolSettings with no desktop row are the known twenty-four (the vault organizer and the three timeline sources joined 2026-12-11, typed switch real, no Settings control yet; product_check joined 2026-12-03 like price_radar: the typed switch is real, no Settings control yet; talk_to_type joined 2026-12-02: its desktop control is the Talk-to-type choice box, not a generated toggle row)",
           orphans == ["antislop", "big_coder", "big_model",
                       "big_model_deep_questions", "big_model_wiki", "chat_history",
                       "jarvis_calendar", "lights_without_card", "media_index",
                       "phone_notifications", "price_radar", "product_check",
                       "second_card_combined",
                       "second_card_suggest_correction", "second_card_suggest_struggle",
-                      "smartwatch_notifications", "talk_to_type", "voice_check_locked",
-                      "wifi_auto_reconnect", "write_like_me"], str(orphans))
+                      "smartwatch_notifications", "talk_to_type", "timeline_chats",
+                      "timeline_habits", "timeline_mood", "vault_organizer",
+                      "voice_check_locked", "wifi_auto_reconnect", "write_like_me"], str(orphans))
     phone_linked = sorted(r.setting for r in R.SETTINGS_ROWS
                           if r.owner == "phone" and r.setting)
     check("the three phone rows name the three phone-side spoken settings",
@@ -412,8 +413,8 @@ def t_bool_settings_is_the_measured_thirteen():
     control is the Wi-Fi feature's own card, not a generated toggle row, while
     the chat phrases, the Live path and the phone contract are real.
     """
-    check("BOOL_SETTINGS holds its forty-two spoken settings (product_check joined 2026-12-03)",
-          len(R.BOOL_SETTINGS) == 42, str(len(R.BOOL_SETTINGS)))
+    check("BOOL_SETTINGS holds its forty-six spoken settings (vault_organizer and the three timeline sources joined 2026-12-11)",
+          len(R.BOOL_SETTINGS) == 46, str(len(R.BOOL_SETTINGS)))
 
 
 def main() -> int:

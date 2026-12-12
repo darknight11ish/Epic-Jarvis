@@ -95,6 +95,16 @@ internal object MoreMenuWords {
     /** Under "Modes": what the three switches are, in a phrase that fits every PC. */
     const val MODES_DETAIL = "The chat's one-question switches"
 
+    /** "Chat only" (2026-12-11): the chat and its box fill the screen. */
+    const val CHAT_ONLY = "Chat only"
+
+    /** Under "Chat only": what goes away, and what never does. */
+    const val CHAT_ONLY_DETAIL =
+        "Hides the face, tabs and cards. The status line, approvals and Stop stay."
+
+    /** The way back, drawn above the chat while it is on. */
+    const val CHAT_ONLY_EXIT = "Show everything again"
+
     /** The sub-sheet's way back to the short menu, beside Close. */
     const val MODES_BACK = "Back"
 

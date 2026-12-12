@@ -409,6 +409,60 @@ def _advise(text, context_tokens, conversation, now, rows, active_id, installed,
 #   The chat door: "should I switch presets?" - the words, not the model
 # --------------------------------------------------------------------------
 
+#: The presets named when the owner asks "should I switch?" with no task to read
+#: (B18, field run 2026-12-11): the everyday alternatives, most useful first.
+_OVERVIEW_ORDER = ("coding", "documents", "fast", "pictures")
+
+
+def overview(*, rows: Optional[list] = None, active_id: Optional[str] = None,
+             installed=None) -> dict:
+    """An offer for a bare "should I switch presets?" - no task to read.
+
+    The field run answered "tell me what you are about to do" and offered
+    nothing to tap. This names the active preset, says plainly it cannot tell
+    which one suits without a task, and offers up to two other presets that are
+    ready on this PC plus "Stay on <active>". Never switches, never raises;
+    `{"offered": False}` when there is nothing honest to offer (suggestions
+    off, no active preset, no other preset ready).
+    """
+    try:
+        if _read_store()["off"]:
+            return {"offered": False, "why": "off"}
+        rows = _rows() if rows is None else list(rows)
+        active = (next((r for r in rows if r.get("id") == active_id), None)
+                  if active_id is not None else _active_row(rows))
+        if active is None:
+            return {"offered": False, "why": "no active preset"}
+        names = _installed() if installed is None else (
+            None if installed is False else {str(x).lower() for x in installed})
+        by_id = {r.get("id"): r for r in rows}
+        picks = []
+        for pid in _OVERVIEW_ORDER:
+            r = by_id.get(pid)
+            if (r is None or pid == active.get("id") or r.get("pending") or not r.get("model")
+                    or not _is_installed(r["model"], names)):
+                continue
+            picks.append(r)
+            if len(picks) == 2:
+                break
+        if not picks:
+            return {"offered": False, "why": "no better preset"}
+        atitle = str(active.get("title"))
+        line = (f"You are on {atitle}. Tell me what you are about to do and I will say whether "
+                "another preset would suit it better, or pick one now.")
+        why = " ".join(f"{r.get('title')}: {_preset_numbers(r)}." for r in picks)
+        why += f" {atitle}: {_preset_numbers(active)}. Nothing changes unless you pick one, and a switch asks for its approval card."
+        return {"offered": True, "line": line, "why": why, "switched": False,
+                "targets": [r.get("id") for r in picks],
+                "choices": [{"id": str(i), "label": f"Switch to {r.get('title')}",
+                             "description": "Asks for the usual approval card first."}
+                            for i, r in enumerate(picks, 1)]
+                           + [{"id": str(len(picks) + 1), "label": f"Stay on {atitle}",
+                               "description": "Nothing changes."}]}
+    except Exception as exc:    # noqa: BLE001 - advice must never break a turn
+        return {"offered": False, "why": f"error:{type(exc).__name__}"}
+
+
 _ASK = re.compile(
     r"(?:should i (?:switch|change|swap)(?: to)? (?:the |my |a )?(?:another |a different |different )?(?:preset|model)s?"
     r"|(?:is|are) (?:this|that|the current|my current) (?:the )?(?:right|best|good|wrong)(?: (?:preset|model))"

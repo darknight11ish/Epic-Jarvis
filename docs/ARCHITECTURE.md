@@ -3070,6 +3070,50 @@ oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
 - **The preferred calendar (2026-12-12) is set and read by chat phrases, with no Settings control in either app yet.** "I prefer my Google calendar", "use the Atlas calendar", "which calendar do I prefer" and "forget my calendar preference" work the same in both apps because chat is shared; the value lives in `calendar-settings.json` (`preferred`) and rides `GET /api/calendar`. A picker in the desktop Settings and the phone's calendar settings plate is a later step (each has source-text pins that need their own change).
+- **Progress updates to the phone are a settings-file switch and a chat phrase, and have no screen in
+  either app yet** (2026-12-11). `jarvis_phone_updates.py` sends short fixed lines OUT through the
+  owner's own ntfy server, reached only over Tailscale, when a background task checkpoints, finishes,
+  fails or waits. It is the phone's notification app (ntfy) that shows them, so the phone app and the
+  desktop app are equal here: both reach it by saying "are progress updates on?" or "send a test update
+  to my phone" in chat, and neither has a button. It is off until `[progress_push] enabled = "on"`; the
+  switch is the owner's own file edit (the same way `[messaging]` and `[jobs]` are switched on), so
+  there is no approval card for turning it on - it sends nothing but fixed words, and the approval card
+  for every real action is unchanged. It is send-only: no reply is read, and approving never happens by
+  text. A "commands back" step is not built and needs the owner's go-ahead first. Settings screens for
+  it in both apps would land together, not one side first.
+- **Naming the microphone "Hey Atlas" hears you on is phone-only** (2026-12-12). Under "Listen on
+  this phone" a line says whether Android routed the wake recorder to the phone's own microphone,
+  a wired or USB headset, or a Bluetooth headset (`voice/WakeMic.kt`). It only names the route; the
+  recorder is opened exactly as before, so earbuds are not pushed into call mode to listen. The PC
+  has one microphone setting of its own and no Bluetooth route to name.
+- **The "Hey Atlas" counters are phone-only** (2026-12-12). The phone counts how often its spotter
+  fired, what the PC did with each clip, how long listening was on, and how far the battery
+  fell (`voice/WakeStats.kt`, shown under "Listen on this phone" with a Reset). Battery cost and an
+  always-open phone microphone are phone things; the PC listens from the wall. The PC's own wake
+  word has no such counter yet - its false wake-ups are counted by hand (field test B23/W12).
+  Whole numbers only, kept on the phone, never audio or words, never sent.
+- **Battery both ways: the phone reports and asks, the desktop only reads** (2026-12-12). The phone
+  sends `POST /api/devices/battery` (a whole number and charging or not, on app open) and reads
+  `GET /api/pc/battery`; the desktop IS the PC, so it shows each phone's charge from the `battery`
+  key on that phone's row in `GET /api/devices` and never calls either route. A PC with no battery
+  (most desktops) answers `present: false` and the phone says so. The reading is kept in memory
+  only and is not shown once it is six hours old. Each direction is one of the per-phone switches.
+
+- **The per-phone abilities switches are changed on the PC only; the phone shows them read-only**
+  (2026-12-11). A phone that could flip its own switches could widen what it may do, so
+  `POST /api/devices/abilities` refuses every caller but this PC (`pc_only`). The desktop's Settings,
+  Devices has the checkboxes; the phone's Devices screen says "Switched off on your PC: ..." under a
+  phone and, when it hits a switched-off thing, shows the PC's own sentence (the PC answers 423, not
+  401/403, so the phone does not tell the owner to pair again). Ring my phone and the PC's reads of
+  the phone are PC-to-phone and are not covered in this first slice.
+- **Home-screen widget slots are phone-only: six of them** (2026-12-11, up from three). A
+  slot is an Android widget class and a manifest receiver, a thing only a phone has; the
+  desktop shows ONE saved widget in its own widget window, chosen under Brain, Widgets. What
+  both sides share is the part that matters: the same saved widgets, the same sources (the
+  three added the same day, `events`, `habits_today` and `jobs_tracked`, are in both apps'
+  lists and in the shared cases) and the same hiding of private ones. If the owner wants
+  several widgets at once on the desktop, that is a separate decision.
+
 - **The job helper's cover letter and Word files are chat phrases with no screen in either app yet**
   (2026-12-11). "Write a cover letter for this job: ..." drafts on the local model behind the same
   truth guard as the tailored resume; "save my tailored resume (or cover letter) as a Word file" raises
@@ -3091,11 +3135,14 @@ backend routes, in both directions; the rest are listed here only.
 - **The memory lock is PC-only on purpose** (2026-12-11, DEF-055). `memory.db` is locked
   as a whole file on the PC (`jarvis_sealed_db.py`, `[memory] encrypt`). The phone holds
   no copy of that database - it asks the PC over `JARVIS-API` and gets the same JSON as
-  before - so there is nothing to lock on the phone and it needs no key. What is still owed
-  to both apps is one line in Settings that says "Memory is locked on this PC" (read from
-  the PC), and a switch that raises an approval card; neither exists yet because the
-  backend route that would carry them is not built. Until it is, the switch is one line in
-  the settings file or `python jarvis_sealed_db.py lock`. The phone's own plain cache of
+  before - so there is nothing to lock on the phone and it needs no key. **Since
+  2026-12-11 (third pull request) both apps have the Settings line and the card**: Settings
+  (desktop, `lock-settings.js`) and Brain (phone, `LockFilesPlate.kt`) list the six lockable
+  files from `GET /api/lock` with the PC's own words, and ONE button each only ASKS
+  (`POST /api/lock {file, change}`). The PC raises one approval card (`lock_private_file`,
+  tier `ask`, never loosened) and changes nothing without a person's yes; an approved change is
+  written to `lock-pending.json` and made the next time Atlas starts, because nothing else has
+  the file open then. The phone holds no key and sends no file. The phone's own plain cache of
   upcoming reminders (`UpcomingCache`) is a separate item in the 2026-12-10 plan.
 
 - **The "Teaching" picker is on both apps** (desktop 2026-12-09, phone 2026-12-11).

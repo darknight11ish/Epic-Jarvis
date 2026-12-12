@@ -1,1 +1,0 @@
-- **Atlas can play, pause and skip music on your phone:** say "pause the music" or "next song" and Atlas asks you with a card first, then presses the phone's own media key. It works with whatever player is running and needs no account. Not tested on a real phone yet.

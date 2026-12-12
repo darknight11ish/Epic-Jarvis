@@ -118,7 +118,16 @@ def _create_schema(c: sqlite3.Connection) -> None:
 def _connect() -> sqlite3.Connection:
     p = db_path()
     p.parent.mkdir(parents=True, exist_ok=True)
-    c = sqlite3.connect(p, timeout=30, isolation_level=None)
+    try:
+        import jarvis_sealed_db as _sealed
+    except Exception:                                      # noqa: BLE001 - optional
+        _sealed = None
+    # A locked corrections.db (jarvis_sealed_db.py) is opened with its key; a
+    # plain one exactly as before.
+    c = (_sealed.locked_connect(p, timeout=30, isolation_level=None)
+         if _sealed is not None else None)
+    if c is None:
+        c = sqlite3.connect(p, timeout=30, isolation_level=None)
     c.row_factory = sqlite3.Row
     if jarvis_sqlite is not None:
         jarvis_sqlite.apply_pragmas(c)

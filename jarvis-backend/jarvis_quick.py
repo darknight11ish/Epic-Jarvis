@@ -735,16 +735,19 @@ def _reminder_move(s: str, now: float) -> Optional[Intent]:
     return None
 
 
-def _run_reminder_move(intent: Intent, sched, now: float) -> Result:
+def _run_reminder_move(intent: Intent, sched, now: float, conversation=None) -> Result:
     import jarvis_schedule as S
     n = intent.name
     what = str(intent.f.get("what") or "")
     at = float(intent.f.get("at") or 0)
+    pick_id = str(intent.f.get("id") or "")
     if intent.f.get("passed"):
         return Result(f"{S.when_words(at, now)} has already passed. Say another time.", n)
     pool = [j for j in sched.listed()
             if j.get("kind") in ("reminder", "alarm") and j.get("state") != "waiting"]
-    if what:
+    if pick_id:
+        hits = [j for j in pool if str(j.get("id")) == pick_id]
+    elif what:
         needle = what.lower()
         hits = [j for j in pool
                 if needle in " ".join(str(j.get("text") or "").split()).lower()]
@@ -755,6 +758,20 @@ def _run_reminder_move(intent: Intent, sched, now: float) -> Result:
         return Result(f"I could not find {said} on your list, so nothing was changed.", n,
                       private=True)
     if len(hits) > 1:
+        # B9 (field run 2026-12-11): two reminders with the SAME words read
+        # "water the plant; water the plant" and the owner could not say which.
+        # With a few candidates, ask with numbered choices that carry the time
+        # (the pick re-runs this move for that one reminder).
+        if conversation and len(hits) <= CHOICE_MOST + 2:
+            options = []
+            for j in hits[:CHOICE_MOST + 2]:
+                text = " ".join(str(j.get("text") or "").split()) or "reminder"
+                due = j.get("due")
+                when = S.when_words(float(due), now) if due else "no time set"
+                options.append((f"{text} ({when})", "Move this one",
+                                Intent("reminder_move", dict(intent.f, id=str(j.get("id"))))))
+            return _ask_choice(conversation, f"{len(hits)} reminders fit. Which one?",
+                               options, now, intent="reminder_move")
         names = "; ".join(str(j.get("text") or "") for j in hits[:5])
         return Result(f"More than one fits ({names}). Say which one, and nothing "
                       "was changed.", n, private=True)
@@ -2054,6 +2071,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _job_page_phrase(text)
     if got is not None:
         return got
+    # Progress updates to the phone (2026-12-11): strict phrases, fixed local words.
+    got = _phone_updates_phrase(text)
+    if got is not None:
+        return got
     got = _job_hunt_phrase(text)
     if got is not None:
         return got
@@ -2212,9 +2233,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _reminders_question(text)
     if got is not None:
         return got
-    got = _bare_when(s, now)
-    if got is not None:
-        return got
+    # A bare "1" / "two" is the owner's PICK when Atlas's own last words offered
+    # a numbered list (B20, field test 2026-12-11: "1" set a stray 01:00
+    # reminder). The pending choice wins, so the sentence goes to the model.
+    if not _answers_numbered_choice(s, said):
+        got = _bare_when(s, now)
+        if got is not None:
+            return got
 
     # --- (a) actionable quick paths FIRST (2026-10-31 integration) ----------
     # A real action beats an "off" answer: the note writer, the organizer and
@@ -2396,6 +2421,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # --- "hide atlas from screen capture" (2026-12-03) --------------------------
     # Before the menu block: "hide ..." would otherwise be read as a menu name.
     got = _screen_hiding(s)
+    if got is not None:
+        return got
+
+    # --- "why can't I take screenshots of Atlas?" (2026-12-11) ---------------
+    got = _screenshot_block(s)
     if got is not None:
         return got
 
@@ -3837,7 +3867,18 @@ def _run_model_lab_download(f: dict, name: str) -> Result:
 
     def _start():
         try:
-            holder["result"] = L.download(row, quant=label)
+            try:
+                import jarvis_task_control as _TC
+                _busy = _TC.busy("download", "Downloading a model")
+            except Exception:                              # noqa: BLE001
+                _busy = None
+            if _busy is not None:
+                _busy.__enter__()
+            try:
+                holder["result"] = L.download(row, quant=label)
+            finally:
+                if _busy is not None:
+                    _busy.__exit__(None, None, None)
         except Exception as exc:                           # noqa: BLE001
             holder["error"] = "%s: %s" % (type(exc).__name__, exc)
 
@@ -3986,6 +4027,19 @@ def _run_preset_advice(intent: Intent, now: float, conversation, messages,
     import jarvis_preset_advisor as PA
     task = _newest_owner_words(messages, text)
     if not task.strip():
+        # B18 (field run 2026-12-11): a bare "should I switch presets?" used to get
+        # only a request for a task and nothing to tap. Offer the other ready
+        # presets and "Stay"; the switch is the ordinary preset change card.
+        over = PA.overview()
+        if over.get("offered"):
+            options = [(c["label"], c["description"],
+                        Intent("settings_choice", {"key": "focus_preset", "value": tid}))
+                       for c, tid in zip(over["choices"], over["targets"])]
+            options.append((over["choices"][-1]["label"], over["choices"][-1]["description"],
+                            Intent("preset_advice_answer", {"act": "not_now", "target": "",
+                                                             "reason": "overview"})))
+            return _ask_choice(conversation, over["line"] + "\n" + over["why"], options, now,
+                               intent="preset_advice")
         return Result("Tell me what you are about to do, then ask again, and I will say "
                       "whether another preset would suit it better. Nothing was changed.",
                       "preset_advice")
@@ -4745,6 +4799,29 @@ def _routine_title(labels: list) -> str:
     would be a word the owner never said."""
     first = labels[0] if labels else "Routine"
     return first[:60] if first else "Routine"
+
+
+_PICK_WORDS = {"1": 1, "one": 1, "first": 1, "2": 2, "two": 2, "second": 2,
+               "3": 3, "three": 3, "third": 3, "4": 4, "four": 4, "fourth": 4,
+               "5": 5, "five": 5, "fifth": 5, "6": 6, "six": 6, "sixth": 6,
+               "7": 7, "seven": 7, "seventh": 7, "8": 8, "eight": 8, "eighth": 8,
+               "9": 9, "nine": 9, "ninth": 9}
+_NUMBERED_LINE = re.compile(r"^\s*(?:[-*]\s*)?\(?(\d{1,2})[.):]\s+\S", re.M)
+
+
+def _answers_numbered_choice(s: str, said: Optional[str]) -> bool:
+    """True when `s` is only a pick ("1", "two", "the second one", "option 3")
+    and Atlas's newest words listed numbered options that include that number.
+    Such a sentence is an answer, never a time."""
+    if not said:
+        return False
+    word = re.sub(r"^(?:the\s+|option\s+|number\s+|no\.?\s*)+", "", str(s or "").strip(" .!?"))
+    word = re.sub(r"\s+one$", "", word) or word
+    pick = _PICK_WORDS.get(word)
+    if pick is None:
+        return False
+    listed = {int(n) for n in _NUMBERED_LINE.findall(str(said))}
+    return len(listed) >= 2 and pick in listed
 
 
 def _bare_when(s: str, now: float) -> Optional[Intent]:
@@ -7511,6 +7588,90 @@ def _run_screen_hiding(f: dict) -> Result:
              "off - confirm with Windows Hello, or nothing changes.")
              + " From your phone, change it on the PC in Settings, Security.")
     return Result(words, "screen_hiding", screen_hiding=on)
+
+
+_SHOT = r"(?:screen ?shots?|screen captures?|screen recordings?|screen ?capture)"
+_ATLAS = r"(?:(?:of|in|on|from) )?(?:the |my )?(?:atlas|jarvis)(?: app| apps)?"
+_SCREENSHOT_BLOCK = re.compile(
+    r"(?:why (?:can't|cant|can not|cannot|won't|wont|doesn't|doesnt|am i unable to|is it not possible to) "
+    r"(?:i |it |you |the phone |my phone )?(?:take |make |capture |grab |record |work )?(?:a |any )?" + _SHOT
+    + r"(?: " + _ATLAS + r")?(?: work)?"
+    r"|why (?:is|are|does) (?:the |my )?(?:atlas |jarvis )?(?:app |screen )?(?:black|blank|blocking|blocked)"
+    r"(?: (?:in|on|when|for|taking))?(?: a| the| my)? ?" + _SHOT + r"?(?: " + _ATLAS + r")?"
+    r"|why (?:is|are|does) (?:atlas|jarvis) (?:block|blocking|blocks|stopping|stop|preventing|prevent) " + _SHOT
+    + r"|(?:how (?:do|can|could) i|can i) (?:allow |enable |take |make |capture )?(?:a |any )?" + _SHOT + r"(?: " + _ATLAS + r")?)"
+    r"(?: please)?\??")
+
+
+_SCREENSHOT_ALLOW = re.compile(
+    r"(?:(?:please )?(?:allow|enable|permit|unblock) " + _SHOT + r"(?: " + _ATLAS + r")?"
+    r"|(?:please )?let me (?:take |make |capture )?" + _SHOT + r"(?: " + _ATLAS + r")?"
+    r"|(?:please )?(?:turn off|disable|stop|remove|switch off) (?:the )?(?:" + _SHOT + r" (?:block|blocking|blocker|protection)"
+    r"|(?:block(?:ing)?|blocked) (?:on |of |for )?" + _SHOT + r"|(?:atlas |jarvis )?(?:blocking|blocks) " + _SHOT + r"))"
+    r"(?: please)?")
+_SCREENSHOT_REBLOCK = re.compile(
+    r"(?:please )?(?:(?:block|stop) " + _SHOT + r"(?: " + _ATLAS + r")?(?: again)?"
+    r"|(?:turn on|enable|switch on) (?:the )?" + _SHOT + r" (?:block|blocking|protection)(?: again)?"
+    r"|(?:turn|switch) (?:the )?(?:" + _SHOT + r" )?(?:block|blocking) back on)(?: please)?")
+
+
+def _screenshot_block(s: str) -> Optional[Intent]:
+    if _SCREENSHOT_BLOCK.fullmatch(s):
+        return Intent("screenshot_block", {})
+    if _SCREENSHOT_ALLOW.fullmatch(s):
+        return Intent("screenshot_set", {"allow": True})
+    if _SCREENSHOT_REBLOCK.fullmatch(s):
+        return Intent("screenshot_set", {"allow": False})
+    return None
+
+
+#: What blocks a screenshot of Atlas, in plain words. The phone's rule is
+#: `SecurityRules.blockScreenCapture` (Security.kt, Android's FLAG_SECURE, set
+#: in MainActivity); the PC's is "Hide Atlas from screen capture" (lock.rs).
+#: The PC cannot read the phone's own switches, so this says WHICH settings
+#: block it and where to look, never a guess about which one is on.
+SCREENSHOT_BLOCK_WORDS = (
+    "Atlas blocks screenshots on purpose, to keep private things from leaking. "
+    "I can't see the phone's own switches from here, so I can't tell you which "
+    "one is on right now.\n\n"
+    "On your phone, screenshots, screen recording and casting are blocked "
+    "(Android's \"secure window\" flag, FLAG_SECURE) whenever App lock is on, or "
+    "\"Hide memory lists and chat history\" is on. They are also blocked for as "
+    "long as a pairing code, a backup recovery code, a \"Solve it here\" window "
+    "or a picture of a web form is on screen. With none of those on, nothing "
+    "blocks them.\n\n"
+    "On the PC, the switch is Settings, Security, \"Hide Atlas from screen "
+    "capture\" (off unless you turned it on). You can say \"turn off screen "
+    "hiding\" there; Windows Hello confirms it.\n\n"
+    "To let screenshots through without turning App lock off, say \"allow "
+    "screenshots\". Your phone asks for your fingerprint or PIN first, and "
+    "\"block screenshots again\" undoes it. I've also opened Security "
+    "settings for you.")
+
+
+def _run_screenshot_set(f: dict) -> Result:
+    """"Allow screenshots" / "block screenshots again". The phone's own switch
+    ("Allow screenshots while locked", Security.allowCapture) is applied BY THE
+    PHONE from the route field, and allowing asks for its fingerprint or PIN
+    first (it loosens security). This PC changes nothing and cannot read the
+    phone's state, so the words say what will be asked, never "done"."""
+    allow = bool(f["allow"])
+    if allow:
+        words = ("On your phone, Atlas is asking for your fingerprint or PIN to "
+                 "let screenshots through while App lock or hidden lists are on. "
+                 "Nothing changes unless you confirm there. A pairing code, a "
+                 "recovery code or a \"Solve it here\" window still can't be "
+                 "captured. Say \"block screenshots again\" to undo it. On the "
+                 "PC, say \"turn off screen hiding\" instead.")
+    else:
+        words = ("Blocking screenshots again on your phone now. That tightens "
+                 "security, so it needs no fingerprint. Say \"allow screenshots\" "
+                 "to let them through again.")
+    return Result(words, "screenshot_set", screenshots="allow" if allow else "block")
+
+
+def _run_screenshot_block(f: dict) -> Result:
+    return Result(SCREENSHOT_BLOCK_WORDS, "screenshot_block", open_settings="security")
 
 
 def _menu_visibility(s: str) -> Optional[Intent]:
@@ -12005,6 +12166,7 @@ PLUGIN_CATALOGUE = (
     ('history-purge', 'clear old chats for the days you choose, and the facts they taught: a preview, TWO separate yeses and a Windows Hello or fingerprint ticket, pinned chats kept unless asked for.'),
     ('jarvis-calendar', "Jarvis's own local calendar: events kept on this PC, shown beside Google Calendar and iCal and never synced out - ON by default, and one switch tur..."),
     ('live', 'Jarvis Live: a back-and-forth voice conversation the owner starts and stops, with no "hey Jarvis" between turns.'),
+    ('lock-settings', 'lock or unlock one private file (memory, reminders, habits, mood, receipts, corrections): GET/POST /api/lock, one approval card per change, applied when Atlas next starts. Off by default.'),
     ('media-index', 'searchable recordings and videos: GET/POST /api/media-index, so both apps can read the switch, the disclosure and the counts, turn it off at once (...'),
     ('media', '"pause", "next song", "what\'s playing": play, pause, next, previous and now-playing for whatever is playing on this PC (Spotify, a browser tab, or...'),
     ('model-lanes', 'the button that starts the model lane that is down.'),
@@ -12754,7 +12916,11 @@ def _run_skill_menu_info() -> Result:
     root, note = _skill_menu_words()
     # "What skills do you have?" lands here too, so the answer also LISTS them
     # (2026-12-11), and the connectors beside them, when there are any.
-    listed = _skills_connectors_words(when_empty=False)
+    # B16 (field run 2026-12-11): with nothing installed this added nothing, so
+    # "what skills do you have" described the menu while "what connectors do you
+    # have" said "none installed yet" - two answers that read as a contradiction.
+    # Both now say the same installed facts.
+    listed = _skills_connectors_words(when_empty=True)
     return Result(
         "Yes - there is a real Skills menu on this PC: Settings, Skills. It installs "
         "a SKILL.md from a folder or a .zip, imports Hermes skills from " + root +
@@ -18758,6 +18924,8 @@ CHANGE_BY_ASKING = frozenset({
     "big_model_deep_questions",
     "price_radar",  # 2026-11-27: its switch exists; OFF instant, ON its one card
     "product_check",  # 2026-12-03: its switch exists; OFF instant, ON its one card
+    # 2026-12-11 (settings-by-chat audit): the same shape, each reads back.
+    "vault_organizer", "timeline_chats", "timeline_habits", "timeline_mood",
     "talk_to_type",  # 2026-12-02: OFF instant, ON its one change_own_config card; reads back
 })
 
@@ -22426,12 +22594,23 @@ _UPDATE_ASK = re.compile(
     r"|what(?:'s|s| is)\s+(?:the|your|its|jarvis'?s?)\s+(?:latest|newest)\s+(?:version|release)"
     r"(?:\s+of\s+jarvis)?"
     r"|what\s+version\s+(?:of\s+jarvis\s+)?(?:am\s+i|is\s+jarvis)\s+(?:on|running)"
-    r"|check\s+for\s+(?:an?\s+|any\s+)?(?:new\s+)?updates?"
+    r"|check\s+for\s+(?:an?\s+|any\s+)?(?:new\s+)?(?:(?:atlas|jarvis)\s+)?updates?"
+    # 2026-12-11: "is there a newer version (of Atlas)?", "is there an Atlas
+    # update?", "is Atlas out of date?" ask the same published-release question.
+    r"|(?:is|are)\s+there\s+(?:a\s+|an\s+|any\s+)?(?:newer|new|later|latest)\s+"
+    r"(?:version|release|build)(?:\s+(?:available|out|yet))?(?:\s+of(?:\s+(?:atlas|jarvis))?)?"
+    r"|(?:is|are)\s+there\s+(?:an?\s+|any\s+)?(?:atlas|jarvis)\s+updates?"
+    r"(?:\s+(?:available|out|yet))?"
+    r"|(?:is|are)\s+(?:the\s+)?(?:atlas|jarvis)(?:\s+app)?\s+(?:out\s+of\s+date|outdated)"
     r"|have\s+i\s+got\s+the\s+latest\s+jarvis"
     # 2026-12-08, the owner's "ask Atlas if it is fully up to date ... in chat,
     # Atlas Live, on the PC and the phone": the product's own name, "fully", and
     # the devices by name all ask the same question.
+    # S3 (field run 2026-12-11): "is it fully up to date" with a bare "it" asked
+    # the owner what they meant. "it" counts only with "fully/completely/all",
+    # so a plain "is it up to date" about a recipe or a file is left alone.
     r"|(?:is|are|am)\s+(?:i\s+|we\s+)?(?:(?:the\s+)?(?:jarvis|atlas)(?:\s+app)?"
+    r"|it(?=\s+(?:fully|completely|all)\s+up\s+to\s+date)"
     r"|everything|(?:both|all)\s+(?:of\s+)?(?:my\s+|the\s+)?(?:devices|apps)"
     r"|(?:my\s+|the\s+)?(?:pc|phone|computer|desktop|android)(?:\s+app)?"
     r"(?:\s+and\s+(?:my\s+|the\s+)?(?:pc|phone|computer|desktop|android)(?:\s+app)?)?"
@@ -22522,7 +22701,31 @@ _UPDATE_START = re.compile(
     # 2026-12-08: "update atlas", "update everything", "update my pc".
     r"|(?:update|upgrade)\s+(?:everything|atlas|both|all)(?:\s+now)?"
     r"|(?:update|upgrade)\s+(?:my\s+|the\s+)?(?:pc|computer|desktop)"
-    r"(?:\s+(?:app|now))?")
+    r"(?:\s+(?:app|now))?"
+    # 2026-12-11, the owner typed "update atlas to the latest" and the model
+    # answered "I cannot perform system updates" - one phrase past the door that
+    # exists. The same ONE card answers every natural way of asking to get the
+    # newest app: "update atlas to the latest", "download the latest Atlas",
+    # "get the newest version", "download and install the update".
+    r"|(?:update|upgrade)\s+(?:to\s+)?(?:the\s+)?(?:(?:atlas|jarvis)\s+)?"
+    r"(?:(?:app|desktop(?:\s+app)?)\s+)?(?:to\s+)?(?:the\s+)?"
+    r"(?:latest|newest)(?:\s+(?:version|release|one))?(?:\s+(?:of\s+)?(?:atlas|jarvis))?"
+    r"|(?:update|upgrade)\s+(?:the\s+)?(?:atlas\s+|jarvis\s+)?(?:app|desktop\s+app)"
+    r"(?:\s+now)?"
+    r"|(?:download|get|grab|fetch|pull|install)(?:\s+and\s+(?:install|apply))?\s+"
+    r"(?:me\s+)?(?:the\s+)?(?:latest|newest|new)\s+(?:atlas|jarvis)"
+    r"(?:\s+(?:app|version|release|update))?"
+    # A trailing "Atlas" is taken off as a vocative, so "download the latest
+    # Atlas" arrives as "download the latest". "get/pull the latest" alone is
+    # too loose (the latest news?), so only the clear verbs match without a noun.
+    r"|(?:download|install|grab)(?:\s+and\s+(?:install|apply))?\s+(?:me\s+)?"
+    r"(?:the\s+)?(?:latest|newest)(?:\s+(?:app|version|release|update))?"
+    r"|(?:get|pull|fetch)\s+(?:me\s+)?(?:the\s+)?(?:latest|newest)\s+"
+    r"(?:app|version|release|update)"
+    r"|(?:download|get|grab|fetch|pull)(?:\s+and\s+(?:install|apply))?\s+"
+    r"(?:me\s+)?(?:the\s+|this\s+|that\s+|a\s+)?(?:new\s+|latest\s+|newest\s+)?"
+    r"(?:atlas\s+|jarvis\s+)?(?:update|upgrade|version|release)(?:\s+now)?"
+    r"|(?:download|install)\s+and\s+install\s+(?:the\s+)?(?:atlas\s+)?update")
 
 #: "update my phone": the phone's own app cannot be installed by the PC, and a
 #: reply that pretended otherwise would be the false "done" this project hunts.
@@ -30939,7 +31142,22 @@ _K_PRESET_LOAD = re.compile(
 _K_NOW = re.compile(
     r"what\s+are\s+you\s+(?:doing|working\s+on)\s+right\s+now\s*\??$"
     r"|how\s+far\s+(?:along|through)\s+are\s+you\s*\??$"
-    r"|what\s+is\s+atlas\s+(?:doing|working\s+on)(?:\s+right\s+now)?\s*\??$")
+    r"|what\s+is\s+atlas\s+(?:doing|working\s+on)(?:\s+right\s+now)?\s*\??$"
+    # 2026-12-11: the ways a person really asks "how is it going".
+    # Bare "how's it going" is the greeting (wellbeing_now), so only "that/this" is claimed.
+    r"|how(?:'?s|\s+is)\s+(?:that|this)\s+going\s*\??$"
+    r"|how(?:'?s|\s+is)\s+(?:it|that|this)\s+coming(?:\s+along)?\s*\??$"
+    r"|how(?:'?s|\s+is)\s+(?:the|that|my)\s+(?:download|install|installation|"
+    r"update|task|job|scan|search|backup)\s+(?:going|coming(?:\s+along)?)\s*\??$"
+    r"|(?:is|are)\s+(?:it|that|this|you)\s+(?:done|finished|ready)(?:\s+yet)?\s*\??$"
+    r"|(?:are\s+you\s+)?(?:done|finished)\s+yet\s*\??$"
+    # "any updates?" alone is the app-update question (update_ask), so only "progress" is claimed here.
+    r"|(?:any|got\s+any)\s+progress(?:\s+yet)?\s*\??$"
+    r"|what(?:'?s|\s+is)\s+(?:taking|the\s+hold\s*up)(?:\s+so\s+long)?\s*\??$"
+    r"|what(?:'?s|\s+is)\s+the\s+(?:progress|status)\s*\??$"
+    r"|(?:give\s+me\s+)?(?:a\s+)?(?:progress|status)\s+update\s*\??$"
+    r"|are\s+you\s+(?:still\s+)?(?:working|busy)\s*\??$"
+    r"|(?:is\s+)?(?:anything|something)\s+(?:running|happening)(?:\s+right\s+now)?\s*\??$")
 
 
 def _run_working_now() -> Result:
@@ -39310,6 +39528,10 @@ class Result:
     # "hide atlas from screen capture" (2026-12-03): True/False for the PC app
     # that heard it to apply. None for every other answer.
     screen_hiding: Optional[bool] = None
+    # "allow screenshots" / "block screenshots again" (2026-12-11): "allow" or
+    # "block", for the PHONE that heard it to apply to its own Security
+    # setting (allowing asks its fingerprint or PIN). None otherwise.
+    screenshots: Optional[str] = None
     # Sharpness or frame rate asked for by voice or chat (2026-09-28): one of
     # jarvis_animal.DEVICE_CHANGES. Per device, so the PC changes nothing -
     # the app that asked applies it to itself (jarvis_animal.step_device).
@@ -41595,7 +41817,7 @@ def _skills_connectors_words(*, when_empty: bool) -> str:
         lines.append(f"Skills I can follow ({len(skills)}): "
                      + "; ".join(_skill_line(n, d) for n, d in shown) + more + ".")
     else:
-        lines.append("Skills I can follow: none installed yet.")
+        lines.append("Skills I can follow: none installed yet (Settings, Skills installs one).")
     if off:
         lines.append("Turned off (kept, not used): " + ", ".join(n for n, _ in off[:12])
                      + ". Turning one on asks you first.")
@@ -42277,7 +42499,7 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n == "habit_phrase":
         return _run_habit_phrase(intent)
     if n == "reminder_move":
-        return _run_reminder_move(intent, sched, now)
+        return _run_reminder_move(intent, sched, now, conversation=conversation)
     if n == "mood_phrase":
         return _run_mood_phrase(intent)
     if n == "calm_exercise":
@@ -42487,6 +42709,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_heritage(f)
     if n == "screen_hiding":
         return _run_screen_hiding(f)
+    if n == "screenshot_block":
+        return _run_screenshot_block(f)
+    if n == "screenshot_set":
+        return _run_screenshot_set(f)
     if n == "menu_visibility":
         return _run_menu_visibility(f)
     if n == "settings_bool":
@@ -42541,6 +42767,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_job_page(intent.f)
     if n == "job_file":
         return _run_job_file(intent.f)
+    if n == "phone_updates":
+        return _run_phone_updates(intent.f)
     if n == "gtasks":
         return _run_gtasks(intent.f)
     if n == "voicestudio_state":
@@ -43690,6 +43918,8 @@ _ADDING_INTENTS = frozenset({
 })
 
 READ_ONLY_INTENTS = frozenset({
+    # A "did you mean" question only asks; the picks are their own intents.
+    "did_you_mean",
     # The preset advisor's question (2026-12-10): reads the task and the preset
     # rows, says one suggestion; the choices it offers are their own intents.
     "preset_advice",
@@ -43982,6 +44212,9 @@ READ_ONLY_INTENTS = frozenset({
     # The job helper's tracker and vault by chat (2026-12-09): a local file the
     # owner asked for in words, no card, nothing for "cancel that" to take back.
     "job_hunt",
+    # Progress updates to the phone by chat (2026-12-11): a status line or ONE fixed test line to the
+    # owner's own server; nothing for "cancel that" to take back.
+    "phone_updates",
     # Google Tasks by chat (2026-12-10): a read, or a write that waits on its own
     # approval card inside jarvis_google_tasks - nothing here for "cancel that"
     # to take back, because an approved write is already at Google.
@@ -44820,6 +45053,47 @@ def answer(text, *, sched=None, now: Optional[float] = None,
     return _answer_one(text, now=now, conversation=conversation, **kw)
 
 
+# --------------------------------------------------------------------------
+#   "Did you mean ...?" for a near-miss command (2026-12-12, chat gaps item 5)
+# --------------------------------------------------------------------------
+# A typo or a slightly different wording of a command the fast path knows used to
+# fall to the small model, which sometimes answered with no tool at all. Now, when
+# the sentence is SHORT and nearly equal to a known READ-ONLY phrase, Atlas offers
+# up to three taps. Only reads are offered, each phrase is checked against the
+# real matcher (so a phrase that stops matching is simply not offered), and a
+# private chat never gets here. Nothing runs until the owner picks one.
+_DID_YOU_MEAN_PHRASES = (
+    "what time is it", "what's on my calendar", "list my notes", "show my notes",
+    "what is the weather", "what can you do", "what timers do i have",
+    "what preset am i on", "show my to do list", "what version are you",
+)
+_DID_YOU_MEAN_CLOSE = 0.84
+
+
+def _did_you_mean(text, conversation, now) -> Optional[Result]:
+    import difflib
+    if not conversation:
+        return None
+    said = re.sub(r"[^a-z0-9' ]+", " ", str(text or "").lower())
+    said = " ".join(said.split())
+    if not 2 <= len(said.split()) <= 7:
+        return None
+    scored = []
+    for phrase in _DID_YOU_MEAN_PHRASES:
+        ratio = difflib.SequenceMatcher(None, said, phrase).ratio()
+        if ratio >= _DID_YOU_MEAN_CLOSE and said != phrase:
+            scored.append((ratio, phrase))
+    options = []
+    for _ratio, phrase in sorted(scored, reverse=True)[:3]:
+        got = match(phrase)
+        if got is not None and got.name in READ_ONLY_INTENTS:
+            options.append((phrase[:1].upper() + phrase[1:], "Same as asking: " + phrase, got))
+    if not options:
+        return None
+    return _ask_choice(conversation, "I did not quite catch that. Did you mean:", options,
+                       now, intent="did_you_mean")
+
+
 def _answer_one(text, *, sched=None, now: Optional[float] = None,
            conversation: Optional[str] = None, seen: Optional[float] = None,
            temporary: bool = False, private: bool = False, peer=None, local=None,
@@ -44882,6 +45156,13 @@ def _answer_one(text, *, sched=None, now: Optional[float] = None,
                 _said = None
             if _said is not None:
                 return Result(str(_said), "google_calendar", read=["calendar_read"])
+        if not private:
+            try:
+                _dym = _did_you_mean(text, conversation, now)
+            except Exception:               # noqa: BLE001 - never a failed turn
+                _dym = None
+            if _dym is not None:
+                return _dym
         return None
     if private and intent.name not in _PRIVATE_DETERMINISTIC_READS:
         # private-chat.patch: the whole fast path is OFF in a private chat,
@@ -45599,6 +45880,8 @@ def route_fields(res: Result) -> dict:
             out["open_app_note"] = res.open_app_note
     if res.screen_hiding is not None:
         out["screen_hiding"] = res.screen_hiding
+    if res.screenshots is not None:
+        out["screenshots"] = res.screenshots
     if res.menu_visibility:
         # "Hide the finance menu" (jarvis_menus.py, 2026-09-30): per device, so each
         # app that hears this applies it to its own menu list. Additive, like
@@ -47913,6 +48196,40 @@ def _run_job_page(f: dict) -> Result:
     if do == "show":
         return Result(JR.chat_result(), "job_page", private=True)
     return Result(JR.chat_start(f.get("url"), "careers" if do == "careers" else "posting"), "job_page", private=True)
+
+
+# Progress updates to the phone (2026-12-11): strict, whole-sentence phrases. Fixed local words.
+# Bare "phone notifications" is the existing switch for READING the phone's notifications
+# (set_phone_notifications), so it is not claimed here; "progress notifications" is.
+_PU_NOUN = r"(?:progress\s+(?:updates?|alerts?|notifications?)|phone\s+(?:updates?|alerts?)|updates?|alerts?)"
+_PU_TEST = re.compile(r"^\W*(?:please\s+)?send\s+(?:me\s+)?(?:a\s+)?test\s+(?:update|alert|notification|message)"
+                      r"(?:\s+to\s+my\s+phone)?\s*[.!?]*$", re.I)
+_PU_STATUS = re.compile(r"^\W*(?:(?:are|is)\s+(?:my\s+)?(?:phone\s+)?" + _PU_NOUN + r"(?:\s+to\s+(?:my\s+)?phone)?\s+(?:on|working|set\s+up|switched\s+on|turned\s+on)"
+                        r"|(?:how\s+(?:do\s+i|can\s+i)\s+)?(?:set\s*up|turn\s+on|switch\s+on|enable)\s+(?:my\s+)?(?:phone\s+)?" + _PU_NOUN + r"(?:\s+to\s+(?:my\s+)?phone)?"
+                        r"|(?:message|text|ping|notify)\s+my\s+phone\s+(?:about|with)\s+progress)\s*[?.!]*$", re.I)
+
+
+def _phone_updates_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 200:
+            return None
+        if _PU_TEST.match(head):
+            return Intent("phone_updates", {"do": "test"})
+        if _PU_STATUS.match(head):
+            return Intent("phone_updates", {"do": "status"})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_phone_updates(f: dict) -> Result:
+    """Say whether progress updates to the phone are ready, or send ONE fixed test line."""
+    try:
+        import jarvis_phone_updates as PP
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Progress updates to the phone are not on this backend yet.", "phone_updates", private=True)
+    return Result(PP.chat((f or {}).get("do") or "status"), "phone_updates", private=True)
 
 
 _GT_TAIL = r"(?:in|on|to|into|from)\s+(?:my\s+)?google\s+tasks"

@@ -15,6 +15,7 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.media.audiofx.AcousticEchoCanceler
+import android.os.BatteryManager
 import android.os.IBinder
 import android.os.SystemClock
 import android.util.Log
@@ -46,6 +47,8 @@ import com.jarvis.client.voice.TurnSettings
 import com.jarvis.client.voice.VoiceSession
 import com.jarvis.client.voice.WakeClip
 import com.jarvis.client.voice.WakeRules
+import com.jarvis.client.voice.WakeMic
+import com.jarvis.client.voice.WakeStats
 import com.jarvis.client.voice.WakeSpotter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -140,6 +143,9 @@ class WakeWordService : Service() {
         }
         if (loop == null && _state.value !is WakeListen.Failed) {
             running = true
+            sessionStartMs = SystemClock.elapsedRealtime()
+            sessionStartPct = batteryPct()
+            sessionCharged = isCharging()
             _state.value = WakeListen.Starting
             loop = scope.launch {
                 try {
@@ -154,11 +160,51 @@ class WakeWordService : Service() {
     }
 
     override fun onDestroy() {
+        _mic.value = null
+        finishSession()
         running = false
         loop?.cancel()
         scope.cancel()
         if (_state.value !is WakeListen.Failed) _state.value = WakeListen.Off
         super.onDestroy()
+    }
+
+    // ------------------------------------------------------------- counters
+
+    /** Names the microphone Android routed the wake recorder to (words only; changes nothing). */
+    private fun publishMic(rec: AudioRecord) {
+        _mic.value = runCatching { rec.routedDevice?.type }.getOrNull()
+    }
+
+    private var sessionStartMs = 0L
+    private var sessionStartPct: Int? = null
+    private var sessionCharged = false
+
+    private fun batteryPct(): Int? =
+        runCatching {
+            getSystemService(BatteryManager::class.java)
+                ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        }.getOrNull()?.takeIf { it in 0..100 }
+
+    private fun isCharging(): Boolean =
+        runCatching { getSystemService(BatteryManager::class.java)?.isCharging }.getOrNull() ?: false
+
+    /** Adds one finished listening session to the counters. Numbers only. */
+    private fun finishSession() {
+        if (sessionStartMs == 0L) return
+        val ms = SystemClock.elapsedRealtime() - sessionStartMs
+        sessionStartMs = 0L
+        val charged = sessionCharged || isCharging()
+        val start = sessionStartPct
+        val end = batteryPct()
+        bump { it.onSession(ms, start, end, charged) }
+    }
+
+    private fun bump(change: (WakeStats) -> WakeStats) {
+        runCatching {
+            val st = JarvisRuntime.settings
+            st.wakeStats = change(WakeStats.decode(st.wakeStats)).encode()
+        }
     }
 
     // ------------------------------------------------------------- listening
@@ -220,6 +266,7 @@ class WakeWordService : Service() {
                 try {
                     rec.startRecording()
                     MicNow.opened(MicOwner.Use.WAKE)
+                    publishMic(rec)
                     spotter.reset()
                     ring.clear()
                     _state.value = WakeListen.Listening
@@ -240,6 +287,7 @@ class WakeWordService : Service() {
                             // Every few minutes: is the desktop's switch still on?
                             if (SystemClock.elapsedRealtime() - lastCheck > STATUS_EVERY_MS) {
                                 lastCheck = SystemClock.elapsedRealtime()
+                                publishMic(rec)
                                 voice.refreshStatus()
                                 WakeRules.mayListen(voice.answered.value, voice.status.value)
                                     ?.let { return fail(it) }
@@ -253,7 +301,9 @@ class WakeWordService : Service() {
                             voice.status.value,
                             JarvisRuntime.stale.value,
                         )
+                        bump { it.onHeard() }
                         if (why != null) {
+                            bump { it.onNotSent() }
                             goForeground(why)
                             spotter.reset()
                             continue
@@ -263,6 +313,7 @@ class WakeWordService : Service() {
                         voice.turnStarting()
                         _state.value = WakeListen.Heard
                         goForeground(getString(R.string.wake_heard_text))
+                        var countedThisWake = false
                         var clip: ShortArray? = recordUntilPause(rec, ring.snapshot(), GRACE_SECONDS, turnModel)
                         // The owner's turn is cut: a small "I heard you".
                         voice.heardYou()
@@ -273,6 +324,11 @@ class WakeWordService : Service() {
                         runCatching { rec.stop() }
                         while (clip != null && running) {
                             var (verdict, cutIn) = answerListening(clip, models, stopHead, turnModel)
+                            if (verdict != null && !countedThisWake) {
+                                countedThisWake = true
+                                val v = WakeRules.verdict(verdict)
+                                bump { it.onVerdict(v) }
+                            }
                             if (cutIn == null && verdict != null &&
                                 WakeRules.verdict(verdict) == WakeRules.Verdict.AWAKE
                             ) {
@@ -905,6 +961,11 @@ class WakeWordService : Service() {
 
         /** What this phone's listener is doing. The Checks screen reads it. */
         val state: StateFlow<WakeListen> = _state.asStateFlow()
+
+        private val _mic = MutableStateFlow<Int?>(null)
+
+        /** The `AudioDeviceInfo` type the wake recorder is routed to; null while off or unknown ([WakeMic]). */
+        val mic: StateFlow<Int?> = _mic.asStateFlow()
 
         /** Call from the app's own screen only - Android refuses it from the background. */
         fun start(context: Context) {

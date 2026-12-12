@@ -13,7 +13,7 @@ WHAT THIS SUITE PINS, each one a separate way it can regress:
 
   1. THE CHAT DOOR EXISTS AND RIDES WITH change_setting: one model tool,
      `github_mode`, resolving to its own gate action, offered wherever
-     "Change one of Jarvis's own settings" is, never a plan step, never a read.
+     "Change one of Atlas's own settings" is, never a plan step, never a read.
   2. ON IS ONE CARD and nothing is written before the yes; a chat with no
      conversation id is refused BEFORE the card (the per-file approval could not
      be limited to one chat), and so is a turn shaped by outside text.

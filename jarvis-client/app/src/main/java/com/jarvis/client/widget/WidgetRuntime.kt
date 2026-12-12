@@ -65,6 +65,9 @@ internal object WidgetRuntime {
      * costs the PC one small read while letting the launcher's own 30-minute
      * tick carry the list across midnight without a second route.
      */
+    suspend fun readHabits(): ApiResult<JsonObject>? =
+        WidgetStates.bounded(WidgetStates.READ_TIMEOUT_MS) { JarvisRuntime.habits() }
+
     suspend fun readCalendar(days: Int = 7): ApiResult<JsonObject>? =
         WidgetStates.bounded(WidgetStates.READ_TIMEOUT_MS) { JarvisRuntime.calendar(days) }
 }

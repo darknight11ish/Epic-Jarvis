@@ -1,1 +1,0 @@
-- **Job helper: form prefill core (nothing calls it yet).** `jarvis_job_prefill.py` reads a Greenhouse application form, matches its fields to your private vault, and builds typing steps that never press Submit. It stays off until both `[jobs] enabled` and `[jobs] prefill` are "on", and it never fills ID numbers, passwords or the voluntary self-identification questions.

@@ -1,1 +1,0 @@
-- **Locked files ask Windows for their key once, not on every query:** the key is kept in memory for the rest of the run (one per file, as before) and dropped the moment a key fails to open its file. Nothing about what is locked, or how, changes.

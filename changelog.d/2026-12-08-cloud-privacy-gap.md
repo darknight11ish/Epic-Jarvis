@@ -1,1 +1,0 @@
-- **Long personal messages now stay on your PC even with cloud escalation on.** Messages about losing a job, loneliness, your family or a lump used to be sent to the cloud automatically because no listed word matched; the private-word list now covers life events, feelings and your own people.

@@ -121,6 +121,28 @@ def t_never_guesses():
           r is not None and r.intent == "reminder_move" and "tomorrow" in r.reply, r and r.reply)
 
 
+def t_duplicates_are_told_apart_by_time():
+    """B9 (field run 2026-12-11): two reminders with the SAME words read
+    "water the plant; water the plant". With a conversation the owner gets
+    numbered choices carrying each one's time, and the pick moves only that one."""
+    s, now, cards = world("dupes")
+    a = s.add_at("reminder", S.wall_to_epoch(2026, 12, 8, 9, 0), "water the plant")
+    b = s.add_at("reminder", S.wall_to_epoch(2026, 12, 8, 15, 0), "water the plant")
+    r = Q.answer("move the plant reminder to 10am", sched=s, now=now, conversation="c-dupes")
+    check("duplicates: asks with numbered choices, not a list of identical names",
+          r is not None and r.choices and len(r.choices) == 2 and "Which one" in r.reply, r and (r.reply, r.choices))
+    check("... each choice carries its own time, so they differ",
+          r.choices[0]["label"] != r.choices[1]["label"], r and r.choices)
+    check("... and nothing was changed yet",
+          s.job(a["id"])["due"] == S.wall_to_epoch(2026, 12, 8, 9, 0)
+          and s.job(b["id"])["due"] == S.wall_to_epoch(2026, 12, 8, 15, 0))
+    r2 = Q.answer("2", sched=s, now=now + 5, conversation="c-dupes")
+    check("picking 2 moves only the second reminder",
+          s.job(b["id"])["due"] == S.wall_to_epoch(2026, 12, 8, 10, 0)
+          and s.job(a["id"])["due"] == S.wall_to_epoch(2026, 12, 8, 9, 0), r2 and r2.reply)
+    check("no card for the move", cards == [], cards)
+
+
 def t_cancel_and_the_old_latch():
     import jarvis_agent as AG
     s, now, _ = world("cancel")
@@ -175,7 +197,8 @@ def t_cancel_and_the_old_latch():
 
 
 def main():
-    for fn in (t_moves_one_reminder, t_never_guesses, t_cancel_and_the_old_latch):
+    for fn in (t_moves_one_reminder, t_never_guesses, t_duplicates_are_told_apart_by_time,
+               t_cancel_and_the_old_latch):
         try:
             fn()
         except Exception:                                       # noqa: BLE001

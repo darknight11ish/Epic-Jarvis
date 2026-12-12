@@ -1079,6 +1079,10 @@ office_create_file       = "ask"
 # one card naming the models, then the run. Nothing changes which model Atlas uses.
 model_compare_run        = "ask"
 
+# Locking or unlocking one private file, memory first (jarvis_lock_card.py, 2026-12-11): one card per
+# change; the change is made when Atlas next starts. Never loosened.
+lock_private_file        = "ask"
+
 # Talking to Jarvis changes what needs a card, what needs a second yes, and
 # what needs Windows Hello, one action and one thing at a time (2026-11-05,
 # jarvis_approval_policy.py; the owner's ask). "What asks first" is still
@@ -2796,6 +2800,19 @@ enabled = false
 enabled = "off"
 slack_channels = []
 reply_apps = []
+
+# ------------------------------------------------------------------------
+# PROGRESS UPDATES TO THE PHONE (jarvis_phone_updates.py, 2026-12-11)
+#
+# Short, fixed-word lines ("2 of 5 steps done", "finished", "stopped with a
+# problem", "waiting for you") sent OUT to the phone through your OWN ntfy
+# server. OFF by default. It also needs JARVIS_NTFY_SERVER and JARVIS_NTFY_TOPIC,
+# and the server must be this PC or a Tailscale address, never the open
+# internet. No task names or content are ever sent. It stops while Lockdown is
+# on or a chat is private. Nothing comes back by this route.
+# ------------------------------------------------------------------------
+[progress_push]
+enabled = "off"
 
 # ------------------------------------------------------------------------
 # VOICESTUDIO - a separate voice program on this PC (owner-approved 2026-11-04)

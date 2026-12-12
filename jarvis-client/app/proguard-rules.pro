@@ -173,10 +173,16 @@
 -keep class com.jarvis.client.widget.ApprovalWidget
 -keep class com.jarvis.client.widget.QuickLinkWidget
 -keep class com.jarvis.client.widget.CalendarWidget
+-keep class com.jarvis.client.widget.HabitsWidget
 -keep class com.jarvis.client.widget.JarvisBoardWidget
 -keep class com.jarvis.client.widget.JarvisBoardWidgetOne
 -keep class com.jarvis.client.widget.JarvisBoardWidgetTwo
 -keep class com.jarvis.client.widget.JarvisBoardWidgetThree
+# Slots 4-6 (2026-12-11): same reason, same rule - without these R8 may merge
+# them with slots 1-3 and every board card repaints with the same widget.
+-keep class com.jarvis.client.widget.JarvisBoardWidgetFour
+-keep class com.jarvis.client.widget.JarvisBoardWidgetFive
+-keep class com.jarvis.client.widget.JarvisBoardWidgetSix
 
 # THE ON-DEVICE MODEL ENGINE - R8 MUST KEEP THESE NAMES (2026-11-13).
 #

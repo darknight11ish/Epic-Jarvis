@@ -1,0 +1,1 @@
+- **Answering "1" to a numbered question no longer sets a reminder.** When Atlas's last message listed numbered options, a bare "1", "two" or "the second one" is read as your pick, not as a clock time. Without a numbered question before it, "1" still means one o'clock.

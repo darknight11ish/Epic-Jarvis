@@ -315,6 +315,13 @@ class JarvisBoardWidgetTwo : JarvisBoardWidget(1)
 /** Slot 3. */
 class JarvisBoardWidgetThree : JarvisBoardWidget(2)
 
+/** Slots 4 to 6 (2026-12-11, the owner's "more slots"). */
+class JarvisBoardWidgetFour : JarvisBoardWidget(3)
+
+class JarvisBoardWidgetFive : JarvisBoardWidget(4)
+
+class JarvisBoardWidgetSix : JarvisBoardWidget(5)
+
 class JarvisBoardWidgetOneReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = JarvisBoardWidgetOne()
 }
@@ -327,12 +334,27 @@ class JarvisBoardWidgetThreeReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = JarvisBoardWidgetThree()
 }
 
-/** Redraws all three slots (each reads the PC again when it draws). */
+class JarvisBoardWidgetFourReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = JarvisBoardWidgetFour()
+}
+
+class JarvisBoardWidgetFiveReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = JarvisBoardWidgetFive()
+}
+
+class JarvisBoardWidgetSixReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = JarvisBoardWidgetSix()
+}
+
+/** Redraws all six slots (each reads the PC again when it draws). */
 object JarvisBoardWidgets {
     suspend fun updateAll(context: Context) {
         runCatching { JarvisBoardWidgetOne().updateAll(context) }
         runCatching { JarvisBoardWidgetTwo().updateAll(context) }
         runCatching { JarvisBoardWidgetThree().updateAll(context) }
+        runCatching { JarvisBoardWidgetFour().updateAll(context) }
+        runCatching { JarvisBoardWidgetFive().updateAll(context) }
+        runCatching { JarvisBoardWidgetSix().updateAll(context) }
     }
 }
 

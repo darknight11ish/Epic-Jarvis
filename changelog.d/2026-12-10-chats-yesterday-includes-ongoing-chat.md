@@ -1,1 +1,0 @@
-- **"Which chats did I have yesterday?" no longer says none when one long chat ran across days.** The chat finder only looked at when each chat was last used, so a chat with messages yesterday but used again today was skipped. It now also lists chats that had messages inside the day asked about, marked as continued later.

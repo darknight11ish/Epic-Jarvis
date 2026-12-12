@@ -1091,8 +1091,10 @@ def t_settings_gaps_are_real_named_and_owned():
     # 2026-12-03: the product check's typed switch landed the same way (ONE
     # `product_check_enable` card, no Settings card yet), so it is the second
     # recorded gap, with the same owner.
-    check("the only Settings gaps recorded today are the price radar's and the product check's, on purpose",
-          set(FG.SETTINGS_GAPS) == {"price-radar", "product-check"},
+    # 2026-12-11: the vault organizer's switch joined the registry the same way
+    # (ONE card, no Settings card yet), so it is the third recorded gap.
+    check("the only Settings gaps recorded today are the radar's, the product check's and the vault organizer's, on purpose",
+          set(FG.SETTINGS_GAPS) == {"price-radar", "product-check", "vault-organizer"},
           sorted(FG.SETTINGS_GAPS))
     for fid, gap in FG.SETTINGS_GAPS.items():
         row = by_id.get(fid)
@@ -1970,8 +1972,13 @@ def t_a_config_only_row_reports_off_by_default_not_command_only():
     # EVERY config-only row, not just the one the owner noticed. The rule is
     # general or it is just a patch for one row.
     config_only = [row for row in SOURCE if FG.config_only_row(row)]
-    check("the rule finds more than one row",
-          len(config_only) > 1, [r["id"] for r in config_only])
+    vault = FG.row_by_id("vault-organizer")
+    check("the vault organizer no longer qualifies (it has a real switch now, 2026-12-11)",
+          vault is not None and FG.config_only_row(vault) is False
+          and FG.status_label(vault) != FG.CONFIG_ONLY_DISPLAY_LABEL,
+          FG.status_label(vault) if vault else None)
+    check("the rule still finds a row (call recording is the one left)",
+          len(config_only) >= 1, [r["id"] for r in config_only])
     check("every config-only row reads the new sentence",
           all(FG.status_label(row) == FG.CONFIG_ONLY_DISPLAY_LABEL
               for row in config_only),
@@ -2167,7 +2174,9 @@ def t_the_card_sentence_is_only_where_a_card_really_is():
     # card yet).
     # 17 on 2026-12-02: Talk-to-type joined (its switch is the registry row
     # `talk_to_type`; the desktop draws it as a choice box, not a toggle).
-    check("there are single-switch Switchable rows to check", len(single) == 18,
+    # 19 on 2026-12-11: the vault organizer's row joined (its switch is the
+    # registry row `vault_organizer`; ONE card, no Settings card yet).
+    check("there are single-switch Switchable rows to check", len(single) == 19,
           len(single))
     R = FG._registry()
     real_keys = {b.key for b in getattr(R, "BOOL_SETTINGS", ())}

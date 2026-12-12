@@ -1126,6 +1126,13 @@ BOOL_CARDED = {
     # Talk-to-type (2026-12-02): ON is ONE `change_own_config` card, OFF is
     # instant - the guide's CARD_ON_LOOSENING records the same.
     "talk_to_type": "on",
+    # Settings by chat (2026-12-11): the vault organizer and the timeline's three
+    # sources each call a setter whose ON is ONE approval card (OFF is instant) -
+    # the guide's CARD_ON_LOOSENING records the same.
+    "vault_organizer": "on",
+    "timeline_chats": "on",
+    "timeline_habits": "on",
+    "timeline_mood": "on",
 }
 
 #: Which DIRECTION of a named CHOICE raises its own existing card. EMPTY on

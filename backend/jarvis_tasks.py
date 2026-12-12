@@ -300,6 +300,31 @@ def fill_from_done(step: dict, done: list) -> dict:
 #   The store
 # --------------------------------------------------------------------------
 
+
+def _phone_line(status: str, detail: str) -> None:
+    """One short, fixed-words line to the owner's phone (jarvis_phone_updates.py,
+    2026-12-11). Off unless `[progress_push] enabled` is "on". Never the task's
+    title or any step's words - only a kind and, for a checkpoint, two numbers.
+    Cannot raise and never waits: the phone is not on this module's critical path."""
+    try:
+        import jarvis_phone_updates as PP
+    except Exception:
+        return
+    try:
+        if status == "checkpoint":
+            m = re.match(r"step (\d+) of (\d+)$", str(detail or ""))
+            if m:
+                PP.notify("step", int(m.group(1)), int(m.group(2)))
+        elif status == "succeeded":
+            PP.notify("finished")
+        elif status == "failed":
+            PP.notify("problem")
+        elif status == "waiting":
+            PP.notify("waiting")
+    except Exception:
+        pass
+
+
 @dataclass
 class Verdict:
     """What `ask()` gives back. `allowed` is the only thing that permits a
@@ -1125,6 +1150,7 @@ class JobList:
         if t.run_id:
             self.store.finish_run(t.run_id, status, detail)
             t.run_id = None
+            _phone_line(status, detail)
 
     def _orphan_actions(self, task_id: str) -> int:
         """Any action of this job that was mid-flight becomes unknown. Never

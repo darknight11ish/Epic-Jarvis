@@ -944,6 +944,15 @@ capture" or "turn off screen hiding". The setting is the PC app's own: the
 desktop applies it, asking Windows Hello before turning it off. The phone
 ignores the field.
 
+**`screenshots` in `X-Jarvis-Route`** (2026-12-11): `"allow"` or `"block"` on a
+fast-path answer (`"quick": "screenshot_set"`) to "allow screenshots" or "block
+screenshots again". The phone applies it to its own Security setting "Allow
+screenshots while locked" (`Security.allowCapture`, off by default) through the
+same checked path as the Security screen: allowing loosens, so it asks the
+fingerprint or PIN first and says so; blocking is instant. The PC ignores the
+field (its switch is `screen_hiding`). "Why can't I take screenshots?" is
+`"quick": "screenshot_block"`, words only.
+
 **`where` in `X-Jarvis-Route`** (`chat-stream.patch`): `"local"` or
 `"cloud"` - where the answer was made - with `lane` set to the lane that
 really answered. The apps' Local/Cloud badge reads it (an older backend
@@ -2536,7 +2545,7 @@ checks the origin and the token like every other private route.
 | `POST /api/task/resume` | `{}` | **202** `{"ok", "task", "asking": true, "message"}`; **409** nothing paused / a resume card already waiting | **Runs nothing.** Raises ONE approval card (same action, so the same tier, as the original task) listing every remaining step via the module's own `describe()`. Runs those steps only on an allowed verdict. |
 | `POST /api/task/note` | `{"note": "…"}` (≤ 1000 chars kept) | 200; **400** empty; **409** nothing to attach to | Kept with the running (else paused) task. Given to the model when the current step finishes; shown on a resume card. Changes no step. |
 | `POST /api/pending/<id>/amend` | `{"note": "…"}` (≤ 1000 chars kept) | 200 `{"ok", "id", "kept": true, "message"}`; **400** empty; **409** card no longer waiting; **503** queue unreadable | Kept with that one card, which does not change. Given to the model with the owner's answer, approve or deny. |
-| `GET /api/task` | — | `{"available", "now", "running", "paused", "last_resumed", "recent"}`; `now` (2026-12-04) lists what is being worked on: `{"kind": "task"\|"benchmark"\|"preset"\|"answer", "title", "step", "of", "percent", "seconds", "seconds_left", "estimated"}`, with `null` wherever there is nothing real to count, and never any chat, note or search text. Each `running` entry is `{"id", "tool", "started"}` (`started` in seconds since 1970, the PC's clock) | Ids, tool names and step counts. Never a note's text. Since 2026-09-28 the desktop widget reads it, every 2 s and only while `activity` is `"working"`, for "Jarvis is working on your screen, 0:42 - Stop": shown while a `running` entry has `tool: "control_computer"`, timed from its `started` (or from when first seen, if the two clocks disagree by hours). That Stop calls the same stop as the Stop everything key (`POST /api/stop_all`). Since 2026-12-08 the `now` item with `kind: "preset"` is also drawn as one line in the desktop command bar and above the phone's Home chat box ("Loading the \"General\" preset · 23 s so far · about 17 s left (estimate)" - the PC's title, then times; `seconds_left` only when it has an estimate from last time), cleared when the PC stops listing it. The phone reads this route with GET only and draws nothing else from it. The screen-control widget line is desktop only (ARCHITECTURE §8). |
+| `GET /api/task` | — | `{"available", "now", "running", "paused", "last_resumed", "recent"}`; `now` (2026-12-04) lists what is being worked on: `{"kind": "task"\|"benchmark"\|"preset"\|"answer"\|"approval"\|"download"\|"tool"\|"tidy"\|"job", "title", "step", "of", "percent", "seconds", "seconds_left", "estimated"}`, with `null` wherever there is nothing real to count, and never any chat, note or search text. Each `running` entry is `{"id", "tool", "started"}` (`started` in seconds since 1970, the PC's clock) | Ids, tool names and step counts. Never a note's text. Since 2026-09-28 the desktop widget reads it, every 2 s and only while `activity` is `"working"`, for "Jarvis is working on your screen, 0:42 - Stop": shown while a `running` entry has `tool: "control_computer"`, timed from its `started` (or from when first seen, if the two clocks disagree by hours). That Stop calls the same stop as the Stop everything key (`POST /api/stop_all`). Since 2026-12-08 the `now` item with `kind: "preset"` is also drawn as one line in the desktop command bar and above the phone's Home chat box ("Loading the \"General\" preset · 23 s so far · about 17 s left (estimate)" - the PC's title, then times; `seconds_left` only when it has an estimate from last time), cleared when the PC stops listing it. Since 2026-12-11 `now` also lists a waiting approval card ("Waiting for your OK: <the gate's own safe title>", never the card's text), a model download, a tool that has run 3 s or more, the overnight memory tidy once it has run 3 s, and a background job; and while a card waits, the `activity_detail` beside "thinking"/"working" says the same instead of staying empty (`effective_activity`). Chat answers "how's it going", "any update", "is it done yet" and similar from this list. The phone reads this route with GET only and draws nothing else from it. The screen-control widget line is desktop only (ARCHITECTURE §8). |
 
 `activity: "paused"` (with `activity_detail` like "Paused with 2 steps not
 run…") is reported from the moment a run stops at a pause until it is
@@ -16778,8 +16787,9 @@ loosen what asks first", which covers both uses of that card.
 
 **Not covered, said plainly.** The ntfy push (ARCHITECTURE section 4, "ntfy
 push"; text made from Jarvis's own tables, never payload) is sent from the
-owner's `jarvis_gate.py`, which this repository only patches - Lockdown does
-not stop it yet. A plug-in program that is already running and was approved
+owner's `jarvis_gate.py`. Since 2026-12-11 (PR 1939) it stops while Lockdown is
+on, but only on a PC that has the published base's `jarvis_gate.py`; the patcher
+alone does not carry it. A plug-in program that is already running and was approved
 before Lockdown keeps running until it is stopped (each of its tool calls
 still asks, as always).
 
@@ -18215,6 +18225,9 @@ and chat history":
 | `events_count` | number | no | calendar events in today's briefing - the count only, never titles |
 | `disk_free` | progress | no | free space on the PC's main drive |
 | `focus` | progress | no | time left in a focus session - never what it is on |
+| `events` | list | yes | today's calendar lines from today's briefing (added 2026-12-11) - the same words the briefing shows, never the "and N more" tail |
+| `habits_today` | progress | no | how many of your habits you ticked today, as "2 of 3 done" - a count, never a habit's name (added 2026-12-11) |
+| `jobs_tracked` | number | yes | how many applications the job tracker holds (added 2026-12-11); private because a job search is the owner's own business |
 
 **Buttons** - exactly the five Quick Settings tile actions (§81.2), the same
 wire names and words: `focus` "Focus session" (25 minutes), `timer` "10-min
@@ -18423,12 +18436,13 @@ and events.
   `rgba(4, 7, 12, 0.86)`).
 - **Phone, Brain -> Widgets** (`WidgetsPlate.kt`, `net/JarvisWidgets.kt`):
   the same list, previews and box, and **On your home screen**: which saved
-  widget each of the three slots shows (kept on the phone, ids only).
+  widget each of the **six** slots shows (kept on the phone, ids only; three
+  until 2026-12-11).
   Since 2026-11-14 a draft is drawn rather than described: the plate reads
   `GET /api/widgets/show?id=d…` and renders the preview exactly as the widget
   will look, filled in with real numbers, with the accent, shade and contrast
   pickers under it; Add sends the look the owner last saw (§86.1.2). The
-  slot count and the app's three board receivers are held equal by
+  slot count and the app's six board receivers are held equal by
   `JarvisWidgetsTest.everySlotHasAReceiver` - they were not before 2026-10-30,
   when the picker offered five and the app shipped three.
   **Put it on my home screen** (`widget/WidgetPin.kt`, added 2026-10-30): the
@@ -31825,6 +31839,16 @@ POST /api/calendar/settings
 | `POST /api/calendar/act` | `{id, do:"delete"}` or `{id, do:"update", ...same fields...}` | 200 `{ok:true, id}` or `{ok:true, event, said}`; 404 `reason:"no_such_event"`; 400 `reason:"no_bulk"` for any bulk verb; 409 `reason:"off"` | **none** - see below |
 | `POST /api/calendar/settings` | `{on: true \| false}` and/or `{preferred: "google" \| "local" \| "ask"}` | 200 `{ok:true, on, preferred, said}`; 400 when `on` is not a boolean, `preferred` is not one of the three, or the body has neither | **none** - a preference you can change back in one press. `preferred` (2026-12-12) says which calendar a chat "add it to my calendar" aims at; it is also returned by `GET /api/calendar` as `preferred` (default `"ask"`). It changes no event and grants nothing: Google writes still need their one card. |
 
+**`remind_minutes` rings (2026-12-12).** An event with `remind_minutes` puts its
+next reminder on the shared scheduler as an ordinary one-off `reminder` job
+(`source:"calendar"`, words "Calendar: Title at 14:30 - in 30 minutes"), due that
+many minutes before the start (09:00 for an all-day event). It shows under
+`GET /api/schedule` and rings on the PC and the phone like any reminder, with
+snooze and delete. Only the next occurrence of a repeating event is armed; it is
+re-armed after each write, when the switch changes, and every 10 minutes. A
+reminder moment already in the past is not rung. No route or field is new, so no
+card: the owner set the minutes themselves.
+
 **Deliberately absent: no delete-all, no clear-range, no bulk form of any kind.**
 `/api/schedule/act` keeps the same rule for the same reason, and this project has
 already refused bulk approvals once. A body that asks for `delete_all`, `clear`,
@@ -35317,6 +35341,8 @@ card-gated rule for sensitive facts).
 | `GET /api/habits` | every habit, newest first, each with its own recent ticks (rows, never a rate) | none |
 | `POST /api/habits` | create a habit: its own words, an optional `rule`; sets up ONE repeating job of kind `habit_checkin` at once | **none** - the cardless `plain_repeat` class, like a plain repeating reminder (decided 2026-09-26) |
 | `GET /api/habits/<id>` | one habit and its ticks | none |
+| `GET /api/habits`, `GET /api/habits/<id>` with `?days=N` | the same, with ticks going back N days instead of 30 (1 to 400; a missing or unreadable value means 30). Both apps ask `?days=365` on one habit for its year grid and month calendar (2026-12-11, display only: nothing is sent, nothing is worked out but a plain count of ticked days) | none |
+| `POST /api/habits/<id>/tick` from a home-screen widget | the one-tap Done on the phone's "Atlas Habits" widget and on the desktop widget's habit row (2026-12-11, Streak step 2): the same tick call the Habits card sends, so no card and the same hold on a stale link. The widgets list at most three habits still to do today, draw nothing and offer no button while App lock or "Hide memory lists" is on, and keep nothing between draws. The desktop reaches it through `widget_habits` / `widget_habit_done` (the `widget-habits` permission set, widget window only) | none |
 | `POST /api/habits/<id>/tick` | record ONE tick, body `{"day"?: "YYYY-MM-DD", "words"?}` | none - the same class as ticking a to-do |
 | `POST /api/habits/<id>/untick` | take back one day's tick | none |
 | `POST /api/habits/<id>/stop` | stop tracking: deletes the repeating job and **keeps every tick** | none - immediate, one tap |
@@ -43134,6 +43160,50 @@ Not a route: a model tool, offered only when both its Tools-page switch and `[me
 
 The `quiz_me` tool's `mode: "teach"` now also starts from `transcript` (pasted words, time stamps and "[Music]" cues removed) or `video` (a YouTube link). A video raises the same one approval card per link as the video quiz (`jarvis_youtube`, `purpose: "lesson"`); after the tap, `op: status` starts the lesson from the captions, which the module hands over once and does not keep. Both are outside text. Lines of a source that read like instructions to Atlas (`jarvis_injection` medium or high) are dropped and the learner is told how many; an answer that reads like an instruction to the marker (high) can never be a "got it". Design record: `decisions.d/2026-12-09-tutor-video-sources-and-settings.md`.
 
+## Chat about a project, on the desktop too (2026-12-11)
+
+The phone has had "Chat about this project" since section 88.7; the desktop now has the same choice, with the same rules.
+
+* **Alt+Space bar:** a `Project` chip beside Incognito lists the projects (`projects_read`, i.e. `GET /api/projects`). Choosing one starts a new chat and the request carries `project: "<32-hex id>"` (`stream_chat`'s new `project` argument; Rust sends it only when it is exactly 32 lower-case hex characters and never beside `private`).
+* **HUD page:** a "Chat about" list under the composer reads `GET /api/projects` (now one of the HUD's allowed reads, `HUD_GET_PATHS`) and sends the same `project` field on `POST /api/chat` (`chat_payload` passes it on under the same id check).
+* Choosing or leaving a project starts a new conversation; a chat ending (new conversation, 30 quiet minutes, History's "continue") leaves it; it is in memory only and never sent in Incognito.
+* "Answered inside the project X" appears only when `X-Jarvis-Route`'s `project: {id, name}` names the same project the request sent. A PC without project chats ignores the field and the line never appears.
+
+Not field-tested on a real PC.
+
+## Atlas offers a project when your words name one (2026-12-11)
+
+No new route and no new field: the apps compare the owner's typed words with the project names they already read from `GET /api/projects` (kept on the device, at most five minutes), on the device. If exactly one project is named, Atlas shows "That sounds like your project X. Chat inside it?" with two buttons. **Chat inside it** does what choosing the project does (a new chat that sends `project`, section 88.7); **Not now** is remembered for the rest of that conversation. It is only ever a question: nothing switches by itself, nothing about the words is sent to the PC for it, and it is never offered in a project chat, in Incognito, or for a name under 4 letters or on the stoplist (work, home, notes, ...). The rule and its cases are one table, `contract/project-offer-cases.json` (`jarvis-desktop/tests/chat-project.mjs`, the phone's `ProjectOfferTest`). Desktop: the Alt+Space bar and the HUD page. Phone: Home, under the chat. Not field-tested on a real PC or phone.
+
+
+## 239. What each paired phone may do: per-phone abilities (added 2026-12-11)
+
+KDE Connect idea 1 (ideas only). Until now every ability was a PC-wide switch; since a device key names its device (section 90) the PC can narrow ONE phone. `backend/jarvis_devices.py` (shipped whole, no patch).
+
+- **The abilities** (`ABILITIES` in the module, same ids everywhere): `media` (`/api/media`, `/api/media/control`), `notifications` (`/api/notifications/phone`), `upload` (`/api/upload/*`), `receive_files` (`/api/files/send`, `/download`, `/ack`). A prefix matches the path and anything below it, never a lookalike.
+- **All ON until switched OFF.** A device row holds only `abilities_off` (a list of ids). Absent means everything on, so no registry is migrated; an id this build does not know is kept and ignored; a list that is not a list of strings makes the registry unreadable, like a bad label. A removed and re-paired phone starts with everything on.
+- **`GET /api/devices`** adds `abilities: [{"id", "what", "on"}]` to every paired phone's row (not the PC's) and `can_set_abilities` (true only for a request from this PC).
+- **`POST /api/devices/abilities`** `{"id", "ability", "on"}` - this PC only (`403 {"pc_only": true}` from any other device, so a phone cannot widen itself), no card (everything starts on, and the owner is at the PC). **200** `{"ok", "id", "ability", "on", "abilities", "said"}`; **400** `bad_request` / `no_such_ability` / `not_narrowable` (the PC); **404** `no_such_device`. Audit line `devices.ability` (ids only).
+- **Enforcement** is in the token check, by path, for a device key only; this PC and the old shared key are never narrowed. A switched-off route answers **423** `{"ok": false, "reason": "ability_off", "ability": "<id>", "error": "<sentence>"}`. It is not 401/403 on purpose: the phone reads those as "your key is bad, pair again".
+- **Desktop:** Settings, Devices, a checkbox per ability on each phone (`devices.js`, command `devices_abilities`). **Phone:** read-only "Switched off on your PC: ..." under each phone (`Devices.abilitiesLine`). See `docs/ARCHITECTURE.md` section 8.
+- **Tests:** `backend/test_devices.py` (`t_per_phone_abilities`), `jarvis-desktop/tests/devices.mjs`, `DevicesTest.kt`. **Not field-tested on a real phone.**
+
+## 240. Lock private files: the Settings line and its approval card (2026-12-11)
+
+`GET /api/lock` answers `{"ok", "title", "detail", "when", "library", "any_locked", "files": [{"id", "title", "state", "locked", "key", "plain_copies", "pending", "waiting", "said", "last", "can_lock", "can_unlock"}]}` for six files: `memory`, `schedule`, `habits`, `mood`, `receipts` and `corrections`. `state` is `plain`, `locked` or `missing`; `said` is the PC's own sentence (waiting for a yes, or will change at the next start). A read, never a card.
+
+`POST /api/lock {"file": id, "change": "lock"|"unlock"}` ASKS. It always raises ONE approval card (`lock_private_file`, tier `ask`; any other tier answers 503) and never touches a file itself. 202 `{"waiting": true, "view", "message"}` means the card is up; 200 `{"changed": false, "message", "view"}` means there was nothing to do (already locked, not locked, no such file yet); 400 names a bad file or change; 503 says the lock library is missing. A yes writes `lock-pending.json`; the lock or unlock is made the next time Atlas starts and the outcome is in the file's `last`. A no, a timeout or a broken gate changes nothing. Both apps draw it (desktop Settings `lock_settings.rs`/`lock-settings.js`; phone Brain `net/LockSettings.kt`/`LockFilesPlate.kt`); the phone never answers the card.
+
+## Progress updates to the phone (2026-12-11)
+
+No new route, and no new field in any answer. Atlas can send short progress lines OUT to the phone through the owner's own ntfy server (`jarvis_phone_updates.py`). Nothing comes back by this route: a reply never starts an action, and approving is never done by text.
+
+- **Off by default.** `[progress_push] enabled = "on"` in the settings file, plus the same two settings the approval doorbell uses: `JARVIS_NTFY_SERVER` and `JARVIS_NTFY_TOPIC`. An optional `JARVIS_NTFY_TOKEN` is sent only to that server and never logged or written down.
+- **Private network only.** The server must be this PC, a Tailscale address (`100.64.0.0/10`, `fd7a:115c:a1e0::/48`) or a name ending in `.ts.net`. Any other address is refused and nothing is sent.
+- **Fixed words, no content.** The only lines are `N of M steps done.`, `A task is done.`, `A task stopped with a problem.`, `A task is waiting for you.` and a test line. No task title, step text, file, email, memory or model-written text is ever in one.
+- **Stops** while Lockdown is on or a chat is private (an unreadable state counts as on). At most one line per 15 seconds (finish, problem and waiting lines skip the gap) and 30 per hour.
+- **Where it fires from:** each time a background task (`jarvis_tasks.py`) checkpoints a step, finishes, fails or waits.
+- **Chat:** "are progress updates on?" says whether it is ready and, if not, the setup steps in plain words. "Send a test update to my phone" sends one fixed line, and still obeys the private-network rule. Both phone and desktop chat reach it the same way; there is no screen for it in either app yet (ARCHITECTURE section 8).
 ## Open the Projects screen by chat (2026-12-11)
 
 "Open my projects", "open projects", "open the project board", "show my projects" and "show the Atlas project" (the name must be a project in projects.db; otherwise the sentence is not claimed and goes on as before) open the Brain's Projects tab. They never reach the model, raise no card and change nothing. `X-Jarvis-Route` carries `quick: "open_app"` (for "open ...") or `quick: "project_open"` (for "show ...") plus:
@@ -43142,3 +43212,15 @@ The `quiz_me` tool's `mode: "teach"` now also starts from `transcript` (pasted w
 * **From the phone:** `open_app_kind: "jarvis"` and `open_place: "projects"`. The phone's existing `OpenPlace` table maps it to Brain -> Projects. (Plain "open my projects" typed on the phone follows the same path as "open the Brain": the phone is told the PC's answer in words.)
 
 A named project is only said back ("Opening your projects (\"Atlas\" is on the list.)"); the screen shows every project. Not field-tested on a real PC or phone.
+
+
+## 241. Battery both ways (added 2026-12-12)
+
+KDE Connect idea 2 (ideas only). In `backend/jarvis_devices.py`; no new module or patch.
+
+- **`POST /api/devices/battery`** `{"percent": 0-100, "charging": true|false}`, nothing else. A device key reports for itself only (the key says which phone; a body field never does); the PC itself and the old shared key get `400 not_a_device`. **200** `{"ok": true}`; **400** `bad_request`. Kept in memory only (never the registry or the audit log), gone on restart, forgotten when the phone is removed.
+- **`GET /api/devices`** adds `battery: {"percent", "charging", "at"}` to a phone's row when it has a reading less than six hours old (absent otherwise). The PC's own row has none.
+- **`GET /api/pc/battery`** answers `{"ok": true, "present": false}` for a PC with no battery, else `{"ok", "present": true, "percent", "charging", "at"}`. Read with Windows' own `GetSystemPowerStatus`; any failure reads as "no battery".
+- **Switches:** `battery` ("Tell this PC how full its battery is") and `pc_battery` ("See how full this PC's battery is") are per-phone abilities (section 239), on by default. A switched-off one answers 423 `ability_off`.
+- **Phone:** reports on app open (`JarvisRuntime.reportBattery`, quiet on any failure), shows the PC's line and other phones' lines in Settings, Devices. **Desktop:** a "Battery 83% and charging, just now" line on each phone's row. Neither app shows a battery on a timer.
+- **Tests:** `backend/test_devices.py` (`t_battery_both_ways`), `jarvis-desktop/tests/devices.mjs`, `DevicesTest.kt`. **Not field-tested on a real phone.**

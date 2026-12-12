@@ -1,1 +1,0 @@
-- **Field-test rows for Reverse Engineer Anything (2026-12-11):** the field-test page now has six rows (D9 to D14) for the REA tool on the PC and the phone: confirm it is off, set up a made-up target, turn it on, install the helper, read a made-up program, and the phone's feature page and chat card. All six say NOT TESTED until driven on a real device.

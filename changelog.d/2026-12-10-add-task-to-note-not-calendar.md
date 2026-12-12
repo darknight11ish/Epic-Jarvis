@@ -1,1 +1,0 @@
-- **"Add a task to my note to call mum" now goes into the note.** When the sentence names a note and then says "to" before the words, Atlas used to read it as a calendar event and ask for a day and time. It now adds a to-do line to the note you named, as long as that note exists.

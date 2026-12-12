@@ -129,7 +129,7 @@ class ModelDoorTest {
         )
         val face = home.substringAfter("private fun FaceBlock(").substringBefore("private fun ModelDoorsRow(")
         assertTrue("FaceBlock does not draw the three doors", face.contains("ModelDoorsRow("))
-        val hiddenAt = home.indexOf("if (state.faceSize.hidden) {")
+        val hiddenAt = home.indexOf("if (state.faceSize.hidden || chatOnly) {")
         assertTrue("Home has no face-hidden branch any more", hiddenAt > 0)
         val hidden = home.substring(hiddenAt, minOf(home.length, hiddenAt + 1400))
         assertTrue(

@@ -305,6 +305,19 @@ SOURCES = {
     "tokens_per_second": Source("number", "Tokens per second", False,
                                 "how fast the local model answers, in tokens a second, "
                                 "as the middle of the last 20 answers"),
+    # Added 2026-12-11 (the owner's "B": more things a widget can show). Each is
+    # something the apps already read: the briefing's calendar section, the
+    # habits list, the job tracker. A count of tracked applications and the
+    # day's event titles are the owner's own words or business, so both are
+    # private: hidden on the home screen under App lock.
+    "events": Source("list", "Today's events", True,
+                     "today's calendar events, from today's briefing",
+                     "No events in today's briefing."),
+    "habits_today": Source("progress", "Habits done today", False,
+                           "how many of your habits you have ticked off today (a count, never "
+                           "their names)"),
+    "jobs_tracked": Source("number", "Applications tracked", True,
+                           "how many job applications the job tracker holds"),
 }
 
 #: The buttons: the phone's Quick Settings tile actions (data/QuickTiles.kt
@@ -949,7 +962,8 @@ class Readers:
     """Where each source is read. Tests pass their own."""
 
     def __init__(self, *, sched=None, briefing=None, disk=None, focus=None, playing=None,
-                 task=None, pending=None, gpu=None, tokens=None, now=None):
+                 task=None, pending=None, gpu=None, tokens=None, habits=None, jobs=None,
+                 now=None):
         self.sched = sched or _sched
         self.briefing = briefing or _briefing
         self.disk = disk or _disk
@@ -959,6 +973,8 @@ class Readers:
         self.pending = pending or _pending
         self.gpu = gpu or _gpu
         self.tokens = tokens or _tokens
+        self.habits = habits or _habits
+        self.jobs = jobs or _jobs_tracked
         self.now = now or time.time
 
 
@@ -1056,6 +1072,30 @@ def _tokens() -> str:
         return f"{values[len(values) // 2]:.1f}"
     except Exception:
         return ""
+
+
+def _habits() -> tuple:
+    """(done today, active habits), or (0, 0) when there are none.
+
+    Counts only: the habit's own words never leave this function. A habit counts
+    as done today when its newest tick is today's date. Raises when the habits
+    file cannot be read (for example while it is locked), which `fill()` turns
+    into the usual "Could not read this on your PC just now." note.
+    """
+    import jarvis_habits
+    today = jarvis_habits._today().isoformat()
+    live = [h for h in jarvis_habits.list_habits(1) if h.get("active")]
+    return sum(1 for h in live if h.get("last_tick") == today), len(live)
+
+
+def _jobs_tracked() -> int:
+    """How many applications the job tracker holds. A count only, never a
+    company or a role."""
+    import jarvis_job_hunt
+    return len(jarvis_job_hunt.track_list())
+
+
+NO_HABITS = "No habits yet."
 
 
 def _end_of_today(now: float) -> float:
@@ -1164,6 +1204,18 @@ def fill(block: dict, r: Readers) -> dict:
                     items = [_item(said)]
                 elif not got.get("ok"):
                     out["note"] = said[:120] or "Could not read what is playing."
+            elif key == "events":
+                b = _briefing_today(r)
+                sec = None if b is None else _section(b, "calendar")
+                if b is None:
+                    out["note"] = NO_BRIEFING
+                elif sec is None or sec.get("state") != "ok":
+                    out["note"] = "Not in today's briefing."
+                else:
+                    # The briefing's own lines; its "... and N more" tail is
+                    # not an event, so it is left out (the count says "more").
+                    items = [_item(x) for x in (sec.get("items") or [])
+                             if isinstance(x, str) and not x.startswith("... and ")]
             elif key == "current_task":
                 st = r.task() or {}
                 desc = st.get("description") or st.get("task") or st.get("name")
@@ -1184,6 +1236,8 @@ def fill(block: dict, r: Readers) -> dict:
             elif key == "approvals_count":
                 p = r.pending()
                 out["value"] = str(len(p) if isinstance(p, (list, tuple)) else 0)
+            elif key == "jobs_tracked":
+                out["value"] = str(int(r.jobs()))
             elif key == "tokens_per_second":
                 got = str(r.tokens() or "").strip()
                 out["value"] = got
@@ -1218,6 +1272,14 @@ def fill(block: dict, r: Readers) -> dict:
                     # not an empty card, and a bare 0 is read as a measurement.
                     out["fraction"], out["value"] = 0.0, ""
                     out["note"] = NO_GPU
+            elif key == "habits_today":
+                done, live = r.habits() or (0, 0)
+                if live > 0:
+                    out["fraction"] = round(min(done, live) / live, 3)
+                    out["value"] = f"{min(done, live)} of {live} done"
+                else:
+                    out["fraction"], out["value"] = 0.0, ""
+                    out["note"] = NO_HABITS
             elif key == "focus":
                 st = r.focus() or {}
                 if not st.get("on"):

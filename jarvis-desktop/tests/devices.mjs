@@ -331,6 +331,58 @@ await check("naming a device: the box opens at the label it already has, and cle
     "clearing must send an empty label, which is how the PC goes back");
 });
 
+await check("abilities: each phone shows its switches, and one switch sends one id, one ability, one value", async () => {
+  const abilities = [
+    { id: "media", what: "Control the PC's music and video (play, pause, next)", on: true },
+    { id: "upload", what: "Send files and photos to this PC", on: true },
+  ];
+  const extra = [{ id: "d3f9a1c2e", name: "Pixel 9", shown: "Pixel 9", label: null, kind: "phone",
+                   created: 1790000000, last_seen: NOW - 120, this_device: false, removable: true,
+                   approval_key: false, abilities }];
+  const page = await open({ devices: { list: { ...list(), can_set_abilities: true, devices: [
+    { id: "pc", name: "This PC", shown: "This PC", label: null, kind: "pc", removable: false },
+    ...extra,
+  ] } } });
+  await page.waitForTimeout(400);
+  const words = await import("../src/devices-words.js");
+  const text = await page.locator("#dv-list li").nth(1).innerText();
+  const boxes = await page.locator("#dv-list li input[data-ability]").count();
+  const pcBoxes = await page.locator("#dv-list li").nth(0).locator("input").count();
+  await page.evaluate(() => { window.__calls.length = 0; });
+  await page.locator("#dv-list li input[data-ability=media]").uncheck();
+  await page.waitForTimeout(400);
+  const sent = await calls(page, "devices_abilities");
+  const nowOn = await page.locator("#dv-list li input[data-ability=media]").isChecked();
+  const otherOn = await page.locator("#dv-list li input[data-ability=upload]").isChecked();
+  await page.close();
+  assert.match(text, new RegExp(words.ABILITIES_TITLE));
+  assert.equal(boxes, 2, "one switch per ability");
+  assert.equal(pcBoxes, 0, "this PC has no switches");
+  assert.deepEqual(sent, [{ id: "d3f9a1c2e", ability: "media", on: false }]);
+  assert.equal(nowOn, false, "the list is re-read, so the switch shows what the PC holds");
+  assert.equal(otherOn, true, "the other switch is untouched");
+});
+
+await check("battery: a phone's charge is on its row, and a phone that has not said shows nothing", async () => {
+  const mk = (id, extra) => ({ id, name: id, shown: id, label: null, kind: "phone", created: 1790000000,
+                               last_seen: NOW - 60, this_device: false, removable: true, approval_key: false, ...extra });
+  const page = await open({ devices: { list: { ...list(), devices: [
+    { id: "pc", name: "This PC", shown: "This PC", label: null, kind: "pc", removable: false },
+    mk("d00000001", { battery: { percent: 83, charging: true, at: Math.floor(Date.now() / 1000) - 30 } }),
+    mk("d00000002", {}),
+  ] } } });
+  await page.waitForTimeout(400);
+  const shown = await page.locator("#dv-list li .dv-battery").allInnerTexts();
+  const rows = await page.locator("#dv-list li").count();
+  await page.close();
+  const words = await import("../src/devices-words.js");
+  assert.equal(rows, 3);
+  assert.deepEqual(shown, ["Battery 83% and charging, just now"]);
+  assert.equal(words.batteryLine(null, 0), "");
+  assert.equal(words.batteryLine({ percent: "9" }, 0), "", "a non-number is never printed");
+  assert.equal(words.batteryLine({ percent: 9, charging: false, at: 0 }, 600), "Battery 9%, 10 minutes ago");
+});
+
 await check("naming a device: a refusal is the PC's own sentence, and no page error", async () => {
   const page = await open({ devices: { list: list() } });
   await page.waitForTimeout(400);

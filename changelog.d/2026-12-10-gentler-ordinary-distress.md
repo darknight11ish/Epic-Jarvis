@@ -1,1 +1,0 @@
-- **Atlas answers ordinary distress more gently** - when you say you are anxious, panicking, overwhelmed or can't cope, Atlas now replies kindly and briefly, and offers "help me breathe" or "ground me" once. It does not show the 988 help-line message for these; that still appears only for real crisis wording, which is checked first and unchanged.

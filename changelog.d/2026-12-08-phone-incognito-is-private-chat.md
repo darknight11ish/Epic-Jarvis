@@ -1,1 +1,0 @@
-- **The phone's Incognito now means the same as the desktop's.** On a PC that has private chat, the phone's Incognito sends the stricter private mode: nothing is written to disk and no tool runs, and it checks the PC's reply says so. On an older PC it stays the milder temporary chat with its own words. *(Compiled and unit-tested only; not yet tried on the owner's phone.)*

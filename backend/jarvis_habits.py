@@ -81,6 +81,7 @@ import threading
 import time
 import uuid
 from pathlib import Path
+from urllib.parse import urlsplit
 from typing import Callable, Optional
 
 import jarvis_sqlite
@@ -493,11 +494,11 @@ def _row(habit_id):
                          (str(habit_id or ""),)).fetchone()
 
 
-def get(habit_id) -> Optional[dict]:
+def get(habit_id, days: int = 30) -> Optional[dict]:
     row = _row(habit_id)
     if row is None:
         return None
-    return dict(_habit_view(row, _last_tick(str(row["id"]))), history=_history(row["id"], 30))
+    return dict(_habit_view(row, _last_tick(str(row["id"]))), history=_history(row["id"], days))
 
 
 def _last_tick(habit_id: str) -> str:
@@ -1317,9 +1318,21 @@ def _err(exc) -> tuple:
     return 503, {"ok": False, "error": type(exc).__name__}
 
 
-def handle_get(route: str) -> tuple:
+def _days_from(query: str) -> int:
+    """`?days=N` on a read: how far back the ticks go (1 to MAX_DAYS, 30 when
+    absent or unreadable). The year grid and month calendar ask for 365."""
+    try:
+        from urllib.parse import parse_qs
+        asked = (parse_qs(query or "").get("days") or [""])[0]
+        return max(1, min(int(asked), MAX_DAYS)) if asked else 30
+    except Exception:
+        return 30
+
+
+def handle_get(route: str, query: str = "") -> tuple:
+    days = _days_from(query)
     if route == PATH:
-        return 200, {"ok": True, "habits": list_habits(),
+        return 200, {"ok": True, "habits": list_habits(days),
                      "limits": {"text": MAX_TEXT, "habits": MAX_HABITS,
                                 "words": MAX_WORDS, "days": MAX_DAYS},
                      "words": dict(WORDS)}
@@ -1330,7 +1343,7 @@ def handle_get(route: str) -> tuple:
     hit = _habit_route(route)
     if hit is None or hit[1] != "":
         return 404, {"ok": False, "error": "no such habit"}
-    habit = get(hit[0])
+    habit = get(hit[0], days)
     if habit is None:
         return 404, {"ok": False, "error": "no such habit"}
     return 200, {"ok": True, "habit": habit, "words": dict(WORDS)}
@@ -1401,7 +1414,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
         if not _allowed(self):
             return None
         try:
-            code, out = handle_get(route)
+            code, out = handle_get(route, urlsplit(str(getattr(self, "path", "") or "")).query)
         except Exception as exc:
             code, out = 503, {"ok": False, "error": type(exc).__name__}
         return self._send(code, out)

@@ -1,0 +1,1 @@
+- **"List my packs" now lists them.** When Atlas answered with "what kind of packs?" instead of looking, it now gets one nudge to read the pack list, since that list needs no detail from you.

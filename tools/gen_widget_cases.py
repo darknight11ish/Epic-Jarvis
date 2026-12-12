@@ -262,13 +262,17 @@ def _readers():
     return W.Readers(
         sched=_Sched, now=lambda: NOW,
         briefing=lambda: {"made": NOW - 3600, "sections": [
-            {"key": "email", "state": "ok", "summary": "4 unread emails.", "items": []}]},
+            {"key": "email", "state": "ok", "summary": "4 unread emails.", "items": []},
+            {"key": "calendar", "state": "ok", "summary": "3 events today.",
+             "items": ["09:30 Dentist", "13:00 Lunch with Sam", "... and 1 more"]}]},
         disk=lambda: (412 * 1024 ** 3, 931 * 1024 ** 3),
         focus=lambda: {"on": True, "minutes": 25, "left_s": 600},
         playing=lambda: {"ok": True, "said": "Playing: “Song” by Band."},
         pending=lambda: [{"id": "a1", "action": "email_send"}, {"id": "a2", "action": "wiki_write"}],
         gpu=lambda: (3 * 1024 ** 3, 12 * 1024 ** 3),
-        tokens=lambda: "41.2")
+        tokens=lambda: "41.2",
+        habits=lambda: (2, 3),
+        jobs=lambda: 5)
 
 
 def _real(spec) -> dict:
@@ -304,6 +308,12 @@ def cases() -> dict:
         {"type": "number", "source": "approvals_count"},
         {"type": "number", "source": "tokens_per_second"},
         {"type": "progress", "source": "gpu_memory"}]})
+    # The three sources added 2026-12-11 (events, habits_today, jobs_tracked):
+    # one case so both apps' lists and both apps' hiding are compared with them.
+    out["more_sources"] = _real({"name": "More", "layout": "stack", "blocks": [
+        {"type": "list", "source": "events", "max": 3},
+        {"type": "progress", "source": "habits_today"},
+        {"type": "number", "source": "jobs_tracked"}]})
     out["hostile"] = {"ok": True, "id": "w0123456789", "name": "Evil‮​ name" + "x" * 80,
                       "at": NOW, "blocks": [
         {"type": "script", "text": "alert(1)"},

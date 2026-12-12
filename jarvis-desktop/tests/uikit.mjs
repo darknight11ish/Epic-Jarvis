@@ -2170,6 +2170,32 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             return JSON.parse(JSON.stringify({ ok: true, habits: l.habits, hidden: l.hidden || undefined,
               limits: { text: 300, habits: 20, words: 200, days: 400 }, words: {} }));
           }
+          case "widget_habits": {
+            const l = window.__life;
+            if (!l) return { available: false, why: "Your PC's Atlas does not have habit check-ins yet - update the backend on the PC." };
+            l.calls.push({ cmd });
+            return JSON.parse(JSON.stringify({ ok: true, habits: l.habits, hidden: l.hidden || undefined,
+              limits: { text: 300, habits: 20, words: 200, days: 400 }, words: {} }));
+          }
+          case "widget_habit_done": {
+            const l = window.__life;
+            l.calls.push({ cmd, ...args });
+            if (state.stale) throw new Error("the event stream is stale");
+            const day = new Date();
+            const today = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+            const h = l.habits.find((x) => x.id === args.id);
+            if (!h) return { ok: false, error: "no such habit" };
+            h.history.push({ day: today, status: "done", words: "" });
+            return { ok: true };
+          }
+          case "brain_habit_days": {
+            const l = window.__life;
+            if (!l) return { available: false, why: "Your PC's Atlas does not have habit check-ins yet - update the backend on the PC." };
+            l.calls.push({ cmd, ...args });
+            const h = l.habits.find((x) => x.id === args.id);
+            if (!h) throw new Error("That is not on the list any more.");
+            return JSON.parse(JSON.stringify({ ok: true, habit: { ...h, history: [...h.history, ...(l.older || [])] } }));
+          }
           case "brain_habits_create": case "brain_habits_tick": case "brain_habits_untick":
           case "brain_habits_stop": {
             const l = window.__life;
@@ -3827,6 +3853,17 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             row.shown = label || row.name || row.id;
             return { ok: true, id: args.id, label: row.label, name: row.name,
                      shown: row.shown, was_this_device: false, http: 200 };
+          }
+          case "devices_abilities": {
+            const d = window.__devices;
+            if (d.abilitiesFails) throw new Error(d.abilitiesFails);
+            const row = d.list.devices.find((x) => x.id === args.id);
+            if (!row) throw new Error("No such device.");
+            const a = (row.abilities || []).find((x) => x.id === args.ability);
+            if (!a) throw new Error("No such ability.");
+            a.on = args.on === true;
+            return { ok: true, id: args.id, ability: args.ability, on: a.on,
+                     abilities: row.abilities, said: `${row.shown} was changed.`, http: 200 };
           }
           case "devices_shared": {
             const d = window.__devices;

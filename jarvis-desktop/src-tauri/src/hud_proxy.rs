@@ -67,8 +67,11 @@ use crate::ChatState;
 /// Recording progress and dismissing are NOT here: they go through the
 /// `hud_setup_dismiss` and `setup_questionnaire` commands, so this window never
 /// posts. `/api/setup/plan` and `/api/setup/apply` stay refused.
-pub const HUD_GET_PATHS: [&str; 15] = [
+pub const HUD_GET_PATHS: [&str; 16] = [
     "/api/status",
+    // "Chat about a project" (2026-12-11): the project list the page's picker
+    // reads, the same read the Brain's Projects tab makes. Read-only.
+    "/api/projects",
     "/api/graph",
     "/api/pending",
     "/api/initiative",
@@ -322,6 +325,12 @@ pub fn chat_payload(body: &serde_json::Value) -> Result<serde_json::Value, Strin
     // (commands::chat_extras) - and `device` can only say "hud" from here.
     let conversation = body.get("conversation_id").and_then(|v| v.as_str());
     out.extend(crate::commands::chat_extras(conversation, Some("hud")));
+    // "Chat about this project" (2026-12-11): a well-formed project id only.
+    crate::commands::add_chat_project(
+        &mut out,
+        body.get("project").and_then(|v| v.as_str()),
+        false,
+    );
     Ok(serde_json::Value::Object(out))
 }
 

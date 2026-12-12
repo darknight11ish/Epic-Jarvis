@@ -340,6 +340,8 @@ data class HomeState(
      * must never be shown as the other's.
      */
     val laneAutoFailure: String? = null,
+    /** Messages typed while Atlas was answering, waiting their turn. */
+    val followUps: com.jarvis.client.net.FollowUpQueue.State = com.jarvis.client.net.FollowUpQueue.State(),
     val pending: List<PendingItem>,
     val attention: Attention,
     val notice: String?,
@@ -708,6 +710,12 @@ data class HomeState(
      */
     val projectChat: String? = null,
     /**
+     * The name of a project Atlas OFFERS because the owner's words named it
+     * ([com.jarvis.client.net.ProjectOffer]), or null. A question with two
+     * buttons; nothing switches until the owner taps the yes.
+     */
+    val projectOffer: String? = null,
+    /**
      * The owner asked Jarvis to think about the NEXT question
      * ([com.jarvis.client.net.Thinking.ONE_SHOT], the owner's decision of
      * 2026-10-11): the "Think" key beside the chat box is lit, and the key
@@ -896,6 +904,11 @@ data class HomeActions(
     val onDraftChange: (String) -> Unit,
     val onSend: () -> Unit,
     val onInterrupt: () -> Unit,
+    /** Put the words in the box on the waiting list instead of sending now. */
+    val onQueueFollowUp: () -> Unit = {},
+    val onEditQueued: (Long) -> Unit = {},
+    val onRemoveQueued: (Long) -> Unit = {},
+    val onSendNextQueued: () -> Unit = {},
     val onApprove: (PendingItem) -> Unit,
     val onDeny: (PendingItem) -> Unit,
     val onApproveWithReset: ((PendingItem, onReset: () -> Unit) -> Unit)? = null,
@@ -1182,6 +1195,10 @@ data class HomeActions(
      * ([com.jarvis.client.JarvisRuntime.setTemporaryChat]).
      */
     val onToggleTemporary: () -> Unit = {},
+    /** "Chat inside it" on a project offer: the same new chat as choosing the project. */
+    val onAcceptProjectOffer: () -> Unit = {},
+    /** "Not now" on a project offer: not offered again in this conversation. */
+    val onDeclineProjectOffer: () -> Unit = {},
     /**
      * Turn "Think about this one" on or off for the NEXT question
      * ([com.jarvis.client.JarvisRuntime.setThinkOnce]). Memory only: no
@@ -1325,6 +1342,12 @@ fun HomeScreen(
     // bar (the owner's ask of 2026-10-25: one shared menu rather than two that
     // can drift apart). Hoisted here, so both surfaces open the same dialog.
     var moreOpen by rememberSaveable { mutableStateOf(false) }
+    // "Chat only" (the owner's ask of 2026-12-11: full-screen chat that keeps the
+    // box and the chat's options but drops everything else). A visit-long
+    // switch like "Show chat", not a saved setting, and saveable so turning the
+    // phone does not drop it. The status line, approval cards and the Stop plate
+    // are NOT dressing: they stay (rule 4), as does the More menu.
+    var chatOnly by rememberSaveable { mutableStateOf(false) }
     // The Home cards, behind the "Cards" button beside the chat box (the
     // owner's choice 1A, 2026-11-30). Saveable, so turning the phone does not
     // shut the list the owner is reading.
@@ -1403,7 +1426,7 @@ fun HomeScreen(
     var peekChat by rememberSaveable(state.faceSize) { mutableStateOf(false) }
     val taskShowing = state.activity == Activity.WORKING || state.activity == Activity.PAUSED
     val voiceMode = state.faceSize.voiceOnly && state.voiceOffered &&
-        !hasPending && !taskShowing && !peekChat
+        !hasPending && !taskShowing && !peekChat && !chatOnly
 
     // Whether the keyboard is up. A derived boolean over the inset, so the
     // keyboard's own slide - a new inset every frame - flips this once
@@ -1480,12 +1503,21 @@ fun HomeScreen(
         // the row's whole height on the first frame and takes it back on the
         // last, so the face below jumped by the row's height each way.
         AnimatedVisibility(
-            visible = navShown,
+            visible = navShown && !chatOnly,
             enter = expandVertically(motion.enter(), expandFrom = Alignment.Top) + fadeIn(motion.enter()),
             exit = shrinkVertically(motion.micro(), shrinkTowards = Alignment.Top) + fadeOut(motion.micro()),
         ) {
             NavRow(state, actions)
         }
+        if (chatOnly) {
+            // The one way back, always on screen while the rest is hidden.
+            Row(
+                Modifier.fillMaxWidth().background(LocalChrome.current.surface1).padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                Quiet(MoreMenuWords.CHAT_ONLY_EXIT, onClick = { chatOnly = false })
+            }
+        } else {
         state.updateLine?.let { UpdateLine(it, actions.onOpenUpdate) }
         // Jarvis Live's sign on Home while it is on (here or on the PC) -
         // the review's C2: Live was invisible here, and hard to find.
@@ -1493,6 +1525,7 @@ fun HomeScreen(
         state.keepAliveOffer?.let { KeepAliveOffer(it, actions.onKeepLinkAlive, actions.onDismissKeepAlive) }
         // One gentle tip when the words just sent fit it (ui/screens/AbilityTipsPlate.kt).
         AbilityTipLine(said = state.lastUserText, streaming = state.streaming)
+        }
 
         val listState = rememberLazyListState()
         // Where "Open the approval →" actually lands. The id used to be set and
@@ -1642,7 +1675,7 @@ fun HomeScreen(
                 hasFinishedAnswer = hasFinishedAnswer,
             )
         } else {
-            if (state.faceSize.hidden) {
+            if (state.faceSize.hidden || chatOnly) {
                 // No face at all: the conversation takes the whole room, and
                 // there is no split, so no handle either. Nothing about the
                 // face is composed, so its frame loop does not run.
@@ -1654,7 +1687,7 @@ fun HomeScreen(
                 // menu"). They are drawn here as well as in FaceBlock, from the
                 // same composable, so the doors outlive the face.
                 Column(Modifier.weight(1f).fillMaxWidth()) {
-                    ModelDoorsRow(
+                    if (!chatOnly) ModelDoorsRow(
                         actions = actions,
                         color = LocalChrome.current.textLo,
                         modifier = Modifier
@@ -1785,14 +1818,16 @@ fun HomeScreen(
             // One box (the owner's choice 1A, 2026-11-30): the things that need
             // the owner in a hurry sit right above the chat box, where a thumb
             // is, and every other Home card is one tap behind "Cards".
-            PresetLoadingLine()
-            HomeBar(
-                layout = hudLayout,
-                menus = hudMenus,
-                onOpen = actions.onOpenHudCard,
-                onStop = { stopScope.launch { actions.onStopEverything() } },
-                onOpenCards = { cardsOpen = true },
-            )
+            if (!chatOnly) {
+                PresetLoadingLine()
+                HomeBar(
+                    layout = hudLayout,
+                    menus = hudMenus,
+                    onOpen = actions.onOpenHudCard,
+                    onStop = { stopScope.launch { actions.onStopEverything() } },
+                    onOpenCards = { cardsOpen = true },
+                )
+            }
             Composer(
                 state,
                 draft,
@@ -1824,6 +1859,7 @@ fun HomeScreen(
             menus = hudMenus,
             onDismiss = { moreOpen = false },
             onCoachThis = { coachTick += 1 },
+            onChatOnly = { chatOnly = true },
         )
     }
     if (cardsOpen) {
@@ -5496,6 +5532,10 @@ private fun Composer(
     // was no finished answer to open one for. Nothing was sent, so the PC has
     // nothing to say about it, and no answer is invented.
     var askLine by remember { mutableStateOf<String?>(null) }
+    // Atlas is answering, or the waiting list is handing over its next message:
+    // a new message waits in line instead of going out beside it.
+    val busy = state.streaming || state.followUps.running
+    val canQueue = busy && canSend
     // THE one send path. The Send button, the keyboard's Send key and the
     // prompt coach's "Send mine" all come through here, so the words below
     // cannot be sent to the PC by one of them and not the others.
@@ -5531,7 +5571,7 @@ private fun Composer(
             }
             com.jarvis.client.net.AnswerMenuAsk.Decision.SEND -> {
                 askLine = null
-                actions.onSend()
+                if (busy) actions.onQueueFollowUp() else actions.onSend()
             }
             // An ordinary question that cannot go yet (a dead link, a picture
             // or document still being prepared): nothing is sent, the words
@@ -5542,7 +5582,9 @@ private fun Composer(
     // The Send button: Send while there is something to send, Stop while an
     // answer is arriving - one action, as it has always been.
     val sendPress: () -> Unit = {
-        if (state.streaming) actions.onInterrupt else sendNow()
+        // Called, not just named: this used to say `actions.onInterrupt` with no
+        // brackets, which does nothing at all.
+        if (state.streaming) actions.onInterrupt() else sendNow()
     }
 
     Column(
@@ -5592,6 +5634,17 @@ private fun Composer(
     }
     // A project chat says so while it is on (net/ChatProject.kt).
     state.projectChat?.let { ProjectChatMarker(it) }
+    com.jarvis.client.ui.parts.FollowUpList(
+        state = state.followUps,
+        boxIsEmpty = text.isBlank(),
+        onEdit = actions.onEditQueued,
+        onRemove = actions.onRemoveQueued,
+        onSendNext = actions.onSendNextQueued,
+    )
+    // Atlas offers a project when the words name one (net/ProjectOffer.kt).
+    state.projectOffer?.let {
+        ProjectOfferCard(it, actions.onAcceptProjectOffer, actions.onDeclineProjectOffer)
+    }
     VoiceStrips(state, actions)
     // A picture waiting to go with the next question. Remove drops it.
     if (state.pictureBusy) {
@@ -5772,6 +5825,22 @@ private fun Composer(
             )
         }
         Spacer(Modifier.width(10.dp))
+        // While Atlas answers, the words in the box can wait in line. Stop stays
+        // where it was; Queue is its own button so neither can be hit by mistake.
+        if (state.streaming && canQueue) {
+            Box(
+                Modifier
+                    .height(48.dp)
+                    .clip(radii.controlShape)
+                    .background(accent)
+                    .pressable(enabled = true, onClick = { sendNow() })
+                    .padding(horizontal = 14.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("Queue", style = MaterialTheme.typography.labelLarge, color = chrome.surface0)
+            }
+            Spacer(Modifier.width(8.dp))
+        }
         Box(
             Modifier
                 .height(48.dp)
@@ -6460,6 +6529,36 @@ private fun TemporaryChatMarker(empty: Boolean) {
 }
 
 /**
+ * "That sounds like your project X. Chat inside it?" - an OFFER, with two
+ * buttons ([com.jarvis.client.net.ProjectOffer]). Nothing switches until the
+ * owner taps the yes; "Not now" is remembered for the rest of the chat.
+ */
+@Composable
+private fun ProjectOfferCard(name: String, onYes: () -> Unit, onNo: () -> Unit) {
+    val chrome = LocalChrome.current
+    val accent = LocalAccent.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(LocalRadii.current.controlShape)
+            .background(accent.copy(alpha = 0.10f))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        Text(
+            com.jarvis.client.net.ProjectOffer.line(name),
+            style = MaterialTheme.typography.bodySmall,
+            color = chrome.textHi,
+        )
+        Row {
+            Quiet(com.jarvis.client.net.ProjectOffer.YES, onClick = onYes)
+            Spacer(Modifier.width(12.dp))
+            Quiet(com.jarvis.client.net.ProjectOffer.NO, color = chrome.textMid, onClick = onNo)
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+}
+
+/**
  * The marker above the chat box while a chat belongs to a project
  * ([com.jarvis.client.net.ChatProject]): the project's name and one line. A
  * status like [TemporaryChatMarker], with no button - "New conversation" ends it.
@@ -6561,6 +6660,7 @@ private fun HomeMoreMenu(
     menus: MenuView,
     onDismiss: () -> Unit,
     onCoachThis: () -> Unit,
+    onChatOnly: () -> Unit,
 ) {
     // The chat's three modes moved one tap further on 2026-10-30, behind ONE
     // "Modes" row. The flag swaps the dialog's own content instead of opening a
@@ -6583,6 +6683,7 @@ private fun HomeMoreMenu(
                 menus = menus,
                 onDismiss = onDismiss,
                 onOpenModes = { modesOpen = true },
+                onChatOnly = onChatOnly,
             )
         }
     }
@@ -6600,6 +6701,7 @@ private fun HomeMoreMain(
     menus: MenuView,
     onDismiss: () -> Unit,
     onOpenModes: () -> Unit,
+    onChatOnly: () -> Unit,
 ) {
     val chrome = LocalChrome.current
     Column(
@@ -6707,6 +6809,11 @@ private fun HomeMoreMain(
         // Quick note (backend/note-capture.patch): opens the plate in the
         // conversation, the same one the home-screen widget's Note opens.
         MoreRow(MoreMenuWords.QUICK_NOTE) { onDismiss(); actions.onQuickNoteOpenChange(true) }
+
+        // Chat only: hides the face, the tabs row and the cards, keeps the box.
+        MoreRow(MoreMenuWords.CHAT_ONLY, detail = MoreMenuWords.CHAT_ONLY_DETAIL) {
+            onDismiss(); onChatOnly()
+        }
 
         Gap(8)
         Rule()

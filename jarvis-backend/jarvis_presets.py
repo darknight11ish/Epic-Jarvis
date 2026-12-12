@@ -1239,7 +1239,24 @@ def cloud_lanes() -> list:
     jarvis_hud.py is the only caller (through cloud-escalate.patch), and it
     used to read `litellm-proxy.yaml` for three names that no longer exist.
     """
+    if _private_turn():
+        return []
     return [CLOUD_LANE] if cloud_chosen() else []
+
+
+def _private_turn() -> bool:
+    """Is the turn being served right now a PRIVATE chat? Then no cloud lane
+    exists for it and the standing escalation switch reads as off (A1, field
+    run 2026-12-11: `private: true` was answered by the cloud because the
+    switch was on). `jarvis_private_chat.is_private(body)` records the reading
+    when the hud opens the turn, before the router runs. A missing or broken
+    module reads as "not private" here - the fence in the egress gate is the
+    second lock - and never raises."""
+    try:
+        import jarvis_private_chat as _pc
+        return bool(_pc.in_private_turn())
+    except Exception:
+        return False
 
 
 def escalate_on() -> bool:
@@ -1248,8 +1265,11 @@ def escalate_on() -> bool:
     ON only when the file says so, literally: absent, unreadable, corrupt or
     holding anything but `"on": true` reads as OFF. That is the same
     fail-closed shape `jarvis_auto_router`'s own switch keeps, and it is the
-    direction a privacy switch has to fail in. Never raises.
+    direction a privacy switch has to fail in. Never raises. A PRIVATE chat
+    always reads OFF (see `_private_turn`).
     """
+    if _private_turn():
+        return False
     try:
         import json
         doc = json.loads(_escalate_path().read_text(encoding="utf-8"))

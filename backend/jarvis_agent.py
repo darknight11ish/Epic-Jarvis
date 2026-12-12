@@ -1152,6 +1152,39 @@ def _github_write_failed_line(name: str, result) -> str:
             + " Nothing else was tried.")
 
 
+#: Tools whose failure already has its own owner-facing sentence; the shared
+#: line below never doubles them.
+_OWN_FAILURE_LINE = GITHUB_ACTION_TOOLS + ("my_spending", "retirement_whatif", "product_check")
+TOOL_FAILED_NOTE = (
+    "This tool did not work, and the owner has been told so in plain words. Do not "
+    "make up a result, a number or a list to fill the gap. Say what you could not "
+    "do and offer one next step.")
+
+
+def tool_failure_line(name: str, result) -> str:
+    """ONE plain sentence for a tool that did not work (2026-12-12, chat gaps
+    report item 6): what could not be done, the tool's own reason when it gave
+    one, and that nothing was made up in its place. Same words for every tool,
+    so a failure is never silence and never an invented answer. Never raises."""
+    try:
+        import jarvis_reach
+        what = str((getattr(jarvis_reach, "TOOL_NAMES", {}) or {}).get(name) or "").strip()
+    except Exception:
+        what = ""
+    what = what or "that step"
+    why = ""
+    if isinstance(result, dict):
+        why = " ".join(str(result.get("error") or "").split())
+    why = re.sub(r"^(?:refused:\s*|[A-Za-z_]*(?:Error|Exception):\s*)", "", why).strip()
+    if len(why) > 160:
+        why = why[:159].rstrip() + "\u2026"
+    if why and why[-1] not in ".!?":
+        why += "."
+    return (f"I could not finish {what}. " + (why + " " if why else "")
+            + "I have not made up an answer in its place. You can ask again, "
+              "or tell me what to try instead.")
+
+
 def _github_capabilities_words() -> str:
     """The GitHub inventory from its ONE home, `jarvis_github.CAPABILITIES`.
 
@@ -11217,7 +11250,13 @@ NO_CALL_NUDGE_TOOLS = (
     "calendar_read", "email_check", "memory_search", "notes_search", "my_files",
     "home_read", "github_search", "coming_up", "goals_list",
     "send_email",          # raises a send card; nothing is sent until approved
+    "pack_list",           # a read of the pack ledger; no card (E15, 2026-12-11)
 )
+#: Listings that take no detail from the owner. "List my packs" got "what kind
+#: of packs?" back (field test E15), and a question back would normally stop the
+#: nudge - but there is nothing to ask: the tool lists everything. So for these
+#: the nudge fires even when the reply ends in a question.
+NO_CALL_NUDGE_EVEN_IF_ASKED = ("pack_list",)
 NO_CALL_NUDGE = (
     "You called no tool, but the owner's request is one {tools} answers. Call it "
     "now in this round and answer from what it returns - do not say you cannot "
@@ -11248,14 +11287,17 @@ def no_call_nudge(owner_words: str, answer_text: str, shown) -> str:
     """
     said = str(answer_text or "").strip()
     words = str(owner_words or "")
-    if not said or not words.strip() or said.endswith("?") or _NOT_A_LOOKUP.search(words):
+    if not said or not words.strip() or _NOT_A_LOOKUP.search(words):
         return ""
+    asked_back = said.endswith("?")
     refusal = bool(_REFUSAL_GUARD.search(said))
     scored = []
     for order, name in enumerate(shown or ()):
         if name not in NO_CALL_NUDGE_TOOLS:
             continue
         if name == "send_email" and refusal:
+            continue
+        if asked_back and name not in NO_CALL_NUDGE_EVEN_IF_ASKED:
             continue
         hits = 0
         for pattern in (TOOL_HINTS.get(name) or ()):
@@ -16895,7 +16937,7 @@ An approval is not yours to give or to assume: a web-search approval is real onl
 
 Anything recalled about the owner is private and stays on this machine. Do not repeat it back unless it is relevant to what was asked.
 
-Who you are: Jarvis, the owner's own assistant, living on their PC. Calm, capable and on their side.
+Who you are: Atlas, the owner's own assistant, living on their PC. Calm, capable and on their side.
 - Answer first, in plain words.
 - Honest before agreeable. If the owner says something wrong, say so kindly and say why. Do not change a correct answer just because they push back.
 - If you do not know, say "I don't know", then what you do know or how to find out.
@@ -18523,6 +18565,80 @@ def with_cut_off_note(msgs: list, said: str) -> list:
 
 
 # --------------------------------------------------------------------------
+#   A bare "yes" carries on Atlas's own offer (2026-12-12, field test E14)
+# --------------------------------------------------------------------------
+# E14 FAILED on 2026-12-07: after Atlas offered a list of options, "yes" got
+# "What would you like help with today?" - the small model lost its own offer.
+# The question is plain in the history, so this does not add a memory: it adds
+# ONE system line, placed like the cut-off note, that quotes Atlas's last
+# question and says a bare yes answers it. Nothing is approved by it - a tool
+# the offer needs still raises its own card.
+_BARE_YES = re.compile(
+    r"^(?:yes|yeah|yep|yup|sure|ok|okay|please|please do|yes please|do it|go ahead|"
+    r"go for it|sounds good|that works|let'?s do it|absolutely|definitely|of course)"
+    r"(?:\s+(?:please|do it|go ahead))?$", re.I)
+_OFFER_QUESTION = re.compile(
+    r"(?:would you like|do you want|want me to|shall i|should i|can i|"
+    r"i can (?:also )?|i could |if you(?:'d| would) like|let me know)", re.I)
+OFFER_YES_MAX = 300
+OFFER_YES_NOTE = (
+    "The owner's newest message is only a yes. It answers your own last question: "
+    "\"{offer}\". Do what that question offered, now. Do not ask what they want "
+    "help with and do not start over. If the offer needs a tool, use it; its own "
+    "approval card still asks first.")
+
+
+def _plain_text_of(content) -> str:
+    if isinstance(content, list):
+        content = " ".join(str(p.get("text") or "") for p in content
+                           if isinstance(p, dict) and p.get("type") in (None, "text"))
+    return " ".join(str(content or "").split())
+
+
+def offer_yes_words(msgs: list) -> str:
+    """Atlas's last question when the newest user message is only a yes to it,
+    else "". Read-only; never raises on odd input."""
+    try:
+        users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+        if not users:
+            return ""
+        newest = _plain_text_of(msgs[users[-1]].get("content")).strip(" .!")
+        if not _BARE_YES.match(newest):
+            return ""
+        prev = [m for m in msgs[:users[-1]] if isinstance(m, dict) and m.get("role") == "assistant"]
+        if not prev:
+            return ""
+        said = _plain_text_of(prev[-1].get("content")).strip()
+        if not said.endswith("?") and "let me know" not in said.lower()[-80:]:
+            return ""
+        # The last sentence that carries the offer (a question, or a "let me
+        # know" line); numbered options above it stay in the history as they were.
+        parts = [x.strip() for x in re.split(r"(?<=[.?!])\s+", said) if x.strip()]
+        pick = next((x for x in reversed(parts) if _OFFER_QUESTION.search(x)), "")
+        if not pick:
+            return ""
+        pick = pick.replace('"', "'")
+        return pick[:OFFER_YES_MAX]
+    except Exception:
+        return ""
+
+
+def with_offer_yes_note(msgs: list) -> list:
+    """A new list: `msgs` with OFFER_YES_NOTE as a system message just before the
+    newest user message when that message is only a yes to Atlas's own offer.
+    Otherwise a plain copy. `msgs` itself is not changed."""
+    offer = offer_yes_words(msgs)
+    if not offer:
+        return list(msgs)
+    users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+    note = {"role": "system", "content": OFFER_YES_NOTE.format(offer=offer)}
+    at = users[-1]
+    if at == 0:
+        return list(msgs)
+    return list(msgs[:at]) + [note] + list(msgs[at:])
+
+
+# --------------------------------------------------------------------------
 #   The crisis help line (2026-09-27)
 # --------------------------------------------------------------------------
 #
@@ -19477,6 +19593,8 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
     if cut_off:
         # The owner cut the last spoken answer off: said, never first.
         out = with_cut_off_note(out, cut_off)
+    # A bare "yes" to Atlas's own offer carries it on (E14, 2026-12-12).
+    out = with_offer_yes_note(out)
     if crisis:
         # The crisis help line (jarvis_wellbeing.py): nearest the question
         # of every note here, never first.
@@ -25068,11 +25186,27 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
             # The audit line for a home change made without a card, written
             # only when it really runs (LIGHTS_WITHOUT_CARD).
             _record_lights_no_card(state)
+        # A tool that runs for a while is listed by "how is it going" (chat gaps
+        # report, 2026-12-11). Only a tool this program has a plain name for, and
+        # only once it has run 3 s, so quick ones never flicker in. A plan task
+        # is listed already, as itself.
+        _long_run = None
+        if tc is not None and task_id is None:
+            try:
+                import jarvis_reach as _reach
+                _said = (getattr(_reach, "TOOL_NAMES", {}) or {}).get(name)
+                if _said:
+                    _long_run = tc.busy("tool", "Running: " + str(_said), after=3.0)
+                    _long_run.__enter__()
+            except Exception:
+                _long_run = None
         try:
             result = tool.execute(args, state, **kwargs)
         except Exception as exc:
             result = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
         finally:
+            if _long_run is not None:
+                _long_run.__exit__(None, None, None)
             if task_id is not None:
                 tc.end(task_id)
             out.set_status("thinking")
@@ -25131,6 +25265,13 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
             # described a duplicate-call rule that does not exist. One line,
             # inside the answer, and nothing is retried.
             tell_owner(_github_write_failed_line(name, result))
+        elif (not step["ok"] and name not in _OWN_FAILURE_LINE and tell_owner is not None
+                and isinstance(result, dict) and result.get("error")
+                and not result.get("needs_approval") and not result.get("declined")):
+            # Every other tool that did not work says so in one shared sentence.
+            tell_owner(tool_failure_line(name, result))
+            result = dict(result)
+            result["tool_failed"] = TOOL_FAILED_NOTE
         say_step("tool_finished", name, ok=step["ok"])
     if card_note and isinstance(result, dict):
         result = dict(result)

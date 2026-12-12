@@ -262,6 +262,28 @@ def t_one_tick_is_one_row_and_a_second_tick_same_day_adds_nothing():
         w.close()
 
 
+def t_a_read_can_ask_for_a_year_of_ticks():
+    """The year grid and the month calendar read `?days=365` (2026-12-11)."""
+    w = World()
+    try:
+        hid = H.create("Walk")["id"]
+        for d in ("2026-11-02", "2026-06-01", "2026-01-05"):
+            H.record_tick(hid, day=d)
+        plain = H.handle_get("/api/habits/" + hid)[1]["habit"]["history"]
+        year = H.handle_get("/api/habits/" + hid, "days=365")[1]["habit"]["history"]
+        check("a plain read still gives the last 30 days", len(plain) == 1, str(plain))
+        check("days=365 on one habit reaches back through the year", len(year) == 3, str(year))
+        lst = H.handle_get(H.PATH, "days=365")[1]["habits"][0]["history"]
+        check("days=365 on the list does too", len(lst) == 3, str(lst))
+        for junk in ("days=abc", "days=-5", "days="):
+            n = len(H.handle_get("/api/habits/" + hid, junk)[1]["habit"]["history"])
+            check("a bad days value (%s) falls back to a sane window" % junk, n in (1,), str(n))
+        big = H.handle_get("/api/habits/" + hid, "days=99999")[1]["habit"]["history"]
+        check("a huge days value is capped, not refused", len(big) == 3, str(big))
+    finally:
+        w.close()
+
+
 def t_a_different_day_is_a_second_row():
     w = World()
     try:
@@ -911,6 +933,7 @@ def main():
              t_bad_input_is_refused_in_words,
              t_the_habit_cap_is_enforced,
              t_one_tick_is_one_row_and_a_second_tick_same_day_adds_nothing,
+             t_a_read_can_ask_for_a_year_of_ticks,
              t_a_different_day_is_a_second_row,
              t_record_tick_is_the_reminder_lanes_entry_point,
              t_a_missed_day_is_a_row_that_can_change_and_is_counted_apart,

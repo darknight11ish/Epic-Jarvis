@@ -1,0 +1,1 @@
+- **"Is it fully up to date?" now checks instead of asking what you mean.** With a bare "it", Atlas used to ask what you meant. "Is it fully (or completely, or all) up to date" now gets the same answer as "Is Atlas fully up to date": the PC and the phone, each read, never guessed. A plain "is it up to date" is left alone.

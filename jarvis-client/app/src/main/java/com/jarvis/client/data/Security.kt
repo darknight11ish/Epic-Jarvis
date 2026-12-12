@@ -66,6 +66,17 @@ data class Security(
      * the fingerprint or PIN.
      */
     val neverApps: Set<String> = emptySet(),
+    /**
+     * "Allow screenshots while locked" (2026-12-11, asked for by chat: "allow
+     * screenshots"): OFF by default, which is today's rule - App lock or
+     * "Hide memory lists and chat history" blocks screenshots, recordings and
+     * casts ([SecurityRules.blockScreenCapture]). On, those two no longer
+     * block them; a pairing code, a backup recovery code, "Solve it here" and a
+     * form picture still do. Turning it on loosens, so it asks for the
+     * fingerprint or PIN ([SecurityRules.loosens]); off is instant. The lock
+     * itself stays on.
+     */
+    val allowCapture: Boolean = false,
 ) {
     /**
      * True when the owner has asked for anything stricter than the defaults.
@@ -611,7 +622,8 @@ object SecurityRules {
         formPictureShown: Boolean = false,
         codeShown: Boolean = false,
     ): Boolean =
-        s.appLock || s.privateLists || keyShown || handoffShown || formPictureShown || codeShown
+        (!s.allowCapture && (s.appLock || s.privateLists)) ||
+            keyShown || handoffShown || formPictureShown || codeShown
 
     /**
      * True when going from [from] to [to] weakens anything. Any one field is
@@ -627,6 +639,7 @@ object SecurityRules {
             (!from.swipeDecides && to.swipeDecides) ||
             (from.liveEnd == LiveEnd.APP_LOCK && to.liveEnd == LiveEnd.SCREEN_LOCK) ||
             (!from.screenRead && to.screenRead) ||
+            (!from.allowCapture && to.allowCapture) ||
             ScreenNever.removes(from.neverApps, to.neverApps)
 
     /**
@@ -761,6 +774,7 @@ object SecurityRules {
         KEY_LIVE_END to s.liveEnd.wire,
         KEY_SCREEN_READ to s.screenRead.toString(),
         KEY_NEVER_APPS to ScreenNever.toStored(s.neverApps),
+        KEY_ALLOW_CAPTURE to s.allowCapture.toString(),
     )
 
     /**
@@ -781,6 +795,8 @@ object SecurityRules {
         // Missing or unreadable reads as OFF: the stricter reading.
         screenRead = get(KEY_SCREEN_READ) == "true",
         neverApps = ScreenNever.fromStored(get(KEY_NEVER_APPS)),
+        // Missing or unreadable reads as OFF: screenshots stay blocked.
+        allowCapture = get(KEY_ALLOW_CAPTURE) == "true",
     )
 
     const val KEY_APP_LOCK = "security_app_lock"
@@ -792,6 +808,15 @@ object SecurityRules {
     const val KEY_LIVE_END = "security_live_end"
     const val KEY_SCREEN_READ = "security_screen_read"
     const val KEY_NEVER_APPS = "security_never_apps"
+    const val KEY_ALLOW_CAPTURE = "security_allow_capture"
+
+    const val ALLOW_CAPTURE_TITLE = "Allow screenshots while locked"
+    const val ALLOW_CAPTURE_DETAIL =
+        "Off: screenshots, recordings and casting are blocked while App lock or " +
+            "hidden memory lists are on. On: they work, but a pairing code, a backup " +
+            "recovery code and \"Solve it here\" are still never captured. Turning it " +
+            "on asks for your fingerprint or PIN. You can also say \"allow screenshots\" " +
+            "or \"block screenshots again\" in chat."
 }
 
 /**

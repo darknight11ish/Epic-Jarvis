@@ -128,6 +128,9 @@
     <string name="widget_board_name_1">Atlas widget 1</string>
     <string name="widget_board_name_2">Atlas widget 2</string>
     <string name="widget_board_name_3">Atlas widget 3</string>
+    <string name="widget_board_name_4">Atlas widget 4</string>
+    <string name="widget_board_name_5">Atlas widget 5</string>
+    <string name="widget_board_name_6">Atlas widget 6</string>
     <string name="widget_board_desc">A widget you described to Atlas - choose which under Brain,
         Widgets. Its buttons are the small Quick Settings tile actions only.</string>
 
@@ -135,10 +138,17 @@
          sixth widget, and the only one that shows the plan for the day. Under App
          lock, or with "Hide memory lists and chat history" on, it draws one
          sentence and no title at all - the home screen is public. -->
-    <string name="widget_calendar_name">Jarvis Calendar</string>
+    <string name="widget_calendar_name">Atlas Calendar</string>
     <string name="widget_calendar_desc">Today\'s date and your next three events, from Atlas\'s own
         calendar on your PC. Hidden while App lock or \"Hide memory lists\" is on. Tap to open the
         calendar.</string>
+
+    <!-- "Atlas Habits" (widget/HabitsWidget.kt; JARVIS-API.md section 180): the habits still to
+         do today with one Done button each. Hidden under App lock or "Hide memory lists". -->
+    <string name="widget_habits_name">Atlas Habits</string>
+    <string name="widget_habits_desc">The habits you have not ticked yet today, each with a Done
+        button. Buttons work while Atlas is running and connected. Hidden while App lock or \"Hide
+        memory lists\" is on.</string>
 
     <!-- "Floating Atlas": Overlay (data/FloatingAvatar.kt, service/AvatarOverlayService.kt). -->
     <string name="fgs_avatar_overlay_reason">Draws the small "Floating Atlas" avatar

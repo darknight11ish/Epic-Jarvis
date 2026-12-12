@@ -124,5 +124,62 @@ for text in ("what are you doing right now", "how far along are you"):
     check("asked: " + text, got and got.name == "working_now", got)
 check("a bare question stays the model's", Q.match("what are you doing") is None)
 
+for text in ("how's that going", "how is this going?", "is it done yet",
+             "are you done yet", "what's taking so long", "how's the download going",
+             "how is that coming along", "status update", "are you still working",
+             "any progress"):
+    got = Q.match(text)
+    check("asked (2026-12-11): " + text, got and got.name == "working_now", got)
+# The bare greeting and the app-update question keep their older answers.
+for text, want in (("how's it going", "wellbeing_now"), ("any updates?", "update_ask")):
+    got = Q.match(text)
+    check("older intent kept: " + text, got and got.name == want, got)
+for text in ("how is the weather going to be", "any update on my taxes please"):
+    got = Q.match(text)
+    check("not taken: " + text, not (got and got.name == "working_now"), got)
+
+# A long run lists itself, and only once it has lasted its `after` seconds.
+with TC.busy("download", "Downloading a model"):
+    got = TC.now_items()
+    check("a download is listed", got and got[0]["title"] == "Downloading a model", got)
+    check("... and chat says so", "Downloading a model" in Q._run_working_now().reply)
+check("... and is gone after", TC.now_items() == [])
+with TC.busy("tool", "Running: x", after=3.0):
+    check("a quick tool is not listed", TC.now_items() == [], TC.now_items())
+    check("... until it has run 3 s", len(TC.now_items(time.time() + 4)) == 1)
+check("a busy run clears even when the work fails", TC.now_items() == [])
+try:
+    with TC.busy("download", "Downloading a model"):
+        raise RuntimeError("x")
+except RuntimeError:
+    pass
+check("... on an error too", TC.now_items() == [])
+
+# A waiting card says what it is for, not just "Thinking".
+import types  # noqa: E402
+_gate = types.ModuleType("jarvis_gate")
+_gate.pending = lambda: [{"id": "c1", "notice": {"title": "Atlas wants to switch model"},
+                          "detail": "PRIVATE words", "prompt": "PRIVATE prompt"}]
+_old_gate = sys.modules.get("jarvis_gate")
+sys.modules["jarvis_gate"] = _gate
+E.set_activity("thinking", "my private words")
+got = TC.now_items()
+check("a waiting card is named", got and got[0]["kind"] == "approval"
+      and "switch model" in got[0]["title"], got)
+check("... instead of one word 'Thinking'", not any(i["title"].startswith("Thinking") for i in got), got)
+check("... and no card text leaks", "PRIVATE" not in str(got), got)
+check("... and chat lists it", "Waiting for your OK" in Q._run_working_now().reply)
+check("... and the thinking detail names it for both apps",
+      TC.effective_activity("thinking", "") == ("thinking", "Waiting for your OK: Atlas wants to switch model"),
+      TC.effective_activity("thinking", ""))
+check("... but idle stays idle", TC.effective_activity("idle", "") == ("idle", ""))
+E.set_activity("idle")
+if _old_gate is not None:
+    sys.modules["jarvis_gate"] = _old_gate
+else:
+    del sys.modules["jarvis_gate"]
+check("with no card waiting, thinking passes through untouched",
+      TC.effective_activity("thinking", "x") == ("thinking", "x"), TC.effective_activity("thinking", "x"))
+
 print(f"{PASSED} passed, {FAILED} failed")
 sys.exit(1 if FAILED else 0)

@@ -166,6 +166,9 @@ NO_PATCH = {
     # The teaching choices (2026-12-09, jarvis_tutor_prefs.py): GET/POST
     # /api/tutor-settings from its own install(), no patch, the same shape.
     "tutor-settings",
+    # The lock card (2026-12-11, jarvis_lock_card.py): GET/POST /api/lock from
+    # its own install(), no patch, the same shape.
+    "lock-settings",
 }
 
 

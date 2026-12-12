@@ -351,6 +351,10 @@
       "title": "Atlas wants to also learn sensitive topics automatically"
     },
     {
+      "action": "lock_private_file",
+      "title": "Atlas wants to lock or unlock one of your private files"
+    },
+    {
       "action": "loosen_what_asks_first",
       "title": "Atlas wants to loosen what asks first"
     },
@@ -1672,6 +1676,18 @@
         "full": "lets Jarvis also save facts about health, money and other people's private details without asking first; passwords, PINs, account and ID numbers, birthdays, phone numbers and email addresses still wait for your yes; nothing is sent anywhere, every saved fact is listed with Forget, and turning it off is immediate. nothing has happened yet.",
         "body": "lets Jarvis also save facts about health, money and other people's private details without asking first; passwords, PINs, account and ID numbers, birthdays, phone numbers and email addresses still wait for your yes; nothing is sent anywhere, every saved fact is listed with Forget, and turning it off is immediate. nothing has happened yet.",
         "weight": "normal",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "lock_private_file",
+      "notice": {
+        "title": "Atlas wants to lock or unlock one of your private files",
+        "summary": "Atlas wants to lock or unlock one of your private files.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false
       }

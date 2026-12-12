@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-request-lock-change"
+description = "Enables the request_lock_change command without any pre-configured scope."
+commands.allow = ["request_lock_change"]
+
+[[permission]]
+identifier = "deny-request-lock-change"
+description = "Denies the request_lock_change command without any pre-configured scope."
+commands.deny = ["request_lock_change"]

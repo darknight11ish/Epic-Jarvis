@@ -110,6 +110,19 @@
         <button class="btn btn-quiet" type="button" id="focus-stop">Stop</button>
       </div>
 
+      <!-- ── Habits to do today (life-log.js widgetHabitRows) ──────────────
+           The habits not yet ticked today, at most three, each with one Done
+           button. Shown only while there is something to tick and the private
+           lists are not hidden - this window sits outside App lock. No card;
+           the tick is held on a stale link. -->
+      <div class="habit-strip" id="habit-strip" hidden>
+        <div class="habit-strip-head">
+          <span class="habit-strip-title">Habits</span>
+          <span class="habit-strip-count" id="habit-strip-count"></span>
+        </div>
+        <div class="habit-strip-rows" id="habit-strip-rows"></div>
+      </div>
+
       <!-- ── "Jarvis is working on your screen" (screen-work.js) ──────────
            Shown only while an approved Windows screen-control plan runs -
            the PC's own running list says so, not a guess - in both the pill

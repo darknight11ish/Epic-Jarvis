@@ -1,1 +1,0 @@
-- **The Presets menu now says how much memory the chosen preset has:** on the phone the line above the list and the chip read "General · 64K memory", and the desktop's Presets menu gets the same "In use now: General · 64K memory" line. The size is the PC's own (your saved memory-size choice, else the preset's default); if the PC names none, nothing is shown.

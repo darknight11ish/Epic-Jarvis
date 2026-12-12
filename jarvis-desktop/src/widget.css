@@ -261,6 +261,50 @@ body {
   min-width: 0;
 }
 
+/* Habits to do today (life-log.js widgetHabitRows): a small list under the bar, each
+   row a name and one Done button. The count is plain words, never a bar. */
+.habit-strip {
+  margin: 4px 0 6px;
+  padding: 4px 8px;
+  border-left: 2px solid var(--border-strong);
+  border-radius: var(--radius-chip, 4px);
+  background: var(--surface-1);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.habit-strip-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.habit-strip-title {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.habit-strip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+}
+
+.habit-strip-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.habit-strip-all {
+  padding: 2px 0;
+  color: var(--text);
+}
+
 /* "Jarvis is working on your screen" (screen-work.js): the same shape as the
    focus countdown, edged in the warn colour - Jarvis is moving the mouse and
    typing right now, which is worth noticing - with the words carrying it

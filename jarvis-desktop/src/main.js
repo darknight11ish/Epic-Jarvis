@@ -227,6 +227,7 @@ import { nextSpeechPiece } from "./speech-pieces.js";
 // Temporary chat and "Used in this answer" (2026-09-25) - answer-memory.js.
 import { createAnswerMemory, createTemporaryToggle } from "./answer-memory.js";
 import { CONTINUED_PRIVATE_OFF, PRIVATE_ENDED, createPrivateToggle } from "./private-chat.js";
+import { createProjectChat, createProjectOffer } from "./chat-project.js";
 // One card on every screen, and what a spoken question hears about a card
 // (the creativity audit, 2026-09-25) - card-words.js.
 import { CARD_KICKER, CARD_TIMED_OUT, cardTitle, createCardVoice, isCardLine } from "./card-words.js";
@@ -395,6 +396,14 @@ const dom = {
   temporaryLine: $("temporary-line"),
   temporaryRefused: $("temporary-refused"),
   private: $("private"),
+  projectChat: $("project-chat"),
+  projectMenu: $("project-menu"),
+  projectStrip: $("project-strip"),
+  projectLine: $("project-line"),
+  projectOffer: $("project-offer"),
+  projectOfferLine: $("project-offer-line"),
+  projectOfferYes: $("project-offer-yes"),
+  projectOfferNo: $("project-offer-no"),
   privateStrip: $("private-strip"),
   privateLine: $("private-line"),
   privateRefused: $("private-refused"),
@@ -873,6 +882,8 @@ const privateChat = createPrivateToggle({
     state.turnQuestion = null;
     // The toggle has already flipped: the chat that ends here was the other kind.
     const wasPrivate = !privateChat.on;
+    // Incognito uses nothing from memory, so it cannot also be about a project.
+    projectChat.offQuietly();
     closeCard({ wasPrivate, quiet: true, resetPrivate: false });
     state.conversation = [];
     state.thread = [];
@@ -883,6 +894,51 @@ const privateChat = createPrivateToggle({
   onTurnOn: () => temporaryChat.offQuietly(),
   onChange: () => syncWindowHeight(),
 });
+
+/**
+ * "Chat about this project" (2026-12-11, chat-project.js): the phone's choice,
+ * on the desktop. The chosen project rides the request as `project`, only
+ * while chosen and never beside Incognito; choosing or leaving starts a new
+ * conversation, and a chat ending leaves the project.
+ */
+const projectChat = createProjectChat({
+  button: dom.projectChat,
+  menu: dom.projectMenu,
+  strip: dom.projectStrip,
+  line: dom.projectLine,
+  root: dom.shell,
+  load: () => (IS_TAURI ? invokeStrict("projects_read", {}) : Promise.resolve({ projects: [] })),
+  restart: () => {
+    state.turnQuestion = null;
+    closeCard({ quiet: true, resetPrivate: false });
+    state.conversation = [];
+    state.thread = [];
+    focusInput();
+  },
+  busy: () => Boolean(state.inFlight || state.abort),
+  incognito: () => privateChat.on,
+  announce,
+  onChange: () => syncWindowHeight(),
+});
+
+/**
+ * Atlas OFFERS a project when the owner's words name one (chat-project.js):
+ * a question with two buttons, never a switch. The words are compared on this
+ * PC with the project names the PC already listed; nothing is sent anywhere.
+ */
+const projectOffer =
+  dom.projectOffer && dom.projectOfferYes && dom.projectOfferNo
+    ? createProjectOffer({
+        box: dom.projectOffer,
+        line: dom.projectOfferLine,
+        yes: dom.projectOfferYes,
+        no: dom.projectOfferNo,
+        load: () => invokeStrict("projects_read", {}),
+        blocked: () => !IS_TAURI || Boolean(projectChat.pick) || privateChat.on,
+        accept: (project) => projectChat.choose(project),
+        onChange: () => syncWindowHeight(),
+      })
+    : { consider() {}, reset() {}, hide() {} };
 
 /**
  * "Used 2 memories" under the answer, and the temporary-chat notes. The
@@ -1304,8 +1360,14 @@ function closeCard({ wasTemporary = temporaryChat.on, wasPrivate = privateChat.o
   // A chat ending turns Private off (the owner can turn it on again for the
   // next one); a toggle's own restart passes resetPrivate=false so the mode
   // the owner just chose survives that restart.
-  if (resetPrivate) privateChat.offQuietly();
-  else privateChat.paint(true);
+  projectOffer.reset();
+  if (resetPrivate) {
+    privateChat.offQuietly();
+    projectChat.offQuietly();
+  } else {
+    privateChat.paint(true);
+    projectChat.paint(true);
+  }
   temporaryChat.paint(true);
   paint({ immediate: true });
 }
@@ -1447,6 +1509,8 @@ function startFreshQuietly(line, { carryOn = null } = {}) {
   state.gameChat = false;
   temporaryChat.setGame(false);
   privateChat.offQuietly();
+  projectChat.offQuietly();
+  projectOffer.reset();
   renderPreviousAnswer();
   syncNewConversation();
   hideCarryOn();
@@ -1501,6 +1565,7 @@ async function continueChat(id, { moved = false } = {}) {
     tempOff = !temporaryChat.on;
   }
   let privateOff = false;
+  projectChat.offQuietly();
   if (privateChat.on) {
     privateChat.offQuietly();
     privateOff = true;
@@ -1720,6 +1785,8 @@ function applyHeaderRoute(route) {
   state.turnRoute = route && typeof route === "object" ? route : null;
   // The facts this answer used (ids only) and the temporary-chat marks.
   answerMemory.route(state.turnRoute);
+  // "Answered inside the project X" - only when the PC's route names it.
+  projectChat.confirmed(state.turnRoute);
   if (answerMemory.state.game && !state.gameChat) {
     state.gameChat = true;
     temporaryChat.setGame(true);
@@ -4031,6 +4098,7 @@ async function streamViaFetch(payload) {
       device: payload.device,
       ...(payload.temporary ? { temporary: true } : {}),
       ...(payload.private ? { private: true } : {}),
+      ...(payload.project ? { project: payload.project } : {}),
     };
     attachRide(body, payload.attachment);
     const response = await fetch(CHAT_ENDPOINT, {
@@ -4595,6 +4663,9 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
     // temporary half); the two modes are mutually exclusive in the UI, and
     // stream_chat refuses a private turn on a PC without the capability.
     private: privateChat.on,
+    // The chosen project (chat-project.js): only while one is chosen, and
+    // never beside Incognito (`sent()` is null then).
+    ...(projectChat.sent() ? { project: projectChat.sent().id } : {}),
     // The owner's yes to "Try the cloud model" for THIS one question
     // (backend/cloud-say-yes.patch). stream_chat forwards it only when
     // true, the same rule it already follows for `temporary`.
@@ -4629,6 +4700,8 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   answerMemory.begin(temporaryChat.on, privateChat.on, state.turnQuestion);
   temporaryChat.paint(false);
   privateChat.paint(false);
+  // Offer a project if these words name one (never switches by itself).
+  void projectOffer.consider(content);
 
   if (IS_TAURI) {
     await streamViaBackend(payload);
@@ -6392,6 +6465,7 @@ if (dom.earlierChats) {
 // there is no temporary-chat listener to register. #private is the Incognito
 // button and its handler is unchanged.
 if (dom.private) dom.private.addEventListener("click", () => privateChat.toggle());
+if (dom.projectChat) dom.projectChat.addEventListener("click", () => projectChat.toggle());
 
 dom.copy.addEventListener("click", async () => {
   const text = state.buffer.trim();

@@ -399,6 +399,9 @@ SHIPPED = (
     # Cover letter and Word files for the job helper (2026-12-11): local model, truth guard, then the
     # office module's own card; reached by the chat door in jarvis_quick - no patch
     "jarvis_job_files.py",
+    # Progress updates to the phone (2026-12-11): short fixed lines through the owner's own ntfy server,
+    # Tailscale-only, off unless `[progress_push] enabled`; reached by jarvis_tasks and the chat door - no patch
+    "jarvis_phone_updates.py",
     # Model comparison (2026-12-10): speed, context-size accuracy, plain answers and tool use for several
     # local models, saved dated; nothing calls it yet - no patch
     "jarvis_model_compare.py",
@@ -408,6 +411,9 @@ SHIPPED = (
     # Memory lock (2026-12-11, DEF-055): memory.db can be locked as a whole file (SQLCipher); off unless
     # `[memory] encrypt` is on; jarvis_memory.py opens through it - no patch
     "jarvis_sealed_db.py",
+    # The lock card (2026-12-11): GET/POST /api/lock from its own install(), called by plugins/ready/lock-settings
+    # - no patch. One "ask" card per change; the change is made when Atlas next starts.
+    "jarvis_lock_card.py",
     # Job-application prefill core (2026-12-09): Greenhouse only, needs `[jobs] prefill` "on" too; types, never submits;
     # nothing calls it yet - no patch
     "jarvis_job_prefill.py",

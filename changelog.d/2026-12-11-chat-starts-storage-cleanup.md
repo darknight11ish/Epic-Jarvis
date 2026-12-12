@@ -1,1 +1,0 @@
-- **Say "clear my temp files" and Atlas puts up the cleanup card.** Chat can now start the same approval card the cleanup already had (temp files, Python cache, old logs, old update backups). It lists every file and size, and nothing is deleted or moved unless you tap approve. Saying "scan my storage" still only looks.

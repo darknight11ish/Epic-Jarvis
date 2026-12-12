@@ -1,1 +1,0 @@
-- **2026-12-05 — Atlas Live uses the preset's model:** the owner chose option 1 ("I would like number 1") over keeping Live's own `qwen3:8b`, which predated the rule that only one preset's model is loaded at a time. The old setup stays as `[live] own_model = true`. He asked for it to be timed before and after; neither timing has happened yet.

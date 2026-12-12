@@ -206,7 +206,7 @@ class ReadAloudWiringTest {
 
     @Test
     fun `the typed path hands the phone's memory switch to the facts`() {
-        val send = body(runtime, "suspend fun sendTypedChat(")
+        val send = body(runtime, "suspend fun sendTypedChatNow(")
         assertTrue(
             "the typed answer's facts do not carry the phone's own memory setting",
             send.contains("phoneMemoryAloud = settings.readMemoriesAloud.value"),
@@ -366,7 +366,7 @@ class ReadAloudWiringTest {
         // was no control on screen (Home draws it only for the answer the
         // runtime holds, and only when nothing is streaming), and the control
         // then said "Stop" for the answer before it.
-        val send = body(runtime, "suspend fun sendTypedChat(")
+        val send = body(runtime, "suspend fun sendTypedChatNow(")
         val stop = send.indexOf("stopReadingAloud()")
         val clear = send.indexOf("_readAloud.value = null")
         val ask = send.indexOf("val answer = chat.send(")

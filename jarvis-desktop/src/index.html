@@ -295,7 +295,28 @@
             <span class="chip-label" aria-hidden="true">Incognito</span>
             <span class="sr-only">Incognito</span>
           </button>
+
+          <!-- Chat about a project (2026-12-11, the phone's "Chat about this
+               project"): the list opens under the bar; choosing one starts a
+               new chat that uses only that project's notes and numbers
+               (chat-project.js). Never beside Incognito. -->
+          <button
+            id="project-chat"
+            class="icon-button mode-chip"
+            type="button"
+            aria-pressed="false"
+            aria-expanded="false"
+            aria-controls="project-menu"
+            title="Chat about this project"
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <path d="M2.5 3.5h4l1.2 1.5h5.8a.9.9 0 0 1 .9.9v5.6a.9.9 0 0 1-.9.9h-11a.9.9 0 0 1-.9-.9V4.4a.9.9 0 0 1 .9-.9Z" />
+            </svg>
+            <span class="chip-label" aria-hidden="true">Project</span>
+            <span class="sr-only">Chat about a project</span>
+          </button>
           </div>
+          <div class="project-menu" id="project-menu" role="group" aria-label="Choose a project" hidden></div>
 
           <!-- ── The file dropped on the bar ─────────────────────────────
                The owner's decision of 2026-11-09 (chosen on a card): a
@@ -607,6 +628,20 @@
           <strong class="temporary-label" id="private-label">Incognito</strong>
           <span class="temporary-line" id="private-line"></span>
           <span class="temporary-refused" id="private-refused" hidden></span>
+        </div>
+
+        <!-- Atlas offers a project when your words name one (chat-project.js).
+             An offer only: nothing switches until you tap the yes button. -->
+        <div class="temporary-strip" id="project-offer" role="status" hidden>
+          <span class="temporary-line" id="project-offer-line"></span>
+          <button type="button" class="project-menu-item" id="project-offer-yes">Chat inside it</button>
+          <button type="button" class="project-menu-item" id="project-offer-no">Not now</button>
+        </div>
+
+        <!-- The marker for a project chat (chat-project.js). -->
+        <div class="temporary-strip" id="project-strip" role="status" hidden>
+          <strong class="temporary-label">Project</strong>
+          <span class="temporary-line" id="project-line"></span>
         </div>
 
         <!-- Lockdown (2026-09-28, backend jarvis_asks_first.py): shown while

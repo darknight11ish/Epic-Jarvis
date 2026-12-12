@@ -59,6 +59,21 @@ def main() -> int:
 
         Q._installed_skills_connectors = lambda: ([], [], [], "the [mcp] settings could not be read (X)")
         check("a connector problem is said, not hidden", "could not be read" in Q._skills_connectors_words(when_empty=True))
+
+        # B16 (field run 2026-12-11): "what skills do you have" (the Skills-menu door)
+        # and "what connectors do you have" must tell the same installed facts.
+        Q._installed_skills_connectors = lambda: ([], [], [], "")
+        menu = Q._run_skill_menu_info().reply
+        both = Q._run_skills_connectors(Q.Intent("skills_connectors")).reply
+        check("the Skills-menu answer also says no skills are installed", "none installed yet" in menu)
+        check("... and both doors say the same thing about skills",
+              ("none installed yet" in menu) == ("none installed yet" in both))
+        Q._installed_skills_connectors = lambda: ([("weekly-review", "Plan the week")], [], [], "")
+        menu = Q._run_skill_menu_info().reply
+        both = Q._run_skills_connectors(Q.Intent("skills_connectors")).reply
+        check("with a skill installed, both doors name it and neither says none installed",
+              "weekly-review" in menu and "weekly-review" in both
+              and "none installed yet" not in menu and "none installed yet" not in both)
     finally:
         Q._installed_skills_connectors = real
 

@@ -2020,6 +2020,35 @@ MODEL_COMPARE_RISK = Repair(
 )
 
 
+LOCK_FILE_RISK = Repair(
+    name="lock-file-risk",
+    filename="jarvis_gate.py",
+    probes=('"lock_private_file": ("yes", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-11): locking a private file.\n"
+        '    "lock_private_file": ("yes", "local", "scrambles one private file on this PC (memory, reminders, habits, mood notes, receipts or the corrections notebook) so a copy taken off the PC cannot be read, or, for Unlock, puts it back as an ordinary file; the change is made when Atlas next starts, a plain copy is kept until you delete it, nothing is sent anywhere, and the original is put back if anything fails"),\n'
+    ),
+    why="without this row the lock card is classified as an unclassified action",
+)
+
+LOCK_FILE_NO_RULE = Repair(
+    name="lock-file-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"lock_private_file",  # jarvis_lock_card.py acts only on tier "ask"',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-11): a denied lock card\n"
+        "    # answers that one change, never a standing rule.\n"
+        '    "lock_private_file",  # jarvis_lock_card.py acts only on tier "ask": a denial answers that one change, never a standing rule (2026-12-11)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing rule",
+)
+
+
+
 #: Reading ONE job page (jarvis_job_read.py, 2026-12-11). Same shape as the model
 #: comparison row above: the base carries it at the end of jarvis_gate.py, a live
 #: install predates it, and without it the card reads "Unclassified action".
@@ -2049,6 +2078,7 @@ REPAIRS = {r.name: r for r in (JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESS
                               PRICE_RADAR_RISK, PRICE_RADAR_NO_RULE,
                               PRODUCT_CHECK_ENABLE_RISK, PRODUCT_CHECK_ENABLE_NO_RULE,
                               OFFICE_FILE_TOOL_ACTION, OFFICE_FILE_RISK, OFFICE_FILE_NO_RULE,
+                              LOCK_FILE_RISK, LOCK_FILE_NO_RULE,
                               UPLOAD_CARD_ROWS,
                               GATE_TOOL_ACTIONS, VAULT_TOOL_ACTIONS,
                               READ_WEB_PAGES_GATE_ROWS, QUIZ_ME_TOOL_ACTION,

@@ -1,0 +1,1 @@
+- **Battery both ways:** your phone now tells the PC how full its battery is (a number and charging or not, each time you open the app), and Settings, Devices on the PC shows it on that phone's row. The phone's Devices screen shows the PC's charge, or says the PC has no battery. Nothing is saved to disk, and each direction has its own per-phone switch that you can turn off.

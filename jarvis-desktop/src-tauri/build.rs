@@ -655,6 +655,11 @@ fn main() {
             // it paces a lesson and never changes how strictly it is marked.
             "get_tutor_settings",
             "set_tutor_settings",
+            // Lock private files (2026-12-11; jarvis_lock_card.py, GET/POST /api/lock):
+            // ONE read and ONE request for Settings. The request only asks; the PC
+            // raises an approval card and nothing locks without a person's yes.
+            "get_lock_settings",
+            "request_lock_change",
             // The auto Wi-Fi reconnect (2026-11-08; JARVIS-API section 204,
             // backend/jarvis_wifi.py). Settings only: the switch, the PC's own
             // sentence and its last result. PC-only by the backend's own rule;
@@ -776,6 +781,7 @@ fn main() {
             "devices_list",
             "devices_remove",
             "devices_label",
+            "devices_abilities",
             "devices_shared",
             // The owner's dry-run-first clean-up of duplicate/inactive devices
             // (Gemini ruling 5.6, 2026-11-21): the dry run is a READ; the
@@ -1008,6 +1014,10 @@ fn main() {
             // log today's mood or clear it. No card; every write held on a
             // stale link. Brain only.
             "brain_habits",
+            "brain_habit_days",
+            // The always-on widget's one-tap habit row (2026-12-11): the same read and tick.
+            "widget_habits",
+            "widget_habit_done",
             "brain_habits_create",
             "brain_habits_tick",
             "brain_habits_untick",

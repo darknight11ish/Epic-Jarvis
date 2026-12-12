@@ -2726,6 +2726,50 @@ def set_product_check(on: bool, *, peer=None, local=None) -> Outcome:
     return _say(code, out)
 
 
+# --- the vault organizer (jarvis_vault_organizer.py, 2026-12-11) -----------
+
+def set_vault_organizer(on: bool, *, peer=None, local=None) -> Outcome:
+    """The vault organizer's ONE switch: OFF at once, ON is ONE approval card.
+
+    `jarvis_vault_organizer.request_enabled` is the ONE implementation the
+    spoken sentence, the module's own route and this registry reach - never a
+    second writer. The registry row only gives chat, Atlas Live, "what can you
+    change" and the model's `change_setting` tool the same door (2026-12-11
+    settings-by-chat audit)."""
+    try:
+        import jarvis_vault_organizer as V
+    except Exception:
+        return _missing("the vault organizer")
+    code, out = V.request_enabled(bool(on))
+    return _say(code, out)
+
+
+# --- the timeline's three sources (jarvis_timeline.py, 2026-12-11) ----------
+
+def _set_timeline(source: str, label: str, on: bool) -> Outcome:
+    """One timeline source: OFF at once, ON is ONE `change_own_config` card,
+    decided by `jarvis_timeline.request` - the same call the chat sentence
+    "turn on chats in my timeline" makes."""
+    try:
+        import jarvis_timeline as T
+    except Exception:
+        return _missing(f"the timeline ({label})")
+    code, out = T.request(source, bool(on))
+    return _say(code, out)
+
+
+def set_timeline_chats(on: bool, *, peer=None, local=None) -> Outcome:
+    return _set_timeline("chats", "chats", on)
+
+
+def set_timeline_habits(on: bool, *, peer=None, local=None) -> Outcome:
+    return _set_timeline("habits", "habits", on)
+
+
+def set_timeline_mood(on: bool, *, peer=None, local=None) -> Outcome:
+    return _set_timeline("mood", "mood", on)
+
+
 BOOL_SETTINGS: tuple = (
     BoolSetting("background_learning",
                ("background learning", "automatic learning", "learn automatically",
@@ -3069,6 +3113,22 @@ BOOL_SETTINGS: tuple = (
                ("product check", "review check", "the product check",
                 "review checker"),
                None, set_product_check),
+    BoolSetting("vault_organizer",
+               ("the vault organizer switch", "the vault organizer", "vault organizer",
+                "the obsidian vault organizer", "the vault tidy-up planner"),
+               None, set_vault_organizer),
+    # The timeline's three sources, each its own switch (`jarvis_timeline`:
+    # all off until turned on; ON is one card, OFF at once). `section` is None:
+    # neither Settings page draws a timeline card yet.
+    BoolSetting("timeline_chats",
+               ("the timeline chats", "chats in my timeline", "my chats in the timeline"),
+               None, set_timeline_chats),
+    BoolSetting("timeline_habits",
+               ("the timeline habits", "habits in my timeline", "my habits in the timeline"),
+               None, set_timeline_habits),
+    BoolSetting("timeline_mood",
+               ("the timeline mood", "mood in my timeline", "my mood in the timeline"),
+               None, set_timeline_mood),
 )
 
 _BOOL_BY_NAME = {_bare(name): b for b in BOOL_SETTINGS for name in b.names}

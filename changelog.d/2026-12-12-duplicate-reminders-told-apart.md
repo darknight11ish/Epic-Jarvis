@@ -1,0 +1,1 @@
+- **Moving a reminder when two share the same words now lets you pick.** "Move the plant reminder to 10am" with two "water the plant" reminders used to say "More than one fits (water the plant; water the plant)". It now asks "2 reminders fit. Which one?" with each one's time, and moving the pick changes only that one.

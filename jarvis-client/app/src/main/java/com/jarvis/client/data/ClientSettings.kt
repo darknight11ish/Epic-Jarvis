@@ -317,6 +317,14 @@ class ClientSettings(context: Context) : HostSource {
         get() = prefs.getBoolean(KEY_LISTEN_WANTED, false)
         set(value) = prefs.edit { putBoolean(KEY_LISTEN_WANTED, value) }
 
+    /**
+     * "Hey Atlas" counters on this phone ([com.jarvis.client.voice.WakeStats]):
+     * whole numbers only, never audio or words, never sent anywhere.
+     */
+    var wakeStats: String?
+        get() = prefs.getString(KEY_WAKE_STATS, null)
+        set(value) = prefs.edit { if (value == null) remove(KEY_WAKE_STATS) else putString(KEY_WAKE_STATS, value) }
+
     private val _quickTiles = MutableStateFlow(
         QuickTiles.slotsFrom { prefs.getString(KEY_TILE_PREFIX + it, null) },
     )
@@ -498,6 +506,7 @@ class ClientSettings(context: Context) : HostSource {
         const val KEY_UPDATE_NEWER_VERSION = "update_newer_line_version"
         const val KEY_UPDATE_PROBLEM = "update_problem"
         const val KEY_LISTEN_WANTED = "phone_listening_wanted"
+        const val KEY_WAKE_STATS = "wake_stats"
         /** `quick_tile_0`, `quick_tile_1`, ... - one per tile slot. */
         const val KEY_TILE_PREFIX = "quick_tile_"
         const val KEY_HOME_WIDGET_PREFIX = "home_widget_"

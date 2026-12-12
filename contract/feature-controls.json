@@ -4215,12 +4215,14 @@
       "surface": "desktop",
       "where": "Ask in chat, on the PC: the default is the WHOLE vault, and you can name the notes to limit it (\"organize these notes: ...\"). The plan is words in chat; saying \"apply the plan\" raises the module's ONE card. It is also off by default in its settings-file/API switch ([vault_organizer] enabled = true); there is no screen yet.",
       "control": {
-        "type": "refused",
-        "setting_keys": [],
-        "turn_on": "turn on Organize an Obsidian vault",
-        "turn_off": "turn off Organize an Obsidian vault",
+        "type": "title",
+        "setting_keys": [
+          "vault_organizer"
+        ],
+        "turn_on": "turn on the vault organizer switch",
+        "turn_off": "turn off the vault organizer switch",
         "adjust": [],
-        "intent": "feature_switch_refused"
+        "intent": "settings_bool"
       },
       "desktop": {
         "section": null,
@@ -4228,7 +4230,7 @@
         "search": [
           "Organize an Obsidian vault"
         ],
-        "found": true
+        "found": false
       },
       "phone": {
         "section": null,
@@ -4238,26 +4240,35 @@
         ],
         "found": false
       },
-      "status": "not-a-setting",
-      "owner": "none-needed",
-      "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
-      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "The typed switch is real - 'turn on the vault organizer' raises ONE approval card and turning it off is instant - but neither app draws a vault-organizer Settings control yet; both list it only in the All-features directory, and the Settings card is setup-ui's next slice.",
+      "label": "Switchable / Adjustable (Typed & Settings)",
       "label_evidence": {
-        "example_phrase": "turn on Organize an Obsidian vault",
+        "example_phrase": "turn on the vault organizer switch",
         "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
       },
       "command": {
-        "status": "not-a-setting",
-        "reason_code": "not-a-setting",
-        "owner": "none-needed",
-        "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
-        "settings_gap": null,
-        "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
+        "status": "switch",
+        "reason_code": "command",
+        "owner": "voiceprint-wiring",
+        "reason": "",
+        "settings_gap": {
+          "controls": [
+            "vault_organizer"
+          ],
+          "desktop": "setup-ui",
+          "phone": "setup-ui",
+          "reason": "The typed switch is real, but neither app draws a vault-organizer control yet - the next slice adds it to Settings on both apps."
+        },
+        "label_source": "Switchable / Adjustable (Typed & Settings)"
       },
-      "own_keys": [],
+      "own_keys": [
+        "vault_organizer"
+      ],
       "own_intents": [],
       "own_actions": {},
-      "label_note": ""
+      "label_note": "Settings control still to come: the switch works in chat today (ONE card to turn it on), and the Settings card is setup-ui's next slice."
     },
     {
       "id": "spending",
@@ -10756,6 +10767,72 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "the typed phrases work; the desktop's Talk-to-type choice box is its own control, not a generated SETTINGS_ROWS toggle row (2026-12-02)"
+    },
+    {
+      "key": "vault_organizer",
+      "names": [
+        "the vault organizer switch",
+        "the vault organizer",
+        "vault organizer",
+        "the obsidian vault organizer",
+        "the vault tidy-up planner"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on the vault organizer switch",
+      "turn_off": "turn off the vault organizer switch",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works but neither app draws a Settings control for it yet, so asking is the switch's only control"
+    },
+    {
+      "key": "timeline_chats",
+      "names": [
+        "the timeline chats",
+        "chats in my timeline",
+        "my chats in the timeline"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on the timeline chats",
+      "turn_off": "turn off the timeline chats",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works but neither app draws a Settings control for it yet, so asking is the switch's only control"
+    },
+    {
+      "key": "timeline_habits",
+      "names": [
+        "the timeline habits",
+        "habits in my timeline",
+        "my habits in the timeline"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on the timeline habits",
+      "turn_off": "turn off the timeline habits",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works but neither app draws a Settings control for it yet, so asking is the switch's only control"
+    },
+    {
+      "key": "timeline_mood",
+      "names": [
+        "the timeline mood",
+        "mood in my timeline",
+        "my mood in the timeline"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on the timeline mood",
+      "turn_off": "turn off the timeline mood",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works but neither app draws a Settings control for it yet, so asking is the switch's only control"
     }
   ],
   "setting_rows": [
@@ -13297,13 +13374,6 @@
     },
     {
       "kind": "feature",
-      "id": "vault-organizer",
-      "status": "not-a-setting",
-      "owner": "none-needed",
-      "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row."
-    },
-    {
-      "kind": "feature",
       "id": "phone-settings-backup",
       "status": "pc-only",
       "owner": "Session B",
@@ -14863,7 +14933,7 @@
   "command_source": "jarvis_feature_guide.control_matrix() (task-78 / PR #734)",
   "label_breakdown": {
     "Command-Only (Runs When You Ask — No Switch Needed)": {
-      "not-a-setting": 104
+      "not-a-setting": 103
     },
     "PC-Only Setting (Honest Refusal on Phone)": {
       "pc-only": 18
@@ -14875,13 +14945,13 @@
       "open-only": 2
     },
     "Switchable / Adjustable (Typed & Settings)": {
-      "planned": 30,
+      "planned": 31,
       "enforced": 16
     }
   },
   "label_counts": {
-    "Command-Only (Runs When You Ask — No Switch Needed)": 105,
-    "Switchable / Adjustable (Typed & Settings)": 47,
+    "Command-Only (Runs When You Ask — No Switch Needed)": 104,
+    "Switchable / Adjustable (Typed & Settings)": 48,
     "PC-Only Setting (Honest Refusal on Phone)": 18,
     "Always On (Core Safety Rule — Cannot Be Turned Off)": 12,
     "Settings-Only (By Design — Security Boundary)": 2

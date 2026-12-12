@@ -1,0 +1,91 @@
+package com.jarvis.client.voice
+
+/**
+ * Plain counters for "Hey Atlas" on THIS phone, so the question "does it wake
+ * by mistake, and what does it cost in battery?" can finally be answered with
+ * numbers from the owner's own pocket (docs/field-tests/2026-12-11-hey-atlas-phone.md).
+ *
+ * WHAT IS KEPT: whole numbers only - how many times the phone's spotter fired,
+ * what the PC did with each clip, how long the listener was switched on, and
+ * how far the battery fell. NO audio, NO words, NO times of day. They stay on
+ * this phone (never sent anywhere) and a Reset clears them.
+ *
+ * WHAT IT IS NOT: a measure of false accepts per hour. The PC re-checks every
+ * clip, so "the PC ignored it" is the closest sign of a wrong wake, but it also
+ * covers a real wake in someone else's voice. The sentence shown says so.
+ *
+ * Pure Kotlin, so `WakeStatsTest` holds the arithmetic on a plain JVM.
+ */
+data class WakeStats(
+    /** The spotter fired and a clip was cut. */
+    val heard: Int = 0,
+    /** The PC took it as the owner saying "Hey Atlas" (answered, or waiting for the next sentence). */
+    val accepted: Int = 0,
+    /** The PC dropped it: not the phrase, or not the owner's voice. The nearest thing to a wrong wake. */
+    val ignored: Int = 0,
+    /** Heard, but nothing was sent because the link was down. */
+    val notSent: Int = 0,
+    /** Milliseconds the listener was switched on. */
+    val listenMs: Long = 0,
+    /** Battery percent points lost in counted sessions (never charging, long enough). */
+    val dropPct: Int = 0,
+    /** Milliseconds of those counted sessions. */
+    val dropMs: Long = 0,
+) {
+    fun onHeard() = copy(heard = heard + 1)
+
+    fun onVerdict(v: WakeRules.Verdict): WakeStats = when (v) {
+        WakeRules.Verdict.ANSWER, WakeRules.Verdict.AWAKE, WakeRules.Verdict.TOO_SHORT -> copy(accepted = accepted + 1)
+        WakeRules.Verdict.IGNORE -> copy(ignored = ignored + 1)
+        WakeRules.Verdict.STOP -> this
+    }
+
+    fun onNotSent() = copy(notSent = notSent + 1)
+
+    /**
+     * One finished listening session. [startPct] and [endPct] are battery
+     * percents (null if unknown); [charged] is true if the phone was on a
+     * charger at either end. A session counts for battery only if it was at
+     * least [MIN_BATTERY_MS] long and never charged.
+     */
+    fun onSession(ms: Long, startPct: Int?, endPct: Int?, charged: Boolean): WakeStats {
+        val t = copy(listenMs = listenMs + ms.coerceAtLeast(0))
+        if (charged || startPct == null || endPct == null || ms < MIN_BATTERY_MS) return t
+        return t.copy(dropPct = t.dropPct + (startPct - endPct).coerceAtLeast(0), dropMs = t.dropMs + ms)
+    }
+
+    fun encode(): String = listOf(heard, accepted, ignored, notSent, listenMs, dropPct, dropMs).joinToString(",")
+
+    /** The owner-facing sentence, or null while there is nothing to say yet. */
+    fun sentence(): String? {
+        if (heard == 0 && listenMs < HOUR_MS / 4) return null
+        val hours = listenMs / HOUR_MS.toDouble()
+        val parts = ArrayList<String>()
+        parts += "Switched on for ${hoursText(listenMs)}: heard \"${OrtWakeModels.WAKE_PHRASE}\" $heard time${if (heard == 1) "" else "s"}, " +
+            "your PC took $accepted and ignored $ignored" + (if (notSent > 0) ", $notSent not sent (link down)" else "") + "."
+        if (ignored > 0 && hours >= 1.0) {
+            parts += "That is about ${"%.1f".format(java.util.Locale.ROOT, ignored / hours)} ignored per hour - the nearest sign of wrong wake-ups, " +
+                "though it also counts someone else's voice."
+        }
+        if (dropMs >= MIN_BATTERY_MS) {
+            parts += "Battery fell about ${"%.1f".format(java.util.Locale.ROOT, dropPct * HOUR_MS / dropMs.toDouble())}% per hour while listening (not charging)."
+        }
+        return parts.joinToString(" ")
+    }
+
+    companion object {
+        const val HOUR_MS = 3_600_000L
+        const val MIN_BATTERY_MS = 30 * 60_000L
+
+        fun hoursText(ms: Long): String =
+            if (ms < HOUR_MS) "${ms / 60_000L} min" else "%.1f h".format(java.util.Locale.ROOT, ms / HOUR_MS.toDouble())
+
+        fun decode(s: String?): WakeStats {
+            val p = s?.split(",")?.map { it.trim() } ?: return WakeStats()
+            if (p.size != 7) return WakeStats()
+            return runCatching {
+                WakeStats(p[0].toInt(), p[1].toInt(), p[2].toInt(), p[3].toInt(), p[4].toLong(), p[5].toInt(), p[6].toLong())
+            }.getOrDefault(WakeStats())
+        }
+    }
+}

@@ -61,7 +61,7 @@ object JarvisWidgets {
             "\"put my reminders at the top\" or \"make the count big\". Then give it a home-screen " +
             "slot below and tap \"Put it on my home screen\". If your home screen will not add a " +
             "widget by itself, touch and hold it, choose Widgets, then Atlas, then " +
-            "\"Atlas widget 1\", \"2\" or \"3\"."
+            "\"Atlas widget 1\", \"2\", \"3\", \"4\", \"5\" or \"6\"."
     const val EMPTY = "No widgets yet."
     const val MISSING = "Your PC's Atlas cannot make widgets yet - run apply-patches.ps1 on the PC."
     const val PREVIEW_TITLE = "Preview - not added yet"
@@ -104,13 +104,16 @@ object JarvisWidgets {
      */
     const val PIN_LABEL = "Put it on my home screen"
 
-    /** The three board receivers, in slot order (0-based); the manifest
+    /** The six board receivers, in slot order (0-based); the manifest
      *  declares each one, and `JarvisWidgetsTest` holds the three lists
      *  (this one, [SLOTS], the manifest) equal. */
     val PIN_RECEIVERS = listOf(
         ".widget.JarvisBoardWidgetOneReceiver",
         ".widget.JarvisBoardWidgetTwoReceiver",
         ".widget.JarvisBoardWidgetThreeReceiver",
+        ".widget.JarvisBoardWidgetFourReceiver",
+        ".widget.JarvisBoardWidgetFiveReceiver",
+        ".widget.JarvisBoardWidgetSixReceiver",
     )
 
     fun pinSentence(requested: Boolean, alreadyThere: Boolean, slot: Int): String {
@@ -144,7 +147,8 @@ object JarvisWidgets {
     const val MAX_LABEL = 40
 
     /**
-     * How many "Atlas widget" slots the app ships: THREE, because Android
+     * How many "Atlas widget" slots the app ships: SIX (three until
+     * 2026-12-11, when the owner asked for more), because Android
      * cannot add a widget type while the app runs, so a slot is a widget class
      * and a `<receiver>` declared in the manifest. This number is the slot
      * picker's list, so it must equal the receivers declared there -
@@ -152,7 +156,7 @@ object JarvisWidgets {
      * until 2026-10-30, which offered the owner two slots that could never
      * draw anything.
      */
-    const val SLOTS = 3
+    const val SLOTS = 6
 
     /**
      * The four arrangements a widget can be drawn in (2026-10-30): a CLOSED
@@ -266,9 +270,9 @@ object JarvisWidgets {
             ((hex.removePrefix("#").toLongOrNull(16) ?: 0L).toInt() and 0xFFFFFF)
 
     /** Sources whose words are the owner's own (or another program's). */
-    val PRIVATE_SOURCES = listOf("current_task", "now_playing", "reminders", "timers", "today", "todo")
+    val PRIVATE_SOURCES = listOf("current_task", "events", "jobs_tracked", "now_playing", "reminders", "timers", "today", "todo")
     private val KNOWN_SOURCES = PRIVATE_SOURCES + listOf(
-        "approvals_count", "disk_free", "email_count", "events_count", "focus", "gpu_memory", "reminders_count", "todo_count", "tokens_per_second",
+        "approvals_count", "disk_free", "email_count", "events_count", "focus", "gpu_memory", "habits_today", "reminders_count", "todo_count", "tokens_per_second",
     )
 
     sealed interface Block {
