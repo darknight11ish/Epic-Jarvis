@@ -142,6 +142,31 @@ object LifeLog {
     fun lastDays(end: java.time.LocalDate, n: Int = DOTS): List<String> =
         (n - 1 downTo 0).map { end.minusDays(it.toLong()).toString() }
 
+
+    /** The ranges the mood grid can show (2026-12-11): the last 7, 30 or 365 days. Same as the desktop. */
+    enum class MoodRange(val label: String, val days: Int) { WEEK("Week", 7), MONTH("Month", 30), YEAR("Year", 365) }
+
+    /** What each number means, for the legend and spoken labels. Numbers always show too. */
+    val MOOD_WORDS = mapOf(1 to "awful", 2 to "bad", 3 to "okay", 4 to "good", 5 to "great")
+    const val MOOD_GRID_EMPTY = "Dotted square: nothing logged that day."
+
+    /** One square of the grid: [value] is null when nothing was logged that day. */
+    data class MoodCell(val day: String, val value: Int?)
+
+    /**
+     * The grid for one range: one cell per day, oldest first, ending on [end]. Rows only - the
+     * owner's own number or blank, nothing worked out from them. [lead] is the number of blank
+     * squares before the first day so each column is one week starting on Monday.
+     */
+    data class MoodGrid(val cells: List<MoodCell>, val lead: Int)
+
+    fun moodGrid(rows: List<MoodRow>, range: MoodRange, end: java.time.LocalDate): MoodGrid {
+        val byDay = rows.associate { it.day to it.value }
+        val cells = lastDays(end, range.days).map { MoodCell(it, byDay[it]) }
+        val lead = java.time.LocalDate.parse(cells.first().day).dayOfWeek.value - 1
+        return MoodGrid(cells, lead)
+    }
+
     /** "Today: 4 of 5." - the number the owner chose, never a verdict. */
     fun moodLine(entry: MoodRow?, max: Int = MOOD_MAX): String =
         if (entry == null) MOOD_EMPTY else "Today: ${entry.value} of $max."
@@ -169,6 +194,62 @@ object LifeLog {
     fun untickPath(id: String): String = "/api/habits/$id/untick"
 
     fun stopPath(id: String): String = "/api/habits/$id/stop"
+
+    /** `GET /api/habits/<id>?days=365`: one habit with a year of ticks, for its grid and calendar. A read. */
+    fun habitDaysPath(id: String): String = "/api/habits/$id?days=365"
+
+    const val HABIT_GRID_DAYS = 365
+    const val HABIT_GRID_EMPTY = "Dotted square: not ticked that day."
+    const val HABIT_CALENDAR_MISSING = "Your PC's Atlas could not give this habit's days. Update the backend on the PC."
+    val WEEKDAY_LETTERS = listOf("M", "T", "W", "T", "F", "S", "S")
+
+    /**
+     * `GET /api/habits/<id>?days=365`, read: day -> "done" | "missed". Null when the answer is not
+     * one habit with a `history` list. Rows only - nothing is worked out from them.
+     */
+    fun parseHabitDays(body: JsonObject): Map<String, String>? {
+        val habit = body["habit"] as? JsonObject ?: return null
+        val rows = habit["history"] as? JsonArray ?: return null
+        return rows.mapNotNull { t ->
+            val row = t as? JsonObject ?: return@mapNotNull null
+            val day = row.text("day")?.takeIf { DAY.matches(it) } ?: return@mapNotNull null
+            day to (if (row.text("status") == "missed") "missed" else "done")
+        }.toMap()
+    }
+
+    /** One square of the year grid: [state] is "done", "missed" or "none". */
+    data class HabitCell(val day: String, val state: String)
+
+    /** One cell per day, oldest first, ending on `end`. [lead] blank squares first so a column is a Monday-first week. */
+    data class HabitYear(val cells: List<HabitCell>, val lead: Int, val ticked: Int)
+
+    fun habitYearGrid(days: Map<String, String>, end: java.time.LocalDate, n: Int = HABIT_GRID_DAYS): HabitYear {
+        val cells = lastDays(end, n).map { HabitCell(it, days[it] ?: "none") }
+        val lead = java.time.LocalDate.parse(cells.first().day).dayOfWeek.value - 1
+        return HabitYear(cells, lead, cells.count { it.state == "done" })
+    }
+
+    /** One day of a month: state is "done", "missed", "none" or "future" (after today). */
+    data class MonthDay(val day: String, val date: Int, val state: String)
+
+    /** [weeks] are Monday-first rows of seven; null is a blank before the 1st or after the last day. */
+    data class MonthView(val title: String, val weeks: List<List<MonthDay?>>, val ticked: Int, val count: Int)
+
+    fun monthCalendar(days: Map<String, String>, month: java.time.YearMonth, today: java.time.LocalDate): MonthView {
+        val flat = MutableList<MonthDay?>(month.atDay(1).dayOfWeek.value - 1) { null }
+        var ticked = 0
+        for (d in 1..month.lengthOfMonth()) {
+            val date = month.atDay(d)
+            val iso = date.toString()
+            var state = days[iso] ?: "none"
+            if (date.isAfter(today)) state = "future"
+            if (state == "done") ticked += 1
+            flat.add(MonthDay(iso, d, state))
+        }
+        while (flat.size % 7 != 0) flat.add(null)
+        val name = month.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH)
+        return MonthView("$name ${month.year}", flat.chunked(7), ticked, month.lengthOfMonth())
+    }
 
     const val TOO_OLD = "Not changed. Your PC's Atlas does not have this yet."
     const val NOT_AVAILABLE = "Not changed. That part of your PC is not available right now."

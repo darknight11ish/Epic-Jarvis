@@ -113,7 +113,7 @@ internal fun DevicesSection(onPair: (() -> Unit)? = null) {
             Text(
                 "The devices that can reach Atlas, each with its own key. Removing one cuts it off at " +
                     "once; the others carry on. To add a phone, press Pair a phone in Settings, Devices, " +
-                    "on your PC.",
+                    "on your PC. " + Devices.ABILITIES_HELP,
                 style = MaterialTheme.typography.bodySmall,
                 color = chrome.textMid,
             )
@@ -164,6 +164,11 @@ internal fun DevicesSection(onPair: (() -> Unit)? = null) {
                                 style = MaterialTheme.typography.labelSmall,
                                 color = chrome.textLo,
                             )
+                            // What the owner switched off for this phone on the
+                            // PC (the per-phone abilities page). Read-only here.
+                            Devices.abilitiesLine(d)?.let { off ->
+                                Text(off, style = MaterialTheme.typography.labelSmall, color = chrome.warnInk)
+                            }
                             // The name the device gave itself, when the owner
                             // has called it something else: what Save with an
                             // empty box goes back to. Never shown twice, and

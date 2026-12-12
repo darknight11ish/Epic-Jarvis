@@ -1223,6 +1223,25 @@ _CARD_WAITING_FOR_YOU = re.compile(
     r"confirm|permission|consent)[\s-]+(?:card|request)|card)\s+waiting\b",
     re.I)
 
+#: A BARE "Waiting for your approval." sentence (field test 2026-12-11, 0.2.770:
+#: after Deny the chat still read "Waiting for your approval", and when no card
+#: was raised it sat beside "I can't raise one"). Short and sentence-initial
+#: only, so "Nothing is waiting for your approval" and a longer explanation are
+#: never read as it; `_NOT_A_CLAIM` still excuses questions and conditions.
+_CARD_BARE_WAITING = re.compile(
+    r"^\s*(?:i(?:'m|\s+am)\s+)?(?:still\s+)?(?:waiting|awaiting)\s+(?:for\s+)?"
+    r"your\s+(?:approval|yes|confirmation)(?:\s+(?:on|in)\s+(?:the|a|your)\s+"
+    r"(?:card|hud))?\s*[.!\u2026]*\s*$", re.I)
+#: "Please review and approve the card on your screen." / "Tap Approve on the
+#: card." - an instruction about a card, opening the sentence.
+_CARD_APPROVE_INSTRUCTION = re.compile(
+    r"^\s*(?:please\s+)?(?:review(?:\s+and\s+|\s*,\s*then\s+)|tap\s+|click\s+|press\s+)"
+    r"(?:approve|accept|confirm)?\s*(?:on\s+)?(?:the|this|that|your)?\s*"
+    r"(?:approval\s+|confirmation\s+)?(?:card|approve\b)"
+    r"|^\s*(?:please\s+)?(?:approve|accept|confirm)\s+(?:the|this|that|your)\s+"
+    r"(?:(?:approval|confirmation)\s+)?card\s+(?:on|in)\s+(?:your|the)\s+"
+    r"(?:screen|pc|phone|desktop|app|bar)\b", re.I)
+
 #: "This raises an approval card - say yes on this PC" (measured 2026-12-03,
 #: for "add calculator to my phone apps": no card existed). It needs the
 #: instruction to approve in the same sentence, so an explanation such as
@@ -1286,7 +1305,9 @@ def _sentence_claims_a_card(sentence: str) -> bool:
                 or _CARD_THIS_RAISES.search(sentence)
                 or _CARD_APPROVE_TO.search(sentence)
                 or _CARD_PROPOSED_ACTION.search(sentence)
-                or _CARD_WAITING_FOR_YOU.search(sentence))
+                or _CARD_WAITING_FOR_YOU.search(sentence)
+                or _CARD_BARE_WAITING.search(sentence)
+                or _CARD_APPROVE_INSTRUCTION.search(sentence))
 
 
 def card_claim(text: str) -> bool:
@@ -1410,7 +1431,12 @@ _STILL_WAITING = re.compile(
     r"(?:on|for)\s+(?:you|a\s+card|the\s+card)\b"
     r"|\bneeds?\s+your\s+(?:approval|confirmation|yes)\b"
     r"|^\s*(?:please\s+)?(?:approve|accept|confirm)\s+(?:the|this|that)\s+"
-    r"(?:(?:approval|confirmation)\s+)?card\b", re.I)
+    r"(?:(?:approval|confirmation)\s+)?card\b"
+    # 2026-12-11: the same wording family the false-card guard reads.
+    r"|^\s*(?:i(?:'m|\s+am)\s+)?(?:still\s+)?(?:waiting|awaiting)\s+(?:for\s+)?"
+    r"your\s+(?:approval|yes|confirmation)\b"
+    r"|^\s*(?:please\s+)?(?:review\s+and\s+approve|tap\s+approve|click\s+approve)\b",
+    re.I)
 _NOT_WAITING = re.compile(
     r"\b(?:nothing|no\s+longer|not|never)\b|n't\b|\b(?:was|were)\s+waiting\b", re.I)
 
@@ -1441,12 +1467,12 @@ def denial_line_owed(text: str, steps, waiting=None) -> str:
     """CARD_DENIED_LINE when the owner pressed Deny and the answer never says
     so, or "" (his PC, 0.2.640, 2026-12-05: "I've proposed opening an issue").
 
-    Only when the newest answered card was the denied one and nothing is
-    waiting. Never raises.
+    Only when the newest answered card was the denied one. `waiting` is kept
+    for callers but no longer decides (2026-12-11): the owner's own Deny is a
+    fact about THIS answer's card, and an unrelated card sitting in the queue
+    (a field test leaves several) must not hide it. Never raises.
     """
     try:
-        if waiting != 0 or isinstance(waiting, bool):
-            return ""
         for step in reversed(list(steps or [])):
             outcome = str((step or {}).get("outcome") or "")
             if outcome in ("approved", "timed_out"):
@@ -1462,13 +1488,16 @@ def denial_line_owed(text: str, steps, waiting=None) -> str:
 def strip_answered_card_claim(text: str, steps, waiting=None) -> tuple:
     """(text without sentences saying an answered card still waits, how many).
 
-    Only when this answer had a card refused or timed out AND the live list
-    says nothing is waiting (`waiting == 0`); an unreadable list changes
-    nothing. Never raises.
+    Only when this answer had a card refused or timed out. `waiting` no longer
+    decides (2026-12-11, field test on 0.2.770): the model's words are written
+    after every card of this answer is answered, so a "waiting for your
+    approval" sentence is about a card that is over - and an UNRELATED card
+    left in the queue (or an unreadable queue) kept the false sentence on
+    screen after the owner pressed Deny. Never raises.
     """
     original = str(text or "")
     try:
-        if waiting != 0 or isinstance(waiting, bool) or not answered_card_line(steps):
+        if not answered_card_line(steps):
             return original, 0
         parts = re.split(r"([^.!?\n]+[.!?]*)", original)
         kept, dropped = [], 0
@@ -1477,6 +1506,54 @@ def strip_answered_card_claim(text: str, steps, waiting=None) -> tuple:
                 said = _unquoted(part).strip().replace("\u2019", "'")
                 if (_STILL_WAITING.search(said) and not _NOT_WAITING.search(said)
                         and not _NOT_A_CLAIM.search(said)):
+                    dropped += 1
+                    continue
+            kept.append(part)
+        if not dropped:
+            return original, 0
+        out = re.sub(r"[ \t]+\n", "\n", "".join(kept))
+        return re.sub(r"\n{3,}", "\n\n", out).strip(), dropped
+    except Exception:                                        # noqa: BLE001
+        return original, 0
+
+
+#: "Issue #2 is closed." / "PR 7 has been merged." - a third-person STATE
+#: sentence. It can be a true read of GitHub, so it is only ever a claim when
+#: the owner pressed Deny on a GitHub write in this answer AND nothing was read
+#: from GitHub in it (field test 2026-12-11: "close issue 2" after Deny said both
+#: "I can't close that issue" and "Issue 2 is closed").
+_GITHUB_STATE_CLAIM = re.compile(
+    r"\b(?:issue|pull\s+request|pr)\s+#?\d+\s+(?:is|was|has\s+been|got)\s+"
+    r"(?:now\s+|successfully\s+)?(?:closed|merged|reopened|re-?opened|renamed)\b"
+    r"|\b(?:closed|merged|reopened|renamed)\s+(?:issue|pull\s+request|pr)\s+#?\d+\b",
+    re.I)
+
+
+def strip_denied_state_claim(text: str, steps) -> tuple:
+    """(text without sentences saying a GitHub thing changed state, how many).
+
+    Only when this answer's newest GitHub write was DENIED, no action
+    succeeded, and no GitHub tool ran ok in it (so the sentence is not a read
+    of the page). The denied-card line says the true thing in their place.
+    Never raises.
+    """
+    original = str(text or "")
+    try:
+        gh_steps = [x for x in (steps or []) if isinstance(x, dict)
+                    and str(x.get("tool") or "").startswith("github_")]
+        writes = [x for x in gh_steps if str(x.get("outcome") or "") in
+                  ("denied", "timed_out", "approved") or not x.get("ran")]
+        if not writes or str(writes[-1].get("outcome") or "") != "denied":
+            return original, 0
+        if action_succeeded(steps) or any(x.get("ran") and x.get("ok") for x in gh_steps):
+            return original, 0
+        parts = re.split(r"([^.!?\n]+[.!?]*)", original)
+        kept, dropped = [], 0
+        for i, part in enumerate(parts):
+            if i % 2 == 1 and part.strip():
+                said = _unquoted(part).strip().replace("\u2019", "'")
+                if (_GITHUB_STATE_CLAIM.search(said) and not _NOT_A_CLAIM.search(said)
+                        and not re.search(r"\b(?:not|n't|never|no\s+longer)\b", said, re.I)):
                     dropped += 1
                     continue
             kept.append(part)

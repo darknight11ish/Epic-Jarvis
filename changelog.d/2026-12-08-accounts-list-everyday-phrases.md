@@ -1,1 +1,0 @@
-- **Atlas understands more ways of asking which accounts are connected.** "What accounts do I have connected", "show my connected accounts" and "are my accounts set up" now get the real accounts list straight away, the same answer "which accounts are connected" always gave, instead of going to the model. It only lists; connecting or disconnecting still goes through its own card.

@@ -13,12 +13,12 @@ hardware.
 <!-- status:start -->
 ## Status at a glance (rewritten by `field_log.py` every time you mark a result)
 
-**12 checks passed, 81 still to do** (of 93). Only PASS counts as passed.
+**12 checks passed, 87 still to do** (of 99). Only PASS counts as passed.
 
 | Result | Count | Meaning |
 |---|---|---|
 | PASS | 12 | done on the real PC or phone, with its date below |
-| TODO | 63 | never tried on real hardware |
+| TODO | 69 | never tried on real hardware |
 | RETEST | 9 | failed or unclear on an older build; a fix has shipped; run again |
 | FAIL | 3 | failed and no fix is known to have shipped |
 | PARTIAL | 6 | part worked, part did not or was not tried |
@@ -41,7 +41,7 @@ hardware.
 - E10 (2026-12-10, PC): Say undo that after creating a note, then delete the zz two note.
 - E18 (2026-12-07, PC): Ask remind me every day at 9am to water the test plant.
 
-### To do (81): do these, in this order
+### To do (87): do these, in this order
 
 - A1 **TODO** (PC): Click Incognito on the chat bar
 - A10 **TODO** (PC): Open Settings, Updates.
@@ -105,6 +105,11 @@ hardware.
 - C7 **TODO** (Phone): Settings, Voice, **Buzz feedback**: try Off, Light, Normal, Strong
 - C8 **TODO** (Phone): On the Today card, under "From your briefing", tap **Show goals**.
 - C9 **TODO** (Phone): Brain, Money and time
+- D10 **TODO** (PC): **REA, step 2: a made-up target.** Make the folder C:\atlas-test, copy any small program
+- D11 **TODO** (PC): **REA, step 3: turn it on, then check.** Turn on both switches ([rea] enabled = true in 
+- D12 **TODO** (PC): **REA, step 4: install the helper.** Say install the reverse engineering helper
+- D13 **TODO** (PC): **REA, step 5: read a made-up program.** Say reverse engineer C:\atlas-test\sample.exe, j
+- D14 **TODO** (Phone): **REA from the phone.** With D11 done, on the phone open All features and abilities and fi
 - D2 **TODO** (PC): Say tailor my resume to this job: and paste a posting
 - D3 **TODO** (PC): Say connect my Google Tasks.
 - D4 **TODO** (PC): Needs D3
@@ -112,6 +117,7 @@ hardware.
 - D6 **TODO** (PC): Set [memory] tidy_duplicates = "on" with Overnight memory tidying on
 - D7 **TODO** (PC): Set [verify] post_answer = "shadow", ask 10 normal questions, then switch it back off.
 - D8 **TODO** (PC): Run: py -3 tools\tool_eval\ollama_tool_eval.py (see tools\tool_eval\README.md), then 
+- D9 **TODO** (PC): **Reverse Engineer Anything (REA), step 1: it is really off.** Do not change any setting
 - E11 **PARTIAL** (PC): Open the "Used 5 memories" list under an answer.
 - E12 **PARTIAL** (PC): Settings, Folders: look for "Update from a later export".
 - E13 **PARTIAL** (PC): Ask can you scan a file for viruses.
@@ -218,7 +224,7 @@ the real name in the notes.
 | B14 | PC | Say `what was I doing yesterday`. Then `turn on chats in my timeline` and press **Deny**. | First: Atlas tells you the sources are off. Second: one card; Deny leaves it off. | TODO | - |
 | B15 | PC | Say `scan my storage`. | What Atlas uses and what is safe to clear. A look only: nothing is deleted. | TODO | - |
 | B16 | PC | Say `what skills do you have` and `what connectors do you have`. Then Settings, Skills, Install from a folder, pick the `skills\weekly-review` folder from the repository, and press **Deny** on the card. | Both answers list the real skills and connectors. Install raises its usual card; Deny installs nothing. | TODO | - |
-| B17 | PC | Needs the GitHub tool on. Say `list the open pull requests`. Then `edit issue 1 title to Field test` and press **Deny**. | Only real pull requests (compare with GitHub; **none invented**, this failed on 2026-11-29). The edit card shows the "before" text read from GitHub. Deny sends nothing. | **RETEST** | 2026-12-08: 'close issue 2' FAIL (the small model answered with no tool). The PC's gh login was rejected (401) on 12-10. The 'list open pull requests' invented-number failure of 2026-11-29 was not retried. Edit-issue card not tried. |
+| B17 | PC | Needs the GitHub tool on. Say `list the open pull requests`. Then `edit issue 1 title to Field test` and press **Deny**. | Only real pull requests (compare with GitHub; **none invented**, this failed on 2026-11-29). The edit card shows the "before" text read from GitHub. Deny sends nothing. | **RETEST** | 2026-12-08: 'close issue 2' FAIL (the small model answered with no tool). The PC's gh login was rejected (401) on 12-10. The 'list open pull requests' invented-number failure of 2026-11-29 was not retried. Edit-issue card not tried. 2026-12-11 (0.2.770/0.2.778): after Deny the chat kept "Waiting for your approval" and one reply said both "I can't close that issue" and "Issue 2 is closed" - fixed in code (PR for "Fix GitHub chat wording"); RETEST on PC and phone after it ships. |
 | B18 | PC | Say `should I switch presets`. | One line offering one preset with the speeds and scores recorded for it, and Switch / Not now / Don't suggest this again. Press Not now. It never switches by itself and never suggests the cloud. | TODO | - |
 | B19 | PC | Open Write like me and follow the guided "Teach Atlas your writing" flow: pick a kind, write two samples, pick which of two drafts sounds more like you. | Each step works and nothing is saved before you say so. The progress screen shows your picks and Atlas's own score. | TODO | - |
 | B20 | PC | Needs the quiz tool on. Say `teach me about how a heat pump works`. Answer wrongly on purpose once, then say `hint`, then `stop`. | A small explanation, a question to say back, strict marking (a wrong answer is never marked right), a hint, and stop ends the lesson. | **RETEST** | 2026-12-08: 'quiz me on the planets' FAIL (no tool ran). 2026-12-10: 'quiz me on my notes' PASS (asked what to quiz on). Marking test not ready: right answers marked right only 33% (need 85%). Fixes shipped 12-10, retest. |
@@ -273,6 +279,12 @@ live in `jarvis-framework.toml` beside the backend; turn them back off after.
 | D6 | PC | Set `[memory] tidy_duplicates = "on"` with Overnight memory tidying on. Say the same fact twice in nearly the same words, check next morning. | One "Said twice?" card. Nothing changes without your yes. | TODO | - |
 | D7 | PC | Set `[verify] post_answer = "shadow"`, ask 10 normal questions, then switch it back off. | Nothing visible changes (shadow only records). Write if answers got slower. | TODO | - |
 | D8 | PC | Run: `py -3 tools\tool_eval\ollama_tool_eval.py` (see `tools\tool_eval\README.md`), then `py -3 tools\tool_eval\check_no_regression.py <the results file it wrote>`. Atlas must be idle. | The check says no regression. This is the first measured run of the "asks when", "no tool called" and "planted text" fixes on the real model. Write the numbers. | TODO | - |
+| D9 | PC | **Reverse Engineer Anything (REA), step 1: it is really off.** Do not change any setting. Say `reverse engineer the file C:\atlas-test\sample.exe` (make that folder first, see D10). | Atlas says the tool is off and where to turn it on. No card appears, and nothing is opened. | TODO | NOT TESTED on real hardware. |
+| D10 | PC | **REA, step 2: a made-up target.** Make the folder `C:\atlas-test`, copy any small program into it and rename the copy `sample.exe` (for example copy Notepad from `C:\Windows\System32`). Then Settings, Folders Jarvis may look in: add `C:\atlas-test`. Never point REA at a program you care about, at anything with passwords, or at a real bank or work app. | The folder is on the list. Nothing else changes yet. | TODO | NOT TESTED on real hardware. |
+| D11 | PC | **REA, step 3: turn it on, then check.** Turn on both switches (`[rea] enabled = true` in `jarvis-framework.toml`, then the `rea_investigate` switch in Settings, What asks first, under "Let the AI use this"; the switch asks for a card and Windows Hello). Restart the backend. Say `check whether reverse engineering is ready`. | One approval card for the check (press Approve). Then a plain readout of which parts are installed and which are not. | TODO | NOT TESTED on real hardware. If it says the helper is not installed, go to D12. |
+| D12 | PC | **REA, step 4: install the helper.** Say `install the reverse engineering helper`. Read the card (it names the one package and its exact version). Press Approve only if you want it. | A separate card for the install, then a plain "installed" or a plain reason it failed. Nothing is downloaded before you press Approve. Press Deny to skip (then mark SKIP). | TODO | NOT TESTED on real hardware. |
+| D13 | PC | **REA, step 5: read a made-up program.** Say `reverse engineer C:\atlas-test\sample.exe, just show its layout`. Then say `reverse engineer https://example.com`. | First: one card, then a short summary of the file's layout and symbols, labelled as outside text. Second: refused with no card, because REA only reads files on this PC. Afterwards turn both switches back off. | TODO | NOT TESTED on real hardware. Mark BLOCKED if D12 could not install. |
+| D14 | Phone | **REA from the phone.** With D11 done, on the phone open All features and abilities and find "Inspect a program or app statically" (also shown as Reverse Engineer Anything). Then, in a chat on the phone, say `reverse engineer C:\atlas-test\sample.exe`. | The feature page says what it is and that it is off by default. The chat raises the same kind of card on the phone, and Deny stops it. The phone never opens the file itself. | TODO | NOT TESTED on real hardware. Needs the phone paired and D10 done. |
 
 ## E - Older results carried over (from the 2026-12-07 to 12-10 runs)
 

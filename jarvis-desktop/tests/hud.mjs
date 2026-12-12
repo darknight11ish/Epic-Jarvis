@@ -1121,6 +1121,9 @@ await check("every rule that sizes the face keeps its base and multiplies the sa
   // shell rule written as a bare width/height fails here, which is the point:
   // it would not follow the chosen size.
   const rules = [...css.matchAll(/(?:^|\n)([^\n{}]*#reactor[^{}]*)\{([^}]*)\}/g)]
+    // The short-window caps (E17, 2026-12-11) only ever make the face smaller, so they
+    // are not layouts; tests/hud-short-window.mjs proves what they do.
+    .filter((m) => !/#shell:not\(\[data-core="pinned"\]\) #reactor/.test(m[1]))
     .map((m) => ({ selector: (m[1] || "").trim(), body: m[2] }))
     .filter((rule) => /\bwidth\s*:/.test(rule.body) || /\bheight\s*:/.test(rule.body));
   assert.equal(rules.length, 12,

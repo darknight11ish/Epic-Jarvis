@@ -7,6 +7,8 @@
 //!
 //! * [`brain_habits`] - `GET /api/habits`: every habit, each with its recent
 //!   ticks, plus the PC's own limits and sentences. A read.
+//! * [`brain_habit_days`] - `GET /api/habits/<id>?days=365`: one habit with a
+//!   year of ticks, for its year grid and month calendar. A read.
 //! * [`brain_habits_create`] - `POST /api/habits {"text"}`: a new habit.
 //! * [`brain_habits_tick`] - `POST /api/habits/<id>/tick`: today's tick. The
 //!   PC picks the day, so this window's clock never decides one.
@@ -38,6 +40,9 @@ pub(crate) const HABITS_MISSING: &str =
     "Your PC's Atlas does not have habit check-ins yet - update the backend on the PC.";
 pub(crate) const MOOD_MISSING: &str =
     "Your PC's Atlas does not have the mood log yet - update the backend on the PC.";
+
+/// How many days back a habit's year grid and month calendar read.
+pub(crate) const HABIT_CALENDAR_DAYS: u32 = 365;
 
 const HABITS_TOO_OLD: &str = "Not changed: your PC's Atlas does not have habit check-ins yet.";
 const MOOD_TOO_OLD: &str = "Not changed: your PC's Atlas does not have the mood log yet.";
@@ -145,6 +150,24 @@ pub(crate) fn redact_habits(mut list: serde_json::Value) -> serde_json::Value {
     list
 }
 
+/// One habit's answer with its words and every tick's words taken out.
+pub(crate) fn redact_habit(mut one: serde_json::Value) -> serde_json::Value {
+    if let Some(obj) = one.as_object_mut() {
+        if let Some(serde_json::Value::Object(h)) = obj.get_mut("habit") {
+            h.insert("text".into(), serde_json::json!(""));
+            if let Some(serde_json::Value::Array(ticks)) = h.get_mut("history") {
+                for t in ticks.iter_mut() {
+                    if let Some(t) = t.as_object_mut() {
+                        t.insert("words".into(), serde_json::json!(""));
+                    }
+                }
+            }
+        }
+        obj.insert("hidden".into(), serde_json::json!(true));
+    }
+    one
+}
+
 /// The mood history with every entry's own words taken out. Numbers and days
 /// stay.
 pub(crate) fn redact_mood(mut list: serde_json::Value) -> serde_json::Value {
@@ -208,6 +231,30 @@ pub async fn brain_habits(app: AppHandle) -> Result<serde_json::Value, String> {
     Ok(
         if crate::lock::private_hidden(&app) && answer.get("available") != Some(&false.into()) {
             redact_habits(answer)
+        } else {
+            answer
+        },
+    )
+}
+
+/// One habit with a year of ticks (`GET /api/habits/<id>?days=365`), for its
+/// year grid and month calendar. A read: never held. The habit's words come
+/// back blanked while private lists are hidden, like the list's.
+#[tauri::command]
+pub async fn brain_habit_days(app: AppHandle, id: String) -> Result<serde_json::Value, String> {
+    if !valid_habit_id(&id) {
+        return Err(NO_SUCH_HABIT.to_string());
+    }
+    let answer = get(
+        &app,
+        &format!("/api/habits/{id}?days={HABIT_CALENDAR_DAYS}"),
+        "habit",
+        HABITS_MISSING,
+    )
+    .await?;
+    Ok(
+        if crate::lock::private_hidden(&app) && answer.get("available") != Some(&false.into()) {
+            redact_habit(answer)
         } else {
             answer
         },

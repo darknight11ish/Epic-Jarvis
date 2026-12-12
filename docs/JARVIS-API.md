@@ -944,6 +944,15 @@ capture" or "turn off screen hiding". The setting is the PC app's own: the
 desktop applies it, asking Windows Hello before turning it off. The phone
 ignores the field.
 
+**`screenshots` in `X-Jarvis-Route`** (2026-12-11): `"allow"` or `"block"` on a
+fast-path answer (`"quick": "screenshot_set"`) to "allow screenshots" or "block
+screenshots again". The phone applies it to its own Security setting "Allow
+screenshots while locked" (`Security.allowCapture`, off by default) through the
+same checked path as the Security screen: allowing loosens, so it asks the
+fingerprint or PIN first and says so; blocking is instant. The PC ignores the
+field (its switch is `screen_hiding`). "Why can't I take screenshots?" is
+`"quick": "screenshot_block"`, words only.
+
 **`where` in `X-Jarvis-Route`** (`chat-stream.patch`): `"local"` or
 `"cloud"` - where the answer was made - with `lane` set to the lane that
 really answered. The apps' Local/Cloud badge reads it (an older backend
@@ -2536,7 +2545,7 @@ checks the origin and the token like every other private route.
 | `POST /api/task/resume` | `{}` | **202** `{"ok", "task", "asking": true, "message"}`; **409** nothing paused / a resume card already waiting | **Runs nothing.** Raises ONE approval card (same action, so the same tier, as the original task) listing every remaining step via the module's own `describe()`. Runs those steps only on an allowed verdict. |
 | `POST /api/task/note` | `{"note": "…"}` (≤ 1000 chars kept) | 200; **400** empty; **409** nothing to attach to | Kept with the running (else paused) task. Given to the model when the current step finishes; shown on a resume card. Changes no step. |
 | `POST /api/pending/<id>/amend` | `{"note": "…"}` (≤ 1000 chars kept) | 200 `{"ok", "id", "kept": true, "message"}`; **400** empty; **409** card no longer waiting; **503** queue unreadable | Kept with that one card, which does not change. Given to the model with the owner's answer, approve or deny. |
-| `GET /api/task` | — | `{"available", "now", "running", "paused", "last_resumed", "recent"}`; `now` (2026-12-04) lists what is being worked on: `{"kind": "task"\|"benchmark"\|"preset"\|"answer", "title", "step", "of", "percent", "seconds", "seconds_left", "estimated"}`, with `null` wherever there is nothing real to count, and never any chat, note or search text. Each `running` entry is `{"id", "tool", "started"}` (`started` in seconds since 1970, the PC's clock) | Ids, tool names and step counts. Never a note's text. Since 2026-09-28 the desktop widget reads it, every 2 s and only while `activity` is `"working"`, for "Jarvis is working on your screen, 0:42 - Stop": shown while a `running` entry has `tool: "control_computer"`, timed from its `started` (or from when first seen, if the two clocks disagree by hours). That Stop calls the same stop as the Stop everything key (`POST /api/stop_all`). Since 2026-12-08 the `now` item with `kind: "preset"` is also drawn as one line in the desktop command bar and above the phone's Home chat box ("Loading the \"General\" preset · 23 s so far · about 17 s left (estimate)" - the PC's title, then times; `seconds_left` only when it has an estimate from last time), cleared when the PC stops listing it. The phone reads this route with GET only and draws nothing else from it. The screen-control widget line is desktop only (ARCHITECTURE §8). |
+| `GET /api/task` | — | `{"available", "now", "running", "paused", "last_resumed", "recent"}`; `now` (2026-12-04) lists what is being worked on: `{"kind": "task"\|"benchmark"\|"preset"\|"answer"\|"approval"\|"download"\|"tool"\|"tidy"\|"job", "title", "step", "of", "percent", "seconds", "seconds_left", "estimated"}`, with `null` wherever there is nothing real to count, and never any chat, note or search text. Each `running` entry is `{"id", "tool", "started"}` (`started` in seconds since 1970, the PC's clock) | Ids, tool names and step counts. Never a note's text. Since 2026-09-28 the desktop widget reads it, every 2 s and only while `activity` is `"working"`, for "Jarvis is working on your screen, 0:42 - Stop": shown while a `running` entry has `tool: "control_computer"`, timed from its `started` (or from when first seen, if the two clocks disagree by hours). That Stop calls the same stop as the Stop everything key (`POST /api/stop_all`). Since 2026-12-08 the `now` item with `kind: "preset"` is also drawn as one line in the desktop command bar and above the phone's Home chat box ("Loading the \"General\" preset · 23 s so far · about 17 s left (estimate)" - the PC's title, then times; `seconds_left` only when it has an estimate from last time), cleared when the PC stops listing it. Since 2026-12-11 `now` also lists a waiting approval card ("Waiting for your OK: <the gate's own safe title>", never the card's text), a model download, a tool that has run 3 s or more, the overnight memory tidy once it has run 3 s, and a background job; and while a card waits, the `activity_detail` beside "thinking"/"working" says the same instead of staying empty (`effective_activity`). Chat answers "how's it going", "any update", "is it done yet" and similar from this list. The phone reads this route with GET only and draws nothing else from it. The screen-control widget line is desktop only (ARCHITECTURE §8). |
 
 `activity: "paused"` (with `activity_detail` like "Paused with 2 steps not
 run…") is reported from the moment a run stops at a pause until it is
@@ -11683,8 +11692,7 @@ non-negotiable rules (`CLAUDE.md`) and the shape below.
   `send_file_to_phone`.
 - **Raw and powerful:** `shell_exec`, `control_computer`, `control_phone`,
   `browser_control`, `read_web_page`, `connect_account`, `rea_investigate` -
-  the raw Tier C set, switchable since 2026-11-04. REA also needs its own
-  `[rea] enabled = true`; browser control also needs its own switch (the
+  the raw Tier C set, switchable since 2026-11-04. REA's second switch, `[rea] enabled = true`, is written by the same card; browser control also needs its own switch (the
   second card's browser lane, or the headless browser); `web_search` also needs
   Settings, Web search on. Each card says which.
 - **Everyday helpers:** `calculator`, `memory_search`, `file_read`,
@@ -11832,8 +11840,8 @@ never just a name. Where that description is a NAME rather than an action -
 saying what using it means ("it can tap and type on your phone over the cable,
 one approved plan at a time"), so nobody is asked to switch on a phrase they
 cannot picture (`jarvis_asks_first.CARD_USES`). Where another switch must also
-be on, the card adds a paragraph naming it - `rea_investigate` its
-`[rea] enabled = true`, `web_search` its Settings, Web search switch,
+be on, the card adds a paragraph naming it - `rea_investigate` says its
+`[rea] enabled = true` is turned on by that same card, `web_search` its Settings, Web search switch,
 `browser_control` its second-card browser lane or the headless browser - because
 otherwise "offered" would be a promise the card cannot keep.
 `send_file_to_phone` keeps its own paragraph: off by default on purpose, asking
@@ -18216,6 +18224,9 @@ and chat history":
 | `events_count` | number | no | calendar events in today's briefing - the count only, never titles |
 | `disk_free` | progress | no | free space on the PC's main drive |
 | `focus` | progress | no | time left in a focus session - never what it is on |
+| `events` | list | yes | today's calendar lines from today's briefing (added 2026-12-11) - the same words the briefing shows, never the "and N more" tail |
+| `habits_today` | progress | no | how many of your habits you ticked today, as "2 of 3 done" - a count, never a habit's name (added 2026-12-11) |
+| `jobs_tracked` | number | yes | how many applications the job tracker holds (added 2026-12-11); private because a job search is the owner's own business |
 
 **Buttons** - exactly the five Quick Settings tile actions (§81.2), the same
 wire names and words: `focus` "Focus session" (25 minutes), `timer` "10-min
@@ -18424,12 +18435,13 @@ and events.
   `rgba(4, 7, 12, 0.86)`).
 - **Phone, Brain -> Widgets** (`WidgetsPlate.kt`, `net/JarvisWidgets.kt`):
   the same list, previews and box, and **On your home screen**: which saved
-  widget each of the three slots shows (kept on the phone, ids only).
+  widget each of the **six** slots shows (kept on the phone, ids only; three
+  until 2026-12-11).
   Since 2026-11-14 a draft is drawn rather than described: the plate reads
   `GET /api/widgets/show?id=d…` and renders the preview exactly as the widget
   will look, filled in with real numbers, with the accent, shade and contrast
   pickers under it; Add sends the look the owner last saw (§86.1.2). The
-  slot count and the app's three board receivers are held equal by
+  slot count and the app's six board receivers are held equal by
   `JarvisWidgetsTest.everySlotHasAReceiver` - they were not before 2026-10-30,
   when the picker offered five and the app shipped three.
   **Put it on my home screen** (`widget/WidgetPin.kt`, added 2026-10-30): the
@@ -28896,7 +28908,10 @@ inspection-family tools claim `readOnlyHint`.
 
 **Two switches, both off by default.** `[rea] enabled = false` in the template, and the tool must
 also be named in `[tools].enabled`. With either missing the tool costs no tokens and is not
-offered.
+offered. **One tap since 2026-12-11:** the page's ONE card for `rea_investigate` (Settings, What
+asks first, either app) writes BOTH in a single atomic change (`jarvis_asks_first.rewrite_rea_enabled`
+beside `rewrite_tools`), and turning the tool off sets `[rea] enabled = false` too. The card says so.
+No new route and no new gate row; the card still approves no USE - every call raises its own card.
 
 **The one tool, and its 200 actions.** Arguments: `action`, `target` (a full path inside "Folders
 Jarvis may look in", when the action takes a file or folder), `arguments` (that action's own
@@ -35315,6 +35330,7 @@ card-gated rule for sensitive facts).
 | `GET /api/habits` | every habit, newest first, each with its own recent ticks (rows, never a rate) | none |
 | `POST /api/habits` | create a habit: its own words, an optional `rule`; sets up ONE repeating job of kind `habit_checkin` at once | **none** - the cardless `plain_repeat` class, like a plain repeating reminder (decided 2026-09-26) |
 | `GET /api/habits/<id>` | one habit and its ticks | none |
+| `GET /api/habits`, `GET /api/habits/<id>` with `?days=N` | the same, with ticks going back N days instead of 30 (1 to 400; a missing or unreadable value means 30). Both apps ask `?days=365` on one habit for its year grid and month calendar (2026-12-11, display only: nothing is sent, nothing is worked out but a plain count of ticked days) | none |
 | `POST /api/habits/<id>/tick` | record ONE tick, body `{"day"?: "YYYY-MM-DD", "words"?}` | none - the same class as ticking a to-do |
 | `POST /api/habits/<id>/untick` | take back one day's tick | none |
 | `POST /api/habits/<id>/stop` | stop tracking: deletes the repeating job and **keeps every tick** | none - immediate, one tap |
@@ -36686,7 +36702,10 @@ other tool, and §184.10 says what the shipped list names on this tree.
   behind its ONE `conversation_clear` card. The explainer and `open_area` from
   the first sketch are still NOT built; the portrait's routes and the existing
   `feature_guide` answer that side.
-- **The storage routes have no chat tools and no app screen yet**, on the tree
+- **The storage routes have one chat start and no app screen yet** (2026-12-11:
+  "clear my temp files" in chat raises the same ONE `storage_cleanup` card
+  through `POST /api/storage/cleanup`, never anything on its own; no model tool
+  and no app page yet), on the tree
   this was written from: `/api/storage/scan`, `/api/storage/cleanup/plan` and
   `/api/storage/cleanup` answer and are fully tested, but no `storage_scan`/
   `storage_cleanup` model tool is registered and neither app draws a storage
@@ -43128,3 +43147,24 @@ Not a route: a model tool, offered only when both its Tools-page switch and `[me
 `GET /api/tutor-settings` answers `{"ok", "title", "detail", "chunk", "hints", "depth", "length", "defaults", "settings": [{"key", "title", "value", "choices": [{"id", "label"}]}]}` for the four choices of "teach me": `chunk` (`short`, `normal`, `long` = 2, 4 or 6 sentences a piece), `hints` (0, 1 or 2 before Atlas tells the answer) `depth` (`beginner`, `normal`, `challenge`) and, since 2026-12-11, `length` (`quick`, `normal`, `deep`: 3, 5 or 10 quiz questions; 5, 12 or 20 lesson parts; brief, standard or detailed study notes; `normal` is what Atlas always did). `POST /api/tutor-settings` takes any of them (`{"chunk": "long"}`) and answers the same body plus `said`; a value that is not one of the choices is `400 bad_value` with a sentence, never replaced. Cardless; it paces a lesson and never changes how strictly an answer is marked. It is saved in `tutor-prefs.json` beside the other settings, read by `jarvis_tutor.settings()` (a lesson's own arguments beat it and are not saved). Installed by the ready plug-in `tutor-settings` (`jarvis_tutor_prefs.install`), no patch.
 
 The `quiz_me` tool's `mode: "teach"` now also starts from `transcript` (pasted words, time stamps and "[Music]" cues removed) or `video` (a YouTube link). A video raises the same one approval card per link as the video quiz (`jarvis_youtube`, `purpose: "lesson"`); after the tap, `op: status` starts the lesson from the captions, which the module hands over once and does not keep. Both are outside text. Lines of a source that read like instructions to Atlas (`jarvis_injection` medium or high) are dropped and the learner is told how many; an answer that reads like an instruction to the marker (high) can never be a "got it". Design record: `decisions.d/2026-12-09-tutor-video-sources-and-settings.md`.
+
+
+## 239. What each paired phone may do: per-phone abilities (added 2026-12-11)
+
+KDE Connect idea 1 (ideas only). Until now every ability was a PC-wide switch; since a device key names its device (section 90) the PC can narrow ONE phone. `backend/jarvis_devices.py` (shipped whole, no patch).
+
+- **The abilities** (`ABILITIES` in the module, same ids everywhere): `media` (`/api/media`, `/api/media/control`), `notifications` (`/api/notifications/phone`), `upload` (`/api/upload/*`), `receive_files` (`/api/files/send`, `/download`, `/ack`). A prefix matches the path and anything below it, never a lookalike.
+- **All ON until switched OFF.** A device row holds only `abilities_off` (a list of ids). Absent means everything on, so no registry is migrated; an id this build does not know is kept and ignored; a list that is not a list of strings makes the registry unreadable, like a bad label. A removed and re-paired phone starts with everything on.
+- **`GET /api/devices`** adds `abilities: [{"id", "what", "on"}]` to every paired phone's row (not the PC's) and `can_set_abilities` (true only for a request from this PC).
+- **`POST /api/devices/abilities`** `{"id", "ability", "on"}` - this PC only (`403 {"pc_only": true}` from any other device, so a phone cannot widen itself), no card (everything starts on, and the owner is at the PC). **200** `{"ok", "id", "ability", "on", "abilities", "said"}`; **400** `bad_request` / `no_such_ability` / `not_narrowable` (the PC); **404** `no_such_device`. Audit line `devices.ability` (ids only).
+- **Enforcement** is in the token check, by path, for a device key only; this PC and the old shared key are never narrowed. A switched-off route answers **423** `{"ok": false, "reason": "ability_off", "ability": "<id>", "error": "<sentence>"}`. It is not 401/403 on purpose: the phone reads those as "your key is bad, pair again".
+- **Desktop:** Settings, Devices, a checkbox per ability on each phone (`devices.js`, command `devices_abilities`). **Phone:** read-only "Switched off on your PC: ..." under each phone (`Devices.abilitiesLine`). See `docs/ARCHITECTURE.md` section 8.
+- **Tests:** `backend/test_devices.py` (`t_per_phone_abilities`), `jarvis-desktop/tests/devices.mjs`, `DevicesTest.kt`. **Not field-tested on a real phone.**
+## Open the Projects screen by chat (2026-12-11)
+
+"Open my projects", "open projects", "open the project board", "show my projects" and "show the Atlas project" (the name must be a project in projects.db; otherwise the sentence is not claimed and goes on as before) open the Brain's Projects tab. They never reach the model, raise no card and change nothing. `X-Jarvis-Route` carries `quick: "open_app"` (for "open ...") or `quick: "project_open"` (for "show ...") plus:
+
+* **From the PC:** `open_brain: "projects"`. The desktop opens the Brain on its Projects tab (`open_fix_place` place `projects`, `windows::BRAIN_PLACES`); the HUD page's injected bootstrap does the same.
+* **From the phone:** `open_app_kind: "jarvis"` and `open_place: "projects"`. The phone's existing `OpenPlace` table maps it to Brain -> Projects. (Plain "open my projects" typed on the phone follows the same path as "open the Brain": the phone is told the PC's answer in words.)
+
+A named project is only said back ("Opening your projects (\"Atlas\" is on the list.)"); the screen shows every project. Not field-tested on a real PC or phone.

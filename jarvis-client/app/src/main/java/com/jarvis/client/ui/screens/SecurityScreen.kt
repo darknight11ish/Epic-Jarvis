@@ -143,6 +143,14 @@ fun SecurityScreen(
                                 onPick = { onChange(security.copy(relockAfter = it)) },
                             )
                         }
+                        Gap(12)
+                        SwitchRow(
+                            title = SecurityRules.ALLOW_CAPTURE_TITLE,
+                            detail = SecurityRules.ALLOW_CAPTURE_DETAIL,
+                            checked = security.allowCapture,
+                            enabled = !busy,
+                            onChange = { onChange(security.copy(allowCapture = it)) },
+                        )
                     }
                 }
             }

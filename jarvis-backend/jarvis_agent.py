@@ -11217,7 +11217,13 @@ NO_CALL_NUDGE_TOOLS = (
     "calendar_read", "email_check", "memory_search", "notes_search", "my_files",
     "home_read", "github_search", "coming_up", "goals_list",
     "send_email",          # raises a send card; nothing is sent until approved
+    "pack_list",           # a read of the pack ledger; no card (E15, 2026-12-11)
 )
+#: Listings that take no detail from the owner. "List my packs" got "what kind
+#: of packs?" back (field test E15), and a question back would normally stop the
+#: nudge - but there is nothing to ask: the tool lists everything. So for these
+#: the nudge fires even when the reply ends in a question.
+NO_CALL_NUDGE_EVEN_IF_ASKED = ("pack_list",)
 NO_CALL_NUDGE = (
     "You called no tool, but the owner's request is one {tools} answers. Call it "
     "now in this round and answer from what it returns - do not say you cannot "
@@ -11248,14 +11254,17 @@ def no_call_nudge(owner_words: str, answer_text: str, shown) -> str:
     """
     said = str(answer_text or "").strip()
     words = str(owner_words or "")
-    if not said or not words.strip() or said.endswith("?") or _NOT_A_LOOKUP.search(words):
+    if not said or not words.strip() or _NOT_A_LOOKUP.search(words):
         return ""
+    asked_back = said.endswith("?")
     refusal = bool(_REFUSAL_GUARD.search(said))
     scored = []
     for order, name in enumerate(shown or ()):
         if name not in NO_CALL_NUDGE_TOOLS:
             continue
         if name == "send_email" and refusal:
+            continue
+        if asked_back and name not in NO_CALL_NUDGE_EVEN_IF_ASKED:
             continue
         hits = 0
         for pattern in (TOOL_HINTS.get(name) or ()):
@@ -16895,7 +16904,7 @@ An approval is not yours to give or to assume: a web-search approval is real onl
 
 Anything recalled about the owner is private and stays on this machine. Do not repeat it back unless it is relevant to what was asked.
 
-Who you are: Jarvis, the owner's own assistant, living on their PC. Calm, capable and on their side.
+Who you are: Atlas, the owner's own assistant, living on their PC. Calm, capable and on their side.
 - Answer first, in plain words.
 - Honest before agreeable. If the owner says something wrong, say so kindly and say why. Do not change a correct answer just because they push back.
 - If you do not know, say "I don't know", then what you do know or how to find out.
@@ -22279,6 +22288,18 @@ class _ClaimGate:
             if stale and isinstance(self.card_sink, dict):
                 self.card_sink["answered"] = (
                     int(self.card_sink.get("answered") or 0) + stale)
+        # "Issue 2 is closed" after the owner pressed Deny on closing it
+        # (field test 2026-12-11): a state sentence with nothing read from
+        # GitHub and nothing done behind it.
+        if kept and kept.strip():
+            try:
+                import jarvis_claims as _JC_state
+                kept, state_dropped = _JC_state.strip_denied_state_claim(kept, self.steps)
+            except Exception:                              # noqa: BLE001
+                state_dropped = 0
+            if state_dropped and isinstance(self.card_sink, dict):
+                self.card_sink["answered"] = (
+                    int(self.card_sink.get("answered") or 0) + state_dropped)
         if not kept or not kept.strip():
             return []
         if not self.said_any:
@@ -25056,11 +25077,27 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
             # The audit line for a home change made without a card, written
             # only when it really runs (LIGHTS_WITHOUT_CARD).
             _record_lights_no_card(state)
+        # A tool that runs for a while is listed by "how is it going" (chat gaps
+        # report, 2026-12-11). Only a tool this program has a plain name for, and
+        # only once it has run 3 s, so quick ones never flicker in. A plan task
+        # is listed already, as itself.
+        _long_run = None
+        if tc is not None and task_id is None:
+            try:
+                import jarvis_reach as _reach
+                _said = (getattr(_reach, "TOOL_NAMES", {}) or {}).get(name)
+                if _said:
+                    _long_run = tc.busy("tool", "Running: " + str(_said), after=3.0)
+                    _long_run.__enter__()
+            except Exception:
+                _long_run = None
         try:
             result = tool.execute(args, state, **kwargs)
         except Exception as exc:
             result = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
         finally:
+            if _long_run is not None:
+                _long_run.__exit__(None, None, None)
             if task_id is not None:
                 tc.end(task_id)
             out.set_status("thinking")

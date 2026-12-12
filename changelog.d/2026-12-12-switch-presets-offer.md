@@ -1,0 +1,1 @@
+- **"Should I switch presets?" now gives you something to tap.** Asked on its own, with no task to look at, Atlas used to only ask what you were about to do. It now names your current preset and offers up to two other ready presets plus "Stay", with the numbers recorded for each. Picking one raises the usual approval card; nothing switches by itself.

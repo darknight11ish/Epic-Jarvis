@@ -3069,6 +3069,27 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **The "Hey Atlas" counters are phone-only** (2026-12-12). The phone counts how often its spotter
+  fired, what the PC did with each clip, how long listening was on, and how far the battery
+  fell (`voice/WakeStats.kt`, shown under "Listen on this phone" with a Reset). Battery cost and an
+  always-open phone microphone are phone things; the PC listens from the wall. The PC's own wake
+  word has no such counter yet - its false wake-ups are counted by hand (field test B23/W12).
+  Whole numbers only, kept on the phone, never audio or words, never sent.
+- **The per-phone abilities switches are changed on the PC only; the phone shows them read-only**
+  (2026-12-11). A phone that could flip its own switches could widen what it may do, so
+  `POST /api/devices/abilities` refuses every caller but this PC (`pc_only`). The desktop's Settings,
+  Devices has the checkboxes; the phone's Devices screen says "Switched off on your PC: ..." under a
+  phone and, when it hits a switched-off thing, shows the PC's own sentence (the PC answers 423, not
+  401/403, so the phone does not tell the owner to pair again). Ring my phone and the PC's reads of
+  the phone are PC-to-phone and are not covered in this first slice.
+- **Home-screen widget slots are phone-only: six of them** (2026-12-11, up from three). A
+  slot is an Android widget class and a manifest receiver, a thing only a phone has; the
+  desktop shows ONE saved widget in its own widget window, chosen under Brain, Widgets. What
+  both sides share is the part that matters: the same saved widgets, the same sources (the
+  three added the same day, `events`, `habits_today` and `jobs_tracked`, are in both apps'
+  lists and in the shared cases) and the same hiding of private ones. If the owner wants
+  several widgets at once on the desktop, that is a separate decision.
+
 - **The job helper's cover letter and Word files are chat phrases with no screen in either app yet**
   (2026-12-11). "Write a cover letter for this job: ..." drafts on the local model behind the same
   truth guard as the tailored resume; "save my tailored resume (or cover letter) as a Word file" raises
@@ -7117,7 +7138,7 @@ route that writes from this module is the carded conversation clear (§13.4).
   `open_area` from the first sketch are still not built; the portrait's routes
   and the existing `feature_guide` cover the plain-words side. JARVIS-API
   §184.10 says the same.
-- **No storage tool and no storage screen, on the tree this was written from.**
+- **No storage model tool and no storage screen, on the tree this was written from** (chat can start the ONE cleanup card with "clear my temp files" since 2026-12-11; the phone's chat reaches it the same way, as it is the PC's fast path).
   The storage routes and their ONE card are built and tested, but no
   `storage_scan`/`storage_cleanup` model tool is registered and neither app
   draws a storage page. The module carries the exact tool names its wiring

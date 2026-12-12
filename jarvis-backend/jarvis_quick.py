@@ -2212,9 +2212,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _reminders_question(text)
     if got is not None:
         return got
-    got = _bare_when(s, now)
-    if got is not None:
-        return got
+    # A bare "1" / "two" is the owner's PICK when Atlas's own last words offered
+    # a numbered list (B20, field test 2026-12-11: "1" set a stray 01:00
+    # reminder). The pending choice wins, so the sentence goes to the model.
+    if not _answers_numbered_choice(s, said):
+        got = _bare_when(s, now)
+        if got is not None:
+            return got
 
     # --- (a) actionable quick paths FIRST (2026-10-31 integration) ----------
     # A real action beats an "off" answer: the note writer, the organizer and
@@ -2393,6 +2397,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # --- "hide atlas from screen capture" (2026-12-03) --------------------------
     # Before the menu block: "hide ..." would otherwise be read as a menu name.
     got = _screen_hiding(s)
+    if got is not None:
+        return got
+
+    # --- "why can't I take screenshots of Atlas?" (2026-12-11) ---------------
+    got = _screenshot_block(s)
     if got is not None:
         return got
 
@@ -2920,6 +2929,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # Jarvis itself uses and which of its own temporary files are safe to clear
     # (jarvis_storage_health.py, 2026-12-08). Deletes nothing, raises no card.
     got = _storage_scan(s)
+    if got is not None:
+        return got
+
+    # --- "clear my temp files" (jarvis_storage_health.request_apply, 2026-12-11):
+    # starts the ONE existing cleanup approval card. Nothing is deleted or moved
+    # unless a person taps yes on that card; a spoken yes approves nothing.
+    got = _storage_cleanup(s)
     if got is not None:
         return got
 
@@ -3827,7 +3843,18 @@ def _run_model_lab_download(f: dict, name: str) -> Result:
 
     def _start():
         try:
-            holder["result"] = L.download(row, quant=label)
+            try:
+                import jarvis_task_control as _TC
+                _busy = _TC.busy("download", "Downloading a model")
+            except Exception:                              # noqa: BLE001
+                _busy = None
+            if _busy is not None:
+                _busy.__enter__()
+            try:
+                holder["result"] = L.download(row, quant=label)
+            finally:
+                if _busy is not None:
+                    _busy.__exit__(None, None, None)
         except Exception as exc:                           # noqa: BLE001
             holder["error"] = "%s: %s" % (type(exc).__name__, exc)
 
@@ -3976,6 +4003,19 @@ def _run_preset_advice(intent: Intent, now: float, conversation, messages,
     import jarvis_preset_advisor as PA
     task = _newest_owner_words(messages, text)
     if not task.strip():
+        # B18 (field run 2026-12-11): a bare "should I switch presets?" used to get
+        # only a request for a task and nothing to tap. Offer the other ready
+        # presets and "Stay"; the switch is the ordinary preset change card.
+        over = PA.overview()
+        if over.get("offered"):
+            options = [(c["label"], c["description"],
+                        Intent("settings_choice", {"key": "focus_preset", "value": tid}))
+                       for c, tid in zip(over["choices"], over["targets"])]
+            options.append((over["choices"][-1]["label"], over["choices"][-1]["description"],
+                            Intent("preset_advice_answer", {"act": "not_now", "target": "",
+                                                             "reason": "overview"})))
+            return _ask_choice(conversation, over["line"] + "\n" + over["why"], options, now,
+                               intent="preset_advice")
         return Result("Tell me what you are about to do, then ask again, and I will say "
                       "whether another preset would suit it better. Nothing was changed.",
                       "preset_advice")
@@ -4737,6 +4777,29 @@ def _routine_title(labels: list) -> str:
     return first[:60] if first else "Routine"
 
 
+_PICK_WORDS = {"1": 1, "one": 1, "first": 1, "2": 2, "two": 2, "second": 2,
+               "3": 3, "three": 3, "third": 3, "4": 4, "four": 4, "fourth": 4,
+               "5": 5, "five": 5, "fifth": 5, "6": 6, "six": 6, "sixth": 6,
+               "7": 7, "seven": 7, "seventh": 7, "8": 8, "eight": 8, "eighth": 8,
+               "9": 9, "nine": 9, "ninth": 9}
+_NUMBERED_LINE = re.compile(r"^\s*(?:[-*]\s*)?\(?(\d{1,2})[.):]\s+\S", re.M)
+
+
+def _answers_numbered_choice(s: str, said: Optional[str]) -> bool:
+    """True when `s` is only a pick ("1", "two", "the second one", "option 3")
+    and Atlas's newest words listed numbered options that include that number.
+    Such a sentence is an answer, never a time."""
+    if not said:
+        return False
+    word = re.sub(r"^(?:the\s+|option\s+|number\s+|no\.?\s*)+", "", str(s or "").strip(" .!?"))
+    word = re.sub(r"\s+one$", "", word) or word
+    pick = _PICK_WORDS.get(word)
+    if pick is None:
+        return False
+    listed = {int(n) for n in _NUMBERED_LINE.findall(str(said))}
+    return len(listed) >= 2 and pick in listed
+
+
 def _bare_when(s: str, now: float) -> Optional[Intent]:
     """A bare time with no action word (2026-10-31).
 
@@ -5165,14 +5228,73 @@ def _run_storage_scan(intent: Intent) -> Result:
             lines.append("- {0}: {1} item(s), {2} - {3}".format(
                 cand.get("label") or "items", int(cand["count"]),
                 SH._size(cand.get("bytes") or 0), verb))
-        lines.append("This was a look only: nothing was deleted or moved. Clearing "
-                     "anything needs its own approval card, and I cannot start that "
-                     "from chat yet.")
+        lines.append("This was a look only: nothing was deleted or moved. To clear "
+                     "something, say \"clear my temp files\": that puts up an approval "
+                     "card listing every file, and nothing goes unless you approve it.")
         return Result("\n".join(lines), "storage_scan")
     except Exception as exc:                                    # noqa: BLE001
         return Result("I could not scan this PC's storage just now "
                       "({0}), so I will not guess.".format(type(exc).__name__),
                       "storage_scan")
+
+
+_STORAGE_CLEANUP = re.compile(
+    r"(?:please\s+)?(?:clear|clean\s*up|clean\s+out|delete|remove|empty)\s+"
+    r"(?:out\s+)?(?:all\s+)?(?:my\s+|the\s+|(?:jarvis|atlas)'?s?\s+)?"
+    r"(?:(?P<temp>temp(?:orary)?\s+files|temp\s+folder)|"
+    r"(?P<cache>(?:python\s+|\.?pyc\s+)?cache(?:\s+files)?|pycache)|"
+    r"(?P<logs>(?:old\s+)?(?:jarvis|atlas)?\s*log\s+files|old\s+logs)|"
+    r"(?P<snaps>old\s+(?:update\s+|deploy\s+)?backups)|"
+    r"(?P<all>(?:jarvis|atlas)\s+(?:storage|junk|clutter)|junk\s+files))"
+    r"(?:\s+(?:please|now))?")
+
+
+def _storage_cleanup(s: str) -> Optional[Intent]:
+    """Whole sentences only. A sentence that names no Atlas item ("delete my
+    files") is not ours, and the voice never picks a category it was not given."""
+    m = _STORAGE_CLEANUP.fullmatch(s)
+    if not m:
+        return None
+    cats = []
+    if m.group("temp"):
+        cats.append("temp_files")
+    if m.group("cache"):
+        cats.append("pycache")
+    if m.group("logs"):
+        cats.append("logs")
+    if m.group("snaps"):
+        cats.append("old_deploy_snapshots")
+    if m.group("all"):
+        cats = ["pycache", "temp_files"]
+    return Intent("storage_cleanup", {"categories": cats}) if cats else None
+
+
+def _run_storage_cleanup(intent: Intent) -> Result:
+    """Raises the ONE existing cleanup approval card and returns at once. It
+    deletes and moves nothing itself: only a person's tap on the card does."""
+    cats = list((intent.f or {}).get("categories") or [])
+    try:
+        import jarvis_storage_health as SH
+        status, out = SH.handle_post(SH.APPLY_PATH, {"categories": cats})
+    except Exception as exc:                                    # noqa: BLE001
+        return Result("I could not start a cleanup just now ({0}), so nothing "
+                      "was touched.".format(type(exc).__name__), "storage_cleanup")
+    if status == 202:
+        n = int(out.get("count") or 0)
+        reply = ("I put an approval card on your screen. It lists all {0} item(s), "
+                 "{1}, with their exact paths. Nothing is deleted or moved unless "
+                 "you tap approve on it.".format(n, SH._size(out.get("bytes") or 0)))
+        if out.get("quarantine_dir"):
+            reply += " Logs and old backups are set aside, not deleted, so you can put them back."
+        return Result(reply, "storage_cleanup")
+    if status == 200:
+        return Result("There is nothing safe to clear there right now. "
+                      "Nothing was touched.", "storage_cleanup")
+    if status == 409:
+        return Result("A cleanup card is already waiting for you. Answer that one first.",
+                      "storage_cleanup")
+    return Result("I could not start that cleanup: {0} Nothing was touched.".format(
+        str(out.get("error") or "it failed.").rstrip(".") + "."), "storage_cleanup")
 
 
 _MEDICAL_STATUS = re.compile(
@@ -7442,6 +7564,90 @@ def _run_screen_hiding(f: dict) -> Result:
              "off - confirm with Windows Hello, or nothing changes.")
              + " From your phone, change it on the PC in Settings, Security.")
     return Result(words, "screen_hiding", screen_hiding=on)
+
+
+_SHOT = r"(?:screen ?shots?|screen captures?|screen recordings?|screen ?capture)"
+_ATLAS = r"(?:(?:of|in|on|from) )?(?:the |my )?(?:atlas|jarvis)(?: app| apps)?"
+_SCREENSHOT_BLOCK = re.compile(
+    r"(?:why (?:can't|cant|can not|cannot|won't|wont|doesn't|doesnt|am i unable to|is it not possible to) "
+    r"(?:i |it |you |the phone |my phone )?(?:take |make |capture |grab |record |work )?(?:a |any )?" + _SHOT
+    + r"(?: " + _ATLAS + r")?(?: work)?"
+    r"|why (?:is|are|does) (?:the |my )?(?:atlas |jarvis )?(?:app |screen )?(?:black|blank|blocking|blocked)"
+    r"(?: (?:in|on|when|for|taking))?(?: a| the| my)? ?" + _SHOT + r"?(?: " + _ATLAS + r")?"
+    r"|why (?:is|are|does) (?:atlas|jarvis) (?:block|blocking|blocks|stopping|stop|preventing|prevent) " + _SHOT
+    + r"|(?:how (?:do|can|could) i|can i) (?:allow |enable |take |make |capture )?(?:a |any )?" + _SHOT + r"(?: " + _ATLAS + r")?)"
+    r"(?: please)?\??")
+
+
+_SCREENSHOT_ALLOW = re.compile(
+    r"(?:(?:please )?(?:allow|enable|permit|unblock) " + _SHOT + r"(?: " + _ATLAS + r")?"
+    r"|(?:please )?let me (?:take |make |capture )?" + _SHOT + r"(?: " + _ATLAS + r")?"
+    r"|(?:please )?(?:turn off|disable|stop|remove|switch off) (?:the )?(?:" + _SHOT + r" (?:block|blocking|blocker|protection)"
+    r"|(?:block(?:ing)?|blocked) (?:on |of |for )?" + _SHOT + r"|(?:atlas |jarvis )?(?:blocking|blocks) " + _SHOT + r"))"
+    r"(?: please)?")
+_SCREENSHOT_REBLOCK = re.compile(
+    r"(?:please )?(?:(?:block|stop) " + _SHOT + r"(?: " + _ATLAS + r")?(?: again)?"
+    r"|(?:turn on|enable|switch on) (?:the )?" + _SHOT + r" (?:block|blocking|protection)(?: again)?"
+    r"|(?:turn|switch) (?:the )?(?:" + _SHOT + r" )?(?:block|blocking) back on)(?: please)?")
+
+
+def _screenshot_block(s: str) -> Optional[Intent]:
+    if _SCREENSHOT_BLOCK.fullmatch(s):
+        return Intent("screenshot_block", {})
+    if _SCREENSHOT_ALLOW.fullmatch(s):
+        return Intent("screenshot_set", {"allow": True})
+    if _SCREENSHOT_REBLOCK.fullmatch(s):
+        return Intent("screenshot_set", {"allow": False})
+    return None
+
+
+#: What blocks a screenshot of Atlas, in plain words. The phone's rule is
+#: `SecurityRules.blockScreenCapture` (Security.kt, Android's FLAG_SECURE, set
+#: in MainActivity); the PC's is "Hide Atlas from screen capture" (lock.rs).
+#: The PC cannot read the phone's own switches, so this says WHICH settings
+#: block it and where to look, never a guess about which one is on.
+SCREENSHOT_BLOCK_WORDS = (
+    "Atlas blocks screenshots on purpose, to keep private things from leaking. "
+    "I can't see the phone's own switches from here, so I can't tell you which "
+    "one is on right now.\n\n"
+    "On your phone, screenshots, screen recording and casting are blocked "
+    "(Android's \"secure window\" flag, FLAG_SECURE) whenever App lock is on, or "
+    "\"Hide memory lists and chat history\" is on. They are also blocked for as "
+    "long as a pairing code, a backup recovery code, a \"Solve it here\" window "
+    "or a picture of a web form is on screen. With none of those on, nothing "
+    "blocks them.\n\n"
+    "On the PC, the switch is Settings, Security, \"Hide Atlas from screen "
+    "capture\" (off unless you turned it on). You can say \"turn off screen "
+    "hiding\" there; Windows Hello confirms it.\n\n"
+    "To let screenshots through without turning App lock off, say \"allow "
+    "screenshots\". Your phone asks for your fingerprint or PIN first, and "
+    "\"block screenshots again\" undoes it. I've also opened Security "
+    "settings for you.")
+
+
+def _run_screenshot_set(f: dict) -> Result:
+    """"Allow screenshots" / "block screenshots again". The phone's own switch
+    ("Allow screenshots while locked", Security.allowCapture) is applied BY THE
+    PHONE from the route field, and allowing asks for its fingerprint or PIN
+    first (it loosens security). This PC changes nothing and cannot read the
+    phone's state, so the words say what will be asked, never "done"."""
+    allow = bool(f["allow"])
+    if allow:
+        words = ("On your phone, Atlas is asking for your fingerprint or PIN to "
+                 "let screenshots through while App lock or hidden lists are on. "
+                 "Nothing changes unless you confirm there. A pairing code, a "
+                 "recovery code or a \"Solve it here\" window still can't be "
+                 "captured. Say \"block screenshots again\" to undo it. On the "
+                 "PC, say \"turn off screen hiding\" instead.")
+    else:
+        words = ("Blocking screenshots again on your phone now. That tightens "
+                 "security, so it needs no fingerprint. Say \"allow screenshots\" "
+                 "to let them through again.")
+    return Result(words, "screenshot_set", screenshots="allow" if allow else "block")
+
+
+def _run_screenshot_block(f: dict) -> Result:
+    return Result(SCREENSHOT_BLOCK_WORDS, "screenshot_block", open_settings="security")
 
 
 def _menu_visibility(s: str) -> Optional[Intent]:
@@ -13557,6 +13763,35 @@ _PROJECT_WORKLIST_RX = re.compile(
     r"\s+(?:of|for|in))\s+(?P<name>.{1,90})$")
 
 
+#: "show the Atlas project", "show my projects", "go to my projects screen"
+#: (2026-12-11). "open ..." sentences naming only the screen ("open projects")
+#: are jarvis_open's; this adds the verbs it does not take and a project NAME.
+_PROJECT_OPEN_RX = re.compile(
+    r"^(?:so\s+)?(?:please\s+)?(?:(?:show|display|go\s+to|take\s+me\s+to|switch\s+to|open|pull\s+up)"
+    r"(?:\s+me)?)\s+(?P<name>(?:(?:the|my|all(?:\s+(?:my|the))?)\s+)?(?:[\w .'-]{1,60}?\s+)?"
+    r"projects?)(?:\s+(?:screen|page|tab|board|window))?$")
+
+
+def _project_by_words(name: str):
+    """The one project whose name is `name` (whole name first, then a part of
+    it), or None: no store, no match and two matches are all "not a project"."""
+    try:
+        import jarvis_projects as PJ
+        store = PJ.get()
+        if not store.exists():
+            return None
+        wanted = " ".join(str(name or "").split()).casefold()
+        if not wanted:
+            return None
+        projects = store.list()
+        hits = [p for p in projects if str(p.get("name") or "").casefold() == wanted]
+        if not hits:
+            hits = [p for p in projects if wanted in str(p.get("name") or "").casefold()]
+        return hits[0] if len(hits) == 1 else None
+    except Exception:                       # noqa: BLE001 - never a chat crash
+        return None
+
+
 def _projects_question(raw) -> Optional[Intent]:
     """The three project questions, as whole sentences only. A near miss
     ("my project is on the table", "that's blocking the door") is NOT ours and
@@ -13564,6 +13799,21 @@ def _projects_question(raw) -> Optional[Intent]:
     text = " ".join(str(raw or "").strip().lower().rstrip("?.!").split())
     text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?(?:jarvis|atlas)[,: ]+", "", text)
     if not text or len(text) > 200:
+        return None
+    found = _PROJECT_OPEN_RX.fullmatch(text)
+    if found and (_PROJECT_WORKLIST_RX.fullmatch(text) or _PROJECT_BLOCKING_RX.fullmatch(text)):
+        found = None
+    if found:
+        # "show the Atlas project" / "show my projects" (2026-12-11): open the
+        # Projects screen. A named project must really exist, else this is not
+        # ours and the sentence goes on exactly as before.
+        name = re.sub(r"^(?:the|my)\s+", "", (found.group("name") or "").strip())
+        name = re.sub(r"(?:^|\s+)(?:project|projects)$", "", name).strip()
+        if not name or name in ("my", "the", "all", "all my", "all the"):
+            return Intent("project_open", {})
+        hit = _project_by_words(name)
+        if hit is not None:
+            return Intent("project_open", {"name": str(hit.get("name") or name)})
         return None
     found = _PROJECT_BLOCKING_RX.fullmatch(text)
     if found:
@@ -13592,6 +13842,31 @@ def _projects_question(raw) -> Optional[Intent]:
     if _PROJECT_WORKING_RX.fullmatch(text):
         return Intent("project_working")
     return None
+
+
+def _run_project_open(f: dict, peer, local) -> Result:
+    """Open the Brain's Projects screen (2026-12-11). Navigation only, no
+    card. The PC's apps read `open_brain: "projects"`; the phone reads
+    `open_place: "projects"` (OpenPlace.kt already maps it to Brain ->
+    Projects). The named project, if any, is only said back: the screen
+    shows all of them."""
+    name = str((f or {}).get("name") or "").strip()
+    said = f'Opening your projects ("{name}" is on the list.)' if name else "Opening your projects."
+    asked_from_phone = False
+    try:
+        import jarvis_surface as S
+        surface = S.current()
+        if surface == S.PHONE:
+            asked_from_phone = True
+        elif surface != S.DESKTOP:
+            import jarvis_owner_check as OC
+            asked_from_phone = not bool(OC.from_this_pc(peer, local))
+    except Exception:                       # noqa: BLE001
+        asked_from_phone = False
+    if asked_from_phone:
+        return Result(said, "project_open", private=True,
+                      open_app_kind="jarvis", open_place="projects")
+    return Result(said, "project_open", private=True, open_brain="projects")
 
 
 def _run_project_answers(name: str, f: dict, sched, now: Optional[float]) -> Result:
@@ -18544,6 +18819,8 @@ CHANGE_BY_ASKING = frozenset({
     "big_model_deep_questions",
     "price_radar",  # 2026-11-27: its switch exists; OFF instant, ON its one card
     "product_check",  # 2026-12-03: its switch exists; OFF instant, ON its one card
+    # 2026-12-11 (settings-by-chat audit): the same shape, each reads back.
+    "vault_organizer", "timeline_chats", "timeline_habits", "timeline_mood",
     "talk_to_type",  # 2026-12-02: OFF instant, ON its one change_own_config card; reads back
 })
 
@@ -22212,7 +22489,14 @@ _UPDATE_ASK = re.compile(
     r"|what(?:'s|s| is)\s+(?:the|your|its|jarvis'?s?)\s+(?:latest|newest)\s+(?:version|release)"
     r"(?:\s+of\s+jarvis)?"
     r"|what\s+version\s+(?:of\s+jarvis\s+)?(?:am\s+i|is\s+jarvis)\s+(?:on|running)"
-    r"|check\s+for\s+(?:an?\s+|any\s+)?(?:new\s+)?updates?"
+    r"|check\s+for\s+(?:an?\s+|any\s+)?(?:new\s+)?(?:(?:atlas|jarvis)\s+)?updates?"
+    # 2026-12-11: "is there a newer version (of Atlas)?", "is there an Atlas
+    # update?", "is Atlas out of date?" ask the same published-release question.
+    r"|(?:is|are)\s+there\s+(?:a\s+|an\s+|any\s+)?(?:newer|new|later|latest)\s+"
+    r"(?:version|release|build)(?:\s+(?:available|out|yet))?(?:\s+of(?:\s+(?:atlas|jarvis))?)?"
+    r"|(?:is|are)\s+there\s+(?:an?\s+|any\s+)?(?:atlas|jarvis)\s+updates?"
+    r"(?:\s+(?:available|out|yet))?"
+    r"|(?:is|are)\s+(?:the\s+)?(?:atlas|jarvis)(?:\s+app)?\s+(?:out\s+of\s+date|outdated)"
     r"|have\s+i\s+got\s+the\s+latest\s+jarvis"
     # 2026-12-08, the owner's "ask Atlas if it is fully up to date ... in chat,
     # Atlas Live, on the PC and the phone": the product's own name, "fully", and
@@ -22308,7 +22592,31 @@ _UPDATE_START = re.compile(
     # 2026-12-08: "update atlas", "update everything", "update my pc".
     r"|(?:update|upgrade)\s+(?:everything|atlas|both|all)(?:\s+now)?"
     r"|(?:update|upgrade)\s+(?:my\s+|the\s+)?(?:pc|computer|desktop)"
-    r"(?:\s+(?:app|now))?")
+    r"(?:\s+(?:app|now))?"
+    # 2026-12-11, the owner typed "update atlas to the latest" and the model
+    # answered "I cannot perform system updates" - one phrase past the door that
+    # exists. The same ONE card answers every natural way of asking to get the
+    # newest app: "update atlas to the latest", "download the latest Atlas",
+    # "get the newest version", "download and install the update".
+    r"|(?:update|upgrade)\s+(?:to\s+)?(?:the\s+)?(?:(?:atlas|jarvis)\s+)?"
+    r"(?:(?:app|desktop(?:\s+app)?)\s+)?(?:to\s+)?(?:the\s+)?"
+    r"(?:latest|newest)(?:\s+(?:version|release|one))?(?:\s+(?:of\s+)?(?:atlas|jarvis))?"
+    r"|(?:update|upgrade)\s+(?:the\s+)?(?:atlas\s+|jarvis\s+)?(?:app|desktop\s+app)"
+    r"(?:\s+now)?"
+    r"|(?:download|get|grab|fetch|pull|install)(?:\s+and\s+(?:install|apply))?\s+"
+    r"(?:me\s+)?(?:the\s+)?(?:latest|newest|new)\s+(?:atlas|jarvis)"
+    r"(?:\s+(?:app|version|release|update))?"
+    # A trailing "Atlas" is taken off as a vocative, so "download the latest
+    # Atlas" arrives as "download the latest". "get/pull the latest" alone is
+    # too loose (the latest news?), so only the clear verbs match without a noun.
+    r"|(?:download|install|grab)(?:\s+and\s+(?:install|apply))?\s+(?:me\s+)?"
+    r"(?:the\s+)?(?:latest|newest)(?:\s+(?:app|version|release|update))?"
+    r"|(?:get|pull|fetch)\s+(?:me\s+)?(?:the\s+)?(?:latest|newest)\s+"
+    r"(?:app|version|release|update)"
+    r"|(?:download|get|grab|fetch|pull)(?:\s+and\s+(?:install|apply))?\s+"
+    r"(?:me\s+)?(?:the\s+|this\s+|that\s+|a\s+)?(?:new\s+|latest\s+|newest\s+)?"
+    r"(?:atlas\s+|jarvis\s+)?(?:update|upgrade|version|release)(?:\s+now)?"
+    r"|(?:download|install)\s+and\s+install\s+(?:the\s+)?(?:atlas\s+)?update")
 
 #: "update my phone": the phone's own app cannot be installed by the PC, and a
 #: reply that pretended otherwise would be the false "done" this project hunts.
@@ -30725,7 +31033,22 @@ _K_PRESET_LOAD = re.compile(
 _K_NOW = re.compile(
     r"what\s+are\s+you\s+(?:doing|working\s+on)\s+right\s+now\s*\??$"
     r"|how\s+far\s+(?:along|through)\s+are\s+you\s*\??$"
-    r"|what\s+is\s+atlas\s+(?:doing|working\s+on)(?:\s+right\s+now)?\s*\??$")
+    r"|what\s+is\s+atlas\s+(?:doing|working\s+on)(?:\s+right\s+now)?\s*\??$"
+    # 2026-12-11: the ways a person really asks "how is it going".
+    # Bare "how's it going" is the greeting (wellbeing_now), so only "that/this" is claimed.
+    r"|how(?:'?s|\s+is)\s+(?:that|this)\s+going\s*\??$"
+    r"|how(?:'?s|\s+is)\s+(?:it|that|this)\s+coming(?:\s+along)?\s*\??$"
+    r"|how(?:'?s|\s+is)\s+(?:the|that|my)\s+(?:download|install|installation|"
+    r"update|task|job|scan|search|backup)\s+(?:going|coming(?:\s+along)?)\s*\??$"
+    r"|(?:is|are)\s+(?:it|that|this|you)\s+(?:done|finished|ready)(?:\s+yet)?\s*\??$"
+    r"|(?:are\s+you\s+)?(?:done|finished)\s+yet\s*\??$"
+    # "any updates?" alone is the app-update question (update_ask), so only "progress" is claimed here.
+    r"|(?:any|got\s+any)\s+progress(?:\s+yet)?\s*\??$"
+    r"|what(?:'?s|\s+is)\s+(?:taking|the\s+hold\s*up)(?:\s+so\s+long)?\s*\??$"
+    r"|what(?:'?s|\s+is)\s+the\s+(?:progress|status)\s*\??$"
+    r"|(?:give\s+me\s+)?(?:a\s+)?(?:progress|status)\s+update\s*\??$"
+    r"|are\s+you\s+(?:still\s+)?(?:working|busy)\s*\??$"
+    r"|(?:is\s+)?(?:anything|something)\s+(?:running|happening)(?:\s+right\s+now)?\s*\??$")
 
 
 def _run_working_now() -> Result:
@@ -39096,6 +39419,10 @@ class Result:
     # "hide atlas from screen capture" (2026-12-03): True/False for the PC app
     # that heard it to apply. None for every other answer.
     screen_hiding: Optional[bool] = None
+    # "allow screenshots" / "block screenshots again" (2026-12-11): "allow" or
+    # "block", for the PHONE that heard it to apply to its own Security
+    # setting (allowing asks its fingerprint or PIN). None otherwise.
+    screenshots: Optional[str] = None
     # Sharpness or frame rate asked for by voice or chat (2026-09-28): one of
     # jarvis_animal.DEVICE_CHANGES. Per device, so the PC changes nothing -
     # the app that asked applies it to itself (jarvis_animal.step_device).
@@ -42025,6 +42352,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
             # The scoped sentence with no project named: the model asks which,
             # exactly as before this lane existed (the #1411 control).
             return None
+    if n == "project_open":
+        return _run_project_open(f, peer, local)
     if n in _PROJECT_INTENTS:
         # The project store's three reads (2026-11-19, PM1): projects.db, the
         # goals store and the one scheduler, read and nothing else. No card,
@@ -42269,6 +42598,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_heritage(f)
     if n == "screen_hiding":
         return _run_screen_hiding(f)
+    if n == "screenshot_block":
+        return _run_screenshot_block(f)
+    if n == "screenshot_set":
+        return _run_screenshot_set(f)
     if n == "menu_visibility":
         return _run_menu_visibility(f)
     if n == "settings_bool":
@@ -42920,6 +43253,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_pc_facts(f)
     if n == "storage_scan":
         return _run_storage_scan(intent)
+    if n == "storage_cleanup":
+        return _run_storage_cleanup(intent)
     if n == "medical_status":
         return _run_medical_status(intent)
     if n in ("phone_ring", "phone_stop"):
@@ -43724,7 +44059,7 @@ READ_ONLY_INTENTS = frozenset({
     # services and a local cache, opens no card and changes nothing, so it must
     # not clear what "cancel that" would take back.
     "parking_calendar", "parking_lookup",
-    "open_app", "open_chat", "pc_help", "personality_create",
+    "open_app", "project_open", "open_chat", "pc_help", "personality_create",
     "personality_create_failed", "personality_create_help",
     "personality_create_refused", "personality_describe", "personality_refine",
     "personality_refine_failed", "personality_show", "personality_show_missing",
@@ -45379,6 +45714,8 @@ def route_fields(res: Result) -> dict:
             out["open_app_note"] = res.open_app_note
     if res.screen_hiding is not None:
         out["screen_hiding"] = res.screen_hiding
+    if res.screenshots is not None:
+        out["screenshots"] = res.screenshots
     if res.menu_visibility:
         # "Hide the finance menu" (jarvis_menus.py, 2026-09-30): per device, so each
         # app that hears this applies it to its own menu list. Additive, like

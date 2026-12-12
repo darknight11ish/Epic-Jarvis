@@ -1,6 +1,17 @@
 package com.jarvis.client.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
@@ -166,6 +177,7 @@ internal fun HabitsSection(
                                 contentDescription = "Ticked on $ticked of the last ${days.size} days."
                             },
                         )
+                        var calendarOpen by remember(habit.id) { mutableStateOf(false) }
                         if (habit.active) {
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 if (doneToday) {
@@ -181,6 +193,10 @@ internal fun HabitsSection(
                                     change({ JarvisRuntime.stopHabit(habit.id) })
                                 })
                             }
+                        }
+                        Quiet(if (calendarOpen) "Hide calendar" else "Calendar", onClick = { calendarOpen = !calendarOpen })
+                        if (calendarOpen) {
+                            HabitCalendar(habit.id, if (privateHidden) "This habit" else habit.text, reads + tick)
                         }
                     }
                     Gap(14)
@@ -254,6 +270,7 @@ internal fun MoodSection(
     var busy by remember { mutableStateOf(false) }
     var said by remember { mutableStateOf<String?>(null) }
     var words by remember { mutableStateOf("") }
+    var range by remember { mutableStateOf(LifeLog.MoodRange.YEAR) }
 
     LaunchedEffect(reads, tick) {
         when (val r = JarvisRuntime.mood()) {
@@ -347,6 +364,8 @@ internal fun MoodSection(
                             )
                         }
                     }
+                    Gap(8)
+                    MoodGrid(shown, range, today) { range = it }
                     if (!privateHidden) {
                         Gap(6)
                         TextInput(
@@ -389,4 +408,82 @@ internal fun MoodSection(
             }
         }
     }
+}
+
+/** Square colour for a mood number: red (awful) to dark green (great), grey for okay. */
+private fun moodColor(value: Int): Color = when (value) {
+    1 -> Color(0xFFC0392B)
+    2 -> Color(0xFFD97B29)
+    3 -> Color(0xFF7D8590)
+    4 -> Color(0xFF3F9D5A)
+    else -> Color(0xFF1B6B36)
+}
+
+@Composable
+private fun MoodSquare(value: Int?, size: Int, fontSize: Int, isToday: Boolean, blank: Boolean = false) {
+    val chrome = LocalChrome.current
+    val shape = RoundedCornerShape(3.dp)
+    var m = Modifier.size(size.dp)
+    m = when {
+        blank -> m
+        value != null -> m.background(moodColor(value), shape)
+        else -> m.border(1.dp, chrome.textLo, shape)
+    }
+    if (isToday) m = m.border(2.dp, chrome.textHi, shape)
+    Box(m, contentAlignment = Alignment.Center) {
+        if (value != null) {
+            Text(value.toString(), color = Color.White, fontSize = fontSize.sp, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+/**
+ * The mood colour grid (2026-12-11): one small square per day, a Week / Month / Year switch and a
+ * legend. Colour is never the only signal - every square carries its own number, and "nothing
+ * logged" is an empty outlined square. Display only: nothing here sends anything.
+ */
+@Composable
+private fun MoodGrid(view: LifeLog.MoodView, range: LifeLog.MoodRange, today: String, onRange: (LifeLog.MoodRange) -> Unit) {
+    val chrome = LocalChrome.current
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = Modifier.semantics { contentDescription = "How much of the mood log to show" },
+    ) {
+        LifeLog.MoodRange.values().forEach { r ->
+            Quiet(if (r == range) "✓ ${r.label}" else r.label, onClick = { onRange(r) })
+        }
+    }
+    val grid = LifeLog.moodGrid(view.rows, range, LocalDate.now())
+    val logged = grid.cells.count { it.value != null }
+    val big = range != LifeLog.MoodRange.YEAR
+    val size = if (big) 26 else 13
+    val font = if (big) 12 else 8
+    val padded = List(grid.lead) { null } + grid.cells
+    Row(
+        modifier = Modifier
+            .horizontalScroll(rememberScrollState())
+            .semantics { contentDescription = "Mood for the last ${grid.cells.size} days: $logged days have a number, the rest are blank." },
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        padded.chunked(7).forEach { week ->
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                week.forEach { c ->
+                    MoodSquare(c?.value, size, font, isToday = c?.day == today, blank = c == null)
+                }
+            }
+        }
+    }
+    Gap(4)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier.semantics { contentDescription = "What each square means" },
+    ) {
+        (view.min..view.max).forEach { n ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                MoodSquare(n, 16, 10, isToday = false)
+                Text(LifeLog.MOOD_WORDS[n].orEmpty(), style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+            }
+        }
+    }
+    Text(LifeLog.MOOD_GRID_EMPTY, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
 }

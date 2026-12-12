@@ -18,8 +18,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import {
-  activeCount, HABITS_DETAIL, HABITS_MISSING, isoDay, lastDays, MOOD_DETAIL, MOOD_MISSING,
-  moodLine, moodOn, readHabits, readMood, tickedOn,
+  activeCount, habitYearGrid, HABITS_DETAIL, HABITS_MISSING, isoDay, lastDays, MOOD_DETAIL, MOOD_MISSING,
+  moodGrid, MOOD_RANGES, monthCalendar, moodLine, moodOn, readHabitDays, readHabits, readMood, shiftMonth, tickedOn,
 } from "../src/life-log.js";
 import * as K from "./uikit.mjs";
 
@@ -86,6 +86,22 @@ await check("the last days end today and run oldest first", async () => {
   assert.equal(days[0], "2026-11-27");
 });
 
+await check("the mood grid: one cell per day, oldest first, rows only, Monday-first columns", async () => {
+  const v = readMood({ ok: true, history: [{ day: "2026-12-10", value: 5 }, { day: "2026-12-08", value: 1 }] });
+  const end = new Date(2026, 11, 10);
+  assert.deepEqual(MOOD_RANGES.map((r) => r.days), [7, 30, 365]);
+  const week = moodGrid(v, "week", end);
+  assert.equal(week.days.length, 7);
+  assert.equal(week.days[6].day, "2026-12-10");
+  assert.equal(week.days[6].value, 5);
+  assert.equal(week.days[4].value, 1);
+  assert.equal(week.days[5].value, null, "a day with no entry must stay blank");
+  assert.equal(week.lead, 4, "2026-12-04 is a Friday, so Monday to Thursday are blank");
+  assert.equal(moodGrid(v, "year", end).days.length, 365);
+  assert.equal(moodGrid(v, "nonsense", end).range.id, "year");
+  assert.equal(moodGrid(null, "week", end).days.every((c) => c.value === null), true);
+});
+
 await check("nothing computes a score, streak, percentage or average", async () => {
   for (const src of [read("src/life-log.js"), read("src-tauri/src/brain/life_log.rs")]) {
     const code = src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join("\n");
@@ -141,6 +157,59 @@ await check("habits: a row of days, Done today, Undo and Stop tracking each send
   assert.doesNotMatch(text, /streak|%|score/i);
 });
 
+await check("year grid and month calendar: pure reading keeps rows and only counts days", async () => {
+  const got = readHabitDays({ ok: true, habit: { history: [
+    { day: "2026-12-10", status: "done" }, { day: "2026-12-09", status: "missed" }, { day: "bad" }] } });
+  assert.equal(got.available, true);
+  assert.equal(got.days.size, 2);
+  assert.equal(readHabitDays({ available: false, why: "old" }).why, "old");
+  assert.equal(readHabitDays({ ok: true }).available, false);
+  const end = new Date(2026, 11, 11);
+  const grid = habitYearGrid(got.days, end);
+  assert.equal(grid.cells.length, 365);
+  assert.equal(grid.cells[364].day, "2026-12-11");
+  assert.equal(grid.ticked, 1, "a missed day is not a tick");
+  assert.ok(grid.lead >= 0 && grid.lead < 7);
+  const m = monthCalendar(got.days, 2026, 11, end);
+  assert.equal(m.title, "December 2026");
+  assert.equal(m.ticked, 1);
+  assert.equal(m.weeks.length, 5);
+  assert.ok(m.weeks.every((w) => w.length === 7));
+  const flat = m.weeks.flat().filter(Boolean);
+  assert.equal(flat.length, 31);
+  assert.equal(flat.find((c) => c.date === 12).state, "future");
+  assert.equal(flat.find((c) => c.date === 9).state, "missed");
+  assert.deepEqual(shiftMonth(2026, 0, -1), { year: 2025, month: 11 });
+  assert.deepEqual(shiftMonth(2026, 11, 1), { year: 2027, month: 0 });
+  assert.ok(!/streak|score|%|average/i.test(JSON.stringify(m)));
+});
+
+await check("a habit's Calendar button opens a year grid and a month calendar, and sends one read", async () => {
+  const older = { day: "2026-01-02", status: "done", words: "" };
+  const page = await workTab({ life: { habits: [TICKED], older: [older] } });
+  const block = page.locator('#habits-list [data-habit="habcdef0123"]');
+  await block.getByRole("button", { name: "Calendar" }).click();
+  await page.waitForSelector("#habits-list .habit-year .habit-cell[data-state=done]");
+  const cells = await page.locator("#habits-list .habit-year .habit-cell:not(.pad)").count();
+  const done = await page.locator("#habits-list .habit-year .habit-cell[data-state=done]").count();
+  const monthDone = await page.locator("#habits-list .habit-day[data-state=done]").count();
+  const text = await page.locator("#habits-list").innerText();
+  await block.getByRole("button", { name: /Earlier/ }).click();
+  const title = await page.locator("#habits-list .habit-month-title").innerText();
+  const sent = await calls(page);
+  await block.getByRole("button", { name: "Hide calendar" }).click();
+  const closed = await page.locator("#habits-list .habit-year").count();
+  await page.close();
+  assert.equal(cells, 365);
+  assert.ok(done >= 1 && done <= 2, "today's tick shows, and the older one only if it is inside the year");
+  assert.ok(monthDone >= 1);
+  assert.doesNotMatch(text, /streak|%|score/i);
+  assert.notEqual(title, "");
+  assert.ok(sent.filter((c) => c.cmd === "brain_habit_days").length >= 1);
+  assert.ok(sent.filter((c) => c.cmd === "brain_habit_days").every((c) => c.id === "habcdef0123"));
+  assert.equal(closed, 0);
+});
+
 await check("a new habit is sent in the owner's own words, with no card", async () => {
   const page = await workTab({ life: { habits: [] } });
   await page.locator("#habits-new-text").fill("read before bed");
@@ -165,6 +234,23 @@ await check("mood: tapping a number logs today, tapping again replaces it, Clear
   assert.match(line, /Today: 4 of 5\./);
   assert.deepEqual(sent.map((c) => [c.cmd, c.value]), [
     ["brain_mood_set", 4], ["brain_mood_set", 2], ["brain_mood_clear", undefined]]);
+});
+
+await check("mood grid on the Brain: switch, squares with numbers, dotted blanks, legend, no command sent", async () => {
+  const d = (n) => isoDay(new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() - n));
+  const page = await workTab({ life: { mood: [{ day: d(0), value: 4, words: "" }, { day: d(2), value: 1, words: "" }] } });
+  assert.equal(await page.locator("#mood-body .mood-grid .mood-cell[data-day]").count(), 365);
+  await page.locator('#mood-body button[data-range="week"]').click();
+  assert.equal(await page.locator("#mood-body .mood-grid .mood-cell[data-day]").count(), 7);
+  const filled = page.locator("#mood-body .mood-grid .mood-cell[data-day]:not([data-value='none'])");
+  assert.equal(await filled.count(), 2);
+  assert.equal(await page.locator(`#mood-body .mood-cell[data-day="${d(2)}"]`).innerText(), "1", "the number shows, not only a colour");
+  assert.equal(await page.locator("#mood-body .mood-grid .mood-cell[data-value='none']").count(), 5);
+  assert.equal(await page.locator("#mood-body .mood-legend .mood-cell").count(), 6);
+  assert.equal(await page.locator('#mood-body button[data-range="week"]').getAttribute("aria-pressed"), "true");
+  const sent = await calls(page);
+  await page.close();
+  assert.deepEqual(sent, [], "switching the range must send nothing");
 });
 
 await check("hidden private lists: the numbers stay, the words and the new-habit form do not", async () => {
@@ -193,13 +279,13 @@ await check("CONTROL: every write is held on a stale link, the reads are redacte
       && body.indexOf("require_link_live") < body.indexOf("post("),
       `${cmd} is not held on a stale link`);
   }
-  for (const cmd of ["brain_habits", "brain_mood"]) {
+  for (const cmd of ["brain_habits", "brain_habit_days", "brain_mood"]) {
     const f = rs.slice(rs.indexOf(`pub async fn ${cmd}(`));
     assert.match(f.slice(0, f.indexOf("\n}\n")), /private_hidden/, `${cmd} is not redacted`);
   }
   const caps = JSON.parse(read("src-tauri/capabilities/brain.json")).permissions;
   assert.ok(caps.includes("brain-life-log"));
-  for (const cmd of [...writes, "brain_habits", "brain_mood"]) {
+  for (const cmd of [...writes, "brain_habits", "brain_habit_days", "brain_mood"]) {
     assert.match(read("src-tauri/build.rs"), new RegExp(`"${cmd}"`));
     assert.match(read("src-tauri/src/lib.rs"), new RegExp(`brain::life_log::${cmd},`));
     const sets = read("src-tauri/permissions/surfaces.toml").split("[[set]]").slice(1);

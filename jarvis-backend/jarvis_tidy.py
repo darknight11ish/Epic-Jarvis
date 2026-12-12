@@ -854,6 +854,15 @@ def run_night(*, now: Optional[float] = None, store=None, ask: Optional[Callable
     if not _RUN_LOCK.acquire(blocking=False):
         out["why"] = "busy"
         return out
+    _busy = None
+    try:
+        # Listed by "how is it going" once it has run 3 s (a quick "already
+        # looked today" never shows).
+        import jarvis_task_control as _TC
+        _busy = _TC.busy("tidy", "Tidying stored memory (the overnight look)", after=3.0)
+        _busy.__enter__()
+    except Exception:
+        _busy = None
     try:
         now = time.time() if now is None else float(now)
         if not force and not enabled():
@@ -943,6 +952,8 @@ def run_night(*, now: Optional[float] = None, store=None, ask: Optional[Callable
     finally:
         LAST.clear()
         LAST.update(out, at=time.time())
+        if _busy is not None:
+            _busy.__exit__(None, None, None)
         _RUN_LOCK.release()
     return out
 

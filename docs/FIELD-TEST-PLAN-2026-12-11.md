@@ -48,7 +48,7 @@ results page is the source of truth for each row's current state.
 
 **What to do with this page:** read it once, then work through
 [`field-tests/field-test-0.2.682-results.md`](field-tests/field-test-0.2.682-results.md).
-That page is the checklist *and* the log: 93 numbered checks (75 new ones plus 18
+That page is the checklist *and* the log: 99 numbered checks (81 new ones plus 18
 older results carried over), each with where to do it, what to do and what you should
 see. Passed ones show their date and need nothing. Record results with one line
 (`py -3 tools\field_log.py mark A3 PASS "note"`); `py -3 tools\field_log.py next`
@@ -183,6 +183,16 @@ the settings-file switches.
   hand-made rows (I have not run it).
 - New: `tools\field_log.py` (the logger) with `backend\test_field_log.py` proving it
   never counts BLOCKED, SKIP or TODO as a pass.
+
+## Progress questions (added 2026-12-11) - NOT TESTED
+
+None of these has been driven on a real PC or phone. Until you do, each reads NOT TESTED.
+
+| Row | What to do | You should see |
+|---|---|---|
+| P1 | Start a long model load or tool, then type "how's it going" in the desktop chat, then on the phone | A list of what is really running, never "Nothing is running" while something is. NOT TESTED |
+| P2 | Ask for a download, leave its approval card unanswered, ask "any update" | A line "Waiting for your OK: ..." naming the card; the word beside "Thinking" says the same on both apps. NOT TESTED |
+| P3 | Start a download you approved and ask "how's the download going" | "Downloading a model" with seconds so far. NOT TESTED |
 
 ## Known gaps this plan does not cover
 

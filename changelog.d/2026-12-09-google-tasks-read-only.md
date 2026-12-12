@@ -1,1 +1,0 @@
-- **Atlas can read your Google Tasks (stage 1, read-only, off until you switch it on):** a Google sign-in of its own that only asks to view tasks, and a read of your open tasks by list. It reuses Calendar's Google client if you have one. Adding and ticking off tasks is the next stage, behind approval cards. Set-up steps are in `docs/GOOGLE-TASKS-SETUP.md`.
