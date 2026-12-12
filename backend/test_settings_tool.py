@@ -1519,6 +1519,9 @@ class _Owners:
             "live_end_rule": "live_end_app_lock",
             "wake_detectors": "both",
             "voice_id_model_choice": "titanet",
+            # 2026-12-12: how many suggestions Atlas makes on its own - the
+            # `nudges_per_day` limits row, 0, 1 or 3. Stored as the row's int.
+            "nudges_per_day": 3,
         }
         self.calls = []
         self._saved = {}
@@ -1562,6 +1565,15 @@ class _Owners:
             raise ValueError('The Anti-Slop mode is "during" or "after".')
         self.state["antislop_mode"] = mode
         return {"ok": True, "said": f"Anti-Slop mode: {mode}."}
+
+    def _limits_change(self, body, *, peer=None, local=None):
+        key = str((body or {}).get("key") or "")
+        value = (body or {}).get("value")
+        self.calls.append((key, value))
+        if key != "nudges_per_day" or value not in (0, 1, 3):
+            return 400, {"ok": False, "error": "That has to be 0, 1 or 3."}
+        self.state["nudges_per_day"] = value
+        return 200, {"ok": True, "said": f"Suggestions: {value} a day."}
 
     def _answer_style(self, body):
         """`jarvis_answer_style.handle_set`'s own contract: (ok, now, said).
@@ -1734,6 +1746,17 @@ class _Owners:
         ve = types.ModuleType("jarvis_voice_enroll")
         ve.stage = self._voice_stage
         out["jarvis_voice_enroll"] = ve
+
+        # The nudges row: written through jarvis_limits.change (the Limits
+        # route both apps POST to) and read back through
+        # jarvis_backoff.daily_cap, the reader the offers themselves use.
+        lim = types.ModuleType("jarvis_limits")
+        lim.find = lambda key: object() if key == "nudges_per_day" else None
+        lim.change = self._limits_change
+        out["jarvis_limits"] = lim
+        bo = types.ModuleType("jarvis_backoff")
+        bo.daily_cap = lambda: self.state["nudges_per_day"]
+        out["jarvis_backoff"] = bo
 
         hud = types.ModuleType("jarvis_hud")
         hud._appearance_faces = lambda: [{"id": fid, "name": name}

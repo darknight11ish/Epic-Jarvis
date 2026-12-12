@@ -14311,6 +14311,39 @@
   "label_legend": "Exactly five labels (owner + Gemini Q8, 2026-10-22): Switchable / Adjustable (Typed & Settings) [{'enforced': 15, 'planned': 28}] · Settings-Only (By Design — Security Boundary) [{'open-only': 2}] · PC-Only Setting (Honest Refusal on Phone) [{'pc-only': 18}] · Command-Only (Runs When You Ask — No Switch Needed) [{'not-a-setting': 107}] · Always On (Core Safety Rule — Cannot Be Turned Off) [{'not-a-setting': 12}]",
   "choice_settings": [
     {
+      "key": "nudges_per_day",
+      "names": [
+        "how often atlas suggests things",
+        "atlas's own suggestions",
+        "suggestions atlas makes on its own",
+        "how often atlas nudges me",
+        "atlas's nudges",
+        "the nudges",
+        "nudges",
+        "suggestions"
+      ],
+      "section": "limits",
+      "options": {
+        "no suggestions": 0,
+        "none": 0,
+        "off": 0,
+        "never": 0,
+        "one a day": 1,
+        "once a day": 1,
+        "one": 1,
+        "up to three a day": 3,
+        "a few": 3,
+        "a few a day": 3,
+        "three": 3,
+        "up to three": 3
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_nudges_per_day",
+      "status": "enforced",
+      "proof": "backend/test_nudge_limit.py: 'set suggestions to one a day', 'set how often atlas suggests things to none' and 'set atlas's nudges to a few' resolve through jarvis_quick.match() to the settings_choice intent naming nudges_per_day with 1, 0 and 3; the setter writes through jarvis_limits.change, the same function both apps' Limits screens POST to, and jarvis_backoff.daily_cap() - the reader every offer goes through - reads the value back; backend/test_settings_tool.py changes it, undoes it and reads it back through the row's own reader."
+    },
+    {
       "key": "handoff_mode",
       "names": [
         "the captcha hand-off",

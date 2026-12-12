@@ -4098,6 +4098,35 @@ def set_live_idle(seconds, *, peer=None, local=None) -> Outcome:
     return _say(code, out)
 
 
+# --- how many suggestions Atlas makes on its own (2026-12-12) --------------
+#
+# THE OWNER'S ASK: "build all of it but make sure it doesn't become annoying".
+# The value is the `nudges_per_day` row of jarvis_limits.LIMITS ([nudges].per_day:
+# 0, 1 or 3), which jarvis_backoff reads before Atlas offers anything by itself.
+# This is the spoken and Live name for that row, and it writes through
+# jarvis_limits.change - the same function both apps' Limits screens POST to -
+# so a sentence and a tap are one path. No card either way: fewer suggestions
+# tighten, and more lets Atlas start nothing it could not already offer.
+NUDGES_LIMIT_KEY = "nudges_per_day"
+
+
+def set_nudges_per_day(value, *, peer=None, local=None) -> Outcome:
+    """Set how many suggestions Atlas may make on its own in a day (0, 1 or 3)."""
+    try:
+        import jarvis_limits as JL
+    except Exception:
+        return _missing("how often Atlas suggests things")
+    if JL.find(NUDGES_LIMIT_KEY) is None:
+        return _missing("how often Atlas suggests things")
+    try:
+        code, out = JL.change({"key": NUDGES_LIMIT_KEY, "value": int(value)},
+                              peer=peer, local=local)
+    except Exception as exc:                # noqa: BLE001 - said, never swallowed
+        return Outcome(False, "How often Atlas suggests things could not be saved "
+                              f"({type(exc).__name__}), so nothing was changed.")
+    return _say(code, out)
+
+
 @dataclass(frozen=True)
 class NumberSetting:
     """One setting whose value is a whole number inside a real range.
@@ -4261,6 +4290,18 @@ def _one_number(keys) -> Optional["NumberSetting"]:
 
 
 CHOICE_SETTINGS: tuple = (
+    ChoiceSetting(
+        "nudges_per_day",
+        ("how often atlas suggests things", "atlas's own suggestions",
+         "suggestions atlas makes on its own", "how often atlas nudges me",
+         "atlas's nudges", "the nudges", "nudges", "suggestions"),
+        "limits", {"no suggestions": 0, "none": 0, "off": 0, "never": 0,
+                   "one a day": 1, "once a day": 1, "one": 1,
+                   "up to three a day": 3, "a few": 3, "a few a day": 3,
+                   "three": 3, "up to three": 3},
+        set_nudges_per_day,
+        "how many suggestions Atlas makes on its own in a day (none, one a day, "
+        "or a few; your own reminders always go off)"),
     ChoiceSetting(
         "handoff_mode",
         ("the captcha hand-off", "the handoff", "the hand-off",
@@ -5037,6 +5078,9 @@ def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
     the fixed honest sentence."""
     key = str(getattr(setting, "key", "") or "")
     try:
+        if key == "nudges_per_day":
+            import jarvis_backoff as BO
+            return _option_words(setting, BO.daily_cap())
         if key == "handoff_mode":
             import jarvis_handoff_mode as HM
             mode = str((HM.view() or {}).get("mode") or "")

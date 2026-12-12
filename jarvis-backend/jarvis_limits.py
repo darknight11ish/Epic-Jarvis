@@ -413,6 +413,13 @@ def _wait_says(v) -> str:
                 mins, f"wait {mins} minutes")
 
 
+def _nudges_says(v) -> str:
+    """How many suggestions Atlas may make on its own in a day, in words."""
+    return {0: "no suggestions of its own", 1: "at most one suggestion a day",
+            3: "a few suggestions a day (up to 3)"}.get(
+                int(v), f"up to {int(v)} suggestions a day")
+
+
 def _live_idle_says(v) -> str:
     """The Live idle window in the owner's words: a length of time, never a bare
     number of seconds ("90" reads as a counter, "1 minute and 30 seconds" reads
@@ -811,6 +818,20 @@ LIMITS: tuple = (
           unit="uses per action",
           note="How many times one GitHub action may run inside one trusted "
                "window. 20 by default; 30 is the most the code will accept."),
+    # `[nudges].per_day` - THE ONE LIMIT ON ATLAS'S OWN SUGGESTIONS (2026-12-12,
+    # the owner's "build all of it but make sure it doesn't become annoying").
+    # Every offer Atlas makes by itself already goes through jarvis_backoff
+    # (a few waiting at most, none mid-chat, a "no" keeps it quiet for days);
+    # this is the daily cap on top, read by `jarvis_backoff.daily_cap()`. It
+    # never touches what the owner set up: their own reminders, alarms and
+    # timers always go off. FEWER is never a loosening and MORE lets Atlas
+    # start nothing it could not already offer, so neither direction asks.
+    Limit("nudges_per_day", "nudges", "per_day",
+          "Suggestions Atlas makes on its own", "int", 3,
+          low=0, high=3, choices=(0, 1, 3), loosening="none", app="both",
+          note="Only what Atlas offers by itself, like tidying memory or a "
+               "reminder idea. Your own reminders and alarms always go off.",
+          says=_nudges_says),
 ) + _notify_rows() + _STANDBY_ROWS
 
 

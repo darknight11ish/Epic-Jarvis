@@ -2855,6 +2855,14 @@ enabled = false
 [grants]
 max_actions = 20
 
+# How many suggestions Atlas makes ON ITS OWN in a day (2026-12-12, the owner's
+# "make sure it doesn't become annoying"): 0 = none, 1 = one a day, 3 = a few
+# (the default). Only what Atlas offers by itself, like tidying memory - your
+# own reminders, alarms and timers always go off. jarvis_backoff reads it;
+# change it in Settings, by chat ("set suggestions to one a day") or in Live.
+[nudges]
+per_day = 3
+
 [learning]
 # Owner ruling 2026-12-11: new installs keep wrong answers saved as tests in a
 # private notebook on this PC (corrections.db). Never sent anywhere. An existing
