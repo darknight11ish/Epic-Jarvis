@@ -6692,6 +6692,44 @@ object JarvisRuntime {
     suspend fun modelMeasured(): ApiResult<JsonObject> = api.modelMeasured()
 
     /**
+     * "Preset suggestions" ([com.jarvis.client.net.PresetAdvice]): what the PC
+     * would change in its focus presets, from models it has ALREADY measured.
+     * Changes nothing, so not held on a stale link.
+     */
+    suspend fun presetSuggestions(): com.jarvis.client.net.PresetAdvice.Advice =
+        com.jarvis.client.net.PresetAdvice.adviceOf(
+            api.presetAdvice(com.jarvis.client.net.PresetAdvice.RECOMMEND_PATH, "{}"),
+        )
+
+    /**
+     * The owner's opinion on the suggestions ("keep these", "prefer less video
+     * memory"): kept on the PC and the suggestions come back revised. It
+     * applies nothing, so not held on a stale link.
+     */
+    suspend fun presetOpinion(text: String): com.jarvis.client.net.PresetAdvice.Advice =
+        com.jarvis.client.net.PresetAdvice.adviceOf(
+            api.presetAdvice(
+                com.jarvis.client.net.PresetAdvice.OPINION_PATH,
+                com.jarvis.client.net.PresetAdvice.opinionBody(text),
+            ),
+        )
+
+    /**
+     * Measure ONE model the PC already has. It LOADS that model on the PC for
+     * a moment, so a stale link holds it ([actionBlocker]) rather than looking
+     * like it worked.
+     */
+    suspend fun benchmarkModel(ref: String): com.jarvis.client.net.PresetAdvice.Measured {
+        actionBlocker()?.let { return com.jarvis.client.net.PresetAdvice.Measured(false, it, "") }
+        return com.jarvis.client.net.PresetAdvice.measuredOf(
+            api.presetAdvice(
+                com.jarvis.client.net.PresetAdvice.BENCHMARK_PATH,
+                com.jarvis.client.net.PresetAdvice.benchmarkBody(ref),
+            ),
+        )
+    }
+
+    /**
      * Ask the PC for the update. ONE approval card is raised there; nothing is
      * downloaded or changed before the owner approves it. A stale link is held
      * ([actionBlocker]) so a tap never looks like it worked.

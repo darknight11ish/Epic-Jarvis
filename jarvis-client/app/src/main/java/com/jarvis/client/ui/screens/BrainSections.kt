@@ -334,6 +334,7 @@ internal object BrainSections {
                 Plate("models", guard = "brain.model.models"),
                 Plate("model-loaded", guard = "brain.model.resources"),
                 Plate("model-measured", guard = "brain.model.measured"),
+                Plate("preset-advice", note = "always drawn; the desktop's model advisor has no menu id either"),
                 Plate("hardware", guard = "settings.hardware"),
                 Plate("tutorials", guard = "brain.model.tutorials"),
                 Plate("pc-help", guard = "brain.model.pc-help"),

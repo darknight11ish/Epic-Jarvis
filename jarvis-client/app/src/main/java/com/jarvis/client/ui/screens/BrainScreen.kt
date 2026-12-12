@@ -1453,6 +1453,15 @@ fun BrainScreen(
                     }
                 }
 
+                // "Preset suggestions" (2026-12-12; JARVIS-API section 160): the
+                // model advisor's preset changes from models already measured on
+                // the PC, the owner's opinion on them, and a benchmark of an
+                // installed model. No menu id: the desktop's model advisor has
+                // none either. Nothing is applied here (PresetAdvicePlate.kt).
+                plate("preset-advice", drawn = { true }) {
+                    PresetAdviceSection(canAct = canAct)
+                }
+
                 // backend/hardware.patch (docs/HARDWARE-PROFILES.md 4.6, "Phone"):
                 // the cards and the three setups, above the second card's own
                 // switches. Reads and acts through JarvisRuntime directly

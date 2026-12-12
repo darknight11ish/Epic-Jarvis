@@ -30723,6 +30723,17 @@ computed from the measured numbers. This section documents the backend contract
 and the desktop Brain panel built against it (`brain.js`, `model-advisor.js`,
 the `brain_model_recommend` command).
 
+**Changed 2026-12-12: only two routes are PC-only now.** The paragraph below
+said all six were. Under the owner's ask for full phone parity "where it makes
+sense", a paired phone may now also POST `/api/presets/recommend`,
+`/api/presets/recommend/opinion` and `/api/models/benchmark`
+(`jarvis_model_recommendations.PHONE_POSTS`; section 160.3), beside the two
+reads of sections 160.1 and 160.2. None of them names a model this PC does not
+already have - the suggestions compare only models already measured here, and a
+benchmark refuses a model that is not installed with 409 - so none is a
+catalogue. `GET /api/models/recommendations` and `POST /api/models/check`, the
+two that DO list models from Hugging Face, keep the PC-only 403 below.
+
 **Six routes, all PC-only.** Each answers 403 from any device but this PC,
 checked with `jarvis_owner_check.from_this_pc` before a body is read. This is
 the standing rule that the phone must not grow a model catalogue
@@ -31098,6 +31109,35 @@ The route is PC-only and `GET`-only: a phone is refused 403 before the read
 (the same sentence as its neighbours), and `docs/ARCHITECTURE.md` §8 records
 that one-sided decision and why. `tools/check_parity.py` classifies the route
 `deliberate` with that reason.
+
+
+### 160.3 Preset suggestions and a benchmark on the phone (added 2026-12-12)
+
+The phone's Brain screen has a **Preset suggestions** plate
+(`jarvis-client` `net/PresetAdvice.kt`, `ui/screens/PresetAdvicePlate.kt`). It
+calls three of this section's routes, which the PC now lets a paired phone use
+(`PHONE_POSTS`):
+
+- **Ask for suggestions** - `POST /api/presets/recommend` with `{}`. Each
+  suggestion is drawn as the preset's name and one line per change ("Model:
+  a -> b", "Graphics card: ...", "Conversation length: ..."), with the PC's own
+  `why` under it. An empty list is "Your PC has no preset changes to suggest";
+  a 503 shows the PC's own `error` (no preset table, no graphics card).
+- **Send my opinion** - `POST /api/presets/recommend/opinion {"text"}`, at most
+  500 characters from the phone. The revised suggestions replace the list; the
+  PC's `note` is shown when it could not store the note.
+- **Measure it** - `POST /api/models/benchmark {"ref"}` for a model name the
+  owner types (the same typed-name shape as installing from the phone, so
+  nothing to browse). The PC refuses a model it does not have (409, its own
+  sentence shown as is). A benchmark LOADS the model on the PC for a moment, so
+  the phone holds it on a stale link (`actionBlocker`) and greys the button.
+
+All three ride the phone's long card client, because a benchmark can take
+minutes. **Nothing is applied from this plate:** applying a preset is still the
+phone's existing preset control and the carded `/api/work/apply`. The plate has
+no menu id because the desktop's model advisor has none; `BrainSections` lists
+it as always drawn. An older PC answers 403 with its PC-only sentence, which the
+phone reads as "update Atlas on the PC", not as a bad key.
 
 ## 161. Google Calendar, both ways: a private iCal link or a real Google sign-in over loopback (added 2026-10-28)
 

@@ -708,6 +708,30 @@ class JarvisApi(
     suspend fun modelMeasured(): ApiResult<JsonObject> = probe(ModelStatus.MEASURED_PATH)
 
     /**
+     * One of the three model-advisor POSTs a paired phone may make since
+     * 2026-12-12 ([PresetAdvice]): the preset suggestions, the owner's opinion
+     * on them, or a benchmark of a model the PC already has. A benchmark can
+     * take minutes (the PC's own cap is 540 s), so all three ride [cardCall],
+     * which outlasts it. The raw answer is kept so the PC's own refusal words
+     * (a 409 "not installed", a 503 with no graphics card) reach the screen.
+     */
+    suspend fun presetAdvice(path: String, json: String): PresetAdvice.Reply = withContext(Dispatchers.IO) {
+        val target = url(path) ?: return@withContext PresetAdvice.Reply(0, null)
+        val req = Request.Builder()
+            .post(json.toRequestBody("application/json".toMediaType()))
+            .url(target)
+            .authed()
+            .build()
+        runCatching {
+            cardCall.newCall(req).execute().use { resp ->
+                val text = resp.body?.string().orEmpty()
+                val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }.getOrNull()
+                PresetAdvice.Reply(resp.code, obj)
+            }
+        }.getOrElse { PresetAdvice.Reply(0, null) }
+    }
+
+    /**
      * `POST /api/update/request` - ask for the update. The body is fixed and
      * empty ([PhoneUpdate.REQUEST_BODY]); the PC answers 202 `pending` while its
      * card is up, or 409 with its own sentence. Both are ANSWERS, so they come
