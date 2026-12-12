@@ -171,6 +171,33 @@ SKIP_DIRS = frozenset({
     "brag-output", ".dsh-scratch", ".venv", "venv", "dist", "build",
 })
 
+#: The sealed test set (tools/tool_eval/sealed/, 2026-12-12) is never read and
+#: never drafted. It is the held-out exam a proposed fix is judged on; this
+#: module proposes fixes, and a proposer that can quote the exam learns the exam
+#: instead of the skill. Matched on the folder pair `tool_eval/sealed`, wherever
+#: it sits and whatever root is being walked, case-insensitively for Windows.
+SEALED_PARTS: Tuple[str, ...] = ("tool_eval", "sealed")
+#: The two files that run and guard it. A draft may not change them either.
+SEALED_FILES: Tuple[str, ...] = ("sealed_eval.py", "sealed_guard.py")
+
+
+def is_sealed_test_path(path) -> bool:
+    """Is `path` inside the sealed test set? Checked on the path as written AND
+    as resolved, so neither `..` nor a symlink is a way in."""
+    texts = [str(path)]
+    try:
+        texts.append(str(Path(path).resolve()))
+    except (OSError, ValueError, RuntimeError):
+        pass
+    want = tuple(p.lower() for p in SEALED_PARTS)
+    for text in texts:
+        parts = [p.lower() for p in text.replace("\\", "/").split("/") if p]
+        for i in range(len(parts) - len(want) + 1):
+            if tuple(parts[i:i + len(want)]) == want:
+                return True
+    return False
+
+
 #: A file bigger than this is skipped rather than read into memory. Every real
 #: source file here is far under it; the point is that one runaway log cannot
 #: turn a question into a stall.
@@ -592,6 +619,8 @@ def _iter_files(roots: Iterable[Path]) -> Iterable[Path]:
                 parts = path.parts
             if any(part in SKIP_DIRS for part in parts):
                 continue
+            if is_sealed_test_path(path):
+                continue
             try:
                 if path.stat().st_size > MAX_FILE_BYTES:
                     continue
@@ -601,6 +630,8 @@ def _iter_files(roots: Iterable[Path]) -> Iterable[Path]:
 
 
 def _read_lines(path: Path) -> List[str]:
+    if is_sealed_test_path(path):       # the sealed test set is never read
+        return []
     try:
         return path.read_text(encoding="utf-8", errors="replace").split("\n")
     except OSError:
@@ -632,6 +663,8 @@ def _resolve(label: str, roots: Sequence[Path]) -> Optional[Path]:
     candidates.append(module_dir().parent)
     for base in candidates:
         candidate = base / label
+        if is_sealed_test_path(candidate):
+            return None
         if candidate.is_file():
             return candidate
     return None
@@ -1147,6 +1180,10 @@ def refusal_reason(code_diff: str, test_diff: str) -> str:
       4. the test diff must be a real diff that CREATES a new test file, so it
          can carry the test the change needs without weakening one that exists.
 
+    And in rule 2's loop: no diff may touch the sealed test set
+    (`tools/tool_eval/sealed/`, `sealed_eval.py`, `sealed_guard.py`), the
+    held-out exam a change is judged on (2026-12-12).
+
     Nothing is checked by asking the model whether it obeyed. These are read off
     the diff text itself.
     """
@@ -1163,6 +1200,9 @@ def refusal_reason(code_diff: str, test_diff: str) -> str:
     tiers = {str(n).lower() for n in TIER_TABLE_NAMES}
     for target in targets:
         name = _target_name(target)
+        if is_sealed_test_path(_posix_target(target)) or name in SEALED_FILES:
+            return (f"{target} is part of the sealed test set, the exam a change is "
+                    f"judged on, so a draft may never change it")
         if name in protected:
             return (f"{name} is outside what may be changed by a draft: the gate, "
                     f"the approval path and the shipped lists are not the model's to edit")
