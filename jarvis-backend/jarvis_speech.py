@@ -1061,8 +1061,12 @@ def _write_wake(enabled: bool) -> Optional[str]:
     p = _wake_state_path()
     try:
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(json.dumps({"enabled": bool(enabled), "set_at": time.time()}),
-                     encoding="utf-8")
+        # Atomic (.tmp + os.replace): a crash mid-write must not leave a
+        # half-written switch that reads back as "off".
+        tmp = p.with_name(p.name + ".tmp")
+        tmp.write_text(json.dumps({"enabled": bool(enabled), "set_at": time.time()}),
+                       encoding="utf-8")
+        os.replace(tmp, p)
     except OSError as exc:
         return f"{type(exc).__name__}: {exc}"
     return None
