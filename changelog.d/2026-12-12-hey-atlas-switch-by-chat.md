@@ -1,0 +1,1 @@
+- **Asking Atlas to turn "Hey Atlas" on or off works however you word it.** The settings lookup behind chat and Live only knew the old "Hey Jarvis" names, so a reworded ask like "turn off the Hey Atlas switch" could be answered "no such setting". It knows both names now. Turning it on still raises the usual approval card.
