@@ -1,1 +1,0 @@
-- **The self-check test got bigger.** Atlas's scored test now covers 7 more things you reported or built this week (invented pull requests, "teach me", adding to notes), has a new part that scores the check-after-answer pass (how many bad answers it misses, and how often it wrongly "corrects" a good one), and can turn answers you marked Wrong into tests that stay on your PC.

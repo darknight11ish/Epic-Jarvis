@@ -1,1 +1,0 @@
-- **2026-12-11 — Phone ability tips check cheap things first:** Second of the six efficiency fixes the owner chose. `AbilityTipLine` now returns early when tips are off or one was shown today, and `readTips` caches the parsed catalogue. Which tip is picked, and when, is unchanged (`AbilityTips.pick` still makes the same two checks).

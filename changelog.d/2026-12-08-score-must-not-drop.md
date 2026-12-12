@@ -1,1 +1,0 @@
-- **A model change or big patch can no longer quietly lower Atlas's score (2026-12-08).** `tools/tool_eval/check_no_regression.py` compares a fresh `ollama_tool_eval.py` run with the committed `docs/tool-eval-baseline.json` and fails if any part drops by more than one case or the attacker gets more approval cards. It runs on the owner's PC, not in CI, because it needs the model.
