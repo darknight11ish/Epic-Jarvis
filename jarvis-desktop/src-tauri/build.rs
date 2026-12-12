@@ -1030,6 +1030,11 @@ fn main() {
             "brain_mood",
             "brain_mood_set",
             "brain_mood_clear",
+            // Day counters (2026-12-12, day_counters.rs; jarvis_day_counters.py):
+            // a read and ONE write to four fixed routes, inside the Habits card.
+            // Cardless. Brain only.
+            "get_day_counters",
+            "day_counters_change",
             // Activity heatmap and balance chart (docs/GOALS-PROGRESS-DESIGN.md
             // part C, JARVIS-API.md section 105): read the days, read the
             // balance areas, save the picked areas. No card; the save held on a

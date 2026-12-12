@@ -60,6 +60,8 @@
     <!-- Quotes (2026-12-12): its own channel, so quotes can be silenced alone. -->
     <string name="channel_quotes_name">Quotes</string>
     <string name="channel_quotes_desc">A quote from your own list, at the times you chose in Settings, Quotes. Off until you turn it on.</string>
+    <string name="channel_counters_name">Day counters</string>
+    <string name="channel_counters_desc">A quiet note when a day counter reaches a milestone, like 30 days. Turned on or off for each counter on Brain, Day counters.</string>
     <!-- Hands-free (the owner's request, 2026-11-04): its own channel, because
          whether it interrupts is a property of the channel and the owner may
          want cards read out without every one of them also making a noise. -->

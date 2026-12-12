@@ -3075,6 +3075,11 @@ backend routes, in both directions; the rest are listed here only.
   switch, how often, adding quotes from a paste or a file, Send one now, favourites and clearing the
   list (phone Settings, Notifications from Atlas; desktop Settings, Notifications), and chat or Live
   on either side.
+- **Day counter milestone notes show on the phone only** (2026-12-12; `jarvis_day_counters.py`). A
+  milestone ("No soda: 30 days today.") is an occasional `counters` event, drawn as one quiet
+  notification on the phone (`CounterNotifier.kt`), the device the owner carries; the desktop draws
+  no toast for it, the same as quotes. The counters themselves are in both apps (phone Brain,
+  Habits; desktop Brain, Work, Habits) and in chat or Live on either side.
 - **Progress updates to the phone are a settings-file switch and a chat phrase, and have no screen in
   either app yet** (2026-12-11). `jarvis_phone_updates.py` sends short fixed lines OUT through the
   owner's own ntfy server, reached only over Tailscale, when a background task checkpoints, finishes,

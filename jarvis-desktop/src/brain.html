@@ -834,6 +834,25 @@
                        placeholder="A habit, like Stretch for ten minutes" aria-label="A new habit, in your own words">
                 <button id="habits-new-add" class="btn small" type="submit">Add</button>
               </form>
+              <!-- Day counters (2026-12-12; day-counters.js, src-tauri/src/day_counters.rs,
+                   backend jarvis_day_counters.py): count up from a day or down to one.
+                   No score or streak word, no card. -->
+              <div id="day-counters">
+                <h3 class="subhead">Day counters</h3>
+                <p class="note">Count the days since something, or the days until something. You can also say "start a day counter for no soda" in chat.</p>
+                <div id="dc-list"></div>
+                <form id="dc-new-form" class="todo-form" autocomplete="off">
+                  <select id="dc-mode" class="field" aria-label="Kind of counter">
+                    <option value="since">Days since</option>
+                    <option value="until">Days until</option>
+                  </select>
+                  <input id="dc-name" class="field todo-text" type="text" maxlength="80"
+                         placeholder="A name, like No soda or Trip to Japan" aria-label="The counter's name">
+                  <input id="dc-date" class="field" type="date" aria-label="The day it counts from or to">
+                  <button id="dc-add" class="btn small" type="submit">Add counter</button>
+                </form>
+                <p class="note" id="dc-status" role="status" aria-live="polite"></p>
+              </div>
             </div>
             <div class="card card-wide" id="mood-card" data-menu-id="brain.work.mood">
               <h2>Mood</h2>
@@ -1168,5 +1187,6 @@
     <div class="toast" id="toast" hidden></div>
 
     <script type="module" src="brain.js"></script>
+    <script type="module" src="day-counters.js"></script>
   </body>
 </html>

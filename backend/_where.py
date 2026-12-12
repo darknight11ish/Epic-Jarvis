@@ -1702,6 +1702,14 @@ SHIPPED = (
     # same entry is at the end of the script's $SHIPPED.
     "jarvis_skill_menu.py",
     "jarvis_habits.py",
+    # Day counters (jarvis_day_counters.py, 2026-12-12; the owner's ask "can
+    # atlas keep track of days with a day counter?"): count-up and countdown
+    # counters in day_counters.json beside the settings, with a quiet milestone
+    # note now and then. No score or streak word, no card, no model tool, and
+    # never learned from. GET/POST /api/counters come from its own install(),
+    # called by plugins/ready/day-counters: NO patch. The same entry, in the
+    # same position, is in $SHIPPED in scripts/apply-patches.ps1.
+    "jarvis_day_counters.py",
     # The owner's own mood log (jarvis_mood.py, the same 2026-11-02 decision
     # D1): one 1-5 tap a day with optional words in mood.db, an upsert per day,
     # no card for logging, and EXCLUDED FROM LEARNING ENTIRELY by construction

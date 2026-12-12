@@ -42,6 +42,9 @@ pub mod lock_settings;
 // Quote notifications (2026-12-12; jarvis_quotes.py, /api/quotes): the Settings
 // card. Two reads and ONE write to five fixed routes; cardless.
 pub mod quotes_settings;
+// Day counters (2026-12-12; jarvis_day_counters.py, /api/counters): the block in
+// Brain -> Work -> Habits. A read and ONE write to four fixed routes; cardless.
+pub mod day_counters;
 // The auto Wi-Fi reconnect (2026-11-08; the owner's ask that it default on and be
 // changeable in Settings or chat): every 2 hours while this PC has no internet,
 // try a saved password-protected Wi-Fi network it already knows. Settings only,
@@ -1329,6 +1332,8 @@ pub fn run() {
             brain::life_log::brain_mood,
             brain::life_log::brain_mood_set,
             brain::life_log::brain_mood_clear,
+            day_counters::get_day_counters,
+            day_counters::day_counters_change,
             brain::progress::brain_progress_activity,
             brain::progress::brain_progress_balance,
             brain::progress::brain_progress_balance_save,

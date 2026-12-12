@@ -1192,6 +1192,10 @@ fun BrainScreen(
                             showPrivateBusy = showPrivateBusy,
                             onShowPrivate = onShowPrivate,
                         )
+                        // Day counters (2026-12-12, DayCountersPlate.kt): count up from a day
+                        // or down to one, inside the same Habits menu so no new menu id is needed.
+                        Gap(12)
+                        DayCountersSection(canAct = canAct, privateHidden = privateHidden)
                     }
                 }
                 if (menus.shows("brain.work.mood")) plate("mood", drawn = { true }) {

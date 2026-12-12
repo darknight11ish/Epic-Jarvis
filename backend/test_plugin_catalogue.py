@@ -172,6 +172,9 @@ NO_PATCH = {
     # Quote notifications (2026-12-12, jarvis_quotes.py): GET/POST /api/quotes...
     # from its own install(), no patch, the same shape.
     "quotes",
+    # Day counters (2026-12-12, jarvis_day_counters.py): GET/POST /api/counters
+    # from its own install(), no patch, the same shape.
+    "day-counters",
 }
 
 

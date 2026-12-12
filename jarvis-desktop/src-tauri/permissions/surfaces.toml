@@ -1466,6 +1466,11 @@ permissions = [
   "allow-brain-mood",
   "allow-brain-mood-set",
   "allow-brain-mood-clear",
+  # Day counters (2026-12-12; day_counters.rs, jarvis_day_counters.py): the
+  # block inside the Habits card. A read and one write to four fixed routes;
+  # no card, nothing learned.
+  "allow-get-day-counters",
+  "allow-day-counters-change",
 ]
 
 # Activity heatmap and balance chart (docs/GOALS-PROGRESS-DESIGN.md part C;

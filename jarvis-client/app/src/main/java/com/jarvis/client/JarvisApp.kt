@@ -189,5 +189,18 @@ class JarvisApp : Application() {
                 setShowBadge(false)
             },
         )
+
+        // Day counters' milestone notes (2026-12-12): LOW, so a note sits in
+        // the shade without a sound. Its own channel so it can be silenced alone.
+        manager.createNotificationChannel(
+            NotificationChannel(
+                com.jarvis.client.service.CounterNotifier.CHANNEL_ID,
+                getString(R.string.channel_counters_name),
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply {
+                description = getString(R.string.channel_counters_desc)
+                setShowBadge(false)
+            },
+        )
     }
 }
