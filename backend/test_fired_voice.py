@@ -22,10 +22,10 @@ sys.path[:0] = [str(HERE / "rebuilt"), str(HERE.parent / "jarvis-backend"), str(
 import jarvis_manner as M
 
 FAILED = []
+PASSED = []
 def check(name, ok, detail=""):
-    print(("PASS  " if ok else "FAIL  ") + name + ("" if ok else "  " + str(detail)))
-    if not ok:
-        FAILED.append(name)
+    print(("ok    " if ok else "FAIL  ") + name + ("" if ok else "  " + str(detail)))
+    (PASSED if ok else FAILED).append(name)
 
 check("no personality chosen: no voice", M.fired_voice("reminder", "call Mum") is None)
 (TMP / "manner.json").write_text(json.dumps({"personality": "warm_peer", "personality_explicit": True}))
@@ -54,5 +54,5 @@ check("every FIRED_LINES row is for a real preset",
 (TMP / "manner.json").write_text(json.dumps({"personality": "my_custom", "personality_explicit": True}))
 check("an unknown preset falls back, never crashes", M.fired_voice("reminder", "x") is not None)
 
-print("\n%d failed" % len(FAILED) if FAILED else "\nAll passed.")
+print("\n%d passed, 0 skipped, %d failed" % (len(PASSED), len(FAILED)))
 sys.exit(1 if FAILED else 0)
