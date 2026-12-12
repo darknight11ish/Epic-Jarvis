@@ -3218,6 +3218,16 @@ backend routes, in both directions; the rest are listed here only.
   flags is not saved. Both apps reach it by chat and show the card; the job helper's screens are
   step 4 of the build order, in both apps together, so this is "not built yet in either".
 
+- **Photo search is a chat phrase, and has no screen in either app yet** (2026-12-12). "Find
+  photos of <words>", "index my photos", "how is the photo index going?" and "forget the photo
+  index" reach `jarvis_photo_search.py` the same way from the phone and the desktop. It is off
+  until `[photo_search] enabled` is "on" and `folder` names one folder on this PC. Indexing
+  shrinks each photo, sends it through `jarvis_screen.clean_picture` (the screen-safety door, so
+  a picture model never sees an unchecked photo), and asks only the Pictures graphics-card lane
+  on this PC for a description of at most 60 words that names nobody. The descriptions live in
+  `photo-search-index.json` in the settings folder, which the memory lock does not cover yet;
+  the photos are never moved, copied or changed. Answers list file names and dates, so seeing
+  the photo itself in either app is the next step, for both apps together.
 - **Deep research is a chat phrase with two approval cards, and has no screen in either app
   yet** (2026-12-12). "Deep research: <question>" (or "research <question> in depth") has the
   local model plan up to four sets of search words, raises ONE `deep_research_search` card that

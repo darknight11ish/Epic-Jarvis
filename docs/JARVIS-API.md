@@ -44675,3 +44675,12 @@ A new scheduler kind, `ai_job`, in `backend/jarvis_ai_jobs.py` (shipped whole, n
 - Also fixed: "every Monday at 8 remind me to take out the trash" (the time said first) is now a reminder instead of going to the model.
 - **Tests:** `backend/test_ai_jobs.py`. Not field-tested on a real PC or phone.
 
+## Photo search by chat (added 2026-12-12)
+
+No new route, and no new field in any answer. `jarvis_photo_search.py`, reached by the chat door in `jarvis_quick.py` (`quick: "photo_search"`). No approval card: nothing leaves the PC, and the photos are only read.
+
+- **Switch:** `[photo_search] enabled = "on"` and `folder = "<full path>"` in the settings file. Off by default. A network share or a relative path is refused.
+- **Index:** "index my photos" (also "start the photo index"). A background pass, one photo at a time: shrunk to 768 pixels, then `jarvis_screen.clean_picture(..., want_png=True)`; a photo that cannot be checked is skipped and counted. Only the Pictures graphics-card lane (`jarvis_screen_picture.pictures_lane()`, loopback only) describes it, in at most 60 words, naming nobody. Unchanged photos are not described again. "Stop indexing my photos" stops after the current photo; "how is the photo index going?" gives the counts.
+- **Find:** "find photos of <words>", "show me pictures from <words>", "search my photos for <words>", "any photos of <words>". Up to 8 matches, best first, each with its path inside the folder, its date (the photo's own date when Pillow can read it, else the file's time) and the description. Every answer says the descriptions can be wrong.
+- **Forget:** "forget the photo index" deletes `photo-search-index.json`. The photos themselves are untouched.
+- **Tests:** `backend/test_photo_search.py`. **Not field-tested on a real PC or phone.**

@@ -3398,6 +3398,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _job_page_phrase(text)
     if got is not None:
         return got
+    # Photo search (2026-12-12): strict phrases; everything stays on this PC.
+    got = _photo_search_phrase(text)
+    if got is not None:
+        return got
     # Deep research (2026-12-12): strict phrases; two approval cards inside jarvis_deep_research.
     got = _deep_research_phrase(text)
     if got is not None:
@@ -45915,6 +45919,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_phone_updates(intent.f)
     if n == "deep_research":
         return _run_deep_research(intent.f)
+    if n == "photo_search":
+        return _run_photo_search(intent.f)
     if n == "gtasks":
         return _run_gtasks(intent.f)
     if n == "voicestudio_state":
@@ -47505,6 +47511,9 @@ READ_ONLY_INTENTS = frozenset({
     # Deep research by chat (2026-12-12): every search and every page waits on its own approval
     # card inside jarvis_deep_research; the report is kept in memory only - nothing to take back.
     "deep_research",
+    # Photo search by chat (2026-12-12): a search of descriptions on this PC, or the owner's own
+    # indexing pass over the folder they named; nothing leaves the PC and nothing to take back.
+    "photo_search",
     # Google Tasks by chat (2026-12-10): a read, or a write that waits on its own
     # approval card inside jarvis_google_tasks - nothing here for "cancel that"
     # to take back, because an approved write is already at Google.
@@ -52266,6 +52275,53 @@ def _run_phone_updates(f: dict) -> Result:
     except Exception:                                        # noqa: BLE001 - older PC
         return Result("Progress updates to the phone are not on this backend yet.", "phone_updates", private=True)
     return Result(PP.chat((f or {}).get("do") or "status"), "phone_updates", private=True)
+
+
+# Photo search (2026-12-12): "find photos of the dog at the lake". Strict phrases. The search runs
+# over descriptions the local picture model wrote, on this PC (jarvis_photo_search).
+_PS_NOUN = r"(?:photos?|pictures?|pics|snaps)"
+_PS_FIND = re.compile(
+    r"^\W*(?:please\s+)?(?:can\s+you\s+)?(?:"
+    r"(?:find|show|get|pull\s+up)\s+(?:me\s+)?(?:my\s+|the\s+|some\s+|any\s+|all\s+(?:my\s+|the\s+)?)?" + _PS_NOUN + r"\s+(?:of|from|with|showing)\s+(.{2,200}?)"
+    r"|search\s+(?:through\s+)?my\s+" + _PS_NOUN + r"\s+for\s+(.{2,200}?)"
+    r"|(?:do\s+i\s+have\s+)?any\s+" + _PS_NOUN + r"\s+of\s+(.{2,200}?)"
+    r")\s*[?.!]*$", re.I)
+_PS_INDEX = re.compile(r"^\W*(?:please\s+)?(?:index|scan|describe)\s+(?:all\s+)?my\s+" + _PS_NOUN +
+                       r"(?:\s+folder)?(?:\s+(?:for\s+(?:photo\s+)?search(?:ing)?|again))?\s*[.!]*$"
+                       r"|^\W*(?:start|build|rebuild|update)\s+(?:the\s+|my\s+)?photo\s+index\s*[.!]*$", re.I)
+_PS_STOP = re.compile(r"^\W*(?:stop|pause)\s+(?:indexing|scanning|describing)\s+my\s+" + _PS_NOUN +
+                      r"\s*[.!]*$|^\W*stop\s+the\s+photo\s+index(?:ing)?\s*[.!]*$", re.I)
+_PS_STATUS = re.compile(r"^\W*(?:how(?:'s|\s+is)\s+(?:the\s+|my\s+)?photo\s+index(?:ing)?\s+(?:going|doing|coming\s+along)"
+                        r"|(?:the\s+)?photo\s+(?:index|search)\s+status|is\s+(?:the\s+|my\s+)?photo\s+index\s+(?:ready|done|finished))\s*[?.!]*$", re.I)
+_PS_FORGET = re.compile(r"^\W*(?:please\s+)?(?:forget|delete|remove|erase|clear)\s+(?:the\s+|my\s+)?photo\s+(?:index|search\s+index|descriptions)\s*[.!]*$", re.I)
+
+
+def _photo_search_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 300:
+            return None
+        for rx, do in ((_PS_INDEX, "index"), (_PS_STOP, "stop"), (_PS_STATUS, "status"), (_PS_FORGET, "forget")):
+            if rx.match(head):
+                return Intent("photo_search", {"do": do})
+        m = _PS_FIND.match(head)
+        if m:
+            q = next((g for g in m.groups() if g), "").strip()
+            if q:
+                return Intent("photo_search", {"do": "find", "query": q})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_photo_search(f: dict) -> Result:
+    """Search, index, stop, status or forget the photo index. All on this PC."""
+    try:
+        import jarvis_photo_search as PS
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Photo search is not on this backend yet.", "photo_search", private=True)
+    f = f or {}
+    return Result(PS.chat(f.get("do") or "status", f.get("query") or ""), "photo_search", private=True)
 
 
 # Deep research (2026-12-12): a report with sources, behind TWO approval cards (search words, then
