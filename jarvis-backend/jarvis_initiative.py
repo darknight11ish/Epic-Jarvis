@@ -299,6 +299,16 @@ def sqlite_maintenance() -> None:
 
 
 
+#: The same finding from the same check is not filed again while an earlier
+#: copy is still unread, nor within this long of the last copy (the
+#: noticing-gaps review, 2026-12-12): a problem that lasts all day was filed
+#: every 30 minutes, which is a nag, not a notice.
+REPEAT_AFTER_S = 12 * 3600.0
+
+#: At most this many findings are kept in memory. The oldest READ ones go
+#: first; an unread finding is never dropped to make room.
+MAX_KEPT = 200
+
 #: What `drain()` mirrors onto a row, from a finding a check filed. `level` is
 #: the one the HUD styles on; a finding that names none is a note, so it is
 #: still drawn rather than dropped.
@@ -362,6 +372,8 @@ class Engine:
         self._filed_total = 0
         self.beats = 0
         self.errors = 0
+        # Repeats of a finding that beat() did not file again (REPEAT_AFTER_S).
+        self.repeats_held = 0
         self._thread: Optional[threading.Thread] = None
         self._stop = threading.Event()
         self._lock = threading.RLock()
@@ -529,9 +541,36 @@ class Engine:
             if not got:
                 continue
             for item in (got if isinstance(got, list) else [got]):
+                if self._is_repeat(name, item):
+                    self.repeats_held += 1
+                    continue
                 new.append(self.file(name, item))
         self.beats += 1
         return new
+
+    def _is_repeat(self, source: str, finding, now: Optional[float] = None) -> bool:
+        """Has this check already filed these same words, and is that copy
+        still unread or younger than REPEAT_AFTER_S?
+
+        Only the heartbeat's own loop asks this, so a direct `file()` call
+        (a report of something that just happened) is never held back. The
+        match is on the check's name and the finding's mirrored words, the
+        same three keys the apps draw, so a finding that changes its words
+        ("2 jobs stuck" -> "3 jobs stuck") is news and is filed."""
+        at = time.time() if now is None else float(now)
+        probe = _mirrored({"source": str(source), "finding": finding})
+        key = (probe["check"], probe["level"], probe["message"])
+        with self._lock:
+            for row in reversed(self.findings):
+                if row.get("source") != str(source):
+                    continue
+                old = _mirrored(row)
+                if (old["check"], old["level"], old["message"]) != key:
+                    continue
+                if not row.get("seen") or at - float(row.get("at") or 0) < REPEAT_AFTER_S:
+                    return True
+                return False
+        return False
 
     @property
     def heartbeat_minutes(self) -> float:
@@ -604,6 +643,7 @@ class Engine:
                    "source": str(source), "at": time.time(),
                    "finding": finding, "seen": False}
             self.findings.append(row)
+            self._trim()
             self._filed_total += 1
             total = self._filed_total
             n = len([f for f in self.findings if not f["seen"]])
@@ -614,6 +654,21 @@ class Engine:
         except Exception:
             pass
         return row
+
+    def _trim(self) -> None:
+        """Keep at most MAX_KEPT findings, dropping the oldest READ ones.
+        Called under the lock. An unread finding is never dropped: losing one
+        silently is the worst thing an inbox can do."""
+        extra = len(self.findings) - MAX_KEPT
+        if extra <= 0:
+            return
+        keep = []
+        for row in self.findings:
+            if extra > 0 and row.get("seen"):
+                extra -= 1
+                continue
+            keep.append(row)
+        self.findings[:] = keep
 
     def inbox(self, unseen_only: bool = False) -> list:
         with self._lock:
@@ -662,6 +717,7 @@ class Engine:
                     "heartbeat_minutes": round(self.heartbeat / 60, 1),
                     "checks": len(self.checks), "beats": self.beats,
                     "errors": self.errors, "findings": len(self.findings),
+                    "repeats_held": self.repeats_held,
                     "unseen": len([f for f in self.findings if not f["seen"]]),
                     "note": ("no checks are registered - " + note)
                             if not self.checks else note}
