@@ -557,6 +557,21 @@
             android:enabled="true"
             android:exported="false" />
 
+        <!-- Unknown callers (2026-12-12): Android binds this only after the
+             owner gave Atlas the "Caller ID and spam" role on Android's own
+             screen, and then only for numbers not in the owner's contacts.
+             Exported because the system binds it, and guarded by the system's
+             own BIND_SCREENING_SERVICE permission, so no other app can. It
+             never answers, rejects or records a call. -->
+        <service
+            android:name=".service.AtlasCallScreener"
+            android:permission="android.permission.BIND_SCREENING_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.telecom.CallScreeningService" />
+            </intent-filter>
+        </service>
+
         <receiver
             android:name=".service.BootReceiver"
             android:enabled="true"

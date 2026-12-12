@@ -134,6 +134,7 @@ import com.jarvis.client.ui.screens.PairingScreen
 import com.jarvis.client.ui.screens.ReadinessScreen
 import com.jarvis.client.ui.screens.SecurityScreen
 import com.jarvis.client.ui.screens.SettingsScreen
+import com.jarvis.client.ui.screens.UnknownCallersCard
 import com.jarvis.client.ui.screens.WakeWordSwitchesCard
 import com.jarvis.client.ui.screens.VoiceCheckScreen
 import com.jarvis.client.ui.screens.VoiceTrainingScreen
@@ -1479,6 +1480,9 @@ class MainActivity : FragmentActivity() {
         // It reads its own state from CallRecordNow, so nothing has to be
         // threaded through Settings to reach it.
         CallRecordCard()
+        // Unknown callers (2026-12-12): off by default, phone only, and it
+        // never answers, rejects or records a call (UnknownCallersPlate.kt).
+        UnknownCallersCard()
     }
 
     @Composable
