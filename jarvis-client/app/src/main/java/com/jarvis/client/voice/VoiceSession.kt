@@ -117,6 +117,14 @@ class VoiceSession(
      */
     private val onReadMemoriesCommand: (suspend (ReadMemoriesCommand.Change) -> String?)? = null,
     /**
+     * "Turn on the phone's model" / "turn off local AI" / "is the phone's model
+     * on?", asked by voice or in Atlas Live (2026-12-12). The switch is this
+     * phone's own, so this callback applies the change and returns the line to
+     * say. Null as the whole callback means the sentence goes to the model as
+     * before. A model ANSWER never reaches this.
+     */
+    private val onLocalAiCommand: (suspend (com.jarvis.client.localai.LocalAiCommand.Change) -> String?)? = null,
+    /**
      * Jarvis Live is on on this phone (voice.LiveRules): another voice over a
      * reply LOWERS it instead of pausing it, and talking over the first
      * three seconds counts too.
@@ -1498,6 +1506,19 @@ class VoiceSession(
         // the typed box uses. Nothing is sent, so a model can never toggle it.
         onReadMemoriesCommand?.let { ask ->
             ReadMemoriesCommand.command(text)?.let { wanted ->
+                setPhase(turn, Phase.THINKING)
+                speaker.arm()
+                val line = runCatching { ask(wanted) }.getOrNull()
+                if (!line.isNullOrBlank()) runCatching { sayLine(line) }
+                setPhase(turn, Phase.OFF)
+                return heard
+            }
+        }
+        // "turn on the phone's model" / "turn off local AI" / the state
+        // question (2026-12-12): THIS PHONE's switch, answered from the same
+        // parser the typed box uses. Nothing is sent to the model.
+        onLocalAiCommand?.let { ask ->
+            com.jarvis.client.localai.LocalAiCommand.command(text)?.let { wanted ->
                 setPhase(turn, Phase.THINKING)
                 speaker.arm()
                 val line = runCatching { ask(wanted) }.getOrNull()

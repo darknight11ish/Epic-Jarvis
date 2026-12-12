@@ -642,6 +642,50 @@ object JarvisRuntime {
         return readMemoriesCommand(change)
     }
 
+    /**
+     * "Turn on the phone's model" / "turn off local AI" / "is the phone's model
+     * on?", typed in chat or said in Atlas Live
+     * ([com.jarvis.client.localai.LocalAiCommand], the owner's ask of
+     * 2026-12-12: phone features are adjustable in Settings, by chat and by Live).
+     *
+     * Answered on the phone rather than sent to the model, for the same reason
+     * as [readMemoriesCommand]: the switch is this phone's own preference, so
+     * the PC cannot change it and the model has no tool for it. Turning it off
+     * also frees a model the fallback may still hold, at once, rather than at
+     * the end of the five-minute idle wait.
+     */
+    fun localAiCommand(change: com.jarvis.client.localai.LocalAiCommand.Change): String {
+        val app = appContext ?: return com.jarvis.client.localai.LocalAiCommand.stateLine(false)
+        val settings = com.jarvis.client.localai.LocalAiSettings(
+            com.jarvis.client.localai.SharedPrefsLocalAiFlags(app),
+        )
+        return when (change) {
+            com.jarvis.client.localai.LocalAiCommand.Change.ASK ->
+                com.jarvis.client.localai.LocalAiCommand.stateLine(settings.enabled)
+            com.jarvis.client.localai.LocalAiCommand.Change.ON -> {
+                settings.setEnabled(true)
+                com.jarvis.client.localai.LocalAiCommand.SAID_ON
+            }
+            com.jarvis.client.localai.LocalAiCommand.Change.OFF -> {
+                settings.setEnabled(false)
+                releasePhoneFallback()
+                com.jarvis.client.localai.LocalAiCommand.SAID_OFF
+            }
+        }
+    }
+
+    /**
+     * Every sentence about one of THIS PHONE's own switches, read from the
+     * owner's own words in the typed box: the line to show, or null when the
+     * words are an ordinary question for the PC. Nothing is sent when a line
+     * comes back, so a model can never flip one of these switches.
+     */
+    fun phoneLocalCommand(text: String?): String? {
+        readMemoriesLocalCommand(text)?.let { return it }
+        val change = com.jarvis.client.localai.LocalAiCommand.command(text) ?: return null
+        return localAiCommand(change)
+    }
+
 
     /** True while "Start the local model" is being asked and watched. */
     private val _laneStarting = MutableStateFlow(false)
@@ -1299,6 +1343,11 @@ object JarvisRuntime {
             // phone's own, so the phone changes it - the same parser the typed
             // box uses, so the two surfaces cannot disagree.
             onReadMemoriesCommand = { change -> readMemoriesCommand(change) },
+            // "turn on the phone's model" / "turn off local AI" / the state
+            // question, said in Atlas Live (2026-12-12): the switch is this
+            // phone's own, so the phone changes it - the same parser the typed
+            // box uses, so the two surfaces cannot disagree.
+            onLocalAiCommand = { change -> localAiCommand(change) },
             // Jarvis Live (voice/LiveRules.kt): lowered, not paused, while
             // the PC checks another voice; no tap buttons while a card of
             // THIS session waits (LiveRules.cardInSession - an older card
