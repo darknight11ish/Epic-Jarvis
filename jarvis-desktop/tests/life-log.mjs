@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import {
   activeCount, habitYearGrid, HABITS_DETAIL, HABITS_MISSING, isoDay, lastDays, MOOD_DETAIL, MOOD_MISSING,
-  monthCalendar, moodLine, moodOn, readHabitDays, readHabits, readMood, shiftMonth, tickedOn,
+  moodGrid, MOOD_RANGES, monthCalendar, moodLine, moodOn, readHabitDays, readHabits, readMood, shiftMonth, tickedOn,
 } from "../src/life-log.js";
 import * as K from "./uikit.mjs";
 
@@ -84,6 +84,22 @@ await check("the last days end today and run oldest first", async () => {
   assert.equal(days.length, 14);
   assert.equal(days[13], "2026-12-10");
   assert.equal(days[0], "2026-11-27");
+});
+
+await check("the mood grid: one cell per day, oldest first, rows only, Monday-first columns", async () => {
+  const v = readMood({ ok: true, history: [{ day: "2026-12-10", value: 5 }, { day: "2026-12-08", value: 1 }] });
+  const end = new Date(2026, 11, 10);
+  assert.deepEqual(MOOD_RANGES.map((r) => r.days), [7, 30, 365]);
+  const week = moodGrid(v, "week", end);
+  assert.equal(week.days.length, 7);
+  assert.equal(week.days[6].day, "2026-12-10");
+  assert.equal(week.days[6].value, 5);
+  assert.equal(week.days[4].value, 1);
+  assert.equal(week.days[5].value, null, "a day with no entry must stay blank");
+  assert.equal(week.lead, 4, "2026-12-04 is a Friday, so Monday to Thursday are blank");
+  assert.equal(moodGrid(v, "year", end).days.length, 365);
+  assert.equal(moodGrid(v, "nonsense", end).range.id, "year");
+  assert.equal(moodGrid(null, "week", end).days.every((c) => c.value === null), true);
 });
 
 await check("nothing computes a score, streak, percentage or average", async () => {
@@ -218,6 +234,23 @@ await check("mood: tapping a number logs today, tapping again replaces it, Clear
   assert.match(line, /Today: 4 of 5\./);
   assert.deepEqual(sent.map((c) => [c.cmd, c.value]), [
     ["brain_mood_set", 4], ["brain_mood_set", 2], ["brain_mood_clear", undefined]]);
+});
+
+await check("mood grid on the Brain: switch, squares with numbers, dotted blanks, legend, no command sent", async () => {
+  const d = (n) => isoDay(new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() - n));
+  const page = await workTab({ life: { mood: [{ day: d(0), value: 4, words: "" }, { day: d(2), value: 1, words: "" }] } });
+  assert.equal(await page.locator("#mood-body .mood-grid .mood-cell[data-day]").count(), 365);
+  await page.locator('#mood-body button[data-range="week"]').click();
+  assert.equal(await page.locator("#mood-body .mood-grid .mood-cell[data-day]").count(), 7);
+  const filled = page.locator("#mood-body .mood-grid .mood-cell[data-day]:not([data-value='none'])");
+  assert.equal(await filled.count(), 2);
+  assert.equal(await page.locator(`#mood-body .mood-cell[data-day="${d(2)}"]`).innerText(), "1", "the number shows, not only a colour");
+  assert.equal(await page.locator("#mood-body .mood-grid .mood-cell[data-value='none']").count(), 5);
+  assert.equal(await page.locator("#mood-body .mood-legend .mood-cell").count(), 6);
+  assert.equal(await page.locator('#mood-body button[data-range="week"]').getAttribute("aria-pressed"), "true");
+  const sent = await calls(page);
+  await page.close();
+  assert.deepEqual(sent, [], "switching the range must send nothing");
 });
 
 await check("hidden private lists: the numbers stay, the words and the new-habit form do not", async () => {

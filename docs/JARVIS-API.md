@@ -944,6 +944,15 @@ capture" or "turn off screen hiding". The setting is the PC app's own: the
 desktop applies it, asking Windows Hello before turning it off. The phone
 ignores the field.
 
+**`screenshots` in `X-Jarvis-Route`** (2026-12-11): `"allow"` or `"block"` on a
+fast-path answer (`"quick": "screenshot_set"`) to "allow screenshots" or "block
+screenshots again". The phone applies it to its own Security setting "Allow
+screenshots while locked" (`Security.allowCapture`, off by default) through the
+same checked path as the Security screen: allowing loosens, so it asks the
+fingerprint or PIN first and says so; blocking is instant. The PC ignores the
+field (its switch is `screen_hiding`). "Why can't I take screenshots?" is
+`"quick": "screenshot_block"`, words only.
+
 **`where` in `X-Jarvis-Route`** (`chat-stream.patch`): `"local"` or
 `"cloud"` - where the answer was made - with `lane` set to the lane that
 really answered. The apps' Local/Cloud badge reads it (an older backend
@@ -11683,8 +11692,7 @@ non-negotiable rules (`CLAUDE.md`) and the shape below.
   `send_file_to_phone`.
 - **Raw and powerful:** `shell_exec`, `control_computer`, `control_phone`,
   `browser_control`, `read_web_page`, `connect_account`, `rea_investigate` -
-  the raw Tier C set, switchable since 2026-11-04. REA also needs its own
-  `[rea] enabled = true`; browser control also needs its own switch (the
+  the raw Tier C set, switchable since 2026-11-04. REA's second switch, `[rea] enabled = true`, is written by the same card; browser control also needs its own switch (the
   second card's browser lane, or the headless browser); `web_search` also needs
   Settings, Web search on. Each card says which.
 - **Everyday helpers:** `calculator`, `memory_search`, `file_read`,
@@ -11832,8 +11840,8 @@ never just a name. Where that description is a NAME rather than an action -
 saying what using it means ("it can tap and type on your phone over the cable,
 one approved plan at a time"), so nobody is asked to switch on a phrase they
 cannot picture (`jarvis_asks_first.CARD_USES`). Where another switch must also
-be on, the card adds a paragraph naming it - `rea_investigate` its
-`[rea] enabled = true`, `web_search` its Settings, Web search switch,
+be on, the card adds a paragraph naming it - `rea_investigate` says its
+`[rea] enabled = true` is turned on by that same card, `web_search` its Settings, Web search switch,
 `browser_control` its second-card browser lane or the headless browser - because
 otherwise "offered" would be a promise the card cannot keep.
 `send_file_to_phone` keeps its own paragraph: off by default on purpose, asking
@@ -17012,7 +17020,7 @@ waiting at once:
    an ordinary stop-using (a Forget), because the fact was never true. Facts
    without a kept sentence are never sent to the model.
 4. **"Said twice?"** (the duplicate look, added 2026-12-08, **its own switch,
-   off by default**: `[memory] tidy_duplicates = "on"` in
+   on in a fresh install since 2026-12-11, off on an existing PC until its file is changed**: `[memory] tidy_duplicates = "on"` in
    `jarvis-framework.toml`, on top of the "Overnight memory tidying" switch).
    No model: two current facts that share at least 85% of their words, with the
    same numbers and neither (or both) saying "not", raise ONE card about the
@@ -18216,6 +18224,9 @@ and chat history":
 | `events_count` | number | no | calendar events in today's briefing - the count only, never titles |
 | `disk_free` | progress | no | free space on the PC's main drive |
 | `focus` | progress | no | time left in a focus session - never what it is on |
+| `events` | list | yes | today's calendar lines from today's briefing (added 2026-12-11) - the same words the briefing shows, never the "and N more" tail |
+| `habits_today` | progress | no | how many of your habits you ticked today, as "2 of 3 done" - a count, never a habit's name (added 2026-12-11) |
+| `jobs_tracked` | number | yes | how many applications the job tracker holds (added 2026-12-11); private because a job search is the owner's own business |
 
 **Buttons** - exactly the five Quick Settings tile actions (§81.2), the same
 wire names and words: `focus` "Focus session" (25 minutes), `timer` "10-min
@@ -18424,12 +18435,13 @@ and events.
   `rgba(4, 7, 12, 0.86)`).
 - **Phone, Brain -> Widgets** (`WidgetsPlate.kt`, `net/JarvisWidgets.kt`):
   the same list, previews and box, and **On your home screen**: which saved
-  widget each of the three slots shows (kept on the phone, ids only).
+  widget each of the **six** slots shows (kept on the phone, ids only; three
+  until 2026-12-11).
   Since 2026-11-14 a draft is drawn rather than described: the plate reads
   `GET /api/widgets/show?id=d…` and renders the preview exactly as the widget
   will look, filled in with real numbers, with the accent, shade and contrast
   pickers under it; Add sends the look the owner last saw (§86.1.2). The
-  slot count and the app's three board receivers are held equal by
+  slot count and the app's six board receivers are held equal by
   `JarvisWidgetsTest.everySlotHasAReceiver` - they were not before 2026-10-30,
   when the picker offered five and the app shipped three.
   **Put it on my home screen** (`widget/WidgetPin.kt`, added 2026-10-30): the
@@ -28896,7 +28908,10 @@ inspection-family tools claim `readOnlyHint`.
 
 **Two switches, both off by default.** `[rea] enabled = false` in the template, and the tool must
 also be named in `[tools].enabled`. With either missing the tool costs no tokens and is not
-offered.
+offered. **One tap since 2026-12-11:** the page's ONE card for `rea_investigate` (Settings, What
+asks first, either app) writes BOTH in a single atomic change (`jarvis_asks_first.rewrite_rea_enabled`
+beside `rewrite_tools`), and turning the tool off sets `[rea] enabled = false` too. The card says so.
+No new route and no new gate row; the card still approves no USE - every call raises its own card.
 
 **The one tool, and its 200 actions.** Arguments: `action`, `target` (a full path inside "Folders
 Jarvis may look in", when the action takes a file or folder), `arguments` (that action's own
@@ -36687,7 +36702,10 @@ other tool, and §184.10 says what the shipped list names on this tree.
   behind its ONE `conversation_clear` card. The explainer and `open_area` from
   the first sketch are still NOT built; the portrait's routes and the existing
   `feature_guide` answer that side.
-- **The storage routes have no chat tools and no app screen yet**, on the tree
+- **The storage routes have one chat start and no app screen yet** (2026-12-11:
+  "clear my temp files" in chat raises the same ONE `storage_cleanup` card
+  through `POST /api/storage/cleanup`, never anything on its own; no model tool
+  and no app page yet), on the tree
   this was written from: `/api/storage/scan`, `/api/storage/cleanup/plan` and
   `/api/storage/cleanup` answer and are fully tested, but no `storage_scan`/
   `storage_cleanup` model tool is registered and neither app draws a storage
@@ -43129,3 +43147,12 @@ Not a route: a model tool, offered only when both its Tools-page switch and `[me
 `GET /api/tutor-settings` answers `{"ok", "title", "detail", "chunk", "hints", "depth", "length", "defaults", "settings": [{"key", "title", "value", "choices": [{"id", "label"}]}]}` for the four choices of "teach me": `chunk` (`short`, `normal`, `long` = 2, 4 or 6 sentences a piece), `hints` (0, 1 or 2 before Atlas tells the answer) `depth` (`beginner`, `normal`, `challenge`) and, since 2026-12-11, `length` (`quick`, `normal`, `deep`: 3, 5 or 10 quiz questions; 5, 12 or 20 lesson parts; brief, standard or detailed study notes; `normal` is what Atlas always did). `POST /api/tutor-settings` takes any of them (`{"chunk": "long"}`) and answers the same body plus `said`; a value that is not one of the choices is `400 bad_value` with a sentence, never replaced. Cardless; it paces a lesson and never changes how strictly an answer is marked. It is saved in `tutor-prefs.json` beside the other settings, read by `jarvis_tutor.settings()` (a lesson's own arguments beat it and are not saved). Installed by the ready plug-in `tutor-settings` (`jarvis_tutor_prefs.install`), no patch.
 
 The `quiz_me` tool's `mode: "teach"` now also starts from `transcript` (pasted words, time stamps and "[Music]" cues removed) or `video` (a YouTube link). A video raises the same one approval card per link as the video quiz (`jarvis_youtube`, `purpose: "lesson"`); after the tap, `op: status` starts the lesson from the captions, which the module hands over once and does not keep. Both are outside text. Lines of a source that read like instructions to Atlas (`jarvis_injection` medium or high) are dropped and the learner is told how many; an answer that reads like an instruction to the marker (high) can never be a "got it". Design record: `decisions.d/2026-12-09-tutor-video-sources-and-settings.md`.
+
+## Open the Projects screen by chat (2026-12-11)
+
+"Open my projects", "open projects", "open the project board", "show my projects" and "show the Atlas project" (the name must be a project in projects.db; otherwise the sentence is not claimed and goes on as before) open the Brain's Projects tab. They never reach the model, raise no card and change nothing. `X-Jarvis-Route` carries `quick: "open_app"` (for "open ...") or `quick: "project_open"` (for "show ...") plus:
+
+* **From the PC:** `open_brain: "projects"`. The desktop opens the Brain on its Projects tab (`open_fix_place` place `projects`, `windows::BRAIN_PLACES`); the HUD page's injected bootstrap does the same.
+* **From the phone:** `open_app_kind: "jarvis"` and `open_place: "projects"`. The phone's existing `OpenPlace` table maps it to Brain -> Projects. (Plain "open my projects" typed on the phone follows the same path as "open the Brain": the phone is told the PC's answer in words.)
+
+A named project is only said back ("Opening your projects (\"Atlas\" is on the list.)"); the screen shows every project. Not field-tested on a real PC or phone.

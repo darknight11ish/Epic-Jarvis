@@ -241,11 +241,16 @@ import {
   HABITS_DETAIL,
   HABITS_EMPTY,
   HABITS_HIDDEN,
+  DEFAULT_MOOD_RANGE,
   isoDay,
   lastDays,
   monthCalendar,
   MOOD_DETAIL,
   MOOD_EMPTY,
+  MOOD_GRID_EMPTY,
+  MOOD_RANGES,
+  MOOD_WORDS,
+  moodGrid,
   MOOD_PLACEHOLDER,
   MOOD_SCALE,
   moodLine,
@@ -11255,7 +11260,7 @@ if (dom.standbyAdd) {
    ========================================================================== */
 
 const hb = { view: null, error: "", loading: false, again: false, at: 0, cal: {} };
-const md = { view: null, error: "", loading: false, again: false, at: 0, words: "" };
+const md = { view: null, error: "", loading: false, again: false, at: 0, words: "", range: DEFAULT_MOOD_RANGE };
 const LIFE_LOG_READ_MS = 20000;
 
 async function loadHabits() {
@@ -11503,6 +11508,54 @@ function paintHabits() {
   }
 }
 
+function moodGridBox(v, today) {
+  const wrap = el("div", "mood-grid-wrap");
+  const switcher = el("div", "mood-range");
+  switcher.setAttribute("role", "group");
+  switcher.setAttribute("aria-label", "How much of the mood log to show");
+  for (const r of MOOD_RANGES) {
+    const b = button(r.label, () => { md.range = r.id; paintMood(); }, { title: `Show the last ${r.days} days.` });
+    b.setAttribute("aria-pressed", md.range === r.id ? "true" : "false");
+    b.dataset.range = r.id;
+    switcher.append(b);
+  }
+  const grid = moodGrid(v, md.range);
+  const box = el("div", "mood-grid");
+  box.dataset.range = grid.range.id;
+  box.setAttribute("role", "img");
+  const logged = grid.days.filter((c) => c.value !== null).length;
+  box.setAttribute("aria-label",
+    `Mood for the last ${grid.days.length} days: ${logged} days have a number, the rest are blank.`);
+  for (let i = 0; i < grid.lead; i += 1) box.append(el("span", "mood-cell pad"));
+  for (const c of grid.days) {
+    const cell = el("span", "mood-cell", c.value === null ? "" : String(c.value));
+    cell.dataset.day = c.day;
+    cell.dataset.value = c.value === null ? "none" : String(c.value);
+    if (c.day === today) cell.classList.add("today");
+    const word = c.value === null ? "nothing logged" : `${c.value} of ${v.limits.max}, ${MOOD_WORDS[c.value] || ""}`.replace(/, $/, "");
+    cell.title = `${c.day}${c.day === today ? " (today)" : ""}: ${word}`;
+    box.append(cell);
+  }
+  const legend = el("div", "mood-legend");
+  legend.setAttribute("aria-label", "What each square means");
+  for (const n of MOOD_SCALE.filter((x) => x >= v.limits.min && x <= v.limits.max)) {
+    const item = el("span", "mood-legend-item");
+    const sw = el("span", "mood-cell", String(n));
+    sw.dataset.value = String(n);
+    item.append(sw, ` ${MOOD_WORDS[n] || ""}`);
+    legend.append(item);
+  }
+  const none = el("span", "mood-legend-item");
+  const nsw = el("span", "mood-cell");
+  nsw.dataset.value = "none";
+  none.append(nsw, " nothing logged");
+  legend.append(none);
+  const scroller = el("div", "mood-grid-scroll");
+  scroller.append(box);
+  wrap.append(switcher, scroller, legend, el("p", "note", MOOD_GRID_EMPTY));
+  return wrap;
+}
+
 function paintMood() {
   const box = dom.moodBody;
   if (!box) return;
@@ -11538,6 +11591,7 @@ function paintMood() {
     scale.append(b);
   }
   kids.push(scale);
+  kids.push(moodGridBox(v, today));
   if (!v.hidden) {
     const words = el("input", "field todo-text");
     words.type = "text";

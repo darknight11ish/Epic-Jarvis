@@ -1561,6 +1561,10 @@ class Small(unittest.TestCase):
         tmp = Path(tempfile.mkdtemp()) / "sleep_time.json"
         keep = SL._override_path
         SL._override_path = lambda: tmp
+        # The shipped file now has the tidy ON (2026-12-11), so start this
+        # test from an install whose file says off, as an existing PC's does.
+        keep_fw = FW.load_framework
+        FW.load_framework = lambda: {"memory": {"sleep_time": {"enabled": False}}}
         try:
             self.assertFalse(SL.enabled())
             out = SL.set_enabled(True)
@@ -1575,6 +1579,7 @@ class Small(unittest.TestCase):
             self.assertTrue(SL.enabled())
         finally:
             SL._override_path = keep
+            FW.load_framework = keep_fw
 
     def test_the_override_file_wins_over_the_toml(self):
         """`_cfg`'s whole point: a decision made from the card has to stick

@@ -120,9 +120,31 @@ object FocusPresets {
         return if (chosenNotRunning(view)) {
             "Not loaded: you picked ${chosen.title}, but your PC is running something else." to false
         } else {
-            "\u2713 In use now: ${chosen.title}" to true
+            "\u2713 In use now: ${titleWithMemory(chosen)}" to true
         }
     }
+
+    /**
+     * The memory size (context window) this preset runs at, in the PC's own
+     * numbers: the saved slider choice (`windows.chosen`) when the preset has a
+     * slider, else the preset's own `context`. Null when the PC sends neither -
+     * nothing is guessed. (Owner's report 2026-12-11: the menu named the
+     * selected preset but not its window.)
+     */
+    fun contextTokens(preset: Preset): Int? =
+        (preset.windows?.chosen ?: preset.context)?.takeIf { it > 0 }
+
+    /** "64K memory": the stop's own label when it has one, else tokens / 1024. Null when unknown. */
+    fun memoryWords(preset: Preset): String? {
+        val tokens = contextTokens(preset) ?: return null
+        val label = preset.windows?.stops?.firstOrNull { it.ctx == tokens }?.label
+            ?: "${Math.round(tokens / 1024.0)}K"
+        return "$label memory"
+    }
+
+    /** "General \u00b7 64K memory", or just the title when the PC names no size. */
+    fun titleWithMemory(preset: Preset): String =
+        memoryWords(preset)?.let { "${preset.title} \u00b7 $it" } ?: preset.title
 
     /** True when a press's sentence says it did not work, or could not be confirmed. */
     fun pressFailed(notice: String): Boolean =
@@ -525,8 +547,9 @@ object FocusPresets {
      */
     fun chipLabel(view: View?): String {
         val chosen = view?.current ?: return NO_CHOICE
-        if (view.answering?.mismatch == true) return "${chosen.title} ($NOT_RUNNING)"
-        return if (chosenNotRunning(view)) "${chosen.title} ($NOT_RUNNING)" else chosen.title
+        val name = titleWithMemory(chosen)
+        if (view.answering?.mismatch == true) return "$name ($NOT_RUNNING)"
+        return if (chosenNotRunning(view)) "$name ($NOT_RUNNING)" else name
     }
 
     /**

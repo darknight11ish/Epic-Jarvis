@@ -1326,6 +1326,14 @@ vault_directory = ""
 embedding_model = "BAAI/bge-small-en-v1.5"
 # One-time import of the old memory_facts.jsonl into the temporal store.
 import_legacy_on_start = true
+# "Said twice?" cards (jarvis_tidy.py), part of the overnight tidy below.
+# "on" lets the tidy notice two facts that say the same thing and ask
+# whether to stop using the older one. It only asks: you say yes on every
+# card, it never deletes, and it shares the five-cards-a-night limit.
+# ON in a fresh install (2026-12-11); an existing install keeps its own
+# file, so change this line there by hand. Any other word is off.
+tidy_duplicates = "on"
+
 # Lock memory.db as a whole file (SQLCipher, jarvis_sealed_db.py, DEF-055,
 # 2026-12-11). OFF until you turn it on. When on, the next start keeps a
 # verified plain copy, locks the file, and swaps it in; the key lives in
@@ -1380,7 +1388,11 @@ model_pass = false
 # the learner's model on this PC). At most five cards a night. It merges
 # nothing and never retires or changes a fact by itself. There is still no
 # "deterministic part that runs either way": nothing runs while this is off.
-enabled = false
+# ON in a fresh install since 2026-12-11 (the owner's choice); the cards
+# still need your yes one by one, at most five a night. An existing install
+# keeps its own file: set this line to true there, or tap "turn on" on the
+# daily card in the Brain window's Memory tab / the phone's Brain screen.
+enabled = true
 # While disabled, a once-a-day card in the Brain window's Memory tab (and
 # on the phone's Brain screen) offers to switch it on. Set remind = false
 # to stop being asked.
@@ -2604,19 +2616,21 @@ allowed_packages = []
 # ------------------------------------------------------------------------
 # REVERSE ENGINEERING WITH REA (2026-10-20)
 # The owner asked to integrate "reverse engineer anything" (REA, the npm
-# package rea-agents, MIT). It is a separate local program that inspects a
-# file the owner names; it never runs the target. Its 207 tools are NOT given
-# to the model: backend/jarvis_rea.py exposes ONE tool, rea_investigate, with
-# a short fixed action list, and every call is ONE approval card.
+# package rea-agents, MIT). It is a separate local program. Since the owner's
+# decision of 2026-11-04 it is the FULL toolbox: inspect, debug, patch a COPY,
+# instrument, capture live, and read the owner's own phone over adb. Its 207
+# tools are NOT given to the model: backend/jarvis_rea.py exposes ONE tool,
+# rea_investigate, with a fixed action list, and every call is ONE approval card.
 #
 # OFF by default, and a settings file with no [rea] table behaves exactly as
 # OFF. Two switches must both say yes before the model is even offered the
-# tool: this one, and `rea_investigate` in [tools].enabled below. Nothing is
-# downloaded by Jarvis: the owner installs the pinned version once, by hand -
-#   npm install --prefix "$env:USERPROFILE\.openjarvis\tools\rea" rea-agents@6.7.0 --ignore-scripts --no-audit --no-fund
-# - and the tool's doctor action says what this PC can inspect (JavaScript/
-# Electron and binary layout need no extra engine; APK and native decompile
-# need JADX / Ghidra, which the owner supplies). See docs/JARVIS-API.md 148.
+# tool: this one, and `rea_investigate` in [tools].enabled below. Since
+# 2026-12-11 the ONE card for `rea_investigate` on the What-asks-first page
+# writes both, so no hand edit is needed. Nothing is
+# downloaded until the owner approves the tool's own `install` action (one
+# card), which installs the pinned version only. The `doctor` action says what
+# this PC can do (APK and native decompile need JADX / Ghidra, which the owner
+# supplies; the GDB debugger is Linux-only). See docs/JARVIS-API.md 148.
 [rea]
 enabled = false
 

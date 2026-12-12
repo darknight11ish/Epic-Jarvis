@@ -48,7 +48,7 @@ results page is the source of truth for each row's current state.
 
 **What to do with this page:** read it once, then work through
 [`field-tests/field-test-0.2.682-results.md`](field-tests/field-test-0.2.682-results.md).
-That page is the checklist *and* the log: 93 numbered checks (75 new ones plus 18
+That page is the checklist *and* the log: 99 numbered checks (81 new ones plus 18
 older results carried over), each with where to do it, what to do and what you should
 see. Passed ones show their date and need nothing. Record results with one line
 (`py -3 tools\field_log.py mark A3 PASS "note"`); `py -3 tools\field_log.py next`

@@ -1056,8 +1056,8 @@ def t_on_only_on_the_pc_only_from_the_list_only_with_a_card():
     check("the send-file card says it is off by default and chat is the normal door",
           "off by default" in sf and "asking in chat" in sf, sf)
     rea = AF.tool_enable_card("rea_investigate")
-    check("REA's card says it needs its own [rea] opt-in too",
-          "[rea] enabled = true" in rea, rea)
+    check("REA's card says it turns its own [rea] switch on too, in the same change",
+          "[rea] enabled" in rea and "BOTH on in one change" in rea, rea)
     # 2026-11-04: the card must let the person picture what they switch on. A
     # tool whose own label is a name ("Phone control") gets one line saying
     # what using it means; one whose label already says it does not.
@@ -1846,6 +1846,50 @@ def t_the_github_master_switch_is_one_card_and_instant_off():
         AF.tools_enabled_set = keep
     code, out = AF.request_tool_enable({"tool": AF.GITHUB_TOOLS_GROUP}, here=True)
     check("a body without enabled: 400", code == 400)
+
+
+def t_the_rea_tool_card_turns_both_rea_switches_in_one_write():
+    """2026-12-11: REA needs `rea_investigate` in [tools].enabled AND `[rea] enabled`.
+    The page's ONE card for the tool writes both, and OFF turns both off."""
+    p = TMP / "tools-rea.toml"
+    p.write_bytes(_tools_text_with("web_search").encode("utf-8"))
+    out = AF.set_tools_enabled("rea_investigate", True, path=p)
+    doc = AF._parse(p.read_bytes().decode("utf-8"))
+    check("ON adds the tool AND creates [rea] enabled = true",
+          out["changed"] is True and "rea_investigate" in doc["tools"]["enabled"]
+          and doc["rea"]["enabled"] is True, doc)
+    check("... the owner's other names stay", "web_search" in doc["tools"]["enabled"], doc)
+    out = AF.set_tools_enabled("rea_investigate", True, path=p)
+    check("... doing it again changes nothing", out["changed"] is False, out)
+    AF.set_tools_enabled("rea_investigate", False, path=p)
+    doc = AF._parse(p.read_bytes().decode("utf-8"))
+    check("OFF removes the tool AND sets [rea] enabled = false",
+          "rea_investigate" not in doc["tools"]["enabled"] and doc["rea"]["enabled"] is False,
+          doc)
+    # The shipped template already has `[rea]` / `enabled = false`: that line is edited in place.
+    tpl = TMP / "tools-rea-tpl.toml"
+    tpl.write_bytes(("[tools]\r\nenabled = []\r\n\r\n# note\r\n[rea]\r\nenabled = false  # off\r\n"
+                     "\r\n[other]\r\nenabled = false\r\n").encode("utf-8"))
+    AF.set_tools_enabled_many(["rea_investigate", "web_search"], True, path=tpl)
+    text = tpl.read_bytes().decode("utf-8")
+    doc = AF._parse(text)
+    check("the template's own [rea] line is edited in place and its comment survives",
+          doc["rea"]["enabled"] is True and "# off" in text and doc["other"]["enabled"] is False
+          and "\r\n" in text and text.count("[rea]") == 1, text)
+    check("a card naming several tools including REA turns REA's second switch on too",
+          set(doc["tools"]["enabled"]) == {"rea_investigate", "web_search"}, doc)
+    twice = TMP / "tools-rea-two.toml"
+    twice.write_bytes(b"[rea]\nenabled = true\n[rea]\nenabled = false\n")
+    try:
+        AF.set_tools_enabled("rea_investigate", True, path=twice)
+        refused = False
+    except AF.TierFileError:
+        refused = True
+    check("a settings file that is not plain TOML is refused, not guessed at", refused)
+    other = TMP / "tools-other.toml"
+    other.write_bytes(_tools_text_with("web_search").encode("utf-8"))
+    AF.set_tools_enabled("web_search", True, path=other)
+    check("any other tool leaves [rea] alone", "[rea]" not in other.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
