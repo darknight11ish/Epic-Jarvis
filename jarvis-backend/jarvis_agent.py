@@ -7400,9 +7400,7 @@ TOOLS: dict = {
         "Ask GitHub to run an existing workflow run AGAIN. Name it by its run id, "
         "or by a pull request number plus the check's name (\"face-shots\"). You "
         "approve it on a card first; it changes no code or setting and never "
-        "merges, pushes, commits, closes or deletes anything. It is the same "
-        "action as `github_workflow` with `action=\"rerun_failed\"`; prefer that "
-        "one - this name is kept for older chats.",
+        "merges, pushes, commits, closes or deletes anything.",
         {"type": "object", "properties": {
             "repo": {"type": "string", "description": "owner/name"},
             "run_id": {"type": "string", "description": "the run id, when known"},
@@ -7410,7 +7408,15 @@ TOOLS: dict = {
             "check": {"type": "string",
                       "description": 'the check to re-run, e.g. "face-shots"'}},
          "required": ["repo"]},
-        _prepare_github_rerun_workflow, _run_github),
+        _prepare_github_rerun_workflow, _run_github,
+        # 2026-12-12 (the tool cleanup): this is NOT the same action as
+        # github_workflow's rerun_failed, whatever the old sentence said - it
+        # re-runs the WHOLE run and is the only one that finds a run from a pull
+        # request plus a check name (the live "face-shots" case, 2026-11-22).
+        # Telling the model to prefer github_workflow sent it to a tool that
+        # needs a run id it did not have. Each now says when to use the other.
+        instead={"github_workflow": "To cancel a run, or re-run only its failed "
+                                    "jobs, use github_workflow."}),
     # ONE new, empty repository on the owner's own account (2026-11-09, the
     # owner's "create a repository called Fitness Band"). A card first, always:
     # it is a write on GitHub in the owner's name that Jarvis cannot undo.
@@ -7706,7 +7712,10 @@ TOOLS: dict = {
          "required": ["repo", "run_id", "action"]},
         _prepare_github_workflow, _run_github,
         instead={"github_ci_status": "To see how the newest run ended, use "
-                                     "github_ci_status."}),
+                                     "github_ci_status.",
+                 "github_rerun_workflow": "To re-run a whole run, or a check "
+                                          "named by its pull request, use "
+                                          "github_rerun_workflow."}),
     # Labels on ONE issue or pull request (2026-11-10 22:30 ruling). Close and
     # reopen are deliberately NOT built: `close_issue` stays in NEVER.
     "github_issue_labels": Tool(
