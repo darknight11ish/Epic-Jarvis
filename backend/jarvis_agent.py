@@ -11992,6 +11992,50 @@ NO_TOOLS_NOTE = ("this model cannot use tools, so Jarvis is answering without th
                  "(no searching, notes, reminders or actions this turn)")
 
 
+# --- "this model cannot use tools": offer a preset that can (2026-12-12) -------
+# Fix 6 of the tool-chat queue, the owner's ask: "Does it know when to suggest
+# switching model presets?" A turn whose model cannot call tools used to say so
+# in one passing status line and nothing else. Now, when the owner's request
+# plainly needed a tool, the answer ends with ONE offer of a preset whose model
+# can (jarvis_preset_advisor.tools_offer), with the same three choices as the
+# "should I switch presets?" door. Nothing is switched: the Switch choice is the
+# ordinary preset change and raises its own approval card. Off, "don't suggest
+# this again", "Not now" and the ten-minute spacing all apply.
+
+def needs_a_tool(question: str, offered) -> bool:
+    """True when the live tool picker finds a real match for this request
+    among the tools the owner has switched on (no full-list fallback)."""
+    names = list(offered or ())
+    if not names or not str(question or "").strip():
+        return False
+    try:
+        got = tool_diet_selection(question, names)
+    except Exception:           # noqa: BLE001
+        return False
+    return not got.get("fallback") and bool(got.get("tools"))
+
+
+def preset_postscript(question: str, *, model_said_no: bool, offered, conversation,
+                      url: str, advisor=None, quick=None, now: Optional[float] = None) -> str:
+    """The one preset offer a turn adds to its answer, or "". Never raises."""
+    if not model_said_no or not needs_a_tool(question, offered):
+        return ""
+    try:
+        PA = advisor
+        if PA is None:
+            import jarvis_preset_advisor as PA
+        Q = quick
+        if Q is None:
+            import jarvis_quick as Q
+        got = PA.tools_offer(PA.NO_TOOLS, conversation=conversation, now=now,
+                             can_use_tools=lambda m: _model_can_use_tools(url, str(m or "")))
+        if not got.get("offered"):
+            return ""
+        return str(Q.preset_offer_line(conversation, got, now) or "")
+    except Exception:           # noqa: BLE001 - advice must never break a turn
+        return ""
+
+
 def estimate_tokens(obj) -> int:
     """A pessimistic count: 3 characters a token (English is nearer 4), a
     few tokens of framing per message, a flat 1,000 for a picture."""
@@ -22162,6 +22206,16 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             if _kind == "claimed_undone":
                 claimed_undone = True
             tell_owner(_line)
+        # ONE preset offer when this model could not use tools and the owner's
+        # request needed one (2026-12-12, fix 6): see `preset_postscript`. Not on
+        # a private, crisis or abandoned turn.
+        if model_said_no and not private and not watch.crisis and not out.gone:
+            _preset_line = preset_postscript(
+                _newest_user_text(messages), model_said_no=True,
+                offered=offered_tools(enabled_tools), conversation=conv_id,
+                url=cur["url"])
+            if _preset_line:
+                tell_owner(_preset_line)
         # ONE check-and-retry after the answer (jarvis_verify.py, 2026-12-08).
         # The phrase checks above are the fast path and have already run; this
         # is the general second look, off unless `[verify] post_answer` says
