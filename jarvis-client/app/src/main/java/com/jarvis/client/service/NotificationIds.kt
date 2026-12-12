@@ -67,6 +67,10 @@ object NotificationIds {
     // against `/api/schedule` and a job is not in it.
     const val JOB_DONE = 0x3205
 
+    // A place reminder going off (2026-12-12, PlaceAlerts): tagged
+    // `place:<id>`, so each reminder has its own notice.
+    const val PLACE_REMINDER = 0x3206
+
     // Approvals: one summary line, then one number per waiting card from FIRST up.
     const val APPROVAL_SUMMARY = 0x4AFF
     const val APPROVAL_FIRST = 0x4B00
@@ -92,6 +96,7 @@ object NotificationIds {
         "WAKE_RESUME" to WAKE_RESUME,
         "CALL_RECORD_WAITING" to CALL_RECORD_WAITING,
         "JOB_DONE" to JOB_DONE,
+        "PLACE_REMINDER" to PLACE_REMINDER,
         "APPROVAL_SUMMARY" to APPROVAL_SUMMARY,
         "APPROVAL_FIRST" to APPROVAL_FIRST,
     )

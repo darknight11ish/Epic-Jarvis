@@ -205,6 +205,15 @@
          open the app. BOOT_COMPLETED is itself an explicit FGS start exemption. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- Place reminders (2026-12-12; service/PlaceAlerts.kt). Asked only when
+         the owner saves the first one, never at launch. FINE to know the spot
+         to save; BACKGROUND ("Allow all the time") so Android can notice the
+         place while Atlas is closed, asked from its own button with the reason
+         beside it. The spot never leaves the phone. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+
     <!-- Android 14+'s back-swipe preview. NavBackHandler already goes
          through Compose's own BackHandler, which supports predictive back
          the moment the platform is told this app wants it; without this
@@ -505,6 +514,14 @@
              system delivers to an app's own receivers regardless. Exporting it only
              ever let OTHER apps address this receiver directly, and all they could
              make it do is start the link - low impact, but free to close. -->
+        <!-- Place reminders (2026-12-12): Android's own proximity alert reaches
+             this through a PendingIntent the app made itself, so it needs no
+             export and no other app can address it. -->
+        <receiver
+            android:name=".service.PlaceAlertReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
         <receiver
             android:name=".service.BootReceiver"
             android:enabled="true"
