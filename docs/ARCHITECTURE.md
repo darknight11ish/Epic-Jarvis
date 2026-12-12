@@ -3080,6 +3080,14 @@ backend routes, in both directions; the rest are listed here only.
   for every real action is unchanged. It is send-only: no reply is read, and approving never happens by
   text. A "commands back" step is not built and needs the owner's go-ahead first. Settings screens for
   it in both apps would land together, not one side first.
+- **Home-screen widget slots are phone-only: six of them** (2026-12-11, up from three). A
+  slot is an Android widget class and a manifest receiver, a thing only a phone has; the
+  desktop shows ONE saved widget in its own widget window, chosen under Brain, Widgets. What
+  both sides share is the part that matters: the same saved widgets, the same sources (the
+  three added the same day, `events`, `habits_today` and `jobs_tracked`, are in both apps'
+  lists and in the shared cases) and the same hiding of private ones. If the owner wants
+  several widgets at once on the desktop, that is a separate decision.
+
 - **The job helper's cover letter and Word files are chat phrases with no screen in either app yet**
   (2026-12-11). "Write a cover letter for this job: ..." drafts on the local model behind the same
   truth guard as the tailored resume; "save my tailored resume (or cover letter) as a Word file" raises

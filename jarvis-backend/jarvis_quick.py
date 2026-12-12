@@ -2400,6 +2400,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- "why can't I take screenshots of Atlas?" (2026-12-11) ---------------
+    got = _screenshot_block(s)
+    if got is not None:
+        return got
+
     got = _menu_visibility(s)
     if got is not None:
         return got
@@ -7512,6 +7517,90 @@ def _run_screen_hiding(f: dict) -> Result:
              "off - confirm with Windows Hello, or nothing changes.")
              + " From your phone, change it on the PC in Settings, Security.")
     return Result(words, "screen_hiding", screen_hiding=on)
+
+
+_SHOT = r"(?:screen ?shots?|screen captures?|screen recordings?|screen ?capture)"
+_ATLAS = r"(?:(?:of|in|on|from) )?(?:the |my )?(?:atlas|jarvis)(?: app| apps)?"
+_SCREENSHOT_BLOCK = re.compile(
+    r"(?:why (?:can't|cant|can not|cannot|won't|wont|doesn't|doesnt|am i unable to|is it not possible to) "
+    r"(?:i |it |you |the phone |my phone )?(?:take |make |capture |grab |record |work )?(?:a |any )?" + _SHOT
+    + r"(?: " + _ATLAS + r")?(?: work)?"
+    r"|why (?:is|are|does) (?:the |my )?(?:atlas |jarvis )?(?:app |screen )?(?:black|blank|blocking|blocked)"
+    r"(?: (?:in|on|when|for|taking))?(?: a| the| my)? ?" + _SHOT + r"?(?: " + _ATLAS + r")?"
+    r"|why (?:is|are|does) (?:atlas|jarvis) (?:block|blocking|blocks|stopping|stop|preventing|prevent) " + _SHOT
+    + r"|(?:how (?:do|can|could) i|can i) (?:allow |enable |take |make |capture )?(?:a |any )?" + _SHOT + r"(?: " + _ATLAS + r")?)"
+    r"(?: please)?\??")
+
+
+_SCREENSHOT_ALLOW = re.compile(
+    r"(?:(?:please )?(?:allow|enable|permit|unblock) " + _SHOT + r"(?: " + _ATLAS + r")?"
+    r"|(?:please )?let me (?:take |make |capture )?" + _SHOT + r"(?: " + _ATLAS + r")?"
+    r"|(?:please )?(?:turn off|disable|stop|remove|switch off) (?:the )?(?:" + _SHOT + r" (?:block|blocking|blocker|protection)"
+    r"|(?:block(?:ing)?|blocked) (?:on |of |for )?" + _SHOT + r"|(?:atlas |jarvis )?(?:blocking|blocks) " + _SHOT + r"))"
+    r"(?: please)?")
+_SCREENSHOT_REBLOCK = re.compile(
+    r"(?:please )?(?:(?:block|stop) " + _SHOT + r"(?: " + _ATLAS + r")?(?: again)?"
+    r"|(?:turn on|enable|switch on) (?:the )?" + _SHOT + r" (?:block|blocking|protection)(?: again)?"
+    r"|(?:turn|switch) (?:the )?(?:" + _SHOT + r" )?(?:block|blocking) back on)(?: please)?")
+
+
+def _screenshot_block(s: str) -> Optional[Intent]:
+    if _SCREENSHOT_BLOCK.fullmatch(s):
+        return Intent("screenshot_block", {})
+    if _SCREENSHOT_ALLOW.fullmatch(s):
+        return Intent("screenshot_set", {"allow": True})
+    if _SCREENSHOT_REBLOCK.fullmatch(s):
+        return Intent("screenshot_set", {"allow": False})
+    return None
+
+
+#: What blocks a screenshot of Atlas, in plain words. The phone's rule is
+#: `SecurityRules.blockScreenCapture` (Security.kt, Android's FLAG_SECURE, set
+#: in MainActivity); the PC's is "Hide Atlas from screen capture" (lock.rs).
+#: The PC cannot read the phone's own switches, so this says WHICH settings
+#: block it and where to look, never a guess about which one is on.
+SCREENSHOT_BLOCK_WORDS = (
+    "Atlas blocks screenshots on purpose, to keep private things from leaking. "
+    "I can't see the phone's own switches from here, so I can't tell you which "
+    "one is on right now.\n\n"
+    "On your phone, screenshots, screen recording and casting are blocked "
+    "(Android's \"secure window\" flag, FLAG_SECURE) whenever App lock is on, or "
+    "\"Hide memory lists and chat history\" is on. They are also blocked for as "
+    "long as a pairing code, a backup recovery code, a \"Solve it here\" window "
+    "or a picture of a web form is on screen. With none of those on, nothing "
+    "blocks them.\n\n"
+    "On the PC, the switch is Settings, Security, \"Hide Atlas from screen "
+    "capture\" (off unless you turned it on). You can say \"turn off screen "
+    "hiding\" there; Windows Hello confirms it.\n\n"
+    "To let screenshots through without turning App lock off, say \"allow "
+    "screenshots\". Your phone asks for your fingerprint or PIN first, and "
+    "\"block screenshots again\" undoes it. I've also opened Security "
+    "settings for you.")
+
+
+def _run_screenshot_set(f: dict) -> Result:
+    """"Allow screenshots" / "block screenshots again". The phone's own switch
+    ("Allow screenshots while locked", Security.allowCapture) is applied BY THE
+    PHONE from the route field, and allowing asks for its fingerprint or PIN
+    first (it loosens security). This PC changes nothing and cannot read the
+    phone's state, so the words say what will be asked, never "done"."""
+    allow = bool(f["allow"])
+    if allow:
+        words = ("On your phone, Atlas is asking for your fingerprint or PIN to "
+                 "let screenshots through while App lock or hidden lists are on. "
+                 "Nothing changes unless you confirm there. A pairing code, a "
+                 "recovery code or a \"Solve it here\" window still can't be "
+                 "captured. Say \"block screenshots again\" to undo it. On the "
+                 "PC, say \"turn off screen hiding\" instead.")
+    else:
+        words = ("Blocking screenshots again on your phone now. That tightens "
+                 "security, so it needs no fingerprint. Say \"allow screenshots\" "
+                 "to let them through again.")
+    return Result(words, "screenshot_set", screenshots="allow" if allow else "block")
+
+
+def _run_screenshot_block(f: dict) -> Result:
+    return Result(SCREENSHOT_BLOCK_WORDS, "screenshot_block", open_settings="security")
 
 
 def _menu_visibility(s: str) -> Optional[Intent]:
@@ -22351,7 +22440,14 @@ _UPDATE_ASK = re.compile(
     r"|what(?:'s|s| is)\s+(?:the|your|its|jarvis'?s?)\s+(?:latest|newest)\s+(?:version|release)"
     r"(?:\s+of\s+jarvis)?"
     r"|what\s+version\s+(?:of\s+jarvis\s+)?(?:am\s+i|is\s+jarvis)\s+(?:on|running)"
-    r"|check\s+for\s+(?:an?\s+|any\s+)?(?:new\s+)?updates?"
+    r"|check\s+for\s+(?:an?\s+|any\s+)?(?:new\s+)?(?:(?:atlas|jarvis)\s+)?updates?"
+    # 2026-12-11: "is there a newer version (of Atlas)?", "is there an Atlas
+    # update?", "is Atlas out of date?" ask the same published-release question.
+    r"|(?:is|are)\s+there\s+(?:a\s+|an\s+|any\s+)?(?:newer|new|later|latest)\s+"
+    r"(?:version|release|build)(?:\s+(?:available|out|yet))?(?:\s+of(?:\s+(?:atlas|jarvis))?)?"
+    r"|(?:is|are)\s+there\s+(?:an?\s+|any\s+)?(?:atlas|jarvis)\s+updates?"
+    r"(?:\s+(?:available|out|yet))?"
+    r"|(?:is|are)\s+(?:the\s+)?(?:atlas|jarvis)(?:\s+app)?\s+(?:out\s+of\s+date|outdated)"
     r"|have\s+i\s+got\s+the\s+latest\s+jarvis"
     # 2026-12-08, the owner's "ask Atlas if it is fully up to date ... in chat,
     # Atlas Live, on the PC and the phone": the product's own name, "fully", and
@@ -22447,7 +22543,31 @@ _UPDATE_START = re.compile(
     # 2026-12-08: "update atlas", "update everything", "update my pc".
     r"|(?:update|upgrade)\s+(?:everything|atlas|both|all)(?:\s+now)?"
     r"|(?:update|upgrade)\s+(?:my\s+|the\s+)?(?:pc|computer|desktop)"
-    r"(?:\s+(?:app|now))?")
+    r"(?:\s+(?:app|now))?"
+    # 2026-12-11, the owner typed "update atlas to the latest" and the model
+    # answered "I cannot perform system updates" - one phrase past the door that
+    # exists. The same ONE card answers every natural way of asking to get the
+    # newest app: "update atlas to the latest", "download the latest Atlas",
+    # "get the newest version", "download and install the update".
+    r"|(?:update|upgrade)\s+(?:to\s+)?(?:the\s+)?(?:(?:atlas|jarvis)\s+)?"
+    r"(?:(?:app|desktop(?:\s+app)?)\s+)?(?:to\s+)?(?:the\s+)?"
+    r"(?:latest|newest)(?:\s+(?:version|release|one))?(?:\s+(?:of\s+)?(?:atlas|jarvis))?"
+    r"|(?:update|upgrade)\s+(?:the\s+)?(?:atlas\s+|jarvis\s+)?(?:app|desktop\s+app)"
+    r"(?:\s+now)?"
+    r"|(?:download|get|grab|fetch|pull|install)(?:\s+and\s+(?:install|apply))?\s+"
+    r"(?:me\s+)?(?:the\s+)?(?:latest|newest|new)\s+(?:atlas|jarvis)"
+    r"(?:\s+(?:app|version|release|update))?"
+    # A trailing "Atlas" is taken off as a vocative, so "download the latest
+    # Atlas" arrives as "download the latest". "get/pull the latest" alone is
+    # too loose (the latest news?), so only the clear verbs match without a noun.
+    r"|(?:download|install|grab)(?:\s+and\s+(?:install|apply))?\s+(?:me\s+)?"
+    r"(?:the\s+)?(?:latest|newest)(?:\s+(?:app|version|release|update))?"
+    r"|(?:get|pull|fetch)\s+(?:me\s+)?(?:the\s+)?(?:latest|newest)\s+"
+    r"(?:app|version|release|update)"
+    r"|(?:download|get|grab|fetch|pull)(?:\s+and\s+(?:install|apply))?\s+"
+    r"(?:me\s+)?(?:the\s+|this\s+|that\s+|a\s+)?(?:new\s+|latest\s+|newest\s+)?"
+    r"(?:atlas\s+|jarvis\s+)?(?:update|upgrade|version|release)(?:\s+now)?"
+    r"|(?:download|install)\s+and\s+install\s+(?:the\s+)?(?:atlas\s+)?update")
 
 #: "update my phone": the phone's own app cannot be installed by the PC, and a
 #: reply that pretended otherwise would be the false "done" this project hunts.
@@ -39235,6 +39355,10 @@ class Result:
     # "hide atlas from screen capture" (2026-12-03): True/False for the PC app
     # that heard it to apply. None for every other answer.
     screen_hiding: Optional[bool] = None
+    # "allow screenshots" / "block screenshots again" (2026-12-11): "allow" or
+    # "block", for the PHONE that heard it to apply to its own Security
+    # setting (allowing asks its fingerprint or PIN). None otherwise.
+    screenshots: Optional[str] = None
     # Sharpness or frame rate asked for by voice or chat (2026-09-28): one of
     # jarvis_animal.DEVICE_CHANGES. Per device, so the PC changes nothing -
     # the app that asked applies it to itself (jarvis_animal.step_device).
@@ -42410,6 +42534,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_heritage(f)
     if n == "screen_hiding":
         return _run_screen_hiding(f)
+    if n == "screenshot_block":
+        return _run_screenshot_block(f)
+    if n == "screenshot_set":
+        return _run_screenshot_set(f)
     if n == "menu_visibility":
         return _run_menu_visibility(f)
     if n == "settings_bool":
@@ -45527,6 +45655,8 @@ def route_fields(res: Result) -> dict:
             out["open_app_note"] = res.open_app_note
     if res.screen_hiding is not None:
         out["screen_hiding"] = res.screen_hiding
+    if res.screenshots is not None:
+        out["screenshots"] = res.screenshots
     if res.menu_visibility:
         # "Hide the finance menu" (jarvis_menus.py, 2026-09-30): per device, so each
         # app that hears this applies it to its own menu list. Additive, like

@@ -944,6 +944,15 @@ capture" or "turn off screen hiding". The setting is the PC app's own: the
 desktop applies it, asking Windows Hello before turning it off. The phone
 ignores the field.
 
+**`screenshots` in `X-Jarvis-Route`** (2026-12-11): `"allow"` or `"block"` on a
+fast-path answer (`"quick": "screenshot_set"`) to "allow screenshots" or "block
+screenshots again". The phone applies it to its own Security setting "Allow
+screenshots while locked" (`Security.allowCapture`, off by default) through the
+same checked path as the Security screen: allowing loosens, so it asks the
+fingerprint or PIN first and says so; blocking is instant. The PC ignores the
+field (its switch is `screen_hiding`). "Why can't I take screenshots?" is
+`"quick": "screenshot_block"`, words only.
+
 **`where` in `X-Jarvis-Route`** (`chat-stream.patch`): `"local"` or
 `"cloud"` - where the answer was made - with `lane` set to the lane that
 really answered. The apps' Local/Cloud badge reads it (an older backend
@@ -18216,6 +18225,9 @@ and chat history":
 | `events_count` | number | no | calendar events in today's briefing - the count only, never titles |
 | `disk_free` | progress | no | free space on the PC's main drive |
 | `focus` | progress | no | time left in a focus session - never what it is on |
+| `events` | list | yes | today's calendar lines from today's briefing (added 2026-12-11) - the same words the briefing shows, never the "and N more" tail |
+| `habits_today` | progress | no | how many of your habits you ticked today, as "2 of 3 done" - a count, never a habit's name (added 2026-12-11) |
+| `jobs_tracked` | number | yes | how many applications the job tracker holds (added 2026-12-11); private because a job search is the owner's own business |
 
 **Buttons** - exactly the five Quick Settings tile actions (§81.2), the same
 wire names and words: `focus` "Focus session" (25 minutes), `timer` "10-min
@@ -18424,12 +18436,13 @@ and events.
   `rgba(4, 7, 12, 0.86)`).
 - **Phone, Brain -> Widgets** (`WidgetsPlate.kt`, `net/JarvisWidgets.kt`):
   the same list, previews and box, and **On your home screen**: which saved
-  widget each of the three slots shows (kept on the phone, ids only).
+  widget each of the **six** slots shows (kept on the phone, ids only; three
+  until 2026-12-11).
   Since 2026-11-14 a draft is drawn rather than described: the plate reads
   `GET /api/widgets/show?id=d…` and renders the preview exactly as the widget
   will look, filled in with real numbers, with the accent, shade and contrast
   pickers under it; Add sends the look the owner last saw (§86.1.2). The
-  slot count and the app's three board receivers are held equal by
+  slot count and the app's six board receivers are held equal by
   `JarvisWidgetsTest.everySlotHasAReceiver` - they were not before 2026-10-30,
   when the picker offered five and the app shipped three.
   **Put it on my home screen** (`widget/WidgetPin.kt`, added 2026-10-30): the
