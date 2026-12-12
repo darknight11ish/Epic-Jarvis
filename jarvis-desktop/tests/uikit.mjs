@@ -2170,6 +2170,24 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             return JSON.parse(JSON.stringify({ ok: true, habits: l.habits, hidden: l.hidden || undefined,
               limits: { text: 300, habits: 20, words: 200, days: 400 }, words: {} }));
           }
+          case "widget_habits": {
+            const l = window.__life;
+            if (!l) return { available: false, why: "Your PC's Atlas does not have habit check-ins yet - update the backend on the PC." };
+            l.calls.push({ cmd });
+            return JSON.parse(JSON.stringify({ ok: true, habits: l.habits, hidden: l.hidden || undefined,
+              limits: { text: 300, habits: 20, words: 200, days: 400 }, words: {} }));
+          }
+          case "widget_habit_done": {
+            const l = window.__life;
+            l.calls.push({ cmd, ...args });
+            if (state.stale) throw new Error("the event stream is stale");
+            const day = new Date();
+            const today = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+            const h = l.habits.find((x) => x.id === args.id);
+            if (!h) return { ok: false, error: "no such habit" };
+            h.history.push({ day: today, status: "done", words: "" });
+            return { ok: true };
+          }
           case "brain_habit_days": {
             const l = window.__life;
             if (!l) return { available: false, why: "Your PC's Atlas does not have habit check-ins yet - update the backend on the PC." };

@@ -12142,6 +12142,7 @@ PLUGIN_CATALOGUE = (
     ('history-purge', 'clear old chats for the days you choose, and the facts they taught: a preview, TWO separate yeses and a Windows Hello or fingerprint ticket, pinned chats kept unless asked for.'),
     ('jarvis-calendar', "Jarvis's own local calendar: events kept on this PC, shown beside Google Calendar and iCal and never synced out - ON by default, and one switch tur..."),
     ('live', 'Jarvis Live: a back-and-forth voice conversation the owner starts and stops, with no "hey Jarvis" between turns.'),
+    ('lock-settings', 'lock or unlock one private file (memory, reminders, habits, mood, receipts, corrections): GET/POST /api/lock, one approval card per change, applied when Atlas next starts. Off by default.'),
     ('media-index', 'searchable recordings and videos: GET/POST /api/media-index, so both apps can read the switch, the disclosure and the counts, turn it off at once (...'),
     ('media', '"pause", "next song", "what\'s playing": play, pause, next, previous and now-playing for whatever is playing on this PC (Spotify, a browser tab, or...'),
     ('model-lanes', 'the button that starts the model lane that is down.'),
@@ -12891,7 +12892,11 @@ def _run_skill_menu_info() -> Result:
     root, note = _skill_menu_words()
     # "What skills do you have?" lands here too, so the answer also LISTS them
     # (2026-12-11), and the connectors beside them, when there are any.
-    listed = _skills_connectors_words(when_empty=False)
+    # B16 (field run 2026-12-11): with nothing installed this added nothing, so
+    # "what skills do you have" described the menu while "what connectors do you
+    # have" said "none installed yet" - two answers that read as a contradiction.
+    # Both now say the same installed facts.
+    listed = _skills_connectors_words(when_empty=True)
     return Result(
         "Yes - there is a real Skills menu on this PC: Settings, Skills. It installs "
         "a SKILL.md from a folder or a .zip, imports Hermes skills from " + root +
@@ -41712,7 +41717,7 @@ def _skills_connectors_words(*, when_empty: bool) -> str:
         lines.append(f"Skills I can follow ({len(skills)}): "
                      + "; ".join(_skill_line(n, d) for n, d in shown) + more + ".")
     else:
-        lines.append("Skills I can follow: none installed yet.")
+        lines.append("Skills I can follow: none installed yet (Settings, Skills installs one).")
     if off:
         lines.append("Turned off (kept, not used): " + ", ".join(n for n, _ in off[:12])
                      + ". Turning one on asks you first.")

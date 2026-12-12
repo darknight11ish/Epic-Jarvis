@@ -7,6 +7,9 @@
 //!
 //! * [`brain_habits`] - `GET /api/habits`: every habit, each with its recent
 //!   ticks, plus the PC's own limits and sentences. A read.
+//! * [`widget_habits`] and [`widget_habit_done`] - the same read and the same tick, for the
+//!   always-on widget's one-tap Done row (Streak step 2). Granted to the widget window only
+//!   through the `widget-habits` set.
 //! * [`brain_habit_days`] - `GET /api/habits/<id>?days=365`: one habit with a
 //!   year of ticks, for its year grid and month calendar. A read.
 //! * [`brain_habits_create`] - `POST /api/habits {"text"}`: a new habit.
@@ -235,6 +238,20 @@ pub async fn brain_habits(app: AppHandle) -> Result<serde_json::Value, String> {
             answer
         },
     )
+}
+
+/// The habit list for the always-on widget: the same answer and the same redaction as
+/// [`brain_habits`] (2026-12-11, Streak step 2). A read.
+#[tauri::command]
+pub async fn widget_habits(app: AppHandle) -> Result<serde_json::Value, String> {
+    brain_habits(app).await
+}
+
+/// One tap on the widget's Done button: today's tick for one habit - the same call, the same
+/// checks and the same hold on a stale link as [`brain_habits_tick`]. No card.
+#[tauri::command]
+pub async fn widget_habit_done(app: AppHandle, id: String) -> Result<serde_json::Value, String> {
+    brain_habits_tick(app, id).await
 }
 
 /// One habit with a year of ticks (`GET /api/habits/<id>?days=365`), for its

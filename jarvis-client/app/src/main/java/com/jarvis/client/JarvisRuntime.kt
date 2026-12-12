@@ -1151,6 +1151,7 @@ object JarvisRuntime {
     private var widgetJob: Job? = null
     private var boardJob: Job? = null
     private var calendarWidgetJob: Job? = null
+    private var habitsWidgetJob: Job? = null
 
     /**
      * The queue's own safety net - [QueueBeat]'s collector.
@@ -1649,6 +1650,15 @@ object JarvisRuntime {
             combine(_link, _stale, _calendarTick) { _, _, _ -> }
                 .combine(settings.security) { _, _ -> }
                 .collect { com.jarvis.client.widget.CalendarWidget().updateAll(app) }
+        }
+        // The Habits widget (Streak step 2): redrawn when the link, a habit change made here
+        // ([lifeLogTick]) or the two privacy switches change - the home screen is public, so a
+        // habit name already drawn there goes the moment either switch goes on.
+        habitsWidgetJob?.cancel()
+        habitsWidgetJob = scope.launch {
+            combine(_link, _stale, _lifeLogTick) { _, _, _ -> }
+                .combine(settings.security) { _, _ -> }
+                .collect { com.jarvis.client.widget.HabitsWidget().updateAll(app) }
         }
         // "Reading phone notifications": turning it off is immediate, so
         // whenever the switch reads as off - pressed here, or learned from
@@ -10560,6 +10570,74 @@ object JarvisRuntime {
         shared: String? = null,
         attachment: com.jarvis.client.net.AttachFile.Ready? = null,
     ): String? {
+        val answer = sendTypedChatNow(message, picture, provenance, shared, attachment)
+        afterTypedAnswer(answer)
+        return answer
+    }
+
+    /**
+     * Messages typed while an answer was still arriving, waiting their turn
+     * ([com.jarvis.client.net.FollowUpQueue]). In memory only.
+     */
+    val followUps = com.jarvis.client.net.FollowUpQueue()
+
+    /** A typed answer just ended: hold the list if it did not end well, else start handing messages over. */
+    private fun afterTypedAnswer(answer: String?) {
+        if (answer.isNullOrBlank()) {
+            followUps.pause(
+                if (chat.error.value != null) com.jarvis.client.net.FollowUpQueue.Pause.FAILED
+                else com.jarvis.client.net.FollowUpQueue.Pause.STOPPED,
+            )
+            return
+        }
+        if (followUps.beginRun()) scope.launch { drainFollowUps() }
+    }
+
+    /** A message joined the list: if nothing is answering and the list is not held, start it. */
+    fun kickFollowUps() {
+        if (!chat.streaming.value && followUps.beginRun()) scope.launch { drainFollowUps() }
+    }
+
+    /** The owner's "Send next" on a held list. Sends nothing unless the app is idle. */
+    fun resumeFollowUps() {
+        followUps.resume()
+        if (!chat.streaming.value && followUps.beginRun()) scope.launch { drainFollowUps() }
+    }
+
+    /**
+     * One message at a time, each only after the one before it came back with
+     * a real answer. Each message leaves the list as it is handed over and is
+     * never put back or sent a second time.
+     */
+    private suspend fun drainFollowUps() {
+        try {
+            while (true) {
+                if (_link.value != LinkState.CONNECTED || _stale.value) {
+                    followUps.pause(com.jarvis.client.net.FollowUpQueue.Pause.OFFLINE)
+                    return
+                }
+                val next = followUps.takeNext() ?: return
+                val answer = sendTypedChatNow(next.text, provenance = next.provenance)
+                if (answer.isNullOrBlank()) {
+                    followUps.pause(
+                        if (chat.error.value != null) com.jarvis.client.net.FollowUpQueue.Pause.FAILED
+                        else com.jarvis.client.net.FollowUpQueue.Pause.STOPPED,
+                    )
+                    return
+                }
+            }
+        } finally {
+            followUps.endRun()
+        }
+    }
+
+    private suspend fun sendTypedChatNow(
+        message: String,
+        picture: String? = null,
+        provenance: String = com.jarvis.client.net.Provenance.TYPED,
+        shared: String? = null,
+        attachment: com.jarvis.client.net.AttachFile.Ready? = null,
+    ): String? {
         // A new question owns the one speaker from here (the review's F2,
         // 2026-10-27). Clearing the offer alone stopped NOTHING: the OLD answer
         // kept being read, and Home draws the control only for the answer the
@@ -13020,6 +13098,31 @@ object JarvisRuntime {
         }
         refreshSkills()
         return said
+    }
+
+    /** The lock list ([com.jarvis.client.net.LockSettings]) as the PC says it, or null when unreadable. */
+    suspend fun lockView(): com.jarvis.client.net.LockSettings.View? =
+        when (val r = api.lockView()) {
+            is ApiResult.Ok -> com.jarvis.client.net.LockSettings.read(r.value)
+            is ApiResult.Failed -> null
+        }
+
+    /**
+     * ASKS the PC to lock or unlock one private file. It never changes anything
+     * itself: the PC raises ONE approval card, which is said and never answered
+     * here, and makes the change only after a person says yes. Held on a stale
+     * link like any other change that adds something (the PC cannot be asked
+     * over a link nobody can vouch for).
+     *
+     * @return the sentence to show under the list.
+     */
+    suspend fun requestLockChange(file: String, title: String, change: String): String {
+        LinkWords.decisionBlocked(_link.value, _stale.value)?.let { return "Not asked. $it" }
+        return when (val r = writeNoticingCards { api.requestLockChange(file, change) }) {
+            is ApiResult.Ok -> com.jarvis.client.net.LockSettings.said(title, r.value)
+            is ApiResult.Failed -> "Nothing changed. " +
+                (com.jarvis.client.net.LockSettings.failure(r.error) ?: describe(r.error))
+        }
     }
 
     /** Just the skills lists - all a removal or a switch can have changed. */

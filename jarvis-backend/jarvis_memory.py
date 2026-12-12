@@ -2044,6 +2044,9 @@ class MemoryStore:
         if _sealed is not None:
             # The switch is `[memory] encrypt` (off by default). Nothing has
             # the file open yet, so this is the one safe moment to lock it.
+            # What the owner approved on the lock card is done first, at this
+            # start, when nothing has the files open (jarvis_lock_card.py).
+            _sealed.apply_pending()
             _sealed.lock_if_wanted(self.path)
         self._init()
 

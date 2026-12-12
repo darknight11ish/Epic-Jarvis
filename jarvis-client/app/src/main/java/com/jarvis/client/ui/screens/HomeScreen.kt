@@ -340,6 +340,8 @@ data class HomeState(
      * must never be shown as the other's.
      */
     val laneAutoFailure: String? = null,
+    /** Messages typed while Atlas was answering, waiting their turn. */
+    val followUps: com.jarvis.client.net.FollowUpQueue.State = com.jarvis.client.net.FollowUpQueue.State(),
     val pending: List<PendingItem>,
     val attention: Attention,
     val notice: String?,
@@ -902,6 +904,11 @@ data class HomeActions(
     val onDraftChange: (String) -> Unit,
     val onSend: () -> Unit,
     val onInterrupt: () -> Unit,
+    /** Put the words in the box on the waiting list instead of sending now. */
+    val onQueueFollowUp: () -> Unit = {},
+    val onEditQueued: (Long) -> Unit = {},
+    val onRemoveQueued: (Long) -> Unit = {},
+    val onSendNextQueued: () -> Unit = {},
     val onApprove: (PendingItem) -> Unit,
     val onDeny: (PendingItem) -> Unit,
     val onApproveWithReset: ((PendingItem, onReset: () -> Unit) -> Unit)? = null,
@@ -5525,6 +5532,10 @@ private fun Composer(
     // was no finished answer to open one for. Nothing was sent, so the PC has
     // nothing to say about it, and no answer is invented.
     var askLine by remember { mutableStateOf<String?>(null) }
+    // Atlas is answering, or the waiting list is handing over its next message:
+    // a new message waits in line instead of going out beside it.
+    val busy = state.streaming || state.followUps.running
+    val canQueue = busy && canSend
     // THE one send path. The Send button, the keyboard's Send key and the
     // prompt coach's "Send mine" all come through here, so the words below
     // cannot be sent to the PC by one of them and not the others.
@@ -5560,7 +5571,7 @@ private fun Composer(
             }
             com.jarvis.client.net.AnswerMenuAsk.Decision.SEND -> {
                 askLine = null
-                actions.onSend()
+                if (busy) actions.onQueueFollowUp() else actions.onSend()
             }
             // An ordinary question that cannot go yet (a dead link, a picture
             // or document still being prepared): nothing is sent, the words
@@ -5571,7 +5582,9 @@ private fun Composer(
     // The Send button: Send while there is something to send, Stop while an
     // answer is arriving - one action, as it has always been.
     val sendPress: () -> Unit = {
-        if (state.streaming) actions.onInterrupt else sendNow()
+        // Called, not just named: this used to say `actions.onInterrupt` with no
+        // brackets, which does nothing at all.
+        if (state.streaming) actions.onInterrupt() else sendNow()
     }
 
     Column(
@@ -5621,6 +5634,13 @@ private fun Composer(
     }
     // A project chat says so while it is on (net/ChatProject.kt).
     state.projectChat?.let { ProjectChatMarker(it) }
+    com.jarvis.client.ui.parts.FollowUpList(
+        state = state.followUps,
+        boxIsEmpty = text.isBlank(),
+        onEdit = actions.onEditQueued,
+        onRemove = actions.onRemoveQueued,
+        onSendNext = actions.onSendNextQueued,
+    )
     // Atlas offers a project when the words name one (net/ProjectOffer.kt).
     state.projectOffer?.let {
         ProjectOfferCard(it, actions.onAcceptProjectOffer, actions.onDeclineProjectOffer)
@@ -5805,6 +5825,22 @@ private fun Composer(
             )
         }
         Spacer(Modifier.width(10.dp))
+        // While Atlas answers, the words in the box can wait in line. Stop stays
+        // where it was; Queue is its own button so neither can be hit by mistake.
+        if (state.streaming && canQueue) {
+            Box(
+                Modifier
+                    .height(48.dp)
+                    .clip(radii.controlShape)
+                    .background(accent)
+                    .pressable(enabled = true, onClick = { sendNow() })
+                    .padding(horizontal = 14.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("Queue", style = MaterialTheme.typography.labelLarge, color = chrome.surface0)
+            }
+            Spacer(Modifier.width(8.dp))
+        }
         Box(
             Modifier
                 .height(48.dp)
