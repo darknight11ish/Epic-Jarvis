@@ -3784,6 +3784,12 @@ class JarvisApi(
     suspend fun faq(): ApiResult<JsonObject> = probe(Tutorials.FAQ_PATH)
 
     /**
+     * `GET /api/recent-changes` (section 206) - "What's new in Atlas", the
+     * PC's own record ([WhatsNew]). Reads only.
+     */
+    suspend fun recentChanges(): ApiResult<JsonObject> = probe(WhatsNew.PATH)
+
+    /**
      * `POST /api/tutorials/progress` (section 114) - record where the owner has
      * read to. NO card and NOT held while the event stream is stale: it is the
      * owner marking their own reading and it acts on nothing.

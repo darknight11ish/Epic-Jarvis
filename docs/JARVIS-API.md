@@ -40040,11 +40040,18 @@ the menu and the card cannot disagree. `unknown` and `cannot_check` are said as
 themselves - a check that never ran, or could not answer, is never drawn as "the
 newest published".
 
-**The phone has no such pane, and that is one-sided on purpose**
-(`docs/ARCHITECTURE.md` section 8): the phone does not install or update Jarvis,
-so it has no Settings -> Updates to open and no install to describe; its
-Tutorials tab keeps the shared catalogue (section 114). `tools/check_parity.py`
-classifies the route `deliberate` with that reason.
+**The phone shows the same list since 2026-12-12** (the owner's ask for full
+phone parity "where it makes sense"). The paragraph that stood here said the
+phone had no such pane, on purpose, because the pane's one control opens the
+PC's Updates card. The list itself is not the door, so the phone now reads the
+same route and draws it under its Tutorials and FAQ as "What's new in Atlas"
+(`net/WhatsNew.kt`, `TutorialsPlate.kt` `WhatsNewList`): the PC's own bullets in
+the PC's own order, the PC's version line, the PC's own sentence for an empty
+record, and "Your PC's Atlas does not have the changes list yet" for an older PC
+(404, or the 501 a missing module answers) - never "no changes". **The door
+stays the desktop's:** the phone has no button to the PC's Updates card. Read
+only, no card, not held on a stale link. `tools/check_parity.py` classifies the
+route `ported`.
 
 ## 207. A Notion import may unpack to 4 GB, and every refusal names the real numbers (added 2026-11-09)
 

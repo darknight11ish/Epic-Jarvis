@@ -5616,6 +5616,15 @@ what is missing is only the Settings screen agreeing about who turned it off.
   `tools/check_parity.py` has nothing to classify.
 
 
+- **Replaced 2026-12-12: the phone shows "What's new in Atlas" too.** The
+  paragraph below is kept as the record of the old decision. The list is not
+  the door: the phone now reads the same `/api/recent-changes` and draws the
+  PC's own bullets under its Tutorials and FAQ (`net/WhatsNew.kt`,
+  `JARVIS-API` section 206), with no button to the PC's Updates card, which
+  stays the desktop's. `tools/check_parity.py` classifies the route `ported`.
+  The old reason that follows ("a second pane would duplicate" the phone's own
+  release notes) mixed up two lists: the phone's release notes describe the
+  phone app's download, and this record describes the PC's Atlas.
 - **"What's new in Jarvis" is the desktop's pane, and that is one-sided on
   purpose** (Task-50, Wave 12; `docs/JARVIS-API.md` section 206;
   `backend/jarvis_brain_reads.py`'s `RECENT_CHANGES_PATH`, reading the generated

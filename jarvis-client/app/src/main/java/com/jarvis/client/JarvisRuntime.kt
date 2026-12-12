@@ -73,6 +73,7 @@ import kotlinx.coroutines.flow.update
 import com.jarvis.client.net.CustomVoices
 import com.jarvis.client.net.VoiceStrict
 import com.jarvis.client.net.Tutorials
+import com.jarvis.client.net.WhatsNew
 import com.jarvis.client.voice.StrictVoice
 import com.jarvis.client.voice.VoiceRounds
 import com.jarvis.client.voice.VoiceSession
@@ -3201,6 +3202,16 @@ object JarvisRuntime {
         when (val answer = api.faq()) {
             is ApiResult.Ok -> Tutorials.parseFaq(answer.value)
             is ApiResult.Failed -> null
+        }
+
+    /**
+     * Reads `/api/recent-changes` once ([WhatsNew]): what changed in the PC's
+     * Atlas, in the PC's own words. A read, so not held on a stale link.
+     */
+    suspend fun whatsNew(): WhatsNew.Shown =
+        when (val answer = api.recentChanges()) {
+            is ApiResult.Ok -> WhatsNew.parse(answer.value)
+            is ApiResult.Failed -> WhatsNew.failed(answer.error)
         }
 
     /**
