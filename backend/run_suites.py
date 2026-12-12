@@ -121,9 +121,9 @@ because the suites write real state and two of them writing into one folder
 is not a check either of them asked for.
 
 THE SHARDS (2026-11-13). `--shard I/N` runs only the I-th of N slices of the
-suite list, chosen by POSITION in it (`position % N == I - 1`, positions
-counted from 0), so every suite runs in exactly one shard and the split is the
-same on every run. It is the list this runner already builds - the sorted
+suite list, balanced by measured time (`shard_suites` and its SUITE_SECONDS
+table; by position until 2026-12-12), so every suite runs in exactly one shard
+and the split is the same on every run. It is the list this runner already builds - the sorted
 `test_*.py` names, narrowed by any bare suite names on the command line - and
 nothing is reordered, filtered or skipped differently: with no `--shard` the
 run is exactly what it has always been. The required `backend` CI job now runs
@@ -1154,7 +1154,7 @@ options:
   --state-env DIR       print the suite-state environment for DIR
 
 A path is not a suite name: `backend/test_x.py` is refused, not ignored.
-`--shard` splits the sorted suite list by position, so every suite is in
+`--shard` splits the sorted suite list, balanced by time, so every suite is in
 exactly one shard; a shard that would run no suite fails instead of passing.
 The four suites that open a real, VISIBLE browser window are skipped, with
 their reason, unless JARVIS_ALLOW_VISIBLE_BROWSER_TESTS=1 is set, and they
@@ -1237,27 +1237,107 @@ def parse_shard(value: str) -> tuple:
     return index, total
 
 
+#: Seconds each SLOW suite took on a green CI run (run 48949834350, 2026-12-12,
+#: ubuntu shards), for `shard_suites` to balance the shards by time. Only the
+#: suites over ten seconds are listed; every other suite counts as
+#: DEFAULT_SUITE_SECONDS. A stale or missing number never drops or repeats a
+#: suite - it only makes the shards a little less even - so this table needs no
+#: lock-step upkeep. Refresh it from a CI run's per-suite times when the shards
+#: drift apart again.
+SUITE_SECONDS = {
+    "test_about_claims.py": 15,
+    "test_agent.py": 11,
+    "test_apply_line_endings.py": 76,
+    "test_apply_outcomes.py": 135,
+    "test_auto_learn.py": 44,
+    "test_backup.py": 13,
+    "test_base_matches_repo.py": 13,
+    "test_big_coder.py": 172,
+    "test_big_coder_modes.py": 24,
+    "test_browser_test_guard.py": 17,
+    "test_card_short_words.py": 15,
+    "test_chatbot_api.py": 37,
+    "test_claims.py": 520,
+    "test_egress_gate_checker.py": 35,
+    "test_factual_determinism.py": 11,
+    "test_feature_answers.py": 21,
+    "test_feature_controls.py": 188,
+    "test_feature_guide.py": 53,
+    "test_gate_card_timer.py": 41,
+    "test_gate_names.py": 12,
+    "test_gate_unknown_risk.py": 21,
+    "test_injection_cases.py": 33,
+    "test_injection_chains.py": 23,
+    "test_install_atlas.py": 10,
+    "test_learner_real_model.py": 62,
+    "test_learning_exclusion.py": 17,
+    "test_live_settings_parity.py": 15,
+    "test_memory_profile.py": 16,
+    "test_memory_recall.py": 21,
+    "test_memory_rerank.py": 28,
+    "test_no_source_pins.py": 30,
+    "test_owner_check.py": 10,
+    "test_patch_history.py": 45,
+    "test_position_pins.py": 34,
+    "test_quick_wins.py": 13,
+    "test_quiz_cloud.py": 10,
+    "test_reconcile_live_backend.py": 32,
+    "test_registry_claims.py": 32,
+    "test_reminders_grandma.py": 12,
+    "test_sandbox_exec.py": 19,
+    "test_screen_picture.py": 10,
+    "test_self_awareness.py": 27,
+    "test_self_portrait.py": 10,
+    "test_settings_registry.py": 19,
+    "test_spending.py": 67,
+    "test_sqlite_close_guard.py": 15,
+    "test_suite_state.py": 22,
+    "test_tool_routing_registry.py": 42,
+    "test_vacuous_checks.py": 14,
+    "test_voice_contract.py": 52,
+    "test_voice_enroll.py": 12,
+    "test_warm_prefix.py": 13,
+    "test_web_search.py": 56,
+    "test_zero_jargon.py": 11,
+}
+DEFAULT_SUITE_SECONDS = 2
+
+
 def shard_suites(suites: list, shard: tuple) -> list:
-    """The slice of `suites` that belongs to one shard, chosen by POSITION.
+    """The part of `suites` that belongs to one shard, balanced by time.
 
-    THE ONE RULE THE SPLIT HAS: `position % TOTAL == INDEX - 1`, over the list
-    this runner already built (`sorted(HERE.glob("test_*.py"))`, narrowed by
-    any bare suite names on the command line). Position, and not file size or
-    name, because it needs no table to keep in step and the same list always
-    gives the same slices - so every suite runs in exactly one shard of a run,
-    and two runs of the same tree cannot disagree about which. The list is
-    never reordered or filtered here; a shard is a strict slice of it, and the
-    shards of one run partition it exactly (each suite appears once).
+    THE RULE (2026-12-12; it was `position % TOTAL` before). Every suite gets a
+    weight - its seconds in SUITE_SECONDS, or DEFAULT_SUITE_SECONDS - and the
+    suites are dealt heaviest first (ties in the runner's order) to whichever
+    shard has the least time so far (ties to the lowest shard). The old
+    position rule put test_claims.py, test_feature_controls.py and
+    test_big_coder.py's neighbours together, so one shard ran 22 minutes while
+    another ran 9; this one evens them to about 15.
 
-    With one shard (`1/1`) every position satisfies the rule, which is what
-    makes `--shard 1/1` behave exactly like no `--shard` at all. A slice may be
-    empty when the shard count is larger than the number of suites; `_sweep`
-    treats that as a FAILURE, not an empty pass - the rule the frontend shard
-    in `.github/workflows/ci.yml` already follows.
+    What stays true, and test_suites_shard.py proves it: the deal depends only
+    on the list and the table, so the same list always gives the same split;
+    every suite lands in exactly one shard, so the shards of one run partition
+    the list; and each shard keeps the runner's order. With one shard (`1/1`)
+    the whole list is returned, exactly like no `--shard` at all. A shard may
+    be empty when there are more shards than suites; `_sweep` treats that as a
+    FAILURE, not an empty pass - the rule the frontend shard in
+    `.github/workflows/ci.yml` already follows.
     """
     index, total = shard
+
+    def weight(suite) -> int:
+        name = getattr(suite, "name", str(suite))
+        return SUITE_SECONDS.get(name, DEFAULT_SUITE_SECONDS)
+
+    load = [0] * total
+    owner = {}
+    for position in sorted(range(len(suites)),
+                           key=lambda i: (-weight(suites[i]), i)):
+        lightest = min(range(total), key=lambda k: (load[k], k))
+        load[lightest] += weight(suites[position])
+        owner[position] = lightest
     return [suite for position, suite in enumerate(suites)
-            if position % total == index - 1]
+            if owner[position] == index - 1]
 
 
 def _named_backend(use_env_backend: bool = False, backend_path=None):
@@ -1376,7 +1456,7 @@ def main(only=(), jobs: int = 1, ignore_update_lock: bool = False,
     many are in flight.
 
     `shard` is `(INDEX, TOTAL)` from `--shard INDEX/TOTAL`: the same suites,
-    narrowed to one position-based slice of them (see `shard_suites`). None -
+    narrowed to one time-balanced part of them (see `shard_suites`). None -
     the default - runs every suite, in the same order, exactly as before.
 
     A name given on the command line that is not a suite here is a FAILURE, not

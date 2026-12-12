@@ -287,9 +287,10 @@ jobs:
   # the 2026-10-27 test audit found in the frontend job, fixed there the same
   # way).
   #
-  # WHAT A SHARD RUNS. `run_suites.py --shard I/N` slices its own sorted
-  # `test_*.py` list by position (`position % N == I - 1`), so every suite runs
-  # in exactly one shard and the split is the same on every run. WHICH suites
+  # WHAT A SHARD RUNS. `run_suites.py --shard I/N` deals its own sorted
+  # `test_*.py` list out by measured time (heaviest first, to the lightest
+  # shard; `SUITE_SECONDS` in run_suites.py - by position until 2026-12-12), so
+  # every suite runs in exactly one shard and the split is the same on every run. WHICH suites
   # exist, which are skipped by name, and what counts as a pass do not change
   # at all. A shard that selects no suite is a FAILURE, not an empty green;
   # `backend/test_suites_shard.py` proves the split over shard counts 1..8, the
@@ -984,8 +985,9 @@ jobs:
   # deliberate) and every suite name in it are unchanged; only WHICH shard runs
   # a given suite changed.
   #
-  # HOW A SUITE IS PLACED: the array is sliced by POSITION, exactly like
-  # `run_suites.py --shard I/N` (`position % N == I - 1`), with N taken from
+  # HOW A SUITE IS PLACED: the array is sliced by POSITION
+  # (`position % N == I - 1`; `run_suites.py --shard` balances by time since
+  # 2026-12-12, this list does not yet), with N taken from
   # `strategy.job-total` so the split cannot drift from the matrix. A shard that
   # selects no suite is a FAILURE, not an empty green. That is why the array
   # stays one list in one job instead of four hand-edited lists: a suite added
