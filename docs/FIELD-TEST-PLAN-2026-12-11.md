@@ -227,3 +227,10 @@ Status: NOT TESTED on a real phone or PC. Built and covered by unit tests only.
 4. Edit (box must be empty) and Remove on a waiting message. A sixth message must be refused in words.
 5. Start a new conversation: the list must be empty. Close and reopen the app: the list is gone (by design).
 6. An approval card raised by an answer must still wait for your tap; a queued message must never approve anything.
+
+## Tool-use chat fixes (added 2026-12-12) - NOT TESTED
+
+| Row | What to do | You should see |
+|---|---|---|
+| T1 | Type `add to my logseq journal: finished the fence today` (with Logseq set up) | Atlas offers to add the line to the journal, not a message about connecting accounts. NOT TESTED |
+| T2 | Type `what's the difference between a list and a tuple in python` | An ordinary answer about Python, not one about timers or Coming up. NOT TESTED |
