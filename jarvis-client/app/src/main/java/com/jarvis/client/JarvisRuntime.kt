@@ -2308,8 +2308,11 @@ object JarvisRuntime {
             // switch or a dial. One `manner` frame, a doorbell like the rest:
             // the Mind plate reads `GET /api/manner` again, so the preset it
             // marks as "in use" is the PC's own answer and never a local
-            // guess. Nothing is fetched while that plate is not open.
+            // guess. One quiet read here too (2026-12-12), so the phone's own
+            // small model learns the new personality even when the plate is
+            // closed ([rememberPersona]).
             com.jarvis.client.net.Manner.EVENT -> _mannerTick.update { it + 1 }
+                .also { scope.launch { runCatching { manner() } } }
             // The brief covers these; the Watches plate on Mind reads its
             // lists again, as the desktop's Brain does.
             "finding" -> _watchTick.update { it + 1 }
@@ -4354,8 +4357,31 @@ object JarvisRuntime {
     // [com.jarvis.client.net.Manner] and ui/screens/MannerPlate.kt. Warm and
     // brief, or plain: wording only, so no card either way.
 
-    /** `GET /api/manner`. A read: never held. */
-    suspend fun manner(): ApiResult<JsonObject> = api.manner()
+    /**
+     * `GET /api/manner`. A read: never held. A good answer also tells the
+     * phone's own small model which personality the owner picked
+     * ([rememberPersona]), so it speaks the same way when the PC is out of
+     * reach (2026-12-12).
+     */
+    suspend fun manner(): ApiResult<JsonObject> = api.manner().also { rememberPersona(it) }
+
+    /**
+     * Keeps the PC's active personality - its title and description, the PC's
+     * own words - in this app's private preferences, for the phone's model.
+     * An answer that names no preset clears it; a failed read changes nothing.
+     */
+    private fun rememberPersona(result: ApiResult<JsonObject>) {
+        val app = appContext ?: return
+        val body = (result as? ApiResult.Ok)?.value ?: return
+        val view = com.jarvis.client.net.Manner.parse(body) ?: return
+        if (!view.hasPersonalities) return
+        val active = view.activePersonality
+        runCatching {
+            com.jarvis.client.localai.SharedPrefsLocalPersona(app).write(
+                active?.let { com.jarvis.client.localai.LocalPersona(it.title, it.description) },
+            )
+        }
+    }
 
     /**
      * ONE change: "warm" or "plain". No approval card either way (it changes
@@ -10562,6 +10588,7 @@ object JarvisRuntime {
                     settings = com.jarvis.client.localai.LocalAiSettings(
                         com.jarvis.client.localai.SharedPrefsLocalAiFlags(app),
                     ),
+                    persona = { com.jarvis.client.localai.SharedPrefsLocalPersona(app).read() },
                 )
             },
             scope = scope,
