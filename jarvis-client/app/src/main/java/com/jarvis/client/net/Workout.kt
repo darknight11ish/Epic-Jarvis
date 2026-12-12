@@ -27,7 +27,13 @@ import kotlinx.serialization.json.put
  *  * raise an approval card. Writing down your own training style is personal
  *    logging, like ticking a to-do, and the store is never learned from.
  *
- * Routes: `GET/POST /api/workout/profile`.
+ * Step 2 (section 243): the log. One entry is whatever the owner did - a
+ * lift, bag rounds, a run, a note - with only the numbers they gave. Chat takes
+ * the same entries by voice or text ("log 3 sets of 8 squats at 185"). Notes
+ * are blanked while the private lists are hidden ([hideLog]).
+ *
+ * Routes: `GET/POST /api/workout/profile`, `GET /api/workout/log?days=N`,
+ * `POST /api/workout/log`.
  */
 object Workout {
     const val PROFILE_PATH = "/api/workout/profile"
@@ -217,5 +223,173 @@ object Workout {
             reply.code == 503 -> NOT_AVAILABLE
             else -> "Not changed. Your PC answered ${reply.code}." + (error?.let { " $it" } ?: "")
         }
+    }
+
+    // ------------------------------------------------------------ the log ----
+
+    const val LOG_PATH = "/api/workout/log"
+    const val LOG_DAYS_SHOWN = 7
+    fun logPath(days: Int = LOG_DAYS_SHOWN): String = "$LOG_PATH?days=${days.coerceIn(1, 366)}"
+
+    const val LOG_TITLE = "Log a workout"
+    const val LOG_HINT = "What you did (bench press, bag rounds, a run...)"
+    const val LOG_NOTE_HINT = "A note for yourself (optional)"
+    const val LOG_EMPTY =
+        "Nothing logged in the last week. Use the form above, or say \"log 5 rounds on the bag\" in chat."
+    const val LOG_CHAT_TIP =
+        "Mid-workout, just say it: \"log 3 sets of 8 squats at 185\", \"I did 20 push ups\"."
+
+    val FEELS = listOf("easy", "ok", "hard")
+    val FEEL_LABELS = mapOf("easy" to "Easy", "ok" to "OK", "hard" to "Hard")
+
+    data class LogLimits(
+        val exercise: Int = 80,
+        val note: Int = 300,
+        val sets: Int = 50,
+        val reps: Int = 1000,
+        val weight: Double = 2000.0,
+        val minutes: Double = 600.0,
+        val rounds: Int = 100,
+        val feels: List<String> = FEELS,
+    )
+
+    data class Entry(
+        val id: Long,
+        val day: String,
+        val exercise: String,
+        val sets: Int?,
+        val reps: Int?,
+        val weight: Double?,
+        val unit: String?,
+        val minutes: Double?,
+        val rounds: Int?,
+        val feel: String?,
+        val note: String,
+        /** The PC's own one-line summary ("Bench press: 3 sets of 8 at 135 lb."). */
+        val summary: String,
+    )
+
+    data class Log(val today: String, val units: String, val limits: LogLimits, val entries: List<Entry>)
+
+    private fun JsonObject.number(key: String): Double? =
+        (this[key] as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull?.takeIf { !it.isNaN() && !it.isInfinite() }
+
+    /** `GET /api/workout/log`, read - or null when it is not the log (no `entries` list). */
+    fun parseLog(body: JsonObject): Log? {
+        val rows = body["entries"] as? JsonArray ?: return null
+        val l = body["limits"] as? JsonObject
+        val d = LogLimits()
+        val limits = LogLimits(
+            exercise = l?.whole("exercise")?.takeIf { it > 0 } ?: d.exercise,
+            note = l?.whole("note")?.takeIf { it > 0 } ?: d.note,
+            sets = l?.whole("sets")?.takeIf { it > 0 } ?: d.sets,
+            reps = l?.whole("reps")?.takeIf { it > 0 } ?: d.reps,
+            weight = l?.number("weight")?.takeIf { it > 0 } ?: d.weight,
+            minutes = l?.number("minutes")?.takeIf { it > 0 } ?: d.minutes,
+            rounds = l?.whole("rounds")?.takeIf { it > 0 } ?: d.rounds,
+            feels = l?.strings("feels") ?: d.feels,
+        )
+        val entries = rows.mapNotNull { row ->
+            val o = row as? JsonObject ?: return@mapNotNull null
+            val id = o.number("id")?.takeIf { it == Math.floor(it) && it >= 1 }?.toLong() ?: return@mapNotNull null
+            val day = o.text("day") ?: return@mapNotNull null
+            val exercise = o.text("exercise").orEmpty()
+            Entry(
+                id = id, day = day, exercise = exercise,
+                sets = o.whole("sets"), reps = o.whole("reps"), weight = o.number("weight"),
+                unit = o.text("unit"), minutes = o.number("minutes"), rounds = o.whole("rounds"),
+                feel = o.text("feel"), note = o.text("note").orEmpty(),
+                summary = o.text("summary")?.takeIf { it.isNotEmpty() } ?: exercise.ifEmpty { "Workout" },
+            )
+        }
+        return Log(body.text("today").orEmpty(), body.text("units") ?: DEFAULT_UNITS, limits, entries)
+    }
+
+    /** Notes are the owner's own words, so while the private lists are hidden they come back blank. */
+    fun hideLog(log: Log): Log = log.copy(entries = log.entries.map { it.copy(note = "") })
+
+    /** The entries grouped by day, newest day first. */
+    fun byDay(entries: List<Entry>): List<Pair<String, List<Entry>>> =
+        entries.groupBy { it.day }.toList().sortedByDescending { it.first }
+
+    /** "2026-12-12" -> "Today", "Yesterday", or the date as the PC wrote it. */
+    fun dayLabel(day: String, today: String): String {
+        if (day == today) return "Today"
+        val d = runCatching { java.time.LocalDate.parse(day) }.getOrNull()
+        val t = runCatching { java.time.LocalDate.parse(today) }.getOrNull()
+        if (d != null && t != null) {
+            if (d.plusDays(1) == t) return "Yesterday"
+            return d.format(java.time.format.DateTimeFormatter.ofPattern("EEE MMM d", java.util.Locale.US))
+        }
+        return day
+    }
+
+    /** The log form as typed: every box is text, so an empty one is "". */
+    data class EntryForm(
+        val exercise: String = "",
+        val sets: String = "",
+        val reps: String = "",
+        val weight: String = "",
+        val minutes: String = "",
+        val rounds: String = "",
+        val feel: String = "",
+        val note: String = "",
+    )
+
+    /**
+     * The body that logs [form], checked against [limits]. Left: the JSON to
+     * send. Right: a sentence when something is out of range. Empty boxes are
+     * left out, and only a name or a note is needed - the PC's own rule. While
+     * [hidden], the note is never sent.
+     */
+    fun entryBody(form: EntryForm, limits: LogLimits, hidden: Boolean): Pair<String?, String?> {
+        val exercise = tidy(form.exercise)
+        val note = if (hidden) "" else tidy(form.note)
+        if (exercise.isEmpty() && note.isEmpty()) return null to "Say what you did first."
+        if (exercise.length > limits.exercise) return null to "The name is longer than ${limits.exercise} characters."
+        if (note.length > limits.note) return null to "The note is longer than ${limits.note} characters."
+        val wholes = mutableMapOf<String, Int>()
+        for ((key, what, high) in listOf(
+            Triple("sets", "Sets", limits.sets), Triple("reps", "Reps", limits.reps),
+            Triple("rounds", "Rounds", limits.rounds),
+        )) {
+            val raw = when (key) { "sets" -> form.sets; "reps" -> form.reps; else -> form.rounds }.trim()
+            if (raw.isEmpty()) continue
+            val n = raw.toIntOrNull()
+            if (n == null || n !in 1..high) return null to "$what is a whole number from 1 to $high."
+            wholes[key] = n
+        }
+        val amounts = mutableMapOf<String, Double>()
+        for ((key, what, high) in listOf(
+            Triple("weight", "Weight", limits.weight), Triple("minutes", "Minutes", limits.minutes),
+        )) {
+            val raw = (if (key == "weight") form.weight else form.minutes).trim()
+            if (raw.isEmpty()) continue
+            val n = raw.toDoubleOrNull()
+            if (n == null || n.isNaN() || n <= 0.0 || n > high) {
+                return null to "$what is a number above 0 and up to ${plain(high)}."
+            }
+            amounts[key] = n
+        }
+        if (form.feel.isNotEmpty() && form.feel !in limits.feels) return null to "Pick easy, OK or hard."
+        val body = buildJsonObject {
+            if (exercise.isNotEmpty()) put("exercise", exercise)
+            wholes.forEach { (k, v) -> put(k, v) }
+            amounts.forEach { (k, v) -> put(k, v) }
+            if (form.feel.isNotEmpty()) put("feel", form.feel)
+            if (note.isNotEmpty()) put("note", note)
+        }
+        return body.toString() to null
+    }
+
+    private fun plain(x: Double): String = if (x == Math.floor(x)) x.toLong().toString() else x.toString()
+
+    fun deleteBody(id: Long): String = buildJsonObject { put("delete", id) }.toString()
+
+    /** A log write's answer: the PC's own sentence when it sends one ("Logged. Bag: 5 rounds."). */
+    fun logSaid(reply: Goals.Reply, ok: String): Pair<Boolean, String> {
+        val (worked, line) = said(reply, ok)
+        if (!worked) return false to line
+        return true to (reply.body?.text("said")?.takeIf { it.isNotEmpty() } ?: ok)
     }
 }

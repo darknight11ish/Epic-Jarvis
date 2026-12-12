@@ -6550,6 +6550,24 @@ def workout_phrase_run(kind: str, fields: dict) -> str:
     return fn(kind, fields)
 
 
+def workout_log_parse(sentence: str, raw: str = ""):
+    """(kind, fields) when a whole chat sentence logs a workout ("log bench
+    press 3 sets of 8 at 135", "I did 20 push ups") or reads or undoes the
+    log, else None. The same seam as `workout_phrase_parse`."""
+    wk = _optional_module("jarvis_workout")
+    fn = getattr(wk, "parse_log_phrase", None) if wk is not None else None
+    return fn(sentence, raw or None) if callable(fn) else None
+
+
+def workout_log_run(kind: str, fields: dict) -> str:
+    """Log, read or undo, and answer in plain sentences."""
+    wk = _optional_module("jarvis_workout")
+    fn = getattr(wk, "run_log_phrase", None) if wk is not None else None
+    if not callable(fn):
+        return "The workout coach is not set up on this PC yet."
+    return fn(kind, fields)
+
+
 def timeline_phrase_parse(sentence: str):
     """(kind, fields) when a whole chat sentence is a timeline command ("what was
     I doing on Tuesday", "turn on chats in my timeline"), else None. Reached

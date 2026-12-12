@@ -139,6 +139,79 @@ await check("CONTROL: writes held on a stale link, the read redacted, the wiring
   }
 });
 
+const LOG_RAW = {
+  ok: true, days: 7, today: "2026-12-12", units: "kg",
+  entries: [
+    { id: 3, day: "2026-12-12", exercise: "bag", rounds: 5, feel: "hard", note: "left hook",
+      summary: "Bag: 5 rounds, felt hard." },
+    { id: 2, day: "2026-12-11", exercise: "squat", sets: 3, reps: 8, weight: 85, unit: "kg",
+      summary: "Squat: 3 sets of 8 at 85 kg." },
+    { id: "x", day: "2026-12-11" },
+  ],
+  limits: { exercise: 80, note: 300, sets: 50, reps: 1000, weight: 2000, minutes: 600, rounds: 100,
+    days_back: 366, feels: ["easy", "ok", "hard"] },
+};
+
+await check("step 2: reading the log keeps the PC's entries and drops broken ones", async () => {
+  const v = W.readLog(LOG_RAW);
+  assert.equal(v.available, true);
+  assert.equal(v.entries.length, 2);
+  assert.equal(v.entries[0].summary, "Bag: 5 rounds, felt hard.");
+  assert.equal(v.units, "kg");
+  assert.equal(W.readLog({ available: false }).available, false);
+  assert.equal(W.readLog({ ok: true }).why, W.WORKOUT_MISSING);
+});
+
+await check("step 2: days group newest first, with plain labels", async () => {
+  const v = W.readLog(LOG_RAW);
+  const days = W.byDay(v.entries);
+  assert.deepEqual(days.map(([d]) => d), ["2026-12-12", "2026-12-11"]);
+  assert.equal(W.dayLabel("2026-12-12", v.today), "Today");
+  assert.equal(W.dayLabel("2026-12-11", v.today), "Yesterday");
+});
+
+await check("step 2: a log entry sends only what was filled in, checked in plain words", async () => {
+  const v = W.readLog(LOG_RAW);
+  assert.deepEqual(W.entryFields(v, { exercise: "  bag  ", rounds: "5", feel: "hard", weight: "" }).fields,
+    { exercise: "bag", rounds: 5, feel: "hard" });
+  assert.deepEqual(W.entryFields(v, { note: "easy walk" }).fields, { note: "easy walk" });
+  assert.match(W.entryFields(v, {}).error, /what you did/);
+  assert.match(W.entryFields(v, { exercise: "x", sets: "0" }).error, /1 to 50/);
+  assert.match(W.entryFields(v, { exercise: "x", weight: "-5" }).error, /above 0/);
+  assert.match(W.entryFields(v, { exercise: "x", feel: "max" }).error, /easy, OK or hard/);
+});
+
+await check("step 2: the log's words never praise, score or push", async () => {
+  const all = [W.LOG_TITLE, W.LOG_HINT, W.LOG_NOTE_HINT, W.LOG_EMPTY, W.LOG_CHAT_TIP]
+    .join(" ").toLowerCase();
+  for (const bad of ["streak", "score", "great job", "well done", "push harder", "jarvis"]) {
+    assert.ok(!all.includes(bad), bad);
+  }
+});
+
+await check("step 2 CONTROL: log writes held, notes redacted, wiring agrees", async () => {
+  const rs = read("src-tauri/src/brain/workout.rs");
+  for (const cmd of ["brain_workout_log_add", "brain_workout_log_delete"]) {
+    const f = rs.slice(rs.indexOf(`pub async fn ${cmd}(`));
+    const body = f.slice(0, f.indexOf("\n}\n"));
+    assert.ok(body.indexOf("require_link_live") >= 0
+      && body.indexOf("require_link_live") < body.indexOf("post_to("), `${cmd} is not held`);
+  }
+  const f = rs.slice(rs.indexOf("pub async fn brain_workout_log("));
+  assert.match(f.slice(0, f.indexOf("\n}\n")), /private_hidden[\s\S]*redact_log/);
+  for (const cmd of ["brain_workout_log", "brain_workout_log_add", "brain_workout_log_delete"]) {
+    assert.match(read("src-tauri/build.rs"), new RegExp(`"${cmd}"`));
+    assert.match(read("src-tauri/src/lib.rs"), new RegExp(`brain::workout::${cmd},`));
+    const sets = read("src-tauri/permissions/surfaces.toml").split("[[set]]").slice(1);
+    const holders = sets.filter((s) => s.includes(`"allow-${cmd.replace(/_/g, "-")}"`))
+      .map((s) => s.match(/identifier = "([^"]+)"/)[1]);
+    assert.deepEqual(holders, ["brain-workout"], cmd);
+  }
+  const js = read("src/brain.js");
+  assert.match(js, /lifeLogWrite\("brain_workout_log_add"/);
+  assert.match(js, /lifeLogWrite\("brain_workout_log_delete"/);
+});
+
 console.log(fails.length ? `\n${fails.length} failed: ${fails.join(", ")}`
   : "\nWorkout coach: the owner's own style, only changed fields sent, no card, held on a stale link");
 process.exit(fails.length ? 1 : 0);

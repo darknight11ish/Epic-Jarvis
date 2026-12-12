@@ -263,8 +263,19 @@ import {
   WEEKDAY_LETTERS,
 } from "./life-log.js";
 import {
+  byDay as workoutByDay,
   changedFields as workoutChanged,
+  dayLabel as workoutDayLabel,
+  entryFields as workoutEntryFields,
+  FEEL_LABELS as WORKOUT_FEEL_LABELS,
+  LOG_CHAT_TIP as WORKOUT_LOG_CHAT_TIP,
+  LOG_DAYS_SHOWN as WORKOUT_LOG_DAYS,
+  LOG_EMPTY as WORKOUT_LOG_EMPTY,
+  LOG_HINT as WORKOUT_LOG_HINT,
+  LOG_NOTE_HINT as WORKOUT_LOG_NOTE_HINT,
+  LOG_TITLE as WORKOUT_LOG_TITLE,
   PROGRESS_LABELS as WORKOUT_PROGRESS_LABELS,
+  readLog as readWorkoutLog,
   readProfile as readWorkout,
   restWords as workoutRestWords,
   summaryLine as workoutSummary,
@@ -11802,14 +11813,151 @@ function paintWorkout() {
   kids.push(actions);
   if (v.hidden) kids.push(el("p", "empty", WORKOUT_HIDDEN));
   kids.push(el("p", "note", WORKOUT_CHAT_TIP));
+  kids.push(...workoutLogPart());
   kids.push(el("p", "note", WORKOUT_SAFETY));
   box.replaceChildren(...kids);
+}
+
+/* Step 2: the log (JARVIS-API.md section 243). Entries carry only the numbers
+   the owner gave; notes come back blank while the private lists are hidden.
+   Adding and removing are held on a stale link, with no card. */
+
+const wl = { view: null, error: "", loading: false, again: false, at: 0, form: null };
+
+const blankLogForm = () => ({
+  exercise: "", sets: "", reps: "", weight: "", minutes: "", rounds: "", feel: "", note: "",
+});
+
+async function loadWorkoutLog() {
+  if (!IS_TAURI) return;
+  if (wl.loading) {
+    wl.again = true;
+    return;
+  }
+  wl.loading = true;
+  try {
+    wl.view = readWorkoutLog(await invoke("brain_workout_log", { days: WORKOUT_LOG_DAYS }));
+    wl.error = "";
+  } catch (error) {
+    wl.error = errorText(error);
+  } finally {
+    wl.loading = false;
+    wl.at = Date.now();
+  }
+  if (wl.again) {
+    wl.again = false;
+    await loadWorkoutLog();
+    return;
+  }
+  if (state.view === "work") paintWorkout();
+}
+
+function workoutLogBox(label, key, f, { type = "number", wide = false, max } = {}) {
+  const wrap = el("label", "workout-field");
+  wrap.append(el("span", "workout-label", label));
+  const box = el("input", wide ? "field todo-text" : "field workout-num");
+  box.type = type;
+  if (type === "number") {
+    box.min = "0";
+    box.step = "any";
+    box.inputMode = "decimal";
+  }
+  if (max) box.maxLength = max;
+  box.value = f[key];
+  box.addEventListener("input", () => { f[key] = box.value; });
+  wrap.append(box);
+  return wrap;
+}
+
+function workoutLogPart() {
+  const out = [el("h3", "workout-sub", WORKOUT_LOG_TITLE)];
+  const v = wl.view;
+  if (!v) {
+    const line = el("p", "empty", wl.error ? `Could not read your workout log: ${wl.error}` : "Reading\u2026");
+    if (wl.error) {
+      line.classList.add("failed");
+      line.append(" ", button("Retry", loadWorkoutLog));
+    }
+    out.push(line);
+    return out;
+  }
+  if (!v.available) {
+    out.push(el("p", "empty", v.why));
+    return out;
+  }
+  if (!wl.form) wl.form = blankLogForm();
+  const f = wl.form;
+  const name = el("input", "field todo-text");
+  name.type = "text";
+  name.maxLength = v.limits.exercise;
+  name.placeholder = WORKOUT_LOG_HINT;
+  name.value = f.exercise;
+  name.setAttribute("aria-label", WORKOUT_LOG_HINT);
+  name.addEventListener("input", () => { f.exercise = name.value; });
+  out.push(name);
+  const row = el("div", "workout-row");
+  row.append(workoutLogBox("Sets", "sets", f));
+  row.append(workoutLogBox("Reps", "reps", f));
+  row.append(workoutLogBox(`Weight (${v.units})`, "weight", f));
+  row.append(workoutLogBox("Minutes", "minutes", f));
+  row.append(workoutLogBox("Rounds", "rounds", f));
+  row.append(workoutSelect("Felt",
+    [["", "Not said"], ...v.limits.feels.map((k) => [k, WORKOUT_FEEL_LABELS[k] || k])], f.feel,
+    (x) => { f.feel = x; }));
+  out.push(row);
+  if (!v.hidden) {
+    const note = el("input", "field todo-text");
+    note.type = "text";
+    note.maxLength = v.limits.note;
+    note.placeholder = WORKOUT_LOG_NOTE_HINT;
+    note.value = f.note;
+    note.setAttribute("aria-label", WORKOUT_LOG_NOTE_HINT);
+    note.addEventListener("input", () => { f.note = note.value; });
+    out.push(note);
+  }
+  const actions = el("div", "habit-actions");
+  actions.append(button("Log it", async () => {
+    const res = workoutEntryFields(v, v.hidden ? { ...f, note: "" } : f);
+    if (res.error) {
+      toast(res.error, "bad");
+      return;
+    }
+    if (await lifeLogWrite("brain_workout_log_add", { entry: res.fields }, "Logged.")) {
+      wl.form = blankLogForm();
+      await loadWorkoutLog();
+    }
+  }, { live: true, title: "Adds this to your workout log on your PC. No approval card." }));
+  out.push(actions);
+  const days = workoutByDay(v.entries);
+  if (!days.length) {
+    out.push(el("p", "empty", WORKOUT_LOG_EMPTY));
+  } else {
+    for (const [day, entries] of days) {
+      out.push(el("p", "workout-day", workoutDayLabel(day, v.today)));
+      const list = el("ul", "workout-entries");
+      for (const e of entries) {
+        const item = el("li", "workout-entry");
+        item.append(el("span", "", e.summary));
+        if (e.note && !v.hidden) item.append(el("span", "note", ` ${e.note}`));
+        item.append(" ", button("Delete", async () => {
+          if (await lifeLogWrite("brain_workout_log_delete", { id: e.id }, "Removed that entry.")) {
+            await loadWorkoutLog();
+          }
+        }, { danger: true, live: true, title: "Removes this one entry from your log." }));
+        list.append(item);
+      }
+      out.push(list);
+    }
+  }
+  out.push(el("p", "note", WORKOUT_LOG_CHAT_TIP));
+  return out;
 }
 
 function renderWorkout() {
   paintWorkout();
   if (!IS_TAURI) return;
   if (!wk.loading && Date.now() - wk.at > LIFE_LOG_READ_MS) loadWorkout();
+  if (!wl.loading && Date.now() - wl.at > LIFE_LOG_READ_MS) loadWorkoutLog();
 }
 
 /* ==========================================================================
@@ -14053,10 +14201,12 @@ if (IS_TAURI && TAURI.event && TAURI.event.listen) {
     hb.at = 0;
     md.at = 0;
     wk.at = 0;
+    wl.at = 0;
     if (state.view === "work") {
       loadHabits();
       loadMood();
       loadWorkout();
+      loadWorkoutLog();
     }
   };
   TAURI.event.listen("security-changed", rereadLifeLog);

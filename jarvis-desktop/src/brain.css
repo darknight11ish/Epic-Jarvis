@@ -2160,6 +2160,12 @@ body {
 }
 .workout-field { display: flex; flex-direction: column; gap: 4px; }
 .workout-label { font-size: var(--text-xs); color: var(--text-faint); }
+/* Step 2: the log. */
+.workout-sub { margin: 14px 0 4px; font-size: var(--text-sm); }
+.workout-num { width: 6em; }
+.workout-day { margin: 10px 0 2px; font-size: var(--text-xs); color: var(--text-faint); }
+.workout-entries { list-style: none; margin: 0; padding: 0; }
+.workout-entry { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; padding: 2px 0; }
 
 .mood-scale {
   display: flex;

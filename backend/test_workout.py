@@ -22,7 +22,12 @@ Handler (no server, no gate, no model, no network):
     gate or the sensitive-topics module, and no learner or the agent names it;
   - no network client, no model call and no crisis logic of its own;
   - the route answers the shape both apps read, refuses a bad value with a
-    plain 400, a bad token with 401, and leaves an unrelated route alone.
+    plain 400, a bad token with 401, and leaves an unrelated route alone;
+  - step 2, the workout log: an entry keeps only the numbers it was given,
+    every value is checked, delete and undo remove one entry, the chat and
+    voice sentences (number words included) log at once and privately, nearby
+    sentences ("log 2 glasses of water", "log 41 against tests") are left
+    alone, and GET/POST /api/workout/log answer the shape both apps read.
 
 Every check fails on the code before this feature: jarvis_workout.py did not
 exist.
@@ -35,6 +40,7 @@ import os
 import re
 import sys
 import tempfile
+import time
 import traceback
 from pathlib import Path
 
@@ -375,6 +381,174 @@ def t_the_plugin_folder_installs_it():
     check("it replaces no patch", "replaces_patch" not in row, str(row))
 
 
+# --------------------------------------------------------------------------
+#   Step 2: the workout log
+# --------------------------------------------------------------------------
+
+NOW = 1793505565.0   # a fixed moment, so "today" is the same day every run
+
+
+def t_a_log_entry_keeps_only_what_was_said():
+    fresh()
+    out = W.log_entry({"exercise": "Bench press", "sets": 3, "reps": 8, "weight": 135},
+                      now=NOW)
+    e = out["entry"]
+    check("an entry keeps the numbers given", e["sets"] == 3 and e["reps"] == 8
+          and e["weight"] == 135.0, str(e))
+    check("... a weight with no unit takes the profile's units (lb to start)",
+          e["unit"] == "lb", str(e))
+    check("... and nothing it was not given", e["minutes"] is None and e["rounds"] is None
+          and e["feel"] is None and e["note"] == "", str(e))
+    check("the summary is one plain line", e["summary"] == "Bench press: 3 sets of 8 at 135 lb.",
+          e["summary"])
+    W.save({"units": "kg"})
+    e = W.log_entry({"exercise": "squat", "reps": 5, "weight": 100}, now=NOW)["entry"]
+    check("after switching to kg a new weight is kg", e["unit"] == "kg", str(e))
+    e = W.log_entry({"exercise": "bag", "rounds": 5, "feel": "tough"}, now=NOW)["entry"]
+    check("a bodyweight or bag entry needs no weight, and 'tough' reads as hard",
+          e["weight"] is None and e["unit"] is None and e["feel"] == "hard"
+          and e["summary"] == "Bag: 5 rounds, felt hard.", str(e))
+    e = W.log_entry({"note": "Easy mobility day"}, now=NOW)["entry"]
+    check("a note alone is an entry named Workout", e["exercise"] == "Workout"
+          and e["note"] == "Easy mobility day", str(e))
+    rows = W.log_entries(30, now=NOW)
+    check("the log reads newest first", [r["exercise"] for r in rows][:2]
+          == ["Workout", "bag"], str([r["exercise"] for r in rows]))
+
+
+def t_every_log_value_is_checked():
+    fresh()
+    bad = [{"sets": 3}, {"exercise": "x", "sets": 0}, {"exercise": "x", "sets": 51},
+           {"exercise": "x", "reps": True}, {"exercise": "x", "weight": -5},
+           {"exercise": "x", "weight": 2001}, {"exercise": "x", "minutes": "a lot"},
+           {"exercise": "x", "rounds": 101}, {"exercise": "x", "feel": "amazing"},
+           {"exercise": "x", "unit": "stone", "weight": 10},
+           {"exercise": "x" * (W.MAX_EXERCISE + 1)},
+           {"exercise": "x", "note": "y" * (W.MAX_NOTE + 1)},
+           {"exercise": "x", "day": "2099-01-01"}, {"exercise": "x", "day": "yesterday"},
+           {"exercise": "x", "day": "2001-01-01"}]
+    for f in bad:
+        check(f"refused: {str(f)[:60]}", _raises(ValueError, W.log_entry, f, now=NOW))
+    check("nothing was stored by any refused entry", W.log_entries(366, now=NOW) == [])
+    e = W.log_entry({"exercise": "row", "day": "2026-11-01"}, now=NOW)["entry"]
+    check("a past day inside the year is accepted", e["day"] == "2026-11-01", str(e))
+
+
+def t_delete_and_undo():
+    fresh()
+    a = W.log_entry({"exercise": "a", "reps": 1}, now=NOW)["entry"]
+    W.log_entry({"exercise": "b", "reps": 2}, now=NOW + 1)
+    out = W.undo_last()
+    check("undo removes the newest entry", out["removed"] is True and "B: 2 reps" in out["said"]
+          and [r["exercise"] for r in W.log_entries(30, now=NOW)] == ["a"], str(out))
+    out = W.delete_entry(a["id"])
+    check("delete removes one entry by id", out["removed"] is True
+          and W.log_entries(30, now=NOW) == [], str(out))
+    check("deleting it again says it was already gone", W.delete_entry(a["id"])["removed"]
+          is False)
+    check("undo on an empty log says so", W.undo_last()["removed"] is False)
+    check("a bad id is refused", _raises(ValueError, W.delete_entry, "x"))
+    check("clearing the style does not touch the log",
+          W.log_entry({"exercise": "c", "reps": 3}, now=NOW) and W.clear()
+          and len(W.log_entries(30, now=NOW)) == 1)
+
+
+def t_the_log_sentences():
+    fresh()
+    P = W.parse_log_phrase
+    cases = {
+        "log bench press 3 sets of 8 at 135": {"exercise": "bench press", "sets": 3,
+                                               "reps": 8, "weight": 135.0},
+        "Log bench press three sets of eight at one thirty five.":
+            {"exercise": "bench press", "sets": 3, "reps": 8, "weight": 135.0},
+        "log 3x8 bench at 60 kg": {"exercise": "bench", "sets": 3, "reps": 8,
+                                   "weight": 60.0, "unit": "kg"},
+        "I did 20 push ups, felt easy": {"exercise": "push ups", "reps": 20, "feel": "easy"},
+        "i just did twenty five sit ups": {"exercise": "sit ups", "reps": 25},
+        "log 5 rounds on the bag": {"exercise": "bag", "rounds": 5},
+        "log 3 rounds of 3 minutes on the heavy bag": {"exercise": "heavy bag", "rounds": 3,
+                                                       "minutes": 9.0},
+        "log 30 minutes of bag work, felt hard": {"exercise": "bag work", "minutes": 30.0,
+                                                  "feel": "hard"},
+        "log a 20 minute run": {"exercise": "run", "minutes": 20.0},
+        "log deadlift one hundred and five": None,
+    }
+    for sentence, want in cases.items():
+        got = P(sentence, sentence)
+        check(f"{sentence!r} -> {want}", (got is None and want is None)
+              or (got is not None and got[0] == "log" and got[1] == want), str(got))
+    got = P("log workout: Pyramid day, 10 down to 1", "Log workout: Pyramid day, 10 down to 1")
+    check("a free note keeps the owner's capitals", got == ("log", {
+        "exercise": "Workout", "note": "Pyramid day, 10 down to 1"}), str(got))
+    for sentence, kind in (("show my workout log", "log_show"),
+                           ("show today's workout", "log_today"),
+                           ("undo my last workout log", "log_undo"),
+                           ("delete the set i just logged", "log_undo")):
+        got = P(sentence)
+        check(f"{sentence!r} is {kind}", got is not None and got[0] == kind, str(got))
+    for sentence in ("log 2 glasses of water", "log 5 km run", "log 2 hours of work",
+                     "i did the dishes", "log my mood as 4", "log 41 against tests",
+                     "log my weight as 72 kg", "log 10,000 steps", "log out of github",
+                     "add to my workout log that it was hard", "delete the last entry"):
+        check(f"{sentence!r} is not a workout log sentence", P(sentence) is None,
+              str(P(sentence)))
+
+
+def t_logging_through_the_fast_path():
+    fresh()
+    import jarvis_quick as Q
+    intent = Q._match("Log bench press 3 sets of 8 at 135.", NOW)
+    check("the fast path matches a log sentence", intent is not None
+          and intent.name == "workout_log", str(intent))
+    res = Q._run_workout_log(intent)
+    check("... it is logged at once and answered privately", res.private is True
+          and res.reply == "Logged. Bench press: 3 sets of 8 at 135 lb.", str(res))
+    check("... and the entry is marked as from chat",
+          W.log_entries(30)[0]["source"] == "chat")
+    intent = Q._match("log 5 rounds on the bag", NOW)
+    check("'log 5 rounds on the bag' is the workout log, not a project benchmark",
+          intent is not None and intent.name == "workout_log", str(intent))
+    intent = Q._match("log 41 against tests", NOW)
+    check("'log 41 against tests' still goes to the project lane",
+          intent is None or intent.name != "workout_log", str(intent))
+    res = Q._run_workout_log(Q._match("show today's workout", time.time()))
+    check("reading today's log lists the entries", "Bench press" in res.reply, res.reply)
+    res = Q._run_workout_log(Q._match("undo my last workout log", NOW))
+    check("undo by chat removes the newest", "Removed your last workout entry" in res.reply,
+          res.reply)
+
+
+def t_the_log_route():
+    fresh()
+    Handler = _handler_class()
+    W.install(Handler, origin_ok=lambda h: True, token_ok=lambda h: True,
+              read_body=lambda h: h.body)
+    body = json.dumps({"exercise": "Pull ups", "sets": 4, "reps": 6, "feel": "ok",
+                       "note": "slow down"}).encode()
+    code, out = Handler(path="/api/workout/log", body=body).do_POST()
+    check("POST /api/workout/log adds an entry from the app", code == 200
+          and out["entry"]["source"] == "app" and out["entry"]["note"] == "slow down",
+          str(out)[:240])
+    code, out = Handler(path="/api/workout/log", body=json.dumps(
+        {"exercise": "x", "source": "chat"}).encode()).do_POST()
+    check("the app cannot claim an entry came from chat",
+          code == 200 and out["entry"]["source"] == "app", str(out)[:200])
+    code, out = Handler(path="/api/workout/log?days=7").do_GET()
+    check("GET answers entries, units, limits and words", code == 200
+          and len(out["entries"]) == 2 and out["days"] == 7 and out["units"] == "lb"
+          and out["limits"]["feels"] == ["easy", "ok", "hard"]
+          and out["words"] == W.LOG_WORDS, str(out)[:240])
+    code, out = Handler(path="/api/workout/log?days=0").do_GET()
+    check("a bad days is a plain 400", code == 400, str(out))
+    first = W.log_entries(30)[-1]["id"]
+    code, out = Handler(path="/api/workout/log",
+                        body=json.dumps({"delete": first}).encode()).do_POST()
+    check("delete removes one entry", code == 200 and out["removed"] is True, str(out))
+    code, out = Handler(path="/api/workout/log",
+                        body=json.dumps({"sets": 3}).encode()).do_POST()
+    check("an entry with no name is a plain 400", code == 400 and out["ok"] is False, str(out))
+
+
 def main():
     tests = [t_no_profile_means_the_starting_values,
              t_a_save_changes_only_the_fields_it_names,
@@ -387,7 +561,13 @@ def main():
              t_no_network_no_model_no_crisis_logic,
              t_no_banned_word_in_any_sentence,
              t_the_route_answers_the_shapes_both_apps_read,
-             t_the_plugin_folder_installs_it]
+             t_the_plugin_folder_installs_it,
+             t_a_log_entry_keeps_only_what_was_said,
+             t_every_log_value_is_checked,
+             t_delete_and_undo,
+             t_the_log_sentences,
+             t_logging_through_the_fast_path,
+             t_the_log_route]
     for fn in tests:
         print("\n-- " + fn.__name__ + " " + "-" * 40)
         try:

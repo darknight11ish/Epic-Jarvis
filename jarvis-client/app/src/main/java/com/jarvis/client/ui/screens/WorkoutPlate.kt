@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.ApiResult
@@ -46,6 +48,9 @@ import kotlinx.coroutines.launch
  * approval card, nothing learned. Every change is held on a stale link
  * ([canAct]). While "Hide memory lists and chat history" is on, the two word
  * fields are blanked ([Workout.hide]) and not offered; the settings still work.
+ *
+ * Step 2 ([WorkoutLogPart]): log what you did, and see the last week's entries
+ * with a Delete on each. Notes are blanked while the private lists are hidden.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -205,6 +210,7 @@ internal fun WorkoutSection(
                     }
                     Gap(6)
                     Text(Workout.CHAT_TIP, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+                    WorkoutLogPart(canAct = canAct, privateHidden = privateHidden, tick = tick)
                     Text(Workout.SAFETY, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
                 }
             }
@@ -249,4 +255,158 @@ private fun Choices(
         }
     }
     Gap(4)
+}
+
+/**
+ * Step 2 (docs/JARVIS-API.md section 243): the log form and the last week's
+ * entries. Only the numbers the owner types are sent; adding and deleting are
+ * held on a stale link, with no card.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WorkoutLogPart(canAct: Boolean, privateHidden: Boolean, tick: Int) {
+    val chrome = LocalChrome.current
+    val scope = rememberCoroutineScope()
+    var reads by remember { mutableIntStateOf(0) }
+    var log by remember { mutableStateOf<Workout.Log?>(null) }
+    var form by remember { mutableStateOf(Workout.EntryForm()) }
+    var readError by remember { mutableStateOf<String?>(null) }
+    var missing by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var said by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(reads, tick) {
+        when (val r = JarvisRuntime.workoutLog()) {
+            is ApiResult.Ok -> {
+                val l = Workout.parseLog(r.value)
+                if (l == null) missing = true else {
+                    log = l
+                    missing = false
+                }
+                readError = null
+            }
+            is ApiResult.Failed -> if (Workout.missing(r.error)) {
+                missing = true
+                readError = null
+            } else {
+                readError = JarvisRuntime.noticeFor(r.error)
+            }
+        }
+    }
+
+    fun change(clearForm: Boolean, call: suspend () -> Pair<Boolean, String>) {
+        if (!canAct || busy) return
+        busy = true
+        said = null
+        scope.launch {
+            try {
+                val (ok, line) = call()
+                said = line
+                if (ok && clearForm) form = Workout.EntryForm()
+            } finally {
+                busy = false
+                reads += 1
+            }
+        }
+    }
+
+    Gap(10)
+    Text(Workout.LOG_TITLE, style = MaterialTheme.typography.titleSmall, color = chrome.textHi)
+    val shown = log?.let { if (privateHidden) Workout.hideLog(it) else it }
+    val err = readError
+    when {
+        missing -> Text(Workout.MISSING, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+        shown == null -> Text(
+            if (err != null) "Couldn't read your workout log: $err" else "Reading…",
+            style = MaterialTheme.typography.bodySmall,
+            color = if (err != null) chrome.warnInk else chrome.textLo,
+        )
+        else -> {
+            val on = canAct && !busy
+            TextInput(
+                value = form.exercise,
+                onValueChange = { form = form.copy(exercise = it.take(shown.limits.exercise)) },
+                placeholder = Workout.LOG_HINT,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                keyboardActions = KeyboardActions.Default,
+            )
+            Gap(4)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                NumberBox("Sets", form.sets) { form = form.copy(sets = it) }
+                NumberBox("Reps", form.reps) { form = form.copy(reps = it) }
+                NumberBox("Weight (${shown.units})", form.weight) { form = form.copy(weight = it) }
+                NumberBox("Minutes", form.minutes) { form = form.copy(minutes = it) }
+                NumberBox("Rounds", form.rounds) { form = form.copy(rounds = it) }
+            }
+            Choices(
+                "Felt",
+                listOf("" to "Not said") + shown.limits.feels.map { it to (Workout.FEEL_LABELS[it] ?: it) },
+                form.feel,
+                on,
+            ) { form = form.copy(feel = it) }
+            if (!privateHidden) {
+                TextInput(
+                    value = form.note,
+                    onValueChange = { form = form.copy(note = it.take(shown.limits.note)) },
+                    placeholder = Workout.LOG_NOTE_HINT,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions.Default,
+                )
+                Gap(4)
+            }
+            Quiet("Log it", enabled = on, onClick = {
+                val (body, problem) = Workout.entryBody(form, shown.limits, hidden = privateHidden)
+                if (problem != null || body == null) said = problem
+                else change(clearForm = true) { JarvisRuntime.logWorkout(body) }
+            })
+            said?.let {
+                Text(
+                    it, style = MaterialTheme.typography.labelSmall, color = chrome.textMid,
+                    modifier = Modifier.liveStatus(),
+                )
+            }
+            Gap(6)
+            val days = Workout.byDay(shown.entries)
+            if (days.isEmpty()) {
+                Text(Workout.LOG_EMPTY, style = MaterialTheme.typography.bodySmall, color = chrome.textLo)
+            }
+            days.forEach { (day, entries) ->
+                Text(
+                    Workout.dayLabel(day, shown.today),
+                    style = MaterialTheme.typography.labelSmall, color = chrome.textLo,
+                )
+                entries.forEach { e ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(
+                            if (e.note.isNotEmpty()) "${e.summary} ${e.note}" else e.summary,
+                            style = MaterialTheme.typography.bodySmall, color = chrome.textHi,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Quiet("Delete", color = chrome.warnInk, enabled = on, onClick = {
+                            change(clearForm = false) { JarvisRuntime.deleteWorkoutEntry(e.id) }
+                        })
+                    }
+                }
+                Gap(4)
+            }
+            Text(Workout.LOG_CHAT_TIP, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+            Gap(6)
+        }
+    }
+}
+
+/** One small labelled number box. */
+@Composable
+private fun NumberBox(label: String, value: String, onChange: (String) -> Unit) {
+    TextInput(
+        value = value,
+        onValueChange = { t -> onChange(t.filter { it.isDigit() || it == '.' }.take(7)) },
+        modifier = Modifier.width(104.dp),
+        label = label,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+        keyboardActions = KeyboardActions.Default,
+    )
 }
