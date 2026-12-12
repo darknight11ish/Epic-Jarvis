@@ -6344,7 +6344,8 @@ A `job`:
 (section 21.14): `{"every": "days", "days": N, "at", "start": epoch}`,
 `{"every": "weeks", "weeks": N, "at", "days": [0-6], "start": epoch}`,
 `{"every": "month", "at", "day": 1-31}` (a day past the month's end is that
-month's last day), `"times": ["HH:MM", ...]` (up to eight, several in one day,
+month's last day), since 2026-12-12 `{"every": "months", "months": N, "day",
+"at", "start"}` and `{"every": "year", "month": 1-12, "day", "at"}`, `"times": ["HH:MM", ...]` (up to eight, several in one day,
 on every rule with a time of day) and `"ends": epoch` (an optional last day,
 honoured by the same tick that already stops a "tell me when"). `at` is
 ALWAYS the earliest time, so a reader that knows only `at` still reads the
@@ -7605,6 +7606,11 @@ hours`, a rule may now be:
   on the chosen weekdays, counted from the week `start` falls in;
 * `{"every": "month", "at", "day": 1-31}` — monthly on a day of the month; a day
   past that month's end is that month's last day (the 31st is 28 February);
+* `{"every": "months", "months": N, "day": 1-31, "at", "start"}` — every N months
+  (1 to 24) on a day of the month, counted from the month `start` falls in, the
+  same last-day rule (2026-12-12);
+* `{"every": "year", "month": 1-12, "day": 1-31, "at"}` — once a year on a date;
+  29 February is the 28th in a year without one (2026-12-12);
 * `"times": ["08:00", "13:00", "20:00"]` on any rule with a time of day — several
   times in one day, up to eight, earliest first (and `at` stays the earliest
   one);

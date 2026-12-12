@@ -7503,6 +7503,25 @@ await check("#737: a week rule's own days are shown and saved unchanged (never M
   assert.deepEqual(problems, []);
 });
 
+await check("a yearly rule keeps its own choice: a words-only save never turns it daily", async () => {
+  const yearly = { id: "s012345678f", kind: "reminder", text: "Renew car tabs", state: "active",
+    repeats: true, rule: { every: "year", month: 8, day: 1, at: "09:00" },
+    repeat: "every year on 1 August at 09:00", when: "on 1 August at 09:00" };
+  const { page, problems, scheduleWrites } = await phase2Page(
+    { ...PHASE2_SCHEDULE, jobs: [...PHASE2_SCHEDULE.jobs, yearly] });
+  await rowOf(page, "s012345678f").locator('[data-rem-control="edit"]').click();
+  assert.equal(await page.inputValue('[data-rem-editing="s012345678f"] [data-rem-field="repeat"]'),
+    "keep", "a yearly rule was shown as one of the three daily/weekly choices");
+  await page.fill('[data-rem-editing="s012345678f"] [data-rem-field="text"]', "Renew the car tabs");
+  await page.click('[data-rem-editing="s012345678f"] button[type="submit"]');
+  await page.waitForTimeout(300);
+  const bodies = scheduleWrites.filter((w) => w.wrote === "/api/schedule/act").map((w) => w.body);
+  assert.ok(bodies.length >= 1 && bodies.every((b) => !("repeat" in b)),
+    "a words-only save sent a repeat: " + JSON.stringify(bodies));
+  await page.close();
+  assert.deepEqual(problems, []);
+});
+
 await check("#737: a refused save keeps the editor and the owner's typed words", async () => {
   const { page, problems, scheduleWrites } = await phase2Page(PHASE2_SCHEDULE,
     { scheduleActRefuse: "That is changed where it was set up." });

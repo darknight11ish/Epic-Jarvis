@@ -1355,6 +1355,74 @@ def _resolve(c: Clock, day, part, now: float, kind: str) -> When:
     return When(at=future[0], said12=c.said12)
 
 
+_YEARLY_WORDS = r"(?:every\s+year|each\s+year|yearly|annually|once\s+a\s+year)"
+_AT_TAIL = r"(?:\s+at\s+(?P<at>.+))?"
+
+
+def _rule_clock(at_words: Optional[str]):
+    """("HH:MM", said12) for an optional "at ..." phrase; 09:00 when none.
+    None when the words are there but are not a time."""
+    if not at_words:
+        return "09:00", None
+    c = parse_clock(at_words)
+    if c is None:
+        return None
+    h = _hour24(c, None)[0]
+    return f"{h:02d}:{c.mm:02d}", c.said12
+
+
+def _yearly_rule(s: str, now: float) -> Optional[When]:
+    """"every year on March 14 [at 9am]" and its other orders, or None."""
+    for rx in (r"(?:" + _YEARLY_WORDS + r")\s+on\s+(?P<date>.+?)" + _AT_TAIL,
+               r"(?:on\s+)?(?P<date>.+?)\s+" + _YEARLY_WORDS + _AT_TAIL,
+               r"every\s+(?P<date>(?:" + _MON + r").+?)" + _AT_TAIL):
+        m = re.fullmatch(rx, s)
+        if not m:
+            continue
+        day = _calendar_day(m.group("date").strip())
+        if day is None or day[1] is not None:
+            continue
+        at = _rule_clock(m.group("at"))
+        if at is None:
+            return None
+        return When(rule={"every": "year", "month": day[2], "day": day[3], "at": at[0]},
+                    said12=at[1], default_time=not m.group("at"))
+    return None
+
+
+def _months_rule(s: str, now: float) -> Optional[When]:
+    """"every 6 months [on the 15th] [at 8am]", "every month on the 1st", or None.
+    A plain "every month" with no day is left to the tools (it says nothing
+    a monthly repeat can be anchored to)."""
+    m = re.fullmatch(r"(?:every|each)\s+(?:(?P<n>\w+)\s+months|(?P<one>month))"
+                     r"(?:\s+on\s+the\s+(?P<d>\d{1,2})(?:st|nd|rd|th)?)?" + _AT_TAIL, s)
+    if not m:
+        m = re.fullmatch(r"monthly(?:\s+on\s+the\s+(?P<d>\d{1,2})(?:st|nd|rd|th)?)" + _AT_TAIL,
+                         s)
+        if not m:
+            return None
+        n = 1
+    elif m.group("one"):
+        n = 1
+        if not m.group("d"):
+            return None
+    else:
+        got, _ = _number([m.group("n")], 0)
+        if got is None or got != int(got) or int(got) < 1:
+            return None
+        n = int(got)
+    d = int(m.group("d")) if m.group("d") else time.localtime(now).tm_mday
+    at = _rule_clock(m.group("at"))
+    if at is None or not 1 <= d <= 31:
+        return None
+    plain = not m.group("at")
+    if n == 1:
+        return When(rule={"every": "month", "day": d, "at": at[0]}, said12=at[1],
+                    default_time=plain)
+    return When(rule={"every": "months", "months": n, "day": d, "at": at[0]}, said12=at[1],
+                default_time=plain)
+
+
 def parse_when(s: str, now: float, kind: str) -> Optional[When]:
     """A time for an alarm or a reminder, or a repeat. None if `s` is not
     wholly one."""
@@ -1399,6 +1467,17 @@ def parse_when(s: str, now: float, kind: str) -> Optional[When]:
         h = _hour24(c, m.group(2))[0]
         return When(rule={"every": "week", "at": f"{h:02d}:{c.mm:02d}", "days": days},
                     said12=c.said12)
+    # EVERY YEAR and EVERY N MONTHS (2026-12-12, the life-admin build): "every
+    # year on March 14", "on 14 March every year at 9am", "yearly on 3/14";
+    # "every 6 months", "every 3 months on the 15th at 8am", "every month on
+    # the 1st". No time said: 09:00, a time to act on a renewal. No day said
+    # for months: today's day of the month, counted from this month.
+    yearly = _yearly_rule(s, now)
+    if yearly is not None:
+        return yearly
+    monthly = _months_rule(s, now)
+    if monthly is not None:
+        return monthly
     if s.startswith("every ") or s.startswith("each "):
         return None
     # --- once ---------------------------------------------------------------
