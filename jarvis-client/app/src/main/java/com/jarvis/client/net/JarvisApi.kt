@@ -4827,6 +4827,8 @@ class JarvisApi(
         file: AttachFile.Ready? = null,
         /** The project this chat belongs to ([ChatProject]); its id, or null. */
         project: String? = null,
+        /** See [ChatHistory.requestBody]'s own doc on `localAnswer`. */
+        localAnswer: String? = null,
     ): Call? {
         val target = url("/api/chat") ?: return null
         val body = ChatHistory.requestBody(
@@ -4834,6 +4836,7 @@ class JarvisApi(
             interrupted = interrupted, temporary = temporary, private = private,
             cloudYes = cloudYes, live = live,
             screen = screen, think = think, file = file, project = project,
+            localAnswer = localAnswer,
         )
             .toRequestBody("application/json".toMediaType())
         val req = Request.Builder().url(target).post(body).authed().build()

@@ -91,7 +91,7 @@ check("src/main.js: there is exactly ONE desktop Live send call", () => {
 
 check("src/main.js: send() takes the live option and calls liveBeforeSend", () => {
   const sig = requireLine(main,
-    "async function send(promptText, provenance = \"typed\", { live: isLive = false, cloudYes = false } = {})",
+    "async function send(promptText, provenance = \"typed\", { live: isLive = false, cloudYes = false, localAnswer = null } = {})",
     "src/main.js");
   const call = requireLine(main, "liveBeforeSend(isLive, provenance);", "src/main.js");
   console.log(`      main.js:${sig}  send() signature; main.js:${call}  liveBeforeSend(isLive, provenance)`);

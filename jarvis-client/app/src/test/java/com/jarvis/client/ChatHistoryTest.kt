@@ -331,6 +331,25 @@ class ChatHistoryTest {
         assertTrue(explicitFalse["cloud_yes"] == null)
     }
 
+    @Test
+    fun `the quiet offer's failed answer rides only beside cloud_yes, trimmed`() {
+        val tap = Json.parseToJsonElement(
+            ChatHistory.requestBody(emptyList(), ChatHistory.asking("hi"), cloudYes = true, localAnswer = "I don't know."),
+        ).jsonObject
+        assertEquals(JsonPrimitive("I don't know."), tap["local_answer"])
+        val noYes = Json.parseToJsonElement(
+            ChatHistory.requestBody(emptyList(), ChatHistory.asking("hi"), localAnswer = "I don't know."),
+        ).jsonObject
+        assertTrue(noYes["local_answer"] == null)
+        val long = Json.parseToJsonElement(
+            ChatHistory.requestBody(
+                emptyList(), ChatHistory.asking("hi"), cloudYes = true,
+                localAnswer = "x".repeat(ChatHistory.LOCAL_ANSWER_MAX_CHARS + 10),
+            ),
+        ).jsonObject
+        assertEquals(ChatHistory.LOCAL_ANSWER_MAX_CHARS, (long["local_answer"] as JsonPrimitive).content.length)
+    }
+
     // ------------------------------------------------------ Jarvis Live ---
 
     @Test
