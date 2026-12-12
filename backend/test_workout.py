@@ -480,16 +480,19 @@ def t_the_log_sentences():
     got = P("log workout: Pyramid day, 10 down to 1", "Log workout: Pyramid day, 10 down to 1")
     check("a free note keeps the owner's capitals", got == ("log", {
         "exercise": "Workout", "note": "Pyramid day, 10 down to 1"}), str(got))
-    for sentence, kind in (("show my workout log", "log_show"),
+    for sentence, kind in (("show my workout history", "log_show"),
                            ("show today's workout", "log_today"),
-                           ("undo my last workout log", "log_undo"),
+                           ("undo my last workout entry", "log_undo"),
                            ("delete the set i just logged", "log_undo")):
         got = P(sentence)
         check(f"{sentence!r} is {kind}", got is not None and got[0] == kind, str(got))
     for sentence in ("log 2 glasses of water", "log 5 km run", "log 2 hours of work",
                      "i did the dishes", "log my mood as 4", "log 41 against tests",
                      "log my weight as 72 kg", "log 10,000 steps", "log out of github",
-                     "add to my workout log that it was hard", "delete the last entry"):
+                     "add to my workout log that it was hard", "delete the last entry",
+                     # The owner's own note is called "workout log": these stay the notes lanes'.
+                     "show my workout log", "read my workout log", "my workout log",
+                     "delete my last workout log", "undo my last workout log"):
         check(f"{sentence!r} is not a workout log sentence", P(sentence) is None,
               str(P(sentence)))
 
@@ -513,7 +516,7 @@ def t_logging_through_the_fast_path():
           intent is None or intent.name != "workout_log", str(intent))
     res = Q._run_workout_log(Q._match("show today's workout", time.time()))
     check("reading today's log lists the entries", "Bench press" in res.reply, res.reply)
-    res = Q._run_workout_log(Q._match("undo my last workout log", NOW))
+    res = Q._run_workout_log(Q._match("undo my last workout entry", NOW))
     check("undo by chat removes the newest", "Removed your last workout entry" in res.reply,
           res.reply)
 

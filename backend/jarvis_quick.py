@@ -829,7 +829,7 @@ def _workout_phrase(s: str, raw=None) -> Optional[Intent]:
 
 def _workout_log(s: str, raw=None) -> Optional[Intent]:
     """"log bench press 3 sets of 8 at 135", "I did 20 push ups", "show my
-    workout log", "undo my last workout log" (workout coach step 2). A
+    workout history", "undo my last workout entry" (workout coach step 2). A
     sentence that fits one of the owner's life-project benchmarks is not ours:
     "log 20 push ups" goes to a "push ups" benchmark when one exists."""
     try:
