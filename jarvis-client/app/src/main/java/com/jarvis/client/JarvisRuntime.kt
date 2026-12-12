@@ -13152,6 +13152,29 @@ object JarvisRuntime {
         }
     }
 
+    /** The check-in list ([com.jarvis.client.net.CheckinList]) as the PC says it, or null when unreadable. */
+    suspend fun checkinListView(): com.jarvis.client.net.CheckinList.View? =
+        when (val r = api.checkinListView()) {
+            is ApiResult.Ok -> com.jarvis.client.net.CheckinList.read(r.value)
+            is ApiResult.Failed -> null
+        }
+
+    /**
+     * ONE change to the check-in list. Turning it on only ASKS - the PC raises one
+     * approval card, which is said and never answered here. Held on a stale link
+     * like every other change from the phone.
+     *
+     * @return the sentence to show under the card.
+     */
+    suspend fun changeCheckinList(body: String): String {
+        LinkWords.decisionBlocked(_link.value, _stale.value)?.let { return "Not asked. $it" }
+        return when (val r = writeNoticingCards { api.changeCheckinList(body) }) {
+            is ApiResult.Ok -> com.jarvis.client.net.CheckinList.said(r.value)
+            is ApiResult.Failed -> "Nothing changed. " +
+                (com.jarvis.client.net.CheckinList.failure(r.error) ?: describe(r.error))
+        }
+    }
+
     /** Just the skills lists - all a removal or a switch can have changed. */
     suspend fun refreshSkills() {
         val (skills, read) = api.probe(com.jarvis.client.net.Skills.PATH).asSection()

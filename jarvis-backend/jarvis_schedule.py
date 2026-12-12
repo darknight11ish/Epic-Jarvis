@@ -6538,6 +6538,25 @@ def timeline_phrase_run(kind: str, fields: dict) -> str:
     return fn(kind, fields)
 
 
+def checkin_list_phrase_parse(sentence: str):
+    """(kind, fields) when a whole chat sentence is a check-in list command ("add
+    email from Sam to my check-in list", "check my check-in list now", "check in
+    every 6 hours"), else None. Reached here rather than by name, like the habit
+    and mood phrases, so the fast path that can learn facts never names it."""
+    cl = _optional_module("jarvis_checkin_list")
+    fn = getattr(cl, "parse_phrase", None) if cl is not None else None
+    return fn(sentence) if callable(fn) else None
+
+
+def checkin_list_phrase_run(kind: str, fields: dict) -> str:
+    """Do what a parsed check-in list sentence says and answer in plain words."""
+    cl = _optional_module("jarvis_checkin_list")
+    fn = getattr(cl, "run_phrase", None) if cl is not None else None
+    if not callable(fn):
+        return "The check-in list is not set up on this PC yet."
+    return fn(kind, fields)
+
+
 def changes_phrase_parse(sentence: str):
     """(kind, fields) when a whole chat sentence is a "What changed" briefing
     command ("turn on what changed in my briefing"), else None. Reached here

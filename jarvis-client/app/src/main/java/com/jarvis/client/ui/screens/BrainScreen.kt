@@ -1536,6 +1536,8 @@ fun BrainScreen(
                 }
                 // Lock private files (2026-12-11): reads GET /api/lock, asks POST /api/lock.
                 plate("lock-files", drawn = { true }) { LockFilesPlate() }
+                // Check-ins you write yourself (2026-12-12): GET/POST /api/checkin-list.
+                plate("checkin-list", drawn = { true }) { CheckinListPlate() }
                 if (menus.shows("brain.model.skills")) plate("skills", drawn = { true }) {
                     MenuFrame(menus, "brain.model.skills") {
                         // Read as the desktop reads it, with Remove (SkillsPlate.kt).
