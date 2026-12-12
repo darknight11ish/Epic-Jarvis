@@ -31823,7 +31823,7 @@ POST /api/calendar/settings
 | `GET /api/calendar?id=` | the event's id | 200 `{available, on, event, source}` - the **stored series**, not one occurrence; 404 `{ok:false, reason:"no_such_event"}` | no |
 | `POST /api/calendar/add` | `{title (required), date?, time?, end_date?, end_time?, all_day?, place?, notes?, remind_minutes?, recurrence?, recur_count?, recur_until?, tz?}` | 200 `{ok:true, event, said}`; 400 in words for a bad or unknown field; 409 `reason:"full"` or `reason:"off"` | **none** - the 2026-10-29 cardless ruling |
 | `POST /api/calendar/act` | `{id, do:"delete"}` or `{id, do:"update", ...same fields...}` | 200 `{ok:true, id}` or `{ok:true, event, said}`; 404 `reason:"no_such_event"`; 400 `reason:"no_bulk"` for any bulk verb; 409 `reason:"off"` | **none** - see below |
-| `POST /api/calendar/settings` | `{on: true \| false}` | 200 `{ok:true, on, said}`; 400 when `on` is not a boolean | **none** - a preference you can change back in one press |
+| `POST /api/calendar/settings` | `{on: true \| false}` and/or `{preferred: "google" \| "local" \| "ask"}` | 200 `{ok:true, on, preferred, said}`; 400 when `on` is not a boolean, `preferred` is not one of the three, or the body has neither | **none** - a preference you can change back in one press. `preferred` (2026-12-12) says which calendar a chat "add it to my calendar" aims at; it is also returned by `GET /api/calendar` as `preferred` (default `"ask"`). It changes no event and grants nothing: Google writes still need their one card. |
 
 **Deliberately absent: no delete-all, no clear-range, no bulk form of any kind.**
 `/api/schedule/act` keeps the same rule for the same reason, and this project has

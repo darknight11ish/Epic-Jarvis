@@ -3069,6 +3069,7 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **The preferred calendar (2026-12-12) is set and read by chat phrases, with no Settings control in either app yet.** "I prefer my Google calendar", "use the Atlas calendar", "which calendar do I prefer" and "forget my calendar preference" work the same in both apps because chat is shared; the value lives in `calendar-settings.json` (`preferred`) and rides `GET /api/calendar`. A picker in the desktop Settings and the phone's calendar settings plate is a later step (each has source-text pins that need their own change).
 - **The job helper's cover letter and Word files are chat phrases with no screen in either app yet**
   (2026-12-11). "Write a cover letter for this job: ..." drafts on the local model behind the same
   truth guard as the tailored resume; "save my tailored resume (or cover letter) as a Word file" raises

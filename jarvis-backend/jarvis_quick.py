@@ -2270,6 +2270,9 @@ def _match(text, now: float, conversation: Optional[str] = None,
     _NOTE_RAW["text"] = ""
     if got is not None:
         return got
+    got = _calendar_preference_prompt(s)
+    if got is not None:
+        return got
     got = _local_calendar_prompt(s)
     if got is not None:
         return got
@@ -14744,6 +14747,82 @@ def _at_words(display: str) -> str:
     if minute:
         return f"{shown}:{minute:02d} {part}"
     return f"{shown} {part}"
+
+
+# WHICH CALENDAR THE OWNER PREFERS (2026-12-12). Said once, kept in the calendar's
+# own settings file (`jarvis_local_calendar.set_preferred`), and read back by
+# the add-event sentence. A preference, so no card either way - it aims a later
+# add at one calendar and writes nothing to either of them.
+_CAL_WHICH = (r"(?P<c>google|gmail|atlas|jarvis|local|my own|android|phone|"
+              r"the phone|apple|icloud|outlook)(?: calendar)?")
+_CAL_PREF_SET = (
+    re.compile(r"(?:remember (?:that )?)?(?:i prefer|i like|i use|i want to use|"
+               r"use) (?:my |the )?" + _CAL_WHICH + r" calendar"
+               r"(?: for (?:new |my )?(?:events|everything|appointments)"
+               r"| by default| from now on)?"),
+    re.compile(r"(?:remember (?:that )?)?my (?:preferred|favou?rite|default) "
+               r"calendar is (?:my |the )?" + _CAL_WHICH),
+    re.compile(r"(?:set|make) (?:my |the )?" + _CAL_WHICH + r" calendar "
+               r"(?:as )?my (?:preferred|favou?rite|default)(?: calendar)?"),
+)
+_CAL_PREF_ASK = re.compile(
+    r"(?:which|what) calendar do i prefer|what(?:'s| is) my "
+    r"(?:preferred|favou?rite|default) calendar")
+_CAL_PREF_CLEAR = re.compile(
+    r"(?:forget|clear|reset) (?:my |the )?(?:preferred|favou?rite|default)? ?"
+    r"calendar(?: preference)?")
+
+
+def _calendar_preference_prompt(s: str) -> Optional[Intent]:
+    """The calendar-preference sentences, or None."""
+    if _CAL_PREF_ASK.fullmatch(s):
+        return Intent("calendar_preference", {"do": "read"})
+    if _CAL_PREF_CLEAR.fullmatch(s) and "preference" in s:
+        return Intent("calendar_preference", {"do": "set", "choice": "ask"})
+    for rx in _CAL_PREF_SET:
+        m = rx.fullmatch(s)
+        if m:
+            return Intent("calendar_preference",
+                          {"do": "set", "choice": m.group("c").strip()})
+    return None
+
+
+def _run_calendar_preference(f: dict) -> Optional[Result]:
+    """Read or save the preferred calendar. No card: a preference."""
+    LC = _local_calendar_module()
+    if LC is None:
+        return None
+    if f.get("do") == "read":
+        try:
+            now_pref = LC.preferred()
+        except Exception:
+            return None
+        if now_pref == "ask":
+            return Result("You have not told me which calendar you prefer. Say "
+                          "\"I prefer my Google calendar\" or \"I prefer the "
+                          "Atlas calendar\" and I will remember it.",
+                          "calendar_preference")
+        return Result("You prefer your Google calendar." if now_pref == "google"
+                      else "You prefer the Atlas calendar on your PC.",
+                      "calendar_preference")
+    word = str(f.get("choice") or "").strip()
+    if word in ("google", "gmail"):
+        choice = "google"
+    elif word in ("atlas", "jarvis", "local", "my own"):
+        choice = "local"
+    elif word == "ask":
+        choice = "ask"
+    else:
+        return Result(
+            "I can only add to your Google calendar or to the Atlas calendar on "
+            "your PC, so I cannot prefer \"" + word + "\" yet. Nothing was "
+            "changed.", "calendar_preference")
+    try:
+        LC.set_preferred(choice)
+    except Exception:
+        return Result("I could not save that on this PC. Nothing was changed.",
+                      "calendar_preference")
+    return Result(LC.preferred_words(choice), "calendar_preference")
 
 
 def _local_calendar_prompt(s: str) -> Optional[Intent]:
@@ -42036,6 +42115,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     # own rule (fast path off, model instead) still applies.
     if n == "local_calendar_read":
         return _run_local_calendar_read(f, now)
+    if n == "calendar_preference":
+        return _run_calendar_preference(f)
     if n == "honest_chat":
         return _run_honest_chat(f)
     if n == "cloud_honesty":

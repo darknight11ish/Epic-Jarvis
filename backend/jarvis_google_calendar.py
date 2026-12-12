@@ -1961,6 +1961,17 @@ def answer(text: str, *, now: Optional[datetime] = None) -> Optional[str]:
                     "\"add a meeting Tuesday 3pm\". Your calendar has to be connected "
                     "the Google sign-in way to add anything; the private link is "
                     "read-only.")
+        try:
+            import jarvis_local_calendar as _LC
+            _prefers_local = _LC.preferred() == "local"
+        except Exception:               # noqa: BLE001 - no local calendar: no preference
+            _prefers_local = False
+        if _prefers_local:
+            return ("You prefer the Atlas calendar on your PC, and I cannot add to "
+                    "it from chat yet. Open Calendar and tap Add an event - it "
+                    "takes the same details: \"" + proposed["summary"] + "\" on "
+                    + proposed["start"] + " to " + proposed["end"] + ". Say \"I "
+                    "prefer my Google calendar\" if you would rather I add it there.")
         if mode() != "google" or not refresh_token_present():
             return ("I would add \"" + proposed["summary"] + "\" on "
                     + proposed["start"] + " to " + proposed["end"] + ", but changing "

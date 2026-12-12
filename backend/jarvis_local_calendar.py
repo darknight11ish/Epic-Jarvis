@@ -164,6 +164,14 @@ DB_FILE = "calendar.db"
 SETTINGS_FILE = "calendar-settings.json"
 DEFAULT_ON = True
 
+#: WHICH CALENDAR THE OWNER PREFERS (2026-12-12). Only "google" (their Google
+#: calendar), "local" (this Jarvis calendar) or "ask" (no preference yet: ask
+#: each time) are ever stored. It is a preference, not a permission: it picks
+#: which calendar a chat "add it to my calendar" is aimed at, and every write
+#: still goes through that calendar's own rule (Google: one approval card).
+PREFERRED_CHOICES = ("google", "local", "ask")
+DEFAULT_PREFERRED = "ask"
+
 _ID_RE = re.compile(r"^c[0-9a-f]{10}$")
 _DATE_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
 _TIME_RE = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)$")
@@ -225,7 +233,8 @@ def settings() -> dict:
     """
     path = settings_path()
     if not path.is_file():
-        return {"on": DEFAULT_ON, "why": "", "changed": 0.0, "source": "default"}
+        return {"on": DEFAULT_ON, "why": "", "changed": 0.0, "source": "default",
+                "preferred": DEFAULT_PREFERRED}
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(data, dict) or not isinstance(data.get("on"), bool):
@@ -233,8 +242,11 @@ def settings() -> dict:
         changed = data.get("changed")
         if isinstance(changed, bool) or not isinstance(changed, (int, float)):
             changed = 0.0
+        preferred = data.get("preferred")
+        if preferred not in PREFERRED_CHOICES:
+            preferred = DEFAULT_PREFERRED   # absent or unreadable: no preference
         return {"on": data["on"], "why": "", "changed": float(changed),
-                "source": "file"}
+                "source": "file", "preferred": preferred}
     except Exception as exc:            # noqa: BLE001 - any damage means off
         return {
             "on": False,
@@ -243,6 +255,7 @@ def settings() -> dict:
                     "turn it back on. Nothing was deleted."),
             "changed": 0.0,
             "source": "damaged",
+            "preferred": DEFAULT_PREFERRED,
         }
 
 
@@ -257,11 +270,36 @@ def set_on(on: bool) -> dict:
         raise ValueError("on must be true or false")
     path = settings_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    data = {"on": on, "changed": time.time()}
+    data = {"on": on, "changed": time.time(),
+            "preferred": settings()["preferred"]}
+    _write_settings(path, data)
+    _audit("calendar.settings", {"on": on})
+    _publish("settings")
+    return settings()
+
+
+def _write_settings(path: Path, data: dict) -> None:
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     os.replace(tmp, path)
-    _audit("calendar.settings", {"on": on})
+
+
+def preferred() -> str:
+    """The calendar the owner prefers: "google", "local" or "ask" (none yet)."""
+    return settings()["preferred"]
+
+
+def set_preferred(choice) -> dict:
+    """Remember which calendar the owner prefers. A preference: no card either
+    way, one press to change back. It never switches the calendar on or off and
+    never touches an event."""
+    if choice not in PREFERRED_CHOICES:
+        raise ValueError("preferred must be google, local or ask")
+    path = settings_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    on = settings()["on"]
+    _write_settings(path, {"on": on, "changed": time.time(), "preferred": choice})
+    _audit("calendar.settings", {"preferred": choice})
     _publish("settings")
     return settings()
 
@@ -774,6 +812,7 @@ def list_events(days=DEFAULT_DAYS) -> dict:
     out = {
         "available": True,
         "on": st["on"],
+        "preferred": st["preferred"],
         "days": days,
         "window": {"start": start.isoformat(), "end": end.isoformat()},
         "events": [],
@@ -971,25 +1010,48 @@ def handle_act(body) -> tuple:
 
 
 def handle_settings(body) -> tuple:
-    """POST /api/calendar/settings - {"on": bool}. No card, either direction."""
+    """POST /api/calendar/settings - {"on": bool} and/or {"preferred":
+    "google"|"local"|"ask"}. One or both; no card, either direction."""
     if not isinstance(body, dict):
         return 400, {"ok": False, "error": "the request body must be a JSON object"}
+    if "on" not in body and "preferred" not in body:
+        return 400, {"ok": False, "error": "send on (true or false) or preferred "
+                     "(google, local or ask)"}
     on = body.get("on")
-    if not isinstance(on, bool):
+    if "on" in body and not isinstance(on, bool):
         return 400, {"ok": False, "error": "on must be true or false"}
+    pref = body.get("preferred")
+    if "preferred" in body and pref not in PREFERRED_CHOICES:
+        return 400, {"ok": False, "error": "preferred must be google, local or ask"}
     try:
-        saved = set_on(on)
+        saved = settings()
+        said = []
+        if "on" in body:
+            saved = set_on(on)
+            said.append(
+                "The Jarvis calendar is on. Your events are exactly as you left them."
+                if saved["on"] else
+                "The Jarvis calendar is off. Everything is kept - turn it back on "
+                "and it is all there.")
+        if "preferred" in body:
+            saved = set_preferred(pref)
+            said.append(preferred_words(saved["preferred"]))
     except (OSError, ValueError) as exc:
         return 503, {"ok": False, "error": type(exc).__name__,
-                     "message": "the switch could not be saved"}
-    out = {"ok": True, "on": saved["on"], "said": (
-        "The Jarvis calendar is on. Your events are exactly as you left them."
-        if saved["on"] else
-        "The Jarvis calendar is off. Everything is kept - turn it back on "
-        "and it is all there.")}
+                     "message": "the setting could not be saved"}
+    out = {"ok": True, "on": saved["on"], "preferred": saved["preferred"],
+           "said": " ".join(said)}
     if saved["why"]:
         out["why"] = saved["why"]
     return 200, out
+
+
+def preferred_words(choice: str) -> str:
+    """One plain sentence for the saved preference (chat and the route share it)."""
+    return {
+        "google": "Got it - your Google calendar is the one you prefer.",
+        "local": "Got it - the Atlas calendar on your PC is the one you prefer.",
+    }.get(choice, "No calendar is preferred, so I will ask which one each time.")
 
 
 def handle_post(route: str, body) -> tuple:

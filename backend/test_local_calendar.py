@@ -424,7 +424,7 @@ def t_no_file_is_on_and_damage_is_off_with_a_why():
     try:
         check("no settings file means ON, from the default",
               C.settings() == {"on": True, "why": "", "changed": 0.0,
-                               "source": "default"}, C.settings())
+                               "source": "default", "preferred": "ask"}, C.settings())
         Path(os.environ["JARVIS_CALENDAR_SETTINGS"]).write_text("{not json",
                                                                 encoding="utf-8")
         st = C.settings()
