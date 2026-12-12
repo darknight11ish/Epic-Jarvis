@@ -54,6 +54,7 @@ class Node {
   }
   getAttribute(k) { return this.attrs[k]; }
   append(...kids) { this.kids.push(...kids); }
+  replaceChildren(...kids) { this.kids = [...kids]; }
   addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
   click() { for (const fn of this.listeners.click || []) fn(); }
   set innerHTML(_) { throw new Error("innerHTML was set"); }
@@ -191,6 +192,95 @@ await check("a flowchart: Next step walks the shared order and the list says eve
   assert.equal(byClass(card, "vc-arrow").length, c.checked.edges.length);
   assert.equal(byClass(card, "vc-arrow").filter((n) => n.attrs.class.includes("is-back")).length, 1,
     "the one arrow back up goes round the side");
+});
+
+await check("quizLine gives the contract's worked answer for every possible tap", () => {
+  const quizzes = FIX.accepted.filter((x) => x.quiz_lines);
+  assert.ok(quizzes.length >= 2);
+  for (const c of quizzes) {
+    c.checked.questions.forEach((q, i) =>
+      q.choices.forEach((_, j) => assert.equal(VC.quizLine(q, j), c.quiz_lines[i][j], `${c.name} ${i}/${j}`)));
+  }
+});
+
+await check("quiz: one question at a time, a tap is marked in words, and the score adds up", () => {
+  const c = FIX.accepted.find((x) => x.checked.type === "quiz" && x.checked.questions.length > 1);
+  const q = c.checked.questions;
+  const card = VC.drawVisual(doc, c.checked);
+  const count = byClass(card, "vc-count")[0];
+  const said = byClass(card, "vc-step")[0];
+  const choices = () => byTag(byClass(card, "vc-choices")[0], "button");
+  assert.equal(count.textContent, `Question 1 of ${q.length}`);
+  assert.equal(byClass(card, "vc-face")[0].textContent, q[0].question);
+  assert.ok(buttonNamed(card, "Next question").disabled, "no moving on before a tap");
+  assert.equal(said.textContent, "");
+  // A wrong tap on the first question.
+  const wrong = q[0].answer === 0 ? 1 : 0;
+  choices()[wrong].click();
+  assert.equal(said.textContent, c.quiz_lines[0][wrong]);
+  assert.equal(choices()[wrong].textContent, `${q[0].choices[wrong]} (${FIX.words.your_answer})`);
+  assert.equal(choices()[q[0].answer].textContent, `${q[0].choices[q[0].answer]} (${FIX.words.right_answer})`);
+  assert.ok(choices().every((b) => b.disabled), "one tap per question");
+  choices()[q[0].answer].click();
+  assert.equal(said.textContent, c.quiz_lines[0][wrong], "a second tap changes nothing");
+  // Right on every other question.
+  for (let i = 1; i < q.length; i += 1) {
+    buttonNamed(card, "Next question").click();
+    assert.equal(count.textContent, `Question ${i + 1} of ${q.length}`);
+    assert.equal(said.textContent, "", "a new question starts unanswered");
+    choices()[q[i].answer].click();
+    assert.equal(said.textContent, c.quiz_lines[i][q[i].answer]);
+    assert.equal(choices()[q[i].answer].textContent,
+      `${q[i].choices[q[i].answer]} (${FIX.words.your_answer}, ${FIX.words.right_answer})`);
+  }
+  buttonNamed(card, FIX.words.see_score).click();
+  assert.equal(byClass(card, "vc-value")[0].textContent, `You got ${q.length - 1} of ${q.length} right.`);
+  assert.ok(card.text().includes(FIX.words.not_saved));
+  buttonNamed(card, "Try again").click();
+  assert.equal(count.textContent, `Question 1 of ${q.length}`);
+  assert.equal(said.textContent, "");
+  choices()[q[0].answer].click();
+  for (let i = 1; i < q.length; i += 1) {
+    buttonNamed(card, "Next question").click();
+    choices()[q[i].answer].click();
+  }
+  buttonNamed(card, FIX.words.see_score).click();
+  assert.equal(byClass(card, "vc-value")[0].textContent, `You got ${q.length} of ${q.length} right.`,
+    "Try again starts the score from nothing");
+});
+
+await check("quiz: the answer is a whole number inside the choices, and an explanation is never empty", () => {
+  const q0 = { question: "q", choices: ["a", "b"], answer: 0 };
+  const quiz = (q) => ({ type: "quiz", title: "T", questions: [q] });
+  assert.ok(VC.checkVisual(quiz(q0)));
+  assert.ok(VC.checkVisual(quiz({ ...q0, explain: "because" })));
+  for (const bad of [{ ...q0, answer: 2 }, { ...q0, answer: -1 }, { ...q0, answer: 0.5 }, { ...q0, answer: "0" },
+    { ...q0, answer: true }, { ...q0, answer: null }, { ...q0, explain: "" }, { ...q0, choices: ["a", "A"] },
+    { ...q0, choices: ["a", 1] }]) {
+    assert.equal(VC.checkVisual(quiz(bad)), null, JSON.stringify(bad));
+  }
+});
+
+await check("steps: one step at a time with its detail, and all the steps in one list", () => {
+  const c = FIX.accepted.find((x) => x.checked.type === "steps" && x.checked.steps.some((s) => s.detail));
+  const steps = c.checked.steps;
+  const card = VC.drawVisual(doc, c.checked);
+  const count = byClass(card, "vc-count")[0];
+  const line = byClass(card, "vc-step")[0];
+  const detail = byClass(card, "vc-detail")[0];
+  assert.equal(count.textContent, `Step 1 of ${steps.length}`);
+  assert.equal(line.textContent, steps[0].text);
+  assert.ok(buttonNamed(card, "Previous step").disabled);
+  steps.forEach((s, i) => {
+    if (i > 0) buttonNamed(card, "Next step").click();
+    assert.equal(line.textContent, s.text);
+    assert.equal(detail.textContent, s.detail || "");
+    assert.equal(detail.hidden, !s.detail);
+  });
+  assert.ok(buttonNamed(card, "Next step").disabled, "the steps stop at the end");
+  assert.deepEqual(byTag(card, "li").map((n) => n.textContent),
+    steps.map((s) => (s.detail ? `${s.text}. ${s.detail}` : s.text)));
+  assert.equal(VC.checkVisual({ ...c.checked, steps: [{ text: "a" }, { text: "b", detail: "" }] }), null);
 });
 
 await check("every flowchart box sits inside the picture and no two overlap", () => {
