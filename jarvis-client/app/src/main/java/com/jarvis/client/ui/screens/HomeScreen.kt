@@ -2204,7 +2204,7 @@ private fun StatusLine(
     // and whether Jarvis is busy. Collapsing them is how a client ends up
     // showing "thinking" at a desktop that went away ten minutes ago.
     val (dot, label) = when {
-        !linked -> chrome.badMark to (state.linkDetail ?: "Offline")
+        !linked -> chrome.badMark to com.jarvis.client.LinkWords.statusLine(state.linkDetail)
         state.stale -> chrome.warnMark to "Catching up…"
         else -> when (state.activity) {
             Activity.LISTENING -> chrome.warnMark to "Listening"

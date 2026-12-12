@@ -548,7 +548,7 @@ class EventService : Service() {
         val text = when {
             link != LinkState.CONNECTED -> when (link) {
                 LinkState.RECONNECTING -> "Reconnecting…"
-                else -> "Offline"
+                else -> "Not connected to your PC"
             }
             pending > 0 -> if (pending == 1) "1 approval waiting" else "$pending approvals waiting"
             activity == Activity.LISTENING -> "Listening"
@@ -556,7 +556,7 @@ class EventService : Service() {
             activity == Activity.SPEAKING -> "Speaking"
             activity == Activity.WORKING -> "Working"
             activity == Activity.PAUSED -> "Paused"
-            activity == Activity.ERROR -> "Something went wrong"
+            activity == Activity.ERROR -> "Atlas on your PC ran into a problem"
             else -> "Connected"
         }
 
