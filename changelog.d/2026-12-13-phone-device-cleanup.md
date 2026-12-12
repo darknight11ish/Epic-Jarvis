@@ -1,0 +1,1 @@
+- **The phone can clean up duplicate or inactive devices.** Settings, Devices on the phone now has "Clean up duplicate/inactive devices". It shows what the PC would remove first, and only your confirm asks the PC, which puts one approval card up before anything goes. The PC never removes the phone that is asking.

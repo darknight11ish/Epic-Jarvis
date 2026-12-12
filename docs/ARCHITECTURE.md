@@ -3306,6 +3306,16 @@ backend routes, in both directions; the rest are listed here only.
   multi-column drag-and-drop editor on the phone, per section 6.2: the phone's
   own Projects list is the summary/next-3/tap-to-done half.
 
+- **Replaced 2026-12-13: device clean-up is on the phone too.** The owner
+  answered yes to bringing it to the phone ("Yes pass all on", after the pick
+  "cleanup comes to the phone, with one PC approval"), which replaces ruling
+  5's desktop-only line below. The phone's Settings -> Devices
+  (`DevicesPlate.kt`, words in `net/DeviceCleanup.kt`) asks for the same dry
+  run, shows what would go, and only its confirm posts the real run, held on a
+  stale link; the PC raises its ONE `devices_cleanup` card and keeps every
+  promise it keeps for the desktop - anything active in 30 days, the last
+  active device and the device asking. `tools/check_parity.py` calls the route
+  `ported`. The paragraph below is the record it replaced.
 - **Cleaning up duplicate/inactive devices is the desktop's button, and it
   stays that way** (2026-11-21, Gemini's rulings 5.6 and 5). Settings -> Devices
   on the desktop offers

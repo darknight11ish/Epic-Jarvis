@@ -3082,10 +3082,9 @@ def t_the_cleanup_route_is_installed_and_documented_in_parity_and_the_api():
     entry = parity.CLASSIFICATION.get("/api/devices/cleanup")
     check("check_parity.py classifies POST /api/devices/cleanup", entry is not None,
           entry)
-    check("... as deliberate: the desktop's Settings button calls it, the phone's "
-          "Devices screen gains no clean-up button in this slice (the phone half is "
-          "its own follow-up, so the phone never calls it)",
-          bool(entry) and entry[0] == "deliberate" and len(entry) > 1
+    check("... as ported: the desktop's Settings button and, since the owner's "
+          "yes of 2026-12-13, the phone's Settings -> Devices both call it",
+          bool(entry) and entry[0] == "ported" and len(entry) > 1
           and bool(entry[1].strip()), entry)
     pending = parity.PENDING_CLIENTS.get("/api/devices/cleanup")
     check("... and main's PENDING_CLIENTS line for it is gone: a backend-first "

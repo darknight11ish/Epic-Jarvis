@@ -7550,6 +7550,37 @@ object JarvisRuntime {
         }
 
     /**
+     * The clean-up's dry run ([com.jarvis.client.net.DeviceCleanup]): what the
+     * PC WOULD remove. A read - no card, no write - so never held. Returns the
+     * plan, or the sentence that says why there is none.
+     */
+    suspend fun deviceCleanupPlan(): Pair<com.jarvis.client.net.DeviceCleanup.Plan?, String?> =
+        when (val r = api.devicesPost(com.jarvis.client.net.DeviceCleanup.PATH, com.jarvis.client.net.DeviceCleanup.DRY_BODY)) {
+            is ApiResult.Ok -> {
+                val (code, body) = r.value
+                val plan = if (code == 200) com.jarvis.client.net.DeviceCleanup.plan(body) else null
+                plan to (if (plan != null) null else com.jarvis.client.net.DeviceCleanup.applied(code, body))
+            }
+            is ApiResult.Failed -> null to describe(r.error)
+        }
+
+    /**
+     * The clean-up's confirm: the PC raises its ONE `devices_cleanup` card and
+     * removes nothing before the yes. Held on a stale link (rule 4), the same
+     * as the desktop's confirm. @return the sentence to show.
+     */
+    suspend fun deviceCleanupApply(): String {
+        actionBlocker()?.let { return it }
+        return when (val r = api.devicesPost(com.jarvis.client.net.DeviceCleanup.PATH, com.jarvis.client.net.DeviceCleanup.RUN_BODY)) {
+            is ApiResult.Ok -> {
+                if (r.value.first == 202) refreshPending()
+                com.jarvis.client.net.DeviceCleanup.applied(r.value.first, r.value.second)
+            }
+            is ApiResult.Failed -> "Nothing was removed. " + describe(r.error)
+        }
+    }
+
+    /**
      * M10: "Unpair & clear the token" in Settings -> Devices. Reuses the
      * EXISTING `/api/devices/remove` route (the PC's device list is the
      * revoke/rotation surface - no backend route was added), then clears the

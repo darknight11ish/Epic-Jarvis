@@ -42496,6 +42496,15 @@ for months leaves a trail of pairing rows behind it (90 stale rows were measured
 in the owner's registry), and the answer is a button that SHOWS what would go
 and asks the owner, never a background prune.
 
+**Both apps have the button since 2026-12-13.** The owner said yes to the
+phone getting it ("cleanup comes to the phone, with one PC approval"), which
+replaces the "never will" line below. The phone's Settings -> Devices
+(`DevicesPlate.kt`; words in `net/DeviceCleanup.kt`, the desktop's own) posts
+the same two bodies through `JarvisApi.devicesPost`: the dry run first, then -
+only on the confirm, held on a stale link - the real run, which raises the PC's
+ONE card. The route needed no change; the device asking is never in the plan,
+so a phone cannot remove itself.
+
 **The route, and where the button is.** `POST /api/devices/cleanup` lives in
 `backend/jarvis_devices.py` (`cleanup()`), installed by the module's own
 `install()` - no new patch. The DESKTOP's Settings → Devices ships the button

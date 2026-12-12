@@ -45,7 +45,7 @@ object Devices {
      * the owner to run `apply-patches.ps1` against a PC that was perfectly up to
      * date. Measured 2026-10-10 (`docs/ANDROID-PAIRED-AUDIT-2026-10-10.md`).
      */
-    val POST_PATHS: Set<String> = setOf(REMOVE_PATH, LABEL_PATH, SHARED_PATH, BATTERY_PATH)
+    val POST_PATHS: Set<String> = setOf(REMOVE_PATH, LABEL_PATH, SHARED_PATH, BATTERY_PATH, DeviceCleanup.PATH)
 
     const val SHARED_PROMPT_RETIRE =
         "Your phone now signs risky approvals. Retire the old shared key now so unverified devices cannot approve risky actions."
