@@ -90,6 +90,8 @@ input[type=range]::-moz-range-thumb{width:11px;height:11px;border-radius:50%;
    would be cut off: draw it inside the picture instead. */
 .card canvas:focus-visible{outline:2px solid var(--pick);outline-offset:-3px}
 .card:focus-within{border-color:var(--line-hot)}
+.more-faces{display:flex;justify-content:center;margin-top:12px}
+.more-faces[hidden]{display:none}
 .meta{position:absolute;left:0;right:0;bottom:0;padding:7px 10px 9px;
       background:linear-gradient(180deg,transparent,rgba(0,0,0,.92) 40%);
       display:flex;flex-direction:column;gap:5px}
@@ -197,6 +199,11 @@ html.display-mode #display-canvas{display:block;width:100%;height:100%}
 </details>
 
 <div class="grid" id="grid"></div>
+<!-- "More faces" (the owner's pick of 2026-12-12): the faces the spec puts
+     away (faces[].archived) wait behind this one button, never removed. -->
+<div class="more-faces" id="more-faces-row" hidden>
+  <button class="chip" id="more-faces" type="button" aria-pressed="false"></button>
+</div>
 
 <div id="solo" hidden role="dialog" aria-modal="true" aria-labelledby="solo-name">
   <div class="solo-top">
@@ -6336,7 +6343,9 @@ let SOLO_OPENER = null;
 /** The card an arrow key moves to from `cv`, by where the cards actually sit
  *  (the grid reflows with the window, so the row length is measured). */
 function gridNeighbour(cv, key){
-  const all = [...document.querySelectorAll("#grid .card canvas[data-face]")];
+  // Only the cards on screen: a face waiting behind "More faces" is skipped.
+  const all = [...document.querySelectorAll("#grid .card canvas[data-face]")]
+    .filter(c => !c.closest(".card").hidden);
   const i = all.indexOf(cv);
   if(i < 0) return null;
   const top = all[0].getBoundingClientRect().top;
@@ -6347,11 +6356,44 @@ function gridNeighbour(cv, key){
           : key === "Home" ? 0 : key === "End" ? all.length - 1 : -1;
   return j >= 0 && j < all.length && j !== i ? all[j] : null;
 }
+/* ---------------------------- more faces ---------------------------- */
+/** "More faces" (the owner's pick of 2026-12-12, "fewer look-alike faces"):
+ *  a face the spec puts away (`faces[].archived` - Geodesic and Kirkwood, the
+ *  set audit's look-alikes of Fullerene and Orbit) has its card built like any
+ *  other but hidden until this is on. The face in use is shown whatever this
+ *  says, so nobody's own face can vanish. The HUD's faces panel
+ *  (`hud-presets.js` shownFaceRows) and the phone hide the same faces. */
+let MORE_FACES = false;
+function moreFacesWords(n, more){
+  if(more) return n === 1 ? "Hide the extra face" : `Hide the ${n} extra faces`;
+  return n === 1 ? "Show 1 more face" : `Show ${n} more faces`;
+}
+/** `worn` is the face in use (SOLO_FACE), passed in because buildGrid runs
+ *  before that `let` is reached. */
+function applyMoreFaces(worn){
+  let extra = 0;
+  document.querySelectorAll("#grid .card").forEach(card => {
+    const f = FACE[card.dataset.face];
+    const away = !!(f && f.archived === true) && card.dataset.face !== worn;
+    if(away) extra++;
+    const hide = away && !MORE_FACES;
+    if(card.hidden === hide) return;
+    card.hidden = hide;
+    // A card built while hidden was measured at no size: measure it again.
+    if(!hide) surfaces.forEach(s => { if(card.contains(s.canvas)) sizeSurface(s); });
+  });
+  const row = $("more-faces-row"), b = $("more-faces");
+  if(!row || !b) return;
+  row.hidden = extra === 0;
+  b.textContent = moreFacesWords(extra, MORE_FACES);
+  b.setAttribute("aria-pressed", String(MORE_FACES));
+}
 function buildGrid(){
   const grid = $("grid"); grid.innerHTML = "";
   SPEC.faces.forEach((f, idx) => {
     const th = THEME[f.id]; if(!th) return;
     const card = document.createElement("div"); card.className = "card";
+    card.dataset.face = f.id;
     const cv = document.createElement("canvas");
     // A card is a button as far as the keyboard and a screen reader are
     // concerned: it opens the face full screen, where "Use this face" is.
@@ -6440,6 +6482,8 @@ function buildGrid(){
       if(Math.hypot(e.clientX - dx0, e.clientY - dy0) < 6){ SOLO_OPENER = cv; openSolo(th); }
     });
   });
+
+  applyMoreFaces(null);
 
   // Only draw what is on screen. Twenty live canvases scrolling off the top
   // of a phone is the fastest way to cook the battery for nothing.
@@ -7583,6 +7627,8 @@ function syncFaceChoice() {
     if(cv.dataset.face === SOLO_FACE) cv.setAttribute("aria-current", "true");
     else cv.removeAttribute("aria-current");
   });
+  // A put-away face that is in use stays on the grid.
+  applyMoreFaces(SOLO_FACE);
 }
 
 /**
@@ -7821,6 +7867,10 @@ if (!DISPLAY_MODE) {
     SOLO_FACE = back;
     syncFaceChoice();
     await saveFace(true);
+  };
+  $("more-faces").onclick = () => {
+    MORE_FACES = !MORE_FACES;
+    applyMoreFaces(SOLO_FACE);
   };
   $("solo-offer-use").onclick = () => answerOffer("use");
   $("solo-offer-keep").onclick = () => answerOffer("keep");

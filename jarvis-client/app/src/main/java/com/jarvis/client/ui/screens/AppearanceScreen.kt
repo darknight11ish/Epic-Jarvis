@@ -312,6 +312,9 @@ fun AppearanceScreen(
     var undoTuningTo by remember { mutableStateOf<FaceTuning?>(null) }
     // The face editor: closed every visit, like More options.
     var editorOpen by rememberSaveable { mutableStateOf(false) }
+    // "More faces" (the owner's pick of 2026-12-12): the put-away faces
+    // ([com.jarvis.client.face.Face.archived]) wait behind one chip.
+    var moreFaces by rememberSaveable { mutableStateOf(false) }
     // Pattern and colour picks not yet sent to the desktop. Sent once the
     // owner has stopped picking for a moment, or leaves the screen - one
     // push for a run of taps, not one per tap.
@@ -615,7 +618,7 @@ fun AppearanceScreen(
                         // The still-picture picker goes here: see [faceTile].
                         // Until something passes one, the name-only chips stay.
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Faces.all.chunked(3).forEach { row ->
+                            Faces.shown(face.id, moreFaces).chunked(3).forEach { row ->
                                 Row(
                                     Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -635,6 +638,19 @@ fun AppearanceScreen(
                                         repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                                     }
                                 }
+                            }
+                        }
+                        // The put-away faces are one press away, never gone.
+                        val extraFaces = Faces.extraCount(face.id)
+                        if (extraFaces > 0) {
+                            Gap(6)
+                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                MoreLooksChip(
+                                    label = Faces.moreFacesWords(extraFaces, moreFaces),
+                                    open = moreFaces,
+                                    holdsChosen = false,
+                                    onClick = { moreFaces = !moreFaces },
+                                )
                             }
                         }
                         faceVoiceOffer?.let {

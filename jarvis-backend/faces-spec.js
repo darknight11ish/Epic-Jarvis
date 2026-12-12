@@ -116,7 +116,7 @@ window.JARVIS_SPEC = Object.freeze({
       }
     },
     {
-      "archived": false,
+      "archived": true,
       "dim": "3d",
       "geometry": "subdivided icosahedron",
       "heavy": false,
@@ -500,7 +500,7 @@ window.JARVIS_SPEC = Object.freeze({
       }
     },
     {
-      "archived": false,
+      "archived": true,
       "dim": "3d",
       "geometry": "resonance gaps in a belt",
       "heavy": false,
@@ -1824,7 +1824,7 @@ window.JARVIS_SPEC = Object.freeze({
     }
   ],
   "picker": {
-    "archive_note": "The set audit found one true duplicate on the pixels (geodesic vs fullerene - fullerene's cage survives thinking and speaking, geodesic's nodes smear) and one same-idea pair (kirkwood vs orbit). Archived faces stay selectable behind a 'more faces' toggle, keep their id on every client, and receive every colour and transition fix - the owner's identity face can never vanish. Nothing is archived until the owner chooses; `faces[].archived` is the switch.",
+    "archive_note": "The set audit found one true duplicate on the pixels (geodesic vs fullerene - fullerene's cage survives thinking and speaking, geodesic's nodes smear) and one same-idea pair (kirkwood vs orbit). Archived faces stay selectable behind a 'more faces' toggle, keep their id on every client, and receive every colour and transition fix - the owner's identity face can never vanish. Nothing is archived until the owner chooses; `faces[].archived` is the switch. The owner chose 'curated' on 2026-12-12, so geodesic and kirkwood are archived: the desktop's Faces window and HUD faces panel and the phone's Appearance screen show them behind 'More faces', and always show the face in use.",
     "archive_recommended": [
       "geodesic",
       "kirkwood"
