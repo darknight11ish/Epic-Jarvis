@@ -79,9 +79,34 @@ THE ROUTES (four, all behind the server's own origin and X-Jarvis-Token)
   event stream is stale (the HUD/phone commands, when they land, hold it; this
   module names nothing and knows no link).
 
+CALENDAR REMINDERS (2026-12-12)
+  "Remind me N minutes before" now rings. For each event that has
+  `remind_minutes`, the next occurrence's reminder is put on the ONE shared
+  scheduler (jarvis_schedule.py) as an ordinary one-off reminder, so it goes
+  off exactly like any reminder the owner set: toast and sound on the PC, the
+  same notification on the phone, snooze and delete included. No new scheduler
+  and no new card: the owner set the minutes themselves.
+    * Only the NEXT reminder of each event is armed. A repeating event is
+      armed again for its following occurrence by `sync_reminders`, which runs
+      after every write, when the switch changes, shortly after start-up and
+      every REMIND_LOOP_SECONDS.
+    * Which job belongs to which event is kept in the `reminder_jobs` table of
+      calendar.db (event id, occurrence, due, job id, words). Changing or
+      deleting an event, or switching the calendar off, removes its armed
+      reminder; nothing is deleted from the calendar itself.
+    * A reminder moment that has already passed when the event is saved is not
+      rung (a 30-minute reminder on an event 10 minutes away); there is no
+      "late" reminder for it. A PC that was off when it fell due says "missed
+      at ..." once, which is the scheduler's own rule.
+    * An all-day event counts back from 09:00 on its day.
+    * The words kept in the scheduler are the title and the time, in
+      schedule.db, plain like every reminder there. Nothing goes on the event
+      bus but ids.
+
 WHAT THIS MODULE NEVER DOES
-  No socket, no URL, no credential, no model call, no clock loop, no job on
-  the scheduler: it reads and writes one local file when a route asks. Title,
+  No socket, no URL, no credential, no model call, no job that is not a
+  reminder the owner asked for above: it reads and writes one local file when
+  a route asks, plus the quiet re-arming check. Title,
   place and notes are the owner's own words, kept in that file and returned
   only to a request that already passed the server's token and origin checks.
   The audit line (`_audit`) carries the event's id and the outcome; never a
@@ -148,9 +173,16 @@ MAX_TITLE = 300
 MAX_PLACE = 300
 MAX_NOTES = 2000
 MAX_TZ = 64
-#: Four weeks in minutes: past that a "reminder" is a different feature, and
-#: this field is stored only (PC/phone may ring later - not this slice).
+#: Four weeks in minutes: past that a "reminder" is a different feature.
+#: Since 2026-12-12 the field RINGS: see "CALENDAR REMINDERS" in the docstring.
 MAX_REMIND_MINUTES = 40_320
+#: How far ahead the reminder arming looks for an event's next occurrence:
+#: a little more than the four-week cap above, so any reminder fits.
+REMIND_LOOK_DAYS = 45
+#: An all-day event has no clock time; its reminder is counted back from here.
+ALL_DAY_REMIND_AT = (9, 0)
+#: How often the background check re-arms reminders (seconds).
+REMIND_LOOP_SECONDS = 600
 MAX_SPAN_DAYS = 366
 MAX_RECUR_COUNT = 500
 
@@ -290,6 +322,13 @@ CREATE TABLE IF NOT EXISTS events (
     updated        REAL NOT NULL
 );
 CREATE INDEX IF NOT EXISTS events_date ON events(date, time);
+CREATE TABLE IF NOT EXISTS reminder_jobs (
+    event_id   TEXT PRIMARY KEY,
+    occurrence TEXT NOT NULL,
+    due        REAL NOT NULL,
+    job_id     TEXT NOT NULL,
+    words      TEXT NOT NULL DEFAULT ''
+);
 """
 
 #: Columns added after the first release, in the `ALTER TABLE ... ADD COLUMN`
@@ -699,6 +738,7 @@ def _insert(fields: dict) -> dict:
              fields["tz"], now, now))
     row = _row(eid)
     _audit("calendar.add", {"id": eid, "repeats": fields["recurrence"] != "none"})
+    _resync()
     _publish("added", eid)
     return _view(row)
 
@@ -716,8 +756,149 @@ def _save(eid: str, fields: dict) -> dict:
              time.time(), eid))
     row = _row(eid)
     _audit("calendar.change", {"id": eid})
+    _resync()
     _publish("changed", eid)
     return _view(row)
+
+
+# --------------------------------------------------------------------------
+#   Reminders that ring: the next one of each event, on the shared scheduler
+# --------------------------------------------------------------------------
+
+_SYNC_LOCK = threading.Lock()
+
+
+def _remind_epoch(item: dict) -> float:
+    """The moment one occurrence starts, counting an all-day event from 09:00."""
+    if item.get("all_day") or not item.get("time"):
+        d = datetime.date.fromisoformat(item["date"])
+        return _wall_epoch(d.year, d.month, d.day, *ALL_DAY_REMIND_AT)
+    return _event_epoch(item)
+
+
+def _lead_words(minutes: int) -> str:
+    if minutes <= 0:
+        return "starting now"
+    if minutes % 1440 == 0:
+        n = minutes // 1440
+        return f"in {n} day{'s' if n != 1 else ''}"
+    if minutes % 60 == 0:
+        n = minutes // 60
+        return f"in {n} hour{'s' if n != 1 else ''}"
+    return f"in {minutes} minute{'s' if minutes != 1 else ''}"
+
+
+def _next_reminder(ev: dict, now: float):
+    """(occurrence date, ring time, words) of the event's next reminder, or None."""
+    remind = ev.get("remind_minutes")
+    if remind is None:
+        return None
+    today = datetime.date.fromtimestamp(now)
+    start = today - datetime.timedelta(days=1)
+    end = today + datetime.timedelta(days=REMIND_LOOK_DAYS)
+    found = []
+    for item in _occurrences(ev, start, end):
+        found.append((_remind_epoch(item), item))
+    for epoch, item in sorted(found, key=lambda p: p[0]):
+        due = epoch - int(remind) * 60
+        if due > now + 1:
+            clock = ("" if item.get("all_day") or not item.get("time")
+                     else f" at {item['time']}")
+            title = " ".join(str(ev["title"]).split())[:200]
+            words = f"Calendar: {title}{clock} - {_lead_words(int(remind))}"
+            return item["date"], due, words
+    return None
+
+
+def sync_reminders(sched=None, now: Optional[float] = None) -> dict:
+    """Make the shared scheduler hold exactly the next reminder of each event.
+
+    Safe to run any number of times. An armed reminder that is still right is
+    left alone; one whose event changed, was deleted or whose calendar was
+    switched off is removed (only if it has not come due: one that is due goes
+    off, it is never pulled back); a missing one is added.
+    """
+    if sched is None:
+        import jarvis_schedule
+        sched = jarvis_schedule.get()
+    now = time.time() if now is None else float(now)
+    out = {"armed": 0, "cleared": 0, "kept": 0}
+    with _SYNC_LOCK:
+        on = settings()["on"]
+        with _LOCK, _connect() as c:
+            rows = list(c.execute("SELECT * FROM events")) if on else []
+            mapped = {r["event_id"]: dict(r) for r in c.execute("SELECT * FROM reminder_jobs")}
+        wanted = {}
+        for row in rows:
+            got = _next_reminder(_view(row), now)
+            if got:
+                wanted[str(row["id"])] = got
+        kept = set()
+        for eid, m in mapped.items():
+            w = wanted.get(eid)
+            job = None
+            try:
+                job = sched.job(m["job_id"])
+            except Exception:           # noqa: BLE001 - treated as gone
+                job = None
+            live = bool(job) and job.get("state") == "active"
+            if (w and live and w[0] == m["occurrence"] and abs(w[1] - m["due"]) < 1
+                    and w[2] == m["words"]):
+                kept.add(eid)
+                out["kept"] += 1
+                continue
+            if live and float(m["due"]) > now:
+                try:
+                    sched.delete(m["job_id"])
+                except Exception:       # noqa: BLE001 - nothing more to do
+                    pass
+            with _LOCK, _connect() as c:
+                c.execute("DELETE FROM reminder_jobs WHERE event_id = ?", (eid,))
+            out["cleared"] += 1
+        for eid, (occ, due, words) in wanted.items():
+            if eid in kept:
+                continue
+            try:
+                job = sched.add_at("reminder", due, words, source="calendar")
+            except (ValueError, OverflowError):
+                continue
+            with _LOCK, _connect() as c:
+                c.execute("INSERT OR REPLACE INTO reminder_jobs"
+                          " (event_id, occurrence, due, job_id, words) VALUES (?,?,?,?,?)",
+                          (eid, occ, due, str(job["id"]), words))
+            out["armed"] += 1
+    return out
+
+
+#: True only once `install()` has run in the real server: a bare import (the
+#: tests, the self-check, the other modules that read the calendar) never
+#: touches the owner's scheduler.
+_LIVE = False
+
+
+def _resync() -> None:
+    """After a write: re-arm, but never let the scheduler fail a calendar write."""
+    if not _LIVE:
+        return
+    try:
+        sync_reminders()
+    except Exception:                   # noqa: BLE001 - the loop will retry
+        pass
+
+
+def _start_reminder_loop() -> None:
+    global _LIVE
+    if os.environ.get("JARVIS_CALENDAR_NO_REMINDERS") == "1":
+        return
+    _LIVE = True
+
+    def run() -> None:
+        time.sleep(30)
+        while True:
+            _resync()
+            time.sleep(REMIND_LOOP_SECONDS)
+
+    threading.Thread(target=run, name="calendar-reminders", daemon=True).start()
 
 
 # --------------------------------------------------------------------------
@@ -954,6 +1135,7 @@ def handle_act(body) -> tuple:
         with _LOCK, _connect() as c:
             c.execute("DELETE FROM events WHERE id = ?", (event_id,))
         _audit("calendar.delete", {"id": event_id})
+        _resync()
         _publish("deleted", event_id)
         return 200, {"ok": True, "id": event_id, "said": "Deleted."}
     existing = _view(row)
@@ -982,6 +1164,7 @@ def handle_settings(body) -> tuple:
     except (OSError, ValueError) as exc:
         return 503, {"ok": False, "error": type(exc).__name__,
                      "message": "the switch could not be saved"}
+    _resync()
     out = {"ok": True, "on": saved["on"], "said": (
         "The Jarvis calendar is on. Your events are exactly as you left them."
         if saved["on"] else
@@ -1064,6 +1247,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     do_POST._jarvis_local_calendar = True
     handler_cls.do_GET = do_GET
     handler_cls.do_POST = do_POST
+    _start_reminder_loop()
     try:
         state = "on" if is_on() else "off"
     except Exception:                   # noqa: BLE001 - the banner only

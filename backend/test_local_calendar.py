@@ -73,6 +73,9 @@ def skip(why):
     print(f"skip  {why}")
 
 
+os.environ["JARVIS_CALENDAR_NO_REMINDERS"] = "1"
+
+
 def begin():
     """A fresh database and a fresh settings file for one group of checks."""
     global _ROUND

@@ -1,0 +1,7 @@
+{
+  "name": "lock-settings",
+  "summary": "lock private files: GET/POST /api/lock, so both apps' Settings can show which of Atlas's private files are locked and ask to lock or unlock one - one approval card each; the change is made when Atlas next starts.",
+  "module": "jarvis_lock_card",
+  "install": "handler",
+  "stack_order": 193
+}

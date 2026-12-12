@@ -46,6 +46,8 @@ const BACKEND = "http://127.0.0.1:4719";
 
 const fails = [];
 const check = async (name, fn) => {
+  // HUD_ONLY="words" runs only the checks whose name contains them (a quick local run).
+  if (process.env.HUD_ONLY && !name.includes(process.env.HUD_ONLY)) return;
   try { await fn(); console.log(`ok    ${name}`); }
   catch (e) { fails.push(name); console.log(`FAIL  ${name}\n      ${e.message}`); }
 };
@@ -560,6 +562,11 @@ async function openHud(browser, status, pageOptions = {}) {
       }
       if (url.pathname === "/api/chat") {
         chats.push(JSON.parse(req.postData() || "{}"));
+        // A scenario can hold answers back (follow-up queue check): each POST
+        // takes the next gate and waits for it, so an answer can be "still
+        // arriving" for as long as the check wants.
+        const gate = (status.chatGates || []).shift();
+        if (gate) await gate;
         // A case from chat-stream-cases.json: the body AND Content-Type the
         // backend's real producer made (backend/test_chat_stream_contract.py).
         if (status.chatCase) {
@@ -7747,6 +7754,57 @@ await check("Theme: a change made in Settings is worn at once, without a reload,
     console.log(`      the 3D engine was not up in this run (failed=${why.failed}, module=${why.module}), `
       + "so the rebuild is NOT exercised by this check - only the 2D ink and the legend were re-taken");
   }
+  await page.close();
+  assert.deepEqual(problems, []);
+});
+
+// Follow-up messages (2026-12-11): typed while Atlas is answering, they wait in a
+// visible list, go out one at a time after the answer, and Stop / a failure
+// holds them until the owner presses Send next.
+await check("follow-ups wait while an answer is held, go in order after it, and Stop holds them", async () => {
+  let open1; const gate1 = new Promise((r) => { open1 = r; });
+  const gates = [gate1];
+  const { page, problems, chats } = await openHud(browser,
+    { jarvis: false, ollama: true, proxy: false, chatGates: gates });
+  const typeAndSend = (t) => page.evaluate((x) => {
+    const box = document.getElementById("input");
+    box.value = x; box.dispatchEvent(new InputEvent("input", { bubbles: true })); window.sendOrQueue();
+  }, t);
+  await typeAndSend("first");
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator("#stop").isVisible(), true, "no Stop button while an answer is arriving");
+  await typeAndSend("second");
+  await typeAndSend("third");
+  await page.waitForTimeout(200);
+  assert.equal(chats.length, 1, "a message typed during an answer was sent beside it");
+  const rows = await page.locator("#followups .fq-text").allTextContents();
+  assert.deepEqual(rows, ["1. second", "2. third"]);
+  assert.equal(await page.locator("#input").inputValue(), "", "the box was not emptied");
+  open1();
+  await page.waitForTimeout(1500);
+  assert.deepEqual(chats.map((c) => c.messages.at(-1).content), ["first", "second", "third"]);
+  assert.equal(await page.locator("#followups").isHidden(), true, "the list stayed after everything went");
+  assert.equal(await page.locator("#stop").isHidden(), true);
+
+  // Stop holds the rest, and nothing goes until Send next.
+  let open2; const gate2 = new Promise((r) => { open2 = r; });
+  gates.push(gate2);
+  chats.length = 0;
+  await typeAndSend("fourth");
+  await page.waitForTimeout(100);
+  await typeAndSend("fifth");
+  await page.waitForTimeout(100);
+  await page.locator("#stop").click();
+  await page.waitForTimeout(500);
+  assert.equal(chats.length, 1, "Stop did not hold the waiting message");
+  assert.match(await page.locator("#followups .fq-paused").textContent(), /Paused because you pressed Stop/);
+  assert.equal(await page.locator("#followups button", { hasText: "Send next" }).count(), 1);
+  await page.waitForTimeout(500);
+  assert.equal(chats.length, 1, "a held list sent by itself");
+  await page.locator("#followups button", { hasText: "Send next" }).click();
+  await page.waitForTimeout(1200);
+  assert.deepEqual(chats.map((c) => c.messages.at(-1).content), ["fourth", "fifth"]);
+  open2();
   await page.close();
   assert.deepEqual(problems, []);
 });

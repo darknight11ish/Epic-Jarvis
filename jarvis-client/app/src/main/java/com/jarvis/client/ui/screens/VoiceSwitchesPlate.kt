@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -28,6 +29,7 @@ import com.jarvis.client.voice.HeardSound
 import com.jarvis.client.voice.LiveRules
 import com.jarvis.client.voice.MicBargeIn
 import com.jarvis.client.voice.OneMoment
+import com.jarvis.client.voice.WakeMic
 import com.jarvis.client.voice.OrtWakeModels
 
 /**
@@ -169,6 +171,15 @@ internal fun WakeWordSwitchesCard(
         if (notice != null) {
             Gap(8)
             Text(notice, style = MaterialTheme.typography.bodySmall, color = chrome.warnInk)
+        }
+
+        // Which microphone it hears you on (voice/WakeMic.kt): words only.
+        if (onPhone != null && phone.on) {
+            val micType by com.jarvis.client.service.WakeWordService.mic.collectAsState()
+            WakeMic.sentence(micType)?.let {
+                Gap(4)
+                Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+            }
         }
 
         // Numbers from this phone's own pocket (voice/WakeStats.kt): whole

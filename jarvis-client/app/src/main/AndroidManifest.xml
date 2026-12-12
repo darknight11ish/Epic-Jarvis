@@ -745,6 +745,22 @@
                 android:resource="@xml/widget_calendar_info" />
         </receiver>
 
+        <!-- "Atlas Habits" (2026-12-11; widget/HabitsWidget.kt): the habits still to do today,
+             each with one Done button, in 4x2. Exported for the same reason as the others -
+             the launcher sends APPWIDGET_UPDATE from outside this app's process. Redrawn by
+             JarvisRuntime when the link, a habit or App lock / "Hide memory lists" changes. -->
+        <receiver
+            android:name=".widget.HabitsWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_habits_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_habits_info" />
+        </receiver>
+
         <!-- The phone's HANDS for app control (the owner's decision of
              2026-10-19; data/AppControl.kt, service/JarvisAccessibilityService.kt,
              res/xml/accessibility_service_config.xml). The PC is the brain and

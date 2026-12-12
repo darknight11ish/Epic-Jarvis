@@ -31839,6 +31839,16 @@ POST /api/calendar/settings
 | `POST /api/calendar/act` | `{id, do:"delete"}` or `{id, do:"update", ...same fields...}` | 200 `{ok:true, id}` or `{ok:true, event, said}`; 404 `reason:"no_such_event"`; 400 `reason:"no_bulk"` for any bulk verb; 409 `reason:"off"` | **none** - see below |
 | `POST /api/calendar/settings` | `{on: true \| false}` | 200 `{ok:true, on, said}`; 400 when `on` is not a boolean | **none** - a preference you can change back in one press |
 
+**`remind_minutes` rings (2026-12-12).** An event with `remind_minutes` puts its
+next reminder on the shared scheduler as an ordinary one-off `reminder` job
+(`source:"calendar"`, words "Calendar: Title at 14:30 - in 30 minutes"), due that
+many minutes before the start (09:00 for an all-day event). It shows under
+`GET /api/schedule` and rings on the PC and the phone like any reminder, with
+snooze and delete. Only the next occurrence of a repeating event is armed; it is
+re-armed after each write, when the switch changes, and every 10 minutes. A
+reminder moment already in the past is not rung. No route or field is new, so no
+card: the owner set the minutes themselves.
+
 **Deliberately absent: no delete-all, no clear-range, no bulk form of any kind.**
 `/api/schedule/act` keeps the same rule for the same reason, and this project has
 already refused bulk approvals once. A body that asks for `delete_all`, `clear`,
@@ -35332,6 +35342,7 @@ card-gated rule for sensitive facts).
 | `POST /api/habits` | create a habit: its own words, an optional `rule`; sets up ONE repeating job of kind `habit_checkin` at once | **none** - the cardless `plain_repeat` class, like a plain repeating reminder (decided 2026-09-26) |
 | `GET /api/habits/<id>` | one habit and its ticks | none |
 | `GET /api/habits`, `GET /api/habits/<id>` with `?days=N` | the same, with ticks going back N days instead of 30 (1 to 400; a missing or unreadable value means 30). Both apps ask `?days=365` on one habit for its year grid and month calendar (2026-12-11, display only: nothing is sent, nothing is worked out but a plain count of ticked days) | none |
+| `POST /api/habits/<id>/tick` from a home-screen widget | the one-tap Done on the phone's "Atlas Habits" widget and on the desktop widget's habit row (2026-12-11, Streak step 2): the same tick call the Habits card sends, so no card and the same hold on a stale link. The widgets list at most three habits still to do today, draw nothing and offer no button while App lock or "Hide memory lists" is on, and keep nothing between draws. The desktop reaches it through `widget_habits` / `widget_habit_done` (the `widget-habits` permission set, widget window only) | none |
 | `POST /api/habits/<id>/tick` | record ONE tick, body `{"day"?: "YYYY-MM-DD", "words"?}` | none - the same class as ticking a to-do |
 | `POST /api/habits/<id>/untick` | take back one day's tick | none |
 | `POST /api/habits/<id>/stop` | stop tracking: deletes the repeating job and **keeps every tick** | none - immediate, one tap |
@@ -43149,6 +43160,21 @@ Not a route: a model tool, offered only when both its Tools-page switch and `[me
 
 The `quiz_me` tool's `mode: "teach"` now also starts from `transcript` (pasted words, time stamps and "[Music]" cues removed) or `video` (a YouTube link). A video raises the same one approval card per link as the video quiz (`jarvis_youtube`, `purpose: "lesson"`); after the tap, `op: status` starts the lesson from the captions, which the module hands over once and does not keep. Both are outside text. Lines of a source that read like instructions to Atlas (`jarvis_injection` medium or high) are dropped and the learner is told how many; an answer that reads like an instruction to the marker (high) can never be a "got it". Design record: `decisions.d/2026-12-09-tutor-video-sources-and-settings.md`.
 
+## Chat about a project, on the desktop too (2026-12-11)
+
+The phone has had "Chat about this project" since section 88.7; the desktop now has the same choice, with the same rules.
+
+* **Alt+Space bar:** a `Project` chip beside Incognito lists the projects (`projects_read`, i.e. `GET /api/projects`). Choosing one starts a new chat and the request carries `project: "<32-hex id>"` (`stream_chat`'s new `project` argument; Rust sends it only when it is exactly 32 lower-case hex characters and never beside `private`).
+* **HUD page:** a "Chat about" list under the composer reads `GET /api/projects` (now one of the HUD's allowed reads, `HUD_GET_PATHS`) and sends the same `project` field on `POST /api/chat` (`chat_payload` passes it on under the same id check).
+* Choosing or leaving a project starts a new conversation; a chat ending (new conversation, 30 quiet minutes, History's "continue") leaves it; it is in memory only and never sent in Incognito.
+* "Answered inside the project X" appears only when `X-Jarvis-Route`'s `project: {id, name}` names the same project the request sent. A PC without project chats ignores the field and the line never appears.
+
+Not field-tested on a real PC.
+
+## Atlas offers a project when your words name one (2026-12-11)
+
+No new route and no new field: the apps compare the owner's typed words with the project names they already read from `GET /api/projects` (kept on the device, at most five minutes), on the device. If exactly one project is named, Atlas shows "That sounds like your project X. Chat inside it?" with two buttons. **Chat inside it** does what choosing the project does (a new chat that sends `project`, section 88.7); **Not now** is remembered for the rest of that conversation. It is only ever a question: nothing switches by itself, nothing about the words is sent to the PC for it, and it is never offered in a project chat, in Incognito, or for a name under 4 letters or on the stoplist (work, home, notes, ...). The rule and its cases are one table, `contract/project-offer-cases.json` (`jarvis-desktop/tests/chat-project.mjs`, the phone's `ProjectOfferTest`). Desktop: the Alt+Space bar and the HUD page. Phone: Home, under the chat. Not field-tested on a real PC or phone.
+
 
 ## 239. What each paired phone may do: per-phone abilities (added 2026-12-11)
 
@@ -43161,6 +43187,12 @@ KDE Connect idea 1 (ideas only). Until now every ability was a PC-wide switch; s
 - **Enforcement** is in the token check, by path, for a device key only; this PC and the old shared key are never narrowed. A switched-off route answers **423** `{"ok": false, "reason": "ability_off", "ability": "<id>", "error": "<sentence>"}`. It is not 401/403 on purpose: the phone reads those as "your key is bad, pair again".
 - **Desktop:** Settings, Devices, a checkbox per ability on each phone (`devices.js`, command `devices_abilities`). **Phone:** read-only "Switched off on your PC: ..." under each phone (`Devices.abilitiesLine`). See `docs/ARCHITECTURE.md` section 8.
 - **Tests:** `backend/test_devices.py` (`t_per_phone_abilities`), `jarvis-desktop/tests/devices.mjs`, `DevicesTest.kt`. **Not field-tested on a real phone.**
+
+## 240. Lock private files: the Settings line and its approval card (2026-12-11)
+
+`GET /api/lock` answers `{"ok", "title", "detail", "when", "library", "any_locked", "files": [{"id", "title", "state", "locked", "key", "plain_copies", "pending", "waiting", "said", "last", "can_lock", "can_unlock"}]}` for six files: `memory`, `schedule`, `habits`, `mood`, `receipts` and `corrections`. `state` is `plain`, `locked` or `missing`; `said` is the PC's own sentence (waiting for a yes, or will change at the next start). A read, never a card.
+
+`POST /api/lock {"file": id, "change": "lock"|"unlock"}` ASKS. It always raises ONE approval card (`lock_private_file`, tier `ask`; any other tier answers 503) and never touches a file itself. 202 `{"waiting": true, "view", "message"}` means the card is up; 200 `{"changed": false, "message", "view"}` means there was nothing to do (already locked, not locked, no such file yet); 400 names a bad file or change; 503 says the lock library is missing. A yes writes `lock-pending.json`; the lock or unlock is made the next time Atlas starts and the outcome is in the file's `last`. A no, a timeout or a broken gate changes nothing. Both apps draw it (desktop Settings `lock_settings.rs`/`lock-settings.js`; phone Brain `net/LockSettings.kt`/`LockFilesPlate.kt`); the phone never answers the card.
 
 ## Progress updates to the phone (2026-12-11)
 

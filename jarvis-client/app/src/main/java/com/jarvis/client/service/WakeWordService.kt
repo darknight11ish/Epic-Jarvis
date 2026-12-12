@@ -47,6 +47,7 @@ import com.jarvis.client.voice.TurnSettings
 import com.jarvis.client.voice.VoiceSession
 import com.jarvis.client.voice.WakeClip
 import com.jarvis.client.voice.WakeRules
+import com.jarvis.client.voice.WakeMic
 import com.jarvis.client.voice.WakeStats
 import com.jarvis.client.voice.WakeSpotter
 import kotlinx.coroutines.CoroutineScope
@@ -159,6 +160,7 @@ class WakeWordService : Service() {
     }
 
     override fun onDestroy() {
+        _mic.value = null
         finishSession()
         running = false
         loop?.cancel()
@@ -168,6 +170,11 @@ class WakeWordService : Service() {
     }
 
     // ------------------------------------------------------------- counters
+
+    /** Names the microphone Android routed the wake recorder to (words only; changes nothing). */
+    private fun publishMic(rec: AudioRecord) {
+        _mic.value = runCatching { rec.routedDevice?.type }.getOrNull()
+    }
 
     private var sessionStartMs = 0L
     private var sessionStartPct: Int? = null
@@ -259,6 +266,7 @@ class WakeWordService : Service() {
                 try {
                     rec.startRecording()
                     MicNow.opened(MicOwner.Use.WAKE)
+                    publishMic(rec)
                     spotter.reset()
                     ring.clear()
                     _state.value = WakeListen.Listening
@@ -279,6 +287,7 @@ class WakeWordService : Service() {
                             // Every few minutes: is the desktop's switch still on?
                             if (SystemClock.elapsedRealtime() - lastCheck > STATUS_EVERY_MS) {
                                 lastCheck = SystemClock.elapsedRealtime()
+                                publishMic(rec)
                                 voice.refreshStatus()
                                 WakeRules.mayListen(voice.answered.value, voice.status.value)
                                     ?.let { return fail(it) }
@@ -952,6 +961,11 @@ class WakeWordService : Service() {
 
         /** What this phone's listener is doing. The Checks screen reads it. */
         val state: StateFlow<WakeListen> = _state.asStateFlow()
+
+        private val _mic = MutableStateFlow<Int?>(null)
+
+        /** The `AudioDeviceInfo` type the wake recorder is routed to; null while off or unknown ([WakeMic]). */
+        val mic: StateFlow<Int?> = _mic.asStateFlow()
 
         /** Call from the app's own screen only - Android refuses it from the background. */
         fun start(context: Context) {

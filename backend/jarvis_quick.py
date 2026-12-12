@@ -12146,6 +12146,7 @@ PLUGIN_CATALOGUE = (
     ('history-purge', 'clear old chats for the days you choose, and the facts they taught: a preview, TWO separate yeses and a Windows Hello or fingerprint ticket, pinned chats kept unless asked for.'),
     ('jarvis-calendar', "Jarvis's own local calendar: events kept on this PC, shown beside Google Calendar and iCal and never synced out - ON by default, and one switch tur..."),
     ('live', 'Jarvis Live: a back-and-forth voice conversation the owner starts and stops, with no "hey Jarvis" between turns.'),
+    ('lock-settings', 'lock or unlock one private file (memory, reminders, habits, mood, receipts, corrections): GET/POST /api/lock, one approval card per change, applied when Atlas next starts. Off by default.'),
     ('media-index', 'searchable recordings and videos: GET/POST /api/media-index, so both apps can read the switch, the disclosure and the counts, turn it off at once (...'),
     ('media', '"pause", "next song", "what\'s playing": play, pause, next, previous and now-playing for whatever is playing on this PC (Spotify, a browser tab, or...'),
     ('model-lanes', 'the button that starts the model lane that is down.'),
@@ -12895,7 +12896,11 @@ def _run_skill_menu_info() -> Result:
     root, note = _skill_menu_words()
     # "What skills do you have?" lands here too, so the answer also LISTS them
     # (2026-12-11), and the connectors beside them, when there are any.
-    listed = _skills_connectors_words(when_empty=False)
+    # B16 (field run 2026-12-11): with nothing installed this added nothing, so
+    # "what skills do you have" described the menu while "what connectors do you
+    # have" said "none installed yet" - two answers that read as a contradiction.
+    # Both now say the same installed facts.
+    listed = _skills_connectors_words(when_empty=True)
     return Result(
         "Yes - there is a real Skills menu on this PC: Settings, Skills. It installs "
         "a SKILL.md from a folder or a .zip, imports Hermes skills from " + root +
@@ -22505,7 +22510,11 @@ _UPDATE_ASK = re.compile(
     # 2026-12-08, the owner's "ask Atlas if it is fully up to date ... in chat,
     # Atlas Live, on the PC and the phone": the product's own name, "fully", and
     # the devices by name all ask the same question.
+    # S3 (field run 2026-12-11): "is it fully up to date" with a bare "it" asked
+    # the owner what they meant. "it" counts only with "fully/completely/all",
+    # so a plain "is it up to date" about a recipe or a file is left alone.
     r"|(?:is|are|am)\s+(?:i\s+|we\s+)?(?:(?:the\s+)?(?:jarvis|atlas)(?:\s+app)?"
+    r"|it(?=\s+(?:fully|completely|all)\s+up\s+to\s+date)"
     r"|everything|(?:both|all)\s+(?:of\s+)?(?:my\s+|the\s+)?(?:devices|apps)"
     r"|(?:my\s+|the\s+)?(?:pc|phone|computer|desktop|android)(?:\s+app)?"
     r"(?:\s+and\s+(?:my\s+|the\s+)?(?:pc|phone|computer|desktop|android)(?:\s+app)?)?"
@@ -41712,7 +41721,7 @@ def _skills_connectors_words(*, when_empty: bool) -> str:
         lines.append(f"Skills I can follow ({len(skills)}): "
                      + "; ".join(_skill_line(n, d) for n, d in shown) + more + ".")
     else:
-        lines.append("Skills I can follow: none installed yet.")
+        lines.append("Skills I can follow: none installed yet (Settings, Skills installs one).")
     if off:
         lines.append("Turned off (kept, not used): " + ", ".join(n for n, _ in off[:12])
                      + ". Turning one on asks you first.")
@@ -43811,6 +43820,8 @@ _ADDING_INTENTS = frozenset({
 })
 
 READ_ONLY_INTENTS = frozenset({
+    # A "did you mean" question only asks; the picks are their own intents.
+    "did_you_mean",
     # The preset advisor's question (2026-12-10): reads the task and the preset
     # rows, says one suggestion; the choices it offers are their own intents.
     "preset_advice",
@@ -44944,6 +44955,47 @@ def answer(text, *, sched=None, now: Optional[float] = None,
     return _answer_one(text, now=now, conversation=conversation, **kw)
 
 
+# --------------------------------------------------------------------------
+#   "Did you mean ...?" for a near-miss command (2026-12-12, chat gaps item 5)
+# --------------------------------------------------------------------------
+# A typo or a slightly different wording of a command the fast path knows used to
+# fall to the small model, which sometimes answered with no tool at all. Now, when
+# the sentence is SHORT and nearly equal to a known READ-ONLY phrase, Atlas offers
+# up to three taps. Only reads are offered, each phrase is checked against the
+# real matcher (so a phrase that stops matching is simply not offered), and a
+# private chat never gets here. Nothing runs until the owner picks one.
+_DID_YOU_MEAN_PHRASES = (
+    "what time is it", "what's on my calendar", "list my notes", "show my notes",
+    "what is the weather", "what can you do", "what timers do i have",
+    "what preset am i on", "show my to do list", "what version are you",
+)
+_DID_YOU_MEAN_CLOSE = 0.84
+
+
+def _did_you_mean(text, conversation, now) -> Optional[Result]:
+    import difflib
+    if not conversation:
+        return None
+    said = re.sub(r"[^a-z0-9' ]+", " ", str(text or "").lower())
+    said = " ".join(said.split())
+    if not 2 <= len(said.split()) <= 7:
+        return None
+    scored = []
+    for phrase in _DID_YOU_MEAN_PHRASES:
+        ratio = difflib.SequenceMatcher(None, said, phrase).ratio()
+        if ratio >= _DID_YOU_MEAN_CLOSE and said != phrase:
+            scored.append((ratio, phrase))
+    options = []
+    for _ratio, phrase in sorted(scored, reverse=True)[:3]:
+        got = match(phrase)
+        if got is not None and got.name in READ_ONLY_INTENTS:
+            options.append((phrase[:1].upper() + phrase[1:], "Same as asking: " + phrase, got))
+    if not options:
+        return None
+    return _ask_choice(conversation, "I did not quite catch that. Did you mean:", options,
+                       now, intent="did_you_mean")
+
+
 def _answer_one(text, *, sched=None, now: Optional[float] = None,
            conversation: Optional[str] = None, seen: Optional[float] = None,
            temporary: bool = False, private: bool = False, peer=None, local=None,
@@ -45006,6 +45058,13 @@ def _answer_one(text, *, sched=None, now: Optional[float] = None,
                 _said = None
             if _said is not None:
                 return Result(str(_said), "google_calendar", read=["calendar_read"])
+        if not private:
+            try:
+                _dym = _did_you_mean(text, conversation, now)
+            except Exception:               # noqa: BLE001 - never a failed turn
+                _dym = None
+            if _dym is not None:
+                return _dym
         return None
     if private and intent.name not in _PRIVATE_DETERMINISTIC_READS:
         # private-chat.patch: the whole fast path is OFF in a private chat,

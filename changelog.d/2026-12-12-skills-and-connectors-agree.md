@@ -1,0 +1,1 @@
+- **"What skills do you have" and "what connectors do you have" now agree.** One described the Skills menu and said nothing about what was installed, while the other said "Skills: none installed yet". Both now state the installed skills (or that none are installed, and where to install one).

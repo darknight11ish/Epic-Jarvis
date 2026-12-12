@@ -686,6 +686,15 @@ html[data-hud-shell="split-stage"] .reactor-wrap.reactor-builtin .reactor-state{
 .attach-chip{color:var(--text); min-width:0;}
 .attach-chip.bad{color:var(--crit);}
 .attach-chip[hidden], .attach-clear[hidden], .attach-pick[hidden]{display:none;}
+.project-label{margin-left:6px;}
+.project-pick{
+  font:inherit; color:var(--dim); background:none; border:1px solid var(--line);
+  border-radius:3px; padding:3px 6px; max-width:220px;
+}
+.project-pick:hover, .project-pick:focus-visible{border-color:var(--line-hot); color:var(--text);}
+.project-line{color:var(--text); min-width:0;}
+.project-offer{display:inline-flex; gap:8px; align-items:center; flex-wrap:wrap; color:var(--text);}
+.project-offer[hidden]{display:none;}
 
 /* ---------- BRAIN -------------------------------------------------- */
 #brain{position:relative;}
@@ -3481,6 +3490,16 @@ html[data-hud-shell="split-stage"] .dock-label{
   .answer-cloud-offer{margin-top:8px;font-size:.85em;opacity:.9}
   .answer-cloud-offer p{margin:0 0 4px}
   .answer-cloud-words{margin:4px 0;padding:6px 8px;max-height:8em;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;border-left:2px solid currentColor}
+  .act[hidden]{display:none}
+  .followups{margin:0 0 6px;font-size:.85em}
+  .followups[hidden]{display:none}
+  .followups .fq-title{font-weight:600;opacity:.85}
+  .followups .fq-paused{margin:2px 0;color:var(--warn)}
+  .followups .fq-row{display:flex;align-items:center;gap:6px;margin:2px 0}
+  .followups .fq-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .followups button{font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:6px;padding:2px 8px;cursor:pointer}
+  .followups button:disabled{opacity:.4;cursor:default}
+  .followups .fq-note{opacity:.6}
   .answer-choices{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:8px}
   .answer-choices button{font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left}
 </style>
@@ -4229,6 +4248,8 @@ html[data-hud-shell="split-stage"] .dock-label{
                 aria-pressed="false" aria-controls="log">Show full history</button>
       </div>
 
+      <!-- Messages typed while Atlas is still answering wait here, in order. -->
+      <div class="followups" id="followups" hidden aria-live="polite"></div>
       <div class="composer">
         <textarea id="input" rows="1" placeholder="Speak, or type here…"
                   autocomplete="off" spellcheck="false"></textarea>
@@ -4238,7 +4259,10 @@ html[data-hud-shell="split-stage"] .dock-label{
             <path d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7"/>
           </svg>
         </button>
-        <button class="act primary" id="send" title="Send">
+        <button class="act" id="stop" hidden title="Stop this answer" aria-label="Stop this answer">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+        </button>
+        <button class="act primary" id="send" title="Send (while Atlas answers, the message waits in line)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
             <path d="M4 12h15M13 6l6 6-6 6"/>
           </svg>
@@ -4259,6 +4283,22 @@ html[data-hud-shell="split-stage"] .dock-label{
         <button type="button" class="attach-pick" id="attach-pick">Attach a file</button>
         <span class="attach-chip" id="attach-chip" hidden></span>
         <button type="button" class="attach-clear" id="attach-clear" hidden>Remove</button>
+        <!-- Chat about a project (2026-12-11), the phone's "Chat about this
+             project". Choosing one starts a new chat that uses only that
+             project's notes and numbers (`project` on /api/chat, JARVIS-API
+             section 88.7); "No project" is the ordinary chat. -->
+        <label class="project-label" for="project-pick">Chat about</label>
+        <select class="project-pick" id="project-pick" aria-describedby="project-line">
+          <option value="">No project (an ordinary chat)</option>
+        </select>
+        <span class="project-line" id="project-line" role="status"></span>
+        <!-- Atlas OFFERS a project when your words name one: a question with
+             two buttons, never a switch. -->
+        <span class="project-offer" id="project-offer" hidden>
+          <span id="project-offer-line"></span>
+          <button type="button" class="attach-pick" id="project-offer-yes">Chat inside it</button>
+          <button type="button" class="attach-pick" id="project-offer-no">Not now</button>
+        </span>
       </div>
     </section>
 
@@ -4992,6 +5032,8 @@ function jfetch(path, opts){
  * ================================================================== */
 const S = {
   view: "talk",
+  // The project this chat is about ({id, name}), or null: an ordinary chat.
+  project: null,
   // The page's own answer to "can I talk to Jarvis", and the one boolean the
   // face and Send read. null until a read lands: "the PC has not said" is not
   // "offline", and the page must not say the second before it knows. boot()
@@ -8165,6 +8207,191 @@ function offerChoices(node, route){
   setTimeout(() => row.remove(), 5 * 60 * 1000);
 }
 
+/*FQ-PURE-BEGIN*/
+/* FOLLOW-UP QUEUE (2026-12-11; an idea from the Ares chat app). Messages typed
+ * while Atlas is still answering wait in a visible list and go out one at a
+ * time after an answer FINISHES. Same rules as the phone's FollowUpQueue.kt:
+ *  - Stop, a failed answer or a lost link HOLDS the list; only the owner's
+ *    "Send next" restarts it.
+ *  - A message leaves the list as it is handed over and is never put back or
+ *    sent twice ("nothing is resent if unsure").
+ *  - Plain typed words only, at most 5, at most 4000 characters each.
+ *  - Kept in this page's memory only; closing the window drops it. */
+const FQ_MAX_ITEMS = 5, FQ_MAX_CHARS = 4000;
+const FQ_WORDS = {
+  title: "Waiting to send",
+  notSaved: "Kept only while this window is open.",
+  full: "Five messages are already waiting. Wait for one to go, or remove one.",
+  tooLong: "That message is too long to wait in line. Send it when Atlas is done.",
+  onlyWords: "Only typed words can wait in line. Files go when Atlas is done.",
+  paused: {
+    stopped: "Paused because you pressed Stop. Nothing will send until you press Send next.",
+    failed: "Paused because the last answer did not finish. Nothing was sent. Press Send next when you are ready.",
+    offline: "Atlas is not connected, so the waiting messages were held. Nothing was sent."
+  }
+};
+function fqCreate(){
+  const q = { items: [], pause: "", running: false, nextId: 1 };
+  q.add = function(text, provenance){
+    const words = String(text || "").trim();
+    if(!words) return "empty";
+    if(words.length > FQ_MAX_CHARS) return "too-long";
+    if(q.items.length >= FQ_MAX_ITEMS) return "full";
+    q.items.push({ id: q.nextId++, text: words, provenance: provenance || "typed" });
+    return "added";
+  };
+  q.remove = function(id){
+    const i = q.items.findIndex(x => x.id === id);
+    if(i < 0) return null;
+    const hit = q.items.splice(i, 1)[0];
+    if(!q.items.length) q.pause = "";
+    return hit;
+  };
+  q.holdFor = function(why){          // pausing an empty list holds nothing back
+    q.running = false;
+    if(q.items.length) q.pause = why;
+  };
+  q.resume = function(){ q.pause = ""; };
+  q.clear = function(){ q.items = []; q.pause = ""; q.running = false; };
+  q.beginRun = function(){
+    if(q.running || !q.items.length || q.pause) return false;
+    q.running = true; return true;
+  };
+  q.takeNext = function(){
+    if(q.pause) return null;
+    return q.items.shift() || null;
+  };
+  q.endRun = function(){ q.running = false; };
+  return q;
+}
+/*FQ-PURE-END*/
+const FQ = fqCreate();
+/** "ok" | "failed" | "stopped" | null - how the newest send() ended. */
+let SEND_RESULT = null;
+let STOP_ASKED = false;
+
+function fqPaint(){
+  const box = $("followups"), stop = $("stop");
+  if(stop) stop.hidden = !SEND_INFLIGHT;
+  if(!box) return;
+  box.textContent = "";
+  box.hidden = FQ.items.length === 0;
+  if(!FQ.items.length) return;
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if(cls) n.className = cls;
+    if(text != null) n.textContent = text;
+    return n;
+  };
+  box.appendChild(el("div", "fq-title", FQ_WORDS.title + " (" + FQ.items.length + ")"));
+  if(FQ.pause && FQ_WORDS.paused[FQ.pause]) box.appendChild(el("div", "fq-paused", FQ_WORDS.paused[FQ.pause]));
+  const boxEmpty = !$("input").value.trim();
+  FQ.items.forEach((item, i) => {
+    const row = el("div", "fq-row");
+    row.appendChild(el("span", "fq-text", (i + 1) + ". " + item.text));
+    const edit = el("button", "", "Edit");
+    edit.type = "button";
+    edit.disabled = !boxEmpty;       // never overwrite a half-typed message
+    edit.setAttribute("aria-label", "Edit waiting message " + (i + 1));
+    edit.addEventListener("click", () => {
+      if($("input").value.trim()) return;
+      const hit = FQ.remove(item.id);
+      if(!hit) return;
+      $("input").value = hit.text;
+      S.inputTag = hit.provenance;
+      $("input").focus();
+      fqPaint();
+    });
+    const del = el("button", "", "Remove");
+    del.type = "button";
+    del.setAttribute("aria-label", "Remove waiting message " + (i + 1));
+    del.addEventListener("click", () => { FQ.remove(item.id); fqPaint(); });
+    row.append(edit, del);
+    box.appendChild(row);
+  });
+  if(FQ.pause){
+    const go = el("button", "", "Send next");
+    go.type = "button";
+    go.addEventListener("click", () => fqResume());
+    box.appendChild(go);
+  }
+  box.appendChild(el("div", "fq-note", FQ_WORDS.notSaved));
+}
+
+/** Hand the waiting messages over one at a time, each only after the one before it
+ *  came back with a real answer. */
+async function fqDrain(){
+  if(!FQ.beginRun()) return;
+  fqPaint();
+  try{
+    while(true){
+      if(S.online === false){ FQ.holdFor("offline"); break; }
+      const item = FQ.takeNext();       // leaves the list as it goes: never sent twice
+      if(!item) break;
+      fqPaint();
+      // send() reads and empties the box before it waits, so the owner's own
+      // half-typed words are put back straight after - exactly as the choice
+      // buttons do.
+      const draft = $("input").value, tag = S.inputTag;
+      $("input").value = item.text;
+      S.inputTag = item.provenance;
+      SEND_RESULT = null;
+      const turn = send();
+      $("input").value = draft;
+      S.inputTag = tag;
+      await turn;
+      if(SEND_RESULT !== "ok"){
+        FQ.holdFor(SEND_RESULT === "stopped" ? "stopped" : "failed");
+        break;
+      }
+      if(FQ.pause) break;
+    }
+  }finally{
+    FQ.endRun();
+    fqPaint();
+  }
+}
+function fqResume(){
+  FQ.resume();
+  fqPaint();
+  if(!SEND_INFLIGHT) fqDrain();
+}
+function stopAnswer(){
+  if(!SEND_INFLIGHT) return;
+  STOP_ASKED = true;
+  FQ.holdFor("stopped");               // a held list never sends by itself
+  fqPaint();
+  SEND_INFLIGHT.abort();
+}
+
+async function sendOrQueue(){
+  const text = $("input").value.trim();
+  // Atlas is answering (or the list is handing over its next message): the new
+  // words wait in line instead of going out beside it. A "was this answer
+  // right?" is an answer mark, not a question, so it is left to the old path.
+  if(text && (SEND_INFLIGHT || FQ.running) && !answerMarkAsk(text)){
+    if(ATTACH){ addMessage("system", FQ_WORDS.onlyWords); return; }
+    const res = FQ.add(text, S.inputTag);
+    if(res === "full"){ addMessage("system", FQ_WORDS.full); return; }
+    if(res === "too-long"){ addMessage("system", FQ_WORDS.tooLong); return; }
+    if(res === "added"){
+      $("input").value = "";
+      S.inputTag = "typed";
+      $("input").style.height = "auto";
+      fqPaint();
+      // The answer may have ended while this click was being handled.
+      if(!SEND_INFLIGHT && !FQ.running) fqDrain();
+    }
+    return;
+  }
+  SEND_RESULT = null;
+  STOP_ASKED = false;
+  await send();
+  if(SEND_RESULT === "ok") await fqDrain();
+  else if(SEND_RESULT) FQ.holdFor(SEND_RESULT === "stopped" ? "stopped" : "failed");
+  fqPaint();
+}
+
 async function send(){
   const text = $("input").value.trim();
   if(!text) return;
@@ -8217,6 +8444,7 @@ async function send(){
   if(SEND_INFLIGHT){ SEND_INFLIGHT.abort(); }
   const ctrl = new AbortController();
   SEND_INFLIGHT = ctrl;
+  fqPaint();
   // Silence, not duration: the clock restarts on every byte. The PC sends a
   // keepalive every 10 s even while an approval card waits, so two minutes
   // of nothing is a wedge; a long answer, or a long wait for you, is not.
@@ -8245,6 +8473,9 @@ async function send(){
   if(S.online === false){
     await new Promise(r => setTimeout(r, 700));
     addMessage("sample", sampleReply());
+    SEND_RESULT = "failed";
+    if(SEND_INFLIGHT === ctrl) SEND_INFLIGHT = null;
+    fqPaint();
     reactor.set("idle");
     tracePromise.then(t => { if(t){ attachRecall(userNode, t); showTrace(t); } });
     return;
@@ -8265,6 +8496,9 @@ async function send(){
     }catch(err){ /* older PC or a dropped connection: send anyway */ }
   }
 
+  // Atlas offers a project if these words name one (a question, never a switch).
+  if(window.hudProject) window.hudProject.consider(text);
+
   const body = {
     auto: S.lane === "auto",
     lane: S.lane === "auto" ? null
@@ -8276,7 +8510,9 @@ async function send(){
     conversation_id: S.conversationId,
     device: "hud",
     stream: true,
-    temperature: 0.7
+    temperature: 0.7,
+    // The chosen project, only while one is chosen (see projectChat below).
+    ...(S.project ? {project: S.project.id} : {})
     // No max_tokens: the PC uses one length for every window (1,024, the
     // Modelfile's num_predict). This page used to ask for 2,048 while the
     // quickbar and the phone got 1,024.
@@ -8337,6 +8573,9 @@ async function send(){
       if(routeRaw){
         const route = JSON.parse(routeRaw);
         turnRoute = route;
+        // The project chat lives in the module script below; this classic
+        // script reaches it through window.hudProject (set there).
+        if(window.hudProject) window.hudProject.confirmed(route);
         // The owner's rule (2026-09-29, docs/DECISIONS.md): a crisis question
         // and its help answer show once and do NOT stay in the thread or in
         // what the model is re-sent. The PC still keeps the chat in History,
@@ -8505,6 +8744,8 @@ async function send(){
       offerCloud(shownNode, turnRoute, text);
     }
     clearTimeout(watchdog); if(SEND_INFLIGHT === ctrl) SEND_INFLIGHT = null;
+    SEND_RESULT = "ok";
+    fqPaint();
     $("r-latency").textContent = Math.round(performance.now()-started) + " ms";
     // TYPED QUESTIONS ARE SILENT BY DEFAULT (the owner's refinement of
     // 2026-11-07: "if i write it with my keyboard I would like it not to be
@@ -8524,6 +8765,10 @@ async function send(){
     tracePromise.then(t => { if(t){ attachRecall(userNode, t); showTrace(t); } });
   }catch(err){
     clearTimeout(watchdog); if(SEND_INFLIGHT === ctrl) SEND_INFLIGHT = null;
+    const stoppedByOwner = STOP_ASKED && err && err.name === "AbortError";
+    STOP_ASKED = false;
+    SEND_RESULT = stoppedByOwner ? "stopped" : "failed";
+    fqPaint();
     // Do not leave a user turn with no answer in history: the next request
     // would carry two consecutive user messages upstream.
     const last = S.messages[S.messages.length - 1];
@@ -8531,6 +8776,11 @@ async function send(){
     const why = err && err.name === "AbortError" ? "the request was cancelled or timed out" : (err.message || String(err));
     // The PC's own sentence (Ollama not running, a model not installed) is
     // not "could not reach": Jarvis was reached and said what is wrong.
+    if(stoppedByOwner){
+      addMessage("system", "You stopped this answer." + (FQ.items.length ? " The waiting messages are on hold." : ""));
+      reactor.set("idle");
+      return;
+    }
     addMessage("system", (err && err.fromServer ? "Atlas could not answer: " : "Could not reach Atlas: ") + why);
     reactor.set("idle");
     return;
@@ -8574,9 +8824,11 @@ function setView(v){
 document.querySelectorAll(".mode").forEach(b =>
   b.addEventListener("click", () => setView(b.dataset.view)));
 
-$("send").addEventListener("click", send);
+$("send").addEventListener("click", sendOrQueue);
+$("stop").addEventListener("click", stopAnswer);
+$("input").addEventListener("input", () => { if(FQ.items.length) fqPaint(); });
 $("input").addEventListener("keydown", e => {
-  if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); send(); }
+  if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); sendOrQueue(); }
 });
 $("input").addEventListener("input", e => {
   e.target.style.height = "auto";
@@ -16224,10 +16476,13 @@ window.hudHistoryHost = {
     if (box) box.textContent = "";
     S.messages = [];
     S.dropped = 0;
+    // A chat opened from History is its own chat, not a project's.
+    projectChat.leaveQuietly();
     const turns = Array.isArray(c.turns) ? c.turns : [];
     // A chat that cannot be continued is READ here; the next message starts
     // a chat of its own, which is what the Brain's History tab does too.
     const record = c.continuable === false;
+    FQ.clear(); fqPaint();   // waiting messages belong to the chat they were typed in
     S.conversationId = record ? newConversationId() : String(c.id || newConversationId());
     // GEMINI RULING 5 (2026-10-31): a chat loaded from the ARCHIVED list is
     // kept, and the first new message must not be filed into a chat the
@@ -16267,10 +16522,151 @@ window.hudHistoryHost = {
     if (box) box.textContent = "";
     S.messages = [];
     S.dropped = 0;
+    FQ.clear(); fqPaint();
     S.conversationId = newConversationId();
     window.__jarvisArchivedContinue = "";
+    projectChat.leaveQuietly();
+    projectChat.resetOffer();
   },
 };
+
+/* ── Chat about a project (2026-12-11) ───────────────────────────────────
+ * The phone's choice (ChatProject.kt), here. The list is read from
+ * GET /api/projects (names and ids only are used). Choosing a project, or
+ * "No project", starts a NEW conversation, so nothing said under one project
+ * is carried into another turn's context; the choice lives in this page only.
+ * "Answered inside the project X" is said ONLY when the PC's own route header
+ * names the same project - never a scope the PC did not confirm. */
+const projectChat = (function(){
+  const ID = /^[0-9a-f]{32}$/;
+  const pick = document.getElementById("project-pick");
+  const line = document.getElementById("project-line");
+  let loaded = false;
+  function say(text){ if(line) line.textContent = text || ""; }
+  async function load(){
+    if(!pick || loaded) return;
+    try{
+      const res = await jfetch("/api/projects");
+      if(!res.ok) throw new Error(String(res.status));
+      const j = await res.json();
+      const list = Array.isArray(j && j.projects) ? j.projects : [];
+      let n = 0;
+      list.forEach(function(p){
+        if(!p || typeof p.id !== "string" || !ID.test(p.id)) return;
+        const name = typeof p.name === "string" ? p.name.trim() : "";
+        if(!name) return;
+        const o = document.createElement("option");
+        o.value = p.id; o.textContent = name;
+        pick.appendChild(o); n += 1;
+      });
+      loaded = true;
+      if(!n) say("You have no projects yet. Make one in Brain, under Projects.");
+    }catch(e){
+      say("Atlas could not read your projects, so the project chat waits until the link is back.");
+    }
+  }
+  function reset(){
+    const box = document.getElementById("log");
+    if(box) box.textContent = "";
+    S.messages = []; S.dropped = 0;
+    S.conversationId = newConversationId();
+    window.__jarvisArchivedContinue = "";
+  }
+  if(pick){
+    pick.addEventListener("focus", load);
+    pick.addEventListener("mousedown", load);
+    pick.addEventListener("change", function(){
+      const id = pick.value;
+      const opt = pick.options[pick.selectedIndex];
+      if(id && ID.test(id)){
+        S.project = {id: id, name: opt ? opt.textContent : ""};
+        reset();
+        say('New chat inside the project "' + S.project.name + '". Atlas will use that project\'s notes, work list and numbers, and only that project\'s remembered facts.');
+      }else{
+        S.project = null;
+        reset();
+        say("Left the project. The next chat is an ordinary one.");
+      }
+    });
+  }
+  // BEGIN project-offer-matcher (byte-identical to jarvis-desktop/src/chat-project.js)
+const OFFER_MIN_LEN = 4;
+const OFFER_STOPLIST = [
+  "chat", "chats", "general", "health", "home", "idea", "ideas", "life", "list", "main", "misc", "money",
+  "new", "note", "notes", "other", "personal", "project", "projects", "school", "stuff", "test",
+  "testing", "tests", "todo", "todos", "work",
+];
+function matchProjectOffer(text, projects) {
+  const norm = (s) => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const said = ` ${norm(text)} `;
+  if (said.trim() === "" || !Array.isArray(projects)) return null;
+  const hits = [];
+  for (const p of projects) {
+    if (!p || typeof p.name !== "string") continue;
+    const n = norm(p.name);
+    if (n.length < OFFER_MIN_LEN || OFFER_STOPLIST.includes(n)) continue;
+    if (said.includes(` ${n} `)) hits.push(p);
+  }
+  return hits.length === 1 ? hits[0] : null;
+}
+  // END project-offer-matcher
+  // The offer: a question, never a switch. Words are compared on this PC with
+  // the names the PC already listed; nothing is sent anywhere.
+  const offerBox = document.getElementById("project-offer");
+  const offerLine = document.getElementById("project-offer-line");
+  const dismissed = new Set();
+  let offered = null, names = null, namesAt = 0;
+  function hideOffer(){ offered = null; if(offerBox) offerBox.hidden = true; if(offerLine) offerLine.textContent = ""; }
+  async function consider(text){
+    if(!offerBox || S.project || offered) return;
+    try{
+      if(!names || Date.now() - namesAt > 300000){
+        const res = await jfetch("/api/projects");
+        if(!res.ok) return;
+        const j = await res.json();
+        names = (Array.isArray(j && j.projects) ? j.projects : []).filter(function(p){
+          return p && typeof p.id === "string" && ID.test(p.id) && typeof p.name === "string" && p.name.trim();
+        }).map(function(p){ return {id: p.id, name: p.name.trim()}; });
+        namesAt = Date.now();
+      }
+    }catch(e){ return; }
+    if(S.project) return;
+    const hit = matchProjectOffer(text, names.filter(function(p){ return !dismissed.has(p.id); }));
+    if(!hit) return;
+    offered = hit;
+    offerLine.textContent = 'That sounds like your project "' + hit.name + '". Chat inside it? This starts a new chat that uses only that project\'s notes and numbers.';
+    offerBox.hidden = false;
+  }
+  const offerYes = document.getElementById("project-offer-yes");
+  const offerNo = document.getElementById("project-offer-no");
+  if(offerYes) offerYes.addEventListener("click", function(){
+    const p = offered; hideOffer();
+    if(!p || !pick) return;
+    if(!Array.prototype.some.call(pick.options, function(o){ return o.value === p.id; })){
+      const o = document.createElement("option"); o.value = p.id; o.textContent = p.name; pick.appendChild(o);
+    }
+    pick.value = p.id;
+    pick.dispatchEvent(new Event("change"));
+  });
+  if(offerNo) offerNo.addEventListener("click", function(){ if(offered) dismissed.add(offered.id); hideOffer(); });
+  return {
+    consider: consider,
+    resetOffer: function(){ dismissed.clear(); hideOffer(); },
+    leaveQuietly: function(){
+      if(!S.project) return;
+      S.project = null;
+      if(pick) pick.value = "";
+      say("");
+    },
+    confirmed: function(route){
+      if(!S.project || !route || typeof route !== "object") return;
+      const p = route.project;
+      if(!p || typeof p !== "object" || p.id !== S.project.id) return;
+      say('Answered inside the project "' + (p.name || S.project.name) + '".');
+    }
+  };
+})();
+window.hudProject = projectChat;
 /* ── Text size (2026-10-27 accessibility audit, finding 3): this window never
  *    called `followZoom`, so Settings' Text-size choice and Ctrl+= / Ctrl+- /
  *    Ctrl+0 reached every other window and left the HUD at 14px. It is the

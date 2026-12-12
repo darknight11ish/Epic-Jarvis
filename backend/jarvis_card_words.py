@@ -221,6 +221,8 @@ TITLES = {
     "browse_model_catalog": "look up AI models online",
     "download_model": "download an AI model",
     "model_compare_run": "compare your AI models on this PC",
+    # Locking or unlocking one of the private files on this PC (2026-12-11).
+    "lock_private_file": "lock or unlock one of your private files",
     "switch_model": "switch to a different AI model",
     "rollback_model": "go back to the AI model you had before",
     "models_create": "make a tuned copy of an AI model",
@@ -557,6 +559,8 @@ SUMMARY = {
     "browse_model_catalog": "look up AI models online",
     "download_model": "download an AI model",
     "model_compare_run": "compare your AI models on this PC",
+    # Locking or unlocking one of the private files on this PC (2026-12-11).
+    "lock_private_file": "lock or unlock one of your private files",
     "switch_model": "switch to a different AI model",
     "rollback_model": "go back to the model you had before",
     "models_create": "make a tuned copy of a model",
