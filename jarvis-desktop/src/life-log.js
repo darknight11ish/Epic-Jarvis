@@ -235,3 +235,33 @@ export function moodGrid(view, rangeId = DEFAULT_MOOD_RANGE, end = new Date()) {
   const lead = (new Date(y, m - 1, d).getDay() + 6) % 7;
   return { range, days, lead };
 }
+
+/* ---------------------------------------------------------------------------
+   The always-on widget's one-tap habit row (2026-12-11; Streak step 2).
+   The habits still to do today, at most three, each with a Done button; a
+   count of the ticked ones, never a verdict. Nothing shows while the private
+   lists are hidden (the widget sits outside App lock), and a habit that is
+   ticked has no button, so a second tap cannot happen from here.
+   ------------------------------------------------------------------------ */
+
+export const WIDGET_HABIT_ROWS = 3;
+export const WIDGET_HABIT_ALL_DONE = "All done today.";
+
+/** `{ show, done, total, rows }` from a read habit list (see `readHabits`) and today's day. */
+export function widgetHabitRows(view, today, max = WIDGET_HABIT_ROWS) {
+  const none = { show: false, done: 0, total: 0, rows: [] };
+  if (!view || !view.available || view.hidden) return none;
+  const active = view.habits.filter((h) => h.active);
+  if (!active.length) return none;
+  const todo = active.filter((h) => !tickedOn(h, today));
+  return {
+    show: true,
+    done: active.length - todo.length,
+    total: active.length,
+    rows: todo.slice(0, max).map((h) => ({ id: h.id, text: h.text })),
+  };
+}
+
+export function widgetHabitCount(done, total) {
+  return `${done} of ${total} done today`;
+}

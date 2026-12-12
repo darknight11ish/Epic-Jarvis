@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Atlas Habits" (2026-12-11; widget/HabitsWidget.kt, docs/JARVIS-API.md section 180): the
+     habits still to do today with one Done button each, in 4x2. Same reasons as
+     widget_calendar_info.xml for initialLayout / previewLayout (the launcher shows "Problem
+     loading widget" without them) and for updatePeriodMillis: the launcher's half-hour floor is
+     the only redraw with the app closed. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:initialLayout="@layout/widget_initial"
+    android:previewLayout="@layout/widget_initial"
+    android:description="@string/widget_habits_desc"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:maxResizeWidth="500dp"
+    android:maxResizeHeight="400dp"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen" />

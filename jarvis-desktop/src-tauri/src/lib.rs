@@ -1316,6 +1316,8 @@ pub fn run() {
             brain::life_log::brain_habits_create,
             brain::life_log::brain_habits_tick,
             brain::life_log::brain_habit_days,
+            brain::life_log::widget_habits,
+            brain::life_log::widget_habit_done,
             brain::life_log::brain_habits_untick,
             brain::life_log::brain_habits_stop,
             brain::life_log::brain_mood,

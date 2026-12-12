@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import {
   activeCount, habitYearGrid, HABITS_DETAIL, HABITS_MISSING, isoDay, lastDays, MOOD_DETAIL, MOOD_MISSING,
-  moodGrid, MOOD_RANGES, monthCalendar, moodLine, moodOn, readHabitDays, readHabits, readMood, shiftMonth, tickedOn,
+  moodGrid, MOOD_RANGES, monthCalendar, moodLine, moodOn, readHabitDays, readHabits, readMood, shiftMonth, tickedOn, widgetHabitRows,
 } from "../src/life-log.js";
 import * as K from "./uikit.mjs";
 
@@ -268,6 +268,57 @@ await check("hidden private lists: the numbers stay, the words and the new-habit
   assert.equal(wordsField, 0);
 });
 
+/* ── The always-on widget's one-tap habit row ─────────────────────────── */
+
+const widgetPage = (life) => K.open(browser, base, "widget.html", { pending: [], life }, { width: 320, height: 560 });
+const H = (n, done = false, active = true) => ({ id: `h00000000${n}${n}`.slice(0, 11), text: `habit ${n}`, active,
+  stopped: null, last_tick: "", history: done ? [{ day: TODAY, status: "done", words: "" }] : [] });
+
+await check("widget row: only the habits still to do, at most three, never a verdict", async () => {
+  const v = readHabits({ ok: true, habits: [H(1, true), H(2), H(3), H(4), H(5), H(6, false, false)] });
+  const got = widgetHabitRows(v, TODAY);
+  assert.equal(got.show, true);
+  assert.equal(got.done, 1);
+  assert.equal(got.total, 5);
+  assert.equal(got.rows.length, 3);
+  assert.ok(!got.rows.some((r) => r.text === "habit 1"), "a ticked habit has no button");
+  assert.equal(widgetHabitRows(readHabits({ ok: true, habits: [], hidden: false }), TODAY).show, false);
+  assert.equal(widgetHabitRows(readHabits({ ok: true, habits: [H(1)], hidden: true }), TODAY).show, false,
+    "hidden private lists: nothing on the widget");
+  assert.equal(widgetHabitRows({ available: false }, TODAY).show, false);
+});
+
+await check("widget row: shows the three to do, and Done sends exactly one tick", async () => {
+  const page = await widgetPage({ habits: [H(1, true), H(2), H(3)] });
+  await page.waitForSelector("#habit-strip:not([hidden]) .habit-strip-row");
+  const rows = await page.locator("#habit-strip .habit-strip-row").count();
+  const count = await page.locator("#habit-strip-count").innerText();
+  const text = await page.locator("#habit-strip").innerText();
+  await page.locator('#habit-strip [data-habit="' + H(2).id + '"]').getByRole("button", { name: "Done" }).click();
+  await page.waitForTimeout(500);
+  const sent = await page.evaluate(() => window.__life.calls.filter((c) => c.cmd === "widget_habit_done"));
+  const left = await page.locator("#habit-strip .habit-strip-row").count();
+  await page.close();
+  assert.equal(rows, 2);
+  assert.equal(count, "1 of 3 done today");
+  assert.doesNotMatch(text, /streak|%|score/i);
+  assert.deepEqual(sent.map((c) => c.id), [H(2).id]);
+  assert.equal(left, 1, "the ticked habit's row is gone after the re-read");
+});
+
+await check("widget row: nothing shows for a PC without habits, or with the private lists hidden", async () => {
+  const none = await widgetPage(undefined);
+  await none.waitForTimeout(400);
+  const noneHidden = await none.locator("#habit-strip").isHidden();
+  await none.close();
+  const hid = await widgetPage({ habits: [H(1)], hidden: true });
+  await hid.waitForTimeout(400);
+  const hidHidden = await hid.locator("#habit-strip").isHidden();
+  await hid.close();
+  assert.ok(noneHidden);
+  assert.ok(hidHidden);
+});
+
 await check("CONTROL: every write is held on a stale link, the reads are redacted, and the wiring agrees", async () => {
   const rs = read("src-tauri/src/brain/life_log.rs");
   const writes = ["brain_habits_create", "brain_habits_tick", "brain_habits_untick", "brain_habits_stop",
@@ -293,6 +344,18 @@ await check("CONTROL: every write is held on a stale link, the reads are redacte
       .map((s) => s.match(/identifier = "([^"]+)"/)[1]);
     assert.deepEqual(holders, ["brain-life-log"], cmd);
   }
+  const widgetCap = JSON.parse(read("src-tauri/capabilities/widget.json")).permissions;
+  assert.ok(widgetCap.includes("widget-habits") && !widgetCap.includes("brain-life-log"));
+  for (const cmd of ["widget_habits", "widget_habit_done"]) {
+    assert.match(read("src-tauri/build.rs"), new RegExp(`"${cmd}"`));
+    assert.match(read("src-tauri/src/lib.rs"), new RegExp(`brain::life_log::${cmd},`));
+    const sets = read("src-tauri/permissions/surfaces.toml").split("[[set]]").slice(1);
+    const holders = sets.filter((x) => x.includes(`"allow-${cmd.replace(/_/g, "-")}"`))
+      .map((x) => x.match(/identifier = "([^"]+)"/)[1]);
+    assert.deepEqual(holders, ["widget-habits"], cmd);
+  }
+  const w = read("src-tauri/src/brain/life_log.rs");
+  assert.match(w.slice(w.indexOf("pub async fn widget_habit_done(")), /brain_habits_tick\(app, id\)/);
   for (const other of ["quickbar", "widget", "hud", "settings", "faces", "floating", "onboarding"]) {
     assert.ok(!read(`src-tauri/capabilities/${other}.json`).includes("brain-life-log"),
       `${other} holds brain-life-log`);

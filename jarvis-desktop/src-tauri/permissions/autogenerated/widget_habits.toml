@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-widget-habits"
+description = "Enables the widget_habits command without any pre-configured scope."
+commands.allow = ["widget_habits"]
+
+[[permission]]
+identifier = "deny-widget-habits"
+description = "Denies the widget_habits command without any pre-configured scope."
+commands.deny = ["widget_habits"]

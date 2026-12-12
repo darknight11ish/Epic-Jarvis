@@ -213,6 +213,7 @@ class R8SourcePinTest {
             "ApprovalWidget",
             "QuickLinkWidget",
             "CalendarWidget",
+            "HabitsWidget",
             "JarvisBoardWidget",
             "JarvisBoardWidgetOne",
             "JarvisBoardWidgetTwo",

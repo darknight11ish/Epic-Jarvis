@@ -143,6 +143,13 @@
         calendar on your PC. Hidden while App lock or \"Hide memory lists\" is on. Tap to open the
         calendar.</string>
 
+    <!-- "Atlas Habits" (widget/HabitsWidget.kt; JARVIS-API.md section 180): the habits still to
+         do today with one Done button each. Hidden under App lock or "Hide memory lists". -->
+    <string name="widget_habits_name">Atlas Habits</string>
+    <string name="widget_habits_desc">The habits you have not ticked yet today, each with a Done
+        button. Buttons work while Atlas is running and connected. Hidden while App lock or \"Hide
+        memory lists\" is on.</string>
+
     <!-- "Floating Atlas": Overlay (data/FloatingAvatar.kt, service/AvatarOverlayService.kt). -->
     <string name="fgs_avatar_overlay_reason">Draws the small "Floating Atlas" avatar
         the owner turned on, over other apps, so it stays reachable by voice

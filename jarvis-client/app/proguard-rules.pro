@@ -173,6 +173,7 @@
 -keep class com.jarvis.client.widget.ApprovalWidget
 -keep class com.jarvis.client.widget.QuickLinkWidget
 -keep class com.jarvis.client.widget.CalendarWidget
+-keep class com.jarvis.client.widget.HabitsWidget
 -keep class com.jarvis.client.widget.JarvisBoardWidget
 -keep class com.jarvis.client.widget.JarvisBoardWidgetOne
 -keep class com.jarvis.client.widget.JarvisBoardWidgetTwo

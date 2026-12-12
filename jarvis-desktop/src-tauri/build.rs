@@ -1010,6 +1010,9 @@ fn main() {
             // stale link. Brain only.
             "brain_habits",
             "brain_habit_days",
+            // The always-on widget's one-tap habit row (2026-12-11): the same read and tick.
+            "widget_habits",
+            "widget_habit_done",
             "brain_habits_create",
             "brain_habits_tick",
             "brain_habits_untick",
