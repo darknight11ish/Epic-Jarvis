@@ -15,6 +15,7 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.media.audiofx.AcousticEchoCanceler
+import android.os.BatteryManager
 import android.os.IBinder
 import android.os.SystemClock
 import android.util.Log
@@ -46,6 +47,7 @@ import com.jarvis.client.voice.TurnSettings
 import com.jarvis.client.voice.VoiceSession
 import com.jarvis.client.voice.WakeClip
 import com.jarvis.client.voice.WakeRules
+import com.jarvis.client.voice.WakeStats
 import com.jarvis.client.voice.WakeSpotter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -140,6 +142,9 @@ class WakeWordService : Service() {
         }
         if (loop == null && _state.value !is WakeListen.Failed) {
             running = true
+            sessionStartMs = SystemClock.elapsedRealtime()
+            sessionStartPct = batteryPct()
+            sessionCharged = isCharging()
             _state.value = WakeListen.Starting
             loop = scope.launch {
                 try {
@@ -154,11 +159,45 @@ class WakeWordService : Service() {
     }
 
     override fun onDestroy() {
+        finishSession()
         running = false
         loop?.cancel()
         scope.cancel()
         if (_state.value !is WakeListen.Failed) _state.value = WakeListen.Off
         super.onDestroy()
+    }
+
+    // ------------------------------------------------------------- counters
+
+    private var sessionStartMs = 0L
+    private var sessionStartPct: Int? = null
+    private var sessionCharged = false
+
+    private fun batteryPct(): Int? =
+        runCatching {
+            getSystemService(BatteryManager::class.java)
+                ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        }.getOrNull()?.takeIf { it in 0..100 }
+
+    private fun isCharging(): Boolean =
+        runCatching { getSystemService(BatteryManager::class.java)?.isCharging }.getOrNull() ?: false
+
+    /** Adds one finished listening session to the counters. Numbers only. */
+    private fun finishSession() {
+        if (sessionStartMs == 0L) return
+        val ms = SystemClock.elapsedRealtime() - sessionStartMs
+        sessionStartMs = 0L
+        val charged = sessionCharged || isCharging()
+        val start = sessionStartPct
+        val end = batteryPct()
+        bump { it.onSession(ms, start, end, charged) }
+    }
+
+    private fun bump(change: (WakeStats) -> WakeStats) {
+        runCatching {
+            val st = JarvisRuntime.settings
+            st.wakeStats = change(WakeStats.decode(st.wakeStats)).encode()
+        }
     }
 
     // ------------------------------------------------------------- listening
@@ -253,7 +292,9 @@ class WakeWordService : Service() {
                             voice.status.value,
                             JarvisRuntime.stale.value,
                         )
+                        bump { it.onHeard() }
                         if (why != null) {
+                            bump { it.onNotSent() }
                             goForeground(why)
                             spotter.reset()
                             continue
@@ -263,6 +304,7 @@ class WakeWordService : Service() {
                         voice.turnStarting()
                         _state.value = WakeListen.Heard
                         goForeground(getString(R.string.wake_heard_text))
+                        var countedThisWake = false
                         var clip: ShortArray? = recordUntilPause(rec, ring.snapshot(), GRACE_SECONDS, turnModel)
                         // The owner's turn is cut: a small "I heard you".
                         voice.heardYou()
@@ -273,6 +315,11 @@ class WakeWordService : Service() {
                         runCatching { rec.stop() }
                         while (clip != null && running) {
                             var (verdict, cutIn) = answerListening(clip, models, stopHead, turnModel)
+                            if (verdict != null && !countedThisWake) {
+                                countedThisWake = true
+                                val v = WakeRules.verdict(verdict)
+                                bump { it.onVerdict(v) }
+                            }
                             if (cutIn == null && verdict != null &&
                                 WakeRules.verdict(verdict) == WakeRules.Verdict.AWAKE
                             ) {
