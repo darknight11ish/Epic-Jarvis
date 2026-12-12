@@ -856,6 +856,55 @@ def _archive_fail(code: str) -> dict:
 _ARCHIVE_ID_MAX = 128
 
 
+# ------------------------------------------------------- renaming a chat
+#
+# "Rename a chat" (the owner, 2026-12-12: "dozens upon dozens of conversations"
+# whose titles are only the first words said). A new title is the owner's own
+# words for a chat that is already kept: it is sealed exactly as the first title
+# was (AAD id|"title"), nothing is sent anywhere and no approval card is raised -
+# the same class of change as a pin, a tag or Archive, and renaming again puts
+# the old name back. Two refusals keep a safety mark meaningful: a chat titled
+# "A difficult moment" keeps that title (it is what keeps it out of Continue and
+# out of the overnight tagger), and no chat may be renamed TO it.
+_RENAME_MESSAGES = {
+    "bad_request": "A rename needs one chat's id and a new title.",
+    "bad_title": "A title is 1 to 80 characters on one line.",
+    "not_found": "That chat is gone - it may have been deleted.",
+    "crisis": "This chat keeps its title, \"A difficult moment\", so none of its "
+              "words are shown in the list.",
+    "reserved": "That title is kept for chats that held a difficult moment. Pick "
+                "another name.",
+    "locked": 'Hidden while App lock or "Hide memory lists and chat history" is on.',
+    "unavailable": "The chat history could not be opened, so the chat was not renamed.",
+}
+
+
+def _rename_fail(code: str, message: str = "") -> dict:
+    """{"ok": false, "error", "message"} for POST /api/conversations/rename."""
+    return {"ok": False, "error": code, "message": message or _RENAME_MESSAGES[code]}
+
+
+def clean_title(v) -> Optional[str]:
+    """A new chat title, tidied, or None when it cannot be one: a string with a
+    visible character, on one line, at most TITLE_CHARS long once runs of spaces
+    are folded. Quotes around the whole title (said as "call it 'Boiler'") are
+    taken off."""
+    if not isinstance(v, str):
+        return None
+    if "\n" in v or "\r" in v:
+        return None
+    t = " ".join(v.split())
+    if len(t) >= 2 and t[0] == t[-1] and t[0] in "\"'\u201c\u201d\u2018\u2019":
+        t = t[1:-1].strip()
+    if len(t) >= 2 and t[0] in "\u201c\u2018" and t[-1] in "\u201d\u2019":
+        t = t[1:-1].strip()
+    if not t or len(t) > TITLE_CHARS or not _has_visible_char(t):
+        return None
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in t):
+        return None
+    return t
+
+
 def _private_view() -> dict:
     """App lock / "Hide memory lists and chat history", as `jarvis_private_view`
     has it for this process (Q1 ruling, 2026-10-20).
@@ -3105,6 +3154,43 @@ class ChatLog:
                               (cid,))
         return 200, {"ok": True, "id": cid, "archived": bool(archived)}
 
+    def set_title(self, cid, title) -> tuple:
+        """POST /api/conversations/rename: give one kept chat a new title.
+        (http code, answer). The title is sealed as the first one was, so it
+        needs the key - and only the key: like a tag it works while recording
+        is switched off, because renaming an old chat records nothing new.
+
+        `updated` does not move (a new name is not a new message, so the list
+        is not reshuffled). A chat titled "A difficult moment" is refused, and
+        so is that title for any chat (_RENAME_MESSAGES says why)."""
+        if not (isinstance(cid, str) and _CID.fullmatch(cid)):
+            return 400, _rename_fail("bad_request")
+        new = clean_title(title)
+        if new is None:
+            return 400, _rename_fail("bad_title")
+        if new.casefold() == CRISIS_TITLE.casefold():
+            return 400, _rename_fail("reserved")
+        aead, why = self._tag_cipher()
+        if aead is None:
+            return 503, _rename_fail("unavailable",
+                                     _off_message(why, "The chat was not renamed."))
+        if not self.db_path.exists():
+            return 404, _rename_fail("not_found")
+        with self._lock, closing(self._connect()) as c:
+            got = c.execute("SELECT title FROM conversations WHERE id=?", (cid,)).fetchone()
+            if got is None:
+                return 404, _rename_fail("not_found")
+            old = self._title(aead, cid, got[0])
+            if old == CRISIS_TITLE:
+                return 409, _rename_fail("crisis")
+            if old != new:
+                with c:
+                    c.execute("UPDATE conversations SET title=? WHERE id=?",
+                              (self._seal(aead, new.encode("utf-8"),
+                                          self._aad(cid, "title")), cid))
+        return 200, {"ok": True, "id": cid, "title": new, "was": old,
+                     "changed": old != new}
+
     def fork(self, cid, upto) -> tuple:
         """POST /api/history/fork: (http code, answer). Copies turns 0..`upto`
         (an `idx` from GET /api/history/conversation, inclusive) of the kept
@@ -3797,6 +3883,28 @@ def fork_chat(cid, upto) -> tuple:
 def mark_chat(cid, idx, on) -> tuple:
     """POST /api/history/mark: (http code, answer). See ChatLog.set_mark."""
     return _log().set_mark(cid, idx, on)
+
+
+def rename_chat(cid, title) -> tuple:
+    """Rename one kept chat. (http code, answer). See ChatLog.set_title."""
+    return _log().set_title(cid, title)
+
+
+def rename_post(body) -> tuple:
+    """POST /api/conversations/rename {"id", "title"} - the route's whole job.
+
+    WHILE THE LISTS ARE HIDDEN IT ANSWERS 423 FOR EVERY ID, before it looks at
+    one, exactly like pin and archive: a 200 against a 404 would tell a locked
+    PC's caller whether a chat exists. The audit line says only that a chat was
+    renamed - never the old or the new title."""
+    if _private_view()["locked"]:
+        return 423, _rename_fail("locked")
+    if not isinstance(body, dict) or set(body) != {"id", "title"}:
+        return 400, _rename_fail("bad_request")
+    code, out = rename_chat(body["id"], body["title"])
+    if code == 200:
+        _audit("history.rename", {"changed": bool(out.get("changed"))})
+    return code, out
 
 
 def search(query, limit=SEARCH_DEFAULT, kind=None) -> dict:

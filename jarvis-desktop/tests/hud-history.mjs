@@ -402,7 +402,7 @@ check("the archive labels are the shared table's, and the Delete question did no
   assert.equal(H.labelFor("archive", false, false), "Archive");
   assert.equal(H.labelFor("archive", false, true), "Unarchive");
   assert.deepEqual([...H.ROW_ACTIONS],
-    ["open", "pin", "move", "export", "copy", "archive", "delete"]);
+    ["open", "pin", "rename", "move", "export", "copy", "archive", "delete"]);
   // Delete's confirmation is exactly what it was (the brief: keep it).
   assert.equal(H.DELETE_QUESTION, "Delete this conversation?");
   assert.ok(H.DELETE_REMOVES.includes("cannot be undone"));
@@ -423,6 +423,25 @@ check("the archive labels are the shared table's, and the Delete question did no
   assert.match(read(SRC, "brain.js"),
     /import \{[^}]*ARCHIVED_NOT_CONTINUED[^}]*\} from "\.\/history-actions\.js"/,
     "the Brain no longer imports the shared archived words");
+});
+
+check("a rename sends one id and one cleaned title, and nothing else", () => {
+  assert.equal(H.ACTION_LABELS.rename, "Rename");
+  assert.equal(H.TITLE_MAX, 80);
+  assert.deepEqual(H.actArgs("rename", "conv-aaaa", "  Boiler   quotes "),
+    { action: "rename", id: "conv-aaaa", title: "Boiler quotes" });
+  assert.deepEqual(H.actBody("rename", "conv-aaaa", "Boiler quotes"),
+    { id: "conv-aaaa", title: "Boiler quotes" });
+  for (const bad of ["", "   ", "two\nlines", "x".repeat(81), null, 7, true]) {
+    assert.equal(H.actArgs("rename", "conv-aaaa", bad), null, JSON.stringify(bad));
+  }
+  assert.ok(H.actArgs("rename", "conv-aaaa", "x".repeat(80)));
+  // The box and the browser path are wired in the module itself.
+  assert.match(MODULE, /function askRename\(row, anchor\)/);
+  assert.match(MODULE, /rename: "\/api\/conversations\/rename"/);
+  assert.match(MODULE, /renameDone\(result\.title, result\.was\)/);
+  // The done sentence says the old name, so it can be put back.
+  assert.match(ACTIONS, /It was "\$\{old\}"/);
 });
 
 check("the delete words are ONE copy, the one both windows read", () => {

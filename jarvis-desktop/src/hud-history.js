@@ -106,11 +106,16 @@ import {
   DELETE_KEEPS_FACTS,
   DELETE_QUESTION,
   DELETE_REMOVES,
+  RENAME_BAD,
+  RENAME_LABEL,
   ROW_ACTIONS,
+  TITLE_MAX,
   UNARCHIVE_DONE,
   actArgs,
   actBody,
+  cleanTitle,
   labelFor,
+  renameDone,
 } from "./history-actions.js";
 
 (function (root) {
@@ -565,6 +570,8 @@ import {
     // the clipboard (two sheets), 2026-11-15.
     download: "M12 4v10M8 11l4 4 4-4M5 20h14",
     copy: "M9 9h11v11H9zM15 5H4v11",
+    // Renaming a chat (a pencil), 2026-12-12.
+    pencil: "M4 20h4L19 9l-4-4L4 16zM14 6l4 4",
   };
 
   /** The ten tag icons the shared contract names, in its order. */
@@ -1158,12 +1165,14 @@ import {
         pin: "/api/history/pin",
         tag: "/api/history/tag",
         archive: "/api/history/archive",
+        rename: "/api/conversations/rename",
         delete: "/api/conversations/clear",
       };
       var body = actBody(args.action, args.id,
         args.action === "pin" ? args.pinned
           : args.action === "archive" ? args.archived
-            : args.action === "tag" ? args.tag : null);
+            : args.action === "rename" ? args.title
+              : args.action === "tag" ? args.tag : null);
       if (!body || !paths[args.action]) {
         return Promise.reject(new Error("That was not a change this window can send."));
       }
@@ -1173,7 +1182,18 @@ import {
         headers: { "Content-Type": "application/json", "X-Jarvis-Client": "hud" },
         body: JSON.stringify(body),
       }).then(function (res) {
-        if (!res || !res.ok) throw new Error("the PC answered " + ((res && res.status) || "nothing"));
+        if (!res || !res.ok) {
+          // The PC's own sentence when it sent one (a rename's refusals are
+          // plain words: the crisis title, a chat that is gone, App lock).
+          return res && typeof res.json === "function"
+            ? res.json().then(function (out) {
+              var said = out && typeof out.message === "string" ? out.message : "";
+              throw new Error(said || "the PC answered " + res.status);
+            }, function () {
+              throw new Error("the PC answered " + ((res && res.status) || "nothing"));
+            })
+            : Promise.reject(new Error("the PC answered nothing"));
+        }
         return res.json();
       });
     }
@@ -1195,7 +1215,9 @@ import {
         }
         var said = action === "pin" ? (value ? "Pinned." : "Unpinned.")
           : action === "archive" ? (value ? ARCHIVE_DONE : UNARCHIVE_DONE)
-            : "Saved.";
+            : action === "rename" && result && typeof result.title === "string"
+              ? renameDone(result.title, result.was)
+              : "Saved.";
         // Archiving the chat this window is IN must not leave the next message
         // filed into a chat the live list no longer shows: start a fresh
         // conversation, as the delete path already does. Unarchiving one is
@@ -1463,6 +1485,13 @@ import {
         closeMenu(false);
         act("pin", row.id, !row.pinned);
       });
+      // Rename (2026-12-12): opens a one-line box in this same menu, filled
+      // with the chat's title. It changes only the name, so it asks no
+      // question; the answer says the old name, so it can be put back.
+      var renameItem = menuItem(ACTION_LABELS.rename, "pencil");
+      renameItem.addEventListener("click", function () {
+        askRename(row, anchor);
+      });
       var move = menuItem(ACTION_LABELS.move, "folder");
       move.setAttribute("aria-haspopup", "menu");
       move.setAttribute("aria-expanded", "false");
@@ -1535,6 +1564,7 @@ import {
 
       menu.appendChild(open);
       menu.appendChild(pin);
+      menu.appendChild(renameItem);
       menu.appendChild(move);
       menu.appendChild(sub);
       menu.appendChild(exportItem);
@@ -1549,6 +1579,63 @@ import {
       if (anchor && anchor.setAttribute) anchor.setAttribute("aria-expanded", "true");
       var first = menu.querySelector("button");
       if (first) first.focus();
+    }
+
+    /* ---- rename, in the menu's own box ---- */
+
+    /** The rename box: one line, filled with the chat's title, Save and
+     *  Cancel. Enter saves and Escape cancels. A title the PC could never take
+     *  (empty, over 80 characters) is said here and nothing is sent. */
+    function askRename(row, anchor) {
+      menu.textContent = "";
+      var label = el("label", "hh-note", RENAME_LABEL);
+      label.setAttribute("for", "hh-rename-input");
+      var input = el("input");
+      input.type = "text";
+      input.id = "hh-rename-input";
+      input.maxLength = TITLE_MAX;
+      input.value = text(row.title) === "(no title)" ? "" : text(row.title);
+      input.setAttribute("autocomplete", "off");
+      input.setAttribute("spellcheck", "true");
+      // Styled here, not in the page's style block, so the page's CSP hashes
+      // are untouched.
+      input.style.margin = "0 6px 6px";
+      input.style.padding = "6px 8px";
+      input.style.borderRadius = "6px";
+      input.style.border = "1px solid var(--hh-hair-4)";
+      input.style.background = "var(--hh-hair-3)";
+      input.style.color = "var(--hh-panel-fg)";
+      input.style.font = "inherit";
+      var save = menuItem(ACTION_LABELS.save, "pencil");
+      var cancel = menuItem(ACTION_LABELS.cancel, "close");
+      function send() {
+        var title = cleanTitle(input.value);
+        if (title === null) {
+          label.textContent = RENAME_BAD;
+          input.focus();
+          return;
+        }
+        closeMenu(false);
+        if (title === text(row.title)) return;
+        act("rename", row.id, title);
+      }
+      save.addEventListener("click", send);
+      cancel.addEventListener("click", function () {
+        closeMenu(true);
+      });
+      input.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          send();
+        }
+      });
+      menu.appendChild(label);
+      menu.appendChild(input);
+      menu.appendChild(save);
+      menu.appendChild(cancel);
+      place(menu, anchor);
+      input.focus();
+      if (typeof input.select === "function") input.select();
     }
 
     /* ---- delete, with the page's own are-you-sure ---- */
@@ -1732,6 +1819,9 @@ import {
     DELETE_QUESTION: DELETE_QUESTION,
     DELETE_REMOVES: DELETE_REMOVES,
     DELETE_KEEPS_FACTS: DELETE_KEEPS_FACTS,
+    RENAME_LABEL: RENAME_LABEL,
+    RENAME_BAD: RENAME_BAD,
+    TITLE_MAX: TITLE_MAX,
     TAG_ICONS: TAG_ICONS,
     ICON_KINDS: ICON_KINDS,
     ageWords: ageWords,

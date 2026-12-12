@@ -13050,6 +13050,39 @@ object JarvisRuntime {
     }
 
     /**
+     * Rename ONE chat (`POST /api/conversations/rename`, 2026-12-12). Only the
+     * chat's id and the new name are sent; it changes no message and does not
+     * move the chat in the list, so there is no card and no confirm. Held on a
+     * stale link like every other write (rule 4), and refused while the lists
+     * are hidden, because a title is the owner's words. The caller changes the
+     * row ONLY when [com.jarvis.client.net.ChatLog.Rename.ok] is true.
+     */
+    suspend fun renameHistory(chatId: String, title: String): com.jarvis.client.net.ChatLog.Rename {
+        val words = com.jarvis.client.net.ChatLog
+        actionBlocker()?.let { return words.Rename(false, said = it) }
+        if (privateListsHidden) {
+            return words.Rename(false, said = com.jarvis.client.net.ChatTags.FILED_HIDDEN)
+        }
+        if (!com.jarvis.client.net.ChatHistory.validConversationId(chatId)) {
+            return words.Rename(false, said = words.ARCHIVE_GONE)
+        }
+        val clean = words.cleanTitle(title) ?: return words.Rename(false, said = words.RENAME_BAD)
+        return when (val r = api.historyRename(words.renameBody(chatId, clean))) {
+            is ApiResult.Ok -> words.renameAnswer(r.value.first, r.value.second)
+            is ApiResult.Failed -> words.Rename(
+                false,
+                said = if (r.error == ApiError.NotFound) {
+                    // A 404 with no body is the route missing on an older PC;
+                    // the contract's own 404 arrives as an Ok(404, body) above.
+                    words.RENAME_OLD_PC
+                } else {
+                    "The chat was not renamed. " + describe(r.error)
+                },
+            )
+        }
+    }
+
+    /**
      * Archive ONE chat, or bring it back (`POST /api/history/archive`, the
      * archive half of the owner's request of 2026-10-29). REVERSIBLE metadata:
      * no approval card and no confirm - only Delete, which cannot be undone,

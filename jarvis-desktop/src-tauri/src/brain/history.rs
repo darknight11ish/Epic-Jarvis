@@ -495,6 +495,95 @@ fn no_tag() -> String {
     "A chat is filed under one of the tags History already lists, or under none.".to_string()
 }
 
+/// The route a chat's new title is posted to (JARVIS-API.md section 18.8,
+/// 2026-12-12). It is answered by the PC's self-portrait door, not by the
+/// older `/api/history/*` routes, which a patch hard-codes.
+pub(crate) const RENAME_ROUTE: &str = "/api/conversations/rename";
+
+/// The most characters a chat title may have - the PC's own `TITLE_CHARS`.
+pub(crate) const TITLE_MAX_CHARS: usize = 80;
+
+/// What the HUD is told when a title is empty, too long or on two lines.
+pub(crate) const BAD_TITLE: &str = "A title is 1 to 80 characters on one line.";
+
+/// What an older PC, which has no rename route, is answered with.
+pub(crate) const RENAME_NOT_ON_THIS_PC: &str = "This PC's Atlas is older and cannot rename \
+     chats yet. Update it, then try again.";
+
+/// [`hud_act_body`] plus the one action that carries words: `rename`, with
+/// its `title`. Pure, like `hud_act_body`, so every refusal is held by a test.
+/// A title sent with any other action - or a pin, tag or archive flag sent
+/// with a rename - is refused rather than ignored.
+pub(crate) fn hud_act_request(
+    action: &str,
+    id: &str,
+    pinned: Option<bool>,
+    tag: Option<&serde_json::Value>,
+    archived: Option<bool>,
+    title: Option<&str>,
+) -> Result<(&'static str, serde_json::Value), String> {
+    let mixed = || "That request mixed two History actions up, so nothing was sent.".to_string();
+    if action == "rename" {
+        if pinned.is_some() || tag.is_some() || archived.is_some() {
+            return Err(mixed());
+        }
+        return Ok((RENAME_ROUTE, rename_body(id, title.unwrap_or(""))?));
+    }
+    if title.is_some() {
+        return Err(mixed());
+    }
+    hud_act_body(action, id, pinned, tag, archived)
+}
+
+/// The body for `POST /api/conversations/rename`: the id and the new title,
+/// trimmed, and nothing else. The PC checks the title again (and refuses the
+/// crisis title, App lock and a chat that is not there); this only stops a
+/// request that could never be right from leaving the window.
+pub(crate) fn rename_body(id: &str, title: &str) -> Result<serde_json::Value, String> {
+    let id = checked_id(id)?;
+    if title.contains(['\n', '\r']) {
+        return Err(BAD_TITLE.to_string());
+    }
+    let title = title.split_whitespace().collect::<Vec<_>>().join(" ");
+    if title.is_empty()
+        || title.chars().count() > TITLE_MAX_CHARS
+        || title.chars().any(char::is_control)
+    {
+        return Err(BAD_TITLE.to_string());
+    }
+    Ok(serde_json::json!({ "id": id, "title": title }))
+}
+
+/// The rename's reading. A 2xx must say `ok` and the `title` it now has.
+/// Anything else is the PC's own plain sentence when it sent one (a bad title,
+/// a chat that is not there, a crisis chat, App lock); a bare 404 or 405 with
+/// no sentence is an older PC that has no such route.
+pub(crate) fn rename_answer(status: u16, body: &str) -> Result<serde_json::Value, String> {
+    if (200..300).contains(&status) {
+        return parsed(body)
+            .filter(|v| {
+                v.get("ok").and_then(|o| o.as_bool()) == Some(true)
+                    && v.get("title").is_some_and(|a| a.is_string())
+            })
+            .ok_or_else(|| UNREADABLE.to_string());
+    }
+    if let Some(said) = parsed(body)
+        .filter(|v| v.get("ok").and_then(|o| o.as_bool()) == Some(false))
+        .and_then(|v| {
+            v.get("message")
+                .and_then(|m| m.as_str())
+                .map(str::to_string)
+        })
+        .filter(|m| !m.trim().is_empty())
+    {
+        return Err(said);
+    }
+    if status == 404 || status == 405 {
+        return Err(RENAME_NOT_ON_THIS_PC.to_string());
+    }
+    Err(commands::backend_refusal(status, body))
+}
+
 /// [`chat_continue_open`]'s reading: the conversation, only when it is a
 /// kind the bar may carry on. An older PC that sends no `kind` is an
 /// ordinary chat (every conversation it kept was one, or a support record,
@@ -1459,13 +1548,33 @@ pub async fn hud_history_act(
     pinned: Option<bool>,
     tag: Option<serde_json::Value>,
     archived: Option<bool>,
+    title: Option<String>,
 ) -> Result<serde_json::Value, String> {
     if crate::lock::private_hidden(&app) {
         return Err(HISTORY_STILL_HIDDEN.to_string());
     }
     require_link_live(&app)?;
-    let (path, body) = hud_act_body(&action, &id, pinned, tag.as_ref(), archived)?;
+    let (path, body) = hud_act_request(
+        &action,
+        &id,
+        pinned,
+        tag.as_ref(),
+        archived,
+        title.as_deref(),
+    )?;
     let (status, text) = post(&app, path, body).await?;
+    if path == RENAME_ROUTE {
+        let mut answer = rename_answer(status, &text)?;
+        // The lock may have come on while the request ran: the titles are the
+        // owner's words, so they do not leave Rust then.
+        if crate::lock::private_hidden(&app) {
+            if let Some(o) = answer.as_object_mut() {
+                o.remove("title");
+                o.remove("was");
+            }
+        }
+        return Ok(answer);
+    }
     if (200..300).contains(&status) {
         return parsed(&text).ok_or_else(|| UNREADABLE.to_string());
     }
@@ -1897,6 +2006,82 @@ mod tests {
         ] {
             assert!(history_read_path(bad).is_none(), "{bad} was passed on");
         }
+    }
+
+    /// A rename (2026-12-12) is the one History write that carries words: the
+    /// id and a trimmed title of at most 80 characters, to its own route, and
+    /// a title cannot ride along with any other action.
+    #[test]
+    fn a_rename_sends_one_id_and_one_trimmed_title() {
+        let (route, body) = hud_act_request(
+            "rename",
+            "conv-aaaa",
+            None,
+            None,
+            None,
+            Some("  Boiler   quotes "),
+        )
+        .unwrap();
+        assert_eq!(route, "/api/conversations/rename");
+        assert_eq!(
+            body,
+            serde_json::json!({ "id": "conv-aaaa", "title": "Boiler quotes" })
+        );
+        let eighty = "x".repeat(80);
+        assert!(rename_body("conv-aaaa", &eighty).is_ok());
+        for bad in ["", "   ", "a\u{7}b", "two\nlines", &"y".repeat(81)] {
+            assert_eq!(
+                rename_body("conv-aaaa", bad).unwrap_err(),
+                BAD_TITLE,
+                "{bad:?}"
+            );
+        }
+        assert!(rename_body("../etc", "Fine").is_err());
+        // No title is no rename.
+        assert!(hud_act_request("rename", "conv-aaaa", None, None, None, None).is_err());
+        // Two actions in one request are refused, both ways round.
+        assert!(hud_act_request("rename", "conv-aaaa", Some(true), None, None, Some("A")).is_err());
+        assert!(hud_act_request("rename", "conv-aaaa", None, None, Some(true), Some("A")).is_err());
+        assert!(hud_act_request("pin", "conv-aaaa", Some(true), None, None, Some("A")).is_err());
+        assert!(hud_act_request("delete", "conv-aaaa", None, None, None, Some("A")).is_err());
+        // Every other action is exactly what hud_act_body sends.
+        assert_eq!(
+            hud_act_request("pin", "conv-aaaa", Some(true), None, None, None).unwrap(),
+            hud_act_body("pin", "conv-aaaa", Some(true), None, None).unwrap()
+        );
+    }
+
+    /// The rename's answer: a 2xx must carry `ok` and the title; the PC's own
+    /// sentence is said as it is; a bare 404 is an older PC with no route.
+    #[test]
+    fn the_rename_answer_is_read_plainly() {
+        let ok = rename_answer(
+            200,
+            r#"{"ok": true, "id": "conv-aaaa", "title": "Boiler", "was": "how much", "changed": true}"#,
+        )
+        .unwrap();
+        assert_eq!(ok["title"], "Boiler");
+        assert_eq!(
+            rename_answer(200, r#"{"ok": true}"#).unwrap_err(),
+            UNREADABLE
+        );
+        assert_eq!(
+            rename_answer(
+                409,
+                r#"{"ok": false, "error": "crisis", "message": "This chat keeps its title."}"#
+            )
+            .unwrap_err(),
+            "This chat keeps its title."
+        );
+        assert_eq!(
+            rename_answer(
+                404,
+                r#"{"ok": false, "error": "not_found", "message": "That chat is not kept on this PC."}"#
+            )
+            .unwrap_err(),
+            "That chat is not kept on this PC."
+        );
+        assert_eq!(rename_answer(404, "").unwrap_err(), RENAME_NOT_ON_THIS_PC);
     }
 
     /// One pin, one tag, one archive or one delete, and nothing else: the body

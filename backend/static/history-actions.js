@@ -51,6 +51,12 @@ export const ACTION_LABELS = Object.freeze({
   // the chat, so neither is archived or deleted by being used. They are here
   // rather than in `hud-history.js` because this is the one table of row
   // words - the same reason every other row action's label lives here.
+  // A chat's own name, in the owner's words (2026-12-12, the owner: "dozens
+  // upon dozens of conversations"). A title used to be the first words said,
+  // forever; Rename changes only the name, never a message.
+  rename: "Rename",
+  save: "Save",
+  cancel: "Cancel",
   export: "Export as Markdown",
   copy: "Copy transcript",
   archive: "Archive",
@@ -68,7 +74,34 @@ export const ACTION_LABELS = Object.freeze({
  *  is the reversible one - the thing a row offers before the thing that cannot
  *  be undone. Export and Copy (2026-11-15) only read the chat, so they sit
  *  above Archive and change nothing about it. */
-export const ROW_ACTIONS = Object.freeze(["open", "pin", "move", "export", "copy", "archive", "delete"]);
+export const ROW_ACTIONS = Object.freeze(["open", "pin", "rename", "move", "export", "copy", "archive", "delete"]);
+
+/** The most characters a chat title may have: the PC's own limit
+ *  (`jarvis_chat_log.TITLE_CHARS`), checked again in Rust and on the PC. */
+export const TITLE_MAX = 80;
+
+/** The rename box's own words. */
+export const RENAME_LABEL = "New name for this chat";
+export const RENAME_BAD = "A title is 1 to 80 characters on one line.";
+
+/** Said after a chat was renamed: the old name, so it can be put back. */
+export function renameDone(title, was) {
+  const now = String(title || "");
+  const old = String(was || "");
+  return old && old !== now ? `Renamed to "${now}". It was "${old}".` : `Renamed to "${now}".`;
+}
+
+/** A title as it is sent: spaces folded and trimmed. `null` when it cannot be
+ *  one - empty, over 80 characters or holding a control character (a line
+ *  break included). */
+export function cleanTitle(value) {
+  if (typeof value !== "string" || /[\r\n]/.test(value)) return null;
+  const t = value.split(/\s+/).filter(Boolean).join(" ");
+  if (!t || [...t].length > TITLE_MAX) return null;
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f\u007f]/.test(t)) return null;
+  return t;
+}
 
 /** The word for the archived list, in both windows: the filter chip, the
  *  panel's heading and the "it is under Archived" sentence all say one word. */
@@ -143,6 +176,10 @@ export function actArgs(action, id, value) {
     // One flag, both ways: true puts the chat away, false brings it back.
     if (value !== true && value !== false) return null;
     args.archived = value;
+  } else if (action === "rename") {
+    const title = cleanTitle(value);
+    if (title === null) return null;
+    args.title = title;
   } else if (action === "tag") {
     if (!(value === null || (typeof value === "number" && Number.isFinite(value) && value > 0))) {
       return null;
@@ -166,5 +203,6 @@ export function actBody(action, id, value) {
   if (action === "pin") body.pinned = args.pinned;
   if (action === "archive") body.archived = args.archived;
   if (action === "tag") body.tag_id = args.tag;
+  if (action === "rename") body.title = args.title;
   return body;
 }
