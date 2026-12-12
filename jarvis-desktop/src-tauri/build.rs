@@ -781,6 +781,9 @@ fn main() {
             "devices_list",
             "devices_remove",
             "devices_label",
+            "satellite_status",
+            "set_satellite",
+            "satellite_check",
             "devices_abilities",
             "devices_shared",
             // The owner's dry-run-first clean-up of duplicate/inactive devices

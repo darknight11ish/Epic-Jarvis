@@ -121,6 +121,7 @@ pub mod reach;
 pub mod progress_box;
 pub mod reminder_open;
 pub mod sandbox_exec;
+pub mod satellite;
 pub mod screen_work;
 pub mod selection;
 pub mod setup_questionnaire;
@@ -1664,6 +1665,9 @@ pub fn run() {
             devices::devices_list,
             devices::devices_remove,
             devices::devices_label,
+            satellite::satellite_status,
+            satellite::set_satellite,
+            satellite::satellite_check,
             devices::devices_abilities,
             devices::devices_shared,
             devices::devices_cleanup,

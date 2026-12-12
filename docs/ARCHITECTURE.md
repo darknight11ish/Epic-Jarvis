@@ -3078,6 +3078,13 @@ backend routes, in both directions; the rest are listed here only.
   audio back to the page, and on the PC the owner is at the screen, so Dictate already works piece by
   piece into text they can see and edit. Reversible: if the owner wants audio pieces on the PC too,
   the Rust capture would have to return the clip to the page first.
+
+- **Satellite mode is desktop-only** (2026-12-12). Settings, Connection's **Use Atlas on my PC from
+  this computer** (`satellite.rs`) makes a second Windows computer use Atlas on the owner's PC instead
+  of starting a copy of its own. The phone has no such switch because it never hosts Atlas: it is a
+  satellite already, and pairs the same way (a per-device key minted on the PC). The switch lives in
+  the desktop's own settings file and not on the PC, because it describes that one computer, so it is
+  not a registry setting and is not adjustable from the phone or by chat on the PC.
 - **Progress updates to the phone are a settings-file switch and a chat phrase, and have no screen in
   either app yet** (2026-12-11). `jarvis_phone_updates.py` sends short fixed lines OUT through the
   owner's own ntfy server, reached only over Tailscale, when a background task checkpoints, finishes,

@@ -594,6 +594,33 @@
           <span class="status" id="connection-status" role="status"></span>
         </div>
 
+        <!-- Satellite mode (2026-12-12): this computer uses Atlas on the
+             owner's PC instead of running it. The switch only takes an ability
+             away (this app stops starting Atlas here), so it needs no Windows
+             Hello; the address and the key are still the ones above, under
+             the same own-networks rule and in Credential Manager. -->
+        <div class="field" id="satellite">
+          <label class="satellite-switch">
+            <input id="satellite-on" type="checkbox" />
+            <span>Use Atlas on my PC from this computer</span>
+          </label>
+          <p class="note">
+            Turn this on on a laptop or a second computer. Atlas keeps running
+            on your PC, and this app connects to it over Tailscale or NordVPN
+            Meshnet instead of starting a copy here. Put your PC's private
+            address in <strong>Atlas's address</strong> above, and this
+            computer's own key in <strong>Token</strong>. To make the key, run
+            this once at your PC, in PowerShell, in Atlas's backend folder:
+            <code>py -3 jarvis_devices.py --add-device "My laptop" --kind laptop</code>.
+            It prints the key once. Removing this computer on the PC cuts it
+            off at once.
+          </p>
+          <div class="row">
+            <button class="btn ghost" id="satellite-check" type="button">Check the connection to my PC</button>
+            <span class="status" id="satellite-status" role="status"></span>
+          </div>
+        </div>
+
         <!-- Always on screen: whether the event stream is live is what decides
              whether anything can be approved, so it never moves into a
              closed section. -->

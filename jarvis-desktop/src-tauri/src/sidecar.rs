@@ -60,7 +60,7 @@ use crate::proctree::{self, ProcessTree};
 use crate::winrt_toast;
 
 /// Store key for the on/off switch. Absent means off.
-const SUPERVISE_KEY: &str = "supervise";
+pub(crate) const SUPERVISE_KEY: &str = "supervise";
 /// Store key for what to run.
 const BACKEND_KEY: &str = "backend";
 
@@ -246,6 +246,12 @@ impl SupervisorState {
     }
 }
 
+/// Is this app holding a backend it started? Satellite mode refuses to switch
+/// on while one is, so it never strands or stops a running Atlas by surprise.
+pub(crate) fn running_one(app: &AppHandle) -> bool {
+    app.state::<SupervisorState>().snapshot().is_some()
+}
+
 /// What the settings screen and the tray need to know.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -343,6 +349,10 @@ pub async fn set_supervision(
 ) -> Result<SupervisorStatus, String> {
     use tauri_plugin_store::StoreExt;
     // SECOND FACTOR, before anything is written (T slice, audit F3).
+    // A satellite never runs Atlas itself: turn satellite mode off first.
+    if supervise == Some(true) && crate::satellite::satellite_on(&app) {
+        return Err(crate::satellite::TURN_OFF_FIRST.to_string());
+    }
     if supervision_change_needs_hello(supervise, backend.is_some()) {
         crate::lock::require_hello(&app, &window, SUPERVISION_HELLO).await?;
     }
@@ -424,6 +434,11 @@ fn port_of(base: &str) -> Option<u16> {
 /// "did nothing" is a legitimate result here and the user should be able to
 /// find out why.
 pub async fn ensure_backend(app: &AppHandle) -> Result<String, String> {
+    // Satellite mode: Atlas runs on the PC, so nothing starts here, whatever
+    // the supervision switch says.
+    if crate::satellite::satellite_on(app) {
+        return Ok(crate::satellite::NOTHING_STARTED.to_string());
+    }
     if !read_supervise(app) {
         return Ok("Supervision is off; Jarvis Desktop will not start a backend.".to_string());
     }

@@ -142,6 +142,9 @@ const dom = {
   browserQrCountdown: $("browser-qr-countdown"),
   browserQrNote: $("browser-qr-note"),
   hideBrowserQr: $("hide-browser-qr"),
+  satelliteOn: $("satellite-on"),
+  satelliteCheck: $("satellite-check"),
+  satelliteStatus: $("satellite-status"),
   connectionStatus: $("connection-status"),
   linkState: $("link-state"),
   linkText: $("link-text"),
@@ -284,6 +287,7 @@ const OPEN_READS = new Set([
   "get_big_model",
   "get_voice_status",
   "get_backend_capabilities",
+  "satellite_status",
 ]);
 
 /** The budget and the sentence for a read that did not answer are NOT here: they
@@ -540,6 +544,62 @@ dom.showBrowserQr.addEventListener("click", async () => {
 });
 
 dom.hideBrowserQr.addEventListener("click", hideBrowserQr);
+
+/* Satellite mode (Settings -> Connection, 2026-12-12).
+ *
+ * This computer uses Atlas on the owner's PC instead of running it. Every
+ * sentence comes from Rust (`satellite.rs`): what is missing, why turning it on
+ * was refused, and who the PC says this computer is. The page never sees the
+ * key; the check is the PC's own answer to this computer's key.
+ */
+function paintSatellite(state) {
+  dom.satelliteOn.checked = Boolean(state && state.on);
+  if (state && state.on && state.problem) {
+    report(dom.satelliteStatus, state.problem, "bad");
+  } else if (state && state.on) {
+    report(dom.satelliteStatus, "On. Atlas runs on your PC, and nothing starts here.");
+  } else {
+    report(dom.satelliteStatus, "");
+  }
+}
+
+async function loadSatellite() {
+  if (!IS_TAURI) return;
+  try {
+    paintSatellite(await invoke("satellite_status"));
+  } catch (error) {
+    report(dom.satelliteStatus, problemWords(error), "bad");
+  }
+}
+
+dom.satelliteOn.addEventListener("change", async () => {
+  const wanted = dom.satelliteOn.checked;
+  dom.satelliteOn.disabled = true;
+  try {
+    paintSatellite(await invoke("set_satellite", { on: wanted }));
+  } catch (error) {
+    dom.satelliteOn.checked = !wanted;
+    report(dom.satelliteStatus, problemWords(error), "bad");
+  } finally {
+    dom.satelliteOn.disabled = false;
+  }
+});
+
+dom.satelliteCheck.addEventListener("click", async () => {
+  dom.satelliteCheck.disabled = true;
+  report(dom.satelliteStatus, "Asking your PC…");
+  try {
+    report(dom.satelliteStatus, await invoke("satellite_check"), "ok");
+  } catch (error) {
+    report(dom.satelliteStatus, problemWords(error), "bad");
+  } finally {
+    dom.satelliteCheck.disabled = false;
+  }
+});
+
+// A saved address can clear (or raise) the "what is missing" sentence.
+dom.saveConnection.addEventListener("click", () => setTimeout(loadSatellite, 500));
+loadSatellite();
 
 // No Copy button for the token (CONN-6). Anything copied on Windows is kept
 // in Clipboard History, and with cloud clipboard on it is sent to the
