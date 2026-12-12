@@ -3244,6 +3244,11 @@ backend routes, in both directions; the rest are listed here only.
   I set up waking my PC?" (`jarvis_wake_pc.py`). The wake-up signal is the network card's address
   repeated, sent only to the home Wi-Fi's "everyone" address; it carries no words or token, it is
   not a way of talking to Atlas, and the phone still reaches Atlas only over Tailscale or Meshnet.
+- **The meeting prep facts are in both apps, through the morning brief** (2026-12-12). The
+  brief's "2-minute prep" cards now carry saved facts about the people and topics a meeting
+  names (`jarvis_prep_facts.py`, wired in `jarvis_briefing.live_deps()`), and both apps already
+  show the brief, so neither app needed a change. Facts marked sensitive are never shown, and
+  App lock or hidden lists withhold the cards whole, as before. Nothing is learned or sent.
 - **"Rewrite with Atlas" is in the phone's text menu only** (2026-12-12). Android lets an app add
   an entry to every other app's text-selection menu (`PROCESS_TEXT`); the phone's alias
   `.RewriteWithAtlas` holds the selected words as a Shared text chip, with a suggested question
