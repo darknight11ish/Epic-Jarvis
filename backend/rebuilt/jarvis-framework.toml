@@ -1841,7 +1841,7 @@ stt_engine = "sherpa-onnx"
 # stt_threads = 4                       # CPU threads for speech-to-text (default: 4, or 2 on a small PC)
 # dictation_words = ["Atlas", "Tailscale", "cocoro=Kokoro"]   # your own words for talk-to-type: a plain word fixes its spelling and capitals when the model hears it one letter off (5+ letters); "heard=meant" replaces exactly what it tends to write. Also: say "new line", "new paragraph", "question mark", "exclamation point" or "full stop" while dictating.
 # tts_threads = 4                       # CPU threads for the voice (the same default)
-# tts_provider = "cpu"                  # "cuda" makes the built-in voice on a graphics card. Needs the graphics card build of the speech library (sherpa-onnx "+cuda") and NVIDIA's CUDA files; without them it stays on the processor and says so. Off until timed (tools/measure_tts_gpu.py)
+tts_provider = "cpu"                    # "cuda" makes the built-in voice on a graphics card. Needs the graphics card build of the speech library (sherpa-onnx "+cuda") and NVIDIA's CUDA files; without them it stays on the processor and says so. Off until timed (tools/measure_tts_gpu.py)
 # tts_speaker_id = 0                    # Kokoro voice, in the OLD numbering only: 0 = American female; 9 = British male (bm_george). Better: pick a voice by name in either app (Settings / Voices) - that choice wins over this line
 # tts_lang_british = "en-gb-x-rp"       # Kokoro v1.0 only: the espeak-ng voice the British voices (bf_*, bm_*) are asked for
 # vad_enabled = true                    # Silero VAD trims silence and drops clips with no speech

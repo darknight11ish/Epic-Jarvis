@@ -300,4 +300,16 @@ class LiveRulesTest {
             "mic" in LiveRules.LOCKED_LINE.lowercase(),
         )
     }
+
+    @Test
+    fun `the Live finish-talking pause is the PC's number, inside its bounds`() {
+        fun status(ms: Int?): JsonObject = JarvisJson.parseToJsonElement(
+            if (ms == null) "{\"limits\": {}}" else "{\"limits\": {\"max_pause_ms\": $ms}}",
+        ).jsonObject
+        assertEquals(1500L, LiveRules.turnMaxPauseMs(null))
+        assertEquals(1500L, LiveRules.turnMaxPauseMs(status(null)))
+        assertEquals(2250L, LiveRules.turnMaxPauseMs(status(2250)))
+        assertEquals(500L, LiveRules.turnMaxPauseMs(status(10)))
+        assertEquals(4000L, LiveRules.turnMaxPauseMs(status(99999)))
+    }
 }

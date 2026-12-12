@@ -168,7 +168,8 @@ def table_rows(block: str, what: str, first_cell_starts=None) -> list:
 
 WORDS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight",
          "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen",
-         "sixteen", "seventeen", "eighteen", "nineteen", "twenty")
+         "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "twenty-one", "twenty-two", "twenty-three",
+         "twenty-four", "twenty-five")
 
 
 def word(n: int) -> str:
@@ -418,7 +419,7 @@ def t_the_limits_table_matches_the_code():
           documented == written_by_hand,
           f"document {documented}\n        code     {written_by_hand}")
 
-    m = re.search(r"(\w+) of them \(`jarvis_limits\.LIMITS`", block)
+    m = re.search(r"([\w-]+) of them \(`jarvis_limits\.LIMITS`", block)
     if m is None:
         raise Anchor("section 123.1 no longer says '<word> of them "
                      "(`jarvis_limits.LIMITS` ...'")
