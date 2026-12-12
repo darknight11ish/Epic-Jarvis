@@ -1251,7 +1251,46 @@ def _suite_env(use_env_backend: bool = False,
     return env
 
 
+#: One answer per suite file per run (2026-12-12). 87 suites back 109 `test:`
+#: rows - backend/test_github_tools.py alone backs seven - and the checker used
+#: to start a suite again for every row naming it: about two of the register's
+#: nine minutes in CI. A suite run twice in one run, with the same environment,
+#: gives the same answer, so the second row reuses the first run's verdict, its
+#: counts and its accepted skip. Nothing a row proves changes; it is only not
+#: proved twice. Keyed by the suite's file and the environment's identity, and
+#: cleared by `main` like the two lists above.
+_SUITE_VERDICTS: dict = {}
+
+
 def check_test(suite: str, env: dict[str, str] | None = None):
+    """Run one suite (once per run: see _SUITE_VERDICTS) and judge it."""
+    candidates = [REPO / suite, REPO / "backend" / suite]
+    if not suite.endswith(".py"):
+        candidates = [REPO / "backend" / (suite + ".py")] + candidates
+    chosen = next((p for p in candidates if p.is_file()), None)
+    key = (str(chosen), id(env))
+    if chosen is not None and key in _SUITE_VERDICTS:
+        verdict, counts, accepted = _SUITE_VERDICTS[key]
+        TEST_ROW_COUNTS.append(counts)
+        if accepted is not None:
+            ACCEPTED_ENVIRONMENT_SKIPS.append(accepted)
+        return verdict
+    before_counts = len(TEST_ROW_COUNTS)
+    before_accepted = len(ACCEPTED_ENVIRONMENT_SKIPS)
+    verdict = _run_and_judge_suite(suite, env)
+    if chosen is not None:
+        counts = (TEST_ROW_COUNTS[-1] if len(TEST_ROW_COUNTS) > before_counts
+                  else None)
+        accepted = (ACCEPTED_ENVIRONMENT_SKIPS[-1]
+                    if len(ACCEPTED_ENVIRONMENT_SKIPS) > before_accepted else None)
+        # A suite that never produced counts (missing, timed out, could not
+        # start) is not cached: its row says why, and so will the next one.
+        if counts is not None:
+            _SUITE_VERDICTS[key] = (verdict, counts, accepted)
+    return verdict
+
+
+def _run_and_judge_suite(suite: str, env: dict[str, str] | None = None):
     """Run one suite. Exiting 0 is necessary, never sufficient: a suite that
     printed a skip about the code (not about this machine) did not run that
     check, so it did not prove the row; and a suite that PASSED NOTHING at all
@@ -1550,6 +1589,7 @@ def main() -> int:
     # counts carried over from the first.
     ACCEPTED_ENVIRONMENT_SKIPS.clear()
     TEST_ROW_COUNTS.clear()
+    _SUITE_VERDICTS.clear()
 
     rows, problems = read_register(register)
     if not rows and not problems:
