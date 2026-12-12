@@ -63,6 +63,7 @@ from __future__ import annotations
 import collections
 import dataclasses
 import importlib
+import os
 import secrets
 import threading
 import time
@@ -486,6 +487,9 @@ def _busy_items(now: float) -> list:
 def _job_items(now: float) -> list:
     """Background jobs the job queue is running (not plan tasks: those are above)."""
     import jarvis_jobs
+    # No database yet means no job has ever run; asking would CREATE the file.
+    if not os.path.exists(str(jarvis_jobs.DB_PATH)):
+        return []
     rows = jarvis_jobs._read("SELECT handler, started FROM jobs WHERE state='running'")
     out = []
     for r in rows:
