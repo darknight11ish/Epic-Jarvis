@@ -1,0 +1,1 @@
+- **List and cancel reminders in plain words:** "what reminders do I have" lists them with their times, and "cancel the bank reminder" (or "delete the reminder about the dentist") cancels exactly that one, asking which when several fit. Atlas answers these itself now instead of relying on the AI model; it never clears them all at once.
