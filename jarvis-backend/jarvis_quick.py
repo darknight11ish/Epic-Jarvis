@@ -18831,6 +18831,9 @@ CHANGE_BY_ASKING = frozenset({
     # "Offer to pick up where we left off" (2026-12-12): the same - at once, no
     # card (jarvis_settings_registry.set_pick_up, jarvis_feature_guide._read_pick_up).
     "pick_up",
+    # "Learn from my corrections" (2026-12-12): the same - wording only, at
+    # once, no card (jarvis_settings_registry.set_learn_corrections).
+    "learn_corrections",
     # The Anti-Slop filter (2026-10-28): instant in both directions, no card
     # either way (jarvis_settings_registry.set_antislop). Its reader answers a
     # real True/False (`_read_antislop`), so the read-back below is a read and

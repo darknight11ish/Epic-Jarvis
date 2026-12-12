@@ -18419,6 +18419,86 @@ def with_moment_note(msgs: list, *, spoken: bool = False, crisis: bool = False,
 
 
 # --------------------------------------------------------------------------
+#   "Learns from corrections quietly" (the owner's "All of the above",
+#   2026-12-12)
+# --------------------------------------------------------------------------
+#
+# "too long", "too formal", "no more jokes": a short message that corrects the
+# answer just given moves ONE wording dial one step (jarvis_manner.
+# learn_correction), the model is asked to give the same answer again that
+# way, and ONE line under the answer says what changed and that "undo" puts it
+# back - the chat's own undo, through a receipt. Never on a first question
+# (there is no answer to correct), a crisis turn, or a temporary chat (a
+# temporary chat makes no memory). ONE switch turns it off.
+
+#: The receipts row's tool name and the label "undo" names.
+CORRECTION_TOOL = "personality"
+CORRECTION_LABEL = "how I word my answers"
+
+
+def learn_from_correction(msgs: list, *, conversation_id=None, temporary: bool = False,
+                          crisis: bool = False, own_words: Optional[str] = None) -> Optional[dict]:
+    """Learn from the newest message when it is a correction, or None.
+
+    Returns jarvis_manner.learn_correction()'s answer: the dial already moved
+    and saved, "how" for the redo note and "said" for the line under the
+    answer. Writes a receipt and points this chat's "undo" at it. Never
+    raises."""
+    if crisis or temporary:
+        return None
+    users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+    if not users or not _has_earlier_exchange(msgs, users[-1]):
+        return None
+    # The caller passes the owner's own newest words (`_TurnWatch`); the
+    # newest user turn's text is the fallback for a direct caller.
+    text = own_words if own_words is not None else msgs[users[-1]].get("content")
+    if not isinstance(text, str):
+        return None
+    try:
+        import jarvis_manner
+        got = jarvis_manner.learn_correction(text)
+    except Exception:
+        return None
+    if got is None:
+        return None
+    try:
+        import jarvis_receipts
+        rid = jarvis_receipts.record(
+            CORRECTION_TOOL, f"Learned from a correction: answers {got['how']}",
+            before={"dials": got.get("saved_before") or {}},
+            after={"dial": got["dial"], "value": got["value"]}, undo=got.get("undo"))
+        if rid and conversation_id:
+            import jarvis_quick
+            jarvis_quick._settings_undo_point(conversation_id, rid, CORRECTION_LABEL)
+    except Exception:
+        pass
+    return got
+
+
+def correction_message(learned: Optional[dict]) -> Optional[dict]:
+    """The redo note for a turn that learned from a correction, or None."""
+    if not learned or not learned.get("how"):
+        return None
+    try:
+        import jarvis_manner
+        return {"role": "system",
+                "content": jarvis_manner.CORRECTION_NOTE.format(how=learned["how"])}
+    except Exception:
+        return None
+
+
+def with_correction_note(msgs: list, learned: Optional[dict]) -> list:
+    """A new list: `msgs` with the redo note just before the newest user
+    message. `msgs` itself is not changed."""
+    note = correction_message(learned)
+    users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+    if note is None or not users:
+        return list(msgs)
+    at = users[-1]
+    return list(msgs[:at]) + [note] + list(msgs[at:])
+
+
+# --------------------------------------------------------------------------
 #   Briefer during focus (feasibility I144, 2026-09-27)
 # --------------------------------------------------------------------------
 #
@@ -19621,7 +19701,8 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
                    antislop: str = "", grant_note: str = "",
                    tool_note: str = "",
                    capability_card: Optional[dict] = None,
-                   conversation_id: Optional[str] = None) -> list:
+                   conversation_id: Optional[str] = None,
+                   learned: Optional[dict] = None) -> list:
     """The notes a local turn adds to its (already trimmed) messages, in
     their order - grant, manner, the typed layout, focus, next-time, spoken,
     live, cut-off, crisis, each just before
@@ -19666,6 +19747,9 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
     # manner note and further from the question than every other HOW note
     # (layout, focus, spoken, cut-off, crisis), so those keep their places.
     out = with_moment_note(out, spoken=spoken or live, crisis=crisis)
+    # "Learns from corrections" (2026-12-12): only on the turn that learned,
+    # right after the moment note, so every other HOW note keeps its place.
+    out = with_correction_note(out, learned)
     if not spoken:
         # The typed answer's layout (jarvis_answer_style.py, 2026-11-25):
         # bullet points when an answer has several parts. Never on a spoken
@@ -20857,6 +20941,15 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     if (not watch.crisis and watch.newest_own_words
             and looks_like_correction(watch.newest_own_words)):
         note_correction(conv_id)
+    # "Learns from corrections quietly" (2026-12-12): the owner's own newest
+    # words only (never a paste, a page or a file), once, before any round. A
+    # private or temporary chat learns nothing; neither does a crisis turn.
+    learned = None
+    if not private and watch.newest_own_words:
+        learned = learn_from_correction(
+            messages, conversation_id=conv_id if isinstance(conv_id, str) else None,
+            temporary=_looks_temporary(request), crisis=watch.crisis,
+            own_words=watch.newest_own_words)
     # "Remind me next time I talk about X" (jarvis_next_time.py): worked out
     # once, from the owner's own newest words, before any round - but NEVER in a
     # private chat (2026-10-26, Ruling 2.3 residual). A stored reminder is
@@ -21121,7 +21214,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             cut_off=watch.cut_off, crisis=watch.crisis,
             grant_note=grant_line, tool_note=tool_note,
             capability_card=capability_card,
-            conversation_id=conv_id if isinstance(conv_id, str) else None)
+            conversation_id=conv_id if isinstance(conv_id, str) else None,
+            learned=learned)
         body = chat_body(cur["model"], sent_messages, opts,
                          offer["schemas"] if offer_tools else None,
                          spoken=watch.spoken, question=question_text, role="everyday",
@@ -21967,6 +22061,14 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             if rest:
                 model_words.append(rest)
                 emit(rest)
+        # "Learns from corrections" (2026-12-12): what changed, said ONCE, as
+        # the last line of the answer that redid it - after the filter's flush,
+        # so the filter never rewrites it, and above the claim and crisis lines,
+        # which stay last. Only when the model really answered.
+        if learned and learned.get("said") and "".join(model_words).strip():
+            _learned_line = "\n\n" + str(learned["said"])
+            model_words.append(_learned_line)
+            emit(_learned_line)
         # "I've done it" when nothing was done ("Smarter answers",
         # 2026-09-28): the answer claims an action and no action tool
         # returned ok in it (jarvis_claims.py). One plain line at the end, in

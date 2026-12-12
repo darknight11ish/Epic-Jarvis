@@ -143,6 +143,19 @@ TOUCHES = {
         "said": {True: "When you start a new chat, I'll offer to pick up your last one.",
                  False: "I won't offer to pick up your last chat any more."},
     },
+    # "Learns from corrections quietly" (2026-12-12): when the owner says an
+    # answer was too long, too short, too formal, too casual or too jokey, the
+    # matching dial moves one step, Atlas says so ONCE under that answer, and
+    # "undo" puts it back. Wording only: never a rule, a card or a memory.
+    "learn_corrections": {
+        "default": True,
+        "title": "Learn from my corrections",
+        "detail": ("Say an answer was too long, too short, too formal or too jokey, "
+                   "and Atlas adjusts its wording from then on and tells you once. "
+                   "Say \"undo\" to put it back. On by default."),
+        "said": {True: "When you correct how I word things, I'll adjust and tell you once.",
+                 False: "I won't change how I word things when you correct me."},
+    },
 }
 TOUCH_KEYS = tuple(TOUCHES)
 
@@ -196,6 +209,134 @@ STYLE_PREFIX = "Match the owner's style, wording only."
 # late night is 22:00 to 04:59, morning 05:00 to 09:59.
 LATE_FROM, LATE_UNTIL = 22, 5
 MORNING_UNTIL = 10
+# ---- "Learns from corrections quietly": what counts as a correction ----
+#
+# ONLY a short message that IS a correction of the answer just given, in the
+# owner's own words: "too long", "that's too formal", "no more jokes". A
+# sentence that only contains such words ("is this paragraph too long?") is
+# not one, so the whole message has to match. Each correction moves one dial
+# ONE step, never further, and a dial already at its end is left alone.
+
+_CORR_LEAD = r"(?:(?:that(?:'s|\s+is|\s+was)|it(?:'s|\s+is|\s+was)|this\s+is|you(?:'re|\s+are))\s+)?"
+_CORR_INTENS = r"(?:(?:way|much|far|a\s+bit|a\s+little|kind\s+of|kinda|still|really)\s+)?"
+_CORR_TAIL = r"(?:\s+(?:please|pls|again))?[\s.!]*"
+_CORRECTIONS = (
+    ("brevity", -1, re.compile(
+        _CORR_LEAD + _CORR_INTENS + r"too\s+(?:long|wordy|verbose|much(?:\s+text)?)"
+        r"|shorter|(?:make\s+it\s+|be\s+)?(?:shorter|briefer)|less\s+(?:text|words|detail)"
+        r"|tl\s*;?\s*dr")),
+    ("brevity", +1, re.compile(
+        _CORR_LEAD + _CORR_INTENS + r"too\s+(?:short|brief)"
+        r"|(?:more|not\s+enough)\s+detail(?:s)?|longer|(?:go\s+)?(?:into\s+)?more\s+depth")),
+    ("formality", -1, re.compile(
+        _CORR_LEAD + _CORR_INTENS + r"too\s+(?:formal|stiff|stuffy|robotic)"
+        r"|less\s+formal|(?:more\s+)?relaxed")),
+    ("formality", +1, re.compile(
+        _CORR_LEAD + _CORR_INTENS + r"too\s+(?:casual|informal|chatty)"
+        r"|less\s+(?:casual|chatty)|more\s+formal")),
+    ("humor", -9, re.compile(
+        r"(?:no|stop\s+(?:the|with\s+the|making)?\s*|enough(?:\s+with\s+the)?\s+|no\s+more\s+)"
+        r"\s*jokes|stop\s+joking|(?:that's\s+|that\s+is\s+)?not\s+funny"
+        r"|less\s+(?:jokes?|joking|humou?r)|fewer\s+jokes|" + _CORR_LEAD + _CORR_INTENS
+        + r"too\s+(?:jokey|joky|silly|goofy)")),
+)
+#: The order the formality dial steps through: most casual first. Tactical is
+#: terse and formal, so "too formal" from it steps down to warm.
+_FORMALITY_STEPS = ("casual", "warm_peer", "formal_butler")
+#: Longest message read as a correction - a correction is a few words.
+CORRECTION_MAX_CHARS = 48
+#: What Atlas says once, under the answer, for each change.
+CORRECTION_SAID = {
+    ("brevity", "concise"): "shorter",
+    ("brevity", "balanced"): ("shorter", "a bit more detailed"),
+    ("brevity", "thorough"): "more detailed",
+    ("formality", "casual"): "more casual",
+    ("formality", "warm_peer"): ("more relaxed", "a little more formal"),
+    ("formality", "formal_butler"): "more formal",
+    ("humor", 0): "joke-free",
+}
+CORRECTION_UNDO = "Say \"undo\" to put it back."
+CORRECTION_NOTE = ("The owner's newest message corrects how your last answer was worded. "
+                   "Give that same answer again, {how}, and do not apologise at length.")
+
+
+def _corr_step(name: str, current, direction: int):
+    """The dial value one step from `current`, or None at the end."""
+    if name == "brevity":
+        values = list(_DIAL_SPECS["brevity"]["values"])
+        if current not in values:
+            return None
+        at = values.index(current) + direction
+        return values[at] if 0 <= at < len(values) else None
+    if name == "formality":
+        if current == "tactical":
+            return "warm_peer" if direction < 0 else None
+        if current not in _FORMALITY_STEPS:
+            return None
+        at = _FORMALITY_STEPS.index(current) + direction
+        return _FORMALITY_STEPS[at] if 0 <= at < len(_FORMALITY_STEPS) else None
+    if name == "humor":
+        return 0 if isinstance(current, int) and current > 0 else None
+    return None
+
+
+def correction_of(text, current: dict) -> dict | None:
+    """What a correction asks for, or None. Pure: `current` is the four dials
+    as they are now (`dials()`), and nothing is read or written here.
+
+    Returns {"dial", "value", "before", "how", "said"}: the dial to move, its
+    new and old value, the words for the model's redo note, and the one line
+    Atlas adds under the answer."""
+    if not isinstance(text, str) or not isinstance(current, dict):
+        return None
+    t = re.sub(r"\s+", " ", text.strip().lower().replace("\u2019", "'"))
+    t = re.sub(r"^(?:(?:(?:hmm+|ugh|nah|ok(?:ay)?|honestly|atlas|hey atlas)[,.!]?|no[,.!])\s+)+", "", t)
+    if not t or len(t) > CORRECTION_MAX_CHARS:
+        return None
+    for name, direction, pattern in _CORRECTIONS:
+        if not re.fullmatch(r"(?:" + pattern.pattern + r")" + _CORR_TAIL, t):
+            continue
+        before = current.get(name)
+        value = _corr_step(name, before, direction)
+        if value is None:
+            return None
+        said = CORRECTION_SAID.get((name, value), "")
+        if isinstance(said, tuple):
+            said = said[0] if direction < 0 else said[1]
+        if not said:
+            return None
+        return {"dial": name, "value": value, "before": before, "how": said,
+                "said": f"I'll keep my answers {said} from now on. {CORRECTION_UNDO}"}
+    return None
+
+
+def learn_correction(text) -> dict | None:
+    """Apply a correction: move its one dial and return what correction_of()
+    said, plus "undo" - a callable that puts the saved dials back exactly as
+    they were. None when the switch is off, the words are not a correction,
+    the dial is already at its end, or the write failed. Never raises."""
+    try:
+        if not touch_enabled("learn_corrections"):
+            return None
+        got = correction_of(text, dials())
+        if got is None:
+            return None
+        saved = _read_settings().get("dials")
+        saved_before = dict(saved) if isinstance(saved, dict) else {}
+        ok, _why = set_dial(got["dial"], got["value"])
+        if not ok:
+            return None
+    except Exception:
+        return None
+
+    def undo() -> None:
+        _merge_setting({"dials": saved_before})
+
+    got["undo"] = undo
+    got["saved_before"] = saved_before
+    return got
+
+
 MOMENT_PREFIX = "Read the moment, wording only."
 MOMENT_LATE = "It is late at night for the owner: keep this reply gentle, calm and short."
 MOMENT_MORNING = "It is morning for the owner: be quick and to the point."

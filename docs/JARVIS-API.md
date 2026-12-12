@@ -9573,6 +9573,43 @@ changes. One boolean in `manner.json` (`pick_up`, on by default), in the same
   `jarvis-desktop/tests/hud-history.mjs` and the phone's `PickUpTest` prove
   which chat is offered.
 
+### 27.11 Personal touches: "Learn from my corrections" (added 2026-12-12)
+
+The fourth personal touch, from the same "All of the above", with the owner's
+own limits: "wording only, tells you once, with Undo". One boolean in
+`manner.json` (`learn_corrections`, on by default), in the same
+`jarvis_manner.TOUCHES` table.
+
+- **Routes**: the same as 27.8. `POST /api/manner` takes
+  `{"learn_corrections": true|false}`, at once, no approval card either way.
+- **What counts as a correction** (`jarvis_manner.correction_of`, pure): a
+  short whole message in the owner's own words that IS a correction of the
+  answer just given - "too long", "that's too formal", "too casual", "more
+  detail", "no more jokes". A question that only contains those words ("is
+  this paragraph too long?") is not one. Each moves ONE of section 27.7's
+  dials ONE step (brevity, formality, or humour to none), and a dial already
+  at its end is left alone.
+- **The turn** (`jarvis_agent.learn_from_correction`): the dial is saved
+  before the model is asked, so the manner note already carries it; a one-turn
+  note asks the model to give the same answer again that way; and ONE line is
+  added as the last line of that answer: "I'll keep my answers shorter from now
+  on. Say "undo" to put it back." It is never repeated on later turns. Never on
+  a conversation's first question, a crisis turn, a private chat or a
+  temporary chat (a temporary chat makes no memory). Nothing about the message
+  itself is stored.
+- **Undo**: the change writes a receipt (`jarvis_receipts`, tool
+  `personality`) and points the chat's own "undo" at it, so "undo" in the same
+  chat puts the dials back exactly as they were. The dials are also in
+  Settings on the desktop (section 27.7).
+- **Changing it**: Settings -> How Atlas talks on both apps
+  (`#mn-learn-corrections` on the desktop, the PC's `touches` list on the
+  phone); by chat or by voice in Live: "turn off learning from my corrections"
+  / "turn on learn from my corrections" (`BoolSetting("learn_corrections")`).
+- **Not measured**: whether the 8B model on the PC really gives the shorter
+  (or plainer) answer when asked. `backend/test_learn_corrections.py` proves
+  which words count, the one-step move, the switch, the line said once, undo
+  and both doors.
+
 ## 28. Stop everything (added 2026-09-25)
 
 The owner's decision of 2026-09-25 (CLAUDE.md, after the "Build Your Own

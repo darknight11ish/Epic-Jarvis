@@ -688,6 +688,13 @@
     "id": "pick_up",
     "on": true,
     "title": "Offer to pick up where we left off"
+   },
+   {
+    "default": true,
+    "detail": "Say an answer was too long, too short, too formal or too jokey, and Atlas adjusts its wording from then on and tells you once. Say \"undo\" to put it back. On by default.",
+    "id": "learn_corrections",
+    "on": true,
+    "title": "Learn from my corrections"
    }
   ],
   "user_personalities": [],

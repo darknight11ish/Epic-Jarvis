@@ -66,6 +66,7 @@ const TOUCH_ROWS = [
   ["match_style", $("mn-match-style"), $("mn-match-style-detail")],
   ["read_moment", $("mn-read-moment"), $("mn-read-moment-detail")],
   ["pick_up", $("mn-pick-up"), $("mn-pick-up-detail")],
+  ["learn_corrections", $("mn-learn-corrections"), $("mn-learn-corrections-detail")],
 ];
 
 /** The personality half of the answer (personalities.js). */

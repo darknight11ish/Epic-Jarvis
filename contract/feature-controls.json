@@ -530,7 +530,8 @@
           "humor",
           "match_style",
           "read_moment",
-          "pick_up"
+          "pick_up",
+          "learn_corrections"
         ],
         "turn_on": "turn on humour",
         "turn_off": "turn off humour",
@@ -582,7 +583,8 @@
         "humor",
         "match_style",
         "read_moment",
-        "pick_up"
+        "pick_up",
+        "learn_corrections"
       ],
       "own_intents": [
         "manner_from_now_on"
@@ -10279,6 +10281,24 @@
       "reason": "switch present on the desktop Settings page"
     },
     {
+      "key": "learn_corrections",
+      "names": [
+        "learning from my corrections",
+        "learn from my corrections",
+        "learning from corrections",
+        "learn from corrections",
+        "the learn from corrections switch"
+      ],
+      "section": "manner",
+      "desktop_row": "mn-learn-corrections",
+      "turn_on": "turn on learning from my corrections",
+      "turn_off": "turn off learning from my corrections",
+      "resolved": true,
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "switch present on the desktop Settings page"
+    },
+    {
       "key": "learn_sensitive_topics",
       "names": [
         "remembering sensitive topics automatically",
@@ -11011,6 +11031,16 @@
     {
       "id": "mn-pick-up",
       "label": "Offer to pick up where we left off",
+      "section": "manner",
+      "owner": "desktop",
+      "phone_key": null,
+      "in_settings_html": true,
+      "in_desktop_catalog": true,
+      "in_phone_catalog": false
+    },
+    {
+      "id": "mn-learn-corrections",
+      "label": "Learn from my corrections",
       "section": "manner",
       "owner": "desktop",
       "phone_key": null,
