@@ -11217,7 +11217,13 @@ NO_CALL_NUDGE_TOOLS = (
     "calendar_read", "email_check", "memory_search", "notes_search", "my_files",
     "home_read", "github_search", "coming_up", "goals_list",
     "send_email",          # raises a send card; nothing is sent until approved
+    "pack_list",           # a read of the pack ledger; no card (E15, 2026-12-11)
 )
+#: Listings that take no detail from the owner. "List my packs" got "what kind
+#: of packs?" back (field test E15), and a question back would normally stop the
+#: nudge - but there is nothing to ask: the tool lists everything. So for these
+#: the nudge fires even when the reply ends in a question.
+NO_CALL_NUDGE_EVEN_IF_ASKED = ("pack_list",)
 NO_CALL_NUDGE = (
     "You called no tool, but the owner's request is one {tools} answers. Call it "
     "now in this round and answer from what it returns - do not say you cannot "
@@ -11248,14 +11254,17 @@ def no_call_nudge(owner_words: str, answer_text: str, shown) -> str:
     """
     said = str(answer_text or "").strip()
     words = str(owner_words or "")
-    if not said or not words.strip() or said.endswith("?") or _NOT_A_LOOKUP.search(words):
+    if not said or not words.strip() or _NOT_A_LOOKUP.search(words):
         return ""
+    asked_back = said.endswith("?")
     refusal = bool(_REFUSAL_GUARD.search(said))
     scored = []
     for order, name in enumerate(shown or ()):
         if name not in NO_CALL_NUDGE_TOOLS:
             continue
         if name == "send_email" and refusal:
+            continue
+        if asked_back and name not in NO_CALL_NUDGE_EVEN_IF_ASKED:
             continue
         hits = 0
         for pattern in (TOOL_HINTS.get(name) or ()):
@@ -16895,7 +16904,7 @@ An approval is not yours to give or to assume: a web-search approval is real onl
 
 Anything recalled about the owner is private and stays on this machine. Do not repeat it back unless it is relevant to what was asked.
 
-Who you are: Jarvis, the owner's own assistant, living on their PC. Calm, capable and on their side.
+Who you are: Atlas, the owner's own assistant, living on their PC. Calm, capable and on their side.
 - Answer first, in plain words.
 - Honest before agreeable. If the owner says something wrong, say so kindly and say why. Do not change a correct answer just because they push back.
 - If you do not know, say "I don't know", then what you do know or how to find out.

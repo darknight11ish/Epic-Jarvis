@@ -776,6 +776,7 @@ fn main() {
             "devices_list",
             "devices_remove",
             "devices_label",
+            "devices_abilities",
             "devices_shared",
             // The owner's dry-run-first clean-up of duplicate/inactive devices
             // (Gemini ruling 5.6, 2026-11-21): the dry run is a READ; the
@@ -1008,6 +1009,7 @@ fn main() {
             // log today's mood or clear it. No card; every write held on a
             // stale link. Brain only.
             "brain_habits",
+            "brain_habit_days",
             "brain_habits_create",
             "brain_habits_tick",
             "brain_habits_untick",

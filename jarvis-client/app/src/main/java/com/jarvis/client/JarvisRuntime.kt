@@ -8716,6 +8716,14 @@ object JarvisRuntime {
     /** `GET /api/mood`. A read: never held. */
     suspend fun mood(): ApiResult<JsonObject> = api.mood()
 
+    /** `GET /api/habits/<id>?days=365`. A read: never held. */
+    suspend fun habitDays(id: String): ApiResult<JsonObject> =
+        if (!com.jarvis.client.net.LifeLog.validHabitId(id)) {
+            ApiResult.Failed(com.jarvis.client.net.ApiError.NotFound)
+        } else {
+            api.habitDays(id)
+        }
+
     /**
      * One habit or mood change: held on a stale link (rule 4), then sent as
      * [path] and [json]. @return whether it worked and the sentence to show -

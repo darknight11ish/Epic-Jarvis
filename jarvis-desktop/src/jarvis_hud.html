@@ -1617,6 +1617,30 @@ html[data-hud-shell="three-column"] .core-expand{
   font-size:10px; padding:4px 8px;
 }
 html[data-hud-shell="three-column"] #shell[data-core="pinned"] #reactor{width:calc(96px * var(--face-scale, 1)); height:calc(96px * var(--face-scale, 1));}
+/* A SHORT WINDOW KEEPS THE CHAT BOX ON SCREEN (field test E17, 2026-12-07: at
+   1280 by 720 the box sat below the bottom edge and could not be scrolled to).
+   The face is the one big part that never shrank, so on a short window it is
+   capped by the window's own height: the log takes what is left and the
+   composer stays inside the window. Only the face gets smaller; the face size
+   setting still works above these heights. A pinned (small) core is already
+   small, so it keeps its own rule. */
+@media (max-height: 800px){
+  html[data-hud-shell="three-column"] #shell:not([data-core="pinned"]) #reactor{
+    width:min(calc(220px * var(--face-scale, 1)), 22vh);
+    height:min(calc(220px * var(--face-scale, 1)), 22vh);
+  }
+}
+@media (max-height: 680px){
+  html[data-hud-shell="three-column"] #shell:not([data-core="pinned"]) #reactor{
+    width:min(calc(220px * var(--face-scale, 1)), 12vh);
+    height:min(calc(220px * var(--face-scale, 1)), 12vh);
+  }
+}
+/* So short that even a small face costs the box its room: the face steps aside
+   (the "Expand core" button and the rest of the page are unchanged). */
+@media (max-height: 560px){
+  html[data-hud-shell="three-column"] #shell:not([data-core="pinned"]) .reactor-wrap{display:none;}
+}
 html[data-hud-shell="three-column"] #shell[data-core="pinned"] .reactor-wrap{
   flex-direction:row; justify-content:flex-start; gap:16px; padding:6px 22px 4px;
 }

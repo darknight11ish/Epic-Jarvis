@@ -1,1 +1,0 @@
-- **The score baseline is now the exact first run (2026-12-09).** `docs/tool-eval-baseline.json` is built from the saved results file `docs/tool-eval-results-2026-12-08.json` instead of typed headline numbers; the pass counts were the same, only the prompt-size figures changed.

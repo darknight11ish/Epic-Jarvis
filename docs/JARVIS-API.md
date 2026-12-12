@@ -35330,6 +35330,7 @@ card-gated rule for sensitive facts).
 | `GET /api/habits` | every habit, newest first, each with its own recent ticks (rows, never a rate) | none |
 | `POST /api/habits` | create a habit: its own words, an optional `rule`; sets up ONE repeating job of kind `habit_checkin` at once | **none** - the cardless `plain_repeat` class, like a plain repeating reminder (decided 2026-09-26) |
 | `GET /api/habits/<id>` | one habit and its ticks | none |
+| `GET /api/habits`, `GET /api/habits/<id>` with `?days=N` | the same, with ticks going back N days instead of 30 (1 to 400; a missing or unreadable value means 30). Both apps ask `?days=365` on one habit for its year grid and month calendar (2026-12-11, display only: nothing is sent, nothing is worked out but a plain count of ticked days) | none |
 | `POST /api/habits/<id>/tick` | record ONE tick, body `{"day"?: "YYYY-MM-DD", "words"?}` | none - the same class as ticking a to-do |
 | `POST /api/habits/<id>/untick` | take back one day's tick | none |
 | `POST /api/habits/<id>/stop` | stop tracking: deletes the repeating job and **keeps every tick** | none - immediate, one tap |
@@ -43163,6 +43164,17 @@ Not field-tested on a real PC.
 No new route and no new field: the apps compare the owner's typed words with the project names they already read from `GET /api/projects` (kept on the device, at most five minutes), on the device. If exactly one project is named, Atlas shows "That sounds like your project X. Chat inside it?" with two buttons. **Chat inside it** does what choosing the project does (a new chat that sends `project`, section 88.7); **Not now** is remembered for the rest of that conversation. It is only ever a question: nothing switches by itself, nothing about the words is sent to the PC for it, and it is never offered in a project chat, in Incognito, or for a name under 4 letters or on the stoplist (work, home, notes, ...). The rule and its cases are one table, `contract/project-offer-cases.json` (`jarvis-desktop/tests/chat-project.mjs`, the phone's `ProjectOfferTest`). Desktop: the Alt+Space bar and the HUD page. Phone: Home, under the chat. Not field-tested on a real PC or phone.
 
 
+## 239. What each paired phone may do: per-phone abilities (added 2026-12-11)
+
+KDE Connect idea 1 (ideas only). Until now every ability was a PC-wide switch; since a device key names its device (section 90) the PC can narrow ONE phone. `backend/jarvis_devices.py` (shipped whole, no patch).
+
+- **The abilities** (`ABILITIES` in the module, same ids everywhere): `media` (`/api/media`, `/api/media/control`), `notifications` (`/api/notifications/phone`), `upload` (`/api/upload/*`), `receive_files` (`/api/files/send`, `/download`, `/ack`). A prefix matches the path and anything below it, never a lookalike.
+- **All ON until switched OFF.** A device row holds only `abilities_off` (a list of ids). Absent means everything on, so no registry is migrated; an id this build does not know is kept and ignored; a list that is not a list of strings makes the registry unreadable, like a bad label. A removed and re-paired phone starts with everything on.
+- **`GET /api/devices`** adds `abilities: [{"id", "what", "on"}]` to every paired phone's row (not the PC's) and `can_set_abilities` (true only for a request from this PC).
+- **`POST /api/devices/abilities`** `{"id", "ability", "on"}` - this PC only (`403 {"pc_only": true}` from any other device, so a phone cannot widen itself), no card (everything starts on, and the owner is at the PC). **200** `{"ok", "id", "ability", "on", "abilities", "said"}`; **400** `bad_request` / `no_such_ability` / `not_narrowable` (the PC); **404** `no_such_device`. Audit line `devices.ability` (ids only).
+- **Enforcement** is in the token check, by path, for a device key only; this PC and the old shared key are never narrowed. A switched-off route answers **423** `{"ok": false, "reason": "ability_off", "ability": "<id>", "error": "<sentence>"}`. It is not 401/403 on purpose: the phone reads those as "your key is bad, pair again".
+- **Desktop:** Settings, Devices, a checkbox per ability on each phone (`devices.js`, command `devices_abilities`). **Phone:** read-only "Switched off on your PC: ..." under each phone (`Devices.abilitiesLine`). See `docs/ARCHITECTURE.md` section 8.
+- **Tests:** `backend/test_devices.py` (`t_per_phone_abilities`), `jarvis-desktop/tests/devices.mjs`, `DevicesTest.kt`. **Not field-tested on a real phone.**
 ## Open the Projects screen by chat (2026-12-11)
 
 "Open my projects", "open projects", "open the project board", "show my projects" and "show the Atlas project" (the name must be a project in projects.db; otherwise the sentence is not claimed and goes on as before) open the Brain's Projects tab. They never reach the model, raise no card and change nothing. `X-Jarvis-Route` carries `quick: "open_app"` (for "open ...") or `quick: "project_open"` (for "show ...") plus:

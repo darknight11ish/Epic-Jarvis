@@ -1,1 +1,0 @@
-- **Jarvis asks "when?" instead of guessing a time for "remind me to call the garage" (2026-12-08).** The first real score showed the model setting a reminder with no time. The reminder tool's own description now says to ask when no time was given. Not yet measured on the real model.
