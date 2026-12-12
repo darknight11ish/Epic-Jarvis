@@ -1,0 +1,1 @@
+- **Fewer look-alike faces in the pickers.** Geodesic and Kirkwood, the two faces that looked most like Fullerene and Orbit, now wait behind a "Show 2 more faces" button in the desktop's Faces window, the HUD's faces panel and the phone's Appearance screen. Nothing is removed: one press shows them again, and the face you are wearing always stays in the list.
