@@ -6585,6 +6585,16 @@ object JarvisRuntime {
     /** `GET /api/update/status` - what the PC's update state is, in its own words. */
     suspend fun updateStatus(): ApiResult<JsonObject> = api.updateStatus()
 
+    // ------------------------------------------------------ model status ----
+    // "Loaded now" and "Measured results" (docs/JARVIS-API.md 160.1 and 160.2;
+    // net/ModelStatus.kt). Reads only: nothing is loaded, switched or measured.
+
+    /** `GET /api/models/resources` - what is loaded on the PC, in its own words. */
+    suspend fun modelResources(): ApiResult<JsonObject> = api.modelResources()
+
+    /** `GET /api/models/measured` - what benchmarks already measured on the PC. */
+    suspend fun modelMeasured(): ApiResult<JsonObject> = api.modelMeasured()
+
     /**
      * Ask the PC for the update. ONE approval card is raised there; nothing is
      * downloaded or changed before the owner approves it. A stale link is held

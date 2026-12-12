@@ -4066,13 +4066,14 @@ owner's 2026-09-20 decision makes the phone's install a name TYPED by hand - a
 list of what could be installed is exactly the thing kept off it, and a phone
 version of this screen would be that list. The benchmark is the other half of
 the reason: it measures the PC's own graphics cards, which the phone cannot run
-or see. So the seven routes the advisor uses (`GET /api/models/recommendations`,
-`GET /api/models/resources` (added 2026-11-09: the loaded-model/resources
-read, PC-only for the same reason), `GET /api/models/measured` (added
-2026-11-09: the stored benchmark rows, PC-only for the same reason),
+or see. So five of the seven routes the advisor uses (`GET /api/models/recommendations`,
 `POST /api/models/check`, `POST /api/models/benchmark`, `POST
 /api/presets/recommend`, `POST /api/presets/recommend/opinion`) are
 `deliberate` in `tools/check_parity.py`, and neither app claims a phone half.
+The other two - `GET /api/models/resources` and `GET /api/models/measured`
+(added 2026-11-09) - are reads the phone shows since 2026-12-12 (see the
+"Loaded now" bullet below): they name no model the PC does not already have,
+so they are not the catalogue.
 **Nothing here adds an uncarded way to change the machine:** the download and
 the preset apply are the two commands that already existed, each raising its own
 PC card, and the advisor itself only asks questions - the check sends an empty
@@ -5265,8 +5266,10 @@ where"*; `docs/JARVIS-API.md` section 160). The seven routes
 2026-11-09: the loaded-model/resources read), `GET /api/models/measured`
 (added 2026-11-09: the stored benchmark rows), `POST /api/models/check`,
 `POST /api/models/benchmark`, `POST /api/presets/recommend` and
-`POST /api/presets/recommend/opinion`) are PC-only in the backend itself: each
-one answers 403 from any device but this PC, checked with
+`POST /api/presets/recommend/opinion`) are PC-only in the backend itself, but
+for the two reads `jarvis_model_recommendations.PHONE_READABLE` names
+(resources and measured, readable from a paired phone since 2026-12-12): each
+other one answers 403 from any device but this PC, checked with
 `jarvis_owner_check.from_this_pc` **before** a body is read - the same rule the
 media index's write route and the Brain's read routes use. The reason is
 `CLAUDE.md`'s existing line that the phone must not grow a model catalogue
@@ -5537,9 +5540,7 @@ what is missing is only the Settings screen agreeing about who turned it off.
 - **The per-repository GitHub watcher has no screen in either app, on purpose (2026-11-07).** It is controlled entirely by one sentence in chat and in Jarvis Live - the same matcher, the same runner, the same store - and what it would have said is read from the existing `GET /api/watch/decisions` route. So neither app gains a page, a toggle or a card: adding a screen to only one of them would be the one-sided case, and adding the same screen to both would duplicate a control the owner asked to be conversational ("through jarvis live and chat").
 
 
-- **The Brain's "Loaded now / Resources" plate is the PC's alone, and that is one-sided on purpose (2026-11-09).** The owner asked the Model pane to say what is loaded into Jarvis right now, how much memory it uses of each graphics card, what else of the computer it is using, and what the context size is (JARVIS-API section 160.1; `GET /api/models/resources`). The answer is measured from the PC itself - each Ollama lane's own `/api/ps`, `nvidia-smi`'s card and compute-process rows, and the web server process's own memory and processor numbers - so the backend serves it PC-only (`jarvis_owner_check.from_this_pc` refuses another device with 403 before the read), and `tools/check_parity.py` classifies the route `deliberate` with this reason. There is no phone plate: the phone already lists the installed models it can switch between, and a phone screen of the PC's cards and processes would be a second, staler copy of facts only the PC can measure - not a parity gap. Both apps are unchanged in what they can do; the desktop gains the plate and the corrected COMPUTE panel words, and nothing here raises a card, loads a model or changes a setting.
-
-- **The Brain's "Measured results" plate is the PC's alone too, and that is one-sided on purpose (2026-11-09).** The card shows what benchmarks have ALREADY measured on this PC - the speed runs and the five-suite scorecards from the two stores `jarvis_bench` writes (`BenchLog`/`bench.jsonl` and `ScoreLog`/`bench-scores.jsonl`, the same two JARVIS-API section 205 answers "what have you measured" from), served read-only at `GET /api/models/measured` (JARVIS-API section 160.2). It is PC-only for the same reason as its neighbour and one more of its own: a benchmark measures the PC's own graphics cards and its own Ollama lanes, so the only screen that can run one is the one that holds the run that produced these rows. A phone copy would be a second, staler view of facts the phone can neither produce nor verify, and it would put the run's model names and numbers on a device the owner deliberately keeps out of the model-catalogue surface. `jarvis_owner_check.from_this_pc` refuses another device with 403 before the read, and `tools/check_parity.py` classifies the route `deliberate` with this reason. Nothing is removed from the phone: it still lists the models it can switch between and still has its own benchmark sentence in chat (section 205's answer, which needs no route). The desktop gains the plate; nothing here starts a run, loads a model, writes a row or raises a card.
+- **"Loaded now" and "Measured results" are on BOTH apps since 2026-12-12; until then they were the PC's alone.** The owner made the phone their main app and asked for every feature to work there. The two Brain Model plates read `GET /api/models/resources` (what is loaded, on which card, at what context, and what Atlas itself uses; JARVIS-API section 160.1) and `GET /api/models/measured` (the benchmark rows already stored; section 160.2). Both are reads that name no model the PC does not already have, so they are not the model catalogue the owner keeps off the phone, and neither loads, switches, measures or downloads anything. The backend now lets a paired phone make exactly these two reads (`jarvis_model_recommendations.PHONE_READABLE`; the server's own origin and token checks still run), while the Hugging Face lookup, the benchmark, the advisor's recommendations and the two preset routes stay PC-only and still answer 403 to a phone before a body is read. The phone's plates (`ui/screens/ModelStatusPlate.kt`, shapes in `net/ModelStatus.kt`) show the PC's own sentences and warnings, up to five stored runs or scorecards, and when the PC read them; a missing number is never shown as zero, and starting a benchmark stays on the PC. Until 2026-12-12 both plates were desktop-only on purpose, because a phone copy would be a staler view of facts only the PC can measure; the plates now say when the PC read them, which is the answer to that.
 
 - **The automatic read-aloud switch is PC-only, and the phone has its own on-device switch - one-sided on purpose (2026-11-07).** The owner asked for a real control over Jarvis reading replies aloud: typed answers stay silent by default, voice answers are spoken, and an answer that uses what Jarvis remembers is read aloud by default in Jarvis Live too, unless it is extremely sensitive. The PC half is the backend-owned `GET/POST /api/read-aloud` switch (ON by default), wired from brain to mouth by the ready plug-in `plugins/ready/read-aloud` (`backend/jarvis_read_aloud.py`, `backend/test_read_aloud.py`): the Settings switch, the chat/Live sentences and the HUD quickbar all speak the same state, and a model answer can never toggle it. The phone half is its own local switch (`MemoryAloud`, `PrivateAloud`, default ON including "hey Jarvis"/Live), its own chat sentences and its own per-answer Read out loud in the message menu; the phone never calls `/api/read-aloud`. That is deliberate: the PC route controls the PC's speakers, and a phone change must not silence or unmute the desktop by accident. `tools/check_parity.py` classifies `/api/read-aloud` as `deliberate` with that reason; what is one-sided is the *switch's owner*, not the permission, and both apps still show every answer and the same sensitive-answer rule.
 
