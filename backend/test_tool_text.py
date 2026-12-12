@@ -342,7 +342,18 @@ PER_TOOL_EXCEPT = {"browser_control": 600, "control_phone": 540,
                    # request does not carry (which project, which task). 470
                    # leaves 30 tokens of headroom, the same shape as the
                    # exceptions above.
-                   "android_app": 470}
+                   "android_app": 470,
+                   # The combined tools of 2026-12-12 (the Atlas tool review's
+                   # change 3). Each one is shown IN PLACE OF its members, so the
+                   # number to compare is the members' own total, measured on
+                   # this tree with this module's rule: github_pr_read 361
+                   # against 1,205 for the three it stands in for,
+                   # github_issue_edit 348 against 727, project_plan 405 against
+                   # 1,023 (five tools), work_items 312 against 572. Each still
+                   # names every job's arguments, which is what makes a `do`
+                   # callable. About 20 tokens of headroom each.
+                   "github_pr_read": 380, "github_issue_edit": 370,
+                   "project_plan": 420, "work_items": 330}
 
 #: The pairs the research found the model mixes up, each told apart both ways.
 CONFUSABLE = (("memory_search", "notes_search"), ("home_read", "home_control"),

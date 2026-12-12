@@ -140,8 +140,10 @@ def t_off_the_model_is_sent_what_it_was_sent_before():
     # Every allowed tool, in order - less the members a combined tool stands
     # in for (COMBINED_TOOLS, the tool cleanup of 2026-12-12), which still
     # run when called by name but are not shown twice.
-    before = [AG.TOOLS[n].schema(AG.offered_tools(enabled))
-              for n in AG.shown_tool_names(AG.offered_tools(enabled))]
+    # Each description is written against the SHOWN list, so a look-alike
+    # hint names the combined tool rather than a hidden member (2026-12-12).
+    shown = AG.shown_tool_names(AG.offered_tools(enabled))
+    before = [AG.TOOLS[n].schema(shown) for n in shown]
     check("the same tools, the same words, the same order", bodies[0]["tools"] == before)
     check("no more_tools", AG.MORE_TOOLS not in names(bodies[0]))
 

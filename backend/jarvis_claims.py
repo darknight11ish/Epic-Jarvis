@@ -251,6 +251,11 @@ READ_ONLY_TOOLS = frozenset({
     # left in NEITHER set at first, which backend/test_smarter_answers.py caught
     # on 2026-11-09 ("every tool jarvis_agent offers is read-only or an action").
     "project_read",
+    # Three of the combined tools of the second tool cleanup (2026-12-12,
+    # PR "merge look-alike tools"): every job of each is a read, so they sit
+    # with the reads. Their calls are rewritten into the member's own before
+    # they run, so a step is still recorded under the member's name.
+    "github_pr_read", "read_web", "atlas_abilities",
 })
 
 #: The other half of the same classification (audit H4): every tool that can
@@ -405,6 +410,10 @@ ACTING_TOOLS = frozenset({
     # change the owner's own entries, so a claim they ran must be corrected
     # unless one did.
     "snooze_scheduled", "edit_scheduled",
+    # The five combined tools of the second tool cleanup (2026-12-12) that
+    # have a writing job: same reason as `skills_and_plugins` above.
+    "github_issue_edit", "goal_change", "notes_app_add", "project_plan",
+    "work_items",
 })
 
 #: The line added to a typed answer that claimed an action nobody took.
