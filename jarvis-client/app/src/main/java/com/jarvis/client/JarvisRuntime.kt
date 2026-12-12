@@ -3471,6 +3471,24 @@ object JarvisRuntime {
         scope.launch { applyFocusPreset(id, context) }
 
     /**
+     * Sets the preset the PC loads when Atlas starts, or clears it when [id] is
+     * null ([StartupPreset]). Setting raises the PC's one card, so it is held on
+     * a stale link (rule 4); clearing is a tightening and never is. The preset
+     * list is read again afterwards so the "Now:" line shows the PC's value.
+     */
+    suspend fun setStartupPreset(id: String?): String {
+        if (id != null) actionBlocker()?.let { return it }
+        val (code, body) = api.startupPreset(id)
+        val said = if (code == 401 || code == 403) {
+            noticeFor(com.jarvis.client.net.ApiError.BadToken)
+        } else {
+            com.jarvis.client.net.StartupPreset.said(code, body)
+        }
+        if (code != 0) runCatching { readPresetsNow() }
+        return said
+    }
+
+    /**
      * [useFocusPresetNow] for a caller that has its own coroutine: the same
      * press, awaited. Kept for tests and direct callers; the plate uses the
      * non-suspending form because a screen's own scope is exactly what used to

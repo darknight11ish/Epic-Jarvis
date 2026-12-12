@@ -359,15 +359,16 @@ SECTIONS: tuple = (
                               "what are you about to work on"), app="desktop"),
     # "Startup preset" (2026-11-22, the startup-preset settings PR): the preset
     # Atlas loads by itself when it starts - the focus presets plus "No
-    # preset". DESKTOP ONLY: the card is settings.html's id="startup-preset"
-    # and its ONE write is the narrow `set_startup_preset` command in
-    # focus_presets.rs, which posts that ONE route (/api/work/startup-preset)
-    # and returns the PC's own JSON unchanged. The phone has no row for it, and
-    # cannot choose what the PC loads before it is asked anything; section 8 of
-    # docs/ARCHITECTURE.md records that one-sided decision and
-    # tools/check_parity.py classifies the route "deliberate" (PC-only). The row
-    # becomes `app="both"` in the same one-word way the focus-presets row above
-    # says if the phone ever lands its own selector.
+    # preset". The Settings CARD is the desktop's (settings.html
+    # id="startup-preset", written through the narrow `set_startup_preset`
+    # command in focus_presets.rs), so this row stays app="desktop" the same
+    # way the focus-presets row above does: the phone has no Settings row for
+    # either. Since 2026-12-12 the phone sets it too, from its own "Load at
+    # start-up" rows under the focus presets inside the Brain's Hardware plate
+    # (FocusPresetsPlate.kt), posting the same ONE route
+    # (/api/work/startup-preset): setting one raises the PC's one card,
+    # clearing is instant. OpenPlace.kt opens that plate for this id, and
+    # tools/check_parity.py classifies the route "ported".
     Section("startup-preset", ("startup preset", "the startup preset",
                                "the preset jarvis starts with",
                                "which preset jarvis starts with",

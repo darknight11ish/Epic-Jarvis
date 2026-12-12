@@ -3882,6 +3882,27 @@ class JarvisApi(
         }
 
     /**
+     * Sets or clears the start-up preset ([StartupPreset]): `{"preset": id}`
+     * raises the PC's ONE card and waits on it, so this rides the long client;
+     * `{"clear": true}` is done at once. Returns (status, body); 0 when the PC
+     * could not be reached.
+     */
+    suspend fun startupPreset(id: String?): Pair<Int, JsonObject?> = withContext(Dispatchers.IO) {
+        val target = url(StartupPreset.PATH) ?: return@withContext 0 to null
+        val req = Request.Builder()
+            .post(StartupPreset.body(id).toString().toRequestBody("application/json".toMediaType()))
+            .url(target)
+            .authed()
+            .build()
+        runCatching {
+            cardCall.newCall(req).execute().use { resp ->
+                val text = resp.body?.string().orEmpty()
+                resp.code to runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }.getOrNull()
+            }
+        }.getOrElse { 0 to null }
+    }
+
+    /**
      * The one work-setup POST: choosing a setup ([WorkSetups.CHOOSE_PATH]).
      * Anything else is refused here, before anything is sent - choosing
      * switches no model, and the switch a chosen setup may need is the existing

@@ -6018,6 +6018,16 @@ what is missing is only the Settings screen agreeing about who turned it off.
   reason is the ruling's own: concurrent Pixel 9 + OnePlus polling is expected,
   and pruning paired devices is an administrative, destructive-adjacent action
   whose backup lives on the host filesystem.
+- **Replaced 2026-12-12: the phone sets the start-up preset too.** The owner
+  asked for every feature that makes sense on the phone (2026-12-12), and this
+  one does - the phone already lists the same presets. Its "Load at start-up"
+  rows sit under the focus presets inside the Brain's Hardware plate
+  (`FocusPresetsPlate.kt`, words in `net/StartupPreset.kt`) and post the same
+  one route. Setting a preset still raises the PC's ONE `change_own_config`
+  card and the phone never answers it; it is held while the link is catching
+  up. Clearing is instant. `tools/check_parity.py` classifies the route
+  `ported`. The paragraph below is the record of the one-sided decision this
+  replaced.
 - **The start-up preset is chosen on the desktop's Settings and nowhere else,
   and that is one-sided on purpose** (2026-11-22; the owner asked for the
   General preset to load by itself when Atlas starts, and for the choice to be

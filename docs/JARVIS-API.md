@@ -42604,6 +42604,16 @@ used (an unreadable file, an id this PC does not have). This block starts
 nothing, writes nothing and raises no card. `restart_reconcile` is reported
 beside it and now also carries the start-up step's outcome (below).
 
+**Both apps set it since 2026-12-12.** The phone's "Load at start-up" rows
+(under the focus presets inside the Brain's Hardware plate,
+`FocusPresetsPlate.kt`; words and the body in `net/StartupPreset.kt`) read this
+block from the same `/api/work` answer and post the same route below:
+`{"preset": "<id>"}` on the long client, because it raises the PC's one card and
+waits on it, held while the link is catching up; `{"clear": true}` at once. The
+phone offers no pending preset and never the Cloud row, and it says the PC's own
+`message` or `error` back. The route needed no change: it never refused another
+device. The words "adds no phone route" below are the record of 2026-11-22.
+
 **`POST /api/work/startup-preset` - NEW.** The route is wired by
 `jarvis_presets.install()`, the module `presets.patch` installs into the HUD -
 the same place `/api/work/apply` and `/api/work/cloud-escalate` live - so no
