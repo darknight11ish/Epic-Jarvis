@@ -31838,6 +31838,16 @@ POST /api/calendar/settings
 | `POST /api/calendar/act` | `{id, do:"delete"}` or `{id, do:"update", ...same fields...}` | 200 `{ok:true, id}` or `{ok:true, event, said}`; 404 `reason:"no_such_event"`; 400 `reason:"no_bulk"` for any bulk verb; 409 `reason:"off"` | **none** - see below |
 | `POST /api/calendar/settings` | `{on: true \| false}` | 200 `{ok:true, on, said}`; 400 when `on` is not a boolean | **none** - a preference you can change back in one press |
 
+**`remind_minutes` rings (2026-12-12).** An event with `remind_minutes` puts its
+next reminder on the shared scheduler as an ordinary one-off `reminder` job
+(`source:"calendar"`, words "Calendar: Title at 14:30 - in 30 minutes"), due that
+many minutes before the start (09:00 for an all-day event). It shows under
+`GET /api/schedule` and rings on the PC and the phone like any reminder, with
+snooze and delete. Only the next occurrence of a repeating event is armed; it is
+re-armed after each write, when the switch changes, and every 10 minutes. A
+reminder moment already in the past is not rung. No route or field is new, so no
+card: the owner set the minutes themselves.
+
 **Deliberately absent: no delete-all, no clear-range, no bulk form of any kind.**
 `/api/schedule/act` keeps the same rule for the same reason, and this project has
 already refused bulk approvals once. A body that asks for `delete_all`, `clear`,
