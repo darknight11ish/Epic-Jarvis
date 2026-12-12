@@ -24724,6 +24724,19 @@ the big coding model", a `BoolSetting` in `jarvis_settings_registry.py`). The
 page row needs its own Rust command and JavaScript, like every other switch on
 that page.
 
+**Both apps have the switch now.** The paragraph above is the record of when
+the route came first. The desktop's row is Settings -> Big model -> "The big
+coding model (30B coder)" (`big_coder.rs`, `big-coder-settings.js`), and since
+2026-12-12 the phone draws the same switch inside its "Big model (slow)" plate
+(`jarvis-client` `net/BigCoder.kt`, `ui/screens/BigCoderPlate.kt`), under the
+owner's ask for full phone parity "where it makes sense". The phone sends only
+`{"on": true|false}` - never `action`, so starting or stopping the mode is not a
+phone button, as it is not a desktop one - on the long card client, because ON
+waits for its card. ON is held on a stale link; OFF never is. The button shows
+what the PC last reported, and the PC's own `message` is what a press says.
+The backend needed no change: it never refused another device for this route
+(the POST records `by: "another device"`).
+
 ### 126.2 The order, which is the contract
 
 1. The switch must be on, no multi-step task may be running, and the gate must

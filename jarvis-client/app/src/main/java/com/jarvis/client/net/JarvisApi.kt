@@ -4204,6 +4204,31 @@ class JarvisApi(
     private suspend fun postId(path: String, id: String): ApiResult<Unit> =
         postJson(path, """{"id":${quote(id)}}""")
 
+    /** `GET /api/big-coder` (section 126) - the big coding model's switch, as the PC reports it ([BigCoder]). */
+    suspend fun bigCoder(): ApiResult<JsonObject> = probe(BigCoder.PATH)
+
+    /**
+     * `POST /api/big-coder {"on"}` - ON raises ONE approval card on the PC and
+     * answers once it is decided, so this rides [cardCall]; OFF is immediate.
+     * The answer's body is kept whatever the status, because the PC's own
+     * sentence ("Not turned on - ...") is what the screen says. Code 0 is no
+     * answer at all.
+     */
+    suspend fun setBigCoder(on: Boolean): Pair<Int, JsonObject?> = withContext(Dispatchers.IO) {
+        val target = url(BigCoder.PATH) ?: return@withContext 0 to null
+        val req = Request.Builder()
+            .post(BigCoder.body(on).toRequestBody("application/json".toMediaType()))
+            .url(target)
+            .authed()
+            .build()
+        runCatching {
+            cardCall.newCall(req).execute().use { resp ->
+                val text = resp.body?.string().orEmpty()
+                resp.code to runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }.getOrNull()
+            }
+        }.getOrElse { 0 to null }
+    }
+
     /** [postJson] on the long client: this POST can raise a card and wait for it. */
     private suspend fun postCard(path: String, json: String): ApiResult<Unit> =
         postJson(path, json, cardCall)

@@ -3185,6 +3185,27 @@ object JarvisRuntime {
         return api.taskAnswer(id, answer)
     }
 
+    // ------------------------------------------------- big coding model ----
+
+    /** Reads `/api/big-coder` ([com.jarvis.client.net.BigCoder]). A read, so not held on a stale link. */
+    suspend fun bigCoder(): ApiResult<JsonObject> = api.bigCoder()
+
+    /**
+     * Asks the PC to turn the big coding model ON (ONE approval card there,
+     * nothing changes before a yes) or OFF (at once). ON is held on a stale
+     * link ([actionBlocker]) because it raises a card; OFF only ever tightens,
+     * so it is never held - the desktop's rule too. Answers the PC's own
+     * sentence.
+     */
+    suspend fun setBigCoder(on: Boolean): String {
+        if (on) actionBlocker()?.let { return it }
+        val (code, body) = api.setBigCoder(on)
+        if (code == 0) return com.jarvis.client.net.BigCoder.NOT_NOW
+        if (code == 404) return com.jarvis.client.net.BigCoder.OLD_PC
+        if (code == 401 || code == 403) return noticeFor(com.jarvis.client.net.ApiError.BadToken)
+        return com.jarvis.client.net.BigCoder.said(body, on)
+    }
+
     // -------------------------------------------------------- tutorials ----
 
     /**

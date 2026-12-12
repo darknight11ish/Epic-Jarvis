@@ -1540,6 +1540,9 @@ fun BrainScreen(
                 if (menus.shows("settings.big-model")) plate("big-model", drawn = { true }) {
                     MenuFrame(menus, "settings.big-model") {
                         BigModelSection(canAct = canAct, onOpenApprovals = onOpenApprovals)
+                        // The 30B coder's own switch (2026-12-12; JARVIS-API
+                        // section 126), where the desktop keeps it too.
+                        BigCoderSection(canAct = canAct)
                     }
                 }
                 // The questions and answers are the owner's own words: hidden with
