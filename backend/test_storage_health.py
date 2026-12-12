@@ -276,6 +276,23 @@ def t_scan_reports_folders_and_disks():
               and "Jarvis is using" in inv["summary"], inv.get("summary"))
 
 
+def t_build_cache_search_has_a_total_time_limit():
+    import tempfile, time as _t
+    from pathlib import Path as _P
+    with tempfile.TemporaryDirectory() as d:
+        for i in range(30):
+            (_P(d) / f"dir{i}" / "sub").mkdir(parents=True)
+        old = H.REGENERABLE_SECONDS
+        H.REGENERABLE_SECONDS = 0.0
+        try:
+            t0 = _t.monotonic()
+            got = H._regenerable(_P(d))
+            took = _t.monotonic() - t0
+        finally:
+            H.REGENERABLE_SECONDS = old
+    check("the build-cache search gives up at its time limit", took < 1.0 and got == [], f"{took:.2f}s {got}")
+
+
 def t_scan_finds_the_candidate_categories():
     with tempfile.TemporaryDirectory() as raw:
         world = build_world(Path(raw))
@@ -888,7 +905,8 @@ def t_a_path_the_owner_should_hear_about_is_named_not_silently_dropped():
 # ---------------------------------------------------------------------------
 
 def main():
-    for fn in (t_scan_reports_folders_and_disks,
+    for fn in (t_build_cache_search_has_a_total_time_limit,
+               t_scan_reports_folders_and_disks,
                t_scan_finds_the_candidate_categories,
                t_scan_skips_links_and_junctions,
                t_dry_run_is_exactly_the_allowlist,
