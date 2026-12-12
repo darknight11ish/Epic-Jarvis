@@ -2086,6 +2086,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _place_reminder_phrase(text)
     if got is not None:
         return got
+    # House speakers (2026-12-12): a spare phone in another room is the speaker; fixed steps.
+    got = _house_speaker_phrase(text)
+    if got is not None:
+        return got
     # Wake my PC (2026-12-12): the PC's own network card address and the setup steps, read here.
     got = _wake_pc_phrase(text)
     if got is not None:
@@ -42828,6 +42832,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_place_reminder(intent.f)
     if n == "wake_pc":
         return _run_wake_pc(intent.f)
+    if n == "house_speaker":
+        return Result(HOUSE_SPEAKER_WORDS, "house_speaker")
     if n == "payments":
         return _run_payments(intent.f)
     if n == "screen_history":
@@ -44291,6 +44297,8 @@ READ_ONLY_INTENTS = frozenset({
     # changes no setting and sends nothing.
     "wake_pc",
     "place_reminder",
+    # House speakers (2026-12-12): fixed steps; nothing is changed or sent.
+    "house_speaker",
     # Booking and buying (2026-12-12): every change waits on its own card inside jarvis_payments
     # (turning a way of paying on, raising the cap, reading a page, approving a purchase); turning
     # one off is immediate. Nothing here is paid by Atlas, so nothing to take back.
@@ -49110,3 +49118,36 @@ def _run_screen_history(f: dict) -> Result:
     else:
         said = SH.status()
     return Result(said, "screen_history", private=True)
+
+
+# House speakers (2026-12-12): "Hey Atlas" in other rooms, through a spare phone.
+_HS = re.compile(
+    r"\b(?:speakers?|smart\s+speakers?|satellites?)\s+(?:around|in\s+(?:every|each|other)\s+rooms?|"
+    r"(?:all\s+)?(?:around|throughout)\s+(?:the|my)\s+(?:house|home|apartment))"
+    r"|\b(?:use|set\s+up|turn)\s+(?:an?\s+)?(?:old|spare|second|extra)\s+(?:android\s+)?phone\s+"
+    r"(?:as|into)\s+(?:an?\s+)?(?:atlas\s+)?(?:house\s+|home\s+|room\s+|smart\s+)?speaker"
+    r"|\bhear\s+(?:me\s+)?(?:say\s+)?\W?hey\s+atlas\W?\s+in\s+(?:every|each|other|another|the\s+other)\s+rooms?"
+    r"|\b(?:house|home)\s+speakers?\b", re.I)
+
+HOUSE_SPEAKER_WORDS = (
+    "A spare Android phone can be a speaker that hears \"Hey Atlas\" in another room:\n"
+    "1. Install the Atlas app on the spare phone, the same way you installed it on yours.\n"
+    "2. On the PC, open Settings, Devices, press Pair a phone, and scan the code with the spare phone.\n"
+    "3. On the spare phone, open Settings, Voice, and turn on the wake phrase \"Hey Atlas\". It asks you once on a card.\n"
+    "4. Leave it on its charger in that room.\n"
+    "Anyone in the room hears the answers, so answers about your email, calendar, notes or what I "
+    "remember stay on the screen unless you have changed that in Voice check. Speakers that are not "
+    "phones, like a small voice kit on your Wi-Fi, are not supported yet. I have not changed anything."
+)
+
+
+def _house_speaker_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 240:
+            return None
+        if _HS.search(head):
+            return Intent("house_speaker", {})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
