@@ -13448,6 +13448,13 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "wake_sensitivity",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-12); the choice is drawn on the desktop's Settings -> Voice and the phone's Settings -> Voice; more sensitive asks one card"
     }
   ],
   "settings_only": [
@@ -14928,6 +14935,31 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
+    },
+    {
+      "key": "wake_sensitivity",
+      "names": [
+        "how easily hey atlas wakes",
+        "the wake sensitivity",
+        "hey atlas sensitivity",
+        "the wake word sensitivity",
+        "how sensitive hey atlas is"
+      ],
+      "section": "voice",
+      "options": {
+        "more sensitive": "more_sensitive",
+        "more_sensitive": "more_sensitive",
+        "normal": "normal",
+        "fewer false wakes": "fewer_false_wakes",
+        "fewer_false_wakes": "fewer_false_wakes",
+        "less sensitive": "fewer_false_wakes"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_wake_sensitivity",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-12); the choice is drawn on the desktop's Settings -> Voice and the phone's Settings -> Voice; more sensitive asks one card"
     }
   ],
   "command_source": "jarvis_feature_guide.control_matrix() (task-78 / PR #734)",

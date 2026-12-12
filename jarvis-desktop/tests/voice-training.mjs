@@ -1048,6 +1048,57 @@ await check("better voice: two detectors at once, back to one is a card; the new
   assert.match(rust, /\("voice_id_model", "titanet"\) => \{?\s*Ok\(\("voice_id_model", "titanet", false\)\)/);
 });
 
+await check("wake sensitivity: fewer false wakes and normal at once, more sensitive is a card and is held on a stale link", async () => {
+  assert.deepEqual(VT.wakeSensitivityChoices(PHRASE).map(VT.choiceText),
+    ["Fewer false wakes", "Normal (default)", "More sensitive"]);
+  for (const c of VT.wakeSensitivityChoices(PHRASE)) assert.doesNotMatch(c.detail, /\{p\}/);
+  assert.equal(VT.loosens("wake_sensitivity", "more_sensitive"), true);
+  assert.equal(VT.loosens("wake_sensitivity", "normal"), false);
+  assert.equal(VT.loosens("wake_sensitivity", "fewer_false_wakes"), false);
+  // The REAL status (the backend's own): normal, read from wake.sensitivity.
+  assert.equal(VT.settingsView(S.strong_ready).wakeSensitivity, "normal");
+  const withSens = (value) => {
+    const c = JSON.parse(JSON.stringify(S.strong_ready));
+    if (value === undefined) delete c.wake.sensitivity; else c.wake.sensitivity = value;
+    delete c.gate.settings.wake_sensitivity;
+    return c;
+  };
+  // A hand-set number ("custom") and an older PC: the row is not offered.
+  assert.equal(VT.settingsView(withSens("custom")).wakeSensitivity, "");
+  assert.equal(VT.settingsView(withSens(undefined)).wakeSensitivity, "");
+  const page = await open(S.strong_ready);
+  const got = await page.evaluate(() => ({
+    shown: !document.getElementById("vt-wakesens-box").hidden,
+    title: document.getElementById("vt-wakesens-title").textContent,
+    normalOn: document.querySelector('#vt-wakesens button[data-value="normal"]').getAttribute("aria-pressed"),
+  }));
+  assert.equal(got.shown, true);
+  assert.equal(got.title, "How easily \"Hey Atlas\" wakes");
+  assert.equal(got.normalOn, "true");
+  await page.close();
+  const old = await open(withSens(undefined));
+  assert.equal(await old.evaluate(() => document.getElementById("vt-wakesens-box").hidden), true);
+  await old.close();
+  // Fewer false wakes goes at once, even on a stale link.
+  const tight = await open(S.strong_ready, { link: { stale: true } });
+  await tight.click('#vt-wakesens button[data-value="fewer_false_wakes"]');
+  await tight.waitForTimeout(150);
+  assert.deepEqual(await calls(tight, "set_voice_setting"), [{ setting: "wake_sensitivity", value: "fewer_false_wakes" }]);
+  await tight.close();
+  // More sensitive on a stale link: held, nothing sent.
+  const held = await open(S.strong_ready, { link: { stale: true } });
+  await held.click('#vt-wakesens button[data-value="more_sensitive"]');
+  await held.waitForTimeout(150);
+  assert.deepEqual(await calls(held, "set_voice_setting"), []);
+  assert.match(await text(held, "vt-setting-status"), /catching up/);
+  await held.close();
+  assert.match(VT.settingWaitingLine({ setting: "wake_sensitivity", value: "more_sensitive" }, WHERE),
+    /^Waiting for your approval to change how easily "[Hh]ey Atlas" wakes to "More sensitive"\./);
+  const rust = read("src-tauri/src/voice_training.rs");
+  assert.match(rust, /\("wake_sensitivity", "more_sensitive"\) => \{?\s*Ok\(\("wake_sensitivity", "more_sensitive", true\)\)/);
+  assert.match(rust, /\("wake_sensitivity", "normal"\) => \{?\s*Ok\(\("wake_sensitivity", "normal", false\)\)/);
+});
+
 await check("the guided test: 20 sentences, one request, the result and the held-out report in words", async () => {
   const page = await open(S.strong_ready);
   await click(page, "vt-test", "Start the test");

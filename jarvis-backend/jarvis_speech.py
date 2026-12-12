@@ -1843,6 +1843,10 @@ def status() -> dict:
             **wake,
             "phrase": spotter.get("phrase", "hey_atlas"),
             "threshold": float(spotter.get("threshold", 0.5)),
+            # How easily it wakes (2026-12-12): "more_sensitive", "normal",
+            # "fewer_false_wakes", "custom" for a threshold set by hand in the
+            # settings file, or "" from a jarvis_wakeword.py older than it.
+            "sensitivity": str(spotter.get("sensitivity", "")),
             "awake_seconds": _awake_seconds(),
             # Whether THIS PC can hear its wake phrase in a clip (the desktop
             # app's listening needs it). The phone spots on its own.

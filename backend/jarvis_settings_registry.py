@@ -1478,6 +1478,14 @@ def set_voice_wake_confirm(value: str, *, peer=None, local=None) -> Outcome:
     return _voice_mode("wake_confirm", str(value), on_ok="Done - that applies now.")
 
 
+def set_wake_sensitivity(value: str, *, peer=None, local=None) -> Outcome:
+    """How easily "Hey Atlas" wakes (2026-12-12). The same stage() route as the
+    voice choices above: "fewer false wakes" and "normal" apply at once, "more
+    sensitive" is ONE card, because it lets more sounds that are not the wake
+    phrase start a turn."""
+    return _voice_mode("wake_sensitivity", str(value), on_ok="Done - that applies now.")
+
+
 def set_voice_id_model(value: str, *, peer=None, local=None) -> Outcome:
     return _voice_mode("voice_id_model", str(value), on_ok="Done - that applies now.")
 
@@ -4366,6 +4374,20 @@ CHOICE_SETTINGS: tuple = (
         set_voice_wake_confirm,
         "whether two detectors must hear the wake phrase (one asks one card)"),
     ChoiceSetting(
+        "wake_sensitivity",
+        # Never "the wake phrase" or a bare "hey atlas": those already name the
+        # phrase itself and the on/off switch.
+        ("how easily hey atlas wakes", "the wake sensitivity",
+         "hey atlas sensitivity", "the wake word sensitivity",
+         "how sensitive hey atlas is"),
+        "voice", {"more sensitive": "more_sensitive", "more_sensitive": "more_sensitive",
+                  "normal": "normal",
+                  "fewer false wakes": "fewer_false_wakes",
+                  "fewer_false_wakes": "fewer_false_wakes",
+                  "less sensitive": "fewer_false_wakes"},
+        set_wake_sensitivity,
+        "how easily Hey Atlas wakes (more sensitive asks one card)"),
+    ChoiceSetting(
         "voice_id_model_choice",
         ("the model that recognizes my voice", "the recognition model", "which model recognizes my voice"),
         "voice", {"measured": "titanet", "titanet": "titanet",
@@ -5045,6 +5067,12 @@ def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
             import jarvis_handoff_front as HF
             mode = str((HF.view() or {}).get("mode") or "")
             return _option_words(setting, mode) if mode else None
+        if key == "wake_sensitivity":
+            # The wake module's own reader; "custom" (a hand-set threshold in
+            # the TOML) is no choice on the list, so it reads as None.
+            import jarvis_wakeword as WW
+            val = str(WW.sensitivity() or "")
+            return _option_words(setting, val) if val else None
         if key in _VOICE_MODE_KEYS:
             import jarvis_voice as V
             val = str((V.settings() or {}).get(_VOICE_MODE_KEYS[key]) or "")

@@ -408,6 +408,20 @@ private fun CheckPlates(
                         onPick = onPick,
                     )
                 }
+                // How easily "Hey Atlas" wakes (2026-12-12) - only when the PC
+                // reports it. "More sensitive" asks first and is held on a
+                // stale link (StrictVoice.blocker).
+                if (strict.wakeSensitivity.isNotBlank()) {
+                    SettingPlate(
+                        title = StrictVoice.WAKE_SENSITIVITY_TITLE,
+                        setting = VoiceStrict.WAKE_SENSITIVITY,
+                        choices = StrictVoice.WAKE_SENSITIVITY,
+                        strict = strict,
+                        busy = busy,
+                        note = note?.takeIf { it.first == VoiceStrict.WAKE_SENSITIVITY }?.second,
+                        onPick = onPick,
+                    )
+                }
                 if (strict.voiceIdModel.isNotBlank()) {
                     SettingPlate(
                         title = StrictVoice.VOICE_ID_MODEL_TITLE,

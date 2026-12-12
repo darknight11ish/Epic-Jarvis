@@ -383,7 +383,91 @@ def phrase_title() -> str:
     return PHRASE_TITLES.get(p, p)
 
 
+#: "How easily Hey Atlas wakes" as the apps, chat and Live offer it
+#: (the Hey Atlas review, 2026-12-12). Before this the bar could only be
+#: changed by hand in `[voice] wake_threshold`. One threshold serves the PC
+#: and the phone (the phone reads it from /api/voice/status), so one choice
+#: changes both. Lower fires more easily: "more_sensitive" is the looser
+#: choice and is the one that raises an approval card
+#: (jarvis_voice_enroll mode "wake_sensitivity"); the other two apply at once.
+SENSITIVITY = {"more_sensitive": 0.35, "normal": 0.5, "fewer_false_wakes": 0.65}
+SENSITIVITY_TITLES = {"more_sensitive": "More sensitive", "normal": "Normal",
+                      "fewer_false_wakes": "Fewer false wakes"}
+SENSITIVITY_LOOSER = "more_sensitive"
+
+
+def _sensitivity_path() -> Path:
+    """Beside the wake switch's own state file (jarvis_speech._wake_state_path)."""
+    return _config_dir() / "voice" / "wake_sensitivity.json"
+
+
+def _chosen_sensitivity() -> str:
+    """The choice saved by the apps, chat or Live; "" when none was made."""
+    try:
+        doc = json.loads(_sensitivity_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    got = doc.get("value") if isinstance(doc, dict) else None
+    return got if got in SENSITIVITY else ""
+
+
+def sensitivity() -> str:
+    """The current choice: a saved one, or the name matching the threshold in
+    use, or "custom" when `[voice] wake_threshold` holds some other number."""
+    chosen = _chosen_sensitivity()
+    if chosen:
+        return chosen
+    t = threshold()
+    for name, value in SENSITIVITY.items():
+        if abs(t - value) < 1e-6:
+            return name
+    return "custom"
+
+
+def set_sensitivity(value: str) -> None:
+    """Saves the choice. ValueError for a name that is not a choice. The card
+    for the looser one is the caller's (jarvis_voice_enroll.stage_setting)."""
+    if value not in SENSITIVITY:
+        raise ValueError(f"not a wake sensitivity: {value!r}")
+    p = _sensitivity_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"value": value, "set_at": time.time()}), encoding="utf-8")
+    tmp.replace(p)
+
+
+class SensitivitySetting:
+    """The few names jarvis_voice_enroll.stage_setting reads from a settings
+    owner (`_CHOICES`, `LOOSER`, `settings()`, `is_loosening()`,
+    `set_setting()`), so the sensitivity goes through the SAME staging, card
+    and withdrawal rules as every other voice choice without a change to
+    jarvis_voice.py."""
+
+    KEY = "wake_sensitivity"
+    _CHOICES = {KEY: tuple(SENSITIVITY)}
+    LOOSER = {KEY: SENSITIVITY_LOOSER}
+    VERY_STRICT = ""
+
+    def settings(self) -> dict:
+        return {self.KEY: sensitivity()}
+
+    def is_loosening(self, key: str, value: str) -> bool:
+        return key == self.KEY and value == SENSITIVITY_LOOSER
+
+    def set_setting(self, key: str, value: str, approved: bool = False) -> None:
+        if key != self.KEY:
+            raise ValueError(f"not this setting: {key!r}")
+        if value == SENSITIVITY_LOOSER and not approved:
+            raise ValueError("more sensitive needs your approval first")
+        set_sensitivity(value)
+
+
 def threshold() -> float:
+    chosen = _chosen_sensitivity()
+    if chosen:
+        # The apps' / chat's choice wins over the hand-written number: it is
+        # the newer, explicit act, and the apps show it.
+        return SENSITIVITY[chosen]
     try:
         t = float(_cfg("wake_threshold", 0.5))
     except (TypeError, ValueError):
@@ -477,7 +561,7 @@ def status() -> dict:
         why = ""
     return {"available": not why, "engine": "openWakeWord (ONNX Runtime)",
             "phrase": phrase(), "title": PHRASE_TITLES.get(phrase(), phrase()),
-            "threshold": threshold(), "why": why,
+            "threshold": threshold(), "sensitivity": sensitivity(), "why": why,
             "model_dir": str(model_dir())}
 
 
