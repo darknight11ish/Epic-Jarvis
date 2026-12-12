@@ -48,7 +48,23 @@ KINDS = ("chat_history", "memory", "learner", "feedback_turn", "speed",
 def is_private(body) -> bool:
     """Is this /api/chat request a private chat? Only JSON `true` - the same
     strict reading `temporary` gets in jarvis_hud._temporary_chat."""
-    return isinstance(body, dict) and body.get("private") is True
+    private = isinstance(body, dict) and body.get("private") is True
+    # A1 (field run 2026-12-11): the hud reads the body with this function at
+    # the very top of every /api/chat turn, BEFORE the router picks a lane, in
+    # the thread that serves that one request (the server speaks HTTP/1.0: one
+    # request per thread). Nothing ever entered `turn(body)`, so a private turn
+    # was answered by the cloud when the standing escalation switch was on.
+    # Remembering the reading for the rest of this thread is what lets
+    # `jarvis_presets.cloud_lanes()` and `escalate_on()` say "none" and "off"
+    # for the turn. Only a real chat body (one with `messages`) moves it, so a
+    # stray call with some other dict cannot clear it mid-turn. A turn read as
+    # private by this function is therefore private for everything after it.
+    if isinstance(body, dict) and "messages" in body:
+        try:
+            _IN_PRIVATE_TURN.set(private)
+        except Exception:  # pragma: no cover - never a failed turn
+            pass
+    return private
 
 
 def persist(kind: str, body=None) -> bool:

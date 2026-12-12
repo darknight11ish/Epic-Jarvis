@@ -1,1 +1,0 @@
-- **Briefing: goals and your day (off by default).** Say "turn on goals and my day in my briefing" (one approval card) and each goal in the morning briefing says whether today's calendar or your to-do list already mentions its next step, or that nothing does yet. It only reads and compares words; it adds nothing to your calendar or list and keeps nothing.

@@ -968,6 +968,144 @@ def registry_path() -> Path:
     return _config_dir() / "devices" / "registry.json"
 
 
+# ---------------------------------------------------------------------------
+# What each paired phone may do (the per-phone abilities page, 2026-12-11)
+# ---------------------------------------------------------------------------
+#
+# Everything is ON for every device unless the owner switched it OFF, so a
+# registry written before this existed behaves exactly as it did. A row holds
+# only the ids that are OFF (`abilities_off`); an id this build does not know
+# is kept and ignored, so going back to an older build loses nothing.
+#
+# Enforced HERE, in the token check, by the route's path - so a switched-off
+# ability is refused for that one device whichever module owns the route, and
+# a module added later cannot forget to check. The refusal is a 423 (Locked)
+# with `"reason": "ability_off"` (a 401 or 403 would tell the phone its KEY is
+# bad, which is false, and the phone would offer to pair it again). Only a device key is checked: the PC itself
+# and the old shared key are never narrowed by this. Switching an ability ON or
+# OFF is done from this PC only: a phone must never be able to widen what it
+# may do.
+
+#: (id, what to show, the route prefixes it covers). A prefix matches the path
+#: itself and anything below it (`/api/media` matches `/api/media/control`,
+#: never `/api/mediaX`).
+ABILITIES = (
+    ("media", "Control the PC's music and video (play, pause, next)", ("/api/media",)),
+    ("notifications", "Send its notifications to Atlas (once you have turned that on)",
+     ("/api/notifications/phone",)),
+    ("upload", "Send files and photos to this PC", ("/api/upload",)),
+    ("receive_files", "Receive files this PC sends to it",
+     ("/api/files/send", "/api/files/download", "/api/files/ack")),
+)
+ABILITY_IDS = tuple(a[0] for a in ABILITIES)
+ABILITY_OFF_WORDS = ("{what} is switched off for this phone on the PC. "
+                     "To allow it again, open Settings, Devices on the PC.")
+
+
+def ability_for_path(path) -> Optional[str]:
+    """The ability id a request path belongs to, or None (most routes belong
+    to none, and are never narrowed)."""
+    try:
+        route = urlsplit(str(path or "")).path.rstrip("/")
+    except Exception:
+        return None
+    for ability_id, _what, prefixes in ABILITIES:
+        for prefix in prefixes:
+            if route == prefix or route.startswith(prefix + "/"):
+                return ability_id
+    return None
+
+
+def abilities_off(row: Optional[dict]) -> list:
+    """The ability ids switched OFF on one registry row, only known ones, in
+    catalogue order."""
+    raw = (row or {}).get("abilities_off")
+    if not isinstance(raw, list):
+        return []
+    return [a for a in ABILITY_IDS if a in raw]
+
+
+def ability_blocked(device_id: str, path) -> Optional[str]:
+    """The ability id that is switched off for this device AND covers this
+    path, else None. Fails OPEN on an unreadable registry: the key check just
+    before it already needed that registry, so this cannot be reached with one."""
+    ability_id = ability_for_path(path)
+    if ability_id is None:
+        return None
+    try:
+        doc, why = load()
+        if why:
+            return None
+        row = _live_row(doc, device_id)
+    except Exception:
+        return None
+    return ability_id if ability_id in abilities_off(row) else None
+
+
+def ability_words(ability_id: str) -> str:
+    what = next((w for i, w, _p in ABILITIES if i == ability_id), ability_id)
+    return ABILITY_OFF_WORDS.format(what=what[:1].upper() + what[1:])
+
+
+def abilities_view(row: Optional[dict]) -> list:
+    """What GET /api/devices shows for one phone: every ability, on or off."""
+    off = set(abilities_off(row))
+    return [{"id": i, "what": w, "on": i not in off} for i, w, _p in ABILITIES]
+
+
+def set_ability(body, *, here: bool) -> tuple:
+    """POST /api/devices/abilities {"id", "ability", "on"} - switch ONE
+    ability of ONE paired phone on or off. This PC only, no card: the owner
+    is at the PC pressing a switch, the same shape as Remove and Label, and a
+    phone can never reach it (so a phone cannot widen itself). Turning
+    everything on is the starting state, so there is nothing to approve."""
+    if not here:
+        return 403, {"ok": False, "pc_only": True, "error": PC_ONLY}
+    if not isinstance(body, dict) or set(body) != {"id", "ability", "on"} \
+            or not isinstance(body["id"], str) or not isinstance(body["ability"], str) \
+            or not isinstance(body["on"], bool):
+        return 400, {"ok": False, "reason": "bad_request",
+                     "error": 'need {"id": "<one device id>", "ability": "<one ability>", '
+                              '"on": true or false} and nothing else'}
+    device_id, ability_id, on = body["id"], body["ability"], body["on"]
+    if device_id == "pc":
+        return 400, {"ok": False, "reason": "not_narrowable",
+                     "error": "This PC is not limited. Only paired phones have these switches."}
+    if not _ID_RE.fullmatch(device_id):
+        return 404, {"ok": False, "reason": "no_such_device", "error": "No such device."}
+    if ability_id not in ABILITY_IDS:
+        return 400, {"ok": False, "reason": "no_such_ability", "error": "No such ability."}
+    holder = {}
+
+    def change(doc):
+        row = _live_row(doc, device_id)
+        if row is None:
+            return
+        off = [a for a in (row.get("abilities_off") or []) if isinstance(a, str)]
+        off = [a for a in off if a != ability_id]
+        if not on:
+            off.append(ability_id)
+        row["abilities_off"] = off
+        holder.update(shown=row_shown(row), rows=abilities_view(row))
+
+    try:
+        _mutate(change)
+    except Broken:
+        return 503, {"ok": False, "error": DEVICES_WORDS["registry_unreadable"]}
+    except OSError as exc:
+        return 503, {"ok": False, "error": f"The device list could not be written "
+                                           f"({type(exc).__name__})."}
+    if "shown" not in holder:
+        return 404, {"ok": False, "reason": "no_such_device", "error": "No such device."}
+    # Ids only: never a name the owner typed (the same rule the label route keeps).
+    _audit("devices.ability", {"id": device_id, "ability": ability_id, "on": on})
+    _publish("devices", {})
+    what = next(w for i, w, _p in ABILITIES if i == ability_id)
+    return 200, {"ok": True, "id": device_id, "ability": ability_id, "on": on,
+                 "abilities": holder["rows"],
+                 "said": f"{holder['shown']} {'may now' if on else 'may no longer'}: {what[:1].lower() + what[1:]}."}
+
+
 def _empty() -> dict:
     return {"version": 1, "devices": [],
             "shared": {"retired": False, "retired_at": None,
@@ -1006,6 +1144,9 @@ def _valid(doc) -> dict:
         label = row.get("label")
         if label is not None and not (isinstance(label, str) and label_ok(label)):
             raise Broken("device label")
+        off = row.get("abilities_off")
+        if off is not None and not (isinstance(off, list) and all(isinstance(a, str) for a in off)):
+            raise Broken("device abilities")
     if not isinstance(shared.get("retired"), bool):
         raise Broken("shared")
     base = _empty()["shared"]
@@ -1368,6 +1509,13 @@ def _say_why(handler, reason: Optional[str]) -> None:
         def _send(code, obj=None, *args, **kwargs):
             try:
                 said = getattr(handler, "_jarvis_key_refusal", None)
+                if (code == 401 and said and isinstance(said[1], str)
+                        and said[1].startswith("ability:")
+                        and said[0] is getattr(handler, "headers", None)):
+                    ability_id = said[1][len("ability:"):]
+                    code, obj = 423, {"ok": False, "reason": "ability_off",
+                                      "ability": ability_id,
+                                      "error": ability_words(ability_id)}
                 if (code == 401 and said and said[1] and isinstance(obj, dict)
                         and said[0] is getattr(handler, "headers", None) and "key" not in obj):
                     obj = dict(obj, key=said[1])
@@ -1512,6 +1660,12 @@ def wrap_token_ok(original: Callable) -> Callable:
                 _guard(handler, device_id)
             except Exception:
                 pass
+            # The per-phone abilities page: a switched-off ability is refused
+            # here, whichever module owns the route (see ABILITIES).
+            blocked = ability_blocked(device_id, getattr(handler, "path", ""))
+            if blocked:
+                _say_why(handler, "ability:" + blocked)
+                return False
             return True
         ok = original(handler)
         if not ok:
@@ -2270,7 +2424,8 @@ def devices_view(*, you: str, here: bool, tier_of=None, armed=None) -> dict:
                      "kind": r.get("kind", "phone"),
                      "created": r.get("created"), "last_seen": last,
                      "this_device": r["id"] == you, "removable": True,
-                     "approval_key": approval_key_state(r["id"], r)})
+                     "approval_key": approval_key_state(r["id"], r),
+                     "abilities": abilities_view(r)})
     sh = doc["shared"]
     last_other = max([x for x in (sh.get("last_other_seen"), other.get("at"))
                       if isinstance(x, int)], default=None)
@@ -2291,6 +2446,7 @@ def devices_view(*, you: str, here: bool, tier_of=None, armed=None) -> dict:
         shared["waiting"] = True
     problem = why_not(tier_of, armed)
     return {"you": you, "devices": rows, "shared": shared,
+            "can_set_abilities": bool(here),
             "pairing": {"available": problem is None, "why_not": problem}}
 
 
@@ -3382,6 +3538,7 @@ WEB_LOGOUT_ROUTE = "/api/devices/web-logout"
 GET_ROUTES = ("/api/pair/session", "/api/devices")
 POST_ROUTES = ("/api/pair/start", "/api/pair/cancel", "/api/pair/claim", "/api/pair/collect",
                "/api/devices/remove", "/api/devices/label", "/api/devices/shared",
+               "/api/devices/abilities",
                CLEANUP_ROUTE, "/api/devices/approval-key",
                "/api/approve/challenge", WEB_SESSION_ROUTE, WEB_LOGOUT_ROUTE)
 #: The only routes in Jarvis that take no key: the phone has none yet, and
@@ -3611,6 +3768,8 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
                         self._jarvis_guard_device = None
                 elif route == "/api/devices/label":
                     code, out = label(body, you=you)
+                elif route == "/api/devices/abilities":
+                    code, out = set_ability(body, here=here)
                 elif route == CLEANUP_ROUTE:
                     code, out = cleanup(body, you=you)
                 elif route == WEB_SESSION_ROUTE:

@@ -1,1 +1,0 @@
-- **Checking a long local answer for "stuck repeating" is now quick:** the cloud check counted every word group against the whole answer, which took 0.7 s at 5,000 words and 2.9 s at 10,000. It now counts in one pass (0.007 s at 10,000 words), with the same verdicts. The phone and desktop copies already did this.

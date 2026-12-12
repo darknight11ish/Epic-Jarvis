@@ -1,1 +1,0 @@
-- **2026-12-08 — serde_json 1.0.154 to 1.0.157 so cargo-deny's advisories check passes:** RUSTSEC-2026-0649 (RawValue deserialized from a Map skips validation) made the `audit` job red on main. Fixed with `cargo update -p serde_json` only, in `jarvis-desktop/src-tauri/Cargo.lock` and its published twin `jarvis-backend/rust-crates.lock`. No advisory ignore was added.

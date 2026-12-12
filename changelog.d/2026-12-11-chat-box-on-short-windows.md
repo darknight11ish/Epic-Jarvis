@@ -1,0 +1,1 @@
+- **The chat box stays on screen in a short window.** At about 1280 by 720 (or 1024 by 576 once Windows display scaling is counted) the ask box could slide below the bottom edge. The face now shrinks with the window's height, and steps aside in a very short one, so the box always shows.
