@@ -162,3 +162,130 @@ export function summaryLine(view) {
   return `Saved: ${days}${restWords(p.rest_seconds)} rest, weights in ${p.units}, ` +
     `moving forward ${PROGRESS_LABELS[p.progress].toLowerCase()}.`;
 }
+
+/* ==========================================================================
+   Step 2: the log (2026-12-12; JARVIS-API.md section 243). One entry is
+   whatever the owner did - a lift, bag rounds, a run, a note - with only the
+   numbers they gave. Chat takes the same entries by voice or text
+   ("log 3 sets of 8 squats at 185", "I did 20 push ups").
+   ========================================================================== */
+
+export const LOG_TITLE = "Log a workout";
+export const LOG_HINT = "What you did (bench press, bag rounds, a run...)";
+export const LOG_NOTE_HINT = "A note for yourself (optional)";
+export const LOG_EMPTY =
+  'Nothing logged in the last week. Use the form above, or say "log 5 rounds on the bag" in chat.';
+export const LOG_CHAT_TIP =
+  'Mid-workout, just say it: "log 3 sets of 8 squats at 185", "I did 20 push ups".';
+export const LOG_DAYS_SHOWN = 7;
+
+/** The PC's own log limits, until `GET /api/workout/log` says otherwise. */
+export const DEFAULT_LOG_LIMITS = {
+  exercise: 80, note: 300, sets: 50, reps: 1000, weight: 2000, minutes: 600, rounds: 100,
+  days_back: 366, feels: ["easy", "ok", "hard"],
+};
+
+/** How each feel reads in the picker. */
+export const FEEL_LABELS = { easy: "Easy", ok: "OK", hard: "Hard" };
+
+const numOrNull = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+
+/** `GET /api/workout/log`, read. Entries newest first, as the PC sends them. */
+export function readLog(raw) {
+  if (!raw || typeof raw !== "object") return { available: false, why: WORKOUT_MISSING };
+  if (raw.available === false) return { available: false, why: String(raw.why || WORKOUT_MISSING) };
+  if (!Array.isArray(raw.entries)) return { available: false, why: WORKOUT_MISSING };
+  const l = raw.limits && typeof raw.limits === "object" ? raw.limits : {};
+  const limits = {};
+  for (const k of ["exercise", "note", "sets", "reps", "weight", "minutes", "rounds", "days_back"]) {
+    limits[k] = Number.isFinite(l[k]) && l[k] > 0 ? l[k] : DEFAULT_LOG_LIMITS[k];
+  }
+  limits.feels = Array.isArray(l.feels) && l.feels.length ? l.feels.map(String) : DEFAULT_LOG_LIMITS.feels;
+  const entries = [];
+  for (const e of raw.entries) {
+    if (!e || typeof e !== "object" || !Number.isInteger(e.id) || typeof e.day !== "string") continue;
+    entries.push({
+      id: e.id,
+      day: e.day,
+      exercise: typeof e.exercise === "string" ? e.exercise : "",
+      sets: numOrNull(e.sets), reps: numOrNull(e.reps), weight: numOrNull(e.weight),
+      unit: typeof e.unit === "string" ? e.unit : null,
+      minutes: numOrNull(e.minutes), rounds: numOrNull(e.rounds),
+      feel: typeof e.feel === "string" ? e.feel : null,
+      note: typeof e.note === "string" ? e.note : "",
+      summary: typeof e.summary === "string" && e.summary ? e.summary : (e.exercise || "Workout"),
+    });
+  }
+  return {
+    available: true,
+    hidden: raw.hidden === true,
+    today: typeof raw.today === "string" ? raw.today : "",
+    units: typeof raw.units === "string" ? raw.units : "lb",
+    limits,
+    entries,
+  };
+}
+
+/**
+ * The log form, checked against the PC's limits. `{ fields }` to send, or
+ * `{ error }` in plain words. Empty boxes are left out; only a name or a note
+ * is needed, the same rule the PC keeps.
+ */
+export function entryFields(view, form) {
+  const lim = (view && view.limits) || DEFAULT_LOG_LIMITS;
+  const out = {};
+  const exercise = String(form.exercise ?? "").replace(/\s+/g, " ").trim();
+  const note = String(form.note ?? "").replace(/\s+/g, " ").trim();
+  if (!exercise && !note) return { error: "Say what you did first." };
+  if (exercise.length > lim.exercise) return { error: `The name is longer than ${lim.exercise} characters.` };
+  if (note.length > lim.note) return { error: `The note is longer than ${lim.note} characters.` };
+  if (exercise) out.exercise = exercise;
+  if (note) out.note = note;
+  const whole = { sets: "Sets", reps: "Reps", rounds: "Rounds" };
+  for (const [k, what] of Object.entries(whole)) {
+    const raw = String(form[k] ?? "").trim();
+    if (!raw) continue;
+    const n = Number(raw);
+    if (!(Number.isInteger(n) && n >= 1 && n <= lim[k])) {
+      return { error: `${what} is a whole number from 1 to ${lim[k]}.` };
+    }
+    out[k] = n;
+  }
+  const amounts = { weight: "Weight", minutes: "Minutes" };
+  for (const [k, what] of Object.entries(amounts)) {
+    const raw = String(form[k] ?? "").trim();
+    if (!raw) continue;
+    const n = Number(raw);
+    if (!(Number.isFinite(n) && n > 0 && n <= lim[k])) {
+      return { error: `${what} is a number above 0 and up to ${lim[k]}.` };
+    }
+    out[k] = n;
+  }
+  if (form.feel) {
+    if (!lim.feels.includes(form.feel)) return { error: "Pick easy, OK or hard." };
+    out.feel = form.feel;
+  }
+  return { fields: out };
+}
+
+/** The entries grouped by day, newest day first: `[[day, [entry...]], ...]`. */
+export function byDay(entries) {
+  const groups = new Map();
+  for (const e of entries || []) {
+    if (!groups.has(e.day)) groups.set(e.day, []);
+    groups.get(e.day).push(e);
+  }
+  return [...groups.entries()].sort((a, b) => (a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0));
+}
+
+/** "2026-12-12" -> "Today", "Yesterday", or "Thu Dec 10". */
+export function dayLabel(day, today) {
+  if (day === today) return "Today";
+  const d = new Date(`${day}T12:00:00`);
+  const t = new Date(`${today}T12:00:00`);
+  if (!Number.isNaN(d.getTime()) && !Number.isNaN(t.getTime())) {
+    if (Math.round((t - d) / 86400000) === 1) return "Yesterday";
+    return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  }
+  return day;
+}

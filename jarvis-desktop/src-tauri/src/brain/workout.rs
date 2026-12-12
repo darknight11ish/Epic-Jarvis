@@ -1,5 +1,5 @@
 //! The workout coach on the Brain's Work page (2026-12-12; JARVIS-API.md
-//! section 191; backend `jarvis_workout.py`).
+//! section 242; backend `jarvis_workout.py`).
 //!
 //! Step 1 of the seven the owner asked for: the style profile. The owner's
 //! own description of how they train, plus the few settings the coach's code
@@ -13,6 +13,11 @@
 //!   only the fields given.
 //! * [`brain_workout_clear`] - `POST /api/workout/profile {"clear": true}`:
 //!   back to the starting values.
+//! * [`brain_workout_log`] - `GET /api/workout/log?days=N` (step 2): the
+//!   owner's logged entries, newest first. A read.
+//! * [`brain_workout_log_add`] - `POST /api/workout/log {entry}`: one entry,
+//!   only the fields the PC knows.
+//! * [`brain_workout_log_delete`] - `POST /api/workout/log {"delete": id}`.
 //!
 //! No card is raised and none is needed: writing down your own training style
 //! is personal logging, like ticking a to-do, and the store is never learned
@@ -37,6 +42,13 @@ const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend on the PC.";
 
 const PROFILE: &str = "/api/workout/profile";
+const LOG: &str = "/api/workout/log";
+
+/// The fields one log entry may carry - the PC's own list
+/// (`jarvis_workout._ENTRY_FIELDS`).
+pub(crate) const ENTRY_FIELDS: [&str; 10] = [
+    "exercise", "sets", "reps", "weight", "unit", "minutes", "rounds", "feel", "note", "day",
+];
 
 /// The fields a save may carry - the PC's own list (`jarvis_workout._FIELDS`).
 pub(crate) const FIELDS: [&str; 6] = [
@@ -98,6 +110,47 @@ pub(crate) fn redact_profile(mut answer: serde_json::Value) -> serde_json::Value
     answer
 }
 
+/// A log read's answer: the object, `{"available": false}` for a PC whose
+/// coach has no log yet, or an error.
+pub(crate) fn log_answer(status: u16, body: &str) -> Result<serde_json::Value, String> {
+    if (200..300).contains(&status) {
+        return parsed(body)
+            .filter(|v| v.get("entries").is_some_and(|x| x.is_array()))
+            .ok_or_else(|| UNREADABLE.to_string());
+    }
+    if status == 404 || status == 501 {
+        return Ok(serde_json::json!({ "available": false, "why": WORKOUT_MISSING }));
+    }
+    Err(commands::backend_refusal(status, body))
+}
+
+/// The log with every note taken out. The exercise names and numbers stay.
+pub(crate) fn redact_log(mut answer: serde_json::Value) -> serde_json::Value {
+    if let Some(obj) = answer.as_object_mut() {
+        if let Some(serde_json::Value::Array(rows)) = obj.get_mut("entries") {
+            for row in rows.iter_mut() {
+                if let Some(r) = row.as_object_mut() {
+                    r.insert("note".into(), serde_json::json!(""));
+                }
+            }
+        }
+        obj.insert("hidden".into(), serde_json::json!(true));
+    }
+    answer
+}
+
+/// One entry, only the known fields.
+pub(crate) fn entry_body(entry: &serde_json::Value) -> Option<serde_json::Value> {
+    let src = entry.as_object()?;
+    let mut out = serde_json::Map::new();
+    for key in ENTRY_FIELDS {
+        if let Some(v) = src.get(key).filter(|v| !v.is_null()) {
+            out.insert(key.to_string(), v.clone());
+        }
+    }
+    (!out.is_empty()).then_some(serde_json::Value::Object(out))
+}
+
 /// Only the known fields, so the window can never send anything else.
 pub(crate) fn save_body(fields: &serde_json::Value) -> Option<serde_json::Value> {
     let src = fields.as_object()?;
@@ -111,9 +164,17 @@ pub(crate) fn save_body(fields: &serde_json::Value) -> Option<serde_json::Value>
 }
 
 async fn post(app: &AppHandle, body: serde_json::Value) -> Result<serde_json::Value, String> {
+    post_to(app, PROFILE, body).await
+}
+
+async fn post_to(
+    app: &AppHandle,
+    path: &str,
+    body: serde_json::Value,
+) -> Result<serde_json::Value, String> {
     let base = commands::jarvis_base(app);
     let response = commands::jarvis_client(Some(WRITE_TIMEOUT))?
-        .post(format!("{base}{PROFILE}"))
+        .post(format!("{base}{path}"))
         .headers(commands::jarvis_headers(app)?)
         .json(&body)
         .send()
@@ -164,6 +225,50 @@ pub async fn brain_workout_clear(app: AppHandle) -> Result<serde_json::Value, St
     post(&app, serde_json::json!({ "clear": true })).await
 }
 
+/// The owner's logged workouts for the last `days` days (1 to 366). A read.
+#[tauri::command]
+pub async fn brain_workout_log(app: AppHandle, days: u32) -> Result<serde_json::Value, String> {
+    let days = days.clamp(1, 366);
+    let base = commands::jarvis_base(&app);
+    let response = commands::jarvis_client(Some(READ_TIMEOUT))?
+        .get(format!("{base}{LOG}?days={days}"))
+        .headers(commands::jarvis_headers(&app)?)
+        .send()
+        .await
+        .map_err(|e| commands::backend_unreachable(&e, &base))?;
+    let status = response.status().as_u16();
+    let body = response.text().await.unwrap_or_default();
+    let answer = log_answer(status, &body)?;
+    Ok(
+        if crate::lock::private_hidden(&app) && answer.get("available") != Some(&false.into()) {
+            redact_log(answer)
+        } else {
+            answer
+        },
+    )
+}
+
+/// Logs one entry. No card. Held on a stale link.
+#[tauri::command]
+pub async fn brain_workout_log_add(
+    app: AppHandle,
+    entry: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    require_link_live(&app)?;
+    let body = entry_body(&entry).ok_or_else(|| "Nothing to log.".to_string())?;
+    post_to(&app, LOG, body).await
+}
+
+/// Removes one entry. No card, immediate. Held on a stale link.
+#[tauri::command]
+pub async fn brain_workout_log_delete(
+    app: AppHandle,
+    id: u64,
+) -> Result<serde_json::Value, String> {
+    require_link_live(&app)?;
+    post_to(&app, LOG, serde_json::json!({ "delete": id })).await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -202,5 +307,33 @@ mod tests {
         assert_eq!(a["profile"]["avoid"], serde_json::json!(""));
         assert_eq!(a["profile"]["units"], serde_json::json!("kg"));
         assert_eq!(a["hidden"], serde_json::json!(true));
+    }
+
+    #[test]
+    fn a_log_read_needs_an_entries_list() {
+        assert!(log_answer(200, "{\"entries\":[]}").is_ok());
+        assert!(log_answer(200, "{\"entries\":{}}").is_err());
+        let a = log_answer(404, "").unwrap();
+        assert_eq!(a["available"], serde_json::json!(false));
+    }
+
+    #[test]
+    fn hiding_blanks_every_note_and_keeps_the_numbers() {
+        let a = redact_log(serde_json::json!({
+            "entries": [{"exercise": "bag", "rounds": 5, "note": "left hook felt off"}]
+        }));
+        assert_eq!(a["entries"][0]["note"], serde_json::json!(""));
+        assert_eq!(a["entries"][0]["rounds"], serde_json::json!(5));
+        assert_eq!(a["hidden"], serde_json::json!(true));
+    }
+
+    #[test]
+    fn an_entry_carries_only_known_fields() {
+        let b = entry_body(&serde_json::json!({
+            "exercise": "row", "sets": 3, "source": "chat", "delete": 4, "weight": null
+        }))
+        .unwrap();
+        assert_eq!(b, serde_json::json!({"exercise": "row", "sets": 3}));
+        assert!(entry_body(&serde_json::json!({"delete": 4})).is_none());
     }
 }
