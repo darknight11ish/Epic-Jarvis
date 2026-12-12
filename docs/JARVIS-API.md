@@ -20904,7 +20904,7 @@ and the values in `GET /api/appearance`. Tested by `backend/test_animal.py`.
 
 | Option | Kept | Changed by | Card? |
 |---|---|---|---|
-| "Keep the animal still", listening nods, focus buddy, small acknowledgements, petting, cute idle moments, seasonal touches | the PC, `<config dir>/animal.json` - shared by both apps | `POST /api/animal` (either app), or asking Jarvis | never - cosmetic |
+| "Keep the animal still", listening nods, focus buddy, small acknowledgements, petting, cute idle moments, doze in quiet hours, seasonal touches | the PC, `<config dir>/animal.json` - shared by both apps | `POST /api/animal` (either app), or asking Jarvis | never - cosmetic |
 | Sun and moon on/off, the town, the weather source | the PC, `sky.json` (§59) - shared by both apps | `POST /api/sky` (either app; the town on the PC only), or asking Jarvis | Open-Meteo ON only - ONE card, never skipped |
 | Sharpness (quality) and frame rate | each device (`face-tuning.js`, the phone's `FaceTuning`) - never sent | the device's own Settings, or asking Jarvis from that device | never |
 | The animal's voice | the PC's voice settings (§15) | Jarvis's voice screen; the section links there | as before |
@@ -20920,16 +20920,24 @@ and the values in `GET /api/appearance`. Tested by `backend/test_animal.py`.
 ```
 {"available": true, "title": "Animal options", "intro",
  "shared_title", "shared_note", "serious_note", "coming",
- "switches": [{"id": "still" | "nods" | "focus_buddy" | "acks" | "petting" | "cute_moments" | "seasonal",
+ "switches": [{"id": "still" | "nods" | "focus_buddy" | "acks" | "petting" | "cute_moments" | "sleepy" | "seasonal",
                "label", "detail", "default": bool, "built": bool, "on": bool}, ...],
  "values": {"still": false, "nods": true, "focus_buddy": true, "acks": true,
-            "petting": true, "cute_moments": true, "seasonal": false},
+            "petting": true, "cute_moments": true, "sleepy": true, "seasonal": false,
+            "dozing": false},
  "changed": seconds (0 before any change),
  "device": {"title", "note", "sharpness": [{"id", "label"}...], "frame_rates": [{"id", "label"}...]}}
 ```
 
-The defaults are the owner's: nods, focus buddy, acknowledgements, petting and
-cute idle moments on; Still and seasonal touches off. Every option applies to
+The defaults are the owner's: nods, focus buddy, acknowledgements, petting,
+cute idle moments and "Doze in quiet hours" (`sleepy`, 2026-12-12) on; Still and
+seasonal touches off. `dozing` is not a switch and cannot be POSTed: the PC
+works it out from its own clock - true while `sleepy` is on and the
+`[notifications]` quiet hours are on now (start equal to end means never; the
+window may wrap midnight; the end minute is not quiet). A watcher on the PC
+checks every 30 seconds and rings the `appearance` event when it flips, so
+both apps show a resting face as standby while it is true (never over a focus
+session's Quiet). Every option applies to
 every character face - the four animals and the robot (a fifth face,
 2026-09-28) - and nothing names a face, so a new face needs no change here. Every switch listed is `built: true`
 since both apps feed the new behaviours to their faces (2026-09-28;

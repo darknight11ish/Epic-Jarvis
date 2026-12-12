@@ -52,6 +52,8 @@ export const SWITCHES = [
     detail: "Stroke the animal and it leans in. On the PC: on the Widget's face, or press and hold, then stroke, in the Faces window (the floating face and the HUD let clicks through). On the phone it is a long press on the face, which does not open the Brain." },
   { id: "cute_moments", label: "Cute idle moments", default: true, built: true,
     detail: "Now and then, after the face has rested a while, one of its two short cute moments plays, then it settles back. Never during an approval or an error." },
+  { id: "sleepy", label: "Doze in quiet hours", default: true, built: true,
+    detail: "While your quiet hours are on and Atlas has nothing to do, the face dozes: the animals fall asleep and the other faces dim to standby. It wakes the moment you talk to it or something needs you. Quiet hours are set under Notifications." },
   { id: "seasonal", label: "Seasonal touches", default: false, built: true,
     detail: "Small touches for the time of year, from the date on your device. Off by default." },
 ];
@@ -67,14 +69,30 @@ export const WORDS = {
   missing: "Your PC's Jarvis cannot share the animal options yet - run apply-patches.ps1 on the PC.",
 };
 
-export const DEFAULTS = Object.freeze(Object.fromEntries(SWITCHES.map((s) => [s.id, s.default])));
+/** Not a switch: whether the face is dozing right now ("Doze in quiet hours"
+ *  on, inside the PC's quiet hours - jarvis_animal.DOZING). The PC works it out
+ *  from its own clock and sends it with the switches; nothing here sets it. */
+export const DOZING = "dozing";
+
+export const DEFAULTS = Object.freeze({
+  ...Object.fromEntries(SWITCHES.map((s) => [s.id, s.default])),
+  [DOZING]: false,
+});
 
 /** Only a real true/false is read; anything else is that switch's default. */
 export function normaliseAnimal(raw) {
   const v = raw && typeof raw === "object" ? raw : {};
   const out = {};
   for (const s of SWITCHES) out[s.id] = typeof v[s.id] === "boolean" ? v[s.id] : s.default;
+  out[DOZING] = v[DOZING] === true;
   return out;
+}
+
+/** The state a face shows: a resting face (idle) dozes while the PC says so -
+ *  standby, the same asleep pose and dim the power modes already use. Every
+ *  other state is shown as it is, so it wakes the moment anything happens. */
+export function dozeState(state, values) {
+  return state === "idle" && !!(values && values[DOZING] === true) ? "standby" : state;
 }
 
 /** What this computer last heard from the PC, or null (never heard). */

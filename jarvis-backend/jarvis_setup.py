@@ -281,9 +281,9 @@ ASKS_FIRST_ACTIONS = ("calendar_read", "email_read", "notes_search", "home_read"
 #: (jarvis_asks_first.TOOLS_SWITCHABLE's actions).
 READING_TOOLS = ("calendar_read", "email_read", "notes_search", "home_read")
 
-#: The seven shared animal switches (jarvis_animal.SWITCHES).
+#: The eight shared animal switches (jarvis_animal.SWITCHES).
 ANIMAL_SWITCHES = ("still", "nods", "focus_buddy", "acks", "petting",
-                   "cute_moments", "seasonal")
+                   "cute_moments", "sleepy", "seasonal")
 
 #: The eight work presets, by the ids `jarvis_presets.PRESETS` uses. The answer
 #: to "what will you mostly use it for" only RECOMMENDS one; test_setup.py and
@@ -594,6 +594,8 @@ QUESTIONS: tuple = (
              "changes": (_animal("petting"),)},
             {"id": "cute_moments", "label": "Cute idle moments",
              "changes": (_animal("cute_moments"),)},
+            {"id": "sleepy", "label": "Doze in quiet hours",
+             "changes": (_animal("sleepy"),)},
             {"id": "seasonal", "label": "Seasonal touches",
              "changes": (_animal("seasonal"),)},
             {"id": "sky", "label": "Show the sun and moon behind the face",
@@ -1216,6 +1218,7 @@ ANIMAL_LABELS = {
     "acks": "Small acknowledgements",
     "petting": "Petting",
     "cute_moments": "Cute idle moments",
+    "sleepy": "Doze in quiet hours",
     "seasonal": "Seasonal touches",
 }
 PROVIDER_LABELS = {

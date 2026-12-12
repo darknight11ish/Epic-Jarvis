@@ -1429,7 +1429,17 @@ let FACE_OPTS_READS = 0;
  * The owner's switches, shared with the phone and kept on the PC ("Animal
  * options"), as this computer keeps them (animal-shared.js) - read at the
  * end of this file together with Still. The defaults are the PC's. */
-const FACE_ANIMAL = { nods: true, focus_buddy: true, acks: true, petting: true, cute_moments: true, seasonal: false };
+const FACE_ANIMAL = { nods: true, focus_buddy: true, acks: true, petting: true, cute_moments: true, seasonal: false, dozing: false };
+/** "Doze in quiet hours" (the owner's pick of 2026-12-12): while the PC says
+ *  the face is dozing (FACE_ANIMAL.dozing - the switch on and the PC's clock
+ *  inside its quiet hours), a resting face shows standby: the animals fall
+ *  asleep with their Zs, the other faces dim. Any other state shows as it is,
+ *  so it wakes the moment anything happens; a focus session's buddy stays
+ *  awake. The same rule as animal-shared.js dozeState and the phone's
+ *  RestingFace.dozing. */
+function dozeShown(state){
+  return state === "idle" && FACE_ANIMAL.dozing && !LIVE_FOCUS ? "standby" : state;
+}
 function applyFaceAnimal(values){
   const v = values && typeof values === "object" ? values : {};
   for(const k of Object.keys(FACE_ANIMAL)) if(typeof v[k] === "boolean") FACE_ANIMAL[k] = v[k];
@@ -7415,7 +7425,7 @@ async function bootDisplay() {
     // not only on drawn ones - so a voice that starts while the face rests
     // at 2 or 15 a second turns it to speaking straight away.
     if (paced) lipStep();
-    const shownNow = lipState(LIVE_STATE);
+    const shownNow = dozeShown(lipState(LIVE_STATE));
     const rest = restFpsOf(surface, shownNow, TUNE.autoAdjust ? "auto" : TUNE.frameRate, headroom.on);
     // (A face switch playing is drawn at the full rate too.)
     const fresh = surface.fxState !== shownNow || (surface.fxAge || 0) < 0.6 || !!SWITCH.phase;
@@ -7430,7 +7440,7 @@ async function bootDisplay() {
       const t0 = performance.now();
       // (lipStep ran above.) The level every face moves with.
       stepAmp(dt);
-      const shown = lipState(LIVE_STATE);
+      const shown = dozeShown(lipState(LIVE_STATE));
       window.__faceVoice.lastState = shown;
       surface.offline = LIVE_OFFLINE;
       describe();

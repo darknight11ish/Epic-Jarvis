@@ -1907,6 +1907,7 @@ worn, so a new face slots in with no change to the section.
 | Small acknowledgements | the PC, shared | On by default. Built: a nod when a fact is saved (not while App lock or "Hide memory lists" is on), a glow when a long answer is ready. |
 | Petting | the PC, shared | On by default. Built: stroke the Widget's face on the PC (or hold, then stroke, in the Faces window); on the phone, a long press, then stroke. |
 | Cute idle moments | the PC, shared | On by default (owner, later the same day). Two per face, alternating, after resting a while. Built. |
+| Doze in quiet hours | the PC, shared | On by default (owner, 2026-12-12). Built: while the PC's quiet hours (Notifications) are on and Atlas is resting, the face shows standby - the animals sleep, the other faces dim. Never over a focus session; it wakes for anything that needs you. |
 | Seasonal touches | the PC, shared | Off by default. Built (see "Seasonal touches" below). |
 | Sun and moon, your town, the weather and its source | the PC, shared (`/api/sky`) | Unchanged; moved into the section. Open-Meteo still asks with its card. |
 | Sharpness and frame rate (and Auto adjust, speed) | this device only | "on this computer" / "on this phone". |
