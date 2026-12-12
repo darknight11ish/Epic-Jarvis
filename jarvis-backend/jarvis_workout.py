@@ -808,14 +808,15 @@ _LOG_SHOW_TODAY = re.compile(
     r"what\s+did\s+i\s+(?:log|do)\s+(?:at\s+the\s+gym|in\s+my\s+workout|for\s+my\s+workout)"
     r"\s+today|what(?:'s|\s+is)\s+in\s+(?:my\s+)?today'?s\s+workout")
 _LOG_SHOW = re.compile(
-    r"(?:show|read|tell\s+me|give\s+me)\s+(?:me\s+)?my\s+(?:workout|training|gym)\s+log|"
-    r"what(?:'s|\s+is)\s+in\s+my\s+(?:workout|training|gym)\s+log|"
-    r"my\s+(?:workout|training|gym)\s+log")
+    # Never "my workout log": that is the owner's own note of that name
+    # (jarvis_quick's notes lanes, test_notes_create_find_append.py).
+    r"(?:show|read|tell\s+me|give\s+me)\s+(?:me\s+)?my\s+(?:recent\s+)?"
+    r"(?:logged\s+workouts|workout\s+history|training\s+history|workouts\s+this\s+week)|"
+    r"what\s+did\s+i\s+(?:log|do)\s+(?:at\s+the\s+gym|in\s+my\s+workouts)\s+this\s+week|"
+    r"my\s+(?:workout|training)\s+history")
 _LOG_UNDO = re.compile(
     r"(?:undo|delete|remove|erase|scratch)\s+(?:my\s+|the\s+|that\s+)?(?:last\s+)?"
-    r"(?:workout\s+(?:log|entry)|(?:set|entry)\s+i\s+(?:just\s+)?logged)|"
-    r"(?:undo|delete|remove|erase)\s+(?:my\s+|the\s+)?last\s+workout\s+(?:log|entry)"
-    r"(?:\s+entry)?")
+    r"(?:workout\s+entry|(?:set|entry)\s+i\s+(?:just\s+)?logged)")
 
 #: The first word of a "log 20 X" that is a count of something other than an
 #: exercise - those sentences are not this lane's.
