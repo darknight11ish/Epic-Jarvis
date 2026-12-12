@@ -43805,6 +43805,8 @@ _ADDING_INTENTS = frozenset({
 })
 
 READ_ONLY_INTENTS = frozenset({
+    # A "did you mean" question only asks; the picks are their own intents.
+    "did_you_mean",
     # The preset advisor's question (2026-12-10): reads the task and the preset
     # rows, says one suggestion; the choices it offers are their own intents.
     "preset_advice",
@@ -44935,6 +44937,47 @@ def answer(text, *, sched=None, now: Optional[float] = None,
     return _answer_one(text, now=now, conversation=conversation, **kw)
 
 
+# --------------------------------------------------------------------------
+#   "Did you mean ...?" for a near-miss command (2026-12-12, chat gaps item 5)
+# --------------------------------------------------------------------------
+# A typo or a slightly different wording of a command the fast path knows used to
+# fall to the small model, which sometimes answered with no tool at all. Now, when
+# the sentence is SHORT and nearly equal to a known READ-ONLY phrase, Atlas offers
+# up to three taps. Only reads are offered, each phrase is checked against the
+# real matcher (so a phrase that stops matching is simply not offered), and a
+# private chat never gets here. Nothing runs until the owner picks one.
+_DID_YOU_MEAN_PHRASES = (
+    "what time is it", "what's on my calendar", "list my notes", "show my notes",
+    "what is the weather", "what can you do", "what timers do i have",
+    "what preset am i on", "show my to do list", "what version are you",
+)
+_DID_YOU_MEAN_CLOSE = 0.84
+
+
+def _did_you_mean(text, conversation, now) -> Optional[Result]:
+    import difflib
+    if not conversation:
+        return None
+    said = re.sub(r"[^a-z0-9' ]+", " ", str(text or "").lower())
+    said = " ".join(said.split())
+    if not 2 <= len(said.split()) <= 7:
+        return None
+    scored = []
+    for phrase in _DID_YOU_MEAN_PHRASES:
+        ratio = difflib.SequenceMatcher(None, said, phrase).ratio()
+        if ratio >= _DID_YOU_MEAN_CLOSE and said != phrase:
+            scored.append((ratio, phrase))
+    options = []
+    for _ratio, phrase in sorted(scored, reverse=True)[:3]:
+        got = match(phrase)
+        if got is not None and got.name in READ_ONLY_INTENTS:
+            options.append((phrase[:1].upper() + phrase[1:], "Same as asking: " + phrase, got))
+    if not options:
+        return None
+    return _ask_choice(conversation, "I did not quite catch that. Did you mean:", options,
+                       now, intent="did_you_mean")
+
+
 def _answer_one(text, *, sched=None, now: Optional[float] = None,
            conversation: Optional[str] = None, seen: Optional[float] = None,
            temporary: bool = False, private: bool = False, peer=None, local=None,
@@ -44997,6 +45040,13 @@ def _answer_one(text, *, sched=None, now: Optional[float] = None,
                 _said = None
             if _said is not None:
                 return Result(str(_said), "google_calendar", read=["calendar_read"])
+        if not private:
+            try:
+                _dym = _did_you_mean(text, conversation, now)
+            except Exception:               # noqa: BLE001 - never a failed turn
+                _dym = None
+            if _dym is not None:
+                return _dym
         return None
     if private and intent.name not in _PRIVATE_DETERMINISTIC_READS:
         # private-chat.patch: the whole fast path is OFF in a private chat,

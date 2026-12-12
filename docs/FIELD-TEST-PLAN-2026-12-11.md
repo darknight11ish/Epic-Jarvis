@@ -194,6 +194,16 @@ None of these has been driven on a real PC or phone. Until you do, each reads NO
 | P2 | Ask for a download, leave its approval card unanswered, ask "any update" | A line "Waiting for your OK: ..." naming the card; the word beside "Thinking" says the same on both apps. NOT TESTED |
 | P3 | Start a download you approved and ask "how's the download going" | "Downloading a model" with seconds so far. NOT TESTED |
 
+## Clearer replies (added 2026-12-12) - NOT TESTED
+
+None of these has been driven on a real PC or phone. Each reads NOT TESTED until you do.
+
+| Row | What to do | You should see |
+|---|---|---|
+| Q1 | Ask something Atlas answers with an offer ("Would you like me to ...?"), then reply `yes` on the desktop and again on the phone | Atlas does what it offered, instead of "What would you like help with?" (re-test of E14). NOT TESTED |
+| Q2 | Type `whats the wether` and `list my nots` | Up to three tap choices, nothing runs until you tap; the tapped one gives the real answer. NOT TESTED |
+| Q3 | Make a tool fail (for example ask for your calendar with none connected) | One plain sentence saying what could not be done and why, and no invented result. NOT TESTED |
+
 ## Known gaps this plan does not cover
 
 DEF-055 (memory.db and most personal databases not encrypted), Lockdown not covering
