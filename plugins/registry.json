@@ -7,8 +7,8 @@
     "core": 150,
     "missing": 0
   },
-  "folder_count": 35,
-  "ready_count": 64,
+  "folder_count": 36,
+  "ready_count": 65,
   "folders": [
     {
       "name": "skill-hub",
@@ -288,6 +288,14 @@
       "install": "handler",
       "stack_order": 193,
       "summary": "lock private files: GET/POST /api/lock, so both apps' Settings can show which of Atlas's private files are locked and ask to lock or unlock one - one approval card each; the change is made when Atlas next starts.",
+      "why": "born as a folder: it replaces no patch"
+    },
+    {
+      "name": "workout",
+      "module": "jarvis_workout",
+      "install": "handler",
+      "stack_order": 194,
+      "summary": "the workout coach: the owner's own training style in their own words, plus units, days a week, rest between sets and how to move forward, kept on this PC and never learned.",
       "why": "born as a folder: it replaces no patch"
     }
   ],

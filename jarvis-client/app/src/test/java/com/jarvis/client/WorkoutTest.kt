@@ -1,0 +1,135 @@
+package com.jarvis.client
+
+import com.jarvis.client.net.ApiError
+import com.jarvis.client.net.Goals
+import com.jarvis.client.net.JarvisJson
+import com.jarvis.client.net.Workout
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * The workout coach's style card on the phone (2026-12-12; docs/JARVIS-API.md
+ * section 242; [Workout]). The shape read here is the one
+ * `backend/jarvis_workout.py` sends (`backend/test_workout.py` runs the PC side
+ * of the same contract), and the desktop's `tests/workout.mjs` holds its card
+ * to the same rules.
+ */
+class WorkoutTest {
+
+    private fun obj(json: String) = JarvisJson.parseToJsonElement(json) as JsonObject
+
+    private val raw = """
+        {"ok": true,
+         "profile": {"words": "Bag rounds then pull-ups", "units": "kg", "days_per_week": 4,
+                     "rest_seconds": 120, "progress": "reps", "avoid": "deep squats",
+                     "changed": 1.0, "set": true},
+         "limits": {"words": 1500, "avoid": 300, "rest_min": 15, "rest_max": 600,
+                    "units": ["lb", "kg"], "progress": ["weight", "reps", "feel", "off"]},
+         "choices": {"reps": "Add a rep when the last session went well."}}
+    """.trimIndent()
+
+    @Test
+    fun `the profile is read as the PC sent it`() {
+        val v = Workout.parse(obj(raw))!!
+        assertEquals("Bag rounds then pull-ups", v.profile.words)
+        assertEquals("kg", v.profile.units)
+        assertEquals(4, v.profile.daysPerWeek)
+        assertEquals(120, v.profile.restSeconds)
+        assertEquals("reps", v.profile.progress)
+        assertEquals("deep squats", v.profile.avoid)
+        assertTrue(v.profile.set)
+        assertEquals(600, v.limits.restMax)
+        assertEquals("Add a rep when the last session went well.", v.choices["reps"])
+    }
+
+    @Test
+    fun `an answer that is not the profile reads as null`() {
+        assertNull(Workout.parse(obj("""{"ok": true}""")))
+        assertNull(Workout.parse(obj("""{"profile": []}""")))
+    }
+
+    @Test
+    fun `unknown values fall back to the PC's own starting values`() {
+        val v = Workout.parse(obj("""{"profile": {"units": "stone", "days_per_week": 9, "progress": "max"}}"""))!!
+        assertEquals("lb", v.profile.units)
+        assertNull(v.profile.daysPerWeek)
+        assertEquals("feel", v.profile.progress)
+        assertEquals(90, v.profile.restSeconds)
+        assertFalse(v.profile.set)
+        val none = Workout.parse(obj("""{"profile": {"days_per_week": null}}"""))!!
+        assertNull(none.profile.daysPerWeek)
+    }
+
+    @Test
+    fun `a save sends only what changed`() {
+        val v = Workout.parse(obj(raw))!!
+        val same = Workout.changedBody(v.profile, v.profile, v.limits, hidden = false)
+        assertNull(same.first)
+        assertNull(same.second)
+        val edit = v.profile.copy(words = "  Bag   rounds then pull-ups ", units = "lb", daysPerWeek = null, restSeconds = 90)
+        val (body, error) = Workout.changedBody(v.profile, edit, v.limits, hidden = false)
+        assertNull(error)
+        val sent = obj(body!!)
+        assertEquals(setOf("units", "days_per_week", "rest_seconds"), sent.keys)
+        assertEquals(JsonPrimitive("lb"), sent["units"])
+        assertEquals(JsonNull, sent["days_per_week"])
+        assertEquals(JsonPrimitive(90), sent["rest_seconds"])
+    }
+
+    @Test
+    fun `a save is checked against the PC's limits in plain words`() {
+        val v = Workout.parse(obj(raw))!!
+        assertTrue(Workout.changedBody(v.profile, v.profile.copy(restSeconds = 5), v.limits, false).second!!.contains("15 to 600"))
+        assertTrue(Workout.changedBody(v.profile, v.profile.copy(daysPerWeek = 8), v.limits, false).second!!.contains("0 to 7"))
+        assertTrue(Workout.changedBody(v.profile, v.profile.copy(units = "stone"), v.limits, false).second!!.contains("lb or kg"))
+        assertTrue(Workout.changedBody(v.profile, v.profile.copy(words = "x".repeat(1501)), v.limits, false).second!!.contains("1500"))
+    }
+
+    @Test
+    fun `a hidden profile never sends its blanked words`() {
+        val v = Workout.hide(Workout.parse(obj(raw))!!)
+        assertEquals("", v.profile.words)
+        assertEquals("", v.profile.avoid)
+        val (body, _) = Workout.changedBody(
+            Workout.parse(obj(raw))!!.profile, v.profile.copy(units = "lb"), v.limits, hidden = true,
+        )
+        assertEquals(setOf("units"), obj(body!!).keys)
+    }
+
+    @Test
+    fun `rest reads in plain words, the PC's own way`() {
+        assertEquals("1 minute 30 seconds", Workout.restWords(90))
+        assertEquals("2 minutes", Workout.restWords(120))
+        assertEquals("45 seconds", Workout.restWords(45))
+        assertEquals("1 minute 1 second", Workout.restWords(61))
+    }
+
+    @Test
+    fun `the PC's own refusal is passed on as sent`() {
+        val bad = Goals.Reply(400, obj("""{"ok": false, "error": "Units are lb or kg."}"""))
+        assertEquals(false to "Units are lb or kg.", Workout.said(bad, "Saved."))
+        assertEquals(false to Workout.TOO_OLD, Workout.said(Goals.Reply(404, null), "Saved."))
+        assertEquals(true to "Saved.", Workout.said(Goals.Reply(200, obj("""{"ok": true}""")), "Saved."))
+        assertTrue(Workout.missing(ApiError.NotFound))
+        assertTrue(Workout.missing(ApiError.Server(501, "")))
+        assertFalse(Workout.missing(ApiError.BadToken))
+    }
+
+    @Test
+    fun `no sentence praises, scores or pushes, and none says Jarvis`() {
+        val all = listOf(
+            Workout.UNDER, Workout.MISSING, Workout.SAFETY, Workout.CHAT_TIP,
+            Workout.summary(Workout.BLANK), Workout.summary(Workout.parse(obj(raw))!!.profile),
+        ).plus(Workout.PROGRESS_WORDS.values).joinToString(" ").lowercase()
+        for (bad in listOf("streak", "score", "great job", "well done", "push harder", "jarvis")) {
+            assertFalse(bad, all.contains(bad))
+        }
+        assertTrue(Workout.SAFETY.contains("stop"))
+    }
+}

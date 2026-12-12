@@ -2471,6 +2471,28 @@ export const MENUS = [
     ]
   },
   {
+    "id": "brain.work.workout",
+    "title": "Workout coach",
+    "about": "Your own training style and the coach's settings.",
+    "apps": [
+      "desktop",
+      "phone"
+    ],
+    "area": "brain",
+    "view": "work",
+    "kind": "card",
+    "group": null,
+    "parent": "brain.tab.work",
+    "hide": true,
+    "collapse": true,
+    "why": "",
+    "names": [
+      "workout coach",
+      "workout style",
+      "workout settings"
+    ]
+  },
+  {
     "id": "brain.work.quiz",
     "title": "Quiz me on a text",
     "about": "Questions on a text you paste or a YouTube link.",
@@ -3410,6 +3432,9 @@ export const ALIASES = {
   "wiki": "brain.memory.wiki",
   "windows hello": "settings.security",
   "work": "brain.tab.work",
+  "workout coach": "brain.work.workout",
+  "workout settings": "brain.work.workout",
+  "workout style": "brain.work.workout",
   "youtube link": "brain.work.quiz.youtube"
 };
 export const DEFAULTS = {

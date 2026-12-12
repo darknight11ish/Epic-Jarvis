@@ -263,6 +263,19 @@ import {
   WEEKDAY_LETTERS,
 } from "./life-log.js";
 import {
+  changedFields as workoutChanged,
+  PROGRESS_LABELS as WORKOUT_PROGRESS_LABELS,
+  readProfile as readWorkout,
+  restWords as workoutRestWords,
+  summaryLine as workoutSummary,
+  WORKOUT_AVOID_HINT,
+  WORKOUT_CHAT_TIP,
+  WORKOUT_DETAIL,
+  WORKOUT_HIDDEN,
+  WORKOUT_SAFETY,
+  WORKOUT_WORDS_HINT,
+} from "./workout.js";
+import {
   AGAIN_EMPTY as QUIZ_AGAIN_EMPTY,
   AGAIN_HEADING as QUIZ_AGAIN_HEADING,
   ANSWER_LABEL as QUIZ_ANSWER_LABEL,
@@ -964,6 +977,8 @@ const dom = {
   habitsNewText: $("habits-new-text"),
   moodNote: $("mood-note"),
   moodBody: $("mood-body"),
+  workoutNote: $("workout-note"),
+  workoutBody: $("workout-body"),
   quizStartForm: $("quiz-start-form"),
   quizText: $("quiz-text"),
   quizTextCount: $("quiz-text-count"),
@@ -1483,6 +1498,7 @@ function render(name) {
       renderSupport();
       renderComingUp();
       renderLifeLog();
+      renderWorkout();
       renderQuiz();
       renderDecks();
       retirementCard.enter();
@@ -11645,6 +11661,158 @@ if (dom.habitsNewForm) {
 }
 
 /* ==========================================================================
+   The workout coach, step 1 (2026-12-12; JARVIS-API.md section 242;
+   workout.js; brain/workout.rs). The owner's own training style in their own
+   words, plus the few settings the coach reads. No built-in plan, no approval
+   card, nothing learned. Every write is held on a stale link, and the owner's
+   words come back blank while the private lists are hidden (the settings stay).
+   ========================================================================== */
+
+const wk = { view: null, error: "", loading: false, again: false, at: 0, draft: null };
+
+async function loadWorkout() {
+  if (!IS_TAURI) return;
+  if (wk.loading) {
+    wk.again = true;
+    return;
+  }
+  wk.loading = true;
+  try {
+    wk.view = readWorkout(await invoke("brain_workout"));
+    wk.error = "";
+    wk.draft = null;
+  } catch (error) {
+    wk.error = errorText(error);
+  } finally {
+    wk.loading = false;
+    wk.at = Date.now();
+  }
+  if (wk.again) {
+    wk.again = false;
+    await loadWorkout();
+    return;
+  }
+  if (state.view === "work") paintWorkout();
+}
+
+function workoutSelect(label, options, value, onChange) {
+  const wrap = el("label", "workout-field");
+  wrap.append(el("span", "workout-label", label));
+  const sel = el("select", "field");
+  for (const [v, text] of options) {
+    const o = el("option", "", text);
+    o.value = v;
+    if (v === value) o.selected = true;
+    sel.append(o);
+  }
+  sel.addEventListener("change", () => onChange(sel.value));
+  wrap.append(sel);
+  return wrap;
+}
+
+function paintWorkout() {
+  const box = dom.workoutBody;
+  if (!box) return;
+  if (dom.workoutNote) dom.workoutNote.textContent = WORKOUT_DETAIL;
+  const v = wk.view;
+  if (!v) {
+    const line = el("p", "empty", wk.error ? `Could not read the workout coach: ${wk.error}` : "Reading\u2026");
+    if (wk.error) {
+      line.classList.add("failed");
+      line.append(" ", button("Retry", loadWorkout));
+    }
+    box.replaceChildren(line);
+    return;
+  }
+  if (!v.available) {
+    box.replaceChildren(el("p", "empty", v.why));
+    return;
+  }
+  const p = v.profile;
+  if (!wk.draft) {
+    wk.draft = {
+      words: p.words, avoid: p.avoid, units: p.units,
+      days_per_week: p.days_per_week === null ? "" : String(p.days_per_week),
+      rest_seconds: String(p.rest_seconds), progress: p.progress,
+    };
+  }
+  const d = wk.draft;
+  const kids = [el("p", "note", workoutSummary(v))];
+  if (!v.hidden) {
+    const words = el("textarea", "field workout-words");
+    words.rows = 4;
+    words.maxLength = v.limits.words;
+    words.placeholder = WORKOUT_WORDS_HINT;
+    words.value = d.words;
+    words.setAttribute("aria-label", WORKOUT_WORDS_HINT);
+    words.addEventListener("input", () => { d.words = words.value; });
+    kids.push(words);
+  }
+  const row = el("div", "workout-row");
+  row.append(workoutSelect("Weights in", v.limits.units.map((u) => [u, u]), d.units,
+    (x) => { d.units = x; }));
+  const dayOptions = [["", "Not set"]];
+  for (let n = 0; n <= 7; n += 1) dayOptions.push([String(n), `${n} a week`]);
+  row.append(workoutSelect("Days", dayOptions, d.days_per_week, (x) => { d.days_per_week = x; }));
+  const restOptions = [];
+  for (const s of [30, 45, 60, 90, 120, 150, 180, 240, 300]) {
+    if (s >= v.limits.rest_min && s <= v.limits.rest_max) restOptions.push([String(s), workoutRestWords(s)]);
+  }
+  if (!restOptions.some(([s]) => s === d.rest_seconds)) {
+    restOptions.push([d.rest_seconds, workoutRestWords(Number(d.rest_seconds))]);
+  }
+  row.append(workoutSelect("Rest between sets", restOptions, d.rest_seconds, (x) => { d.rest_seconds = x; }));
+  row.append(workoutSelect("Move forward",
+    v.limits.progress.map((k) => [k, WORKOUT_PROGRESS_LABELS[k] || k]), d.progress,
+    (x) => { d.progress = x; paintWorkout(); }));
+  kids.push(row);
+  kids.push(el("p", "note", v.choices[d.progress] || ""));
+  if (!v.hidden) {
+    const avoid = el("input", "field todo-text");
+    avoid.type = "text";
+    avoid.maxLength = v.limits.avoid;
+    avoid.placeholder = WORKOUT_AVOID_HINT;
+    avoid.value = d.avoid;
+    avoid.setAttribute("aria-label", WORKOUT_AVOID_HINT);
+    avoid.addEventListener("input", () => { d.avoid = avoid.value; });
+    kids.push(avoid);
+  }
+  const actions = el("div", "habit-actions");
+  actions.append(button("Save", async () => {
+    const out = workoutChanged(v, d);
+    if (out.error) {
+      toast(out.error, "bad");
+      return;
+    }
+    if (!Object.keys(out.fields).length) {
+      toast("Nothing changed.", "ok");
+      return;
+    }
+    if (await lifeLogWrite("brain_workout_save", { fields: out.fields }, "Saved your workout style.")) {
+      await loadWorkout();
+    }
+  }, { live: true, title: "Saves your style and settings on your PC. No approval card." }));
+  if (p.set) {
+    actions.append(button("Clear", async () => {
+      if (await lifeLogWrite("brain_workout_clear", {}, "Cleared. Your settings are back to the start.")) {
+        await loadWorkout();
+      }
+    }, { danger: true, live: true, title: "Forgets your style and puts every setting back to the start." }));
+  }
+  kids.push(actions);
+  if (v.hidden) kids.push(el("p", "empty", WORKOUT_HIDDEN));
+  kids.push(el("p", "note", WORKOUT_CHAT_TIP));
+  kids.push(el("p", "note", WORKOUT_SAFETY));
+  box.replaceChildren(...kids);
+}
+
+function renderWorkout() {
+  paintWorkout();
+  if (!IS_TAURI) return;
+  if (!wk.loading && Date.now() - wk.at > LIFE_LOG_READ_MS) loadWorkout();
+}
+
+/* ==========================================================================
    Goals - a plan the owner edits, one card per acting step (the owner's
    "build it now", 2026-09-27; JARVIS-API.md section 59; goals.js).
 
@@ -13884,9 +14052,11 @@ if (IS_TAURI && TAURI.event && TAURI.event.listen) {
   const rereadLifeLog = () => {
     hb.at = 0;
     md.at = 0;
+    wk.at = 0;
     if (state.view === "work") {
       loadHabits();
       loadMood();
+      loadWorkout();
     }
   };
   TAURI.event.listen("security-changed", rereadLifeLog);
