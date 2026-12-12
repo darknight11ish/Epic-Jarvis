@@ -20046,7 +20046,7 @@ changes the frozen `GET /api/projects/<id>` shapes of section 88.2.
 | `/api/projects/<id>/plan` | GET | the phone's Projects screen and the desktop's plan board | none - a read |
 | `/api/projects/<id>/work_items` | POST | both apps' Quick Add | none (cardless) |
 | `/api/projects/<id>/work_items/<wid>/status` | POST | both apps' Done tap | none (cardless) |
-| `/api/projects/<id>/export` | POST | the desktop's Export button only | ONE `edit_vault_note` card (the notes editor's own) |
+| `/api/projects/<id>/export` | POST | the desktop's Export button, and the phone's since 2026-12-12 | ONE `edit_vault_note` card (the notes editor's own) |
 
 **Read-only, cardless and owner-direct.** The plan read is READ-ONLY: it
 never creates `projects.db` when the store is absent (that is the same 404 as
@@ -20125,6 +20125,15 @@ Answers:
 - **status answer keys:** `ok`, `changed`, `item`, `message`.
 - `changed` is false when the item is already in that state (no event, no receipt).
 - 400 a status outside the seven, in the store's words; 404 an unknown project or an item that is not in that project (`There is no work item with that id.`); 405 for a GET.
+
+**The export is called from both apps since 2026-12-12 (a caller added, no
+route change).** The owner asked for every feature that makes sense on the
+phone, so the phone's project view has the same "Export hub note to Obsidian"
+button (`ProjectsPlate.kt`, words in `net/ProjectExport.kt`, the desktop's
+`PLAN_WORDS`). It sends `{}` to this route through the phone's one Projects
+write path - held while the link is catching up - and says the PC's own
+`message` back: the 202 waiting sentence while the card is up, the 200 answer
+once it ended. Nothing below changes: the same route, keys, codes and card.
 
 **The export: `POST /api/projects/<id>/export`.** No body field is read. It
 calls the SAME `jarvis_projects.export_hub()` the PM2 chat tool

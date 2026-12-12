@@ -1,0 +1,1 @@
+- **The phone can export a project's hub note to Obsidian.** A project's view on the phone has the same "Export hub note to Obsidian" button as the desktop. The PC asks with its one approval card first, and nothing is written until you say yes.

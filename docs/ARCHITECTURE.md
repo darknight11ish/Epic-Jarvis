@@ -3291,6 +3291,12 @@ backend routes, in both directions; the rest are listed here only.
   the one-click hub note. **Both halves call the same plan read and the same
   two plan writes** (the phone's #1436 and this desktop page), so all three are
   `ported` in `tools/check_parity.py` - not a one-sided decision.
+  **Replaced 2026-12-12: the phone has the Export button too.** The owner
+  asked for every feature that makes sense on the phone, so the phone's project
+  view sends the same one request (`ProjectsPlate.kt`, `net/ProjectExport.kt`);
+  the notes editor's ONE card is unchanged and nothing is written before the
+  yes. `check_parity.py` calls the route `ported`. The next sentences are the
+  record of the decision this replaced.
   **The export route is different on purpose:** `POST /api/projects/<id>/export`
   is the desktop Export button's door to the PM2 hub note (ONE
   `edit_vault_note` card raised by the notes editor, no new card class); the
