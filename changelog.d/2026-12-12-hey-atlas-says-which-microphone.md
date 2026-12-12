@@ -1,0 +1,1 @@
+- **"Listen on this phone" now says which microphone "Hey Atlas" hears you on:** the phone's own, a wired or USB headset, or a Bluetooth headset. It only names what Android chose; nothing about how the microphone is opened changed, so earbuds are not switched into call mode to listen. Not yet driven on a real phone.
