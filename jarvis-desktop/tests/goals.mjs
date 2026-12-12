@@ -663,6 +663,28 @@ await check("CONTROL: every write is held on a stale link, the read is redacted,
   assert.match(stop.slice(0, stop.indexOf("\n}\n")), /\/api\/goals\/\{id\}\/stop/);
 });
 
+// 2026-12-12 (goals plan step 1): a due day and a time frame are read, shown and sorted.
+{
+  const { readGoals, whenLine, byDue } = await import("../src/goals.js");
+  const mk = (id, status, extra) => ({ id, text: "t", status, plan: [{ step: "a" }], ...extra });
+  const v = readGoals({ goals: [
+    mk("g0000000001", "active", {}),
+    mk("g0000000002", "active", { due: "2027-01-05", horizon: "yearly", due_words: "Due in 24 days", due_in_days: 24 }),
+    mk("g0000000003", "active", { due: "2026-12-18", horizon: "weekly", due_words: "Due in 6 days", due_in_days: 6 }),
+    mk("g0000000004", "stopped", { due: "2026-12-01" }),
+    mk("g0000000005", "active", { due: "soon", horizon: "fortnightly" }),
+  ] });
+  const ok = (name, cond) => { if (!cond) { fails.push(name); console.log("FAIL", name); } else console.log("ok  ", name); };
+  ok("due and horizon are read", v.goals[2].due === "2026-12-18" && v.goals[2].horizon === "weekly");
+  ok("a bad day or time frame is dropped", v.goals[4].due === "" && v.goals[4].horizon === "");
+  ok("the line says the day and the time frame", whenLine(v.goals[2]) === "Due in 6 days (2026-12-18) - weekly");
+  ok("no date, no line", whenLine(v.goals[0]) === "");
+  ok("the full order is dated soonest first, then undated open goals, then the rest",
+    byDue(v.goals).map((g) => g.id).join() === "g0000000003,g0000000002,g0000000001,g0000000004,g0000000005");
+  ok("order is soonest, then the undated in PC order, closed goals untouched in place",
+    byDue(v.goals).slice(0, 2).map((g) => g.id).join() === "g0000000003,g0000000002");
+}
+
 await browser.close();
 close();
 console.log(fails.length ? `\n${fails.length} failed: ${fails.join(", ")}`

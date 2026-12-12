@@ -148,6 +148,18 @@ const text = (v) => (typeof v === "string" ? v : "");
  * lists are hidden (Rust took the words out). A row without an id the PC
  * makes ("g" and ten hex digits) is dropped, never guessed.
  */
+/** The time frames a goal may carry (`jarvis_goals.HORIZONS`). */
+export const HORIZONS = ["daily", "weekly", "monthly", "yearly", "multi-year"];
+
+/** One plain line under a goal: "Due in 6 days - yearly", or "" when it has neither. */
+export function whenLine(goal) {
+  const g = goal || {};
+  const parts = [];
+  if (g.dueWords) parts.push(g.dueWords + (g.due ? " (" + g.due + ")" : ""));
+  if (g.horizon) parts.push(g.horizon);
+  return parts.join(" - ");
+}
+
 export function readGoals(answer) {
   const a = answer && typeof answer === "object" ? answer : {};
   const available = a.available !== false && Array.isArray(a.goals);
@@ -186,6 +198,12 @@ export function readGoals(answer) {
     created: num(g.created),
     changed: num(g.changed),
     hidden: g.hidden === true,
+    // 2026-12-12 (goals plan step 1): a real due day and a time frame. The PC
+    // works the words out ("Due in 6 days"); this only shows them.
+    due: /^\d{4}-\d{2}-\d{2}$/.test(String(g.due || "")) ? g.due : "",
+    horizon: HORIZONS.includes(g.horizon) ? g.horizon : "",
+    dueWords: text(g.due_words),
+    dueInDays: typeof g.due_in_days === "number" ? g.due_in_days : null,
   });
   const limits = a.limits && typeof a.limits === "object" ? a.limits : {};
   return {
@@ -204,6 +222,20 @@ export function readGoals(answer) {
     // offers no pickers and sends the plain steps as before.
     locks: available && num(limits.needs) !== null,
   };
+}
+
+/**
+ * The goals in the order shown: open goals with a due day first, soonest
+ * first (late ones lead), then the rest in the order the PC sent them. A
+ * stable sort, so goals without a day never swap places.
+ */
+export function byDue(goals) {
+  const list = Array.isArray(goals) ? goals.slice() : [];
+  const open = (g) => g.status === "draft" || g.status === "active";
+  const dated = list.map((g, i) => ({ g, i })).filter(({ g }) => open(g) && g.due);
+  const rest = list.map((g, i) => ({ g, i })).filter(({ g }) => !(open(g) && g.due));
+  dated.sort((a, b) => (a.g.due < b.g.due ? -1 : a.g.due > b.g.due ? 1 : a.i - b.i));
+  return dated.concat(rest).map(({ g }) => g);
 }
 
 /** How many goals count against the open limit (draft + active - jarvis_goals._count_open). */

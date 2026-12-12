@@ -231,6 +231,8 @@ import {
   UNDO_LABEL,
   UNDO_TICKED,
   UNTICKED,
+  whenLine,
+  byDue,
 } from "./goals.js";
 import { fill as goalFill } from "./projects.js";
 import {
@@ -12007,6 +12009,11 @@ function activeGoalBlock(goal, jobs) {
   if (goal.status === "active") tag.dataset.state = "running";
   head.append(tag);
   block.append(head);
+  if (!goal.hidden && whenLine(goal)) {
+    const when = el("div", "goal-when", whenLine(goal));
+    if (goal.dueInDays !== null && goal.dueInDays < 0 && goal.status === "active") when.dataset.late = "true";
+    block.append(when);
+  }
   const steps = el("div", "goal-steps");
   goal.plan.forEach((s, i) => steps.append(goalStepRow(goal, s, i)));
   block.append(steps);
@@ -12066,7 +12073,7 @@ function paintGoals() {
     box.replaceChildren(el("p", "empty", EMPTY_GOALS));
   } else {
     const jobs = (upL.view && upL.view.jobs) || [];
-    box.replaceChildren(...v.goals.map((g) =>
+    box.replaceChildren(...byDue(v.goals).map((g) =>
       (g.status === "draft" ? draftGoalBlock(g) : activeGoalBlock(g, jobs))));
   }
   // The rows above already carry no words while the private lists are

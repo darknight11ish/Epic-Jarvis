@@ -222,6 +222,34 @@ class GoalsTest {
     }
 
     @Test
+    fun aDueDayAndTimeFrameAreReadAndSortedSoonestFirst() {
+        fun g(id: String, due: String, status: String = "active") = Goals.Goal(
+            id, "x", listOf(Goals.Step("a", "", false)), status, 1.0, 1.0,
+            due = due, horizon = "weekly",
+            dueWords = if (due.isEmpty()) "" else "Due in 6 days",
+        )
+        val v = Goals.View(
+            listOf(g("g1", ""), g("g2", "2027-01-05"), g("g3", "2026-12-18"), g("g4", "2026-12-01", "stopped")), null,
+        )
+        assertEquals(listOf("g3", "g2", "g1", "g4"), Goals.ordered(v).map { it.id })
+        assertEquals("Due in 6 days (2026-12-18) - weekly", g("g3", "2026-12-18").whenLine())
+        assertEquals("weekly", g("g1", "").whenLine())
+        val parsed = Goals.parse(
+            kotlinx.serialization.json.Json.parseToJsonElement(
+                """{"goals":[{"id":"g0000000001","text":"t","status":"active","plan":[{"step":"a"}],
+                    "due":"2026-12-18","horizon":"yearly","due_words":"Due in 6 days","due_in_days":6},
+                    {"id":"g0000000002","text":"u","status":"active","plan":[{"step":"a"}],
+                    "due":"soon","horizon":"fortnightly"}]}""",
+            ) as kotlinx.serialization.json.JsonObject,
+        )!!.goals
+        assertEquals("2026-12-18", parsed[0].due)
+        assertEquals(6, parsed[0].dueInDays)
+        assertEquals("yearly", parsed[0].horizon)
+        assertEquals("", parsed[1].due)       // a day that is not YYYY-MM-DD is dropped, never guessed
+        assertEquals("", parsed[1].horizon)
+    }
+
+    @Test
     fun hidingBlanksEveryStepsNumberWordsLikeTheDesktop() {
         // The desktop (goals.rs redact_goals) blanks lock_words, reached_words and
         // measure_name for EVERY step; the phone does the same, not only for a

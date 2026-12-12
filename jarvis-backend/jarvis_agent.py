@@ -8440,11 +8440,15 @@ TOOLS: dict = {
     "goal_add": Tool(
         "goal_add",
         "Add one goal, in the owner's own words, on this PC. It is open straight away. "
-        "`target` is optional, e.g. \"100 km\"; `notes` is optional.",
+        "`target` is optional, e.g. \"100 km\"; `notes` is optional. `due` is an optional day "
+        "written YYYY-MM-DD and `horizon` an optional time frame (daily, weekly, monthly, "
+        "yearly or multi-year); give them only when the owner said them.",
         {"type": "object", "properties": {
             "text": {"type": "string", "description": "the goal, in their words"},
             "target": {"type": "string", "description": "optional, e.g. 100 km"},
-            "notes": {"type": "string", "description": "optional longer note"}},
+            "notes": {"type": "string", "description": "optional longer note"},
+            "due": {"type": "string", "description": "optional YYYY-MM-DD"},
+            "horizon": {"type": "string", "description": "optional: daily, weekly, monthly, yearly or multi-year"}},
          "required": ["text"]},
         _plain_prepare("Goal"), lambda args, state, **_: {"ok": False},
         gate_lookup_name=lambda args: GOAL_GATE_ACTION),
@@ -9369,7 +9373,8 @@ def _goal_run(name: str, args: dict) -> dict:
     if name == "goal_add":
         goal = store.create(str(args.get("text") or ""),
                             target=str(args.get("target") or ""),
-                            notes=str(args.get("notes") or ""), start=True)
+                            notes=str(args.get("notes") or ""), start=True,
+                            due=args.get("due"), horizon=args.get("horizon"))
         return {"ok": True, "said": f'Added the goal "{goal["text"]}".', "goal": goal}
     goal = store.find_one(str(args.get("goal") or ""))
     if name == "goal_progress":

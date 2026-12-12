@@ -372,6 +372,14 @@ private fun GoalRow(
                 Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
             }
         }
+        if (!hidden && goal.whenLine().isNotEmpty()) {
+            val late = goal.status == "active" && (goal.dueInDays ?: 0) < 0
+            Text(
+                goal.whenLine(),
+                style = MaterialTheme.typography.labelSmall,
+                color = if (late) chrome.warnInk else chrome.textMid,
+            )
+        }
         if (goal.status == "draft" && hidden) {
             Text(
                 "Show your lists to review and edit this draft.",

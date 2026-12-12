@@ -232,7 +232,19 @@ object Goals {
         val status: String,
         val created: Double?,
         val changed: Double?,
-    )
+        /** 2026-12-12 (goals plan step 1): a real due day (YYYY-MM-DD) and a time frame, or "". */
+        val due: String = "",
+        val horizon: String = "",
+        /** The PC's own words, e.g. "Due in 6 days". Shown, never worked out here. */
+        val dueWords: String = "",
+        val dueInDays: Int? = null,
+    ) {
+        /** "Due in 6 days (2026-12-18) - weekly", or "" when the goal has neither. */
+        fun whenLine(): String = listOfNotNull(
+            dueWords.takeIf { it.isNotEmpty() }?.let { w -> if (due.isNotEmpty()) "$w ($due)" else w },
+            horizon.takeIf { it.isNotEmpty() },
+        ).joinToString(" - ")
+    }
 
     data class Limits(val text: Int, val steps: Int, val goals: Int, val by: Int, val needs: Int = MAX_NEEDS)
 
@@ -242,6 +254,10 @@ object Goals {
     data class Accepted(val goal: Goal, val checkin: Schedule.Job?)
 
     private val ID = Regex("g[0-9a-f]{10}")
+    private val DUE = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}")
+
+    /** The time frames the PC knows (`jarvis_goals.HORIZONS`). */
+    val HORIZONS = listOf("daily", "weekly", "monthly", "yearly", "multi-year")
 
     /** A goal id as the PC makes them. */
     fun validId(id: String?): Boolean = id != null && ID.matches(id)
@@ -287,7 +303,13 @@ object Goals {
         val text = o.text("text") ?: return null
         val plan = (o["plan"] as? JsonArray)?.mapNotNull { (it as? JsonObject)?.let(::step) } ?: return null
         val status = o.text("status") ?: return null
-        return Goal(id, text, plan, status, o.num("created"), o.num("changed"))
+        return Goal(
+            id, text, plan, status, o.num("created"), o.num("changed"),
+            due = o.raw("due")?.takeIf { DUE.matches(it) } ?: "",
+            horizon = o.raw("horizon")?.takeIf { it in HORIZONS } ?: "",
+            dueWords = o.raw("due_words") ?: "",
+            dueInDays = o.num("due_in_days")?.toInt(),
+        )
     }
 
     /**
@@ -556,11 +578,15 @@ object Goals {
     /** Whether the tick control is usable: never for a locked step (the PC would answer 409). */
     fun canTick(s: Step): Boolean = !s.locked || s.done
 
-    /** The open goals (draft, active) first, newest first, as the PC already sends them; then the rest. */
+    /**
+     * The open goals (draft, active) first - those with a due day soonest first (late ones lead),
+     * then the undated ones newest first, as the PC already sends them - then the rest.
+     */
     fun ordered(v: View?): List<Goal> {
         if (v == null) return emptyList()
         val (open, closed) = v.goals.partition { it.status == "draft" || it.status == "active" }
-        return open + closed
+        val (dated, undated) = open.partition { it.due.isNotEmpty() }
+        return dated.sortedBy { it.due } + undated + closed   // sortedBy is stable
     }
 
     private fun JsonObject.num(key: String): Double? =

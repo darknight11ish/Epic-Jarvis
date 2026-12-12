@@ -130,6 +130,7 @@ ALTER TABLE on open, so a database made before this change keeps working.
 """
 from __future__ import annotations
 
+import datetime as _dt
 import json
 import os
 import re
@@ -166,6 +167,10 @@ RECENT_PROGRESS = 3
 STALL_DAYS = 14          # no tick, no progress line, no edit for this long = "stalled" (briefing only)
 STEP_IDS = tuple(f"s{i}" for i in range(1, 10))     # "s1".."s9"
 _BENCH_ID = re.compile(r"[0-9a-f]{32}")
+
+#: How big a goal is in time (2026-12-12, goals plan step 1). Free choice, never
+#: required, and it only labels: nothing here schedules anything from it.
+HORIZONS = ("daily", "weekly", "monthly", "yearly", "multi-year")
 
 #: The scheduler kind this module registers on jarvis_schedule.py.
 KIND = "goal_checkin"
@@ -210,7 +215,9 @@ CREATE TABLE IF NOT EXISTS goals (
     changed      REAL NOT NULL,
     checkin_job  TEXT,
     target       TEXT NOT NULL DEFAULT '',
-    notes        TEXT NOT NULL DEFAULT ''
+    notes        TEXT NOT NULL DEFAULT '',
+    due          TEXT NOT NULL DEFAULT '',
+    horizon      TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS goal_progress (
     id           TEXT PRIMARY KEY,
@@ -232,6 +239,8 @@ CREATE INDEX IF NOT EXISTS goal_progress_by_goal
 _ADDED_COLUMNS = (
     ("target", "TEXT NOT NULL DEFAULT ''"),
     ("notes", "TEXT NOT NULL DEFAULT ''"),
+    ("due", "TEXT NOT NULL DEFAULT ''"),        # 2026-12-12: a real date, YYYY-MM-DD, or ""
+    ("horizon", "TEXT NOT NULL DEFAULT ''"),    # 2026-12-12: one of HORIZONS, or ""
 )
 
 
@@ -286,6 +295,56 @@ def _clean_value(value):
     if got != got or got in (float("inf"), float("-inf")):
         raise ValueError("a progress value has to be a real number")
     return got
+
+
+def _clean_due(value) -> str:
+    """"" (no date) or a real calendar day as YYYY-MM-DD. Anything else is a
+    plain ValueError - a date such as 2026-02-31 is refused, never guessed."""
+    if value is None:
+        return ""
+    if not isinstance(value, str):
+        raise ValueError("a due date is a day written like 2027-03-31")
+    v = value.strip()
+    if not v:
+        return ""
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", v):
+        raise ValueError("a due date is a day written like 2027-03-31")
+    try:
+        _dt.date.fromisoformat(v)
+    except ValueError:
+        raise ValueError("that day is not on the calendar - write it like 2027-03-31") from None
+    return v
+
+
+def _clean_horizon(value) -> str:
+    """"" or one of HORIZONS."""
+    if value is None:
+        return ""
+    if not isinstance(value, str):
+        raise ValueError("the time frame is one of: " + ", ".join(HORIZONS))
+    v = value.strip().lower()
+    if not v:
+        return ""
+    if v not in HORIZONS:
+        raise ValueError("the time frame is one of: " + ", ".join(HORIZONS))
+    return v
+
+
+def due_words(due: str, today: "_dt.date") -> tuple:
+    """(days until the due day, plain words). Negative = late. Computed here,
+    by code, so both apps say the same sentence."""
+    if not due:
+        return None, ""
+    n = (_dt.date.fromisoformat(due) - today).days
+    if n == 0:
+        return 0, "Due today"
+    if n == 1:
+        return 1, "Due tomorrow"
+    if n > 1:
+        return n, f"Due in {n} days"
+    if n == -1:
+        return -1, "Was due yesterday"
+    return n, f"Was due {-n} days ago"
 
 
 def _parse_at(at, now: float) -> float:
@@ -660,11 +719,14 @@ class Goals:
                 recent, count = self._progress_summary(conn, row["id"])
         else:
             recent, count = self._progress_summary(c, row["id"])
+        due, horizon = row["due"] or "", row["horizon"] or ""
+        days, words = due_words(due, _dt.datetime.fromtimestamp(self.now()).date())
         return {
             "id": row["id"], "text": row["text"], "plan": steps,
             "status": row["status"], "created": row["created"], "changed": row["changed"],
             "target": row["target"] or "", "notes": row["notes"] or "",
             "progress": recent, "progress_count": count,
+            "due": due, "horizon": horizon, "due_in_days": days, "due_words": words,
         }
 
     def _check_measure(self, project: str, bench: str, step: str) -> str:
@@ -855,7 +917,8 @@ class Goals:
 
     # ---- creating a draft ---------------------------------------------------
 
-    def create(self, text: str, plan=None, *, target="", notes="", start=False) -> dict:
+    def create(self, text: str, plan=None, *, target="", notes="", start=False,
+               due="", horizon="") -> dict:
         """A new goal, in the owner's own words, with a plan - either given
         (the owner's own edit, or something they asked Jarvis to suggest in
         an ordinary chat message first and pasted in here) or, if none was
@@ -872,6 +935,7 @@ class Goals:
         text = _clean_text(text, MAX_TEXT, "a goal")
         target = _clean_optional(target, MAX_TARGET, "a target")
         notes = _clean_optional(notes, MAX_NOTES, "a note")
+        due, horizon = _clean_due(due), _clean_horizon(horizon)
         clean = (clean_plan(plan, None, self.now(), self._check_measure) if plan is not None
                  else _default_plan(text))
         status = "active" if start else "draft"
@@ -882,10 +946,28 @@ class Goals:
             gid = "g" + uuid.uuid4().hex[:10]
             now = self.now()
             c.execute("INSERT INTO goals (id, text, plan, status, created, changed, "
-                      "checkin_job, target, notes) VALUES (?,?,?,?,?,?,NULL,?,?)",
-                      (gid, text, json.dumps(clean), status, now, now, target, notes))
+                      "checkin_job, target, notes, due, horizon) VALUES (?,?,?,?,?,?,NULL,?,?,?,?)",
+                      (gid, text, json.dumps(clean), status, now, now, target, notes, due, horizon))
         self._audit("goals.start" if start else "goals.draft", {"id": gid})
         return self.get(gid)
+
+    def set_when(self, goal_id: str, due=None, horizon=None) -> dict:
+        """Set (or clear, with "") a goal's due day and its time frame. Only
+        the fields given are changed. Cardless, like ticking a step: it is
+        the owner's own data and acts on nothing. A goal that is done or
+        stopped keeps what it had."""
+        with self._lock, self._db() as c:
+            row = self._row(c, goal_id)
+            if row is None:
+                raise KeyError("no such goal")
+            if row["status"] in ("done", "stopped"):
+                raise ValueError("this goal is finished - its dates stay as they were")
+            new_due = _clean_due(due) if due is not None else (row["due"] or "")
+            new_h = _clean_horizon(horizon) if horizon is not None else (row["horizon"] or "")
+            c.execute("UPDATE goals SET due = ?, horizon = ?, changed = ? WHERE id = ?",
+                      (new_due, new_h, self.now(), goal_id))
+        self._audit("goals.when", {"id": goal_id})
+        return self.get(goal_id)
 
     # ---- accepting: the one line that touches the gate ----------------------
 
@@ -1283,7 +1365,7 @@ PATH = "/api/goals"
 #: do_GET and do_POST for every optional feature, and a do_DELETE this module
 #: invented would be a second mechanism. It is still the ONLY delete, and no
 #: model tool offers it.
-_TAILS = ("accept", "step", "stop", "progress", "done", "pause", "resume", "remove")
+_TAILS = ("when", "accept", "step", "stop", "progress", "done", "pause", "resume", "remove")
 
 
 def _goal_route(route: str):
@@ -1325,6 +1407,7 @@ def handle_get(route: str) -> tuple:
                                 "by": MAX_BY, "needs": MAX_NEEDS,
                                 "target": MAX_TARGET, "notes": MAX_NOTES,
                                 "progress": MAX_PROGRESS},
+                     "horizons": list(HORIZONS),
                      "words": dict(WORDS)}
     hit = _goal_route(route)
     if hit is None:
@@ -1352,7 +1435,8 @@ def handle_post(route: str, body) -> tuple:
             goal = get().create(body.get("text"), body.get("plan"),
                                 target=body.get("target") or "",
                                 notes=body.get("notes") or "",
-                                start=body.get("start") is True)
+                                start=body.get("start") is True,
+                                due=body.get("due"), horizon=body.get("horizon"))
         except Exception as exc:
             return _err(exc)
         return 200, {"ok": True, "goal": goal}
@@ -1369,6 +1453,8 @@ def handle_post(route: str, body) -> tuple:
             if sid is not None and not isinstance(sid, str):
                 raise ValueError("that is not one of this goal's steps")
             goal = get().mark_step(goal_id, index, done, step_id=sid)
+        elif tail == "when":
+            goal = get().set_when(goal_id, body.get("due"), body.get("horizon"))
         elif tail == "stop":
             goal = get().stop(goal_id)
         elif tail == "progress":

@@ -1984,6 +1984,16 @@ body {
   overflow-wrap: anywhere;
 }
 
+.goal-when {
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.goal-when[data-late="true"] {
+  opacity: 1;
+  font-weight: 600;
+}
+
 .goal-steps {
   display: flex;
   flex-direction: column;
