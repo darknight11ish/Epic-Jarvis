@@ -1363,6 +1363,281 @@ def _write_clean(path: str, text: str, source: str) -> str:
     raise Refused("a new file name could not be found for the clean copy")
 
 
+# --------------------------------------------------------------------------
+#   Step 5 - stories and a Word draft of the book
+# --------------------------------------------------------------------------
+
+BOOK_ACTION = "family_book_write"
+BOOK_VERB = "make_book"
+BOOK_TITLE = "Family book - first draft"
+MAX_BOOK_PARAS = 40000
+MAX_HEADING = 120
+_GAP_LINE = re.compile(r"^\[(\d{2}:\d{2}:\d{2})\] \(not transcribed: .*\)$")
+
+
+def _book_sources(folder: str, check: Callable) -> tuple:
+    """([(recording name, transcript path, used the clean copy?)], skipped)
+    for every Atlas transcript directly inside `folder`, one per recording:
+    the clean copy when there is one, else the transcript itself."""
+    by_recording, skipped = {}, 0
+    try:
+        names = sorted(os.listdir(folder), key=lambda n: (n.casefold(), n))
+    except OSError as exc:
+        raise ValueError(f"that folder could not be read ({type(exc).__name__})")
+    for name in names:
+        if not name.casefold().endswith(".md"):
+            continue
+        path = os.path.join(folder, name)
+        got = check(path) if os.path.isfile(path) else None
+        if not got or os.path.dirname(str(got[0])) != folder:
+            continue
+        real = str(got[0])
+        try:
+            if os.path.getsize(real) > MAX_TRANSCRIPT_BYTES:
+                skipped += 1
+                continue
+            with open(real, "r", encoding="utf-8", errors="replace") as handle:
+                head = handle.read(1500)
+        except OSError:
+            skipped += 1
+            continue
+        if not _is_transcript(head):
+            continue
+        recording = _head_value(head, "recording") or name
+        clean = bool(_head_value(head, "cleaned_from"))
+        have = by_recording.get(recording.casefold())
+        if have is None or (clean and not have[2]):
+            by_recording[recording.casefold()] = (recording, real, clean)
+    rows = sorted(by_recording.values(), key=lambda r: (r[0].casefold(), r[0]))
+    return rows[:MAX_BATCH], skipped + max(0, len(rows) - MAX_BATCH)
+
+
+def _interviewer(text: str) -> str:
+    """The owner's label in this transcript: "You", or the name given to it."""
+    for line in text.split("\n")[1:30]:
+        if line == "---":
+            break
+        if line.startswith("named_speakers: "):
+            try:
+                return str(dict(json.loads(line[len("named_speakers: "):])).get("You", "You"))
+            except (ValueError, TypeError):
+                return "You"
+    return "You"
+
+
+def chapter_of(text: str, recording: str) -> list:
+    """One chapter's paragraphs as (style, words) pairs, from one transcript.
+
+    The stories: every question the owner asks ("You", or the name step 3 gave
+    it) starts a new story, headed by that question. Lines in a row from the
+    same speaker join into one paragraph, opened by the speaker's name. The
+    words are the transcript's own; nothing is reworded."""
+    asker = _interviewer(text)
+    out = [("Heading1", Path(recording).stem)]
+    current_speaker, buffer = None, []
+
+    def flush():
+        nonlocal buffer, current_speaker
+        if buffer:
+            out.append(("Normal", f"{current_speaker}: " + " ".join(buffer)))
+        buffer, current_speaker = [], None
+
+    body = text.split("\n---\n", 1)[1] if "\n---\n" in text else text
+    for line in body.split("\n"):
+        if _GAP_LINE.match(line):
+            flush()
+            out.append(("Note", "(A part of the recording could not be transcribed here.)"))
+            continue
+        got = _LINE.match(line)
+        if not got:
+            continue
+        speaker, words = got.group(2), got.group(3).strip()
+        if not words:
+            continue
+        if speaker == asker and words.endswith("?"):
+            flush()
+            out.append(("Heading2", words[:MAX_HEADING]))
+            continue
+        if speaker != current_speaker:
+            flush()
+            current_speaker = speaker
+        buffer.append(words)
+    flush()
+    if len(out) == 1:
+        out.append(("Note", "(No words were recognised in this recording.)"))
+    return out
+
+
+def _book_docx(title: str, intro: list, chapters: list) -> bytes:
+    """A plain .docx: a title, a short note, the contents, then one chapter per
+    recording starting on a new page. Standard library only (the zip writer
+    is jarvis_office's)."""
+    from xml.sax.saxutils import escape
+    import jarvis_office as OFFICE
+    bad = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f￾￿]")
+
+    def p(text, style="Normal", page_break=False):
+        text = bad.sub("", str(text))
+        st = f'<w:pPr><w:pStyle w:val="{style}"/></w:pPr>' if style != "Normal" else ""
+        brk = '<w:r><w:br w:type="page"/></w:r>' if page_break else ""
+        return f'<w:p>{st}{brk}<w:r><w:t xml:space="preserve">{escape(text)}</w:t></w:r></w:p>'
+    out = [p(title, "Title")] + [p(t) for t in intro]
+    out.append(p("Contents", "Heading2"))
+    out += [p(f"{n}. {ch[0][1]}") for n, ch in enumerate(chapters, 1)]
+    for n, chapter in enumerate(chapters, 1):
+        for i, (style, words) in enumerate(chapter):
+            if i == 0:
+                out.append(p(f"Chapter {n}: {words}", "Heading1", page_break=True))
+            else:
+                out.append(p(words, style))
+    doc = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+           '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+           f'<w:body>{"".join(out)}</w:body></w:document>')
+    styles = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+              '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+              '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/>'
+              '<w:pPr><w:spacing w:after="160"/></w:pPr><w:rPr><w:sz w:val="24"/></w:rPr></w:style>'
+              '<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:rPr><w:b/><w:sz w:val="52"/></w:rPr></w:style>'
+              '<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:rPr><w:b/><w:sz w:val="36"/></w:rPr></w:style>'
+              '<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:rPr><w:b/><w:i/><w:sz w:val="28"/></w:rPr></w:style>'
+              '<w:style w:type="paragraph" w:styleId="Note"><w:name w:val="Note"/><w:basedOn w:val="Normal"/><w:rPr><w:i/><w:color w:val="666666"/></w:rPr></w:style>'
+              '</w:styles>')
+    parts = {
+        "[Content_Types].xml": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>',
+        "_rels/.rels": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+        "word/_rels/document.xml.rels": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
+        "word/document.xml": doc,
+        "word/styles.xml": styles,
+    }
+    return OFFICE._zip(parts)
+
+
+def _book_title(words) -> str:
+    title = re.sub(r"\s+", " ", str(words or "")).strip().strip('"')
+    title = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", title)
+    title = re.sub(r"\s+", " ", title)[:80].strip(" .")
+    return title or BOOK_TITLE
+
+
+def _book_path(folder: str, title: str, taken=()) -> str:
+    used = {str(t).casefold() for t in taken}
+    for number in range(1, 1000):
+        name = title + (".docx" if number == 1 else f" ({number}).docx")
+        candidate = os.path.join(folder, name)
+        if not os.path.exists(candidate) and candidate.casefold() not in used:
+            return candidate
+    raise Refused("there are too many books with that name already")
+
+
+def prepare_book(args: dict, *, tier_of: Optional[Callable] = None,
+                 allowed: Optional[Callable] = None,
+                 framework: Optional[dict] = None):
+    """(plan, card) for ONE new Word draft built from the transcripts directly
+    inside one folder. Writes nothing."""
+    if not enabled(framework):
+        raise ValueError(OFF_MESSAGE)
+    tier = (tier_of or _tier)(BOOK_ACTION)
+    if tier != "ask":
+        raise ValueError(NOT_ASKED.format(tier=tier).replace("save a transcript",
+                                                              "make the book"))
+    raw = args.get("path")
+    if not isinstance(raw, str) or not raw.strip():
+        raise ValueError("say which folder holds the transcripts - its full path")
+    check = allowed or _allowed
+    try:
+        got = check(raw.strip())
+    except Exception as exc:                                # noqa: BLE001
+        raise ValueError(f"the folder list could not be read ({type(exc).__name__}), "
+                         f"so nothing was opened")
+    if not got:
+        raise ValueError("that folder is not inside a folder on your list, so it was not "
+                         "opened")
+    folder = str(got[0])
+    if not os.path.isdir(folder):
+        raise ValueError("name the folder that holds the transcripts, not one file")
+    if not os.access(folder, os.W_OK):
+        raise ValueError(f"I cannot write in {folder}, so I could not save the book there")
+    sources, skipped = _book_sources(folder, check)
+    if not sources:
+        raise ValueError("there are no transcripts Atlas made directly inside that folder; "
+                         "make the transcripts first")
+    title = _book_title(args.get("words") or args.get("title"))
+    output = _book_path(folder, title)
+    clean = sum(1 for _r, _p, c in sources if c)
+    plan = {"folder": folder, "title": title, "output": output, "action": BOOK_ACTION,
+            "sources": [{"recording": r, "transcript": p} for r, p, _c in sources]}
+    shown = [Path(r).stem for r, _p, _c in sources[:CARD_NAMES]]
+    card = "\n".join(
+        [f"Make ONE new Word draft of a book on this PC: {os.path.basename(output)}",
+         f"Folder: {folder}",
+         f"{len(sources)} chapter(s), one per recording: " + ", ".join(shown)
+         + (f", and {len(sources) - len(shown)} more" if len(sources) > len(shown) else ""),
+         (f"{clean} chapter(s) use the clean copy (without um and uh); the others use the "
+          f"transcript as it is." if clean else
+          "The transcripts are used as they are (no clean copies were found).")]
+        + ([f"{skipped} file(s) were left out (too big or unreadable)."] if skipped else [])
+        + ["Each question you asked starts a new story, headed by the question; the "
+           "answers are the transcript's own words. Nothing is reworded or written by a "
+           "model.",
+           "The transcripts are not changed, no existing file is overwritten, and nothing "
+           "is sent off this PC."])
+    return plan, card
+
+
+def run_book(plan: dict) -> dict:
+    """After the card: read each transcript again and write the book as ONE
+    new .docx (O_EXCL)."""
+    if not isinstance(plan, dict) or not plan.get("output") or not plan.get("sources"):
+        return {"ok": False, "error": "that book was not worked out, so nothing was written."}
+    chapters, missing, paras, stories = [], [], 0, 0
+    for item in plan["sources"][:MAX_BATCH]:
+        path = str((item or {}).get("transcript") or "")
+        try:
+            text, _data = _read_transcript(path)
+        except (ValueError, OSError):
+            missing.append(os.path.basename(path))
+            continue
+        chapter = chapter_of(text, str(item.get("recording") or path))
+        paras += len(chapter)
+        if paras > MAX_BOOK_PARAS:
+            missing.append(os.path.basename(path) + " (the book was too long)")
+            break
+        stories += sum(1 for style, _w in chapter if style == "Heading2")
+        chapters.append(chapter)
+    if not chapters:
+        return {"ok": False, "error": "none of the transcripts could be read, so no book was "
+                                      "made."}
+    title = str(plan.get("title") or BOOK_TITLE)
+    intro = [f"A first draft made by Atlas on this PC from {len(chapters)} recording(s), "
+             f"{_now()[:10]}.",
+             "The words are as they were spoken and transcribed by a speech model, which "
+             "makes mistakes; check names and dates against the recordings. Each question "
+             "starts a new story. Edit freely - this file is yours."]
+    data = _book_docx(title, intro, chapters)
+    target, tried = str(plan["output"]), [str(plan["output"])]
+    folder = os.path.dirname(target)
+    for _ in range(50):
+        try:
+            fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+        except FileExistsError:
+            target = _book_path(folder, title, taken=tried)
+            tried.append(target)
+            continue
+        except OSError as exc:
+            return {"ok": False, "error": f"the book could not be saved ({type(exc).__name__})."}
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(data)
+        break
+    else:
+        return {"ok": False, "error": "a new file name could not be found for the book."}
+    _audit("book", {"chapters": len(chapters), "stories": stories})
+    return {"ok": True, "book": target, "chapters": len(chapters), "stories": stories,
+            "say": (f"Made {os.path.basename(target)} in {os.path.basename(folder) or folder}: "
+                    f"{len(chapters)} chapter(s) and {stories} stor{'y' if stories == 1 else 'ies'} "
+                    f"(one per question you asked). Open it in Word to edit."
+                    + (f" Left out: {', '.join(missing[:5])}." if missing else ""))}
+
+
 STARTUP_DELAY_SECONDS = 60.0
 
 
@@ -1393,7 +1668,8 @@ def install(handler_cls, *, origin_ok=None, token_ok=None, read_body=None) -> st
 __all__ = ["ACTION", "TOOL_VERB", "STATUS_VERB", "prepare", "run", "status", "batches",
            "NAMES_ACTION", "NAMES_VERB", "parse_names", "apply_names", "prepare_names",
            "run_names", "CLEAN_ACTION", "CLEAN_VERB", "clean_text", "clean_line_words",
-           "prepare_clean", "run_clean",
+           "prepare_clean", "run_clean", "BOOK_ACTION", "BOOK_VERB", "chapter_of",
+           "prepare_book", "run_book",
            "already_transcribed", "install",
            "work_queue", "transcribe_job", "decode_to_wav", "render", "transcript_path",
            "write_new", "resume", "enabled", "Refused"]

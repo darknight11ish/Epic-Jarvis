@@ -2210,6 +2210,52 @@ CLEAN_NO_RULE = Repair(
 )
 
 
+#: Making a Word draft of a book from transcripts (jarvis_transcripts.py step 5, 2026-12-12): asked under `family_book_write`.
+#: Three rows copied from the published base's end-of-file block.
+BOOK_TOOL_ACTION = Repair(
+    name="family-book-tool-action",
+    filename="jarvis_gate.py",
+    probes=('"family_book_write": "family_book_write"',),
+    anchor="_TOOL_ACTIONS: dict[str, str] = {\n",
+    replace_with=(
+        "_TOOL_ACTIONS: dict[str, str] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-12): a book draft\n"
+        "    # maps to itself. Copied from jarvis-backend/jarvis_gate.py.\n"
+        '    "family_book_write": "family_book_write",\n'
+    ),
+    why="without the mapping the action resolves to unclassified_tool",
+)
+
+BOOK_RISK = Repair(
+    name="family-book-risk",
+    filename="jarvis_gate.py",
+    probes=('"family_book_write": ("yes", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-12): a book draft.\n"
+        "    # Copied from jarvis-backend/jarvis_gate.py byte for byte.\n"
+        '    "family_book_write": ("yes", "local", "writes ONE NEW Word document beside the transcripts in one folder, with one chapter per transcript Atlas made, built from their own words by fixed rules (no model writes or rewrites anything); the transcripts are not changed, no existing file is overwritten, nothing is sent anywhere, and the new file can be deleted again, which is the whole change"),\n'
+    ),
+    why="without this row a local, reversible new file is classified as an "
+        "unclassified action that leaves the PC, so its card demands Windows Hello",
+)
+
+BOOK_NO_RULE = Repair(
+    name="family-book-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"family_book_write",  # jarvis_transcripts.py acts only on tier "ask"',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-12): a denied card for\n"
+        "    # a book draft answers that one request, never a standing rule.\n"
+        '    "family_book_write",  # jarvis_transcripts.py acts only on tier "ask": ONE card each; a denial answers that book, never a standing rule (2026-12-12)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing rule",
+)
+
+
 REPAIRS = {r.name: r for r in (JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,
@@ -2225,6 +2271,7 @@ REPAIRS = {r.name: r for r in (JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESS
                               TRANSCRIPT_TOOL_ACTION, TRANSCRIPT_RISK, TRANSCRIPT_NO_RULE,
                               NAMES_TOOL_ACTION, NAMES_RISK, NAMES_NO_RULE,
                               CLEAN_TOOL_ACTION, CLEAN_RISK, CLEAN_NO_RULE,
+                              BOOK_TOOL_ACTION, BOOK_RISK, BOOK_NO_RULE,
                               LOCK_FILE_RISK, LOCK_FILE_NO_RULE,
                               UPLOAD_CARD_ROWS,
                               GATE_TOOL_ACTIONS, VAULT_TOOL_ACTIONS,

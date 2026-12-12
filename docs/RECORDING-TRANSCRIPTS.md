@@ -78,9 +78,12 @@ The time is how far into the recording the line was said.
 
 - `backend/jarvis_transcripts.py` (and its `jarvis-backend/` twin)
 - The chat door: `my_files` actions `transcribe`, `transcripts`,
-  `name_speakers` and `clean_transcript` in `backend/jarvis_agent.py`
+  `name_speakers`, `clean_transcript` and `make_book` in
+  `backend/jarvis_agent.py`
 - The card's rows: the end of `jarvis-backend/jarvis_gate.py`, carried to an
-  installed PC by `tools/repair_live_backend_gaps.py`
+  installed PC by `tools/repair_live_backend_gaps.py` (four gate actions:
+  `recording_transcript_write`, `transcript_speaker_names`,
+  `transcript_clean_write` and `family_book_write`, each tier "ask")
 - Tests: `backend/test_transcripts.py`
 - The restart pick-up: `plugins/ready/transcripts/plugin.json`, which calls
   `jarvis_transcripts.install()`
@@ -218,6 +221,55 @@ Honest limits:
 2. Check the card names a `(clean)` file, then approve.
 3. Open both files side by side. The clean one should read the same, minus the
    um and uh. The original should be unchanged.
+
+## Step 5: stories and a Word draft of the book
+
+When a folder holds the transcripts you want, ask for the book:
+
+> Make a book from the transcripts in D:\Family\Grandma tapes, called Grandma's Stories
+
+What happens:
+
+1. **One approval card** names the new Word file (`Grandma's Stories.docx`),
+   how many chapters it will have and which recordings they come from.
+2. After you approve, Atlas writes **one new .docx** in that folder:
+   - a title page note, and a contents list;
+   - **one chapter per recording**, each starting on a new page, named after
+     the recording;
+   - inside a chapter, **every question you asked starts a new story**,
+     headed by that question. The answers follow, with lines in a row from the
+     same person joined into one paragraph that opens with their name
+     ("Grandma: ...").
+3. Where a recording has a clean copy (step 4), the chapter uses it. Otherwise
+   it uses the transcript as it is. Names from step 3 carry through, and Atlas
+   knows which speaker is you even after you rename yourself.
+4. **No model writes or rewrites a word.** The book is the transcripts' own
+   words, arranged by fixed rules, so nothing grandma said is changed. Open it
+   in Word to edit, reorder chapters and write the parts between the stories.
+
+Rules: only transcripts Atlas made, directly inside one listed folder; one card
+per book (`family_book_write`, tier "ask"); a **new** file only (a second book
+with the same title gets " (2)"); the transcripts are not changed.
+
+Honest limits:
+
+- A "story" starts at a question **you** asked that ends in a question mark.
+  If you did not ask questions, or your voice was not trained so you show up as
+  "Speaker 1", the chapter is one long run of paragraphs. Name yourself in
+  step 3 ("Speaker 2 = You") to fix that.
+- Chapters are in the order of the recordings' names. Rename the recordings
+  (or reorder in Word) to change it.
+- Speech models mishear names and places. The book's first page says so; check
+  them against the recordings.
+
+## How to field-test step 5
+
+1. Make transcripts for two or three recordings (steps 1 or 2), name the
+   speakers (step 3) and make clean copies (step 4).
+2. Ask Atlas to make a book from that folder, with a title.
+3. Check the card: the right number of chapters, and which use clean copies.
+4. Approve, then open the .docx in Word. Check chapters start on new pages,
+   your questions are story headings, and the words match the transcripts.
 
 ## How to field-test step 1
 

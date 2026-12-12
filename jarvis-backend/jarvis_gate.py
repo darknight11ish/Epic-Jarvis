@@ -4455,3 +4455,19 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "transcript_clean_write": ("yes", "local", "writes a NEW clean copy beside one transcript Atlas made - or beside each one directly inside one folder - with um, uh and words said three or more times in a row taken out by fixed rules; nothing is added or reworded, the original transcript is not changed, no existing file is overwritten, nothing is sent anywhere, and the new files can be deleted again, which is the whole change"),
 })
+
+# --------------------------------------------------------------------------
+#   Making a Word draft of a book from transcripts (jarvis_transcripts.py step 5, 2026-12-12)
+# --------------------------------------------------------------------------
+# `family_book_write` is asked under the `my_files` tool. Its own "ask" line is in both
+# shipped settings copies and the module refuses any other tier. HERE, AT THE
+# END OF THE FILE (the 2026-11-14 ruling: base + repair tool, never a patch).
+_TOOL_ACTIONS.update({
+    "family_book_write": "family_book_write",
+})
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "family_book_write",  # jarvis_transcripts.py acts only on tier "ask": ONE card each; a denial answers that book, never a standing rule (2026-12-12)
+}
+_RISK.update({
+    "family_book_write": ("yes", "local", "writes ONE NEW Word document beside the transcripts in one folder, with one chapter per transcript Atlas made, built from their own words by fixed rules (no model writes or rewrites anything); the transcripts are not changed, no existing file is overwritten, nothing is sent anywhere, and the new file can be deleted again, which is the whole change"),
+})

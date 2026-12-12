@@ -211,6 +211,10 @@
       "title": "Atlas wants to run actions it has lined up"
     },
     {
+      "action": "family_book_write",
+      "title": "Atlas wants to make a Word draft of a book from transcripts"
+    },
+    {
       "action": "fiction_roleplay_enable",
       "title": "Atlas wants to turn on a separate lane for fiction and role-play"
     },
@@ -1265,6 +1269,18 @@
       "notice": {
         "title": "Atlas wants to run actions it has lined up",
         "summary": "Atlas wants to run actions it has lined up.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "family_book_write",
+      "notice": {
+        "title": "Atlas wants to make a Word draft of a book from transcripts",
+        "summary": "Atlas wants to make a Word draft of a book from transcripts.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
