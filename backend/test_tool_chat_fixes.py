@@ -280,12 +280,19 @@ class FakeQuick:
 
 class FakeAdvisor:
     NO_TOOLS = PA.NO_TOOLS
+    TOOL_TROUBLE = PA.TOOL_TROUBLE
     asked = []
+    signals = staticmethod(PA.signals)
 
     @classmethod
     def tools_offer(cls, kind, **kw):
         cls.asked.append(kind)
         return {"offered": True, "target": "general", "reason": kind}
+
+    @classmethod
+    def advise(cls, text, **kw):
+        cls.asked.append(("advise", kw.get("respect_spacing")))
+        return {"offered": True, "target": "coding", "reason": "coding"}
 
 
 ON = ["set_reminder", "web_search", "notes_search", "calendar_read"]
@@ -298,7 +305,7 @@ check("a chat that needs no tool gets no offer",
       AG6.preset_postscript("write me a short poem about autumn", model_said_no=True,
                             offered=ON, conversation="c8", url="http://x",
                             advisor=FakeAdvisor, quick=FakeQuick) == "")
-check("a model that can use tools gets no offer",
+check("a model that can use tools gets no offer for an ordinary tool request",
       AG6.preset_postscript("remind me at 5 to call the garage", model_said_no=False,
                             offered=ON, conversation="c8", url="http://x",
                             advisor=FakeAdvisor, quick=FakeQuick) == "")
@@ -337,8 +344,66 @@ end = src.index("for _kind, _line in postscript_lines(")
 wired = src.index("_preset_line = preset_postscript(", end)
 check("the offer is added after the answer's other closing lines, not on private or crisis turns",
       0 < wired - end < 1500
-      and "if model_said_no and not private and not watch.crisis and not out.gone:" in src[end:wired],
+      and "if not private and not watch.crisis and not out.gone:" in src[end:wired],
       src[end:wired + 200])
+
+# ---- PR 7: preset offers without being asked -------------------------------
+check("a tool that ran and failed is trouble",
+      AG6.tool_trouble([{"tool": "set_reminder", "ran": True, "ok": False}]))
+check("the same call again is trouble",
+      AG6.tool_trouble([{"tool": "web_search", "ran": False, "ok": False,
+                         "outcome": "refused - the same call as the step above"}]))
+check("a made-up tool name is trouble",
+      AG6.tool_trouble([{"tool": "book_flight_now", "ran": False, "ok": False}]))
+for steps in ([{"tool": "send_email", "ran": False, "ok": False, "outcome": "denied"}],
+              [{"tool": "send_email", "ran": False, "ok": False, "outcome": "refused"}],
+              [{"tool": "web_search", "ran": True, "ok": True, "outcome": "auto"}],
+              [{"tool": "mcp_files__read", "ran": False, "ok": False}],
+              []):
+    check("not trouble: %r" % (steps,), not AG6.tool_trouble(steps), steps)
+FakeAdvisor.asked.clear()
+line = AG6.preset_postscript("remind me at 5", model_said_no=False, offered=ON,
+                             conversation="c9", url="http://x",
+                             steps=[{"tool": "set_reminder", "ran": True, "ok": False}],
+                             advisor=FakeAdvisor, quick=FakeQuick)
+check("after a failed tool step, the trouble offer is asked for",
+      line == "OFFER:general" and FakeAdvisor.asked == [PA.TOOL_TROUBLE], FakeAdvisor.asked)
+FakeAdvisor.asked.clear()
+line = AG6.preset_postscript("can you refactor this python function for me", model_said_no=False,
+                             offered=ON, conversation="c9", url="http://x", steps=[],
+                             advisor=FakeAdvisor, quick=FakeQuick)
+check("a task that suits another preset gets the advisor's own unprompted offer",
+      line == "OFFER:coding" and FakeAdvisor.asked == [("advise", True)], FakeAdvisor.asked)
+FakeAdvisor.asked.clear()
+check("an ordinary chat line asks the advisor nothing at all",
+      AG6.preset_postscript("thanks, that's all for now", model_said_no=False, offered=ON,
+                            conversation="c9", url="http://x", steps=[],
+                            advisor=FakeAdvisor, quick=FakeQuick) == ""
+      and FakeAdvisor.asked == [], FakeAdvisor.asked)
+
+TROWS = ROWS + [{"id": "agentic_vision", "title": "Agentic + Vision", "model": "qwen3.5:9b",
+                 "measured": {}}]
+TROWS[1] = dict(TROWS[1], measured={"capabilities": ["completion", "tools"],
+                                    "tool_calls": "22/22 emitted (100%) and 22/22 fully correct (15/15 repo bench)"})
+PA.forget_session()
+got = PA.tools_offer(PA.TOOL_TROUBLE, conversation="c10", now=1000.0, rows=TROWS,
+                     active_id="fast", installed=False)
+check("after trouble, the preset with a RECORDED tool test is offered, with its score",
+      got.get("target") == "general_uncensored" and "22/22 emitted" in got["line"], got)
+PA.forget_session()
+got = PA.tools_offer(PA.TOOL_TROUBLE, conversation="c10", now=1000.0, rows=TROWS,
+                     active_id="general_uncensored", installed=False)
+check("on the preset that holds the best record, trouble offers nothing unrecorded",
+      got.get("offered") is False, got)
+PA.forget_session()
+got = PA.tools_offer(PA.TOOL_TROUBLE, conversation="c10", now=1000.0, rows=ROWS,
+                     active_id="fast", installed=False)
+check("with no recorded tool test, a small preset is offered General, said honestly",
+      got.get("target") == "general" and "bigger one" in got["line"]
+      and "better" not in got["line"], got)
+check("a recorded score is quoted in its own words, never invented",
+      PA.recorded_tool_score(TROWS[1]).startswith("22/22 emitted")
+      and PA.recorded_tool_score(ROWS[0]) == "")
 
 print("\n%d passed, %d failed" % (PASSED, FAILED))
 sys.exit(1 if FAILED else 0)
