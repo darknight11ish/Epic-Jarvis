@@ -3244,6 +3244,12 @@ backend routes, in both directions; the rest are listed here only.
   I set up waking my PC?" (`jarvis_wake_pc.py`). The wake-up signal is the network card's address
   repeated, sent only to the home Wi-Fi's "everyone" address; it carries no words or token, it is
   not a way of talking to Atlas, and the phone still reaches Atlas only over Tailscale or Meshnet.
+- **House speakers are spare phones, and the PC only says how** (2026-12-12). A room that should
+  hear "Hey Atlas" gets a spare Android phone running the same app, paired like any phone, with
+  its wake phrase on; nothing new was built for it. Asked by chat ("speakers around the house",
+  "use an old phone as a speaker"), the PC gives the fixed steps (`HOUSE_SPEAKER_WORDS` in
+  `jarvis_quick.py`) and changes nothing. Speakers that are not phones (a voice kit on the Wi-Fi)
+  would need a new listening path into the PC and are not built.
 - **Screen history is a chat phrase on the PC for now, and has no Settings screen in either app
   yet** (2026-12-12). It keeps the words of the PC's window in front once a minute, only while
   turned on (`jarvis_screen_history.py`; off by default, ON is one `screen_history_on` card).

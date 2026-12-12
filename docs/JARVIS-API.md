@@ -44749,3 +44749,8 @@ No route. `jarvis_screen_history.py`, reached through `jarvis_quick` (intent `sc
 - **Search** runs as plain code on this PC; no model reads the history, nothing is sent anywhere, and a search answer is recorded as a screen read (outside text).
 - **Starts with the PC:** `jarvis_schedule.KIND_MODULES` imports it, and it starts its once-a-minute look after the scheduler starts, only when it is on. Stop everything pauses it for an hour.
 - **Tests:** `backend/test_screen_history.py`. **Not field-tested on a real PC.**
+
+## House speakers (added 2026-12-12)
+
+No route and no new setting. `jarvis_quick` intent `house_speaker` answers "how do I set up speakers around the house?", "use an old phone as a speaker" and similar with fixed steps: install the app on a spare Android phone, pair it from the PC's Settings, Devices, Pair a phone, turn on its wake phrase in its Settings, Voice, and leave it on its charger. Private answers stay on the screen by the existing Voice check rules. Nothing is changed or sent. Test: `backend/test_house_speaker_words.py`.
+
