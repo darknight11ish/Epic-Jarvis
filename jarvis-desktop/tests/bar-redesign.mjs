@@ -466,9 +466,11 @@ await check("the bar is still 80px tall with its two rows, under the 720px shell
   // The three zones the redesign is, plus the one file chip the owner's
   // decision of 2026-11-09 added (JARVIS-API.md section 163.6). The chip is
   // empty and hidden until a file is dropped, so the 80px row is unchanged.
+  // The project list (chat-project.js, 2026-12-11) is hidden until the Project
+  // chip is pressed, so it adds no height either.
   assert.deepEqual(got.zones,
-    ["model-pill", "mode-strip", "attach-chip", "utility-cluster"],
-    "the bar's second row is not the zones the redesign is, plus the file chip");
+    ["model-pill", "mode-strip", "project-menu", "attach-chip", "utility-cluster"],
+    "the bar's second row is not the zones the redesign is, plus the project list and the file chip");
   assert.equal(got.attachHidden, true, "the file chip takes space with no file attached");
 });
 

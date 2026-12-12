@@ -1,0 +1,192 @@
+{
+ "about": "Shared by the desktop (jarvis-desktop/src/chat-project.js, the HUD page) and the phone (ProjectOffer.kt): when does Atlas OFFER a project chat because the owner's words name one? Whole words only, one project only, names under min_len or on the stoplist never. An offer is only ever a question; nothing switches by itself.",
+ "min_len": 4,
+ "stoplist": [
+  "chat",
+  "chats",
+  "general",
+  "health",
+  "home",
+  "idea",
+  "ideas",
+  "life",
+  "list",
+  "main",
+  "misc",
+  "money",
+  "new",
+  "note",
+  "notes",
+  "other",
+  "personal",
+  "project",
+  "projects",
+  "school",
+  "stuff",
+  "test",
+  "testing",
+  "tests",
+  "todo",
+  "todos",
+  "work"
+ ],
+ "cases": [
+  {
+   "text": "how is the atlas project going",
+   "projects": [
+    "Atlas",
+    "Garden Shed",
+    "Field Test App",
+    "Work",
+    "Tax 2026",
+    "Go"
+   ],
+   "expect": "Atlas"
+  },
+  {
+   "text": "What's next for ATLAS?",
+   "projects": [
+    "Atlas",
+    "Garden Shed",
+    "Field Test App",
+    "Work",
+    "Tax 2026",
+    "Go"
+   ],
+   "expect": "Atlas"
+  },
+  {
+   "text": "remind me to order lumber for the garden shed",
+   "projects": [
+    "Atlas",
+    "Garden Shed",
+    "Field Test App",
+    "Work",
+    "Tax 2026",
+    "Go"
+   ],
+   "expect": "Garden Shed"
+  },
+  {
+   "text": "garden shedding leaves",
+   "projects": [
+    "Atlas",
+    "Garden Shed",
+    "Field Test App",
+    "Work",
+    "Tax 2026",
+    "Go"
+   ],
+   "expect": null
+  },
+  {
+   "text": "the atlases on my shelf",
+   "projects": [
+    "Atlas",
+    "Garden Shed",
+    "Field Test App",
+    "Work",
+    "Tax 2026",
+    "Go"
+   ],
+   "expect": null
+  },
+  {
+   "text": "I have work to do",
+   "projects": [
+    "Atlas",
+    "Garden Shed",
+    "Field Test App",
+    "Work",
+    "Tax 2026",
+    "Go"
+   ],
+   "expect": null
+  },
+  {
+   "text": "go to the shop",
+   "projects": [
+    "Atlas",
+    "Garden Shed",
+    "Field Test App",
+    "Work",
+    "Tax 2026",
+    "Go"
+   ],
+   "expect": null
+  },
+  {
+   "text": "when are my tax 2026 papers due",
+   "projects": [
+    "Atlas",
+    "Garden Shed",
+    "Field Test App",
+    "Work",
+    "Tax 2026",
+    "Go"
+   ],
+   "expect": "Tax 2026"
+  },
+  {
+   "text": "the field test app crashed again",
+   "projects": [
+    "Atlas",
+    "Garden Shed",
+    "Field Test App",
+    "Work",
+    "Tax 2026",
+    "Go"
+   ],
+   "expect": "Field Test App"
+  },
+  {
+   "text": "atlas and the garden shed",
+   "projects": [
+    "Atlas",
+    "Garden Shed",
+    "Field Test App",
+    "Work",
+    "Tax 2026",
+    "Go"
+   ],
+   "expect": null
+  },
+  {
+   "text": "hello",
+   "projects": [
+    "Atlas",
+    "Garden Shed",
+    "Field Test App",
+    "Work",
+    "Tax 2026",
+    "Go"
+   ],
+   "expect": null
+  },
+  {
+   "text": "",
+   "projects": [
+    "Atlas",
+    "Garden Shed",
+    "Field Test App",
+    "Work",
+    "Tax 2026",
+    "Go"
+   ],
+   "expect": null
+  },
+  {
+   "text": "tell me about atlas",
+   "projects": [],
+   "expect": null
+  },
+  {
+   "text": "how is the atlas project going",
+   "projects": [
+    "Atlas",
+    "atlas"
+   ],
+   "expect": null
+  }
+ ]
+}
