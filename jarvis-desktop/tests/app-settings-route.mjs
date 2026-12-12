@@ -1,0 +1,141 @@
+/**
+ * app-settings-route.mjs - "turn off the floating face", "switch to the light
+ * theme" asked in the Jarvis bar (typed or Live). The PC names the change in
+ * X-Jarvis-Route's `app_setting`; this computer applies it
+ * (src/app-settings-route.js, docs/JARVIS-API.md).
+ *
+ * Plain Node, no browser.
+ */
+
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import * as A from "../src/app-settings-route.js";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const read = (p) => readFileSync(join(HERE, "..", p), "utf8");
+
+const fails = [];
+const check = async (name, fn) => {
+  try {
+    await fn();
+    console.log(`ok    ${name}`);
+  } catch (e) {
+    fails.push(name);
+    console.log(`FAIL  ${name}\n      ${e.message}`);
+  }
+};
+
+/** A fake Tauri: records each call, answers get_* from `state`. */
+function fakeDeps(state = {}, refuse = "") {
+  const calls = [];
+  const saved = {};
+  return {
+    calls,
+    saved,
+    deps: {
+      invoke: async (cmd, args) => {
+        calls.push([cmd, args]);
+        if (cmd === refuse) throw new Error("the PC refused it");
+        if (cmd === "get_floating") return state.floating || { enabled: false, clickThrough: false };
+        if (cmd === "get_theme_prefs") return state.theme || { follow_system: false };
+        return null;
+      },
+      saveHeard: (on) => { saved.heard = on; return state.storage !== false; },
+      saveOpenBarShown: (on) => { saved.openBar = on; return state.storage !== false; },
+    },
+  };
+}
+
+await check("only the PC app's own keys and values are acted on", () => {
+  assert.deepEqual(A.parseAppSetting({ app_setting: { key: "theme", value: "daylight" } }),
+    { key: "theme", value: "daylight" });
+  assert.deepEqual(A.parseAppSetting({ app_setting: { key: "floating_face", value: "off" } }),
+    { key: "floating_face", value: "off" });
+  for (const bad of [
+    null, {}, { app_setting: "theme" },
+    { app_setting: { key: "app_lock", value: "off" } },        // the phone's
+    { app_setting: { key: "floating_bubble", value: "on" } },  // the phone's
+    { app_setting: { key: "theme", value: "deep-space" } },    // not a PC id
+    { app_setting: { key: "progress_box", value: "maybe" } },
+    { app_setting: { key: "__proto__", value: "on" } },
+  ]) {
+    assert.equal(A.parseAppSetting(bad), null, JSON.stringify(bad));
+  }
+});
+
+await check("the floating face keeps the click-through half as it was", async () => {
+  const f = fakeDeps({ floating: { enabled: true, clickThrough: true } });
+  assert.equal(await A.applyAppSetting({ key: "floating_face", value: "off" }, f.deps), "");
+  assert.deepEqual(f.calls.at(-1), ["set_floating", { enabled: false, clickThrough: true }]);
+  const g = fakeDeps({ floating: { enabled: true, clickThrough: false } });
+  await A.applyAppSetting({ key: "floating_click_through", value: "on" }, g.deps);
+  assert.deepEqual(g.calls.at(-1), ["set_floating", { enabled: true, clickThrough: true }]);
+});
+
+await check("a named theme turns off following the system first", async () => {
+  const f = fakeDeps({ theme: { follow_system: true } });
+  await A.applyAppSetting({ key: "theme", value: "daylight" }, f.deps);
+  assert.deepEqual(f.calls.slice(1), [
+    ["set_theme_follow_system", { follow: false }],
+    ["set_theme", { theme: "paper" }],
+  ]);
+  const g = fakeDeps({ theme: { follow_system: false } });
+  await A.applyAppSetting({ key: "theme", value: "contrast" }, g.deps);
+  assert.deepEqual(g.calls.slice(1), [["set_theme", { theme: "high-contrast" }]]);
+});
+
+await check("every PC theme name maps to a theme this app ships", () => {
+  const shipped = ["deep-space", "paper", "high-contrast"];
+  for (const name of A.PC_KEYS.theme) assert.ok(shipped.includes(A.THEME_IDS[name]), name);
+});
+
+await check("progress box, following the system, sound and open-bar button", async () => {
+  const f = fakeDeps();
+  await A.applyAppSetting({ key: "progress_box", value: "on" }, f.deps);
+  await A.applyAppSetting({ key: "follow_system", value: "off" }, f.deps);
+  assert.deepEqual(f.calls, [
+    ["set_progress_box", { on: true }],
+    ["set_theme_follow_system", { follow: false }],
+  ]);
+  await A.applyAppSetting({ key: "heard_sound", value: "on" }, f.deps);
+  await A.applyAppSetting({ key: "open_bar_button", value: "off" }, f.deps);
+  assert.deepEqual(f.saved, { heard: true, openBar: false });
+});
+
+await check("a refusal is said out loud, and says nothing changed", async () => {
+  const f = fakeDeps({}, "set_progress_box");
+  const line = await A.applyAppSetting({ key: "progress_box", value: "on" }, f.deps);
+  assert.match(line, /could not be changed on this computer: the PC refused it/);
+  assert.match(line, /Nothing changed/);
+  const g = fakeDeps({ storage: false });
+  assert.match(await A.applyAppSetting({ key: "heard_sound", value: "on" }, g.deps), /could not be changed/);
+});
+
+await check("the bar holds exactly the commands it calls, and no more", () => {
+  const caps = JSON.parse(read("src-tauri/capabilities/quickbar.json"));
+  assert.ok(caps.permissions.includes("bar-appearance"));
+  assert.ok(!caps.permissions.includes("theme-write"), "the picker's set stays Settings' and the Brain's");
+  const toml = read("src-tauri/permissions/surfaces.toml");
+  const set = toml.slice(toml.indexOf('identifier = "bar-appearance"'));
+  const perms = set.slice(set.indexOf("permissions = ["), set.indexOf("]") + 1);
+  const listed = [...perms.matchAll(/"(allow-[a-z-]+)"/g)].map((m) => m[1]).sort();
+  assert.deepEqual(listed, [
+    "allow-get-floating", "allow-get-theme-prefs", "allow-set-floating",
+    "allow-set-progress-box", "allow-set-theme", "allow-set-theme-follow-system",
+  ]);
+  const src = read("src/app-settings-route.js");
+  const called = [...new Set([...src.matchAll(/invoke\("([a-z_]+)"/g)].map((m) => m[1]))].sort();
+  assert.deepEqual(called.map((c) => `allow-${c.replace(/_/g, "-")}`).sort(), listed);
+});
+
+await check("the bar applies it from every answer's route", () => {
+  const main = read("src/main.js");
+  assert.match(main, /applyFaceTuningFromRoute\(state\.turnRoute\);\n\s*applyAppSettingFromRoute\(state\.turnRoute\);/);
+});
+
+if (fails.length) {
+  console.log(`\n${fails.length} failed`);
+  process.exit(1);
+}

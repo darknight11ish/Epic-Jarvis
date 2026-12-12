@@ -380,11 +380,15 @@ def t_the_settings_that_still_cannot_be_asked_keep_their_words():
     """Adding the face to the grammar must not soften the settings that really
     are Settings-only. "Turn on App lock" still names the screen and row."""
     got = Q.match("turn on app lock")
-    assert got is not None and got.name == "settings_not_by_asking", got
+    # 2026-12-12: "app lock" is also the phone's own App lock (APP_SETTINGS),
+    # so the intent is `app_setting`; asked on the PC it is still the page-only
+    # row's own refusal, and nothing is sent to an app.
+    assert got is not None and got.name in ("settings_not_by_asking", "app_setting"), got
     result = Q.run(got, None, time.time())
     assert result is not None, got
     assert "Settings" in result.reply and "App lock" in result.reply, result.reply
     assert "cannot change it by asking" in result.reply, result.reply
+    assert getattr(result, "app_setting", None) is None, result
 
 
 check("the settings that still cannot be asked keep their honest refusal",

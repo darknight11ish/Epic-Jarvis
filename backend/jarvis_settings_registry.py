@@ -3253,7 +3253,24 @@ def cannot_change_setting_words(words: str = "") -> str:
     # every changeable setting instead of naming the one page the owner meant.
     dom_id = find_not_by_asking_words(words or "")
     if dom_id is not None:
+        if app_setting_for_row(dom_id) is not None:
+            # The PC app changes this one itself when asked (2026-12-12), so
+            # "I cannot change it by asking" would be false - only this tool
+            # cannot.
+            return (f'The settings tool cannot change "{asked}" itself. '
+                    f"{not_by_asking_sentence(dom_id)}")
         return f"{lead} {not_by_asking_sentence(dom_id)}"
+    app = find_app_setting(asked)
+    if app is not None:
+        where = (_APP_WORDS[app.apps[0]] if len(app.apps) == 1
+                 else "each app (the PC app and the phone app)")
+        return (f'"{asked}" is kept by {where} itself, so the settings tool '
+                f'cannot change it - but asking does: say "{app.say_on()}" or '
+                f'"{app.say_off()}" in {where}, typed or in Live, and it changes there.'
+                if not app.choices else
+                f'"{asked}" is kept by {where} itself, so the settings tool cannot '
+                f'change it - but asking does: say "set {app.names[0]} to ..." in '
+                f"{where}, typed or in Live, and it changes there.")
     choice = find_choice_setting(asked)
     if choice is not None:
         # A NAMED CHOICE is changeable by asking - just not by an on/off tool.
@@ -3466,7 +3483,11 @@ def page_only_asked(words: str) -> tuple:
 
 def not_by_asking_sentence(dom_id: str) -> str:
     """What Jarvis says instead of pretending. One sentence, plain words, and
-    the exact place to change it by hand - never a claim that it was done."""
+    the exact place to change it by hand - never a claim that it was done.
+
+    A row the PC APP can now change itself when asked (`APP_SETTINGS` below,
+    2026-12-12) says so instead of "I cannot change it": the PC still has no
+    route to it, but a sentence typed or spoken in the PC app reaches it."""
     row = setting_row(dom_id)
     label = row.label if row is not None and row.label else "that setting"
     where = "Settings"
@@ -3474,8 +3495,236 @@ def not_by_asking_sentence(dom_id: str) -> str:
         sec = section_by_id(row.section)
         if sec is not None and sec.names:
             where = f"Settings, {sec.names[0]}"
+    app = app_setting_for_row(dom_id)
+    if app is not None:
+        return (f"That one is kept by the PC app itself, in {where} (\"{label}\"). "
+                f"Ask in the PC app, typed or in Live - say \"{app.say_on()}\" "
+                f"or \"{app.say_off()}\" - and it changes there.")
     return (f"That one lives in {where} on your PC and I cannot change it by "
             f"asking yet - open it and it is \"{label}\".")
+
+
+# --------------------------------------------------------------------------
+#   Each APP's own settings, changed by asking (2026-12-12, the owner's "make
+#   sure that every setting and tool can be adjusted through chat or atlas
+#   live on both the phone and desktop").
+#
+#   THE GAP THIS CLOSES. Some settings are kept by the app itself - the PC
+#   app's floating face, its progress box, its theme; the phone's App lock,
+#   its floating bubble, its picture-in-picture - so this backend has no
+#   function to call and a sentence could only say where the switch is.
+#
+#   HOW IT WORKS. The same road `screenshots`, `menu_visibility` and
+#   `face_tuning` already use: the answer names the wish in X-Jarvis-Route's
+#   `app_setting` ({"key", "value"}) and the APP THAT ASKED applies it to its
+#   own setting, through the same code its Settings screen uses. The PC
+#   changes nothing and cannot read the app's value, so the words say what is
+#   being done and how to undo it, never "done" about something it cannot see.
+#   Typed chat and Live go through the same grammar, so both work.
+#
+#   SAFETY. A closed list: an app ignores any key or value it does not know.
+#   A change that LOOSENS security (`loosens`) is applied by the phone only
+#   after its own fingerprint or PIN check, the same check its Security screen
+#   asks - never silently. The PC app's own App lock and Windows Hello rows,
+#   "start with Windows" and supervision stay page-only (`NOT_BY_ASKING`).
+# --------------------------------------------------------------------------
+
+#: The two app surfaces, as `jarvis_quick._client_surface` names them.
+APP_PC = "hud"
+APP_PHONE = "phone"
+_APP_WORDS = {APP_PC: "the PC app", APP_PHONE: "the phone app"}
+_APP_PLACE = {APP_PC: "this computer", APP_PHONE: "this phone"}
+
+
+@dataclass(frozen=True)
+class AppSetting:
+    """One setting an app keeps itself, changeable by asking."""
+
+    #: The key both apps read from `app_setting` - stable, never renamed.
+    key: str
+    #: What the apps' Settings call it.
+    label: str
+    #: Which apps keep this setting: APP_PC, APP_PHONE or both.
+    apps: tuple
+    #: What a person may call it (whole names, like a switch's).
+    names: tuple
+    #: Spoken value -> the value sent, for a setting with named choices; empty
+    #: for an on/off switch (its value is True/False).
+    choices: tuple = ()
+    #: For a choice setting, the values "turn on" and "turn off" mean ("" =
+    #: that sentence does not apply).
+    on_value: str = ""
+    off_value: str = ""
+    #: The value that LOOSENS security: True/False for a switch, a value for a
+    #: choice, or None. The phone asks for its fingerprint or PIN first.
+    loosens: object = None
+    #: surface -> the `NOT_BY_ASKING` row to answer with on an app that does
+    #: not keep this setting itself (its own page-only refusal).
+    page_rows: tuple = ()
+    #: The `SETTINGS_ROWS` id of the PC app's own row for it, when there is one.
+    pc_row: str = ""
+    #: How a sentence names it ("the floating face"); "" = the label.
+    noun: str = ""
+
+    def said(self) -> str:
+        return self.noun or self.label
+
+    def options(self) -> dict:
+        return {_choice_key(k): v for k, v in self.choices}
+
+    def value_words(self, value) -> str:
+        """A value in words: "on"/"off", or the choice's first spoken name."""
+        if not self.choices:
+            return "on" if value else "off"
+        for spoken, v in self.choices:
+            if v == value:
+                return spoken
+        return str(value)
+
+    def say_on(self) -> str:
+        return f"turn on {self.names[0]}"
+
+    def say_off(self) -> str:
+        return f"turn off {self.names[0]}"
+
+    def page_row(self, surface: str) -> str:
+        return dict(self.page_rows).get(surface, "")
+
+
+_THEME_CHOICES = (
+    ("reactor", "reactor"), ("the reactor", "reactor"), ("default", "reactor"),
+    ("dark", "reactor"), ("daylight", "daylight"), ("light", "daylight"),
+    ("paper", "daylight"), ("high contrast", "contrast"), ("contrast", "contrast"),
+)
+
+APP_SETTINGS: tuple = (
+    AppSetting("floating_face", "Show the floating face", (APP_PC,),
+               ("the floating face", "floating face", "the floating atlas face"),
+               pc_row="floating-enabled",
+               noun="the floating face"),
+    AppSetting("floating_click_through", "Click through to what is behind", (APP_PC,),
+               ("click through", "click through to what is behind", "click-through",
+                "click through on the floating face"),
+               pc_row="floating-click-through",
+               noun="click-through on the floating face"),
+    AppSetting("progress_box", "Show the floating progress box", (APP_PC,),
+               ("the progress box", "progress box", "the floating progress box",
+                "floating progress box"),
+               pc_row="progress-box-show",
+               noun="the floating progress box"),
+    AppSetting("follow_system", "Follow the system light or dark mode", (APP_PC, APP_PHONE),
+               ("match windows light or dark mode", "follow windows light or dark mode",
+                "windows light or dark mode", "follow the windows theme",
+                "follow the system theme", "follow the system",
+                "follow system light or dark mode", "match the system theme",
+                "match system light or dark mode", "automatic dark mode",
+                "auto dark mode"),
+               pc_row="follow-system",
+               noun="following the system light or dark mode"),
+    AppSetting("heard_sound", "Play a short sound when I finish speaking", (APP_PC, APP_PHONE),
+               ("the i heard you sound", "i heard you sound",
+                "the short sound when i finish speaking", "the listening sound",
+                "the heard you sound"),
+               pc_row="voice-heard-sound",
+               noun='the "I heard you" sound'),
+    AppSetting("open_bar_button", "The Open the Atlas bar button", (APP_PC,),
+               ("the open the atlas bar button", "the atlas bar button",
+                "the open the jarvis bar button", "the jarvis bar button"),
+               pc_row="hud-open-bar-show",
+               noun="the Open the Atlas bar button"),
+    AppSetting("theme", "Theme", (APP_PC, APP_PHONE),
+               ("the theme", "theme", "the colour theme", "the color theme",
+                "colour theme", "color theme", "the colour scheme", "the color scheme"),
+               choices=_THEME_CHOICES),
+    AppSetting("floating_bubble", "Floating Atlas bubble", (APP_PHONE,),
+               ("the floating bubble", "floating bubble", "the atlas bubble",
+                "atlas bubble", "the floating atlas bubble", "floating atlas"),
+               noun="the floating Atlas bubble"),
+    AppSetting("pip", "Picture-in-picture", (APP_PHONE,),
+               ("picture in picture", "picture-in-picture", "pip",
+                "the picture in picture window"),
+               choices=(("off", "off"), ("the face", "face"), ("face", "face"),
+                        ("the conversation", "thread"), ("conversation", "thread"),
+                        ("live", "live"), ("atlas live", "live")),
+               on_value="face", off_value="off"),
+    AppSetting("app_lock", "App lock", (APP_PHONE,),
+               ("app lock", "the app lock"), loosens=False,
+               page_rows=((APP_PC, "sec-app-lock"),)),
+    AppSetting("private_lists", "Hide memory lists and chat history", (APP_PHONE,),
+               ("hide memory lists", "hidden lists", "private lists",
+                "hide memory lists and chat history", "the private lists"),
+               loosens=False, page_rows=((APP_PC, "sec-private"),)),
+    AppSetting("swipe_to_decide", "Swipe to approve or deny", (APP_PHONE,),
+               ("swipe to approve or deny", "swipe to approve", "swipe to decide",
+                "swiping on approval cards", "swipe on approval cards"),
+               loosens=True,
+               noun="swipe to approve or deny"),
+)
+
+_APP_BY_KEY = {a.key: a for a in APP_SETTINGS}
+_APP_BY_ROW = {a.pc_row: a for a in APP_SETTINGS if a.pc_row}
+
+
+def app_setting(key: str) -> Optional[AppSetting]:
+    return _APP_BY_KEY.get(key)
+
+
+def app_setting_for_row(dom_id: str) -> Optional[AppSetting]:
+    """The app setting a PC Settings row is, or None (a truly page-only row)."""
+    return _APP_BY_ROW.get(dom_id)
+
+
+def find_app_setting(words: str) -> Optional[AppSetting]:
+    """The app setting a WHOLE name belongs to, or None. Closed-world: a
+    sentence naming nothing here falls through untouched."""
+    bare = _bare(words)
+    if not bare:
+        return None
+    for a in APP_SETTINGS:
+        if any(bare == _bare(n) for n in a.names):
+            return a
+    return None
+
+
+def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
+    """`(words, directive)` for one app-setting wish asked on `surface`.
+
+    `directive` is the `app_setting` dict to put on X-Jarvis-Route, or None
+    when this app does not keep the setting (then nothing is sent and the
+    words say where it lives). Never claims a change it cannot see."""
+    surface = APP_PHONE if surface == APP_PHONE else APP_PC
+    if surface not in setting.apps:
+        row = setting.page_row(surface)
+        if row:
+            # The PC's own page-only row, its own refusal byte for byte.
+            return not_by_asking_sentence(row), None
+        other = _APP_WORDS[APP_PHONE if surface == APP_PC else APP_PC]
+        return (f"\"{setting.label}\" is a setting in {other}, so I can only "
+                f"change it when you ask from there."), None
+    place = _APP_PLACE[surface]
+    shown = setting.value_words(value)
+    if setting.choices:
+        lead = f"On {place}, setting {setting.names[0]} to {shown}."
+        others = []
+        for _sp, v in setting.choices:
+            if v != value and setting.value_words(v) not in others:
+                others.append(setting.value_words(v))
+        undo = (f" To change it back, say \"set {setting.names[0]} to ...\" with "
+                f"one of: {', '.join(others)}.") if others else ""
+    else:
+        lead = f"On {place}, turning {shown} {setting.said()}."
+        back = setting.say_off() if value else setting.say_on()
+        undo = f" To undo it, say \"{back}\"."
+    if setting.loosens is not None and value == setting.loosens:
+        lead += (" That loosens security, so your phone asks for your fingerprint "
+                 "or PIN first - nothing changes unless you confirm.")
+    if setting.key == "theme":
+        lead += " A theme you name turns off following the system light or dark mode."
+    # On the wire a switch is the word "on" or "off" and a choice is its own
+    # id - strings only, the closed list each app reads (app-settings-route.js,
+    # AppSettingRoute.kt).
+    wire = value if setting.choices else ("on" if value else "off")
+    return lead + undo, {"key": setting.key, "value": wire}
 
 
 # --------------------------------------------------------------------------

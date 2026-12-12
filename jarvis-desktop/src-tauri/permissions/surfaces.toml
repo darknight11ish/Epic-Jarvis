@@ -50,10 +50,34 @@ permissions = ["allow-get-theme"]
 # Choosing the theme. Two windows offer a picker — settings and the Brain — and
 # `set_theme` fans the choice out to all four surfaces, so a third window
 # holding this grant would gain nothing and widen the surface for no reason.
+# (The Jarvis bar changes the theme when ASKED, through `bar-appearance` below,
+# not through this set.)
 [[set]]
 identifier = "theme-write"
 description = "Change the theme for every window."
 permissions = ["allow-set-theme", "allow-set-theme-follow-system"]
+
+# Asking the Jarvis bar to change one of this computer's own looks (2026-12-12,
+# the owner asked that "every setting and tool can be adjusted through chat or
+# atlas live"): "switch to the light theme", "turn off the floating face",
+# "turn on the progress box". The PC names the change in X-Jarvis-Route's
+# `app_setting`, and the bar applies it with these commands - the SAME ones the
+# Settings window's switches use. Appearance class only: the theme, whether the
+# floating face and progress box show, and whether the face lets clicks through.
+# Nothing here approves, sends, records or reads anything private, so no card;
+# the bar's own route reading (app-settings-route.js) acts only on a fixed list
+# of keys and values.
+[[set]]
+identifier = "bar-appearance"
+description = "Change this computer's theme, floating face and progress box when asked in the bar."
+permissions = [
+  "allow-get-theme-prefs",
+  "allow-set-theme",
+  "allow-set-theme-follow-system",
+  "allow-get-floating",
+  "allow-set-floating",
+  "allow-set-progress-box",
+]
 
 # The HUD's saved layout (H1 of the editable-HUD design, 2026-10-21; Gemini
 # rulings 23-28). Read-only for the HUD window, whose injected bootstrap reads

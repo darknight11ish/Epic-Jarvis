@@ -2248,6 +2248,68 @@ class MainActivity : FragmentActivity() {
                 changeSecurity(now.copy(allowCapture = allow))
             }
         }
+        // "Turn off the app lock", "switch to the light theme", "turn on picture
+        // in picture" by chat or Live (X-Jarvis-Route `app_setting`,
+        // AppSettingRoute, 2026-12-12): this phone's own settings, applied the
+        // same way its Settings screen applies them. Security goes through
+        // changeSecurity, so a loosening (App lock off, Hide memory lists off,
+        // swipe to decide on) asks the fingerprint or PIN first and nothing
+        // changes if the owner cancels. A theme named here is a deliberate pick,
+        // so it stops following the system, exactly like the theme picker. The
+        // PC's answer already says what changed and how to undo it; a notice
+        // appears only when nothing could change. Consumed once.
+        val appSettingWish by chat.appSettingChange.collectAsState()
+        LaunchedEffect(appSettingWish) {
+            val change = appSettingWish ?: return@LaunchedEffect
+            chat.consumeAppSettingChange()
+            val on = change.value == "on"
+            val settings = JarvisRuntime.settings
+            val already = com.jarvis.client.net.AppSettingRoute.alreadyLine(change)
+            when (change.key) {
+                "heard_sound" ->
+                    if (settings.heardSound.value == on) JarvisRuntime.setNotice(already)
+                    else settings.setHeardSound(on)
+                "follow_system" ->
+                    if (appearance.followSystem.value == on) JarvisRuntime.setNotice(already)
+                    else appearance.setFollowSystem(on)
+                "theme" -> {
+                    val want = Themes.byId(change.value)
+                    if (appearance.chrome.value.id == want.id && !appearance.followSystem.value) {
+                        JarvisRuntime.setNotice(already)
+                    } else if (appearance.chrome.value.id == want.id || appearance.setTheme(want)) {
+                        appearance.setFollowSystem(false)
+                    } else {
+                        JarvisRuntime.setNotice("One theme change at a time — give it a moment, then ask again.")
+                    }
+                }
+                "floating_bubble" -> {
+                    val now = settings.floatingAvatar.value
+                    when {
+                        on && now != FloatingAvatarMode.OFF -> JarvisRuntime.setNotice(already)
+                        on -> settings.setFloatingAvatar(FloatingAvatarMode.BUBBLE)
+                        now == FloatingAvatarMode.OFF -> JarvisRuntime.setNotice(already)
+                        else -> settings.setFloatingAvatar(FloatingAvatarMode.OFF)
+                    }
+                }
+                "pip" -> {
+                    val want = PipMode.entries.firstOrNull { it.wire == change.value }
+                    when {
+                        want == null -> Unit
+                        settings.pipMode.value == want -> JarvisRuntime.setNotice(already)
+                        else -> settings.setPipMode(want)
+                    }
+                }
+                "app_lock", "private_lists", "swipe_to_decide" -> {
+                    val now = currentSecurity()
+                    val next = when (change.key) {
+                        "app_lock" -> now.copy(appLock = on)
+                        "private_lists" -> now.copy(privateLists = on)
+                        else -> now.copy(swipeDecides = on)
+                    }
+                    if (next == now) JarvisRuntime.setNotice(already) else changeSecurity(next)
+                }
+            }
+        }
         // "Make the animal sharper" by voice or chat (X-Jarvis-Route
         // `face_tuning`, 2026-09-28): per device, so the PC changed nothing
         // and this phone applies it to its own face settings - once, then it

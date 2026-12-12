@@ -6099,6 +6099,29 @@ what is missing is only the Settings screen agreeing about who turned it off.
   (`get_voice_status` is settings-only), so it stays a product label - a
   follow-up, not a claim that it follows the PC.
 
+**Each app's own settings, changed by asking (2026-12-12, JARVIS-API "`app_setting`
+in `X-Jarvis-Route`").** The owner asked that every setting can be changed "through
+chat or atlas live on both the phone and desktop". Settings the PC's Atlas keeps
+were already reachable; the ones each APP keeps (the theme, the floating face, the
+phone's App lock) were not, because the PC cannot write an app's own storage. Now the
+PC names the change in `app_setting` and the app that asked applies it through the
+same code its Settings uses (`jarvis-desktop/src/app-settings-route.js`,
+`net/AppSettingRoute.kt`; the closed list is `APP_SETTINGS` in
+`backend/jarvis_settings_registry.py`, and `backend/test_app_setting_chat.py` holds
+both apps to it). **One-sided on purpose, because each app has different switches:**
+(a) **the PC app only**: the floating face and its click-through, the floating
+progress box, and the "Open the Jarvis bar" button - the phone has no such windows;
+(b) **the phone only**: the floating bubble, picture in picture, App lock, "Hide memory
+lists" and swipe to decide - asked from the PC, the answer says they live on the phone
+and nothing is sent; the PC app's own App lock and Windows Hello rows stay page-only
+(`NOT_BY_ASKING`), because loosening them by a sentence would skip Windows Hello;
+(c) **both apps, separately**: the theme, following the system light or dark mode,
+and the "I heard you" sound - each app changes only its own copy. A phone Security
+loosening still asks for the fingerprint or PIN first (`MainActivity.changeSecurity`).
+What does **not** carry a change: the HUD window's chat (a vendored page that reads no
+route keys) and Live's stream mode (off by default, no route header) - the Jarvis bar
+and ordinary Live turns do.
+
 ## 9. Where the backend lives
 
 **The owner's live copies are not in this repo.** The owner keeps
