@@ -10570,6 +10570,74 @@ object JarvisRuntime {
         shared: String? = null,
         attachment: com.jarvis.client.net.AttachFile.Ready? = null,
     ): String? {
+        val answer = sendTypedChatNow(message, picture, provenance, shared, attachment)
+        afterTypedAnswer(answer)
+        return answer
+    }
+
+    /**
+     * Messages typed while an answer was still arriving, waiting their turn
+     * ([com.jarvis.client.net.FollowUpQueue]). In memory only.
+     */
+    val followUps = com.jarvis.client.net.FollowUpQueue()
+
+    /** A typed answer just ended: hold the list if it did not end well, else start handing messages over. */
+    private fun afterTypedAnswer(answer: String?) {
+        if (answer.isNullOrBlank()) {
+            followUps.pause(
+                if (chat.error.value != null) com.jarvis.client.net.FollowUpQueue.Pause.FAILED
+                else com.jarvis.client.net.FollowUpQueue.Pause.STOPPED,
+            )
+            return
+        }
+        if (followUps.beginRun()) scope.launch { drainFollowUps() }
+    }
+
+    /** A message joined the list: if nothing is answering and the list is not held, start it. */
+    fun kickFollowUps() {
+        if (!chat.streaming.value && followUps.beginRun()) scope.launch { drainFollowUps() }
+    }
+
+    /** The owner's "Send next" on a held list. Sends nothing unless the app is idle. */
+    fun resumeFollowUps() {
+        followUps.resume()
+        if (!chat.streaming.value && followUps.beginRun()) scope.launch { drainFollowUps() }
+    }
+
+    /**
+     * One message at a time, each only after the one before it came back with
+     * a real answer. Each message leaves the list as it is handed over and is
+     * never put back or sent a second time.
+     */
+    private suspend fun drainFollowUps() {
+        try {
+            while (true) {
+                if (_link.value != LinkState.CONNECTED || _stale.value) {
+                    followUps.pause(com.jarvis.client.net.FollowUpQueue.Pause.OFFLINE)
+                    return
+                }
+                val next = followUps.takeNext() ?: return
+                val answer = sendTypedChatNow(next.text, provenance = next.provenance)
+                if (answer.isNullOrBlank()) {
+                    followUps.pause(
+                        if (chat.error.value != null) com.jarvis.client.net.FollowUpQueue.Pause.FAILED
+                        else com.jarvis.client.net.FollowUpQueue.Pause.STOPPED,
+                    )
+                    return
+                }
+            }
+        } finally {
+            followUps.endRun()
+        }
+    }
+
+    private suspend fun sendTypedChatNow(
+        message: String,
+        picture: String? = null,
+        provenance: String = com.jarvis.client.net.Provenance.TYPED,
+        shared: String? = null,
+        attachment: com.jarvis.client.net.AttachFile.Ready? = null,
+    ): String? {
         // A new question owns the one speaker from here (the review's F2,
         // 2026-10-27). Clearing the offer alone stopped NOTHING: the OLD answer
         // kept being read, and Home draws the control only for the answer the

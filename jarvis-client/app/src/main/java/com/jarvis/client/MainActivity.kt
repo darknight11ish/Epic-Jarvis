@@ -2016,6 +2016,7 @@ class MainActivity : FragmentActivity() {
         var memoryAsOfBusy by remember { mutableStateOf(false) }
         val absent by JarvisRuntime.absent.collectAsState()
         val streaming by chat.streaming.collectAsState()
+        val followUps by JarvisRuntime.followUps.state.collectAsState()
         val voicePhase by voice.phase.collectAsState()
         // What the "hey Jarvis" listener is doing, for the picture-in-picture
         // window's one word (2026-11-02): a wake-word turn has no CAPTURING
@@ -4448,6 +4449,7 @@ class MainActivity : FragmentActivity() {
                             attention = attention,
                             notice = notice,
                             streaming = streaming,
+                            followUps = followUps,
                             face = face,
                             bindings = bindings,
                             voicePhase = voicePhase,
@@ -4741,6 +4743,45 @@ class MainActivity : FragmentActivity() {
                                         }
                                     }
                                 },
+                                // Typed while Atlas is answering: the words wait in
+                                // the visible list and go out one at a time after
+                                // an answer FINISHES (net/FollowUpQueue.kt). Plain
+                                // typed words only; a photo, file, shared text, a
+                                // note or a hands-free command is not queued.
+                                onQueueFollowUp = {
+                                    val text = draft
+                                    val plain = picture.value == null && attachedFile.value == null &&
+                                        sharedHeld == null &&
+                                        NoteCapture.prefixed(text) == null &&
+                                        com.jarvis.client.net.Handsfree.command(text) == null
+                                    if (!plain) {
+                                        JarvisRuntime.setNotice(com.jarvis.client.net.FollowUpQueue.ONLY_WORDS)
+                                    } else {
+                                        when (JarvisRuntime.followUps.add(text, Provenance.forComposer(draftPasted))) {
+                                            com.jarvis.client.net.FollowUpQueue.Add.ADDED -> {
+                                                draft = ""
+                                                draftPasted = false
+                                                JarvisRuntime.kickFollowUps()
+                                            }
+                                            com.jarvis.client.net.FollowUpQueue.Add.FULL ->
+                                                JarvisRuntime.setNotice(com.jarvis.client.net.FollowUpQueue.FULL)
+                                            com.jarvis.client.net.FollowUpQueue.Add.TOO_LONG ->
+                                                JarvisRuntime.setNotice(com.jarvis.client.net.FollowUpQueue.TOO_LONG)
+                                            com.jarvis.client.net.FollowUpQueue.Add.EMPTY -> Unit
+                                        }
+                                    }
+                                },
+                                onEditQueued = { id ->
+                                    // Only into an empty box: a half-typed message is never overwritten.
+                                    if (draft.isBlank()) {
+                                        JarvisRuntime.followUps.remove(id)?.let {
+                                            draft = it.text
+                                            draftPasted = it.provenance == Provenance.PASTED
+                                        }
+                                    }
+                                },
+                                onRemoveQueued = { id -> JarvisRuntime.followUps.remove(id) },
+                                onSendNextQueued = { JarvisRuntime.resumeFollowUps() },
                                 onRemovePicture = { picture.value = null },
                                 // ONE row for a document OR a photo (the
                                 // owner's ask of 2026-11-01: the Photo row
@@ -4765,7 +4806,11 @@ class MainActivity : FragmentActivity() {
                                 onFindDateInPicture = ::findDateInPicture,
                                 onInterrupt = { chat.cancel() },
                                 // Said on Home, and read out by TalkBack (the chat audit).
-                                onNewConversation = { chat.newConversationSaid() },
+                                onNewConversation = {
+                                    // A fresh conversation takes its waiting messages with it.
+                                    JarvisRuntime.followUps.clear()
+                                    chat.newConversationSaid()
+                                },
                                 onEarlierChats = { nav.go(Screen.HISTORY) },
                                 onDismissChatNote = { chat.dismissChatNote() },
                                 // A temporary chat: no card and no hold - it only
