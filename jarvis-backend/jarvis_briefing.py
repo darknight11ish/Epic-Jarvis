@@ -459,7 +459,18 @@ def live_deps() -> Deps:
     """The production suppliers. Tests keep building with `Deps()` and injecting
     their own; only the two live entry points (`_on_fire` and `handle_now`) use
     this, so importing or driving the briefing in a test stays hermetic."""
-    return Deps(pulse_sources=_live_pulse_sources())
+    people, notes = _live_prep_looks()
+    return Deps(pulse_sources=_live_pulse_sources(), prep_people=people, prep_notes=notes)
+
+
+def _live_prep_looks() -> tuple:
+    """The 2-minute prep card's two looks, from saved facts (jarvis_prep_facts,
+    2026-12-12). An older PC without that module keeps the "missing" words."""
+    try:
+        import jarvis_prep_facts as PF
+        return PF.providers()
+    except Exception:
+        return None, None
 
 
 # --------------------------------------------------------------------------

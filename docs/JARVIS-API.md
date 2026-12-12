@@ -43339,3 +43339,13 @@ No new route, and no new field in any answer. Phone only:
 ## Rewrite with Atlas (added 2026-12-12)
 
 No new route. Phone only: an `activity-alias` named `.RewriteWithAtlas` answers Android's `PROCESS_TEXT` (the text-selection menu in any app, labelled "Rewrite with Atlas"). `MainActivity` reads `EXTRA_PROCESS_TEXT` (`RewriteText.take`: trimmed, at most 4,000 characters), holds it as the Shared text chip (`Provenance.joinShared`, the same chip as the Share sheet), and, only when the box is empty, puts "Rewrite the shared text so it reads clearly, in my own voice. Give me only the new text." in it. Nothing is sent until the owner taps Send; the question then goes through `POST /api/chat` with the words as `shared` outside text, answered by the PC's own model. The new words are not written back into the other app. **Tests:** `RewriteTextTest.kt`, `ManifestGuardTest.kt`. **Not field-tested on a real phone.**
+
+## The right fact at the right moment (added 2026-12-12)
+
+No new route and no new field: the morning brief's existing "2-minute prep" cards (`prep_cards`, built by `jarvis_briefing.build_meeting_prep_cards` for each meeting with a place) now have their two looks filled by `jarvis_prep_facts.providers()`, wired in `jarvis_briefing.live_deps()`. Before this, nothing filled them and every card said "missing: notes, people".
+
+- **people:** each person Atlas knows (the memory's people list) named in the event's title or place, with up to two of their newest saved facts, as "Name: fact"; a known person with no saved facts is still named.
+- **notes:** up to three other saved facts that share a telling word (four letters or more, not a common word like "meeting" or "weekly") with the event's title or place.
+- **What is read:** saved facts only, through the store's public read, opened light (no meaning model). A fact marked sensitive is never shown. The event's words only choose which facts to show. No model, no card, no write, nothing sent anywhere.
+- **Privacy:** the cards are still withheld whole while App lock or "Hide memory lists and chat history" is on, checked first and failing closed.
+- **Tests:** `backend/test_prep_facts.py`. **Not field-tested on a real PC.**
