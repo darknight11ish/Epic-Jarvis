@@ -29288,15 +29288,16 @@ and its own docstring is the contract.
   setter calls the module's own `request_enabled()`, so "turn off searchable
   recordings" works from either app's chat and cannot bypass the card.
 
-**What it does not do yet, said plainly.** The phone has no Settings card yet -
-its chat path and the spoken switch work - and S3 deliberately leaves that
-one-sided instead of adding a control that cannot work: the phone's own menu row
-for this (`settings.media-index` in `backend/jarvis_menus.py`, generated into
-`MenuCatalog.kt`) is desktop-only, and its "open searchable recordings" answer
-is the existing PC-only sentence (`jarvis-client`'s `OpenPlace.PC_ONLY` lists
-`media-index`), so the phone does not pretend to control this PC-side store.
-`docs/ARCHITECTURE.md` section 8 records that follow-up honestly rather than
-claiming parity. **Real OCR is NOT TESTED by this slice's suite**: the tests
+**The phone's card (2026-12-12).** The phone shows this card read-only,
+inside its Folders row (`net/MediaIndex.kt`, `ui/screens/MediaIndexPlate.kt`):
+GET's `line`, its `disclosure`, and the counts from `files`, `lines` and
+`screen_lines` (a count the PC did not send is not shown). It never POSTs: the
+PC would refuse it, so the card says the switch is spoken in chat and Delete is
+on the PC. `settings.media-index` is a menu of both apps now, and the phone's
+"open searchable recordings" opens the Folders row. Until 2026-12-12 the phone
+had no card and answered with the PC-only sentence.
+
+**What it does not do yet, said plainly.** **Real OCR is NOT TESTED by this slice's suite**: the tests
 drive the read seams, so a real video frame through the real Windows/RapidOCR
 reader on the owner's PC is a field test, and it stays NOT-TESTABLE until it is
 driven (NOT-TESTABLE is never a pass). A deploy of this slice needs ONE extra

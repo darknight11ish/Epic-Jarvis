@@ -80,6 +80,10 @@ object OpenPlace {
         // screen, keyed "files" - so "open my files" / "what did Jarvis send me"
         // lands on the row that lists the one approved file.
         "files" to Where.Go(Screen.SETTINGS, "files"),
+        // "Searchable recordings and videos" (2026-12-12): the phone shows the
+        // PC's state, counts and disclosure, read-only, inside the Folders row.
+        // It was a PC-only answer until the owner made the phone their main app.
+        "media-index" to Where.Go(Screen.SETTINGS, "folders"),
         // "Protected from Jarvis" (2026-10-31): its own row on the phone's
         // Settings screen, keyed "protection" like the desktop card's id, so
         // "open protected from jarvis" lands on the row that reads the list.
@@ -302,18 +306,6 @@ object OpenPlace {
         // as text, and a quoted id here would read as a member of the set.)
         "first-run",
         "hud-window",
-        // "Searchable recordings and videos" (F5 S2, 2026-10-19; S3 added the
-        // video on-screen text, 2026-10-20; JARVIS-API section 149): the
-        // desktop's Settings card holds the disclosure, the switch, the counts
-        // and the one Delete; the index itself lives on the PC. The phone has
-        // NO Settings card for it - its chat path and the spoken switch do
-        // work - and S3 keeps that one-sided on purpose rather than adding a
-        // control that cannot work: the menu row (`settings.media-index`) is
-        // desktop-only, and docs/ARCHITECTURE.md section 8 records the
-        // follow-up honestly. So "open searchable recordings" answers with the
-        // honest PC-only sentence rather than opening a screen that does not
-        // have it.
-        "media-index",
         // The skills menu (2026-11-02, JARVIS-API section 178): install a skill
         // from a folder or a .zip, import what is in the PC's own Hermes
         // folder, turn one off and back on, and edit its SKILL.md. Every one

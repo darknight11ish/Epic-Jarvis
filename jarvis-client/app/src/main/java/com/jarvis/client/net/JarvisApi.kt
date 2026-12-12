@@ -2920,6 +2920,13 @@ class JarvisApi(
     suspend fun pcMedia(): ApiResult<JsonObject> = probeKeeping503(PcMedia.PATH)
 
     /**
+     * `GET /api/media-index` - "Searchable recordings and videos": the switch,
+     * the counts and the PC's disclosure (docs/JARVIS-API.md section 149).
+     * Read-only; the PC refuses this phone's POST, so there is no write here.
+     */
+    suspend fun mediaIndex(): ApiResult<JsonObject> = probe(MediaIndex.PATH)
+
+    /**
      * `POST /api/media/control {"action"}` - ONE of play, pause, next,
      * previous ([PcMedia]). No card. The PC answers its own sentence on a
      * 200 and on a 503 ("Nothing seems to be playing right now."), so both

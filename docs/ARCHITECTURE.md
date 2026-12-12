@@ -4555,20 +4555,20 @@ desktop card's status line counts recordings, and the route additionally
 reports how many stored lines came from on-screen text. The phone's chat path
 works - `my_files`'s `search_media` action (whose result says `on_screen`) and
 the spoken switch ("turn off searchable recordings") are backend, so both
-apps' chats can use it - but the phone has **no Settings card yet** for the
-disclosure, counts, switch and Delete. That is the honest gap: the disclosure
-is a promise the feature makes, and it must be on the phone too before this can
-be called parity. S3 deliberately does not close it by adding a fake control:
-the phone's own menu row for it (`settings.media-index`) is **desktop-only**,
-and asking to open it already answers with the existing PC-only sentence
-(`jarvis-client`'s `OpenPlace.PC_ONLY` lists `media-index`). **One thing is
-PC-only rather than pending (2026-10-20 audit, Gemini Area 1A):**
+apps' chats can use it. **Since 2026-12-12 the phone shows the card too,
+read-only** (`ui/screens/MediaIndexPlate.kt`, shapes in `net/MediaIndex.kt`),
+inside its Folders row because the index only looks in the folders listed
+there: the PC's own state line, the counts and the disclosure, so the promise
+the feature makes is on the phone as well. It was an honest gap until the
+owner made the phone their main app and asked for every feature to work there.
+**One thing stays PC-only (2026-10-20 audit, Gemini Area 1A):**
 `POST /api/media-index` (ON/OFF/Delete of the stored words) is refused `403`
-from another device with the project's own `from_this_pc` rule, so a phone can
-read the switch but never change or delete the index; the route is PC_ONLY and
-a phone Settings card would only ever be able to READ it. When the card is
-built it goes on the same route and the same card as the desktop, with the same
-words; nothing about the permission model changes. `tools/check_parity.py`
+from another device with the project's own `from_this_pc` rule, so the phone's
+card reads the switch and never changes or deletes the index; it says that
+the switch is spoken in chat and Delete is done on the PC. The phone's menu row
+(`settings.media-index`) is a menu of both apps now, and "open searchable
+recordings" on the phone opens the Folders row instead of the PC-only
+sentence. Nothing about the permission model changes. `tools/check_parity.py`
 cannot see it (the route is a drop-in folder, and no app source names it),
 which is said plainly here rather than read as a clean pass it did not earn.
 **Real OCR is not tested by the S3 suite** - it drives the read seams, so the

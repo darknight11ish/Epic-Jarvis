@@ -3876,6 +3876,9 @@ object JarvisRuntime {
      * sentence ("Paused: ..."), or null when it could not be read. A read:
      * never held. What is playing is only shown - never saved or sent on.
      */
+    /** "Searchable recordings and videos", read-only (net/MediaIndex.kt). */
+    suspend fun mediaIndex(): ApiResult<JsonObject> = api.mediaIndex()
+
     suspend fun pcMedia(): String? = when (val r = api.pcMedia()) {
         is ApiResult.Ok -> com.jarvis.client.net.PcMedia.said(r.value)
         is ApiResult.Failed ->
