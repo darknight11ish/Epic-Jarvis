@@ -719,19 +719,83 @@ _MOVE_RE = (
 )
 
 
+#: "Push the bank reminder back an hour" (2026-12-12, the tasks and scheduling
+#: review). A move BY a length of time, from the reminder's own time. "back" and
+#: "later" (and delay/postpone) are later; "up" and "earlier" are earlier.
+#: "forward" is left to the model: people mean opposite things by it.
+_SHIFT_RE = (
+    (re.compile(r"(?:can you |could you |please )*(?:push|move|shift|bump|delay|postpone|put)"
+                r"\s+(?:the |my )?(?P<what>[a-z0-9' ]{0,50}?)\s*(?:reminder|alarm)"
+                r"\s+(?:back\s+|later\s+)?(?:by\s+)?(?P<dur>.+?)(?:\s+later)?"), 1),
+    (re.compile(r"(?:can you |could you |please )*(?:move|shift|bump|bring|put)"
+                r"\s+(?:the |my )?(?P<what>[a-z0-9' ]{0,50}?)\s*(?:reminder|alarm)"
+                r"\s+(?:up\s+|earlier\s+)(?:by\s+)?(?P<dur>.+?)(?:\s+earlier)?"), -1),
+    (re.compile(r"(?:can you |could you |please )*(?:move|shift|bump|bring|put)"
+                r"\s+(?:the |my )?(?P<what>[a-z0-9' ]{0,50}?)\s*(?:reminder|alarm)"
+                r"\s+(?:by\s+)?(?P<dur>.+?)\s+earlier"), -1),
+)
+_SHIFT_LATER_WORDS = re.compile(r"\s(?:back|later)\b|^(?:can you |could you |please )*"
+                                r"(?:delay|postpone)\b")
+
+
+def _move_what(raw: str) -> str:
+    what = " ".join(raw.split())
+    return "" if what in ("", "it", "that", "this", "one") else what
+
+
 def _reminder_move(s: str, now: float) -> Optional[Intent]:
     for rx in _MOVE_RE:
         m = rx.fullmatch(s)
         if not m:
             continue
-        w = parse_when(normalise(m.group("when")), now, "reminder")
+        said = normalise(m.group("when"))
+        w = parse_when(said, now, "reminder")
         if w is None or w.rule is not None:
             return None
-        what = " ".join(m.group("what").split())
-        if what in ("", "it", "that", "this", "one"):
-            what = ""
-        return Intent("reminder_move", {"what": what, "at": w.at,
-                                        "passed": bool(w.passed)})
+        # `said` lets the run keep the reminder's OWN day when only a clock was
+        # said ("move it to 4pm" moves Tuesday's 3pm to Tuesday's 4pm, not to
+        # today), and its own clock when only a day was said.
+        return Intent("reminder_move", {"what": _move_what(m.group("what")), "at": w.at,
+                                        "passed": bool(w.passed), "said": said})
+    for rx, sign in _SHIFT_RE:
+        m = rx.fullmatch(s)
+        if not m:
+            continue
+        if sign > 0 and not _SHIFT_LATER_WORDS.search(s):
+            continue
+        d = parse_duration(m.group("dur"))
+        if d is None or d <= 0 or d > 7 * 86400:
+            continue
+        return Intent("reminder_move", {"what": _move_what(m.group("what")),
+                                        "shift": sign * float(d)})
+    return None
+
+
+def _move_keeping_rest(said: str, job: dict, now: float):
+    """(epoch, passed) for a move that named only a clock or only a day, built
+    on the job's own day or clock; None when the words said both (or neither),
+    so the time read when the sentence was matched stands."""
+    import jarvis_schedule as S
+    due = job.get("due")
+    if not said or not due:
+        return None
+    lt = time.localtime(float(due))
+    c = parse_clock(said)
+    if c is not None:
+        if float(due) <= now:
+            return None     # an old or overdue time: the next such clock is right
+        w = _resolve(c, ("date", lt.tm_year, lt.tm_mon, lt.tm_mday), None, now,
+                     "alarm" if job.get("kind") == "alarm" else "reminder")
+        if w is None or w.at is None or w.passed:
+            return None     # gone on its own day: the next such clock stands
+        return float(w.at), False
+    dp = _parse_day(said)
+    if dp is not None and dp[1] is None:
+        ymd = _ymd(dp[0], now)
+        if ymd is None:
+            return None
+        at = S.wall_to_epoch(ymd[0], ymd[1], ymd[2], lt.tm_hour, lt.tm_min)
+        return float(at), at <= now
     return None
 
 
@@ -741,7 +805,9 @@ def _run_reminder_move(intent: Intent, sched, now: float, conversation=None) -> 
     what = str(intent.f.get("what") or "")
     at = float(intent.f.get("at") or 0)
     pick_id = str(intent.f.get("id") or "")
-    if intent.f.get("passed"):
+    shift = intent.f.get("shift")
+    said = str(intent.f.get("said") or "")
+    if intent.f.get("passed") and not said and shift is None:
         return Result(f"{S.when_words(at, now)} has already passed. Say another time.", n)
     pool = [j for j in sched.listed()
             if j.get("kind") in ("reminder", "alarm") and j.get("state") != "waiting"]
@@ -776,6 +842,19 @@ def _run_reminder_move(intent: Intent, sched, now: float, conversation=None) -> 
         return Result(f"More than one fits ({names}). Say which one, and nothing "
                       "was changed.", n, private=True)
     job = hits[0]
+    passed = bool(intent.f.get("passed"))
+    if shift is not None:
+        if not job.get("due"):
+            return Result("That reminder has no time to move from, so nothing was changed.",
+                          n, private=True)
+        at = float(job["due"]) + float(shift)
+        passed = at <= now
+    else:
+        kept = _move_keeping_rest(said, job, now)
+        if kept is not None:
+            at, passed = kept
+    if passed:
+        return Result(f"{S.when_words(at, now)} has already passed. Say another time.", n)
     try:
         _code, out = sched.act(job["id"], "edit", fields={"when": float(at)})
     except Exception as exc:                                    # noqa: BLE001
@@ -2603,7 +2682,18 @@ def _match(text, now: float, conversation: Optional[str] = None,
     m = re.fullmatch(r"(?:(?:set|make|create|put)\s+)?(?:an?\s+|my\s+|the\s+)?alarm\s+(?:for\s+|at\s+"
                      r"|to\s+)?(.+)|wake\s+me(?:\s+up)?\s+(?:at\s+|for\s+|by\s+)?(.+)", s)
     if m:
-        when = parse_when(m.group(1) or m.group(2), now, "alarm")
+        when = None
+        if m.group(2):
+            # "WAKE ME UP AT 7" IS THE MORNING (2026-12-12, the scheduling
+            # review): said at 10:41 it set 19:00 today, because a bare hour is
+            # "the next 7 o'clock". Waking up is a morning thing, so a bare 1-11
+            # after "wake me" is the next morning's. "set an alarm for 7" keeps
+            # the next-7-o'clock rule its own test pins.
+            c = parse_clock(m.group(2))
+            if c is not None and c.mer is None and 1 <= c.hh <= 11:
+                when = _resolve(c, None, "morning", now, "alarm")
+        if when is None:
+            when = parse_when(m.group(1) or m.group(2), now, "alarm")
         if when is not None:
             return Intent("alarm_set", {"when": when})
     m = re.fullmatch(r"(?:set\s+)?(?:an?\s+)?(.+?)\s+alarm", s)
