@@ -48,6 +48,9 @@ import {
   deviceLine,
   isActive,
   labelDone,
+  ABILITIES_TITLE,
+  ABILITIES_HINT,
+  abilityDone,
   problemWords,
   removeQuestion,
   sessionLine,
@@ -208,6 +211,26 @@ function deviceRow(d) {
     line.dataset.approvalKey = String(d.approval_key === true ? "on" : d.approval_key === "waiting" ? "waiting" : "off");
     li.append(line);
   }
+  if (d.removable && Array.isArray(d.abilities) && d.abilities.length) {
+    // The per-phone abilities page (2026-12-11): one switch per thing a phone
+    // may do, ON until the owner turns it off. Immediate, no card (everything
+    // starts on, and only this PC can change it), never held on a stale link.
+    const box = node("div", "dv-abilities");
+    box.append(node("span", "sc-gpu-role dv-abilities-title", ABILITIES_TITLE));
+    for (const a of d.abilities) {
+      const line = node("label", "dv-ability");
+      const check = node("input");
+      check.type = "checkbox";
+      check.checked = a.on === true;
+      check.disabled = busy || !(view && view.can_set_abilities === true);
+      check.dataset.ability = a.id;
+      check.addEventListener("change", () => setAbility(d, a.id, check.checked));
+      line.append(check, node("span", "", ` ${a.what}`));
+      box.append(line);
+    }
+    box.append(node("span", "hint dv-abilities-hint", ABILITIES_HINT));
+    li.append(box);
+  }
   if (d.removable) {
     const row = node("div", "row");
     // "Name this device…" (docs/MULTI-DEVICE-DESIGN.md, the first slice):
@@ -360,6 +383,23 @@ async function labelDevice(d) {
   try {
     const out = await call("devices_label", { id: d.id, label: next }, "action");
     say(el.status, labelDone((out && out.shown) || next || row.name || d.id), "ok");
+  } catch (error) {
+    say(el.status, problemWords(error), "bad");
+  } finally {
+    busy = false;
+  }
+  await loadList();
+}
+
+/** One switch, one phone. The page re-reads the list afterwards, so what is on
+ * screen is what the PC holds, never what the box last looked like. */
+async function setAbility(d, ability, on) {
+  busy = true;
+  say(el.status, "Changing…");
+  paint();
+  try {
+    const out = await call("devices_abilities", { id: d.id, ability, on }, "action");
+    say(el.status, abilityDone(out && out.said), "ok");
   } catch (error) {
     say(el.status, problemWords(error), "bad");
   } finally {

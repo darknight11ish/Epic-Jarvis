@@ -1,1 +1,0 @@
-- **A private chat can now never be sent to a cloud service, even if the cloud switch is turned on later.** The rule that says "this stays on this PC" existed but nothing ever used it. It is now checked at the one place every send passes through, and the update check's answer is written to the log file.

@@ -58,6 +58,7 @@ pub(crate) const LIST_PATH: &str = "/api/devices";
 const VERSION_PATH: &str = "/api/version";
 const REMOVE_PATH: &str = "/api/devices/remove";
 const LABEL_PATH: &str = "/api/devices/label";
+const ABILITIES_PATH: &str = "/api/devices/abilities";
 const SHARED_PATH: &str = "/api/devices/shared";
 const CLEANUP_PATH: &str = "/api/devices/cleanup";
 const PAIR_START_PATH: &str = "/api/pair/start";
@@ -1090,6 +1091,36 @@ pub async fn devices_label(
         &app,
         LABEL_PATH,
         serde_json::json!({ "id": id, "label": label }),
+    )
+    .await?;
+    change_answer(status, &text)
+}
+
+/// Switches ONE ability of ONE paired phone on or off (the per-phone
+/// abilities page, 2026-12-11). Immediate, no card and never held on a stale
+/// link, like Remove and Label: everything starts ON, and this is the owner at
+/// the PC pressing a switch. The PC refuses it from any other device, so a
+/// phone can never widen what it may do.
+#[tauri::command]
+pub async fn devices_abilities(
+    app: AppHandle,
+    id: String,
+    ability: String,
+    on: bool,
+) -> Result<serde_json::Value, String> {
+    if !device_id_ok(&id) {
+        return Err("That is not a device this app can change.".to_string());
+    }
+    if ability.is_empty()
+        || ability.len() > 40
+        || !ability.chars().all(|c| c.is_ascii_lowercase() || c == '_')
+    {
+        return Err("That is not an ability this app can change.".to_string());
+    }
+    let (status, text) = post_raw(
+        &app,
+        ABILITIES_PATH,
+        serde_json::json!({ "id": id, "ability": ability, "on": on }),
     )
     .await?;
     change_answer(status, &text)

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "source": "contract/feature-controls.json",
-  "source_sha256": "c7f83a17203c88540d109ba9bbe3e7468270388c3f85c827e3c3aa3f7cf6d433",
+  "source_sha256": "efa9615fbc24fea8e460c2d42c0e336105aa0279b3813e64a49b4c46c6783e4e",
   "feature_count": 184,
   "label_order": [
     "Switchable / Adjustable (Typed & Settings)",
@@ -1271,15 +1271,15 @@
       "title": "Organize an Obsidian vault",
       "group": "Notes and files",
       "surface": "desktop",
-      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
-      "status": "not-a-setting",
-      "label_note": "",
-      "example": "turn on Organize an Obsidian vault",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "status": "planned",
+      "label_note": "Settings control still to come: the switch works in chat today (ONE card to turn it on), and the Settings card is setup-ui's next slice.",
+      "example": "turn on the vault organizer switch",
       "example_ok": true,
       "where": "desktop Settings: All features and abilities; phone: All features and abilities",
       "where_desktop": "All features and abilities",
       "where_phone": "All features and abilities",
-      "note": "",
+      "note": "Settings control still to come: the switch works in chat today (ONE card to turn it on), and the Settings card is setup-ui's next slice.",
       "not_a_control": true
     },
     {

@@ -1,1 +1,0 @@
-- **The phone can show the chat full screen:** More menu -> "Chat only" hides the face, the tabs row, the cards and the tips and leaves the chat, the box and the More button. The status line, approval cards and Stop stay on screen, and "Show everything again" sits above the chat. On the desktop, the "Just Talk" and "One box" layouts already do the same job.

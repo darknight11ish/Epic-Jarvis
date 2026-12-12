@@ -3152,6 +3152,99 @@ def t_every_annotation_in_this_module_can_be_resolved():
           callable(getattr(D, "key_card_text", None)), "key_card_text is gone")
 
 
+def t_per_phone_abilities():
+    """The per-phone abilities page (2026-12-11): every ability is ON until the
+    owner switches it OFF on the PC; a switched-off one is refused for that
+    phone only, with a 403 that says why (never the 401 that means "bad key")."""
+    fresh()
+    with Clock():
+        dev, token, _ = pair()
+        other, other_token, _ = pair(name="Spare phone")
+    ids = [a["id"] for a in D.abilities_view({})]
+    check("every ability is on in a fresh row", all(a["on"] for a in D.abilities_view({})), ids)
+    v = D.devices_view(you="pc", here=True, armed=lambda: True)
+    mine = next(r for r in v["devices"] if r["id"] == dev)
+    check("GET /api/devices carries each phone's abilities, all on",
+          len(mine["abilities"]) == len(D.ABILITIES) and all(a["on"] for a in mine["abilities"]), mine)
+    check("... and the PC's own row carries none",
+          "abilities" not in next(r for r in v["devices"] if r["id"] == "pc"))
+    check("the view says whether this caller may change them",
+          v["can_set_abilities"] is True
+          and D.devices_view(you=dev, here=False, armed=lambda: True)["can_set_abilities"] is False)
+
+    check("paths: the route and below match, a lookalike does not",
+          D.ability_for_path("/api/media") == "media"
+          and D.ability_for_path("/api/media/control") == "media"
+          and D.ability_for_path("/api/media/control?x=1") == "media"
+          and D.ability_for_path("/api/mediaX") is None
+          and D.ability_for_path("/api/upload/begin") == "upload"
+          and D.ability_for_path("/api/files/download?id=1") == "receive_files"
+          and D.ability_for_path("/api/chat") is None)
+
+    check("a phone cannot change its own abilities (this PC only, 403)",
+          D.set_ability({"id": dev, "ability": "media", "on": False}, here=False)[0] == 403)
+    for body, code in (({"id": dev, "ability": "media"}, 400),
+                       ({"id": dev, "ability": "media", "on": "no"}, 400),
+                       ({"id": dev, "ability": "nope", "on": False}, 400),
+                       ({"id": "pc", "ability": "media", "on": False}, 400),
+                       ({"id": "d00000000", "ability": "media", "on": False}, 404)):
+        check(f"bad request refused: {body}", D.set_ability(body, here=True)[0] == code)
+
+    code, out = D.set_ability({"id": dev, "ability": "media", "on": False}, here=True)
+    check("switching one off answers with the new list and a sentence",
+          code == 200 and out["on"] is False and "no longer" in out["said"]
+          and not next(a for a in out["abilities"] if a["id"] == "media")["on"], out)
+
+    ok = D.wrap_token_ok(Original())
+    h = FakeHandler(path="/api/media/control", token=token, peer=MESH)
+    check("the switched-off route is refused for that phone", ok(h) is False)
+    h._send(401, {"ok": False, "error": "no"})
+    check("... as a 423 that names the ability, never a 401 or 403",
+          h.sent[-1][0] == 423 and h.sent[-1][1]["reason"] == "ability_off"
+          and h.sent[-1][1]["ability"] == "media" and "key" not in h.sent[-1][1], h.sent[-1])
+    check("another route of the same phone still works",
+          ok(FakeHandler(path="/api/chat", token=token, peer=MESH)) is True)
+    check("another ability of the same phone still works",
+          ok(FakeHandler(path="/api/upload/begin", token=token, peer=MESH)) is True)
+    check("the OTHER phone keeps the switched-off route",
+          ok(FakeHandler(path="/api/media/control", token=other_token, peer=MESH)) is True)
+    check("the PC itself is never narrowed",
+          ok(FakeHandler(path="/api/media/control", token=SHARED, peer="127.0.0.1")) is True)
+
+    row = json.loads(D.registry_path().read_text(encoding="utf-8"))["devices"][0]
+    check("the registry holds only the ids that are off", row["abilities_off"] == ["media"], row)
+    D.set_ability({"id": dev, "ability": "media", "on": False}, here=True)
+    row = json.loads(D.registry_path().read_text(encoding="utf-8"))["devices"][0]
+    check("switching off twice does not list it twice", row["abilities_off"] == ["media"], row)
+    check("switching back on works at once",
+          D.set_ability({"id": dev, "ability": "media", "on": True}, here=True)[0] == 200
+          and ok(FakeHandler(path="/api/media/control", token=token, peer=MESH)) is True)
+    check("the audit line names ids only",
+          any(e[0] == "devices.ability" and set(e[1]) == {"id", "ability", "on"} for e in AUDIT), AUDIT)
+
+    # Removing a device and pairing it again starts from everything on.
+    D.set_ability({"id": dev, "ability": "upload", "on": False}, here=True)
+    D.remove({"id": dev}, you="pc")
+    with Clock():
+        dev2, token2, _ = pair()
+    check("a re-paired phone starts with everything on",
+          all(a["on"] for a in next(r for r in D.devices_view(you="pc", here=True, armed=lambda: True)["devices"]
+                                    if r["id"] == dev2)["abilities"]))
+
+    # A hand-edited row.
+    p = D.registry_path()
+    doc = json.loads(p.read_text(encoding="utf-8"))
+    doc["devices"][-1]["abilities_off"] = ["media", "from_the_future"]
+    p.write_text(json.dumps(doc), encoding="utf-8")
+    D._reset_for_tests()
+    check("an id this build does not know is ignored, not an error",
+          D.load()[1] == "" and [a["id"] for a in D.abilities_view(doc["devices"][-1]) if not a["on"]] == ["media"])
+    doc["devices"][-1]["abilities_off"] = "media"
+    p.write_text(json.dumps(doc), encoding="utf-8")
+    D._reset_for_tests()
+    check("a malformed list is a broken registry, like a malformed label", D.load()[1] != "")
+
+
 def main() -> int:
     for name, fn in list(globals().items()):
         if name.startswith("t_") and callable(fn):

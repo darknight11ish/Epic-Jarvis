@@ -1,1 +1,0 @@
-- **The speed log can now show whether the big model reused your prompt.** The 26B model answers through a route that never reported "tokens reused", so those rows had no reuse figure at all. Each answer now also records how many milliseconds the model spent reading the prompt and loading, which tells a reused prompt (tens of ms) from a re-read one (seconds).
