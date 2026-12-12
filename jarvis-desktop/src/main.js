@@ -290,6 +290,8 @@ import {
   isSideTalk,
   liveBarge,
   liveChips,
+  liveFailLine,
+  liveFailSay,
   liveFold,
   liveReply,
   liveSign,
@@ -1149,6 +1151,8 @@ const live = {
   heldForCard: false,
   heldForAnswer: false,
   sounded: false,
+  // The PC's fixed "could not answer" line for the turn in flight, or "".
+  failSay: "",
   slowTimer: null,
   duckTimer: null,
   lastQuestion: "",
@@ -4899,6 +4903,10 @@ function finishStream(phase, statusText) {
   // said.
   const question = state.turnQuestion;
   state.turnQuestion = null;
+  // Read before the empty-answer placeholder below: did an answer come back?
+  // A failed turn's buffer holds the problem's own words (showProblem), not
+  // an answer - the phone counts it the same way (its chat returns null).
+  const answered = phase !== "error" && Boolean(state.buffer.trim());
   // Jarvis Live's side talk: "(not for Jarvis)", not kept, never spoken.
   const sideTalk = phase !== "error" && liveSideTalk();
   // A crisis turn (the PC's own flag): its question and its help answer stay
@@ -5004,6 +5012,21 @@ function finishStream(phase, statusText) {
     const remainder = state.buffer.slice(spokenUpTo).trim();
     if (remainder) enqueueSpeech(remainder);
   }
+  // Jarvis Live could not get an answer (nothing came back, nothing was
+  // said): one FIXED line, if the PC's switch is on - the phone's rule
+  // (2026-12-10; the desktop half 2026-12-12). Never the reply itself.
+  const failLine = liveFailLine({
+    failSay: live.failSay,
+    liveTurn: wasVoiceTurn && state.liveTurn,
+    sideTalk,
+    stopped: Boolean(statusText),
+    muted: speechMuted,
+    sounded: live.sounded,
+    answered,
+    waiting: Boolean(live.pending),
+  });
+  live.failSay = "";
+  if (failLine) sayAside(failLine);
   // Jarvis Live: tap buttons after a spoken question, and a sentence that
   // waited for this answer goes now.
   liveTurnFinished(wasVoiceTurn && !sideTalk && phase !== "error" && !statusText);
@@ -7440,12 +7463,15 @@ function liveTurnFinished(spokenAnswer) {
   const next = live.pending;
   live.pending = null;
   if (next && liveOnHere()) {
-    setTimeout(() => liveSend(next.text, next.privacy), 0);
+    setTimeout(() => liveSend(next.text, next.privacy, next.failSay), 0);
   }
 }
 
-function liveSend(text, privacy) {
+function liveSend(text, privacy, failSay = "") {
   state.voiceTurn = true;
+  // The PC's fixed "could not answer" line for this turn, "" while its
+  // Settings switch is off (finishStream says it, live-rules.js liveFailLine).
+  live.failSay = failSay;
   // This VOICE turn may be read aloud; the PC's own switch decides (a typed
   // turn never gets here). Re-read before the answer starts arriving.
   refreshReadAloud();
@@ -7464,6 +7490,7 @@ function liveAsk(text, heard) {
   // both-apps 2).
   playHeardSound();
   const privacy = privacyFromHeard(heard);
+  const failSay = liveFailSay(heard);
   if (state.inFlight) {
     // Still answering the last one. Before any sound, a second thought
     // joins it; after, it waits for this answer to wind up.
@@ -7471,11 +7498,12 @@ function liveAsk(text, heard) {
     live.pending = {
       text: folded ? liveFold(live.lastQuestion, text, false) : text,
       privacy,
+      failSay,
     };
     if (folded) abortStream();
     return;
   }
-  liveSend(text, privacy);
+  liveSend(text, privacy, failSay);
 }
 
 /** Every reply the PC sent for a Live sentence (and "let's talk" or the
