@@ -2348,6 +2348,52 @@ NAMES_NO_RULE = Repair(
 )
 
 
+#: Making a clean copy of a transcript (jarvis_transcripts.py step 4, 2026-12-12): asked under `transcript_clean_write`.
+#: Three rows copied from the published base's end-of-file block.
+CLEAN_TOOL_ACTION = Repair(
+    name="transcript-clean-tool-action",
+    filename="jarvis_gate.py",
+    probes=('"transcript_clean_write": "transcript_clean_write"',),
+    anchor="_TOOL_ACTIONS: dict[str, str] = {\n",
+    replace_with=(
+        "_TOOL_ACTIONS: dict[str, str] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-12): a clean copy of a transcript\n"
+        "    # maps to itself. Copied from jarvis-backend/jarvis_gate.py.\n"
+        '    "transcript_clean_write": "transcript_clean_write",\n'
+    ),
+    why="without the mapping the action resolves to unclassified_tool",
+)
+
+CLEAN_RISK = Repair(
+    name="transcript-clean-risk",
+    filename="jarvis_gate.py",
+    probes=('"transcript_clean_write": ("yes", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-12): a clean copy of a transcript.\n"
+        "    # Copied from jarvis-backend/jarvis_gate.py byte for byte.\n"
+        '    "transcript_clean_write": ("yes", "local", "writes a NEW clean copy beside one transcript Atlas made - or beside each one directly inside one folder - with um, uh and words said three or more times in a row taken out by fixed rules; nothing is added or reworded, the original transcript is not changed, no existing file is overwritten, nothing is sent anywhere, and the new files can be deleted again, which is the whole change"),\n'
+    ),
+    why="without this row a local, reversible new file is classified as an "
+        "unclassified action that leaves the PC, so its card demands Windows Hello",
+)
+
+CLEAN_NO_RULE = Repair(
+    name="transcript-clean-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"transcript_clean_write",  # jarvis_transcripts.py acts only on tier "ask"',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-12): a denied card for\n"
+        "    # a clean copy of a transcript answers that one request, never a standing rule.\n"
+        '    "transcript_clean_write",  # jarvis_transcripts.py acts only on tier "ask": ONE card each; a denial answers that transcript, never a standing rule (2026-12-12)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing rule",
+)
+
+
 REPAIRS = {r.name: r for r in (DEEP_RESEARCH_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
@@ -2363,6 +2409,7 @@ REPAIRS = {r.name: r for r in (DEEP_RESEARCH_RISK, JOB_PAGE_READ_RISK, MODEL_COM
                               OFFICE_FILE_TOOL_ACTION, OFFICE_FILE_RISK, OFFICE_FILE_NO_RULE,
                               TRANSCRIPT_TOOL_ACTION, TRANSCRIPT_RISK, TRANSCRIPT_NO_RULE,
                               NAMES_TOOL_ACTION, NAMES_RISK, NAMES_NO_RULE,
+                              CLEAN_TOOL_ACTION, CLEAN_RISK, CLEAN_NO_RULE,
                               LOCK_FILE_RISK, LOCK_FILE_NO_RULE,
                               TOOL_UPDATE_UNDO_RISK, TOOL_UPDATE_UNDO_NO_RULE,
                               TRASH_DELETE_RISK, TRASH_DELETE_NO_RULE,

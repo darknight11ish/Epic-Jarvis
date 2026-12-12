@@ -1437,7 +1437,7 @@
   "type": "function",
   "function": {
    "name": "my_files",
-   "description": "Find and read the owner's own files, only in folders they listed. find: file names. search: words inside notes/text. read: one part of one file (PDF, Word, Excel, PowerPoint, EPUB, Markdown, text, CSV). map: a folder's files and symbols, ranked for the question. read_media: one recording's words. search_media: stored spoken and on-screen recording words. convert: pictures to one PDF, or one picture to another format. make_file: a NEW spreadsheet, document or slides file. transcribe: a recording or a folder into NEW transcript files beside them. transcripts: how those are going. name_speakers: in one transcript, words like 'Speaker 1 = Grandma'. For Obsidian or Joplin notes, use notes_search. For a PDF or Word file, use this, not file_read.",
+   "description": "Find and read the owner's own files, only in folders they listed. find: file names. search: words inside notes/text. read: one part of one file (PDF, Word, Excel, PowerPoint, EPUB, Markdown, text, CSV). map: a folder's files and symbols, ranked for the question. read_media: one recording's words. search_media: stored spoken and on-screen recording words. convert: pictures to one PDF, or one picture to another format. make_file: a NEW spreadsheet, document or slides file. transcribe: a recording or a folder into NEW transcript files beside them. transcripts: how those are going. name_speakers: in one transcript, words like 'Speaker 1 = Grandma'. clean_transcript: a NEW copy without um/uh, for a transcript or folder. For Obsidian or Joplin notes, use notes_search. For a PDF or Word file, use this, not file_read.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -1454,7 +1454,8 @@
        "make_file",
        "transcribe",
        "transcripts",
-       "name_speakers"
+       "name_speakers",
+       "clean_transcript"
       ]
      },
      "words": {

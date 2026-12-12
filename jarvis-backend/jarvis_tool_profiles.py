@@ -2041,18 +2041,19 @@ PROFILES: dict = {
             "Turn a recording of up to four hours, or every recording in one folder, into "
             "NEW transcript files beside them, with time stamps and who spoke, after one "
             "card; it runs in the background and carries on after a restart. Then give "
-            "the speakers names (\"Speaker 1\" becomes \"Grandma\"), after one more card",
+            "the speakers names (\"Speaker 1\" becomes \"Grandma\") and make clean copies "
+            "without um and uh, each after one more card",
         ],
         "touches": "files",
         "limits": [
             "Only inside \"Folders Jarvis may look in\". With no folder listed the "
             "tool is not offered at all",
             "One part of one file per call - a long document comes back in pieces",
-            "Reading, except four actions that each ask first: turning pictures into a PDF, "
-            "making a new office file, saving recordings' transcripts, and naming the "
-            "speakers in a transcript it made. The first three write only NEW files; "
-            "naming changes only the speaker names, after the File Guardian copies the "
-            "old version. It never renames, moves or deletes a file",
+            "Reading, except five actions that each ask first: turning pictures into a PDF, "
+            "making a new office file, saving recordings' transcripts, making clean copies "
+            "of them, and naming the speakers in a transcript it made. All but naming "
+            "write only NEW files; naming changes only the speaker names, after the File "
+            "Guardian copies the old version. It never renames, moves or deletes a file",
             "A file or folder on the \"Protected from Jarvis\" list is refused "
             "before it is opened",
         ],
