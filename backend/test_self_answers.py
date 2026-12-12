@@ -985,7 +985,7 @@ def the_two_settings_numbers_reconcile():
     # switch joined, 63 -> 64.
     # 2026-12-11: the vault organizer and the three timeline sources joined, 64 -> 68.
     # 2026-12-12: "Match my style" (`match_style`) joined BOOL_SETTINGS, 68 -> 69.
-    check("the registry's own row count is 70", registry_rows == 70,
+    check("the registry's own row count is 71", registry_rows == 71,
           str(registry_rows))
     check("the spoken answer names how many of its count are those rows",
           f"{registry_rows} of them are the switches, named choices and numbers" in

@@ -9542,6 +9542,37 @@ talks. One boolean in `manner.json` (`read_moment`, on by default), in the same
   its reply. `backend/test_read_moment.py` proves the note at fixed hours, the
   switch, the placing and both doors; the model's behaviour is a field test.
 
+### 27.10 Personal touches: "Offer to pick up where we left off" (added 2026-12-12)
+
+The third personal touch, from the same "All of the above": when the owner
+starts a new chat, ONE line offers to reopen the last chat. Nothing else
+changes. One boolean in `manner.json` (`pick_up`, on by default), in the same
+`jarvis_manner.TOUCHES` table.
+
+- **Routes**: the same as 27.8. `POST /api/manner` takes
+  `{"pick_up": true|false}`, at once, no approval card either way. No new
+  route: the apps read `GET /api/manner` for the switch and the existing
+  `GET /api/history` list for the chat. The desktop's chat window
+  (`hud-history.js`) reads `/api/manner` through the HUD's fixed read list,
+  which gained that one path (`hud_proxy.rs` `HUD_GET_PATHS`, now 17).
+- **Which chat**: only the newest row of the list that is not the chat
+  already open. It is offered only if it is not archived, is a kind "Continue
+  this chat" may carry on (`chat` or `live`), and was updated in the last
+  week; otherwise nothing is offered - an older chat is never offered in its
+  place. Desktop `pickUpRow`, phone `net/PickUp.kt`: the same rules.
+- **What a tap does**: "Pick up" is the same as History's "Continue this
+  chat" (the desktop's `openChat`, the phone's `JarvisRuntime.continueChat`).
+  "Not now" hides the line for that chat. The line goes away as soon as the
+  chat has anything in it. Nothing is sent to the model, so it costs 0 tokens.
+- **Changing it**: Settings -> How Atlas talks on both apps (`#mn-pick-up` on
+  the desktop, the PC's `touches` list on the phone); by chat or by voice in
+  Live: "turn off picking up where we left off" / "turn on pick up where we
+  left off" (`BoolSetting("pick_up")`, `CHANGE_BY_ASKING`).
+- **Not measured**: a real tap on the owner's PC and phone.
+  `backend/test_pick_up.py` proves the switch and both doors;
+  `jarvis-desktop/tests/hud-history.mjs` and the phone's `PickUpTest` prove
+  which chat is offered.
+
 ## 28. Stop everything (added 2026-09-25)
 
 The owner's decision of 2026-09-25 (CLAUDE.md, after the "Build Your Own

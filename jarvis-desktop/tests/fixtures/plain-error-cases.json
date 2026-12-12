@@ -681,6 +681,13 @@
     "id": "read_moment",
     "on": true,
     "title": "Read the moment"
+   },
+   {
+    "default": true,
+    "detail": "When you start a new chat, one line offers to reopen your last chat. Nothing else changes. On by default.",
+    "id": "pick_up",
+    "on": true,
+    "title": "Offer to pick up where we left off"
    }
   ],
   "user_personalities": [],

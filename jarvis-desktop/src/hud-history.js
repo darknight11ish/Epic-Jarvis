@@ -635,6 +635,58 @@ import {
     }
   }
 
+  /* ------------------------------------------------------------------ *
+   * "Offer to pick up where we left off" (2026-12-12)
+   * ------------------------------------------------------------------ *
+   * When a new chat starts, ONE line offers the LAST chat - only that one,
+   * and only while the personal touch `pick_up` is on (`GET /api/manner`'s
+   * `touches`). It reads the same `/api/history` list this panel reads, so a
+   * hidden or locked history offers nothing, and nothing is sent anywhere.
+   * Pure helpers here; the line itself is drawn in `mount`. */
+
+  /** How old the last chat may be and still be offered: a week. */
+  var PICK_UP_MAX_AGE = 7 * 24 * 3600;
+  var PICK_UP_TITLE_MAX = 60;
+
+  /** Whether the PC says the touch `id` is on. Off for an older PC. */
+  function touchOn(manner, id) {
+    var list = manner && typeof manner === "object" && Array.isArray(manner.touches)
+      ? manner.touches : [];
+    for (var i = 0; i < list.length; i++) {
+      var t = list[i];
+      if (t && t.id === id) return t.on === true;
+    }
+    return false;
+  }
+
+  /** The chat to offer: the NEWEST row that is not the one on screen, if it
+   *  is not archived, can be carried on and is under a week old. Only the
+   *  newest is ever considered - "the last chat only". Null otherwise. */
+  function pickUpRow(rows, current, nowSeconds) {
+    var list = Array.isArray(rows) ? rows : [];
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      if (!r || typeof r !== "object") continue;
+      var id = text(r.id);
+      if (!id || id === current) continue;
+      if (r.archived === true || r.continuable === false || r.hidden === true) return null;
+      // Only a kind "Continue this chat" may carry on (jarvis_chat_log.CONTINUABLE).
+      var kind = text(r.kind) || "chat";
+      if (kind !== "chat" && kind !== "live") return null;
+      var updated = num(r.updated, 0);
+      if (!updated || nowSeconds - updated > PICK_UP_MAX_AGE) return null;
+      var title = text(r.title).replace(/\s+/g, " ").trim() || "(no title)";
+      if (title.length > PICK_UP_TITLE_MAX) title = title.slice(0, PICK_UP_TITLE_MAX - 1).trimEnd() + "…";
+      return { id: id, title: title };
+    }
+    return null;
+  }
+
+  /** The one line, in plain words. */
+  function pickUpWords(title) {
+    return "Pick up where we left off: “" + text(title) + "”?";
+  }
+
   /**
    * Draw the panel, and wire it. `host` is the page's own three functions
    * (see the top of this file); without one, Open and New chat explain
@@ -1679,6 +1731,85 @@ import {
       if (state.menu) closeMenu(false);
     });
 
+    /* ---- "Offer to pick up where we left off" (2026-12-12) ---- */
+
+    var logBox = doc.getElementById("log");
+    var pickUpEl = null;
+    var pickUpSeq = 0;
+    var pickUpSkipped = {};
+
+    function clearPickUp() {
+      if (pickUpEl && pickUpEl.parentNode) pickUpEl.parentNode.removeChild(pickUpEl);
+      pickUpEl = null;
+    }
+
+    function drawPickUp(row) {
+      clearPickUp();
+      if (!logBox || !logBox.parentNode || logBox.children.length) return;
+      var line = doc.createElement("div");
+      line.id = "pick-up-offer";
+      line.setAttribute("role", "note");
+      line.style.display = "flex";
+      line.style.alignItems = "center";
+      line.style.gap = "8px";
+      line.style.margin = "4px 0 8px";
+      var go = doc.createElement("button");
+      go.type = "button";
+      go.className = "ghost";
+      go.textContent = pickUpWords(row.title);
+      go.addEventListener("click", function () {
+        clearPickUp();
+        openChat({ id: row.id, archived: false });
+      });
+      var no = doc.createElement("button");
+      no.type = "button";
+      no.className = "ghost";
+      no.textContent = "Not now";
+      no.setAttribute("aria-label", "Not now - do not offer that chat again here");
+      no.addEventListener("click", function () {
+        pickUpSkipped[row.id] = true;
+        clearPickUp();
+      });
+      line.appendChild(go);
+      line.appendChild(no);
+      logBox.parentNode.insertBefore(line, logBox);
+      pickUpEl = line;
+    }
+
+    /** Offer the last chat, when this window shows an empty, new chat. Two
+     *  reads; any failure, a hidden history or the switch off means no line. */
+    function offerPickUp() {
+      if (!logBox || logBox.children.length) return;
+      var seq = ++pickUpSeq;
+      readJson("/api/manner").then(function (manner) {
+        if (!touchOn(manner, "pick_up")) return null;
+        return readJson("/api/history?limit=3");
+      }).then(function (list) {
+        if (!list || seq !== pickUpSeq || logBox.children.length) return;
+        if (list.hidden === true || list.available === false) return;
+        var current = typeof talk.current === "function" ? text(talk.current())
+          : root.hudHistoryHost && typeof root.hudHistoryHost.current === "function"
+            ? text(root.hudHistoryHost.current()) : "";
+        var row = pickUpRow(list.conversations, current, Math.floor(Date.now() / 1000));
+        if (row && !pickUpSkipped[row.id]) drawPickUp(row);
+      }).catch(function () { /* an offer that cannot be read is simply not made */ });
+    }
+
+    if (logBox && typeof root.MutationObserver === "function") {
+      // The line goes the moment the chat has anything in it, and comes back
+      // (once read again) whenever the chat is emptied for a new one - by New
+      // chat here, the page's own shortcut or a deleted chat.
+      new root.MutationObserver(function () {
+        if (logBox.children.length) {
+          pickUpSeq++;
+          clearPickUp();
+        } else {
+          offerPickUp();
+        }
+      }).observe(logBox, { childList: true });
+      offerPickUp();
+    }
+
     mounted = {
       el: panel,
       /** The ONE way the panel is opened - the rail icon, the main strip's
@@ -1752,6 +1883,10 @@ import {
     glyphPath: glyphPath,
     tagDots: tagDots,
     chatWasDeleted: chatWasDeleted,
+    // "Offer to pick up where we left off" (2026-12-12), pure.
+    touchOn: touchOn,
+    pickUpRow: pickUpRow,
+    pickUpWords: pickUpWords,
     mount: mount,
     /** Open the ONE panel through the ONE open routine - what the main strip's
      *  always-visible [History] door calls, and what a test can call instead of

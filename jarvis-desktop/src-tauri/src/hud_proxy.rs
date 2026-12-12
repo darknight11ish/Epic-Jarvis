@@ -67,7 +67,7 @@ use crate::ChatState;
 /// Recording progress and dismissing are NOT here: they go through the
 /// `hud_setup_dismiss` and `setup_questionnaire` commands, so this window never
 /// posts. `/api/setup/plan` and `/api/setup/apply` stay refused.
-pub const HUD_GET_PATHS: [&str; 16] = [
+pub const HUD_GET_PATHS: [&str; 17] = [
     "/api/status",
     // "Chat about a project" (2026-12-11): the project list the page's picker
     // reads, the same read the Brain's Projects tab makes. Read-only.
@@ -116,6 +116,11 @@ pub const HUD_GET_PATHS: [&str; 16] = [
     // of the owner's own progress, and the same one both apps make; the writes
     // are the two commands above, never this window's own POSTs.
     "/api/setup",
+    // How Atlas talks (2026-12-12): read-only, the personality list and the
+    // personal touches. The HUD reads it for ONE thing - whether "Offer to
+    // pick up where we left off" is on - before it offers the last chat on a
+    // new one. Every change still goes through `set_manner`, never a POST here.
+    "/api/manner",
 ];
 
 /// The retrieval trace: `/api/retrieve?q=<the question>`, and nothing else.

@@ -529,7 +529,8 @@
         "setting_keys": [
           "humor",
           "match_style",
-          "read_moment"
+          "read_moment",
+          "pick_up"
         ],
         "turn_on": "turn on humour",
         "turn_off": "turn off humour",
@@ -580,7 +581,8 @@
       "own_keys": [
         "humor",
         "match_style",
-        "read_moment"
+        "read_moment",
+        "pick_up"
       ],
       "own_intents": [
         "manner_from_now_on"
@@ -10258,6 +10260,25 @@
       "reason": "switch present on the desktop Settings page"
     },
     {
+      "key": "pick_up",
+      "names": [
+        "picking up where we left off",
+        "pick up where we left off",
+        "picking up where I left off",
+        "pick up where I left off",
+        "the offer to pick up my last chat",
+        "offering my last chat"
+      ],
+      "section": "manner",
+      "desktop_row": "mn-pick-up",
+      "turn_on": "turn on picking up where we left off",
+      "turn_off": "turn off picking up where we left off",
+      "resolved": true,
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "switch present on the desktop Settings page"
+    },
+    {
       "key": "learn_sensitive_topics",
       "names": [
         "remembering sensitive topics automatically",
@@ -10980,6 +11001,16 @@
     {
       "id": "mn-read-moment",
       "label": "Read the moment",
+      "section": "manner",
+      "owner": "desktop",
+      "phone_key": null,
+      "in_settings_html": true,
+      "in_desktop_catalog": true,
+      "in_phone_catalog": false
+    },
+    {
+      "id": "mn-pick-up",
+      "label": "Offer to pick up where we left off",
       "section": "manner",
       "owner": "desktop",
       "phone_key": null,

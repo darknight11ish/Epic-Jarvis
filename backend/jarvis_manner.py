@@ -130,6 +130,19 @@ TOUCHES = {
                        "shorter by voice.",
                  False: "Atlas will stop adjusting to the time of day and to voice."},
     },
+    # "Picks up where you left off" (2026-12-12): when a new chat starts, both
+    # apps offer the LAST chat only, in one line the owner can tap or dismiss.
+    # Nothing is said to the model and nothing is sent: the apps read the same
+    # history list they already show, so a hidden or locked history offers
+    # nothing.
+    "pick_up": {
+        "default": True,
+        "title": "Offer to pick up where we left off",
+        "detail": ("When you start a new chat, one line offers to reopen your last "
+                   "chat. Nothing else changes. On by default."),
+        "said": {True: "When you start a new chat, I'll offer to pick up your last one.",
+                 False: "I won't offer to pick up your last chat any more."},
+    },
 }
 TOUCH_KEYS = tuple(TOUCHES)
 
