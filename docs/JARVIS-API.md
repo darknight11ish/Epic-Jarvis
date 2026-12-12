@@ -9483,6 +9483,40 @@ most six, ten minutes, gone on restart, never written anywhere.
 `backend/test_personality_creator.py` holds the phrases, the refusal, the caps,
 the save path and the failure wording.
 
+### 27.8 Personal touches: "Match my style" (added 2026-12-12)
+
+The owner's "All of the above" (2026-12-12) to a set of more personal ideas.
+The first is **Match my style**: short messages get short answers and casual
+ones get casual replies, with ONE switch that turns it off. Each personal touch
+is one boolean in `manner.json`, listed in `jarvis_manner.TOUCHES`; the table
+is the one list both apps, chat and Atlas Live read.
+
+- **Routes**: `GET /api/manner` carries `"touches": [{"id", "title", "detail",
+  "on", "default"}]`, and the `manner` event carries `"touches": {id: bool}`.
+  `POST /api/manner` takes `{"match_style": true|false}`: at once, no approval
+  card either way, 400 for a value that is not a boolean, and it never resets
+  another key (the same read-merge-write as humour).
+- **The note**: `jarvis_agent.with_style_match_note`, built from the newest
+  typed message only by `jarvis_manner.style_match_note`. A short message (six
+  words or fewer, one line) asks for a short reply "unless the question needs
+  steps or detail"; a casual one (chat shorthand, an emoji, or all lower case
+  with no full stop) asks for a relaxed reply "within your personality". A long
+  or formal message adds nothing (0 tokens): matching never makes an answer
+  longer. It is never stored in history.
+- **Where it is NOT added**: a conversation's first question (its request is
+  pinned byte for byte, the same rule as the layout note), a spoken turn (a
+  transcript's missing capitals are the recogniser's, not the owner's style),
+  and a crisis turn.
+- **Changing it**: Settings -> How Atlas talks on the desktop
+  (`#mn-match-style`, `set_manner`'s new `switches` field, bounded to the
+  known touch names in `plain_errors.rs`) and on the phone (`MannerPlate.kt`
+  draws the PC's own `touches` list, so a later touch needs no app change);
+  by chat or by voice in Live: "turn off matching my style" / "turn on match
+  my style" (`BoolSetting("match_style")`, `CHANGE_BY_ASKING`).
+- **Not measured**: whether the 8B model on the PC really shortens or relaxes
+  its reply. `backend/test_match_style.py` proves the note, the switch, the
+  placing and both doors; the model's behaviour is a field test.
+
 ## 28. Stop everything (added 2026-09-25)
 
 The owner's decision of 2026-09-25 (CLAUDE.md, after the "Build Your Own

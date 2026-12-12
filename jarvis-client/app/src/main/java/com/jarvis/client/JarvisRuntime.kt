@@ -4486,6 +4486,18 @@ object JarvisRuntime {
         return com.jarvis.client.net.Manner.humorReplyLine(api.mannerPost(body), on)
     }
 
+    /**
+     * One personal touch (2026-12-12), e.g. "Match my style": on or off, no
+     * approval card either way, held on a stale link like [setHumor]. The
+     * SAME `/api/manner` route, so it never resets another setting.
+     */
+    suspend fun setTouch(id: String, on: Boolean): String {
+        actionBlocker()?.let { return it }
+        val body = com.jarvis.client.net.Manner.touchBody(id, on)
+            ?: return "That is not one of the switches."
+        return com.jarvis.client.net.Manner.touchReplyLine(api.mannerPost(body))
+    }
+
     // -------------------------------------------------- write like me ----
     // "Write like me" (jarvis_voiceprint.py) - see
     // [com.jarvis.client.net.WriteLikeMe] and ui/screens/VoiceprintPlate.kt.

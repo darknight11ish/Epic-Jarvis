@@ -326,6 +326,21 @@ HISTORY = [{"role": "user", "content": "what is the weather tomorrow"},
 
 
 def t_just_before_the_question_never_first():
+    # "Match my style" (2026-12-12) adds its own line above a short follow-up
+    # such as "and Sunday?". This check pins the MANNER line's place, so that
+    # touch is switched off for it; test_match_style.py pins the touch itself.
+    with Folder():
+        M.handle_set({"match_style": False})
+        _manner_line_place()
+    with Folder():
+        msgs, passed = turn(HISTORY + [{"role": "user", "content": "and Sunday?"}], manner="warm")
+        check("with Match my style on (the default), its line sits between the manner "
+              "line and the question",
+              msgs.index(manner_msg("warm")) < len(msgs) - 2
+              and msgs[-2]["content"].startswith(M.STYLE_PREFIX), json.dumps(msgs)[-400:])
+
+
+def _manner_line_place():
     for m in M.MANNERS:
         msgs, passed = turn([{"role": "user", "content": "hi"}], manner=m)
         check(f"{m}, first question: the rules first, word for word, then the line",
@@ -373,7 +388,10 @@ def t_spoken_answers_keep_their_rules():
 
 
 def t_no_setting_no_line():
-    msgs, passed = turn(HISTORY + [{"role": "user", "content": "x"}], manner=None)
+    with Folder():
+        # "Match my style" off: this pins "nothing else added" for a short "x".
+        M.handle_set({"match_style": False})
+        msgs, passed = turn(HISTORY + [{"role": "user", "content": "x"}], manner=None)
     # No manner line at all - and, since 2026-10-14, the rules still in front of
     # it (jarvis_agent.with_rules_first; every local turn carries them now).
     check("manner None (a backend without jarvis_manner.py): no manner line, "

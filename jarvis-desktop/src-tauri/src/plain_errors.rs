@@ -398,6 +398,30 @@ fn custom_change(raw: &serde_json::Value) -> Result<serde_json::Value, String> {
     }
 }
 
+/// The personal touches a page may switch (2026-12-12), each one boolean.
+/// The PC's table (`jarvis_manner.TOUCHES`) says what each MEANS; this only
+/// bounds which names and values a page may send.
+pub(crate) const TOUCHES: [&str; 1] = ["match_style"];
+
+/// `{"match_style": true}` and the like: only known touch names, only
+/// booleans, at least one.
+pub(crate) fn switches_change(
+    raw: &serde_json::Value,
+) -> Result<serde_json::Map<String, serde_json::Value>, String> {
+    let map = raw.as_object().ok_or("That is not a set of switches.")?;
+    if map.is_empty() {
+        return Err("Nothing to change.".to_string());
+    }
+    let mut out = serde_json::Map::new();
+    for (key, value) in map {
+        if !TOUCHES.contains(&key.as_str()) || !value.is_boolean() {
+            return Err("That is not one of the switches.".to_string());
+        }
+        out.insert(key.clone(), value.clone());
+    }
+    Ok(out)
+}
+
 /// The older body, kept so the two-choice path's tests still name it.
 #[cfg(test)]
 pub(crate) fn manner_body(manner: &str) -> Result<serde_json::Value, String> {
@@ -429,14 +453,28 @@ pub async fn set_manner(
     dials: Option<serde_json::Value>,
     voice_sync: Option<bool>,
     custom: Option<serde_json::Value>,
+    switches: Option<serde_json::Value>,
 ) -> Result<serde_json::Value, String> {
-    let body = manner_change_body(
-        manner.as_deref(),
-        personality.as_deref(),
-        dials.as_ref(),
-        voice_sync,
-        custom.as_ref(),
-    )?;
+    let only_switches = manner.is_none()
+        && personality.is_none()
+        && dials.is_none()
+        && voice_sync.is_none()
+        && custom.is_none()
+        && switches.is_some();
+    let mut body = if only_switches {
+        serde_json::json!({})
+    } else {
+        manner_change_body(
+            manner.as_deref(),
+            personality.as_deref(),
+            dials.as_ref(),
+            voice_sync,
+            custom.as_ref(),
+        )?
+    };
+    if let (Some(raw), Some(obj)) = (switches.as_ref(), body.as_object_mut()) {
+        obj.extend(switches_change(raw)?);
+    }
     if app.state::<crate::stream::StreamState>().link().stale {
         return Err(STALE.to_string());
     }
@@ -794,6 +832,16 @@ mod tests {
             serde_json::from_str(line.strip_prefix(ERROR_LINE_PREFIX).unwrap()).unwrap();
         assert_eq!(v["http"], 503);
         assert_eq!(v["said"], "the model is loading");
+    }
+
+    #[test]
+    fn touch_switches_are_bounded() {
+        let ok = switches_change(&serde_json::json!({ "match_style": false })).unwrap();
+        assert_eq!(ok.get("match_style"), Some(&serde_json::json!(false)));
+        assert!(switches_change(&serde_json::json!({})).is_err());
+        assert!(switches_change(&serde_json::json!({ "match_style": "yes" })).is_err());
+        assert!(switches_change(&serde_json::json!({ "auto_approve": true })).is_err());
+        assert!(switches_change(&serde_json::json!(["match_style"])).is_err());
     }
 
     #[test]

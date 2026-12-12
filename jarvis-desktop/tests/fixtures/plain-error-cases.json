@@ -667,6 +667,15 @@
   "spoken": "Spoken answers stay short and easy to listen to either way.",
   "sync_voice_with_personality": true,
   "title": "How Jarvis talks",
+  "touches": [
+   {
+    "default": true,
+    "detail": "Short messages get short answers, and casual ones get casual replies. Wording only. On by default.",
+    "id": "match_style",
+    "on": true,
+    "title": "Match my style"
+   }
+  ],
   "user_personalities": [],
   "voice_sync": true
  },

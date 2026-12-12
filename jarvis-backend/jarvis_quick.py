@@ -18821,6 +18821,10 @@ CHANGE_BY_ASKING = frozenset({
     # so in its docstring (jarvis_settings_registry.set_prompt_coach,
     # set_humor, set_voice_follows_face, set_pictures).
     "prompt_coach", "humor", "voice_follows_face", "pictures",
+    # "Match my style" (2026-12-12): wording only, at once, no card either
+    # way (jarvis_settings_registry.set_match_style); its reader answers a real
+    # True/False (jarvis_feature_guide._read_match_style).
+    "match_style",
     # The Anti-Slop filter (2026-10-28): instant in both directions, no card
     # either way (jarvis_settings_registry.set_antislop). Its reader answers a
     # real True/False (`_read_antislop`), so the read-back below is a read and

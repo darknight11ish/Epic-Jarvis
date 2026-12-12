@@ -527,7 +527,8 @@
       "control": {
         "type": "section_switch",
         "setting_keys": [
-          "humor"
+          "humor",
+          "match_style"
         ],
         "turn_on": "turn on humour",
         "turn_off": "turn off humour",
@@ -576,7 +577,8 @@
         "label_source": "Switchable / Adjustable (Typed & Settings)"
       },
       "own_keys": [
-        "humor"
+        "humor",
+        "match_style"
       ],
       "own_intents": [
         "manner_from_now_on"
@@ -10217,6 +10219,25 @@
       "reason": "switch present on the desktop Settings page"
     },
     {
+      "key": "match_style",
+      "names": [
+        "matching my style",
+        "match my style",
+        "matching my writing style",
+        "style matching",
+        "mirroring my style",
+        "the match my style switch"
+      ],
+      "section": "manner",
+      "desktop_row": "mn-match-style",
+      "turn_on": "turn on matching my style",
+      "turn_off": "turn off matching my style",
+      "resolved": true,
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "switch present on the desktop Settings page"
+    },
+    {
       "key": "learn_sensitive_topics",
       "names": [
         "remembering sensitive topics automatically",
@@ -10919,6 +10940,16 @@
     {
       "id": "mn-humor",
       "label": "Occasional light humour in answers",
+      "section": "manner",
+      "owner": "desktop",
+      "phone_key": null,
+      "in_settings_html": true,
+      "in_desktop_catalog": true,
+      "in_phone_catalog": false
+    },
+    {
+      "id": "mn-match-style",
+      "label": "Match my style",
       "section": "manner",
       "owner": "desktop",
       "phone_key": null,

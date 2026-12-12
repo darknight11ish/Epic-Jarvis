@@ -18327,6 +18327,54 @@ def with_style_note(msgs: list) -> list:
 
 
 # --------------------------------------------------------------------------
+#   "Match my style" (the owner's "All of the above", 2026-12-12)
+# --------------------------------------------------------------------------
+#
+# Short messages get short answers and casual ones get casual replies. ONE
+# switch (jarvis_manner.touch_enabled("match_style"), on by default) turns it
+# off. From a conversation's second message on (the first question's request
+# is pinned byte for byte, as for the layout note). The note is built from the
+# newest TYPED message alone - a spoken turn
+# never gets it, because a transcript's missing capitals and full stops are the
+# recogniser's, not the owner's style, and the spoken note already keeps a
+# spoken answer short. Wording only, per request, never stored in history, and
+# never on a crisis turn (the calm support block owns that turn's tone). A long
+# or formal message adds nothing: 0 tokens and the same request as before.
+
+def style_match_message(msgs: list, *, crisis: bool = False) -> Optional[dict]:
+    """The match-my-style note for the newest user message, or None (switch
+    off, crisis, no user message, nothing to match, or any error)."""
+    if crisis:
+        return None
+    try:
+        import jarvis_manner
+        if not jarvis_manner.touch_enabled("match_style"):
+            return None
+        users = [m for m in msgs if isinstance(m, dict) and m.get("role") == "user"]
+        if not users:
+            return None
+        text = jarvis_manner.style_match_note(users[-1].get("content"))
+    except Exception:
+        return None
+    return {"role": "system", "content": text} if text else None
+
+
+def with_style_match_note(msgs: list, *, crisis: bool = False) -> list:
+    """A new list: `msgs` with the match-my-style note just before the newest
+    user message - never first. `msgs` itself is not changed."""
+    users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+    if not users or not _has_earlier_exchange(msgs, users[-1]):
+        # A conversation's FIRST question keeps its pinned request (the same
+        # rule the layout note follows; test_agent.py pins it byte for byte).
+        return list(msgs)
+    note = style_match_message(msgs, crisis=crisis)
+    if note is None:
+        return list(msgs)
+    at = users[-1]
+    return list(msgs[:at]) + [note] + list(msgs[at:])
+
+
+# --------------------------------------------------------------------------
 #   Briefer during focus (feasibility I144, 2026-09-27)
 # --------------------------------------------------------------------------
 #
@@ -19577,6 +19625,10 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
         # first question, whose request is pinned byte for byte. Added with
         # the notes that say HOW to answer, before the ones that are more
         # urgent still (spoken, cut-off, crisis).
+        # "Match my style" (2026-12-12): typed turns only, BEFORE the layout
+        # note, which test_answer_style.py pins as the line right above the
+        # question; focus, spoken and crisis notes all sit nearer still.
+        out = with_style_match_note(out, crisis=crisis)
         out = with_style_note(out)
     if focus:
         # I144: additive on top of manner, never instead of it - nearer

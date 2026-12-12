@@ -106,6 +106,97 @@ HUMOR_NOTE = (
     "serious or sensitive topic (health, money, safety, grief, crisis, or anything that "
     "sounds upsetting), never inside an approval card or an error message, and never forced.")
 
+# Personal touches (the owner's "All of the above", 2026-12-12). Each is ONE
+# switch, kept in the same manner.json as humour and set through the same
+# POST /api/manner (handle_set reads-merges-writes, so a touch never resets
+# another setting). Wording only: a touch changes how Atlas words a reply,
+# never what it does, what it asks or what it remembers. The table is the one
+# list both apps, chat ("turn off matching my style") and Atlas Live read.
+TOUCHES = {
+    "match_style": {
+        "default": True,
+        "title": "Match my style",
+        "detail": ("Short messages get short answers, and casual ones get casual "
+                   "replies. Wording only. On by default."),
+        "said": {True: "Atlas will match your style: short gets short, casual gets casual.",
+                 False: "Atlas will stop matching your style."},
+    },
+}
+TOUCH_KEYS = tuple(TOUCHES)
+
+
+def touch_enabled(name: str) -> bool:
+    """Whether the personal touch `name` is on: the saved answer, else its
+    default (also for a missing or damaged manner.json). Unknown names are
+    off. Never raises."""
+    spec = TOUCHES.get(name)
+    if spec is None:
+        return False
+    v = _read_settings().get(name)
+    return v if isinstance(v, bool) else bool(spec["default"])
+
+
+def touches_view() -> list:
+    """Every touch as {id, title, detail, on, default}, in table order - the
+    rows both apps draw under "How Atlas talks"."""
+    return [{"id": k, "title": v["title"], "detail": v["detail"],
+             "on": touch_enabled(k), "default": bool(v["default"])}
+            for k, v in TOUCHES.items()]
+
+
+# ---- "Match my style": the per-turn note ----
+#
+# Built from the NEWEST typed message only, never stored, never from anything
+# Atlas read (a pasted email is not the owner's style). Two signals, each
+# deliberately crude and deliberately cheap: a SHORT message (a few words, one
+# line) and a CASUAL one (chat shorthand, all lower case with no full stop, or
+# an emoji). A long or formal message adds nothing at all - 0 tokens - because
+# matching never pushes an answer LONGER; length still follows the question.
+
+#: Chat shorthand that marks a casual message. Whole words only.
+_CASUAL_WORDS = frozenset({
+    "lol", "lmao", "haha", "hahaha", "hey", "heya", "yo", "sup", "thx", "ty",
+    "pls", "plz", "gonna", "wanna", "gotta", "u", "ur", "ya", "yeah", "yep",
+    "yup", "nah", "nope", "k", "kk", "ok", "okay", "btw", "idk", "tbh", "imo",
+    "omg", "dude", "bro", "cool", "np", "rn", "cuz", "tho", "ngl",
+})
+_SHORT_WORDS = 6
+STYLE_SHORT = "The owner wrote briefly: keep this reply short too, unless the question needs steps or detail."
+STYLE_CASUAL = "Their tone is casual: answer in the same relaxed way, within your personality."
+STYLE_PREFIX = "Match the owner's style, wording only."
+
+
+def _looks_casual(text: str) -> bool:
+    words = re.findall(r"[a-z']+", text.lower())
+    if any(w in _CASUAL_WORDS for w in words):
+        return True
+    if re.search(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]", text):
+        return True
+    letters = [c for c in text if c.isalpha()]
+    # all lower case, several words, and no closing punctuation: texting style.
+    return (len(words) >= 3 and letters and all(c.islower() for c in letters)
+            and not text.rstrip().endswith((".", "!", "?", ":")))
+
+
+def style_match_note(text) -> str:
+    """The one-line "match my style" note for the newest typed message, or ""
+    (nothing to match, or not a string). Pure: reads no setting, so the caller
+    checks touch_enabled("match_style") first."""
+    if not isinstance(text, str):
+        return ""
+    t = text.strip()
+    if not t or len(t) > 400:
+        return ""
+    parts = []
+    if "\n" not in t and len(re.findall(r"\S+", t)) <= _SHORT_WORDS:
+        parts.append(STYLE_SHORT)
+    if _looks_casual(t):
+        parts.append(STYLE_CASUAL)
+    if not parts:
+        return ""
+    return STYLE_PREFIX + " " + " ".join(parts)
+
+
 # The line the local model gets. Wording only; each ends by saying every
 # rule still applies (test_manner.py holds both to that).
 NOTE = {
@@ -842,6 +933,9 @@ def view() -> dict:
         "humor_default": HUMOR_DEFAULT,
         "humor_title": HUMOR_TITLE,
         "humor_detail": HUMOR_DETAIL,
+        # Personal touches (2026-12-12): one switch each, drawn by both apps
+        # from this list, so a new touch needs no new app code to show.
+        "touches": touches_view(),
         # Personality presets (2026-10-22): the ten built-ins, the four
         # dials, the custom "My Personalities" list and the voice-sync switch,
         # on the same screen and the same route as manner/humour.
@@ -858,7 +952,7 @@ _SET_KEYS = frozenset({
     "manner", "humor", "personality", "dial", "dials",
     "sync_voice_with_personality", "voice_sync", "custom_personality",
     "custom", "delete_personality", "confirm",
-})
+}) | frozenset(TOUCH_KEYS)
 
 
 def handle_set(body) -> tuple:
@@ -883,7 +977,7 @@ def handle_set(body) -> tuple:
         return 400, {"ok": False,
                      "error": "send a personality, a dial, the voice-sync switch, "
                               "a custom personality, a delete request, the manner, "
-                              "or the humour switch - and nothing else"}
+                              "the humour switch, or a personal touch - and nothing else"}
     if not (set(body) - {"confirm"}):
         return 400, {"ok": False, "error": "say what to change"}
     # ---- legacy manner / humour, unchanged ----
@@ -909,6 +1003,17 @@ def handle_set(body) -> tuple:
         if not ok:
             return 500, {"ok": False, "error": why}
         said.append(HUMOR_SAID[h])
+    # ---- personal touches (2026-12-12): each one switch, at once, no card ----
+    for name in TOUCH_KEYS:
+        if name not in body:
+            continue
+        value = body.get(name)
+        if not isinstance(value, bool):
+            return 400, {"ok": False, "error": f"{name} must be true or false"}
+        ok, why = _merge_setting({name: value})
+        if not ok:
+            return 500, {"ok": False, "error": why}
+        said.append(TOUCHES[name]["said"][value])
     # ---- personality switch ----
     if "personality" in body:
         ok, message = set_personality(body.get("personality"))
@@ -1167,6 +1272,7 @@ def _publish() -> None:
             "humor": humor_enabled(),
             "voice_sync": sync_voice_enabled(),
             "dials": dials(),
+            "touches": {k: touch_enabled(k) for k in TOUCH_KEYS},
         })
     except Exception:
         pass
