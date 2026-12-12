@@ -1399,6 +1399,25 @@ pub(crate) fn toast_words(
     if !said.trim().is_empty() {
         return (title, said.trim().to_string());
     }
+    // The owner's chosen personality's own words (2026-12-12, backend
+    // `jarvis_manner.fired_voice`): wording only, read after the private-lists
+    // rule above. Absent from an older PC, which keeps the plain words.
+    if matches!(kind, "reminder" | "timer" | "todo") {
+        let voice = |k: &str| {
+            job.get("voice")
+                .and_then(|v| v.get(k))
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+        };
+        if let (Some(t), Some(b)) = (voice("title"), voice("body")) {
+            let mut body = b.to_string();
+            if let Some(missed) = job.get("missed").and_then(|v| v.as_str()) {
+                body.push_str(&format!(" ({missed} - the PC was off or asleep.)"));
+            }
+            return (t.to_string(), body);
+        }
+    }
     // A "tell me when" says its `alert` - made on the PC from the owner's
     // own words - never its `text`, which is what is watched.
     let field = if kind == "tellme" { "alert" } else { "text" };
@@ -2858,6 +2877,31 @@ mod tests {
             toast_words("timer", Some(&timer), false, "").1,
             "The pasta timer is done."
         );
+    }
+
+    #[test]
+    fn a_chosen_personality_words_the_toast_but_never_when_locked() {
+        let job = serde_json::json!({"id": "s0123456789", "kind": "reminder",
+            "text": "call Mum", "lock_screen": "Jarvis: a reminder is due.",
+            "voice": {"title": "Gentle nudge", "body": "Heads up: call Mum"}});
+        let (t, b) = toast_words("reminder", Some(&job), false, "");
+        assert_eq!(
+            (t.as_str(), b.as_str()),
+            ("Gentle nudge", "Heads up: call Mum")
+        );
+        let (t, b) = toast_words("reminder", Some(&job), true, "");
+        assert_eq!(t, "Reminder");
+        assert_eq!(b, "Jarvis: a reminder is due.");
+        // An older PC sends no voice: today's plain words, unchanged.
+        let plain = serde_json::json!({"kind": "reminder", "text": "call Mum"});
+        assert_eq!(
+            toast_words("reminder", Some(&plain), false, "").0,
+            "Reminder"
+        );
+        // Only reminders, timers and to-dos take it.
+        let alarm = serde_json::json!({"kind": "alarm", "text": "up",
+            "voice": {"title": "X", "body": "Y"}});
+        assert_eq!(toast_words("alarm", Some(&alarm), false, "").0, "Alarm");
     }
 
     #[test]

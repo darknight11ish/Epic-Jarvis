@@ -516,6 +516,13 @@ object Schedule {
          * reminder; this only lets the phone say why nothing is drawn.
          */
         val stepsUnreadable: Boolean = false,
+        /**
+         * What the notice says in the owner's chosen personality (2026-12-12,
+         * backend jarvis_manner.fired_voice): "" from an older PC, or when no
+         * personality was chosen - then the plain words are used.
+         */
+        val voiceTitle: String = "",
+        val voiceBody: String = "",
     )
 
     /** A named list: its name as the PC keeps it, its title, how many open items. */
@@ -651,6 +658,8 @@ object Schedule {
             stepsCursor = o.num("steps_cursor")?.toInt() ?: 0,
             missedParts = o.num("missed_parts")?.toInt() ?: 0,
             stepsUnreadable = o.flag("steps_unreadable") == true,
+            voiceTitle = (o["voice"] as? JsonObject)?.text("title") ?: "",
+            voiceBody = (o["voice"] as? JsonObject)?.text("body") ?: "",
         )
     }
 
@@ -1428,6 +1437,16 @@ object Schedule {
         // App lock / private-lists rule above has already returned - that rule
         // is the same one every kind uses, and this adds none of its own.
         if (said.isNotEmpty()) return title to said
+        // The owner's chosen personality's own words (2026-12-12): wording only,
+        // read after the private-lists rule above, for reminders, timers and
+        // to-dos. The desktop's toast does the same (brain/schedule.rs).
+        if (job.voiceBody.isNotEmpty() && job.voiceTitle.isNotEmpty() &&
+            (kind == "reminder" || kind == "timer" || kind == "todo")
+        ) {
+            var spoken = job.voiceBody
+            if (job.missed.isNotEmpty()) spoken += " (${job.missed} - the PC was off or asleep.)"
+            return job.voiceTitle to spoken
+        }
         // A "tell me when" says its alert - made on the PC from the owner's
         // words - never its text, which is what is watched.
         val words = (if (kind == TELLME) job.alert else job.text).trim()

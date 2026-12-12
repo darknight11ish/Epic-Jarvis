@@ -4623,6 +4623,17 @@ class Scheduler:
                 # A silent kind's late look (the PC slept) is just a look
                 # made later - there is nothing the owner missed.
                 v["missed"] = f"missed at {clock(float(row['fired_due']))}"
+        if kind in ("reminder", "timer", "todo") and row["fired_at"] is not None:
+            # Naturalness step 1 (2026-12-12): what a notice says in the owner's
+            # chosen personality. Additive and only when a personality was
+            # chosen, so an older app (or an unchosen one) keeps the plain words.
+            try:
+                import jarvis_manner
+                voice = jarvis_manner.fired_voice(kind, row["text"])
+            except Exception:
+                voice = None
+            if voice:
+                v["voice"] = voice
         if kind == "todo":
             # "" is the to-do list itself; a name is a named list ("shopping").
             v["list"] = row["list_name"] or ""
