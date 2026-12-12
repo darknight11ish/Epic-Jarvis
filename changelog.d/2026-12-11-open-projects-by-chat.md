@@ -1,0 +1,1 @@
+- **Say "open my projects" or "show the Atlas project" and Atlas opens the Projects screen:** on the PC it opens the Brain on its Projects tab, on the phone it opens Brain -> Projects. Before, "open my projects" was taken for a Windows program called "projects" and nothing opened. A project name that does not exist is not guessed. Not yet tried on a real PC or phone.

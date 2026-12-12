@@ -8183,7 +8183,7 @@ mod turn_tests {
     /// Start menu while the page opened the Brain - two doors, one wrong.
     #[test]
     fn a_brain_place_route_is_the_windows_own_door_and_starts_no_program() {
-        for place in ["brain", "history", "tutorials"] {
+        for place in ["brain", "history", "tutorials", "projects"] {
             let header = format!(r#"{{"lane":"x","quick":"open_app","open_brain":"{place}"}}"#);
             let line = super::route_line_from_header(&header).expect("a route line");
             let got: serde_json::Value = serde_json::from_str(&line).unwrap();

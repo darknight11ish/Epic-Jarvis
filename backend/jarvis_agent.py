@@ -22288,6 +22288,18 @@ class _ClaimGate:
             if stale and isinstance(self.card_sink, dict):
                 self.card_sink["answered"] = (
                     int(self.card_sink.get("answered") or 0) + stale)
+        # "Issue 2 is closed" after the owner pressed Deny on closing it
+        # (field test 2026-12-11): a state sentence with nothing read from
+        # GitHub and nothing done behind it.
+        if kept and kept.strip():
+            try:
+                import jarvis_claims as _JC_state
+                kept, state_dropped = _JC_state.strip_denied_state_claim(kept, self.steps)
+            except Exception:                              # noqa: BLE001
+                state_dropped = 0
+            if state_dropped and isinstance(self.card_sink, dict):
+                self.card_sink["answered"] = (
+                    int(self.card_sink.get("answered") or 0) + state_dropped)
         if not kept or not kept.strip():
             return []
         if not self.said_any:

@@ -142,6 +142,31 @@ object LifeLog {
     fun lastDays(end: java.time.LocalDate, n: Int = DOTS): List<String> =
         (n - 1 downTo 0).map { end.minusDays(it.toLong()).toString() }
 
+
+    /** The ranges the mood grid can show (2026-12-11): the last 7, 30 or 365 days. Same as the desktop. */
+    enum class MoodRange(val label: String, val days: Int) { WEEK("Week", 7), MONTH("Month", 30), YEAR("Year", 365) }
+
+    /** What each number means, for the legend and spoken labels. Numbers always show too. */
+    val MOOD_WORDS = mapOf(1 to "awful", 2 to "bad", 3 to "okay", 4 to "good", 5 to "great")
+    const val MOOD_GRID_EMPTY = "Dotted square: nothing logged that day."
+
+    /** One square of the grid: [value] is null when nothing was logged that day. */
+    data class MoodCell(val day: String, val value: Int?)
+
+    /**
+     * The grid for one range: one cell per day, oldest first, ending on [end]. Rows only - the
+     * owner's own number or blank, nothing worked out from them. [lead] is the number of blank
+     * squares before the first day so each column is one week starting on Monday.
+     */
+    data class MoodGrid(val cells: List<MoodCell>, val lead: Int)
+
+    fun moodGrid(rows: List<MoodRow>, range: MoodRange, end: java.time.LocalDate): MoodGrid {
+        val byDay = rows.associate { it.day to it.value }
+        val cells = lastDays(end, range.days).map { MoodCell(it, byDay[it]) }
+        val lead = java.time.LocalDate.parse(cells.first().day).dayOfWeek.value - 1
+        return MoodGrid(cells, lead)
+    }
+
     /** "Today: 4 of 5." - the number the owner chose, never a verdict. */
     fun moodLine(entry: MoodRow?, max: Int = MOOD_MAX): String =
         if (entry == null) MOOD_EMPTY else "Today: ${entry.value} of $max."

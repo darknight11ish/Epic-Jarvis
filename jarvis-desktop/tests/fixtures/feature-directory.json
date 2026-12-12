@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "source": "contract/feature-controls.json",
-  "source_sha256": "c302a60c9dd179114d974e77c3c6c31b5767c04936e713eb3702168295f08a47",
+  "source_sha256": "c7f83a17203c88540d109ba9bbe3e7468270388c3f85c827e3c3aa3f7cf6d433",
   "feature_count": 184,
   "label_order": [
     "Switchable / Adjustable (Typed & Settings)",
@@ -2564,13 +2564,13 @@
     },
     {
       "id": "reverse-engineering",
-      "title": "Inspect a program or app statically",
+      "title": "Look inside a program or app (reverse engineering)",
       "group": "The PC itself",
       "surface": "both",
       "label": "Command-Only (Runs When You Ask — No Switch Needed)",
       "status": "not-a-setting",
       "label_note": "",
-      "example": "turn on Inspect a program or app statically",
+      "example": "turn on Look inside a program or app (reverse engineering)",
       "example_ok": true,
       "where": "desktop Settings: All features and abilities; phone: All features and abilities",
       "where_desktop": "All features and abilities",

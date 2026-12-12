@@ -129,6 +129,38 @@ def t_the_three_questions_answer():
               f"got {got.name if got else None}")
 
 
+def t_natural_phrasings_reach_the_one_card():
+    """2026-12-11: "update atlas to the latest" fell to the model, which said it
+    could not update. Every natural way of asking now reaches the same door."""
+    for text, intent in (
+        ("update atlas to the latest", "update_start"),
+        ("update Atlas to the latest version", "update_start"),
+        ("can you update atlas to the latest?", "update_start"),
+        ("update to the latest", "update_start"),
+        ("upgrade atlas to the newest", "update_start"),
+        ("update the app", "update_start"),
+        ("download the latest Atlas", "update_start"),
+        ("download the latest version", "update_start"),
+        ("download the update", "update_start"),
+        ("download and install the update", "update_start"),
+        ("install the update", "update_start"),
+        ("is there a newer version", "update_ask"),
+        ("is there a newer version of Atlas", "update_ask"),
+        ("is there an Atlas update", "update_ask"),
+        ("is Atlas out of date", "update_ask"),
+        ("check for Atlas updates", "update_ask"),
+    ):
+        got = Q.match(text)
+        check(f"{text!r} -> {intent}",
+              got is not None and got.name == intent,
+              f"got {got.name if got else None}")
+    for text in ("get the latest news", "download the latest song", "update my settings"):
+        got = Q.match(text)
+        check(f"{text!r} is not an update command",
+              got is None or got.name not in UPDATE_INTENTS,
+              f"matched {got.name if got else None}")
+
+
 UPDATE_INTENTS = {"update_ask", "update_notes", "update_start"}
 
 
@@ -457,7 +489,7 @@ def t_the_route_line_is_unchanged():
 
 
 if __name__ == "__main__":
-    for fn in (t_the_three_questions_answer, t_the_near_misses_are_not_update_commands,
+    for fn in (t_the_three_questions_answer, t_natural_phrasings_reach_the_one_card, t_the_near_misses_are_not_update_commands,
                t_the_desktop_report_is_validated, t_each_state_says_its_own_true_thing,
                t_what_changed_never_invents_a_list, t_versions_are_compared_as_numbers,
                t_one_card_only_when_there_is_an_update,

@@ -691,6 +691,22 @@ def t_sleep_card_and_status():
     check("status() says it is built, as cards only", SL.status()["implemented"] is True)
 
 
+def t_shipped_config_turns_the_tidy_on():
+    """2026-12-11, the owner's choice: a fresh install ships with the overnight
+    tidy ON and the "Said twice?" look ON, still cards only, five a night."""
+    import tomllib
+    for rel in ("backend/rebuilt/jarvis-framework.toml", "jarvis-backend/jarvis-framework.toml"):
+        data = tomllib.loads((REPO / rel).read_text(encoding="utf-8"))
+        mem = data.get("memory") or {}
+        sl = mem.get("sleep_time") or {}
+        check(f"{rel}: the overnight tidy ships on", sl.get("enabled") is True, sl)
+        check(f"{rel}: the Said-twice look ships on", T.duplicates_enabled(data), mem.get("tidy_duplicates"))
+        check(f"{rel}: the hour is unchanged (2 a.m.)", sl.get("window_start_hour") == 2, sl)
+    check("still at most five cards a night", T.MAX_CARDS_PER_NIGHT == 5)
+    check("a file with no setting stays off (existing PCs are not changed)",
+          not T.duplicates_enabled({"memory": {}}))
+
+
 if __name__ == "__main__":
     try:
         for name, fn in list(globals().items()):
