@@ -1521,7 +1521,76 @@ def t_a_missing_deny_list_stops_a_tap_but_not_a_blind_screenshot():
           out["ok"] is True, repr(out))
 
 
+
+_EVERYDAY_ALLOW = {"YouTube Music": "com.google.android.apps.youtube.music",
+                   "YouTube": "com.google.android.youtube",
+                   "Chase": "com.chase.sig.android",
+                   "Settings": "com.android.settings"}
+
+
+def _everyday(requests, words, shaped=""):
+    with NoRealProcess():
+        p = A.plan("EMULATOR123", "x", requests, apps=_EVERYDAY_ALLOW)
+    return A.everyday_problem(p, words, shaped=shaped, apps=_EVERYDAY_ALLOW)
+
+
+def t_opening_a_named_app_or_a_media_key_needs_no_card():
+    """The owner's choice, 2026-12-12: "stop asking for harmless phone
+    actions". Opening an app on their own list that they named, searching in
+    it, and media or volume keys are harmless."""
+    check("open an app they named: no card",
+          _everyday([{"action": "open_app", "app": "YouTube Music"}],
+                    "open youtube music") == "")
+    check("search inside an app they named: no card",
+          _everyday([{"action": "play", "app": "YouTube Music", "query": "The Weeknd"}],
+                    "play the weeknd on youtube music") == "")
+    for key in sorted(A.EVERYDAY_KEYS):
+        check(f"the {key} key: no card",
+              _everyday([{"action": "key", "key": key}], "pause the music") == "")
+
+
+def t_anything_else_keeps_its_card():
+    cases = (
+        ("a tap", [{"action": "tap", "x": 1, "y": 1}], "tap there"),
+        ("typing", [{"action": "text", "value": "hi"}], "type hi"),
+        ("a screenshot", [{"action": "screenshot"}], "look"),
+        ("the power key", [{"action": "key", "key": "power"}], "lock it"),
+        ("the home key", [{"action": "key", "key": "home"}], "go home"),
+        ("the back key", [{"action": "key", "key": "back"}], "go back"),
+        ("an app not named in full", [{"action": "open_app", "app": "YouTube Music"}],
+         "open youtube"),
+        ("an app not named at all", [{"action": "open_app", "app": "YouTube"}],
+         "open it"),
+        ("a bank app, even named", [{"action": "open_app", "app": "Chase"}],
+         "open chase"),
+        ("Settings, even named", [{"action": "open_app", "app": "Settings"}],
+         "open settings"),
+        ("an app off the list", [{"action": "open_app", "app": "Maps"}], "open maps"),
+        ("a step marked hard to undo",
+         [{"action": "key", "key": "mute", "irreversible": True}], "mute"),
+        ("too many steps", [{"action": "key", "key": "volume_up"}]
+         * (A.MAX_EVERYDAY_STEPS + 1), "louder"),
+        ("no words of the owner's", [{"action": "key", "key": "pause"}], ""),
+    )
+    for label, requests, words in cases:
+        why = _everyday(requests, words)
+        check(f"{label}: a card", why != "", why)
+    why = _everyday([{"action": "open_app", "app": "YouTube Music"}],
+                    "open youtube music", shaped="read a web page")
+    check("outside text shaped the turn: a card", why != "", why)
+    real = A._hard_denied_name
+    A._hard_denied_name = lambda pkg: None
+    try:
+        why = _everyday([{"action": "open_app", "app": "YouTube Music"}],
+                        "open youtube music")
+        check("the bank list cannot be read: a card", why != "", why)
+    finally:
+        A._hard_denied_name = real
+
+
 RUN = (
+    t_opening_a_named_app_or_a_media_key_needs_no_card,
+    t_anything_else_keeps_its_card,
     t_never_taps_or_reads_in_a_bank_wallet_or_password_app,
     t_the_card_still_reaches_settings_the_dialer_and_the_lock_screen,
     t_open_app_is_checked_by_the_next_step_not_refused_itself,

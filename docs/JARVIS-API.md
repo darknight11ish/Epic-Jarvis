@@ -34552,7 +34552,15 @@ guessing.
   `jarvis_android_control_run` → `control_phone`, and `[autonomy.tiers]` still
   says `control_phone = "ask"`. One card per plan, printing every literal
   command; nothing is auto-approved; the tool stays in the agent's
-  `NEEDS_A_PERSON` set.
+  `NEEDS_A_PERSON` set. **One exception since 2026-12-12** (the owner: "stop
+  asking for harmless phone actions"): a plan that only opens apps on
+  `[phone_apps]`, searches inside them, or presses media and volume keys runs
+  with no card when `jarvis_android_control.everyday_problem` finds nothing
+  wrong - nothing from outside shaped the turn, the newest message is the
+  owner's own words and names each app in full, at most `MAX_EVERYDAY_STEPS`
+  steps, none heavy, and no bank, wallet, password, code, Settings, dialer or
+  messages app. Lockdown puts it back on its card. It writes a `phone.no_card`
+  audit line, and the gate is not called (`jarvis_agent.PHONE_WITHOUT_CARD`).
 - **Still opt-in.** `control_phone` is NOT in the shipped `[tools].enabled`, so
   a fresh install offers no tool that can touch a phone. To turn it on, add
   `"control_phone"` to `[tools].enabled` in `jarvis-framework.toml`, and add the

@@ -9767,6 +9767,70 @@ def _lights_without_card(plan_obj, watch: "_TurnWatch") -> bool:
         return False
 
 
+#: PHONE_WITHOUT_CARD - the owner's choice of 2026-12-12: "stop asking for
+#: harmless phone actions". ONE control_phone call runs with no card only when
+#: jarvis_android_control.everyday_problem finds nothing wrong: nothing from
+#: outside shaped this turn, the newest message is the owner's own words, and
+#: every step opens an app on their own list that they named in full, searches
+#: inside one, or presses a media or volume key - never a bank, wallet,
+#: password, code, Settings, dialer or messages app. Lockdown puts every call
+#: back on its card. control_phone stays in NEEDS_A_PERSON, it stays off until
+#: the owner turns it on, and nothing here is an approval: no card is raised,
+#: nobody says yes, and the audit log records that no card was needed.
+
+
+class _PhoneNoCard:
+    """What _one_call reads in place of a gate verdict for a harmless phone
+    plan (PHONE_WITHOUT_CARD). `outcome` "auto" is the gate's own word for
+    "ran, no human involved"."""
+    allowed = True
+    outcome = "auto"
+    tier = "auto"
+    action = "jarvis_android_control_run"
+    request_id = None
+    reason = "harmless phone step: an app on your list, or a media key"
+
+
+def _phone_without_card(plan_obj, watch: "_TurnWatch") -> bool:
+    """True when this control_phone plan may run with no card (see
+    PHONE_WITHOUT_CARD). Fails closed: any error is a card."""
+    try:
+        import jarvis_asks_first as AF
+        if AF.lockdown_on():
+            return False
+    except Exception:
+        return False
+    try:
+        import jarvis_android_control as A
+        return A.everyday_problem(plan_obj, watch.newest_own_words,
+                                  shaped=watch.note_needs_a_person()) == ""
+    except Exception:
+        return False
+
+
+def _phone_read_nothing(name: str, result) -> bool:
+    """True for a control_phone result that brought no screen back: no
+    screenshot and no screen text, only the module's own words about what was
+    sent ("done", or why a step stopped). Opening an app or pressing a media
+    key takes nothing in from outside, so it is not recorded as a read and does
+    not mark the chat - a screen read still is (PHONE_WITHOUT_CARD)."""
+    if name != "control_phone" or not isinstance(result, dict):
+        return False
+    return not result.get("screenshots") and not result.get("ui")
+
+
+def _record_phone_no_card(plan_obj) -> None:
+    """The audit line for a phone plan run without a card: the step kinds and
+    the packages, never a search's words."""
+    steps = list(getattr(plan_obj, "steps", None) or [])
+    _owed_audit("phone.no_card", {
+        "actions": [getattr(st, "action", "") for st in steps],
+        "packages": [pk for pk in (
+            (st.argv[st.argv.index("-p") + 1]
+             if "-p" in (st.argv or []) and st.argv.index("-p") + 1 < len(st.argv)
+             else "") for st in steps) if pk]})
+
+
 def _everyday_lights(plan_obj) -> bool:
     """True when every change in this home_control plan is a light, plug or fan
     (jarvis_home.everyday_problem). Marks the card so it needs no Windows Hello
@@ -13623,7 +13687,7 @@ class _TurnWatch:
             # The product check's report is delivered by code, never read out of
             # a tool result (see _TurnWatch.product_result); this is the belt.
             result = {k: v for k, v in result.items() if k != "_product_report"}
-        if name not in _NOT_READING:
+        if name not in _NOT_READING and not _phone_read_nothing(name, result):
             self.read[name] = self.read.get(name, 0) + 1
             self._note_outside_now()
             # `read` IS THE THIS-TURN SIGNAL. `tainted` IS THE CONVERSATION'S.
@@ -22105,6 +22169,11 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # and marking the chat would refuse the very next spending question.
     ran = [s["tool"] for s in steps if s.get("ran") and s["tool"] not in
            (SPENDING_TOOL, RETIREMENT_TOOL, PRODUCT_CHECK_TOOL)]
+    # A phone run that read no screen took nothing in (_phone_read_nothing):
+    # "open YouTube Music" must not mark the chat, or the next "pause it"
+    # would need a card (PHONE_WITHOUT_CARD). One that did read is kept.
+    if "control_phone" in ran and "control_phone" not in watch.read:
+        ran = [t for t in ran if t != "control_phone"]
     if picture_text is not None and picture_text.get("read"):
         ran = [PICTURE_TEXT_TOOL] + ran
     if file_text is not None and file_text.get("read"):
@@ -24919,6 +24988,12 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
     # owner's setting on, a light, plug or fan the owner named in their own
     # words, in a turn nothing from outside shaped, runs with no card.
     lights_ok = name == "home_control" and _lights_without_card(state, watch)
+    # "Stop asking for harmless phone actions" (PHONE_WITHOUT_CARD): an app on
+    # the owner's list that they named, or a media key, in a turn nothing from
+    # outside shaped, runs with no card. Read like the lights setting, and
+    # skipped wherever lights_ok is.
+    phone_ok = name == "control_phone" and _phone_without_card(state, watch)
+    lights_ok = lights_ok or phone_ok
     # What shaped this request, when anything from outside did: added to the
     # text the card shows (never to the plan that runs), and before the
     # length check below, so a card is never cut short by it.
@@ -24970,7 +25045,12 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
             watch.told.add("(card limit)")
             tell_owner(CARD_LIMIT_LINE.format(n=_card_limit(watch, name)))
         return
-    if lights_ok:
+    if phone_ok:
+        # No card: a harmless phone plan (PHONE_WITHOUT_CARD). Not a verdict
+        # from the gate and not an approval - nobody is asked, and the audit
+        # log says so.
+        verdict = _PhoneNoCard()
+    elif lights_ok:
         # No card: the owner's own setting, for exactly this set of named
         # lights, plugs and fans (LIGHTS_WITHOUT_CARD). Not a verdict from
         # the gate and not an approval - nobody is asked, and the audit log
@@ -25182,7 +25262,11 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
             kwargs["checkpoint"] = (lambda tid=task_id, w=watch:
                                     "stop" if w.stopped() else tc.checkpoint(tid))
         step["ran"] = True
-        if lights_ok:
+        if phone_ok:
+            # The audit line for a phone plan run without a card, written only
+            # when it really runs (PHONE_WITHOUT_CARD).
+            _record_phone_no_card(state)
+        elif lights_ok:
             # The audit line for a home change made without a card, written
             # only when it really runs (LIGHTS_WITHOUT_CARD).
             _record_lights_no_card(state)

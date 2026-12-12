@@ -916,6 +916,90 @@ def denied_app_in_front(device: str, run_adb: Callable, *,
 
 
 #: The words a live status line may use for a step (see run()).
+#: HARMLESS PHONE ACTIONS RUN WITHOUT A CARD (the owner's choice, 2026-12-12:
+#: "stop asking for harmless phone actions"). The keys a player or the volume
+#: answers to, and nothing else: no power, home, back or enter, because those
+#: act on whatever is on the screen.
+EVERYDAY_KEYS = frozenset({"play_pause", "play", "pause", "next_track",
+                           "previous_track", "stop_media", "mute",
+                           "volume_up", "volume_down"})
+_EVERYDAY_CODES = frozenset(KEYCODES[k] for k in EVERYDAY_KEYS)
+
+#: The most steps a no-card call may hold. "Turn it up a lot" is a handful of
+#: volume presses; a long list is not an everyday request and gets its card.
+MAX_EVERYDAY_STEPS = 10
+
+
+def _package_of(step: "Step") -> str:
+    """The package an open_app or play step starts: the value after `-p`."""
+    argv = list(step.argv or [])
+    if "-p" in argv and argv.index("-p") + 1 < len(argv):
+        return str(argv[argv.index("-p") + 1])
+    return ""
+
+
+def _said(name: str, words: str) -> bool:
+    """True when the app's whole friendly name is in the owner's words, as
+    whole words and ignoring case. "open youtube music" names "YouTube Music";
+    "open youtube" does not, so a second app with a longer name is never the
+    one opened with no card."""
+    want = str(name or "").strip().casefold()
+    if not want:
+        return False
+    return re.search(r"(?<!\w)" + re.escape(want) + r"(?!\w)",
+                     str(words or "").casefold()) is not None
+
+
+def everyday_problem(p: "Plan", owner_words: str, *, shaped: str,
+                     apps: Optional[dict] = None) -> str:
+    """"" when this phone plan may run WITHOUT a card, else the reason it gets
+    one (for the audit log; the call then goes to the gate exactly as before).
+
+    Every condition must hold, and any doubt is a card:
+      * `shaped` is "": nothing from outside shaped this turn - the same test
+        the lights setting and the note writes use;
+      * the owner's newest message is their own words, and it is not empty;
+      * every request became a step (none refused), none is marked heavy, and
+        there are at most MAX_EVERYDAY_STEPS of them;
+      * each step opens an app on the owner's own list (open_app), searches
+        inside one (play), or presses a media or volume key (EVERYDAY_KEYS);
+      * each app is named in full in the owner's newest message, and none is
+        a bank, wallet, password or code app (an unreadable list is a card).
+    Nothing here asks the gate, writes a file or touches the phone."""
+    if shaped:
+        return "outside text shaped this turn"
+    if not str(owner_words or "").strip():
+        return "the newest message was not your own words"
+    steps = list(getattr(p, "steps", None) or [])
+    if not steps or getattr(p, "rejected", None):
+        return "part of the request did not become a phone step"
+    if len(steps) > MAX_EVERYDAY_STEPS:
+        return f"more than {MAX_EVERYDAY_STEPS} steps"
+    table = phone_apps() if apps is None else dict(apps)
+    for step in steps:
+        if getattr(step, "heavy", False):
+            return "a step is marked as hard to undo or leaving the phone"
+        action = getattr(step, "action", "")
+        if action == "key":
+            code = str((step.argv or [""])[-1])
+            if code not in _EVERYDAY_CODES:
+                return f"{code} is not a media or volume key"
+            continue
+        if action not in PACKAGE_PINNED_ACTIONS:
+            return f"{action!r} is not opening an app or a media key"
+        pkg = _package_of(step)
+        if not pkg or pkg not in table.values():
+            return "the app is not on your phone's app list"
+        denied = _hard_denied_name(pkg)
+        if denied is None:
+            return "the list of banking and password apps could not be read"
+        if denied or pkg.lower() in _ADB_CARDED_NOT_REFUSED:
+            return f"{denied or _name_of(pkg, table)} is never opened without a card"
+        if not _said(_name_of(pkg, table), owner_words):
+            return f"{_name_of(pkg, table)} was not named in your own words"
+    return ""
+
+
 _STEP_WORD = {"tap": "a tap", "swipe": "a swipe", "key": "a key press",
               "text": "typing", "screenshot": "a screenshot",
               "long_press": "a long press", "open_app": "opening an app",

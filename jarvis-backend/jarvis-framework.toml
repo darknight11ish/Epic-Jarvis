@@ -2446,9 +2446,11 @@ enabled = ["web_search", "change_setting", "feature_guide", "phone_apps", "calcu
 # must be in [tools].enabled above (it is opt-in - a fresh install offers no tool
 # that can touch a phone), and its tier is [autonomy.tiers]'s
 # `control_phone = "ask"`, so every plan is still one approval card that prints
-# the exact adb command. Both files are re-read while Jarvis runs, so an edit
-# here takes effect on the next message; a change to the CODE needs the
-# reconciled backend and a restart.
+# the exact adb command - except a plan that only opens an app below that you
+# named in your own words, searches in it, or presses a media or volume key:
+# that runs with no card (your choice, 2026-12-12), unless Lockdown is on.
+# Both files are re-read while Jarvis runs, so an edit here takes effect on the
+# next message; a change to the CODE needs the reconciled backend and a restart.
 [phone_apps]
 
 # ------------------------------------------------------------------------
