@@ -377,6 +377,11 @@ SHIPPED = (
     # The private corrections notebook (2026-12-08): off unless
     # `[learning] keep_corrections` is "on"; nothing calls it yet - no patch
     "jarvis_corrections.py",
+    # The Trigger, Instruction, Pitfall playbook (2026-12-12): notes from the
+    # owner's corrections, proposed by the overnight tidy behind `[learning]
+    # playbook` (off), live only after the owner keeps one and a regression run
+    # passes; its notes live in corrections.db - no patch
+    "jarvis_playbook.py",
     # "Teach me" tutor core (2026-12-09): off unless `[tutor] enabled` is "on"; nothing
     # calls it yet - no patch
     "jarvis_tutor.py",
