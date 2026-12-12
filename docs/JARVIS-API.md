@@ -37472,11 +37472,20 @@ POST /api/call/recording/start
      {"started_at": "2026-11-04T13:36:05-08:00", "sample_rate": 16000,
       "channels": 1, "format": "s16le", "device": "phone"}
   -> 200 {"ok": true, "session": "call_<24 hex>", "state": "recording",
-          "sample_rate": 16000, "channels": 1, "format": "s16le"}
+          "sample_rate": 16000, "channels": 1, "format": "s16le",
+          "keep_audio": true, "consent_handled": false}
      202 {"ok": true, "session": ..., "state": "waiting", "message": "..."}
      400 {"ok": false, "state": "refused", "error": "<one sentence>"}
      403 {"ok": false, "state": "off"|"refused", "error": "<one sentence>"}
 ```
+
+`keep_audio` and `consent_handled` (2026-12-12) are the two choices this
+recording was started under, stored on its receipt. Both, and the feature
+switch itself, are spoken settings (`call_recording`,
+`call_recording_keep_audio`, `call_recording_consent`): turning one on raises
+ONE `change_own_config` card, turning one off is at once, and they reach the
+same `jarvis_call_notes.request_choice` from chat and Atlas Live
+(docs/CALL-RECORDING.md section 8).
 
 `started_at` is ISO 8601; a value more than a day away from this PC's clock is
 refused (400) so a wrong phone clock cannot name a note for the wrong time. A
@@ -37552,6 +37561,7 @@ a poll it does not make.
 
 ```
 GET /api/call/recording             -> {"ok": true, "enabled": true,
+                                        "keep_audio": true, "consent_handled": false,
                                         "recordings": [...], "where": "<folder>"}
 GET /api/call/recording?session=ID  -> {"ok": true, "recording": {...}}; 404 unknown
                                        403 from any device but this PC

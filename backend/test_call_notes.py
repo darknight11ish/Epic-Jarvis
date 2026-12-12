@@ -39,6 +39,15 @@ What it proves, with NO network, NO model and NO real audio:
  11. THE EMBEDDER FOLLOWS THE PRINT: a print made with the strong model is
      compared with `StrongEmbedder`, everything else with `EcapaEmbedder`, and a
      model that will not load degrades to "Speaker" with the reason.
+ 13. THE OWNER'S THREE SWITCHES (2026-12-12): on, keep the sound, and "I get
+     everyone's consent myself". OFF is at once; ON is ONE change_own_config
+     card and nothing is saved until it is approved (or when it is denied, or
+     was withdrawn by an OFF while it waited). A switch turned off by asking
+     wins over the settings file. With "keep only the words", the sound is
+     deleted AFTER the transcript is written, the note names no audio file,
+     and the sound is KEPT when there were no words or the words failed. With
+     the consent switch on, the card, the reply and the note say the owner
+     asks everyone themselves instead of "tell the other person".
  12. DELETING ONE RECORDING: `POST .../delete` removes the whole folder (audio,
      transcript and the receipt that is the list's row) and the row is gone from
      `GET`, behind ONE `delete_call_recording` card; a refused card, an unknown
@@ -77,6 +86,10 @@ TMP = Path(tempfile.mkdtemp(prefix="jarvis-call-notes-"))
 
 #: Every recording this suite makes goes here, never into the owner's folder.
 os.environ[C.ROOT_ENV] = str(TMP / "recordings")
+#: ...and the owner's three switches are read from here, never from the
+#: owner's own settings folder.
+CHOICES = TMP / "call-recording-choices.json"
+C.choices_path = lambda: CHOICES
 
 
 def check(name, cond, detail=""):
@@ -1200,6 +1213,245 @@ def t_a_delete_does_not_need_the_feature_switch_on():
           code == 200 and out.get("state") == "deleted", out)
     check("... because removing something is the safe direction",
           folder is not None and not folder.exists())
+
+
+# --------------------------------------------------------------------------
+#   13. The owner's three switches (2026-12-12)
+# --------------------------------------------------------------------------
+
+class Approved:
+    """The real gate's answer to a card the owner approved."""
+
+    allowed = True
+    outcome = "approved"
+    tier = "ask"
+    reason = ""
+
+
+#: The module's own switch reader, before the suite replaces it with on()/off().
+REAL_ENABLED = C.enabled
+
+
+def real_switch(settings_on=False):
+    """For one test: read `enabled` the module's own way, with the settings
+    file's line given."""
+    C.enabled = REAL_ENABLED
+    C.settings = lambda: {"enabled": settings_on, "why": ""}
+
+
+def clear_choices():
+    if CHOICES.exists():
+        CHOICES.unlink()
+    C._reset_choices_for_tests()
+
+
+def run_now(fn):
+    """A spawn that runs the card's decision inline, so the test can read it."""
+    fn()
+
+
+def t_off_is_at_once_and_on_waits_for_its_card():
+    clear_choices()
+    real_switch()
+    asked = []
+
+    def gate_no(action, detail, prompt):
+        asked.append((action, prompt))
+        return No()
+
+    for key in C.CHOICE_KEYS:
+        code, out = C.request_choice(key, False, gate=gate_no, spawn=run_now,
+                                     tier_of=lambda a: "ask")
+        check(f"turning {key} off is 200 at once, with no card",
+              code == 200 and out.get("on") is False and not asked, (code, out, asked))
+    check("...and it is saved as off", C.read_choices() == {
+        "enabled": False, "keep_audio": False, "consent_handled": False}, C.read_choices())
+    code, out = C.request_choice("consent_handled", True, gate=gate_no, spawn=run_now,
+                                 tier_of=lambda a: "ask")
+    check("turning the consent switch on raises ONE change_own_config card",
+          code == 202 and out.get("waiting") is True and len(asked) == 1
+          and asked[0][0] == "change_own_config", (code, out, asked))
+    check("...whose words name Washington and that Atlas still never starts by itself",
+          "Washington" in asked[0][1] and "never starts one by itself" in asked[0][1],
+          asked[0][1])
+    check("...and a denied card changes nothing", C.consent_handled() is False,
+          C.read_choices())
+    asked.clear()
+    code, out = C.request_choice("keep_audio", True, gate=lambda *a: Approved(), spawn=run_now,
+                                 tier_of=lambda a: "ask")
+    check("an approved card turns keeping the sound back on",
+          code == 202 and C.keep_audio() is True, (code, out, C.read_choices()))
+    code, out = C.request_choice("keep_audio", True, gate=gate_no, spawn=run_now,
+                                 tier_of=lambda a: "ask")
+    check("asking for something already on raises no card", code == 200 and not asked,
+          (code, out))
+    code, out = C.request_choice("enabled", True, gate=lambda *a: Auto(), spawn=run_now,
+                                 tier_of=lambda a: "ask")
+    check("a gate that said yes without asking turns nothing on",
+          C.read_choices().get("enabled") is False, C.read_choices())
+    code, out = C.request_choice("enabled", True, gate=lambda *a: Approved(),
+                                 spawn=run_now, tier_of=lambda a: "auto")
+    check("a change_own_config tier that is not ask is refused in words",
+          code == 503 and "ask" in str(out.get("error")), (code, out))
+    code, out = C.request_choice("everything", True)
+    check("an unknown switch is a 400", code == 400, (code, out))
+    clear_choices()
+    on()
+
+
+def t_a_withdrawn_card_saves_nothing():
+    clear_choices()
+    real_switch()
+    held = []
+    code, out = C.request_choice("enabled", True, gate=lambda *a: Approved(),
+                                 spawn=held.append, tier_of=lambda a: "ask")
+    check("the ON card is waiting", code == 202 and len(held) == 1, (code, out))
+    C.request_choice("enabled", False, spawn=run_now)
+    held[0]()                                       # the owner approves, too late
+    check("an OFF while it waited wins: approving it saved nothing",
+          C.read_choices().get("enabled") is False, C.read_choices())
+    check("...and says so", C.choices_status()["last"]["outcome"] == "withdrawn",
+          C.choices_status())
+    C.request_choice("enabled", True, gate=lambda *a: Approved(), spawn=run_now,
+                     tier_of=lambda a: "ask")
+    check("approved with nothing in the way, it really turns call recording on",
+          C.enabled() is True and C.read_choices().get("enabled") is True,
+          C.read_choices())
+    clear_choices()
+    on()
+
+
+def t_a_switch_turned_off_by_asking_wins_over_the_settings_file():
+    clear_choices()
+    real_switch(settings_on=True)
+    try:
+        check("never asked: the settings file's enabled = true decides", C.enabled() is True)
+        C.write_choice("enabled", False)
+        check("turned off by asking: off, though the settings file says on",
+              C.enabled() is False, C.read_choices())
+        CHOICES.write_text("{not json", encoding="utf-8")
+        check("a damaged choices file is read as never asked, not as on",
+              C.read_choices() == {} and C.keep_audio() is True
+              and C.consent_handled() is False)
+        real_switch(settings_on=False)
+        check("...so with the settings file off, a damaged file is still off",
+              C.enabled() is False)
+    finally:
+        clear_choices()
+        on()
+
+
+def recorded(*, keep=True, handled=False, reads=None, gate=None):
+    """A real recording with these switches, start to note."""
+    clear_choices()
+    C.write_choice("keep_audio", keep)
+    C.write_choice("consent_handled", handled)
+    reset_root()
+    session = make_session(gate=gate)
+    C.chunk({"session": session, "seq": 1,
+             "data_b64": base64.b64encode(pcm(1.0)).decode("ascii")})
+    create = fake_create()
+    real_vault = C.vault_state
+    C.vault_state = lambda: (True, "")
+    try:
+        code, out = C.finish({"session": session, "consent_notice": "on"},
+                             create=create,
+                             reader=reads if reads is not None else fake_reader(READ_ONE),
+                             embedder=None, profile=None, wait_s=5.0)
+    finally:
+        C.vault_state = real_vault
+    return session, create, code, out
+
+
+def t_words_only_deletes_the_sound_after_the_transcript():
+    prompts = []
+
+    def gate(action, detail, prompt):
+        prompts.append(prompt)
+        return Yes()
+
+    session, create, code, out = recorded(keep=False, gate=gate)
+    folder = C.session_dir(session)
+    check("the start card says only the words are kept",
+          prompts and "Only the words are kept" in prompts[0], prompts)
+    check("finish is 200", code == 200, out)
+    check("the transcript is written", (folder / "transcript.md").is_file())
+    check("the sound is gone: no audio.pcm, no audio.wav",
+          not (folder / "audio.pcm").exists() and not (folder / "audio.wav").exists(),
+          sorted(p.name for p in folder.iterdir()))
+    doc = C.read_receipt(session) or {}
+    check("the receipt says the audio was not kept",
+          doc.get("audio_kept") is False and doc.get("audio") == "", doc)
+    check("...and the message says so", "sound was deleted" in str(doc.get("message")),
+          doc.get("message"))
+    text = create.made[0]["text"] if create.made else ""
+    check("the note names no audio file",
+          "audio.wav" not in text and "not kept (only the words were saved)" in text,
+          text[:600])
+    check("the words are in the note", "hello, can you hear me" in text)
+    clear_choices()
+
+
+def t_words_only_keeps_the_sound_when_there_are_no_words():
+    session, create, code, out = recorded(
+        keep=False, reads=fake_reader({"ok": False, "error": "no speech was recognised"}))
+    folder = C.session_dir(session)
+    check("with no words, the sound is kept rather than lose everything",
+          (folder / "audio.wav").exists(), sorted(p.name for p in folder.iterdir()))
+    doc = C.read_receipt(session) or {}
+    check("...and the message says why", "no words were recognised" in
+          str(doc.get("message")).lower(), doc.get("message"))
+    clear_choices()
+
+
+def t_keeping_the_sound_is_still_the_default():
+    clear_choices()
+    check("with no choices file, the sound is kept", C.keep_audio() is True)
+    check("...and the consent reminder stays on", C.consent_handled() is False)
+    check("the start card is word for word the old one",
+          C.start_card() == C.START_CARD)
+    session, create, code, out = recorded()
+    folder = C.session_dir(session)
+    check("a default recording keeps audio.wav", (folder / "audio.wav").exists())
+    clear_choices()
+
+
+def t_the_consent_switch_changes_the_card_the_reply_and_the_note():
+    prompts = []
+
+    def gate(action, detail, prompt):
+        prompts.append(prompt)
+        return Yes()
+
+    session, create, code, out = recorded(handled=True, gate=gate)
+    check("the card drops 'Tell the other person'",
+          prompts and "Tell the other person" not in prompts[0]
+          and "consent yourself" in prompts[0], prompts)
+    text = create.made[0]["text"] if create.made else ""
+    check("the note says the owner asks everyone themselves",
+          "you said you get everyone's consent yourself" in text
+          and "tell the other person" not in text, text[:700])
+    reply = C.arm_reply()
+    check("the chat reply drops the reminder too",
+          "Tell the other person" not in reply and "consent yourself" in reply, reply)
+    check("the start answer tells the phone", out is not None)
+    clear_choices()
+    check("with the switch off the reply reminds again",
+          "Tell the other person" in C.arm_reply())
+
+
+def t_the_start_answer_carries_both_choices():
+    clear_choices()
+    C.write_choice("consent_handled", True)
+    reset_root()
+    on()
+    code, out = C.start({"started_at": started_now(), "sample_rate": 16000,
+                         "channels": 1, "format": "s16le", "device": "phone"},
+                        gate=lambda *a, **k: Yes())
+    check("start tells the phone the consent switch and the sound choice",
+          code == 200 and out.get("consent_handled") is True
+          and out.get("keep_audio") is True, out)
+    clear_choices()
 
 
 # --------------------------------------------------------------------------

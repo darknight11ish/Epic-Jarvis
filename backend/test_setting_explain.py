@@ -189,7 +189,7 @@ def t_the_counts_and_the_readers_are_the_registrys_own():
     (ruling Q4), whose reader is `_read_wifi_auto_reconnect` in this table.
     Forty on 2026-11-27: `price_radar`, the price and flight radar's ONE
     `price_radar_enable` card, whose reader is `_read_price_radar`."""
-    check("46 BOOL_SETTINGS, as the plan counted (vault_organizer and three timeline sources joined 2026-12-11)", len(R.BOOL_SETTINGS) == 46,
+    check("49 BOOL_SETTINGS, as the plan counted (vault_organizer and three timeline sources joined 2026-12-11, call recording's three 2026-12-12)", len(R.BOOL_SETTINGS) == 49,
           len(R.BOOL_SETTINGS))
     # 2026-11-25: `answer_style` joined CHOICE_SETTINGS (the typed answer's
     # layout dial beside the manner pair), so ten -> eleven. Measured from the

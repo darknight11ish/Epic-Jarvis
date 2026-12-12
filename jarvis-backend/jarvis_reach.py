@@ -1197,9 +1197,8 @@ def _call_recording(ctx: Ctx) -> dict:
         on = False
     if not on:
         return _row("call_recording", name, "off", "", ASK_NA,
-                    "Off. Turning it on is a hand edit of [call_recording] enabled in the "
-                    "settings file on this PC - there is no in-app switch, the same shape "
-                    "GitHub research and shell commands use.")
+                    "Off. Say \"turn on call recording\" in chat to turn it on - it asks on "
+                    "one approval card.")
     tier, words = asks("record_call", ctx)
     if tier == "never":
         return _row("call_recording", name, "blocked",

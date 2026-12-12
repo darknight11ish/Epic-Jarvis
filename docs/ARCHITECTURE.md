@@ -3332,6 +3332,15 @@ backend routes, in both directions; the rest are listed here only.
   (`jarvis_owner_check.from_this_pc`). `tools/check_parity.py` carries the three
   POSTs as `phone-only` in the phone's own pull request and the GET as
   `BACKEND_ONLY` here, so no undecided drift is hidden while both land.
+  **Its three switches are on both apps by speech (2026-12-12).** "Turn on
+  call recording", "turn off keeping call audio" and "turn on I get consent
+  myself" are spoken settings, so they work in chat and Atlas Live on the PC
+  and the phone alike (ONE `change_own_config` card to turn on, off at once).
+  Neither app draws a Settings card for them yet; the feature contract records
+  that gap with owner setup-ui. The phone's own recording notification still
+  reminds the owner to tell the other person even when "I get consent myself"
+  is on; it errs toward reminding, and reading the start answer's
+  `consent_handled` on the phone is the next step (docs/CALL-RECORDING.md §9).
 - **A document can be sent from the phone; the phone's screen is the next lane,
   and the desktop deliberately gets none** (2026-11-05; `backend/jarvis_upload.py`,
   `plugins/ready/upload/`, JARVIS-API §196). This slice is the **backend half**
