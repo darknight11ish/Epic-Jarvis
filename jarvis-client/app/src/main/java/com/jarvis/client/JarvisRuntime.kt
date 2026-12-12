@@ -10603,6 +10603,43 @@ object JarvisRuntime {
     }
 
     /**
+     * Whether a finished job's notice may carry the Reply box right now
+     * ([com.jarvis.client.net.NotificationReply.offered]): never while the
+     * notice itself is hidden (App lock, "Hide memory lists", no secure lock).
+     */
+    fun notificationReplyOffered(): Boolean =
+        com.jarvis.client.net.NotificationReply.offered(notificationsLockedNow())
+
+    /**
+     * A reply typed into a notice's Reply box (2026-12-12;
+     * [com.jarvis.client.net.NotificationReply]). It goes to Atlas as a typed
+     * chat message, with the notice's title before it as "shared" context -
+     * or joins the follow-up list when Atlas is still answering, because a new
+     * send would cut that answer off. Refused, unsent, while the phone or
+     * Atlas is locked, and when the link is not live ([live]). Returns the
+     * words the notice changes to. It answers no card and approves nothing.
+     */
+    suspend fun replyFromNotification(raw: CharSequence?, title: String?, live: Boolean): String {
+        val reply = com.jarvis.client.net.NotificationReply
+        val words = reply.clean(raw) ?: return reply.EMPTY
+        if (!::settings.isInitialized || !::chat.isInitialized) return reply.LOCKED
+        val appLocked = appLockWouldLock(SystemClock.elapsedRealtime(), settings.security.value)
+        if (!reply.sendable(screenLocked(), appLocked, notificationsLockedNow())) return reply.LOCKED
+        if (!live) return reply.OFFLINE
+        val provenance = reply.provenance(words)
+        if (chat.streaming.value) {
+            return if (followUps.add(words, provenance) == com.jarvis.client.net.FollowUpQueue.Add.ADDED) {
+                kickFollowUps()
+                reply.QUEUED
+            } else {
+                reply.FAILED
+            }
+        }
+        val answer = sendTypedChat(words, provenance = provenance, shared = reply.context(title))
+        return if (answer.isNullOrBlank()) reply.FAILED else reply.SENT
+    }
+
+    /**
      * Messages typed while an answer was still arriving, waiting their turn
      * ([com.jarvis.client.net.FollowUpQueue]). In memory only.
      */
