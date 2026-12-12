@@ -779,6 +779,59 @@ def t_two_devices_at_once():
               out)
 
 
+def t_the_device_that_heard_it_best_answers():
+    """2026-12-12: while two devices are listening, the copy whose wake
+    phrase this PC scored higher is answered, whichever arrives first; with
+    one device listening nothing waits."""
+    import time as _t
+    S._reset_wake_for_tests()
+    try:
+        # One device only: no hold, answered at once.
+        t0 = _t.monotonic()
+        alone = S._claim_wake("phone", t0, 0.9)
+        took = _t.monotonic() - t0
+        check("one device listening: answered with no wait",
+              alone and took < S.SAME_WAKE_HOLD_SECONDS / 2, took)
+
+        def race(first, second, gap=0.05):
+            S._reset_wake_for_tests()
+            now = _t.monotonic()
+            S._WAKE_SEEN.update({"phone": now, "desktop": now})
+            out = {}
+
+            def one(mic, score, delay):
+                _t.sleep(delay)
+                out[mic] = S._claim_wake(mic, _t.monotonic(), score)
+            ts = [threading.Thread(target=one, args=(first[0], first[1], 0.0)),
+                  threading.Thread(target=one, args=(second[0], second[1], gap))]
+            for t in ts:
+                t.start()
+            for t in ts:
+                t.join(5)
+            return out
+
+        out = race(("desktop", 0.60), ("phone", 0.93))
+        check("the phone heard it better, so the phone answers though the PC's copy came first",
+              out == {"desktop": False, "phone": True}, out)
+        out = race(("phone", 0.93), ("desktop", 0.60))
+        check("the phone first and better: the phone answers", out == {"phone": True, "desktop": False}, out)
+        out = race(("desktop", 0.80), ("phone", 0.80))
+        check("a tie goes to the copy that arrived first", out == {"desktop": True, "phone": False}, out)
+        # A copy that arrives after the hold is the same words heard twice: refused as before.
+        out = race(("desktop", 0.60), ("phone", 0.95), gap=S.SAME_WAKE_HOLD_SECONDS + 0.2)
+        check("a better copy after the hold is too late, and refused (only one answer ever)",
+              out == {"desktop": True, "phone": False}, out)
+        # Long after the other device was last heard: nothing waits.
+        S._reset_wake_for_tests()
+        S._WAKE_SEEN["desktop"] = _t.monotonic() - S.OTHER_LISTENING_SECONDS - 1
+        t0 = _t.monotonic()
+        S._claim_wake("phone", t0, 0.9)
+        check("the other device not heard for a long time: no wait",
+              _t.monotonic() - t0 < S.SAME_WAKE_HOLD_SECONDS / 2)
+    finally:
+        S._reset_wake_for_tests()
+
+
 def _said(text, mic=""):
     """What say() does for one sentence, with a stand-in voice (0.5 s).
 
@@ -1219,7 +1272,7 @@ if __name__ == "__main__":
                t_order_not_the_owner_is_never_transcribed,
                t_order_the_owner_is_heard_and_the_phrase_removed, t_follow_up_window,
                t_the_follow_up_window_is_per_device, t_one_hey_jarvis_heard_by_two_devices,
-               t_two_devices_at_once,
+               t_two_devices_at_once, t_the_device_that_heard_it_best_answers,
                t_after_a_question,
                t_no_spotter_is_said_not_crashed, t_push_to_talk_is_unchanged,
                t_the_switch_is_one_card, t_the_spotter_module_writes_and_logs_nothing,
