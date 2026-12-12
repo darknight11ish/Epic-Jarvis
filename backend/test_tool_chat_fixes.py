@@ -405,5 +405,51 @@ check("a recorded score is quoted in its own words, never invented",
       PA.recorded_tool_score(TROWS[1]).startswith("22/22 emitted")
       and PA.recorded_tool_score(ROWS[0]) == "")
 
+# ---- PR 8: a shorter tool list for a small model (the Fast preset) ---------
+import jarvis_agent as AG8  # noqa: E402
+import jarvis_presets as PR8  # noqa: E402
+fast_model = next(p.model for p in PR8.PRESETS if p.id == "fast")
+check("the Fast preset's model is small", AG8.small_model(fast_model), fast_model)
+for model in ("llama3.2:3b", "gemma3:1b-it-qat"):
+    check("a model tagged 4B or fewer is small: %s" % model, AG8.small_model(model))
+for model in ("qwen3.5:9b", "gemma4:26b-a4b-it-qat", "qwen3-coder-30b-a3b-ud-q3-k-xl",
+              "huihui_ai/qwen3-abliterated:30b-a3b-instruct-2507-q4_K_M", "medgemma:27b", ""):
+    check("not small: %r" % model, not AG8.small_model(model))
+NAMES8 = list(AG8.TOOLS)
+
+
+def shown8(question, small, conversation=None):
+    offer = AG8._new_offer(NAMES8)
+    offer["small"] = small
+    AG8._fill_offer(offer, NAMES8, question=question, conversation_id=conversation)
+    return [n for n in offer["shown"] if n != AG8.MORE_TOOLS]
+
+
+big, little = shown8("good night", False), shown8("good night", True)
+check("an unrecognised question shows a small model the everyday core, not every tool",
+      len(big) == len(NAMES8) and set(little) == set(AG8.SMALL_MODEL_FALLBACK), (len(big), little))
+little = shown8("remind me at 5 to call the garage", True)
+check("a plain request on a small model: the right tool, at most five",
+      "set_reminder" in little and len(little) <= AG8.SMALL_MODEL_DIET_LIMIT, little)
+little = shown8("make a joplin note titled Groceries with milk, eggs and bread, then remind me at 6", True)
+check("a chain on a small model keeps the matched tools first, at most eight",
+      "create_joplin_note" in little and "set_reminder" in little
+      and len(little) <= AG8.SMALL_MODEL_MULTI_LIMIT, little)
+AG8.reset_sticky_tools("tcf-small")
+for q in ("remind me at 5 to call the garage", "what's on my calendar tomorrow",
+          "search the web for cheap flights", "add milk to my shopping list",
+          "turn off the kitchen lights"):
+    little = shown8(q, True, "tcf-small")
+check("a small model's chat carries at most six tools forward",
+      len(little) <= max(AG8.SMALL_MODEL_STICKY, AG8.SMALL_MODEL_DIET_LIMIT), little)
+check("CONTROL: a big model's list is unchanged by any of this",
+      shown8("remind me at 5 to call the garage", False)
+      == AG8.tool_diet_selection("remind me at 5 to call the garage", NAMES8)["tools"])
+src8 = (HERE / "jarvis_agent.py").read_text(encoding="utf-8")
+check("the turn marks a small model before the list is filled",
+      'offer["small"] = small_model(cur["model"])' in src8
+      and src8.index('offer["small"] = small_model(cur["model"])')
+      < src8.index("_fill_offer(offer, names, question=diet_question"))
+
 print("\n%d passed, %d failed" % (PASSED, FAILED))
 sys.exit(1 if FAILED else 0)
