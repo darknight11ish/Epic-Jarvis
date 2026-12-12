@@ -719,19 +719,185 @@ _MOVE_RE = (
 )
 
 
+#: "Push the bank reminder back an hour" (2026-12-12, the tasks and scheduling
+#: review). A move BY a length of time, from the reminder's own time. "back" and
+#: "later" (and delay/postpone) are later; "up" and "earlier" are earlier.
+#: "forward" is left to the model: people mean opposite things by it.
+_SHIFT_RE = (
+    (re.compile(r"(?:can you |could you |please )*(?:push|move|shift|bump|delay|postpone|put)"
+                r"\s+(?:the |my )?(?P<what>[a-z0-9' ]{0,50}?)\s*(?:reminder|alarm)"
+                r"\s+(?:back\s+|later\s+)?(?:by\s+)?(?P<dur>.+?)(?:\s+later)?"), 1),
+    (re.compile(r"(?:can you |could you |please )*(?:move|shift|bump|bring|put)"
+                r"\s+(?:the |my )?(?P<what>[a-z0-9' ]{0,50}?)\s*(?:reminder|alarm)"
+                r"\s+(?:up\s+|earlier\s+)(?:by\s+)?(?P<dur>.+?)(?:\s+earlier)?"), -1),
+    (re.compile(r"(?:can you |could you |please )*(?:move|shift|bump|bring|put)"
+                r"\s+(?:the |my )?(?P<what>[a-z0-9' ]{0,50}?)\s*(?:reminder|alarm)"
+                r"\s+(?:by\s+)?(?P<dur>.+?)\s+earlier"), -1),
+)
+_SHIFT_LATER_WORDS = re.compile(r"\s(?:back|later)\b|^(?:can you |could you |please )*"
+                                r"(?:delay|postpone)\b")
+
+
+def _move_what(raw: str) -> str:
+    what = " ".join(raw.split())
+    return "" if what in ("", "it", "that", "this", "one") else what
+
+
+#: "What reminders do I have" and "cancel the bank reminder" (2026-12-12, the
+#: tasks and scheduling review). Timers and alarms could already be listed and
+#: cancelled by code; reminders went to the model, which on the owner's PC was
+#: hit or miss. Whole-sentence match only; a cancel needs the word "reminder",
+#: deletes exactly ONE, and asks which when several fit (no card: deleting only
+#: makes things quieter, the same ruling as `cancel_scheduled`).
+_REMINDER_LIST_RE = re.compile(
+    r"(?:(?:what|which)\s+reminders?\s+(?:do\s+i\s+have|are\s+(?:set|there|on|coming\s+up)"
+    r"|have\s+i\s+(?:got|set))"
+    r"|what\s+are\s+my\s+reminders|(?:list|show)\s+(?:me\s+)?(?:my|the|all(?:\s+my)?)\s+reminders"
+    r"|(?:do\s+i\s+have\s+)?any\s+reminders(?:\s+(?:set|coming\s+up))?"
+    r"|my\s+reminders)(?:\s+please)?")
+_REMINDER_CANCEL_RE = (
+    re.compile(r"(?:can you |could you |please )*(?:cancel|delete|remove|clear|get\s+rid\s+of"
+               r"|turn\s+off)\s+(?:the |my |that )?(?P<what>[a-z0-9' ]{1,60}?)\s+reminder"
+               r"(?:\s+please)?"),
+    re.compile(r"(?:can you |could you |please )*(?:cancel|delete|remove|clear|get\s+rid\s+of)"
+               r"\s+(?:the |my )?reminder\s+(?:to|about|for)\s+(?P<what>[a-z0-9' ]{1,60}?)"
+               r"(?:\s+please)?"),
+)
+
+
+def _reminder_list_or_cancel(s: str) -> Optional[Intent]:
+    if _REMINDER_LIST_RE.fullmatch(s):
+        return Intent("reminder_list", {})
+    for rx in _REMINDER_CANCEL_RE:
+        m = rx.fullmatch(s)
+        if m:
+            what = _move_what(m.group("what"))
+            if what in ("every", "all", "all my", "all the", "all of my", "each"):
+                return None     # never in bulk
+            return Intent("reminder_cancel", {"what": what})
+    return None
+
+
+def _reminder_words(j: dict, now: float) -> str:
+    import jarvis_schedule as S
+    text = " ".join(str(j.get("text") or "").split()) or "a reminder"
+    if j.get("state") == "paused":
+        return f"{text} (paused)"
+    if j.get("repeats"):
+        return f"{text} ({j.get('repeat') or 'repeats'})"
+    if j.get("due") is None:
+        return text
+    return f"{text} ({S.when_words(float(j['due']), now)})"
+
+
+def _run_reminder_list(sched, now: float) -> Result:
+    n = "reminder_list"
+    items = [j for j in sched.listed() if j.get("kind") == "reminder"]
+    if not items:
+        return Result("You have no reminders set.", n)
+    shown = items[:8]
+    words = _join(_reminder_words(j, now) for j in shown)
+    if len(items) == 1:
+        head = "One reminder: "
+    elif len(items) > len(shown):
+        head = f"{len(items)} reminders. The first {len(shown)}: "
+    else:
+        head = f"{len(items)} reminders: "
+    return Result(head + words + ".", n, [j["id"] for j in shown], private=True)
+
+
+def _run_reminder_cancel(intent: Intent, sched, now: float, conversation=None) -> Result:
+    n = "reminder_cancel"
+    what = str(intent.f.get("what") or "")
+    pick_id = str(intent.f.get("id") or "")
+    pool = [j for j in sched.listed() if j.get("kind") == "reminder"]
+    if pick_id:
+        hits = [j for j in pool if str(j.get("id")) == pick_id]
+    elif what:
+        needle = re.sub(r"^(?:to|about|for)\s+", "", what.lower())
+        hits = [j for j in pool
+                if needle in " ".join(str(j.get("text") or "").split()).lower()]
+    else:
+        hits = pool
+    if not hits:
+        said = f'"{what}"' if what else "a reminder"
+        return Result(f"I could not find {said} on your list, so nothing was cancelled.", n,
+                      private=True)
+    if len(hits) > 1:
+        if conversation and len(hits) <= CHOICE_MOST + 2:
+            options = [(_reminder_words(j, now), "Cancel this one",
+                        Intent(n, dict(intent.f, id=str(j.get("id")))))
+                       for j in hits[:CHOICE_MOST + 2]]
+            return _ask_choice(conversation, f"{len(hits)} reminders fit. Which one?",
+                               options, now, intent=n)
+        names = "; ".join(_reminder_words(j, now) for j in hits[:5])
+        return Result(f"More than one fits ({names}). Say which one, and nothing was "
+                      "cancelled.", n, private=True)
+    job = hits[0]
+    try:
+        code, out = sched.act(job["id"], "delete")
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"That could not be cancelled ({type(exc).__name__}). Nothing was "
+                      "changed.", n)
+    if code != 200:
+        return Result((out or {}).get("error") or "That did not work. Nothing was changed.", n)
+    return Result(f"Cancelled the reminder: {_reminder_words(job, now)}.", n, [job["id"]],
+                  private=True)
+
+
 def _reminder_move(s: str, now: float) -> Optional[Intent]:
     for rx in _MOVE_RE:
         m = rx.fullmatch(s)
         if not m:
             continue
-        w = parse_when(normalise(m.group("when")), now, "reminder")
+        said = normalise(m.group("when"))
+        w = parse_when(said, now, "reminder")
         if w is None or w.rule is not None:
             return None
-        what = " ".join(m.group("what").split())
-        if what in ("", "it", "that", "this", "one"):
-            what = ""
-        return Intent("reminder_move", {"what": what, "at": w.at,
-                                        "passed": bool(w.passed)})
+        # `said` lets the run keep the reminder's OWN day when only a clock was
+        # said ("move it to 4pm" moves Tuesday's 3pm to Tuesday's 4pm, not to
+        # today), and its own clock when only a day was said.
+        return Intent("reminder_move", {"what": _move_what(m.group("what")), "at": w.at,
+                                        "passed": bool(w.passed), "said": said})
+    for rx, sign in _SHIFT_RE:
+        m = rx.fullmatch(s)
+        if not m:
+            continue
+        if sign > 0 and not _SHIFT_LATER_WORDS.search(s):
+            continue
+        d = parse_duration(m.group("dur"))
+        if d is None or d <= 0 or d > 7 * 86400:
+            continue
+        return Intent("reminder_move", {"what": _move_what(m.group("what")),
+                                        "shift": sign * float(d)})
+    return None
+
+
+def _move_keeping_rest(said: str, job: dict, now: float):
+    """(epoch, passed) for a move that named only a clock or only a day, built
+    on the job's own day or clock; None when the words said both (or neither),
+    so the time read when the sentence was matched stands."""
+    import jarvis_schedule as S
+    due = job.get("due")
+    if not said or not due:
+        return None
+    lt = time.localtime(float(due))
+    c = parse_clock(said)
+    if c is not None:
+        if float(due) <= now:
+            return None     # an old or overdue time: the next such clock is right
+        w = _resolve(c, ("date", lt.tm_year, lt.tm_mon, lt.tm_mday), None, now,
+                     "alarm" if job.get("kind") == "alarm" else "reminder")
+        if w is None or w.at is None or w.passed:
+            return None     # gone on its own day: the next such clock stands
+        return float(w.at), False
+    dp = _parse_day(said)
+    if dp is not None and dp[1] is None:
+        ymd = _ymd(dp[0], now)
+        if ymd is None:
+            return None
+        at = S.wall_to_epoch(ymd[0], ymd[1], ymd[2], lt.tm_hour, lt.tm_min)
+        return float(at), at <= now
     return None
 
 
@@ -741,7 +907,9 @@ def _run_reminder_move(intent: Intent, sched, now: float, conversation=None) -> 
     what = str(intent.f.get("what") or "")
     at = float(intent.f.get("at") or 0)
     pick_id = str(intent.f.get("id") or "")
-    if intent.f.get("passed"):
+    shift = intent.f.get("shift")
+    said = str(intent.f.get("said") or "")
+    if intent.f.get("passed") and not said and shift is None:
         return Result(f"{S.when_words(at, now)} has already passed. Say another time.", n)
     pool = [j for j in sched.listed()
             if j.get("kind") in ("reminder", "alarm") and j.get("state") != "waiting"]
@@ -776,6 +944,19 @@ def _run_reminder_move(intent: Intent, sched, now: float, conversation=None) -> 
         return Result(f"More than one fits ({names}). Say which one, and nothing "
                       "was changed.", n, private=True)
     job = hits[0]
+    passed = bool(intent.f.get("passed"))
+    if shift is not None:
+        if not job.get("due"):
+            return Result("That reminder has no time to move from, so nothing was changed.",
+                          n, private=True)
+        at = float(job["due"]) + float(shift)
+        passed = at <= now
+    else:
+        kept = _move_keeping_rest(said, job, now)
+        if kept is not None:
+            at, passed = kept
+    if passed:
+        return Result(f"{S.when_words(at, now)} has already passed. Say another time.", n)
     try:
         _code, out = sched.act(job["id"], "edit", fields={"when": float(at)})
     except Exception as exc:                                    # noqa: BLE001
@@ -2345,6 +2526,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _reminder_move(s, now)
     if got is not None:
         return got
+    # --- "what reminders do I have" / "cancel the bank reminder" (2026-12-12)
+    got = _reminder_list_or_cancel(s)
+    if got is not None:
+        return got
 
     # --- mood by chat (2026-12-08): "log my mood as 4", "show my mood",
     # "clear today's mood". A number only - no words, no verdict. No card, no
@@ -2603,7 +2788,18 @@ def _match(text, now: float, conversation: Optional[str] = None,
     m = re.fullmatch(r"(?:(?:set|make|create|put)\s+)?(?:an?\s+|my\s+|the\s+)?alarm\s+(?:for\s+|at\s+"
                      r"|to\s+)?(.+)|wake\s+me(?:\s+up)?\s+(?:at\s+|for\s+|by\s+)?(.+)", s)
     if m:
-        when = parse_when(m.group(1) or m.group(2), now, "alarm")
+        when = None
+        if m.group(2):
+            # "WAKE ME UP AT 7" IS THE MORNING (2026-12-12, the scheduling
+            # review): said at 10:41 it set 19:00 today, because a bare hour is
+            # "the next 7 o'clock". Waking up is a morning thing, so a bare 1-11
+            # after "wake me" is the next morning's. "set an alarm for 7" keeps
+            # the next-7-o'clock rule its own test pins.
+            c = parse_clock(m.group(2))
+            if c is not None and c.mer is None and 1 <= c.hh <= 11:
+                when = _resolve(c, None, "morning", now, "alarm")
+        if when is None:
+            when = parse_when(m.group(1) or m.group(2), now, "alarm")
         if when is not None:
             return Intent("alarm_set", {"when": when})
     m = re.fullmatch(r"(?:set\s+)?(?:an?\s+)?(.+?)\s+alarm", s)
@@ -42419,6 +42615,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_habit_phrase(intent)
     if n == "reminder_move":
         return _run_reminder_move(intent, sched, now, conversation=conversation)
+    if n == "reminder_list":
+        return _run_reminder_list(sched, now)
+    if n == "reminder_cancel":
+        return _run_reminder_cancel(intent, sched, now, conversation=conversation)
     if n == "mood_phrase":
         return _run_mood_phrase(intent)
     if n == "calm_exercise":
@@ -43837,6 +44037,8 @@ _ADDING_INTENTS = frozenset({
 })
 
 READ_ONLY_INTENTS = frozenset({
+    # "What reminders do I have" (2026-12-12) only reads the scheduler.
+    "reminder_list",
     # A "did you mean" question only asks; the picks are their own intents.
     "did_you_mean",
     # The preset advisor's question (2026-12-10): reads the task and the preset

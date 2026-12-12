@@ -1,0 +1,1 @@
+- **Reminder times read right in three more cases:** "wake me up at 7" now sets 7 in the morning instead of 7 tonight; "move the bank reminder to 4pm" keeps the reminder on its own day instead of moving it to today (and "move it to Monday" keeps its own time); and "push the bank reminder back an hour" (or "up 30 minutes", "half an hour earlier") now works.
