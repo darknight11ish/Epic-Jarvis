@@ -2088,6 +2088,36 @@ JOB_PAGE_READ_RISK = Repair(
 )
 
 
+#: Screen history (jarvis_screen_history.py, 2026-12-12): its one card row and its denial
+#: entry. Same shape as the booking and buying rows below.
+SCREEN_HISTORY_RISK = Repair(
+    name="screen-history-risk",
+    filename="jarvis_gate.py",
+    probes=('"screen_history_on": ("yes", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-12): screen history, one card.\n"
+        '    "screen_history_on": ("yes", "local", "turns on screen history: once a minute this PC keeps the words of the window in front, never a picture, encrypted on this PC for the days the card names, skipping password boxes, private windows, Protected from Atlas and your Never look at list; nothing is sent anywhere or read by a model, and you can pause it, turn it off or delete it at any time"),\n'
+    ),
+    why="without this row the screen history card is classified as an unclassified action",
+)
+
+SCREEN_HISTORY_NO_RULE = Repair(
+    name="screen-history-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"screen_history_on",  # jarvis_screen_history.py acts only on tier "ask"',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-12): a denied screen history card\n"
+        "    # answers that ONE card, never a standing rule.\n"
+        '    "screen_history_on",  # jarvis_screen_history.py acts only on tier "ask": ONE card to turn it on (2026-12-12)\n'
+    ),
+    why="without this entry a denied screen history card would offer to remember 'no' as a standing rule",
+)
+
+
 #: Booking and buying (jarvis_payments.py, 2026-12-12): its three card rows and its two
 #: denial entries. Same shape as the deep research rows below.
 PAYMENTS_RISK = Repair(
@@ -2333,7 +2363,7 @@ PR_WORKER_NO_RULE = Repair(
 )
 
 
-REPAIRS = {r.name: r for r in (PAYMENTS_RISK, PAYMENTS_NO_RULE, DEEP_RESEARCH_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
+REPAIRS = {r.name: r for r in (SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, DEEP_RESEARCH_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,

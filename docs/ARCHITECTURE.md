@@ -3244,6 +3244,12 @@ backend routes, in both directions; the rest are listed here only.
   I set up waking my PC?" (`jarvis_wake_pc.py`). The wake-up signal is the network card's address
   repeated, sent only to the home Wi-Fi's "everyone" address; it carries no words or token, it is
   not a way of talking to Atlas, and the phone still reaches Atlas only over Tailscale or Meshnet.
+- **Screen history is a chat phrase on the PC for now, and has no Settings screen in either app
+  yet** (2026-12-12). It keeps the words of the PC's window in front once a minute, only while
+  turned on (`jarvis_screen_history.py`; off by default, ON is one `screen_history_on` card).
+  Both apps reach it the same way, by chat: "turn on screen history", "pause screen history for
+  an hour", "search my screen history for ...", "delete my screen history". The phone's own
+  screen is not kept: Android's rules make that a separate feature, not built.
 - **Unknown callers are on the phone only** (2026-12-12). The calls ring on the phone, and only
   Android can hand an app the calls from numbers outside the contacts, so the PC has nothing to
   show (Settings, under Call recording; `UnknownCallersPlate.kt`, `AtlasCallScreener.kt`). Off by

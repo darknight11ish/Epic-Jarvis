@@ -425,6 +425,8 @@ SHIPPED = (
     # The right fact at the right moment (2026-12-12): saved facts on the morning brief's 2-minute
     # prep cards; reads saved facts only, no model, no write; jarvis_briefing.live_deps - no patch
     "jarvis_prep_facts.py",
+    # Screen history (2026-12-12): off by default, words only, encrypted on this PC.
+    "jarvis_screen_history.py",
     # Model comparison (2026-12-10): speed, context-size accuracy, plain answers and tool use for several
     # local models, saved dated; nothing calls it yet - no patch
     "jarvis_model_compare.py",

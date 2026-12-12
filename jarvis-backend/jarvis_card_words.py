@@ -242,6 +242,7 @@ TITLES = {
     # approval card to pin it, immediate to go back to leaving it to Ollama.
     "chat_card_pin": "pin everyday chat to one graphics card",
     "screen_picture_enable": "let it read pictures of your screen (slow, uses your main chip)",
+    "screen_history_on": "keep a searchable history of the words on your screen",
     "obscura_enable": "read web pages with a browser that has no window (Obscura)",
     "browser_form_submit": "send a form you were shown on a website",
     "big_model_enable": "start the big model for background jobs",
@@ -592,6 +593,7 @@ SUMMARY = {
     "second_card_third_assign": "move a second-card feature to a third card",
     "chat_card_pin": "pin everyday chat to one graphics card",
     "screen_picture_enable": "let it read pictures of your screen",
+    "screen_history_on": "keep the words on your screen, searchable",
     "obscura_enable": "read web pages with a windowless browser",
     "browser_form_submit": "send a form you were shown",
     "big_model_enable": "start the big model for background jobs",
