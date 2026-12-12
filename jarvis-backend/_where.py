@@ -414,6 +414,9 @@ SHIPPED = (
     # Wake my PC (2026-12-12): reads this PC's own network card address for the phone's wake-up
     # signal and says the setup steps; changes nothing; chat door - no patch
     "jarvis_wake_pc.py",
+    # Booking and buying (2026-12-12): four ways of paying, each with its own switch; one card per
+    # purchase; Atlas hands over the shop's link and pays nothing itself yet; chat door - no patch
+    "jarvis_payments.py",
     # Model comparison (2026-12-10): speed, context-size accuracy, plain answers and tool use for several
     # local models, saved dated; nothing calls it yet - no patch
     "jarvis_model_compare.py",

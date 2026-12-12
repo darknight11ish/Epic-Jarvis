@@ -1638,6 +1638,8 @@ GROUPS = (
                       "news_read", "page_read", "read_web_page", "read_web_pages", "job_page_read",
                       # Deep research (jarvis_deep_research.py, 2026-12-12): two cards per report.
                       "deep_research_search", "deep_research_read",
+                      # Booking and buying (jarvis_payments.py, 2026-12-12): one card each, always.
+                      "payments_enable", "purchase_page_read", "purchase_approve",
                       # The product check (jarvis_product_check.py, 2026-11-04):
                       # ONE PC-only card per Amazon product page, read once in
                       # the owner's own signed-in browser. A card can name it, so

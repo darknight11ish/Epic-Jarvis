@@ -427,6 +427,10 @@
       "title": "Atlas wants to connect a new device"
     },
     {
+      "action": "payments_enable",
+      "title": "Atlas wants to turn on a way of paying, or raise the purchase cap"
+    },
+    {
       "action": "phone_notifications_read",
       "title": "Atlas wants to start reading notifications from apps you choose on your phone"
     },
@@ -453,6 +457,14 @@
     {
       "action": "protect_item",
       "title": "Atlas wants to protect a folder, file or program from Atlas"
+    },
+    {
+      "action": "purchase_approve",
+      "title": "Atlas wants to approve one purchase"
+    },
+    {
+      "action": "purchase_page_read",
+      "title": "Atlas wants to read a shop page to get a purchase ready"
     },
     {
       "action": "quiz_cloud_grade",
@@ -1921,6 +1933,18 @@
       }
     },
     {
+      "action": "payments_enable",
+      "notice": {
+        "title": "Atlas wants to turn on a way of paying, or raise the purchase cap",
+        "summary": "not classified, so treated as the worst case.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
       "action": "phone_notifications_read",
       "notice": {
         "title": "Atlas wants to start reading notifications from apps you choose on your phone",
@@ -1997,6 +2021,30 @@
       "notice": {
         "title": "Atlas wants to protect a folder, file or program from Atlas",
         "summary": "Atlas wants to protect a folder, file or program from Atlas.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "purchase_approve",
+      "notice": {
+        "title": "Atlas wants to approve one purchase",
+        "summary": "Atlas wants to approve one purchase.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "purchase_page_read",
+      "notice": {
+        "title": "Atlas wants to read a shop page to get a purchase ready",
+        "summary": "Atlas wants to read a shop page to get a purchase ready.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",

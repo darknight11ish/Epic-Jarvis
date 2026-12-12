@@ -4431,3 +4431,19 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "recording_transcript_write": ("yes", "local", "turns the speech in one recording into words on this PC and saves them as ONE new transcript file beside it; the recording is not changed, no existing file is overwritten (a new name is used instead), nothing is sent anywhere, and the new file can be deleted again, which is the whole change"),
 })
+
+# --------------------------------------------------------------------------
+#   Booking and buying (jarvis_payments.py, 2026-12-12)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + the repair tool,
+# never a new patch). ONE card each; the module refuses any tier but "ask",
+# and a denial answers that one card, never a standing rule.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "payments_enable",   # jarvis_payments.py acts only on tier "ask": one way of paying, or one cap raise (2026-12-12)
+    "purchase_approve",  # jarvis_payments.py acts only on tier "ask": ONE card per purchase (2026-12-12)
+}
+_RISK.update({
+    "payments_enable": ("yes", "local", "turns on one way of paying named on the card (paying on the phone, one-time cards from your card service, or your card saved on this PC), or raises the purchase cap for one purchase; every purchase still raises its own card with the shop and the exact price, and you can turn it off again at once"),
+    "purchase_page_read": ("no", "outbound", "makes this PC fetch the one shop page named on the card, to find the item and its price; that website will see the address of this PC and the request cannot be taken back; nothing of yours goes with it, no link on the page is followed, and nothing is bought"),
+    "purchase_approve": ("no", "outbound", "approves the one purchase on the card - the shop, every item and the price - and hands you the shop's link to pay there yourself; Atlas pays nothing, and if anything about the purchase changes a new card is needed"),
+})

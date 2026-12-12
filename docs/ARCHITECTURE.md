@@ -3156,6 +3156,16 @@ backend routes, in both directions; the rest are listed here only.
   I set up waking my PC?" (`jarvis_wake_pc.py`). The wake-up signal is the network card's address
   repeated, sent only to the home Wi-Fi's "everyone" address; it carries no words or token, it is
   not a way of talking to Atlas, and the phone still reaches Atlas only over Tailscale or Meshnet.
+- **Booking and buying is a chat phrase for now, and has no Settings screen in either app yet**
+  (2026-12-12). Both apps reach it the same way, through the chat door (`jarvis_payments.py`):
+  "how can Atlas pay?", "turn on one-time cards", "set my purchase cap to $50", "get this ready
+  to buy: <link>". Live reaches it the same way, because Live's words go through the same chat.
+  The Settings plates in both apps are the next step, built together. Four ways to pay are
+  switches; only "Atlas gets it ready, you pay on the shop's own page" is on at first, and
+  turning any of the other three on raises a card. Part 1 never pays: every purchase ends with
+  the shop's own page handed back for the owner to pay. Filling a checkout with a one-time or
+  saved card, and checking the phone for Google Pay, are not built yet; the answers say so.
+
 - **Deep research is a chat phrase with two approval cards, and has no screen in either app
   yet** (2026-12-12). "Deep research: <question>" (or "research <question> in depth") has the
   local model plan up to four sets of search words, raises ONE `deep_research_search` card that

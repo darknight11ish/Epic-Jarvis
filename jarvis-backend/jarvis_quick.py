@@ -1911,6 +1911,12 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # through the door that setting already has, so this adds no route and no
     # write of its own. Read only: `_run_cloud_settings` reads the three files;
     # the change intent raises the setting's own card.
+    # Booking and buying (2026-12-12): the payment switches, the purchase cap and
+    # "get this ready to buy". Strict phrases, read BEFORE the cloud settings,
+    # because "set my purchase cap to $50" is not the cloud's monthly cap.
+    got = _payments_phrase(text)
+    if got is not None:
+        return got
     got = _cloud_settings_prompt(s, text)
     if got is not None:
         return got
@@ -42811,6 +42817,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_audio_episode(intent.f)
     if n == "wake_pc":
         return _run_wake_pc(intent.f)
+    if n == "payments":
+        return _run_payments(intent.f)
     if n == "gtasks":
         return _run_gtasks(intent.f)
     if n == "voicestudio_state":
@@ -44269,6 +44277,10 @@ READ_ONLY_INTENTS = frozenset({
     # Wake my PC (2026-12-12): reads this PC's network card address and says the setup steps;
     # changes no setting and sends nothing.
     "wake_pc",
+    # Booking and buying (2026-12-12): every change waits on its own card inside jarvis_payments
+    # (turning a way of paying on, raising the cap, reading a page, approving a purchase); turning
+    # one off is immediate. Nothing here is paid by Atlas, so nothing to take back.
+    "payments",
     # Google Tasks by chat (2026-12-10): a read, or a write that waits on its own
     # approval card inside jarvis_google_tasks - nothing here for "cancel that"
     # to take back, because an approved write is already at Google.
@@ -48294,6 +48306,66 @@ def _run_phone_updates(f: dict) -> Result:
     except Exception:                                        # noqa: BLE001 - older PC
         return Result("Progress updates to the phone are not on this backend yet.", "phone_updates", private=True)
     return Result(PP.chat((f or {}).get("do") or "status"), "phone_updates", private=True)
+
+
+# Booking and buying (2026-12-12): jarvis_payments. Strict phrases; the link must be typed by the owner.
+_PAY_METHOD_WORDS = (
+    (r"(?:atlas\s+gets\s+it\s+ready|checkout\s+links?|the\s+checkout\s+link)", "checkout_link"),
+    (r"(?:phone\s+pay(?:ments?)?|paying\s+(?:on|with)\s+(?:the|my)\s+phone|fingerprint\s+pay(?:ments?)?)", "phone_pay"),
+    (r"(?:one[\s-]time\s+cards?|virtual\s+cards?|privacy\s+cards?)", "one_time_card"),
+    (r"(?:(?:my\s+)?saved\s+cards?|the\s+saved\s+card)", "saved_card"),
+)
+_PAY_STATUS = re.compile(
+    r"^\W*(?:how\s+(?:can|do(?:es)?|may)\s+(?:atlas|you)\s+pay(?:\s+for\s+things)?"
+    r"|(?:show\s+(?:me\s+)?)?(?:my\s+)?payment\s+(?:settings|options|methods)"
+    r"|what\s+(?:are\s+)?my\s+payment\s+(?:settings|options))\s*[.!?]*$", re.I)
+_PAY_TOGGLE = re.compile(r"^\W*(?:please\s+)?turn\s+(on|off)\s+(.{3,60}?)\s*[.!]*$", re.I)
+_PAY_CAP = re.compile(
+    r"^\W*(?:please\s+)?(?:set|change|make)\s+(?:my\s+|the\s+)?(?:purchase|buying|shopping)\s+cap\s+(?:to\s+)?"
+    r"\$\s?(\d{1,4}(?:,\d{3})?)(?:\.(\d{2}))?\s*[.!]*$", re.I)
+_PAY_READY = re.compile(
+    r"^\W*(?:please\s+)?(?:get\s+(?:this|it)\s+ready\s+to\s+buy|(?:help\s+me\s+)?buy\s+this|book\s+this)"
+    r"(?:\s+(\d{1,2})\s+times)?\s*[:\-]?\s+(https://\S{4,400})\s*$", re.I)
+_PAY_FORGET = re.compile(r"^\W*(?:please\s+)?(?:forget|delete|remove)\s+my\s+saved\s+card\s*[.!]*$", re.I)
+
+
+def _payments_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 460:
+            return None
+        if _PAY_STATUS.match(head):
+            return Intent("payments", {"do": "status"})
+        if _PAY_FORGET.match(head):
+            return Intent("payments", {"do": "forget_card"})
+        m = _PAY_TOGGLE.match(head)
+        if m:
+            what = m.group(2).strip()
+            for rx, method in _PAY_METHOD_WORDS:
+                if re.fullmatch(rx + r"(?:\s+payments?)?", what, re.I):
+                    return Intent("payments", {"do": m.group(1).lower(), "method": method})
+            return None
+        m = _PAY_CAP.match(head)
+        if m:
+            cents = int(m.group(1).replace(",", "")) * 100 + int(m.group(2) or 0)
+            return Intent("payments", {"do": "cap", "cents": cents})
+        m = _PAY_READY.match(head)
+        if m:
+            return Intent("payments", {"do": "ready", "url": m.group(2), "qty": int(m.group(1) or 1)})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_payments(f: dict) -> Result:
+    """Booking and buying: switches, cap, and one purchase card at a time. Atlas pays nothing itself."""
+    try:
+        import jarvis_payments as PAY
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Booking and buying is not on this backend yet.", "payments", private=True)
+    f = dict(f or {})
+    do = f.pop("do", "status")
+    return Result(PAY.chat(do, **f), "payments", private=True)
 
 
 # Wake my PC (2026-12-12): the phone wakes a sleeping PC on the home Wi-Fi; the PC says its address.

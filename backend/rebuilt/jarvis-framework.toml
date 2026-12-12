@@ -164,6 +164,15 @@ job_page_read              = "ask"
 # `[deep_research] enabled` below.
 deep_research_search       = "ask"
 deep_research_read         = "ask"
+# BOOKING AND BUYING (jarvis_payments.py, 2026-12-12). payments_enable: turning
+# on a way of paying (phone pay, one-time cards, a saved card) or raising the
+# spending cap. purchase_page_read: reading the ONE shop page the owner typed.
+# purchase_approve: ONE card per purchase, with the shop, every item and the
+# price; any change needs a new card. All three must stay "ask": the module
+# refuses any other tier, so no standing rule can ever buy anything.
+payments_enable            = "ask"
+purchase_page_read         = "ask"
+purchase_approve           = "ask"
 # Up to THREE pages behind ONE card (jarvis_readpages.py, 2026-12-02): the card
 # lists every address in full and is raised BEFORE any fetch; only the listed
 # pages are fetched, and their words are outside text. Must stay "ask".
