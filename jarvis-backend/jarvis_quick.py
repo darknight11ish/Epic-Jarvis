@@ -22347,7 +22347,14 @@ _UPDATE_ASK = re.compile(
     r"|what(?:'s|s| is)\s+(?:the|your|its|jarvis'?s?)\s+(?:latest|newest)\s+(?:version|release)"
     r"(?:\s+of\s+jarvis)?"
     r"|what\s+version\s+(?:of\s+jarvis\s+)?(?:am\s+i|is\s+jarvis)\s+(?:on|running)"
-    r"|check\s+for\s+(?:an?\s+|any\s+)?(?:new\s+)?updates?"
+    r"|check\s+for\s+(?:an?\s+|any\s+)?(?:new\s+)?(?:(?:atlas|jarvis)\s+)?updates?"
+    # 2026-12-11: "is there a newer version (of Atlas)?", "is there an Atlas
+    # update?", "is Atlas out of date?" ask the same published-release question.
+    r"|(?:is|are)\s+there\s+(?:a\s+|an\s+|any\s+)?(?:newer|new|later|latest)\s+"
+    r"(?:version|release|build)(?:\s+(?:available|out|yet))?(?:\s+of(?:\s+(?:atlas|jarvis))?)?"
+    r"|(?:is|are)\s+there\s+(?:an?\s+|any\s+)?(?:atlas|jarvis)\s+updates?"
+    r"(?:\s+(?:available|out|yet))?"
+    r"|(?:is|are)\s+(?:the\s+)?(?:atlas|jarvis)(?:\s+app)?\s+(?:out\s+of\s+date|outdated)"
     r"|have\s+i\s+got\s+the\s+latest\s+jarvis"
     # 2026-12-08, the owner's "ask Atlas if it is fully up to date ... in chat,
     # Atlas Live, on the PC and the phone": the product's own name, "fully", and
@@ -22443,7 +22450,31 @@ _UPDATE_START = re.compile(
     # 2026-12-08: "update atlas", "update everything", "update my pc".
     r"|(?:update|upgrade)\s+(?:everything|atlas|both|all)(?:\s+now)?"
     r"|(?:update|upgrade)\s+(?:my\s+|the\s+)?(?:pc|computer|desktop)"
-    r"(?:\s+(?:app|now))?")
+    r"(?:\s+(?:app|now))?"
+    # 2026-12-11, the owner typed "update atlas to the latest" and the model
+    # answered "I cannot perform system updates" - one phrase past the door that
+    # exists. The same ONE card answers every natural way of asking to get the
+    # newest app: "update atlas to the latest", "download the latest Atlas",
+    # "get the newest version", "download and install the update".
+    r"|(?:update|upgrade)\s+(?:to\s+)?(?:the\s+)?(?:(?:atlas|jarvis)\s+)?"
+    r"(?:(?:app|desktop(?:\s+app)?)\s+)?(?:to\s+)?(?:the\s+)?"
+    r"(?:latest|newest)(?:\s+(?:version|release|one))?(?:\s+(?:of\s+)?(?:atlas|jarvis))?"
+    r"|(?:update|upgrade)\s+(?:the\s+)?(?:atlas\s+|jarvis\s+)?(?:app|desktop\s+app)"
+    r"(?:\s+now)?"
+    r"|(?:download|get|grab|fetch|pull|install)(?:\s+and\s+(?:install|apply))?\s+"
+    r"(?:me\s+)?(?:the\s+)?(?:latest|newest|new)\s+(?:atlas|jarvis)"
+    r"(?:\s+(?:app|version|release|update))?"
+    # A trailing "Atlas" is taken off as a vocative, so "download the latest
+    # Atlas" arrives as "download the latest". "get/pull the latest" alone is
+    # too loose (the latest news?), so only the clear verbs match without a noun.
+    r"|(?:download|install|grab)(?:\s+and\s+(?:install|apply))?\s+(?:me\s+)?"
+    r"(?:the\s+)?(?:latest|newest)(?:\s+(?:app|version|release|update))?"
+    r"|(?:get|pull|fetch)\s+(?:me\s+)?(?:the\s+)?(?:latest|newest)\s+"
+    r"(?:app|version|release|update)"
+    r"|(?:download|get|grab|fetch|pull)(?:\s+and\s+(?:install|apply))?\s+"
+    r"(?:me\s+)?(?:the\s+|this\s+|that\s+|a\s+)?(?:new\s+|latest\s+|newest\s+)?"
+    r"(?:atlas\s+|jarvis\s+)?(?:update|upgrade|version|release)(?:\s+now)?"
+    r"|(?:download|install)\s+and\s+install\s+(?:the\s+)?(?:atlas\s+)?update")
 
 #: "update my phone": the phone's own app cannot be installed by the PC, and a
 #: reply that pretended otherwise would be the false "done" this project hunts.
