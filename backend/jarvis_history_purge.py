@@ -1210,6 +1210,7 @@ def _write_audit(line: dict) -> None:
         with open(path, "a", encoding="utf-8", newline="\n") as handle:
             handle.write(text + "\n")
             handle.flush()
+        _trim_audit(path)
         return
     except Exception:
         pass
@@ -1217,6 +1218,27 @@ def _write_audit(line: dict) -> None:
         with open(str(path), "a", encoding="utf-8") as handle:
             handle.write(text + "\n")
     except Exception:
+        pass
+
+
+# A deletion trail grows one short line per deletion, and nothing ever trimmed
+# it. Past AUDIT_TRIM_AT bytes it keeps the newest AUDIT_KEEP_LINES lines -
+# far more than the apps ever show (read_audit's default is 50) - rewritten
+# whole and swapped in, so a crash leaves the old file and never half of one.
+AUDIT_TRIM_AT = 2 * 1024 * 1024
+AUDIT_KEEP_LINES = 10000
+
+
+def _trim_audit(path: Path, keep: int = AUDIT_KEEP_LINES, limit: int = AUDIT_TRIM_AT) -> None:
+    try:
+        if path.stat().st_size <= limit:
+            return
+        lines = path.read_text(encoding="utf-8").splitlines()
+        tmp = path.with_name(path.name + ".tmp")
+        with open(tmp, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write("".join(line + "\n" for line in lines[-keep:]))
+        os.replace(tmp, path)
+    except Exception:  # noqa: BLE001 - trimming is best effort, like the write
         pass
 
 
