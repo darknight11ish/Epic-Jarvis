@@ -1,0 +1,1 @@
+- **Two of the phone's screens stop checking the PC while the app is closed:** the "Playing on your PC" box on Home asked the PC every 15 seconds, and the slow-questions list every 20 seconds, even with the app in the background, because Android keeps the last screen in memory. Both now pause while the app is out of sight and check again as soon as you open it.
