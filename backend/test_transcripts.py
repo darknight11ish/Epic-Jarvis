@@ -12,7 +12,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from _where import require_shipped  # noqa: E402
-require_shipped("jarvis_transcripts.py", "jarvis_call_notes.py")
+require_shipped("jarvis_transcripts.py", "jarvis_call_notes.py", "jarvis_speech.py",
+                "jarvis_file_guardian.py")
 
 tmp = Path(tempfile.mkdtemp())
 os.environ["JARVIS_TRANSCRIPTS_STATE"] = str(tmp / "state")
@@ -405,6 +406,52 @@ check("with the real File Guardian the rename happens and the old bytes are stor
       real_out.get("ok") and "] Tanner:" in side_b.read_text(encoding="utf-8")
       and any(p.is_file() for p in (tmp / "guardian-home").rglob("*")), str(real_out))
 
+# --- step 4: a clean copy, the original kept ---------------------------------------
+check("um, uh and stutters come out of a line; nothing is added",
+      T.clean_line_words("Um, so, uh, we we we lived by the river.")
+      == "So, we lived by the river.", T.clean_line_words("Um, so, uh, we we we lived by the river."))
+check("a line that was only a filler comes back empty", T.clean_line_words("Hmm.") == "")
+messy = box / "Messy - transcript.md"
+messy.write_text(T.render(recording="Messy.mp3", seconds=30, lines=[
+    {"start": 1, "speaker": "Grandma", "text": "Um, we we we lived by the river."},
+    {"start": 9, "speaker": "Grandma", "text": "Uh."},
+    {"start": 15, "speaker": "You", "text": "Tell me uh more."}],
+    speakers=["Grandma", "You"]), encoding="utf-8")
+messy_before = messy.read_bytes()
+cplan, ccard = T.prepare_clean({"path": str(messy)}, tier_of=ASK, allowed=in_box, framework=ON)
+check("the clean card names the new file, roughly how many words come out, and the promise",
+      "Messy - transcript (clean).md" in ccard and "About 5 word(s)" in ccard
+      and "stay exactly as they are" in ccard
+      and cplan["action"] == "transcript_clean_write", ccard)
+check("preparing the clean-up wrote nothing", not (box / "Messy - transcript (clean).md").exists())
+check("cleaning asks first too", "asks first" in refused(lambda: T.prepare_clean(
+    {"path": str(messy)}, tier_of=lambda a: "auto", allowed=in_box, framework=ON)))
+check("a file Atlas did not make is not cleaned", "not a transcript Atlas made" in refused(
+    lambda: T.prepare_clean({"path": str(box / "Done before - transcript.md")},
+                            tier_of=ASK, allowed=in_box, framework=ON)))
+cout = T.run_clean(cplan)
+clean_file = box / "Messy - transcript (clean).md"
+clean_words = clean_file.read_text(encoding="utf-8") if clean_file.exists() else ""
+check("the clean copy is a NEW file with the fillers out and the filler-only line gone",
+      cout["ok"] and "[00:00:01] Grandma: We lived by the river." in clean_words
+      and "[00:00:15] You: Tell me more." in clean_words and "Uh." not in clean_words
+      and "# Transcript (clean) - Messy" in clean_words
+      and 'cleaned_from: "Messy - transcript.md"' in clean_words, clean_words)
+check("the original transcript is byte for byte the same", messy.read_bytes() == messy_before)
+check("a clean copy is never cleaned again, and a cleaned transcript is skipped",
+      "already a clean copy" in refused(lambda: T.prepare_clean(
+          {"path": str(clean_file)}, tier_of=ASK, allowed=in_box, framework=ON)))
+fclean, fccard = T.prepare_clean({"path": str(box)}, tier_of=ASK, allowed=in_box, framework=ON)
+fnames = sorted(Path(i["transcript"]).name for i in fclean["items"])
+check("a folder clean-up takes every Atlas transcript without a clean copy",
+      fnames == ["Other - transcript (2).md", "Side A - transcript.md",
+                 "Side B - transcript.md"]
+      and "Skipped 1 that already have a clean copy" in fccard, str(fnames) + fccard)
+fcout = T.run_clean(fclean)
+check("the folder clean-up made one new file each and changed no original",
+      fcout["ok"] and len(fcout["made"]) == 3
+      and (box / "Side A - transcript (clean).md").exists(), str(fcout))
+
 # --- through the agent ----------------------------------------------------------
 try:
     import jarvis_agent as AG
@@ -419,6 +466,8 @@ if AG is not None:
           and tool.gate_lookup_name({"action": "make_file"}) == "office_create_file")
     check("agent: naming speakers is decided under transcript_speaker_names",
           tool.gate_lookup_name({"action": "name_speakers"}) == "transcript_speaker_names")
+    check("agent: a clean copy is decided under transcript_clean_write",
+          tool.gate_lookup_name({"action": "clean_transcript"}) == "transcript_clean_write")
     check("agent: both actions are in the tool's own list",
           {"transcribe", "transcripts", "name_speakers"} <= set(
               tool.schema()["function"]["parameters"]["properties"]["action"]["enum"]))

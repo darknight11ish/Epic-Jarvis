@@ -1116,6 +1116,253 @@ def _replace_file(path: str, text: str) -> None:
         raise
 
 
+# --------------------------------------------------------------------------
+#   Step 4 - a clean copy: no "um"s, the original kept beside it
+# --------------------------------------------------------------------------
+
+CLEAN_ACTION = "transcript_clean_write"
+CLEAN_VERB = "clean_transcript"
+CLEAN_TAIL = " (clean)"
+
+
+def _head_value(text: str, key: str) -> str:
+    lines = text.split("\n")
+    for line in lines[1:30]:
+        if line == "---":
+            break
+        if line.startswith(key + ": "):
+            try:
+                return str(json.loads(line[len(key) + 2:]))
+            except ValueError:
+                return line[len(key) + 2:]
+    return ""
+
+
+def clean_line_words(words: str) -> str:
+    """One line's words without "um"/"uh" and stutters, through the same rules
+    talk-to-type uses (`jarvis_speech.clean_dictation`, from Handy). It never
+    adds a word; a line left with no words comes back empty."""
+    import jarvis_speech as SPEECH
+    out = SPEECH.clean_dictation(words)
+    out = re.sub(r"\s+([,.!?;:])", r"\1", out)
+    out = re.sub(r"([,;:])(?=[,.!?;:])", "", out)
+    out = out.lstrip(" ,;:.-").strip()
+    if out and out[0].isalpha() and out[0].islower():
+        out = out[0].upper() + out[1:]
+    return out if re.search(r"\w", out) else ""
+
+
+def clean_text(text: str, source_name: str) -> tuple:
+    """(clean transcript text, words removed, lines dropped). Only the words
+    after `[time] Name: ` change; the header says what this file is."""
+    removed = dropped = 0
+    out = []
+    lines = text.split("\n")
+    in_head = lines[:1] == ["---"]
+    for index, line in enumerate(lines):
+        if in_head and index > 0 and line == "---":
+            in_head = False
+            out.append(f"cleaned_from: {json.dumps(source_name, ensure_ascii=False)}")
+            out.append('cleaned: "um, uh and repeated words taken out by fixed rules; '
+                       'nothing added; the original transcript is kept beside this file"')
+            out.append(line)
+            continue
+        if in_head:
+            out.append(line)
+            continue
+        if line.startswith("# Transcript - "):
+            out.append("# Transcript (clean) - " + line[len("# Transcript - "):])
+            continue
+        got = _LINE.match(line)
+        if got:
+            before = got.group(3)
+            after = clean_line_words(before)
+            removed += max(0, len(before.split()) - len(after.split()))
+            if not after:
+                dropped += 1
+                continue
+            out.append(got.group(1) + got.group(2) + ": " + after)
+            continue
+        out.append(line)
+    return "\n".join(out), removed, dropped
+
+
+def _clean_path(transcript: str, taken=()) -> str:
+    src = Path(transcript)
+    used = {str(t).casefold() for t in taken}
+    for number in range(1, 1000):
+        tail = CLEAN_TAIL if number == 1 else f"{CLEAN_TAIL} ({number})"
+        candidate = str(src.with_name(src.stem + tail + ".md"))
+        if not os.path.exists(candidate) and candidate.casefold() not in used:
+            return candidate
+    raise Refused("there are too many clean copies of that transcript already")
+
+
+def _has_clean_copy(transcript: str) -> bool:
+    src = Path(transcript)
+    mark = f"cleaned_from: {json.dumps(src.name, ensure_ascii=False)}"
+    prefix = (src.stem + CLEAN_TAIL).casefold()
+    try:
+        names = os.listdir(src.parent)
+    except OSError:
+        return False
+    for name in names:
+        if not (name.casefold().startswith(prefix) and name.casefold().endswith(".md")):
+            continue
+        try:
+            with open(src.parent / name, "r", encoding="utf-8", errors="replace") as handle:
+                if mark in handle.read(1500).split("\n"):
+                    return True
+        except OSError:
+            continue
+    return False
+
+
+def _source_transcript(path: str) -> Optional[str]:
+    """`path` when it is an Atlas transcript that is not itself a clean copy."""
+    try:
+        if os.path.getsize(path) > MAX_TRANSCRIPT_BYTES:
+            return None
+        with open(path, "r", encoding="utf-8", errors="replace") as handle:
+            head = handle.read(1500)
+    except OSError:
+        return None
+    if not _is_transcript(head) or _head_value(head, "cleaned_from"):
+        return None
+    return path
+
+
+def prepare_clean(args: dict, *, tier_of: Optional[Callable] = None,
+                  allowed: Optional[Callable] = None,
+                  framework: Optional[dict] = None):
+    """(plan, card) for a clean copy of ONE transcript, or of every transcript
+    directly inside one folder that has no clean copy yet. Writes nothing."""
+    if not enabled(framework):
+        raise ValueError(OFF_MESSAGE)
+    tier = (tier_of or _tier)(CLEAN_ACTION)
+    if tier != "ask":
+        raise ValueError(NOT_ASKED.format(tier=tier).replace("save a transcript",
+                                                              "save a clean copy"))
+    raw = args.get("path")
+    if not isinstance(raw, str) or not raw.strip():
+        raise ValueError("say which transcript to clean up - its full path, or its folder")
+    check = allowed or _allowed
+    try:
+        got = check(raw.strip())
+    except Exception as exc:                                # noqa: BLE001
+        raise ValueError(f"the folder list could not be read ({type(exc).__name__}), "
+                         f"so nothing was opened")
+    if not got:
+        raise ValueError("that is not inside a folder on your list, so it was not opened")
+    real = str(got[0])
+    if os.path.isdir(real):
+        folder, sources, had = real, [], 0
+        try:
+            names = sorted(os.listdir(folder), key=lambda n: (n.casefold(), n))
+        except OSError as exc:
+            raise ValueError(f"that folder could not be read ({type(exc).__name__})")
+        for name in names:
+            if not name.casefold().endswith(".md"):
+                continue
+            path = os.path.join(folder, name)
+            inner = check(path) if os.path.isfile(path) else None
+            if not inner or os.path.dirname(str(inner[0])) != folder:
+                continue
+            if _source_transcript(str(inner[0])) is None:
+                continue
+            if _has_clean_copy(str(inner[0])):
+                had += 1
+                continue
+            sources.append(str(inner[0]))
+        if not sources:
+            raise ValueError("there are no transcripts to clean up directly inside that "
+                             "folder" + (f" ({had} already have a clean copy)" if had else ""))
+        sources = sources[:MAX_BATCH]
+    else:
+        if Path(real).suffix.lower() != ".md":
+            raise ValueError("that is not a transcript file (they end in .md)")
+        if not os.path.isfile(real):
+            raise ValueError("that transcript is not there any more")
+        if _source_transcript(real) is None:
+            raise ValueError("that file is not a transcript Atlas made (or it is already a "
+                             "clean copy), so I will not clean it")
+        folder, sources, had = os.path.dirname(real), [real], 0
+    if not os.access(folder, os.W_OK):
+        raise ValueError(f"I cannot write in {folder}, so I could not save the clean copy")
+    items, taken, words = [], [], 0
+    for source in sources:
+        try:
+            text, _data = _read_transcript(source)
+            output = _clean_path(source, taken=taken)
+        except (ValueError, Refused, OSError):
+            continue
+        taken.append(output)
+        _clean, removed, _dropped = clean_text(text, os.path.basename(source))
+        words += removed
+        items.append({"transcript": source, "output": output})
+    if not items:
+        raise ValueError("none of those transcripts could be read, so nothing was planned")
+    plan = {"folder": folder, "items": items, "action": CLEAN_ACTION}
+    shown = [os.path.basename(i["output"]) for i in items[:CARD_NAMES]]
+    card = "\n".join(
+        [f"Make a clean copy of {len(items)} transcript(s) on this PC.",
+         f"Folder: {folder}",
+         "New file(s): " + ", ".join(shown)
+         + (f", and {len(items) - len(shown)} more" if len(items) > len(shown) else ""),
+         f"About {words} word(s) would come out: um, uh, hmm and the same word said three "
+         f"or more times in a row. Nothing is added or reworded."]
+        + ([f"Skipped {had} that already have a clean copy."] if had else [])
+        + ["The original transcripts stay exactly as they are, beside the clean copies. "
+           "Nothing is sent off this PC."])
+    return plan, card
+
+
+def run_clean(plan: dict) -> dict:
+    """After the card: write each clean copy as a NEW file (O_EXCL)."""
+    if not isinstance(plan, dict) or not isinstance(plan.get("items"), list) \
+            or not plan["items"]:
+        return {"ok": False, "error": "that clean-up was not worked out, so nothing was "
+                                      "written."}
+    made, failed, removed_total = [], [], 0
+    for item in plan["items"][:MAX_BATCH]:
+        source = str((item or {}).get("transcript") or "")
+        output = str((item or {}).get("output") or "")
+        try:
+            text, _data = _read_transcript(source)
+            clean, removed, _dropped = clean_text(text, os.path.basename(source))
+            written = _write_clean(output, clean, source)
+        except (ValueError, Refused, OSError) as exc:
+            failed.append(f"{os.path.basename(source)} ({str(exc) or type(exc).__name__})")
+            continue
+        removed_total += removed
+        made.append(os.path.basename(written))
+    _audit("cleaned", {"made": len(made), "failed": len(failed)})
+    if not made:
+        return {"ok": False, "error": "no clean copy could be made: " + "; ".join(failed[:5])}
+    shown = ", ".join(made[:10]) + (f" and {len(made) - 10} more" if len(made) > 10 else "")
+    return {"ok": True, "made": made, "failed": failed, "words_removed": removed_total,
+            "say": (f"Made {len(made)} clean cop{'y' if len(made) == 1 else 'ies'}: {shown}. "
+                    f"{removed_total} word(s) came out. The original transcripts are "
+                    f"unchanged beside them."
+                    + (f" {len(failed)} could not be made: " + "; ".join(failed[:3]) + "."
+                       if failed else ""))}
+
+
+def _write_clean(path: str, text: str, source: str) -> str:
+    target, tried = path, [path]
+    for _ in range(50):
+        try:
+            fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+        except FileExistsError:
+            target = _clean_path(source, taken=tried)
+            tried.append(target)
+            continue
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(text)
+        return target
+    raise Refused("a new file name could not be found for the clean copy")
+
+
 STARTUP_DELAY_SECONDS = 60.0
 
 
@@ -1145,7 +1392,8 @@ def install(handler_cls, *, origin_ok=None, token_ok=None, read_body=None) -> st
 
 __all__ = ["ACTION", "TOOL_VERB", "STATUS_VERB", "prepare", "run", "status", "batches",
            "NAMES_ACTION", "NAMES_VERB", "parse_names", "apply_names", "prepare_names",
-           "run_names",
+           "run_names", "CLEAN_ACTION", "CLEAN_VERB", "clean_text", "clean_line_words",
+           "prepare_clean", "run_clean",
            "already_transcribed", "install",
            "work_queue", "transcribe_job", "decode_to_wav", "render", "transcript_path",
            "write_new", "resume", "enabled", "Refused"]

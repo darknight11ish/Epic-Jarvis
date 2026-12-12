@@ -435,6 +435,8 @@ TITLES = {
     "recording_transcript_write": "turn a recording into a transcript file",
     # Naming the speakers in a transcript Atlas made (2026-12-12, step 3).
     "transcript_speaker_names": "give names to the speakers in a transcript",
+    # Making a clean copy of a transcript (jarvis_transcripts.py step 4, 2026-12-12).
+    "transcript_clean_write": "make a clean copy of a transcript",
 }
 
 #: The SHORT words on a card, keyed on the same action names as TITLES - what
@@ -712,6 +714,8 @@ SUMMARY = {
     "recording_transcript_write": "turn a recording into a transcript file",
     # Naming the speakers in a transcript Atlas made (2026-12-12, step 3).
     "transcript_speaker_names": "give names to the speakers in a transcript",
+    # Making a clean copy of a transcript (jarvis_transcripts.py step 4, 2026-12-12).
+    "transcript_clean_write": "make a clean copy of a transcript",
 }
 
 #: The most words a summary may be. Long enough for the honest ones above

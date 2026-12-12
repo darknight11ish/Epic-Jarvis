@@ -77,8 +77,8 @@ The time is how far into the recording the line was said.
 ### Where the pieces are
 
 - `backend/jarvis_transcripts.py` (and its `jarvis-backend/` twin)
-- The chat door: `my_files` actions `transcribe`, `transcripts` and
-  `name_speakers` in `backend/jarvis_agent.py`
+- The chat door: `my_files` actions `transcribe`, `transcripts`,
+  `name_speakers` and `clean_transcript` in `backend/jarvis_agent.py`
 - The card's rows: the end of `jarvis-backend/jarvis_gate.py`, carried to an
   installed PC by `tools/repair_live_backend_gaps.py`
 - Tests: `backend/test_transcripts.py`
@@ -180,6 +180,44 @@ Honest limits:
 4. Open the file: the names changed, the words did not.
 5. In the File Guardian (Settings), check the version before is listed and can
    be put back.
+
+## Step 4: a clean copy, with the original kept
+
+Real speech is full of "um", "uh" and "I I I". For reading, ask for a clean
+copy of one transcript, or of every transcript in a folder:
+
+> Make clean copies of the transcripts in D:\Family\Grandma tapes
+
+What happens:
+
+1. **One approval card** names the new files (`Tape 1 - transcript (clean).md`)
+   and roughly how many words would come out.
+2. After you approve, each clean copy is written as a **new** file beside its
+   transcript. The original transcript is not changed at all.
+3. What comes out: um, uh, hmm and similar sounds, and the same word said three
+   or more times in a row ("we we we" becomes "we"). A line that was only "uh"
+   is dropped. Nothing is added or reworded. These are the same fixed rules
+   talk-to-type already uses (`jarvis_speech.clean_dictation`, from Handy), not
+   a model.
+4. A folder skips transcripts that already have a clean copy, so asking twice
+   does nothing twice. A clean copy is never cleaned again.
+
+Rules: only transcripts Atlas made, only inside a listed folder, one card per
+transcript or folder (`transcript_clean_write`, tier "ask"), new files only.
+
+Honest limits:
+
+- "Like" and "you know" are left in. They are real words, and fixed rules
+  cannot tell when they are filler.
+- A repeat of two ("I I") is kept, because people sometimes say a word twice on
+  purpose.
+
+## How to field-test step 4
+
+1. Ask Atlas for a clean copy of one finished transcript.
+2. Check the card names a `(clean)` file, then approve.
+3. Open both files side by side. The clean one should read the same, minus the
+   um and uh. The original should be unchanged.
 
 ## How to field-test step 1
 
