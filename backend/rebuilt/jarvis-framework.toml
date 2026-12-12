@@ -1092,6 +1092,10 @@ office_create_file       = "ask"
 # 2026-12-12): one card per recording, then the work runs on this PC in the background.
 recording_transcript_write = "ask"
 
+# Giving names to the speakers in ONE transcript Atlas made (jarvis_transcripts.py
+# step 3, 2026-12-12): one card each; the old version is copied first.
+transcript_speaker_names = "ask"
+
 # Comparing the installed models, one after another (jarvis_model_compare.py, 2026-12-11):
 # one card naming the models, then the run. Nothing changes which model Atlas uses.
 model_compare_run        = "ask"

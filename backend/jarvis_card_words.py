@@ -444,6 +444,8 @@ TITLES = {
     # Atlas's trash bin (2026-12-13).
     "trash_delete_for_good": "delete things in Atlas's trash for good",
     "trash_keep_shorter": "keep things in Atlas's trash for less time",
+    # Naming the speakers in a transcript Atlas made (2026-12-12, step 3).
+    "transcript_speaker_names": "give names to the speakers in a transcript",
 }
 
 #: The SHORT words on a card, keyed on the same action names as TITLES - what
@@ -728,6 +730,8 @@ SUMMARY = {
     # Atlas's trash bin (2026-12-13).
     "trash_delete_for_good": "delete things in Atlas's trash for good",
     "trash_keep_shorter": "keep things in Atlas's trash for less time",
+    # Naming the speakers in a transcript Atlas made (2026-12-12, step 3).
+    "transcript_speaker_names": "give names to the speakers in a transcript",
 }
 
 #: The most words a summary may be. Long enough for the honest ones above

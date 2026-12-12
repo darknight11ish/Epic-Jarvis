@@ -1094,8 +1094,9 @@ def t_the_tool_is_offered_only_with_a_folder():
     # (340 -> 445), which is where the measurement's note lives.
     # RAISED 445 -> 605 on 2026-12-11 with test_tool_text.py's my_files pin, for
     # the office files (`make_file`); measured 593 there. Two pins, one number.
-    # RAISED 605 -> 645 on 2026-12-12 with it, for `transcribe`/`transcripts`.
-    check("its words fit the tool budget", AG.estimate_tokens(tool.schema()) <= 645,
+    # RAISED 605 -> 645 on 2026-12-12 with it, for `transcribe`/`transcripts`,
+    # and 645 -> 680 the same day for `name_speakers`.
+    check("its words fit the tool budget", AG.estimate_tokens(tool.schema()) <= 680,
           AG.estimate_tokens(tool.schema()))
     check("it is a reading tool (outside text)", "my_files" not in AG._NOT_READING)
     fresh()

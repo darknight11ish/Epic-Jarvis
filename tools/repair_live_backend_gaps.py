@@ -2300,6 +2300,54 @@ PR_WORKER_NO_RULE = Repair(
 )
 
 
+#: Naming the speakers in a transcript (jarvis_transcripts.py step 3, 2026-12-12):
+#: the `my_files` tool's `name_speakers` is asked under `transcript_speaker_names`.
+#: Three rows copied from the published base's end-of-file block.
+NAMES_TOOL_ACTION = Repair(
+    name="transcript-names-tool-action",
+    filename="jarvis_gate.py",
+    probes=('"transcript_speaker_names": "transcript_speaker_names"',),
+    anchor="_TOOL_ACTIONS: dict[str, str] = {\n",
+    replace_with=(
+        "_TOOL_ACTIONS: dict[str, str] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-12): naming a transcript's\n"
+        "    # speakers maps to itself. Copied from jarvis-backend/jarvis_gate.py.\n"
+        '    "transcript_speaker_names": "transcript_speaker_names",\n'
+    ),
+    why="without the mapping the name_speakers action resolves to unclassified_tool",
+)
+
+NAMES_RISK = Repair(
+    name="transcript-names-risk",
+    filename="jarvis_gate.py",
+    probes=('"transcript_speaker_names": ("yes", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-12): a transcript's speaker names.\n"
+        "    # Copied from jarvis-backend/jarvis_gate.py byte for byte.\n"
+        '    "transcript_speaker_names": ("yes", "local", "changes only the speaker names in ONE transcript file Atlas made (for example Speaker 1 becomes Grandma) - never the words people said; the version before is saved by the File Guardian first, so it can be put back; nothing is sent anywhere"),\n'
+    ),
+    why="without this row a local, reversible rename is classified as an "
+        "unclassified action that leaves the PC, so its card demands Windows Hello",
+)
+
+NAMES_NO_RULE = Repair(
+    name="transcript-names-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"transcript_speaker_names",  # jarvis_transcripts.py acts only on tier "ask"',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-12): a denied speaker-names card\n"
+        "    # answers that one transcript, never a standing rule.\n"
+        '    "transcript_speaker_names",  # jarvis_transcripts.py acts only on tier "ask": ONE card per transcript; a denial answers that transcript, never a standing rule (2026-12-12)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing "
+        "rule that stops Atlas ever offering to name speakers again",
+)
+
+
 REPAIRS = {r.name: r for r in (DEEP_RESEARCH_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
@@ -2314,6 +2362,7 @@ REPAIRS = {r.name: r for r in (DEEP_RESEARCH_RISK, JOB_PAGE_READ_RISK, MODEL_COM
                               PRODUCT_CHECK_ENABLE_RISK, PRODUCT_CHECK_ENABLE_NO_RULE,
                               OFFICE_FILE_TOOL_ACTION, OFFICE_FILE_RISK, OFFICE_FILE_NO_RULE,
                               TRANSCRIPT_TOOL_ACTION, TRANSCRIPT_RISK, TRANSCRIPT_NO_RULE,
+                              NAMES_TOOL_ACTION, NAMES_RISK, NAMES_NO_RULE,
                               LOCK_FILE_RISK, LOCK_FILE_NO_RULE,
                               TOOL_UPDATE_UNDO_RISK, TOOL_UPDATE_UNDO_NO_RULE,
                               TRASH_DELETE_RISK, TRASH_DELETE_NO_RULE,

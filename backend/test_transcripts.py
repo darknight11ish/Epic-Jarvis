@@ -338,6 +338,73 @@ plugin = _json.loads((HERE.parent / "plugins" / "ready" / "transcripts" / "plugi
 check("the ready plug-in names this module and its install",
       plugin["module"] == "jarvis_transcripts" and plugin["install"] == "handler", str(plugin))
 
+# --- step 3: names for the speakers ------------------------------------------------
+check("names are read as old = new pairs, in several spellings",
+      T.parse_names("Speaker 1 = Grandma; Speaker 2 -> Uncle Joe, You = Tanner")
+      == [("Speaker 1", "Grandma"), ("Speaker 2", "Uncle Joe"), ("You", "Tanner")])
+check("a name with a colon or a bracket is refused", "cannot be a name" in refused(
+    lambda: T.parse_names("Speaker 1 = Grand: ma")))
+check("words that are not a pair are refused", "could not read" in refused(
+    lambda: T.parse_names("Grandma")))
+named_file = box / "Side A - transcript.md"
+before_bytes = named_file.read_bytes()
+nplan, ncard = T.prepare_names({"path": str(named_file), "words": "Speaker 1 = Grandma"},
+                               tier_of=ASK, allowed=in_box, framework=ON)
+check("the names card says what changes, how many lines, and the copy first",
+      "Speaker 1 becomes Grandma (2 line(s))" in ncard and "File Guardian" in ncard
+      and "never the words" in ncard and nplan["action"] == "transcript_speaker_names", ncard)
+check("preparing the names wrote nothing", named_file.read_bytes() == before_bytes)
+check("a speaker the transcript does not have is refused, naming the ones it has",
+      "Speaker 9 is not a speaker" in refused(lambda: T.prepare_names(
+          {"path": str(named_file), "words": "Speaker 9 = Bob"}, tier_of=ASK,
+          allowed=in_box, framework=ON)))
+check("a file Atlas did not make is never changed", "not a transcript Atlas made" in refused(
+    lambda: T.prepare_names({"path": str(box / "Done before - transcript.md"),
+                             "words": "Speaker 1 = Grandma"}, tier_of=ASK,
+                            allowed=in_box, framework=ON)))
+check("naming asks first too", "asks first" in refused(lambda: T.prepare_names(
+    {"path": str(named_file), "words": "Speaker 1 = Grandma"},
+    tier_of=lambda a: "auto", allowed=in_box, framework=ON)))
+copies = []
+nout = T.run_names(nplan, snapshot=lambda path: copies.append(Path(path).read_bytes())
+                   or {"ok": True})
+after = named_file.read_text(encoding="utf-8")
+check("after the card the old version is copied first, then the names change",
+      nout["ok"] and copies == [before_bytes]
+      and "] Grandma: We lived by the river." in after and "] Speaker 1:" not in after
+      and "] You: We lived by the river." in after, after)
+check("the header lists the new names and remembers who was who",
+      'speakers: ["You", "Grandma"]' in after
+      and 'named_speakers: {"Speaker 1": "Grandma"}' in after
+      and "Speakers: You, Grandma." in after, after)
+check("the words people said are untouched",
+      after.count("We lived by the river.") == before_bytes.decode().count(
+          "We lived by the river."))
+check("a stale card changes nothing", "changed after the card" in T.run_names(
+    nplan, snapshot=lambda p: {"ok": True})["error"])
+again_plan, _ = T.prepare_names({"path": str(named_file), "words": "Grandma = Nana"},
+                                tier_of=ASK, allowed=in_box, framework=ON)
+no_copy = T.run_names(again_plan, snapshot=lambda p: {"ok": False})
+check("if the old version cannot be copied, nothing is changed",
+      no_copy["ok"] is False and "Grandma" in named_file.read_text(encoding="utf-8"))
+T.run_names(again_plan, snapshot=lambda p: {"ok": True})
+renamed_twice = named_file.read_text(encoding="utf-8")
+check("a second rename keeps the first label's history",
+      'named_speakers: {"Speaker 1": "Nana"}' in renamed_twice
+      and renamed_twice.count("named_speakers:") == 1
+      and renamed_twice.split("\n")[0] == "---", renamed_twice[:400])
+
+# The real File Guardian, in a private home: the copy really lands there.
+os.environ["OPENJARVIS_HOME"] = str(tmp / "guardian-home")
+os.environ["JARVIS_GUARDIAN_FOLDERS"] = str(box)
+side_b = box / "Side B - transcript.md"
+real_plan, _ = T.prepare_names({"path": str(side_b), "words": "You = Tanner"},
+                               tier_of=ASK, allowed=in_box, framework=ON)
+real_out = T.run_names(real_plan)
+check("with the real File Guardian the rename happens and the old bytes are stored",
+      real_out.get("ok") and "] Tanner:" in side_b.read_text(encoding="utf-8")
+      and any(p.is_file() for p in (tmp / "guardian-home").rglob("*")), str(real_out))
+
 # --- through the agent ----------------------------------------------------------
 try:
     import jarvis_agent as AG
@@ -350,8 +417,10 @@ if AG is not None:
           tool.gate_lookup_name({"action": "transcribe"}) == "recording_transcript_write"
           and tool.gate_lookup_name({"action": "transcripts"}) == "file_read"
           and tool.gate_lookup_name({"action": "make_file"}) == "office_create_file")
+    check("agent: naming speakers is decided under transcript_speaker_names",
+          tool.gate_lookup_name({"action": "name_speakers"}) == "transcript_speaker_names")
     check("agent: both actions are in the tool's own list",
-          {"transcribe", "transcripts"} <= set(
+          {"transcribe", "transcripts", "name_speakers"} <= set(
               tool.schema()["function"]["parameters"]["properties"]["action"]["enum"]))
     st_plan, said = AG._prepare_my_files({"action": "transcripts"})
     check("agent: the list needs no plan of its own", st_plan == {"status": True} and said)

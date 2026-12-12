@@ -4548,3 +4548,21 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "cloud_review": ("no", "outbound", "sends the exact packet shown on the card - the redacted diff (or, for a large change, the stated bounded subset with every changed file listed and the omitted lines counted), the review question and the test results - to DeepSeek for one bounded review; the cloud returns findings only, the local model makes every edit and runs every test, and what is sent cannot be taken back"),
 })
+
+# --------------------------------------------------------------------------
+#   Naming the speakers in a transcript (jarvis_transcripts.py step 3, 2026-12-12)
+# --------------------------------------------------------------------------
+# `transcript_speaker_names` is the action the `my_files` tool's `name_speakers` is
+# asked under: the speaker labels in ONE transcript Atlas made are renamed in
+# place, after the File Guardian has copied the old version. Its own "ask" line
+# is in both shipped settings copies and the module refuses any other tier.
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + repair tool).
+_TOOL_ACTIONS.update({
+    "transcript_speaker_names": "transcript_speaker_names",
+})
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "transcript_speaker_names",  # jarvis_transcripts.py acts only on tier "ask": ONE card per transcript; a denial answers that transcript, never a standing rule (2026-12-12)
+}
+_RISK.update({
+    "transcript_speaker_names": ("yes", "local", "changes only the speaker names in ONE transcript file Atlas made (for example Speaker 1 becomes Grandma) - never the words people said; the version before is saved by the File Guardian first, so it can be put back; nothing is sent anywhere"),
+})

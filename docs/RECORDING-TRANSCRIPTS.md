@@ -77,8 +77,8 @@ The time is how far into the recording the line was said.
 ### Where the pieces are
 
 - `backend/jarvis_transcripts.py` (and its `jarvis-backend/` twin)
-- The chat door: `my_files` actions `transcribe` and `transcripts` in
-  `backend/jarvis_agent.py`
+- The chat door: `my_files` actions `transcribe`, `transcripts` and
+  `name_speakers` in `backend/jarvis_agent.py`
 - The card's rows: the end of `jarvis-backend/jarvis_gate.py`, carried to an
   installed PC by `tools/repair_live_backend_gaps.py`
 - Tests: `backend/test_transcripts.py`
@@ -135,6 +135,51 @@ drop-in plug-in does.
 5. Wait a minute or two, then ask "how are my transcripts going?". Check it
    says the folder is carrying on, and later "3 of 3 done - finished".
 6. Ask for the same folder again. Check Atlas says there is nothing left to do.
+
+## Step 3: give the speakers names
+
+A transcript says "Speaker 1", "Speaker 2" because Atlas does not know who the
+voices are. Once you have read it, tell Atlas who is who, one transcript at a
+time:
+
+> In Tape 1 - transcript.md, Speaker 1 = Grandma; Speaker 2 = Uncle Joe
+
+What happens:
+
+1. **One approval card** names the transcript and each change, with how many
+   lines it changes ("Speaker 1 becomes Grandma (214 line(s))").
+2. After you approve, Atlas first saves the old version through the **File
+   Guardian** (the same safety copy the notes editor uses), then changes only
+   the names at the start of each line and in the header. The words people
+   said are never touched.
+3. If the copy cannot be saved, or the file changed after the card was shown,
+   nothing is changed.
+
+The header remembers who was who (`named_speakers: {"Speaker 1": "Grandma"}`),
+so a second rename ("Grandma = Nana") still knows where the name came from, and
+step 5 can use the names.
+
+Rules: only files Atlas itself made (their header says `transcribed_on: "this
+PC (Atlas)"`), only inside a listed folder, one card per transcript
+(`transcript_speaker_names`, tier "ask"). A name is up to 40 characters, with
+no colons, brackets or line breaks, because those would break the
+`[time] Name: words` lines.
+
+Honest limits:
+
+- Speaker numbers are per recording. "Speaker 1" in Tape 1 may be a different
+  person from "Speaker 1" in Tape 2, so each transcript is named on its own.
+- If the speaker model was not there, every line says plain "Speaker", and
+  naming it gives every line the same name. The card says so.
+
+## How to field-test step 3
+
+1. Open a finished transcript and decide who "Speaker 1" is.
+2. Ask Atlas: "in <that file>, Speaker 1 = Grandma".
+3. Check the card's line count looks right, then approve.
+4. Open the file: the names changed, the words did not.
+5. In the File Guardian (Settings), check the version before is listed and can
+   be put back.
 
 ## How to field-test step 1
 
