@@ -1154,7 +1154,7 @@ def _github_write_failed_line(name: str, result) -> str:
 
 #: Tools whose failure already has its own owner-facing sentence; the shared
 #: line below never doubles them.
-_OWN_FAILURE_LINE = GITHUB_ACTION_TOOLS + ("my_spending",)
+_OWN_FAILURE_LINE = GITHUB_ACTION_TOOLS + ("my_spending", "retirement_whatif", "product_check")
 TOOL_FAILED_NOTE = (
     "This tool did not work, and the owner has been told so in plain words. Do not "
     "make up a result, a number or a list to fill the gap. Say what you could not "
