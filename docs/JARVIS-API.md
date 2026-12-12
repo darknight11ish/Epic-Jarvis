@@ -34532,6 +34532,15 @@ Read-only: no card, no write, no route, no model.
 record naming a different phone), the near misses, the roster bite and both
 twins.
 
+### 173.9 A PC-screen action asked from the phone says it is the PC's, first (added 2026-12-12)
+
+The owner's ruling of 2026-12-12 ("Both your picks"): when the phone asks for something that acts on the PC's screen - `control_computer` (clicking or typing in a Windows program) or `browser_control` (driving a browser on the PC) - Atlas still does it on the PC, but says so first. Two places say it, both in `jarvis_agent._one_call` and only when `jarvis_surface.current()` is `phone`:
+
+- the answer itself gets one plain line, `ON_PC_FROM_PHONE_LINE` ("You asked from the phone, so this happens on your PC, not on the phone."), BEFORE the card is raised or the tool runs, once per turn however many such calls the turn makes;
+- the approval card's own words (its prompt and its detail text) start with `ON_PC_CARD_PREFIX` ("On your PC (asked from the phone): "), added before the card-length check so the card is never cut short by it.
+
+Nothing else changes: the card is the same card, decided the same way, and asked from the desktop (or with no surface known) the answer and the card are exactly as before. `backend/test_pc_screen_from_phone.py` drives one real `_one_call` with only the tool's prepare() and the gate replaced, and proves the order (line, then card), the once-per-turn rule, the card's words and the unchanged desktop path.
+
 ## 174. Opening an app on your phone, and starting a media search (backend only, added 2026-11-01)
 
 The owner asked, in these words:
