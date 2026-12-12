@@ -22000,6 +22000,23 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 announce(dropped)
             except Exception:
                 pass
+        # Buttons inside the answer (jarvis_answer_buttons.py, 2026-12-12): when
+        # the answer ends by asking something with an obvious set of answers,
+        # one `: jarvis-buttons {json}` comment before the last chunk. A button
+        # only types words for the owner; it never approves anything.
+        buttons = None
+        try:
+            import jarvis_answer_buttons as _JAB
+            buttons = _JAB.buttons_for("".join(answer), spoken=bool(watch.spoken),
+                                       crisis=bool(watch.crisis))
+            if buttons and out.sse and last is not None and (last.ended or last.finish):
+                if not out.send(_JAB.stream_line("".join(answer), spoken=bool(watch.spoken),
+                                                 crisis=bool(watch.crisis))):
+                    raise ClientGone()
+        except ClientGone:
+            raise
+        except Exception:                                  # noqa: BLE001
+            buttons = None    # no buttons costs the buttons, never the answer
         if out.sse:
             if last is not None and (last.ended or last.finish):
                 out.send(_sse(_chunk(cid, created, cur["model"], {}, finish or "stop")))
@@ -22014,6 +22031,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             }
             if watch.spending_id:
                 body_out["jarvis_table"] = watch.spending_id   # GET /api/chat/table?id=
+            if buttons:
+                body_out["jarvis_buttons"] = buttons           # jarvis_answer_buttons.py
             out.send(json.dumps(body_out, ensure_ascii=False,
                                 separators=(",", ":")).encode("utf-8") + b"\n")
     except ClientGone:

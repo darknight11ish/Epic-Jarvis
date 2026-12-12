@@ -6621,6 +6621,30 @@ the note: the change raises its ordinary card. The PC's main window and quick ba
 phone draw them as buttons under the answer; a tap sends the number, and the
 buttons go after five minutes or with the next message.
 
+**Buttons inside answers** (2026-12-12, `jarvis_answer_buttons.py`). Any
+answer the model writes - not only the quick lane's "which one?" - can end with
+buttons. After the answer, and before the stream's last chunk, the PC writes
+ONE SSE comment when the answer ends by asking something with an obvious set
+of answers:
+
+```
+: jarvis-buttons {"kind":"choices","options":["Tuesday","Thursday"]}
+: jarvis-buttons {"kind":"number","min":0,"max":100,"step":1,"value":50}
+: jarvis-buttons {"kind":"confirm","yes":"Do it","no":"Not now","send_yes":"Yes, go ahead.","send_no":"No, not now."}
+```
+
+`choices` is a list of two to four short items with a question just before or
+after it; `number` is a question with a range ("from 0 to 100", "on a scale of
+1 to 5"); `confirm` is a question that starts "Should I", "Want me to", "Would
+you like me to" and the like. A `stream: false` body carries the same object as
+`jarvis_buttons`. A spoken answer and a crisis answer never get buttons.
+**A button is typing, never approving:** a tap sends the option's words, the
+number, or "Yes, go ahead." / "No, not now." as the owner's next typed message,
+so anything it leads to still raises its own card. The PC's main window and
+quick bar (`offerAnswerButtons()`, `answer-buttons.js`) and the phone
+(`net/AnswerButtons.kt`, Home) draw the same buttons; they go with the next
+message or after five minutes, and a half written message in the box is kept.
+
 **A temporary chat** still sets the reminder - it is an action, not memory -
 and, as for any temporary chat, the chat is not kept and nothing is learned.
 

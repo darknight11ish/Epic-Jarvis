@@ -592,6 +592,8 @@ data class HomeState(
     val cloudCard: com.jarvis.client.net.CloudOffer.Card? = null,
     /** "Which one?" buttons under the answer ([com.jarvis.client.net.AnswerChoices]). */
     val choices: List<com.jarvis.client.net.AnswerChoices.Choice> = emptyList(),
+    /** Buttons for the question the answer ends on ([com.jarvis.client.net.AnswerButtons]). */
+    val answerButtons: com.jarvis.client.net.AnswerButtons.Buttons? = null,
     /**
      * The Undo strip for the newest inbox tidy still open to it ("Inbox tidy
      * by voice", 2026-09-28; docs/JARVIS-API.md section 95), or null when
@@ -1096,6 +1098,10 @@ data class HomeActions(
     /** A tap on one of [HomeState.choices], and their five minutes running out. */
     val onPickChoice: (String) -> Unit = {},
     val onChoicesExpired: () -> Unit = {},
+    /** A tap on one of [HomeState.answerButtons] (the words it sends), and
+     *  their five minutes running out. A tap approves nothing. */
+    val onAnswerButton: (String) -> Unit = {},
+    val onAnswerButtonsExpired: () -> Unit = {},
     /** Dismisses [HomeState.cloudOffer] without asking anything. */
     val onDismissCloudOffer: () -> Unit = {},
     /**
@@ -2114,6 +2120,9 @@ private fun ConversationList(
                 choices = state.choices,
                 onPickChoice = actions.onPickChoice,
                 onChoicesExpired = actions.onChoicesExpired,
+                answerButtons = state.answerButtons,
+                onAnswerButton = actions.onAnswerButton,
+                onAnswerButtonsExpired = actions.onAnswerButtonsExpired,
                 onTryCloud = actions.onTryCloud,
                 onDismissCloudOffer = actions.onDismissCloudOffer,
                 used = UsedAnswer(
@@ -4177,6 +4186,10 @@ private fun Reply(
     choices: List<com.jarvis.client.net.AnswerChoices.Choice> = emptyList(),
     onPickChoice: (String) -> Unit = {},
     onChoicesExpired: () -> Unit = {},
+    // Buttons inside answers ([com.jarvis.client.net.AnswerButtons]).
+    answerButtons: com.jarvis.client.net.AnswerButtons.Buttons? = null,
+    onAnswerButton: (String) -> Unit = {},
+    onAnswerButtonsExpired: () -> Unit = {},
     // "A cloud model could give this one a second look."
     // (jarvis_router.choose(), gate "offer" - docs/JARVIS-API.md, "`offer`
     // in `X-Jarvis-Route`"): the lane [com.jarvis.client.net.CloudOffer]
@@ -4361,6 +4374,16 @@ private fun Reply(
                     for (choice in choices) {
                         Quiet("${choice.id}. ${choice.label}", onClick = { onPickChoice(choice.id) })
                     }
+                }
+                // Buttons inside the answer: a tap types words and sends
+                // them, exactly as typing would; it never approves anything.
+                if (choices.isEmpty() && answerButtons != null && !crisis) {
+                    androidx.compose.runtime.LaunchedEffect(answerButtons) {
+                        kotlinx.coroutines.delay(com.jarvis.client.net.AnswerButtons.TTL_MS)
+                        onAnswerButtonsExpired()
+                    }
+                    Gap(6)
+                    AnswerButtonsRow(answerButtons, onAnswerButton)
                 }
                 // 2026-12-11, "local self-check first": an offer that only LOOKED
                 // earned is shown when the local answer FAILED its quick check
@@ -6949,6 +6972,49 @@ private fun MoreRow(
                 color = LocalChrome.current.textMid,
                 modifier = Modifier.padding(start = 16.dp, top = 2.dp),
             )
+        }
+    }
+}
+
+/**
+ * Buttons inside answers ([com.jarvis.client.net.AnswerButtons], 2026-12-12):
+ * the same three kinds the desktop draws - one button per option, Do it /
+ * Not now, or a slider with Send. Every one only sends words.
+ */
+@Composable
+private fun AnswerButtonsRow(
+    buttons: com.jarvis.client.net.AnswerButtons.Buttons,
+    onWords: (String) -> Unit,
+) {
+    when (buttons) {
+        is com.jarvis.client.net.AnswerButtons.Buttons.Choices -> {
+            for (option in buttons.options) {
+                Quiet(option, onClick = { onWords(option) })
+            }
+        }
+        is com.jarvis.client.net.AnswerButtons.Buttons.Confirm -> {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Quiet(buttons.yes, onClick = { onWords(buttons.sendYes) })
+                Quiet(buttons.no, onClick = { onWords(buttons.sendNo) })
+            }
+        }
+        is com.jarvis.client.net.AnswerButtons.Buttons.Number -> {
+            var position by androidx.compose.runtime.remember(buttons) {
+                androidx.compose.runtime.mutableFloatStateOf(buttons.value.toFloat())
+            }
+            val picked = com.jarvis.client.net.AnswerButtons.snap(buttons, position)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.Slider(
+                    value = position,
+                    onValueChange = { position = it },
+                    valueRange = buttons.min.toFloat()..buttons.max.toFloat(),
+                    steps = buttons.stops,
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { contentDescription = "Pick a number from ${buttons.min} to ${buttons.max}" },
+                )
+                Quiet("Send $picked", onClick = { onWords(picked.toString()) })
+            }
         }
     }
 }

@@ -467,6 +467,24 @@ class ChatSession(
         _choices.value = emptyList()
     }
 
+    private val _answerButtons = MutableStateFlow<AnswerButtons.Buttons?>(null)
+
+    /** Buttons for the question the answer on screen ends on
+     *  (`: jarvis-buttons`, [AnswerButtons]); null when it asked nothing a
+     *  button could answer. Cleared with the answer, like [choices]. */
+    val answerButtons: StateFlow<AnswerButtons.Buttons?> = _answerButtons.asStateFlow()
+
+    fun dismissAnswerButtons() {
+        _answerButtons.value = null
+    }
+
+    /** A tap on one of [answerButtons]: its words, sent as typed words. It
+     *  approves nothing - anything it leads to raises its own card. */
+    suspend fun pickAnswerButton(words: String) {
+        dismissAnswerButtons()
+        send(words, provenance = Provenance.TYPED)
+    }
+
     /** A tap on a choice: the number, sent as typed words. */
     suspend fun pickChoice(id: String) {
         dismissChoices()
@@ -801,6 +819,7 @@ class ChatSession(
         _cloudOffer.value = null
         _cloudCard.value = null
         _choices.value = emptyList()
+        _answerButtons.value = null
         // A temporary question goes only to a PC that says it can hold one -
         // asked again now, since the PC may have changed since it was turned on.
         val asTemporary = _temporary.value
@@ -1159,6 +1178,11 @@ class ChatSession(
                                 if (call === c) _tableId.value = result.id
                                 false
                             }
+                            is ChatChunkParser.Result.Buttons -> {
+                                // Drawn once the answer is done; same guard.
+                                if (call === c) _answerButtons.value = result.buttons
+                                false
+                            }
                             ChatChunkParser.Result.Ignored -> false
                         }
                     }
@@ -1411,6 +1435,7 @@ class ChatSession(
         _cloudOffer.value = null
         _cloudCard.value = null
         _choices.value = emptyList()
+        _answerButtons.value = null
         // A project chat is one conversation's: a new one starts ordinary.
         _project.value = null
     }
