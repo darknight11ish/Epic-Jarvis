@@ -3,7 +3,7 @@
 The owner's feature list, as data: 185 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 08f4a5603cbe67aa2e6bcdc617c9ee062b317e483a3b748b5a791d09e398210a); the apps' Features pages read their own
+`features/features.json` (sha256 2229691ae0c4fa8f629ffc5d1de0a32f82dc9e802f956f8264c970c4271562d5); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "08f4a5603cbe67aa2e6bcdc617c9ee062b317e483a3b748b5a791d09e398210a"
+SOURCE_SHA256 = "2229691ae0c4fa8f629ffc5d1de0a32f82dc9e802f956f8264c970c4271562d5"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -1727,10 +1727,11 @@ FEATURES = (
         "group": "The PC itself",
         "title": "Undo",
         "what": "The changes you can still undo.",
-        "where": "Brain, Work, Undo shelf. On the phone it is the shelf on Jobs and approvals.",
+        "where": "Brain, Work, Undo shelf. On the phone it is the shelf on Jobs and approvals. Asking \"what did you do today?\" shows the last day of approvals and changes in the chat, with Undo only where a change can be undone.",
         "asks": "Undo itself never asks.",
         "limit": "Some things offer 10 minutes to undo; after that they are gone.",
         "surface": "both",
+        "aliases": ["what atlas did"],
         "covers": ["brain.work.undo", "work-and-attention"],
     },
     {

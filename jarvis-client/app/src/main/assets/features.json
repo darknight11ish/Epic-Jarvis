@@ -3060,13 +3060,16 @@
     "group": "The PC itself",
     "title": "Undo",
     "what": "The changes you can still undo.",
-    "where": "Brain, Work, Undo shelf. On the phone it is the shelf on Jobs and approvals.",
+    "where": "Brain, Work, Undo shelf. On the phone it is the shelf on Jobs and approvals. Asking \"what did you do today?\" shows the last day of approvals and changes in the chat, with Undo only where a change can be undone.",
     "asks": "Undo itself never asks.",
     "limit": "Some things offer 10 minutes to undo; after that they are gone.",
     "surface": "both",
     "covers": [
       "brain.work.undo",
       "work-and-attention"
+    ],
+    "aliases": [
+      "what atlas did"
     ],
     "must_mention": [
       "put back"

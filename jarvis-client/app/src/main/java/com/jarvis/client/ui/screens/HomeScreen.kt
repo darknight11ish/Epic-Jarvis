@@ -598,6 +598,9 @@ data class HomeState(
      *  typed message that asked for several things, or null. Drawn above the
      *  box until Run, "Send as I wrote it" or Cancel. */
     val planSteps: List<String>? = null,
+    /** "What Atlas did" (2026-12-12, data/DidTimeline.kt): the last day's rows,
+     *  newest first, or null when the card is closed. */
+    val didRows: List<com.jarvis.client.data.DidTimeline.Row>? = null,
     /**
      * The Undo strip for the newest inbox tidy still open to it ("Inbox tidy
      * by voice", 2026-09-28; docs/JARVIS-API.md section 95), or null when
@@ -1110,6 +1113,9 @@ data class HomeActions(
      *  "Send as I wrote it". Either way ONE ordinary typed message goes. */
     val onPlanRun: (List<String>) -> Unit = {},
     val onPlanCancel: () -> Unit = {},
+    val onDidUndo: (com.jarvis.client.data.DidTimeline.Row) -> Unit = {},
+    val onDidRefresh: () -> Unit = {},
+    val onDidClose: () -> Unit = {},
     /** Dismisses [HomeState.cloudOffer] without asking anything. */
     val onDismissCloudOffer: () -> Unit = {},
     /**
@@ -1844,6 +1850,9 @@ fun HomeScreen(
             }
             state.planSteps?.let { found ->
                 PlanPreviewCard(found, actions.onPlanRun, actions.onPlanCancel)
+            }
+            state.didRows?.let { rows ->
+                DidCard(rows, actions.onDidUndo, actions.onDidRefresh, actions.onDidClose)
             }
             Composer(
                 state,
@@ -7099,6 +7108,74 @@ private fun PlanPreviewCard(
             Quiet("Add a step", onClick = { steps.add("") })
             Quiet("Send as I wrote it", onClick = { onRun(emptyList()) })
             Quiet("Cancel", onClick = onCancel)
+        }
+    }
+}
+
+/**
+ * "What Atlas did" (2026-12-12): the cards you approved and the changes on the
+ * Undo shelf from the last day, newest first. Undo shows ONLY on a change the
+ * PC said can be undone, and it is the Undo shelf's own (held on a stale
+ * link); a change that cannot be undone says why. The same list as the
+ * desktop's (jarvis_hud.html showDidPanel), from contract/did-timeline-cases.json.
+ */
+@Composable
+private fun DidCard(
+    rows: List<com.jarvis.client.data.DidTimeline.Row>,
+    onUndo: (com.jarvis.client.data.DidTimeline.Row) -> Unit,
+    onRefresh: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val chrome = LocalChrome.current
+    val clock = androidx.compose.runtime.remember { java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT) }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(max = 320.dp)
+            .background(chrome.surface1)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        Text(
+            com.jarvis.client.data.DidTimeline.TITLE,
+            style = MaterialTheme.typography.bodyMedium,
+            color = chrome.textHi,
+            modifier = Modifier.semantics { heading() },
+        )
+        if (rows.isEmpty()) {
+            Text("Nothing in the last day.", style = MaterialTheme.typography.bodySmall, color = chrome.textLo)
+        }
+        rows.forEach { row ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
+                Text(
+                    clock.format(java.util.Date(row.atMs)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = chrome.textLo,
+                    modifier = Modifier.padding(end = 8.dp),
+                )
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        row.text + if (row.kind == "approved") " (you approved it)" else "",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = chrome.textHi,
+                    )
+                    if (!row.undo && row.why != null) {
+                        Text(
+                            "Can't be undone: ${row.why}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = chrome.textLo,
+                        )
+                    }
+                }
+                if (row.undo) {
+                    Quiet("Undo", onClick = { onUndo(row) },
+                        modifier = Modifier.semantics { contentDescription = "Undo: ${row.text}" })
+                }
+            }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Quiet("Refresh", onClick = onRefresh)
+            Quiet("Close", onClick = onClose)
         }
     }
 }

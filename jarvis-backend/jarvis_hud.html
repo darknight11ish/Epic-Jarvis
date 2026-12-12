@@ -3511,6 +3511,13 @@ html[data-hud-shell="split-stage"] .dock-label{
   .plan-preview li input{flex:1;min-width:0;font:inherit;color:inherit;background:transparent;border:1px solid var(--line, currentColor);border-radius:6px;padding:4px 6px}
   .plan-preview li button{padding:2px 7px}
   .plan-preview .plan-actions{display:flex;flex-wrap:wrap;gap:6px}
+  .did-panel .did-title{font-weight:600;margin:0 0 6px}
+  .did-panel ul{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:6px}
+  .did-panel li{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
+  .did-panel .did-when{opacity:.7;min-width:4.5em}
+  .did-panel .did-what{flex:1;min-width:0}
+  .did-panel .did-why{flex-basis:100%;opacity:.7;font-size:.9em}
+  .did-panel .did-note{margin:0 0 6px;opacity:.8}
 </style>
 
 <!-- ==================================================================== *
@@ -4253,6 +4260,8 @@ html[data-hud-shell="split-stage"] .dock-label{
                 fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
                 stroke-linejoin="round" aria-hidden="true" focusable="false"><path
                 d="M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 7v5l3 2"/></svg><span>History</span></button>
+        <button class="ghost history-open" id="hud-did-open" type="button"
+                title="What Atlas did in the last day, with Undo where it can be undone">What Atlas did</button>
         <button class="ghost history-toggle" id="history-toggle" type="button"
                 aria-pressed="false" aria-controls="log">Show full history</button>
       </div>
@@ -8421,6 +8430,144 @@ function offerPlanPreview(text){
   return true;
 }
 
+/* "What Atlas did" (2026-12-12): ONE list, newest first, of the cards the owner
+ * approved (`/api/pending`'s `history`) and the changes on the undo shelf
+ * (`/api/undo`), from the last day. Undo is drawn ONLY on a shelf entry that
+ * says it can be undone - an approval alone says nothing about how to reverse
+ * it, so it gets none. didRows is pure and held to the same cases as the
+ * phone's DidTimeline (contract/did-timeline-cases.json). */
+/*DID-ROWS-BEGIN*/
+const DID_WINDOW_HOURS = 24;
+const DID_MAX_ROWS = 30;
+function didNum(v){ return (typeof v === "number" && isFinite(v)) ? v : null; }
+function didWords(a){
+  if(typeof a !== "string") return "";
+  const t = a.replace(/[_.\-]+/g, " ").replace(/\s+/g, " ").trim();
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : "";
+}
+function didFirst(...xs){
+  for(const x of xs){ if(typeof x === "string" && x.trim()) return x.trim(); }
+  return "";
+}
+function didRows(history, shelf, nowMs){
+  const since = nowMs - DID_WINDOW_HOURS * 3600 * 1000;
+  const out = [];
+  for(const h of (Array.isArray(history) ? history : [])){
+    if(!h || typeof h !== "object") continue;
+    if(h.id === undefined || h.id === null || h.id === "") continue;
+    if(String(h.state || h.outcome || "").toLowerCase() !== "approved") continue;
+    const t = [h.decided_at, h.decided, h.created_at, h.created].map(didNum).find(x => x !== null);
+    if(t === undefined) continue;
+    const at = Math.round(t * 1000);
+    if(at < since) continue;
+    const text = didFirst(h.notice && h.notice.title, h.summary, h.notice && h.notice.body, h.detail_one_line, h.what) || didWords(h.action);
+    if(!text) continue;
+    out.push({ id: String(h.id), at_ms: at, text, kind: "approved", undo: false, why: null });
+  }
+  for(const u of (Array.isArray(shelf) ? shelf : [])){
+    if(!u || typeof u !== "object") continue;
+    if(u.id === undefined || u.id === null || u.id === "") continue;
+    if(String(u.category || "").toLowerCase() === "hold") continue;
+    const at = didNum(u.at_ms);
+    if(at === null || at < since) continue;
+    const text = didFirst(u.label, u.what) || didWords(u.action) || didWords(u.kind);
+    if(!text) continue;
+    // Either name says it can be undone, the way the Brain's Undo shelf reads it
+    // (brain.js) - and the PC still refuses an Undo it cannot do.
+    const can = u.revertible === true || u.reversible === true;
+    const why = !can ? (didFirst(u.reason) || null) : null;
+    out.push({ id: String(u.id), at_ms: at, text, kind: "change", undo: can, why });
+  }
+  out.sort((a, b) => b.at_ms - a.at_ms);
+  return out.slice(0, DID_MAX_ROWS);
+}
+/*DID-ROWS-END*/
+
+function didWhen(ms){
+  try { return new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
+  catch(e){ return ""; }
+}
+
+/* Draws the panel in the conversation, from the two reads. Reading is never
+ * held by a stale link; Undo is (rule 4), and it is ONE POST of the shelf's own
+ * id to the route the Brain's Undo shelf already uses. */
+async function showDidPanel(){
+  document.querySelectorAll("#log .did-panel").forEach(el => el.remove());
+  const bubble = addMessage("system", "");
+  const msg = bubble.closest(".msg");
+  msg.classList.add("did-panel");
+  bubble.textContent = "";
+  const title = document.createElement("p");
+  title.className = "did-title";
+  title.textContent = "What Atlas did in the last day";
+  const note = document.createElement("p");
+  note.className = "did-note";
+  note.setAttribute("role", "status");
+  const list = document.createElement("ul");
+  const actions = document.createElement("div");
+  actions.className = "answer-choices";
+  const mk = (label, fn) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = label;
+    b.addEventListener("click", fn);
+    return b;
+  };
+  actions.append(mk("Refresh", () => showDidPanel()), mk("Close", () => msg.remove()));
+  bubble.append(title, note, list, actions);
+  note.textContent = "Reading…";
+  let history = [], shelf = [], failed = 0;
+  try {
+    const r = await jfetch("/api/pending", { headers: { "X-Jarvis-Client": "hud" } });
+    if(r.ok){ const j = await r.json(); history = (j && Array.isArray(j.history)) ? j.history : []; } else failed++;
+  } catch(e){ failed++; }
+  try {
+    const r = await jfetch("/api/undo", { headers: { "X-Jarvis-Client": "hud" } });
+    if(r.ok){ const j = await r.json(); shelf = (j && Array.isArray(j.shelf)) ? j.shelf : (Array.isArray(j) ? j : []); } else failed++;
+  } catch(e){ failed++; }
+  const rows = didRows(history, shelf, Date.now());
+  note.textContent = failed === 2 ? "I couldn't reach your PC, so there's nothing to show yet."
+    : rows.length ? (failed ? "Part of the list could not be read, so it may be missing something." : "")
+    : (failed ? "Part of the list could not be read, and the rest is empty." : "Nothing in the last day.");
+  note.hidden = !note.textContent;
+  list.replaceChildren(...rows.map(row => {
+    const li = document.createElement("li");
+    const when = document.createElement("span");
+    when.className = "did-when";
+    when.textContent = didWhen(row.at_ms);
+    const what = document.createElement("span");
+    what.className = "did-what";
+    what.textContent = row.text + (row.kind === "approved" ? " (you approved it)" : "");
+    li.append(when, what);
+    if(row.undo){
+      const b = mk("Undo", async () => {
+        if(memoryDoorLinkStale()){ note.hidden = false; note.textContent = "The link to your PC is stale, so nothing was undone. Wait for it to reconnect, then press Undo again."; return; }
+        b.disabled = true;
+        try {
+          const r = await jfetch("/api/undo/revert", { method: "POST",
+            headers: { "Content-Type": "application/json", "X-Jarvis-Client": "hud" },
+            body: JSON.stringify({ id: row.id }) });
+          let j = null; try { j = await r.json(); } catch(e){ /* no words is still an answer */ }
+          note.hidden = false;
+          if(r.ok){ note.textContent = "Undone: " + row.text + "."; b.remove(); }
+          else { b.disabled = false; note.textContent = (j && (j.error || j.message)) || ("The PC refused that (HTTP " + r.status + "), so nothing was undone."); }
+        } catch(e){ b.disabled = false; note.hidden = false; note.textContent = "I couldn't reach your PC, so nothing was undone."; }
+      });
+      b.setAttribute("aria-label", "Undo: " + row.text);
+      li.append(b);
+    } else if(row.why){
+      const why = document.createElement("span");
+      why.className = "did-why";
+      why.textContent = "Can't be undone: " + row.why;
+      li.append(why);
+    }
+    return li;
+  }));
+}
+(function(){
+  const open = document.getElementById("hud-did-open");
+  if(open) open.addEventListener("click", () => showDidPanel());
+})();
+
 /*FQ-PURE-BEGIN*/
 /* FOLLOW-UP QUEUE (2026-12-11; an idea from the Ares chat app). Messages typed
  * while Atlas is still answering wait in a visible list and go out one at a
@@ -8812,6 +8959,9 @@ async function send(){
         if(route.ui_pref && typeof route.ui_pref === "object"){
           saveUiPref(String(route.ui_pref.key || ""), route.ui_pref.on);
         }
+        // "What did you do today?" (2026-12-12): the panel this window draws
+        // from its own two reads; the PC only names it.
+        if(route.ui_show === "did") showDidPanel();
         if(typeof route.face_tuning === "string"){
           const change = route.face_tuning;
           Promise.all([import("./animal-shared.js"), import("./face-tuning.js")]).then(([a, t]) => {

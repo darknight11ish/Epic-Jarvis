@@ -6668,6 +6668,23 @@ Live) is answered by the quick path with no model, and the reply carries
 that asked applies it to its own switch and nothing else. The PC writes
 nothing.
 
+**What Atlas did** (2026-12-12, `jarvis_ui_prefs.py` `SHOWS`). Asking "what
+did you do today?" (or "show me what you did", "what Atlas did", typed or in
+Atlas Live) is answered by the quick path with no model, and the reply carries
+`"ui_show": "did"` in `X-Jarvis-Route`. The PC's main window (also its **What
+Atlas did** button above the chat) and the phone then draw ONE list, newest
+first, of the last day: the cards the owner approved (from `/api/pending`'s
+`history`) and the changes on the Undo shelf (`/api/undo`), at most 30 rows.
+Nothing new is read and no route is added. **Undo** shows only on a shelf entry
+whose `revertible` or `reversible` is true, the way the Undo shelf already reads
+it, and it is the shelf's own `POST /api/undo/revert` with that entry's id; it is
+held while the link is stale (rule 4), and the PC's own refusal words are shown.
+An approval alone has no Undo, because nothing says how to reverse it; a change
+that cannot be undone shows the PC's reason; a message still in its send window
+(`category: "hold"`) is not listed. Both apps are held to one cases file
+(`contract/did-timeline-cases.json`). The quick bar has no list of its own and
+opens the Brain at Work instead.
+
 **A temporary chat** still sets the reminder - it is an action, not memory -
 and, as for any temporary chat, the chat is not kept and nothing is learned.
 

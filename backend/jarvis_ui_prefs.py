@@ -110,3 +110,46 @@ def said(key: str, on: bool) -> str:
     return (f"{name} is off in the app you asked from. Say \"turn on "
             f"{name.lower()}\" to bring it back. It's also in Settings, "
             "Chat helpers.")
+
+
+# -- panels shown by asking ---------------------------------------------------
+#
+# "What did you do today?" (2026-12-12, the owner's "What Atlas did" timeline):
+# a panel each app draws from two reads it already makes - the cards the owner
+# approved (`/api/pending`'s `history`) and the undo shelf (`/api/undo`). The
+# sentence only names the panel, in X-Jarvis-Route `ui_show`; the PC reads,
+# writes and decides nothing for it. Matched WHOLE, so "what did you do with my
+# file?" is still a question for the model.
+
+SHOWS = {
+    "did": (
+        "What Atlas did",
+        "Here's what I did in the last day, newest first. Anything I can undo has an Undo button.",
+    ),
+}
+
+_DID = re.compile(
+    r"(?:(?:so |and )?what (?:did|have) (?:you|atlas|jarvis) (?:do|done)"
+    r"(?: (?:today|so far|lately|recently|in the last day|for me today|for me))?"
+    r"|what (?:atlas|jarvis) did(?: today)?"
+    r"|(?:show|open|show me|open up) (?:me )?(?:what (?:you|atlas|jarvis) did|what atlas did"
+    r"|the what atlas did (?:list|panel)|your activity|what you(?:'ve| have) done)(?: today)?"
+    r"|(?:show me |show |open )?the (?:what atlas did|activity) (?:list|panel|timeline)"
+    r"|what (?:atlas|jarvis) did timeline)"
+)
+
+
+def parse_show(s: str) -> Optional[str]:
+    """The panel a sentence asks to see, or None. Already lower-cased words."""
+    t = re.sub(r"[.!?]+$", "", (s or "").strip().lower())
+    t = re.sub(r"\s+(?:please|thanks|thank you)$", "", t)
+    t = re.sub(r"^(?:please|can you|could you|atlas,?|jarvis,?|hey atlas,?)\s+", "", t)
+    t = t.replace("\u2019", "'")
+    if _DID.fullmatch(t):
+        return "did"
+    return None
+
+
+def said_show(name: str) -> str:
+    return SHOWS[name][1]
+

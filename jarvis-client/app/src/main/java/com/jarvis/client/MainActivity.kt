@@ -1573,6 +1573,10 @@ class MainActivity : FragmentActivity() {
         // until Run, "Send as I wrote it" or Cancel. Nothing is sent before.
         var planSteps by remember { mutableStateOf<List<String>?>(null) }
         var planOriginal by remember { mutableStateOf("") }
+        // "What Atlas did" (2026-12-12, data/DidTimeline.kt): open when the
+        // owner asked "what did you do today?". Built from the Inbox's own two
+        // lists, so nothing new is read.
+        var didOpen by rememberSaveable { mutableStateOf(false) }
 
         // A share from another app's share sheet arrives as an Intent extra,
         // not through the runtime, so it is picked up here rather than sent
@@ -2147,6 +2151,15 @@ class MainActivity : FragmentActivity() {
             chat.consumeUiPrefChange()
             com.jarvis.client.data.UiPrefs.set(this@MainActivity, key, on)
             JarvisRuntime.setNotice(com.jarvis.client.data.UiPrefTable.notice(key, on))
+        }
+        // "What did you do today?" by chat or Atlas Live (X-Jarvis-Route
+        // `ui_show`): open What Atlas did, after reading both lists again.
+        val uiShowWish by chat.uiShow.collectAsState()
+        LaunchedEffect(uiShowWish) {
+            if (uiShowWish != com.jarvis.client.data.DidTimeline.SHOW_DID) return@LaunchedEffect
+            chat.consumeUiShow()
+            didOpen = true
+            JarvisRuntime.refreshInbox()
         }
         // "Inbox tidy by voice" (2026-09-28; docs/JARVIS-API.md section 95):
         // the newest tidy still open to Undo, as the PC last said - its
@@ -4592,6 +4605,11 @@ class MainActivity : FragmentActivity() {
                                 uiPrefs[com.jarvis.client.data.UiPrefTable.ANSWER_BUTTONS] != false
                             },
                             planSteps = planSteps,
+                            didRows = if (didOpen) {
+                                com.jarvis.client.data.DidTimeline.rows(pastApprovals, undo, System.currentTimeMillis())
+                            } else {
+                                null
+                            },
                             inboxTidy = inboxTidyHeld?.let { held ->
                                 com.jarvis.client.net.InboxTidy.strip(
                                     com.jarvis.client.net.InboxTidy.aged(
@@ -5213,6 +5231,23 @@ class MainActivity : FragmentActivity() {
                                     planSteps = null
                                     if (draft.isBlank()) draft = planOriginal
                                 },
+                                // What Atlas did: Undo is the Undo shelf's own
+                                // (JarvisRuntime.revert), held on a stale link
+                                // there, and only drawn where the PC said a
+                                // change can be undone.
+                                onDidUndo = { row ->
+                                    val entry = undo.firstOrNull { it.id == row.id && it.canRevert }
+                                    if (entry != null) {
+                                        scope.launch {
+                                            val r = JarvisRuntime.revert(entry)
+                                            if (r is com.jarvis.client.net.ApiResult.Ok) {
+                                                JarvisRuntime.setNotice("Undone: ${row.text}.")
+                                            }
+                                        }
+                                    }
+                                },
+                                onDidRefresh = { scope.launch { JarvisRuntime.refreshInbox() } },
+                                onDidClose = { didOpen = false },
                                 onDismissCloudOffer = { chat.dismissCloudOffer() },
                                 // "Inbox tidy by voice": Undo, one tap, no
                                 // card. Held on a stale link in the runtime.

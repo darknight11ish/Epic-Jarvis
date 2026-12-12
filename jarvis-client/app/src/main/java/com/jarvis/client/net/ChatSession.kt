@@ -581,6 +581,20 @@ class ChatSession(
         _uiPrefChange.value = null
     }
 
+    private val _uiShow = MutableStateFlow<String?>(null)
+
+    /**
+     * "What did you do today?" (What Atlas did, 2026-12-12,
+     * [com.jarvis.client.data.DidTimeline.showFromRoute]): the panel the
+     * answer asks this phone to show, or null. `MainActivity` opens it once,
+     * then calls [consumeUiShow].
+     */
+    val uiShow: StateFlow<String?> = _uiShow.asStateFlow()
+
+    fun consumeUiShow() {
+        _uiShow.value = null
+    }
+
     private val _faceTuningChange = MutableStateFlow<String?>(null)
 
     /**
@@ -827,6 +841,7 @@ class ChatSession(
         _menuChange.value = null
         _screenshotChange.value = null
         _uiPrefChange.value = null
+        _uiShow.value = null
         _callRecordDirective.value = null
         _fileUnder.value = null
         _topicPick.value = null
@@ -1068,6 +1083,8 @@ class ChatSession(
                         _screenshotChange.value = ScreenshotRoute.fromRoute(routeHeader)
                         // "Turn off the plan preview": this phone's own switch.
                         _uiPrefChange.value = com.jarvis.client.data.UiPrefTable.fromRoute(routeHeader)
+                        // "What did you do today?": open What Atlas did here.
+                        _uiShow.value = com.jarvis.client.data.DidTimeline.showFromRoute(routeHeader)
                         // "Record call" (2026-11-04): arm or stop this phone's
                         // call recorder. A machine directive, read from the
                         // same header - nothing is said on screen by it.
@@ -1446,6 +1463,7 @@ class ChatSession(
         _menuChange.value = null
         _screenshotChange.value = null
         _uiPrefChange.value = null
+        _uiShow.value = null
         _callRecordDirective.value = null
         _fileUnder.value = null
         _topicPick.value = null

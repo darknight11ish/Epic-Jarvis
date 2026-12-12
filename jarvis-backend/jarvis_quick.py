@@ -7684,13 +7684,23 @@ def _ui_pref(s: str) -> Optional[Intent]:
     except Exception:
         return None
     got = UP.parse(s)
-    return Intent("ui_pref", got) if got else None
+    if got:
+        return Intent("ui_pref", got)
+    # "What did you do today?" names a panel the asking app draws (ui_show).
+    show = getattr(UP, "parse_show", lambda _s: None)(s)
+    return Intent("ui_show", {"show": show}) if show else None
 
 
 def _run_ui_pref(f: dict) -> Result:
     import jarvis_ui_prefs as UP
     key, on = str(f["key"]), bool(f["on"])
     return Result(UP.said(key, on), "ui_pref", ui_pref={"key": key, "on": on})
+
+
+def _run_ui_show(f: dict) -> Result:
+    import jarvis_ui_prefs as UP
+    name = str(f["show"])
+    return Result(UP.said_show(name), "ui_show", ui_show=name)
 
 
 def _menu_visibility(s: str) -> Optional[Intent]:
@@ -39479,6 +39489,10 @@ class Result:
     # "on"} for the app that heard it to apply to its own Chat helpers switch.
     # None for every other answer.
     ui_pref: Optional[dict] = None
+    # "What did you do today?" (jarvis_ui_prefs.py SHOWS, 2026-12-12): the name
+    # of a panel the app that heard it draws from its own reads ("did"). None
+    # for every other answer.
+    ui_show: Optional[str] = None
     # Sharpness or frame rate asked for by voice or chat (2026-09-28): one of
     # jarvis_animal.DEVICE_CHANGES. Per device, so the PC changes nothing -
     # the app that asked applies it to itself (jarvis_animal.step_device).
@@ -42660,6 +42674,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_screenshot_set(f)
     if n == "ui_pref":
         return _run_ui_pref(f)
+    if n == "ui_show":
+        return _run_ui_show(f)
     if n == "menu_visibility":
         return _run_menu_visibility(f)
     if n == "settings_bool":
@@ -45832,6 +45848,9 @@ def route_fields(res: Result) -> dict:
     if res.ui_pref:
         # A chat helper's switch (jarvis_ui_prefs.py): per device, additive.
         out["ui_pref"] = dict(res.ui_pref)
+    if res.ui_show:
+        # A panel the asking app draws from its own reads (jarvis_ui_prefs.py).
+        out["ui_show"] = str(res.ui_show)
     if res.menu_visibility:
         # "Hide the finance menu" (jarvis_menus.py, 2026-09-30): per device, so each
         # app that hears this applies it to its own menu list. Additive, like

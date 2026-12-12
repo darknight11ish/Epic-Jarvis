@@ -157,7 +157,8 @@ assert.equal(STORAGE_KEY, "jarvis.ui.prefs");
 assert.match(hud, /const UI_PREF_KEY = "jarvis\.ui\.prefs";/, "the main window reads the same storage");
 console.log("ok    the switches save, read back, and ignore anything odd");
 
-const py = read("backend/jarvis_ui_prefs.py");
+const pyAll = read("backend/jarvis_ui_prefs.py");
+const py = pyAll.slice(pyAll.indexOf("PREFS = {"), pyAll.indexOf("\n}\n", pyAll.indexOf("PREFS = {")));
 const pyKeys = [...py.matchAll(/^    "([a-z_]+)": \(\n        "([^"]+)",/gm)].map((m) => [m[1], m[2]]);
 assert.deepEqual(pyKeys.map((k) => k[0]), Object.keys(PREFS), "the desktop's switches are the backend's, in order");
 for (const [k, title] of pyKeys) assert.equal(PREFS[k].title, title, `${k}'s title matches`);

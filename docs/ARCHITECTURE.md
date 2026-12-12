@@ -3073,6 +3073,11 @@ backend routes, in both directions; the rest are listed here only.
   phone show it; the quick bar is the one-line box for a quick question and has no room for an
   editable list, so a several-step message typed there is sent as written. Its switch, like every chat
   helper's, is per app (Settings -> Chat helpers), because each helper is drawn by the app.
+- **"What Atlas did" has a button on the PC's main window and none on the phone** (2026-12-12). The
+  phone opens the same list when asked ("what did you do today?", typed or in Atlas Live); its Home has
+  no room for another standing button, and the phone already has the Undo shelf and Past approvals on
+  Jobs and approvals. The desktop's quick bar has no room for a list either, so the same sentence there
+  opens the Brain at Work, where the Undo shelf and Activity are.
 - **Progress updates to the phone are a settings-file switch and a chat phrase, and have no screen in
   either app yet** (2026-12-11). `jarvis_phone_updates.py` sends short fixed lines OUT through the
   owner's own ntfy server, reached only over Tailscale, when a background task checkpoints, finishes,

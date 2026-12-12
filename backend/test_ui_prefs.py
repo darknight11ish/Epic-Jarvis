@@ -84,6 +84,32 @@ for copy in ("jarvis-desktop/src/jarvis_hud.html", "backend/jarvis_hud.html", "j
     check(f"{copy} has the same switches and defaults",
           got == {k: ("true" if P.default(k) else "false") for k in keys}, got)
 
+# -- What Atlas did: a sentence that opens a panel ----------------------------------
+for said in ("what did you do today", "What have you done today?", "show me what you did",
+             "what atlas did", "show the activity timeline"):
+    check(f"{said!r} opens What Atlas did", P.parse_show(said) == "did", P.parse_show(said))
+for said in ("what did you do with my file", "what did I do today", "what was I doing on tuesday",
+             "turn off the plan preview", ""):
+    check(f"{said!r} is not the panel sentence", P.parse_show(said) is None, P.parse_show(said))
+res = handle("what did you do today")
+check("the quick path opens the panel without the model",
+      res is not None and getattr(res, "ui_show", None) == "did", res)
+check("the panel answer rides out as ui_show in the route header",
+      res is not None and Q.route_fields(res).get("ui_show") == "did", res and Q.route_fields(res))
+check("the panel answer says Undo is offered only where it can be undone",
+      res is not None and "undo" in res.reply.lower(), res and res.reply)
+did = json.loads((REPO / "contract/did-timeline-cases.json").read_text(encoding="utf-8"))
+check("the What Atlas did cases name the window and the limit",
+      did.get("window_hours") == 24 and did.get("max_rows") == 30)
+check("the cases cover Undo offered and Undo withheld",
+      any(r["undo"] for c in did["cases"] for r in c["rows"])
+      and any(not r["undo"] and r["kind"] == "change" for c in did["cases"] for r in c["rows"]))
+check("an approval alone is never offered Undo",
+      all(not r["undo"] for c in did["cases"] for r in c["rows"] if r["kind"] == "approved"))
+check("the phone's DidTimeline.kt names the same panel",
+      'SHOW_DID = "did"' in (REPO / "jarvis-client/app/src/main/java/com/jarvis/client/data/DidTimeline.kt")
+      .read_text(encoding="utf-8"))
+
 # -- the plan preview's shared cases -----------------------------------------------
 cases = json.loads((REPO / "contract/plan-steps-cases.json").read_text(encoding="utf-8"))
 check("the plan preview's cases file names the run wording and the limits",

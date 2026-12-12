@@ -1,0 +1,224 @@
+{
+  "about": "What Atlas did (2026-12-12): one list, newest first, of the cards you approved and the changes on the undo shelf, from the last day. Undo is offered ONLY for a shelf entry that says it can be undone (by either name, revertible or reversible, the way the Undo shelf reads it); an approval alone has no Undo, because nothing says how to reverse it. The desktop's didRows (jarvis_hud.html) and the phone's DidTimeline.rows are both held to these cases.",
+  "window_hours": 24,
+  "max_rows": 30,
+  "cases": [
+    {
+      "name": "an approval and an undoable change, newest first",
+      "now_ms": 1765550000000,
+      "history": [
+        {
+          "id": "a1",
+          "action": "email_send",
+          "state": "approved",
+          "created": 1765540000,
+          "decided": 1765540060,
+          "notice": {
+            "title": "Send the email to Sam"
+          }
+        },
+        {
+          "id": "a2",
+          "action": "calendar_write",
+          "state": "denied",
+          "created": 1765541000,
+          "decided": 1765541010
+        }
+      ],
+      "shelf": [
+        {
+          "id": "u1",
+          "label": "Moved 12 emails to Receipts",
+          "reversible": true,
+          "at_ms": 1765545000000
+        }
+      ],
+      "rows": [
+        {
+          "id": "u1",
+          "at_ms": 1765545000000,
+          "text": "Moved 12 emails to Receipts",
+          "kind": "change",
+          "undo": true,
+          "why": null
+        },
+        {
+          "id": "a1",
+          "at_ms": 1765540060000,
+          "text": "Send the email to Sam",
+          "kind": "approved",
+          "undo": false,
+          "why": null
+        }
+      ]
+    },
+    {
+      "name": "a change that cannot be undone says why, and a hold is not done yet",
+      "now_ms": 1765550000000,
+      "history": [],
+      "shelf": [
+        {
+          "id": "u2",
+          "action": "file_delete",
+          "revertible": false,
+          "reason": "The file was emptied from the bin.",
+          "at_ms": 1765549000000
+        },
+        {
+          "id": "u3",
+          "label": "Message to Sam",
+          "reversible": true,
+          "category": "hold",
+          "at_ms": 1765549500000
+        }
+      ],
+      "rows": [
+        {
+          "id": "u2",
+          "at_ms": 1765549000000,
+          "text": "File delete",
+          "kind": "change",
+          "undo": false,
+          "why": "The file was emptied from the bin."
+        }
+      ]
+    },
+    {
+      "name": "older than a day is left out, and a row with no words uses its action",
+      "now_ms": 1765550000000,
+      "history": [
+        {
+          "id": "a3",
+          "action": "lights_set",
+          "state": "approved",
+          "created": 1765400000
+        },
+        {
+          "id": "a4",
+          "action": "home_assistant_call",
+          "state": "approved",
+          "created": 1765549900,
+          "summary": "Turned on the porch light"
+        },
+        {
+          "id": "a5",
+          "action": "note_write",
+          "state": "approved",
+          "created": 1765549800
+        }
+      ],
+      "shelf": [],
+      "rows": [
+        {
+          "id": "a4",
+          "at_ms": 1765549900000,
+          "text": "Turned on the porch light",
+          "kind": "approved",
+          "undo": false,
+          "why": null
+        },
+        {
+          "id": "a5",
+          "at_ms": 1765549800000,
+          "text": "Note write",
+          "kind": "approved",
+          "undo": false,
+          "why": null
+        }
+      ]
+    },
+    {
+      "name": "either name saying it can be undone is enough, as on the Undo shelf, and no id costs only that row",
+      "now_ms": 1765550000000,
+      "history": [
+        {
+          "action": "email_send",
+          "state": "approved",
+          "created": 1765549000
+        }
+      ],
+      "shelf": [
+        {
+          "id": "u4",
+          "what": "Changed the reminder to 7",
+          "reversible": false,
+          "revertible": true,
+          "at_ms": 1765549100000
+        },
+        {
+          "id": "u5",
+          "what": "Renamed the folder",
+          "reversible": true,
+          "revertible": false,
+          "at_ms": 1765549200000
+        }
+      ],
+      "rows": [
+        {
+          "id": "u5",
+          "at_ms": 1765549200000,
+          "text": "Renamed the folder",
+          "kind": "change",
+          "undo": true,
+          "why": null
+        },
+        {
+          "id": "u4",
+          "at_ms": 1765549100000,
+          "text": "Changed the reminder to 7",
+          "kind": "change",
+          "undo": true,
+          "why": null
+        }
+      ]
+    },
+    {
+      "name": "nothing at all",
+      "now_ms": 1765550000000,
+      "history": [],
+      "shelf": [],
+      "rows": []
+    },
+    {
+      "name": "an approval with no title uses its card's words, then its summary words",
+      "now_ms": 1765550000000,
+      "history": [
+        {
+          "id": "a6",
+          "action": "email_send",
+          "state": "approved",
+          "created": 1765549000,
+          "notice": {
+            "body": "To Sam, about Friday"
+          }
+        },
+        {
+          "id": "a7",
+          "action": "email_send",
+          "state": "APPROVED",
+          "created": 1765548000,
+          "detail_one_line": "Reply to Mia"
+        }
+      ],
+      "shelf": [],
+      "rows": [
+        {
+          "id": "a6",
+          "at_ms": 1765549000000,
+          "text": "To Sam, about Friday",
+          "kind": "approved",
+          "undo": false,
+          "why": null
+        },
+        {
+          "id": "a7",
+          "at_ms": 1765548000000,
+          "text": "Reply to Mia",
+          "kind": "approved",
+          "undo": false,
+          "why": null
+        }
+      ]
+    }
+  ]
+}

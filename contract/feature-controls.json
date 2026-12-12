@@ -7827,7 +7827,7 @@
       "name": "Undo",
       "group": "The PC itself",
       "surface": "both",
-      "where": "Brain, Work, Undo shelf. On the phone it is the shelf on Jobs and approvals.",
+      "where": "Brain, Work, Undo shelf. On the phone it is the shelf on Jobs and approvals. Asking \"what did you do today?\" shows the last day of approvals and changes in the chat, with Undo only where a change can be undone.",
       "control": {
         "type": "refused",
         "setting_keys": [],

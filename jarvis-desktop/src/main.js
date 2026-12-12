@@ -1801,6 +1801,9 @@ function applyHeaderRoute(route) {
   // "Turn off the plan preview" (Chat helpers, ui-prefs.js): this computer's own switch.
   const uiPref = uiPrefFromRoute(state.turnRoute);
   if (uiPref) savePref(uiPref.key, uiPref.on);
+  // "What did you do today?" (What Atlas did): the quick bar has no list of its
+  // own, so it opens the Brain at Work, where the Undo shelf and Activity are.
+  if (state.turnRoute?.ui_show === "did") invoke("open_fix_place", { place: "work" });
   cloudOfferFromRoute(state.turnRoute);
   state.choices = Array.isArray(state.turnRoute?.choices) ? state.turnRoute.choices : [];
   openBrainFromRoute(state.turnRoute);
