@@ -1432,7 +1432,100 @@ def t_spotify_maps_and_youtube_search_as_one_safe_https_intent():
               for t in A.SEARCH_LINKS.values()))
 
 
+def _focus_on(pkg):
+    """A fake `dumpsys window` naming `pkg` as the app in front."""
+    return (f"  mCurrentFocus=Window{{1a2b u0 {pkg}/{pkg}.Main}}\n"
+            f"  mFocusedApp=ActivityRecord{{3c4d u0 {pkg}/.Main t1}}\n").encode()
+
+
+def _adb_with_front(pkg, sent):
+    def caller(argv):
+        if "dumpsys" in argv:
+            return Result(0, _focus_on(pkg))
+        if argv[:2] == ["adb", "devices"]:
+            return Result(0, DEVICES_OUT)
+        sent.append(argv)
+        return Result(0, b"\x89PNGfake" if "screencap" in argv else b"")
+    return caller
+
+
+def t_never_taps_or_reads_in_a_bank_wallet_or_password_app():
+    """2026-12-12: the adb route refuses the same apps app control refuses."""
+    for pkg, word in (("com.chase.sig.android", "Chase"),
+                      ("com.paypal.android.p2pmobile", "PayPal"),
+                      ("com.x8bit.bitwarden", "Bitwarden"),
+                      ("com.google.android.apps.authenticator2", "Authenticator"),
+                      ("com.example.mybank", "bank"),
+                      ("com.google.android.permissioncontroller", "permission")):
+        for action, req in (("tap", {"action": "tap", "x": 1, "y": 1, "why": "x"}),
+                            ("screenshot", {"action": "screenshot", "why": "look"})):
+            sent = []
+            with NoRealProcess():
+                p = A.plan("EMULATOR123", "do it", [req])
+                out = A.run(p, run_adb=_adb_with_front(pkg, sent), approved=True)
+            check(f"{pkg}: a {action} is refused", out["ok"] is False, repr(out))
+            check(f"{pkg}: nothing was sent to the phone", sent == [], repr(sent))
+            check(f"{pkg}: the refusal names the app and says it is a hard rule",
+                  word.lower() in out["reason"].lower()
+                  and "hard rule" in out["reason"], out["reason"])
+
+
+def t_the_card_still_reaches_settings_the_dialer_and_the_lock_screen():
+    """Only what the owner asked to close is closed: these stay carded, not refused."""
+    for pkg in ("com.android.settings", "com.android.systemui",
+                "com.google.android.dialer", "com.google.android.apps.messaging",
+                "com.android.launcher3"):
+        sent = []
+        with NoRealProcess():
+            p = A.plan("EMULATOR123", "tap", [{"action": "tap", "x": 1, "y": 1, "why": "x"}])
+            out = A.run(p, run_adb=_adb_with_front(pkg, sent), approved=True)
+        check(f"CONTROL: a tap with {pkg} in front still runs", out["ok"] is True, repr(out))
+
+
+def t_open_app_is_checked_by_the_next_step_not_refused_itself():
+    """open_app starts a pinned package; the step AFTER it is what is checked."""
+    sent = []
+    with NoRealProcess():
+        p = A.plan("EMULATOR123", "open then tap",
+                   [{"action": "open_app", "app": "Bank", "why": "open it"},
+                    {"action": "tap", "x": 1, "y": 1, "why": "tap"}],
+                   apps={"Bank": "com.example.mybank"})
+        out = A.run(p, run_adb=_adb_with_front("com.example.mybank", sent), approved=True)
+    check("the open ran", len(sent) == 1 and "monkey" in sent[0], repr(sent))
+    check("the tap inside the bank app did not", out["ok"] is False
+          and len(out["done"]) == 1, repr(out))
+
+
+def t_a_missing_deny_list_stops_a_tap_but_not_a_blind_screenshot():
+    real = A._hard_denied_name
+    A._hard_denied_name = lambda pkg: None
+    try:
+        sent = []
+        with NoRealProcess():
+            p = A.plan("EMULATOR123", "tap", [{"action": "tap", "x": 1, "y": 1, "why": "x"}])
+            out = A.run(p, run_adb=_adb_with_front("com.example.app", sent), approved=True)
+        check("an unreadable list stops a tap", out["ok"] is False
+              and A.NO_DENY_LIST in out["reason"], repr(out))
+    finally:
+        A._hard_denied_name = real
+    def blind(argv):
+        if "dumpsys" in argv:
+            return Result(0, b"")          # screen off: nothing focused
+        if argv[:2] == ["adb", "devices"]:
+            return Result(0, DEVICES_OUT)
+        return Result(0, b"\x89PNGfake")
+    with NoRealProcess():
+        p = A.plan("EMULATOR123", "look", [{"action": "screenshot", "why": "look"}])
+        out = A.run(p, run_adb=blind, approved=True)
+    check("CONTROL: a screenshot whose front app cannot be told still runs",
+          out["ok"] is True, repr(out))
+
+
 RUN = (
+    t_never_taps_or_reads_in_a_bank_wallet_or_password_app,
+    t_the_card_still_reaches_settings_the_dialer_and_the_lock_screen,
+    t_open_app_is_checked_by_the_next_step_not_refused_itself,
+    t_a_missing_deny_list_stops_a_tap_but_not_a_blind_screenshot,
     t_planning_runs_nothing, t_unknown_action_is_rejected_not_guessed,
     t_missing_fields_are_rejected_not_guessed,
     t_a_null_coordinate_is_rejected_not_a_crash,

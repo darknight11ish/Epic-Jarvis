@@ -199,3 +199,6 @@ tools/tutor_eval/tutor_marking_results.json
 # a test run can leave this empty habits database in backend/ (2026-12-08)
 backend/habits.db
 tools/tool_eval/draft_cases.local.json
+# The sealed test set's ledger and results stay on the PC that ran them (2026-12-12).
+tools/tool_eval/sealed/*.local.json
+tools/tool_eval/sealed/*.local.jsonl

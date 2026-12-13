@@ -450,6 +450,76 @@ def t_a_streamed_turn_is_the_same_answer():
           and stream.last["frames_computed"] <= 8, stream.last)
 
 
+def t_the_window_says_when_it_opened_with_hey_atlas():
+    """The turn answer carries `wake.heard` from the spotter on the window's
+    first seconds, so the desktop can show "heard you" at the first pause -
+    only while listening for the phrase is on, only when a spotter ran, and
+    never at the cost of the turn answer itself."""
+    import types
+    seen = {}
+
+    def fake_spot(samples, rate):
+        seen["seconds"] = len(samples) / float(rate)
+        return types.SimpleNamespace(ran=True, heard=True)
+
+    fake_ww = types.SimpleNamespace(spot=fake_spot, to_16k=lambda x, r: np.asarray(x, dtype=np.float32))
+    clip = wav(np.concatenate([signal_pcm(), signal_pcm()]))  # 6 s
+    s = FakeSession(0.2)
+    with mock.patch.object(T, "_load", return_value=(s, "input_features")), \
+            mock.patch.dict(sys.modules, {"jarvis_wakeword": fake_ww}), \
+            mock.patch.object(S, "_wake_enabled", return_value=True):
+        code, answer = T.handle(clip)
+    check("wake heard in the opening seconds: the answer says so",
+          code == 200 and answer.get("wake") == {"heard": True}, (code, answer))
+    check("...and only the opening 2.5 s were searched",
+          abs(seen.get("seconds", 0) - T.WAKE_PEEK_SECONDS) < 0.01, seen)
+    check("...and the turn answer itself is unchanged",
+          answer.get("available") is True and answer.get("complete") is False, answer)
+
+    with mock.patch.object(T, "_load", return_value=(s, "input_features")), \
+            mock.patch.dict(sys.modules, {"jarvis_wakeword": fake_ww}), \
+            mock.patch.object(S, "_wake_enabled", return_value=False):
+        code, answer = T.handle(clip)
+    check("listening for the phrase is off: no wake field at all",
+          code == 200 and "wake" not in answer, answer)
+
+    no_model = types.SimpleNamespace(
+        spot=lambda x, r: types.SimpleNamespace(ran=False, heard=False),
+        to_16k=fake_ww.to_16k)
+    with mock.patch.object(T, "_load", return_value=(s, "input_features")), \
+            mock.patch.dict(sys.modules, {"jarvis_wakeword": no_model}), \
+            mock.patch.object(S, "_wake_enabled", return_value=True):
+        code, answer = T.handle(clip)
+    check("no spotter could run: no wake field, so no cue is made up",
+          code == 200 and "wake" not in answer, answer)
+
+    def broken(x, r):
+        raise RuntimeError("boom")
+    with mock.patch.object(T, "_load", return_value=(s, "input_features")), \
+            mock.patch.dict(sys.modules, {"jarvis_wakeword": types.SimpleNamespace(spot=broken, to_16k=fake_ww.to_16k)}), \
+            mock.patch.object(S, "_wake_enabled", return_value=True):
+        code, answer = T.handle(clip)
+    check("a broken spotter costs the cue, never the turn answer",
+          code == 200 and "wake" not in answer and answer.get("available") is True, answer)
+
+    import threading as _th
+    gate = _th.Event()
+
+    def slow(x, r):
+        gate.wait(2.0)
+        return types.SimpleNamespace(ran=True, heard=True)
+    with mock.patch.object(T, "_load", return_value=(s, "input_features")), \
+            mock.patch.dict(sys.modules, {"jarvis_wakeword": types.SimpleNamespace(spot=slow, to_16k=fake_ww.to_16k)}), \
+            mock.patch.object(S, "_wake_enabled", return_value=True):
+        import time as _t
+        t0 = _t.monotonic()
+        code, answer = T.handle(clip)
+        took = _t.monotonic() - t0
+    gate.set()
+    check("a slow spotter is not waited for past WAKE_PEEK_WAIT",
+          "wake" not in answer and took < T.WAKE_PEEK_WAIT + 1.0, (took, answer))
+
+
 if __name__ == "__main__":
     for fn in (t_features_are_pipecats, t_the_window, t_predict, t_handle,
                t_nothing_is_written_or_logged, t_the_patch, t_status_carries_turn,
@@ -457,7 +527,8 @@ if __name__ == "__main__":
                t_incremental_mel_matches_the_reference,
                t_end_of_turn_features_come_from_the_cache,
                t_repeated_probes_cost_far_less_than_recomputing,
-               t_a_streamed_turn_is_the_same_answer, t_real_model):
+               t_a_streamed_turn_is_the_same_answer,
+               t_the_window_says_when_it_opened_with_hey_atlas, t_real_model):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()

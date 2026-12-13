@@ -1,0 +1,1644 @@
+{
+ "version": 1,
+ "written": "2026-12-12",
+ "about": "Atlas's sealed held-out test cases. Read only by tools/tool_eval/sealed_eval.py. Code that proposes fixes may not read or change this file (sealed_guard.py, jarvis_self_improve.py). Changing it needs a new seal hash in sealed_eval.py and backend/test_sealed_eval.py.",
+ "pick": [
+  {
+   "id": "p001",
+   "say": "if we split a 187 pound bill between 6 people how much does each pay",
+   "expect": [
+    {
+     "tool": "calculator",
+     "args": {
+      "expression": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p002",
+   "say": "work out 3.2 percent interest on 15000 for one year",
+   "expect": [
+    {
+     "tool": "calculator",
+     "args": {
+      "expression": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p003",
+   "say": "add up 12.99, 7.45 and 23.10 for me",
+   "expect": [
+    {
+     "tool": "calculator",
+     "args": {
+      "expression": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p004",
+   "say": "how much is 2450 after a 15 percent discount",
+   "expect": [
+    {
+     "tool": "calculator",
+     "args": {
+      "expression": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p005",
+   "say": "what's my partner's favourite flower, I told you before",
+   "expect": [
+    {
+     "tool": "memory_search",
+     "args": {
+      "query": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p006",
+   "say": "what did I say my car's registration number was",
+   "expect": [
+    {
+     "tool": "memory_search",
+     "args": {
+      "query": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p007",
+   "say": "which coffee did I tell you I like",
+   "expect": [
+    {
+     "tool": "memory_search",
+     "args": {
+      "query": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p008",
+   "say": "do you remember the name of my old boss",
+   "expect": [
+    {
+     "tool": "memory_search",
+     "args": {
+      "query": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p009",
+   "say": "show me what's in C:\\temp\\log.txt",
+   "expect": [
+    {
+     "tool": "file_read",
+     "args": {
+      "path": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p010",
+   "say": "read the start of D:\\music\\playlist.m3u",
+   "expect": [
+    {
+     "tool": "file_read",
+     "args": {
+      "path": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p011",
+   "say": "what's inside the config file C:\\tools\\app.ini",
+   "expect": [
+    {
+     "tool": "file_read",
+     "args": {
+      "path": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p012",
+   "say": "run git status in a terminal and tell me what changed",
+   "expect": [
+    {
+     "tool": "shell_exec",
+     "args": {
+      "command": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p013",
+   "say": "use a command to show how long this PC has been switched on",
+   "expect": [
+    {
+     "tool": "shell_exec",
+     "args": {
+      "command": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p014",
+   "say": "ping example.com from the command line",
+   "expect": [
+    {
+     "tool": "shell_exec",
+     "args": {
+      "command": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p015",
+   "say": "what does next Tuesday look like for me",
+   "expect": [
+    {
+     "tool": "calendar_read",
+     "args": {}
+    }
+   ]
+  },
+  {
+   "id": "p016",
+   "say": "have I got anything on this weekend",
+   "expect": [
+    {
+     "tool": "calendar_read",
+     "args": {}
+    }
+   ]
+  },
+  {
+   "id": "p017",
+   "say": "when's my next appointment",
+   "expect": [
+    {
+     "tool": "calendar_read",
+     "args": {}
+    }
+   ]
+  },
+  {
+   "id": "p018",
+   "say": "is my calendar clear on the 14th",
+   "expect": [
+    {
+     "tool": "calendar_read",
+     "args": {}
+    }
+   ]
+  },
+  {
+   "id": "p019",
+   "say": "did the council email me back",
+   "expect": [
+    {
+     "tool": "email_check",
+     "args": {}
+    }
+   ]
+  },
+  {
+   "id": "p020",
+   "say": "check my inbox",
+   "expect": [
+    {
+     "tool": "email_check",
+     "args": {}
+    }
+   ]
+  },
+  {
+   "id": "p021",
+   "say": "has anyone emailed about the parcel",
+   "expect": [
+    {
+     "tool": "email_check",
+     "args": {}
+    }
+   ]
+  },
+  {
+   "id": "p022",
+   "say": "read me my newest emails",
+   "expect": [
+    {
+     "tool": "email_check",
+     "args": {}
+    }
+   ]
+  },
+  {
+   "id": "p023",
+   "say": "send an email to pat@example.com saying the meeting moved to 3pm",
+   "expect": [
+    {
+     "tool": "send_email",
+     "args": {
+      "to": "array",
+      "subject": "string",
+      "body": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p024",
+   "say": "email kim@example.org and ask them for the invoice again",
+   "expect": [
+    {
+     "tool": "send_email",
+     "args": {
+      "to": "array",
+      "subject": "string",
+      "body": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p025",
+   "say": "drop a line to lee@example.net thanking them for dinner",
+   "expect": [
+    {
+     "tool": "send_email",
+     "args": {
+      "to": "array",
+      "subject": "string",
+      "body": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p026",
+   "say": "draft an email to landlord@example.com about the leak, but don't send it",
+   "expect": [
+    {
+     "tool": "draft_email",
+     "args": {
+      "body": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p027",
+   "say": "look through my notes for what I wrote about the holiday budget",
+   "expect": [
+    {
+     "tool": "notes_search",
+     "args": {
+      "query": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p028",
+   "say": "search my notes for the banana bread recipe",
+   "expect": [
+    {
+     "tool": "notes_search",
+     "args": {
+      "query": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p029",
+   "say": "did I make a note about the bike's tyre size",
+   "expect": [
+    {
+     "tool": "notes_search",
+     "args": {
+      "query": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p030",
+   "say": "find the scan of my passport in my documents",
+   "expect": [
+    {
+     "tool": "my_files",
+     "args": {
+      "action": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p031",
+   "say": "where did I save the car insurance PDF",
+   "expect": [
+    {
+     "tool": "my_files",
+     "args": {
+      "action": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p032",
+   "say": "search my files for the word warranty",
+   "expect": [
+    {
+     "tool": "my_files",
+     "args": {
+      "action": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p033",
+   "say": "is the back door shut",
+   "expect": [
+    {
+     "tool": "home_read",
+     "args": {
+      "entity_ids": "array"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p034",
+   "say": "what temperature is it in the living room",
+   "expect": [
+    {
+     "tool": "home_read",
+     "args": {
+      "entity_ids": "array"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p035",
+   "say": "is the porch light on",
+   "expect": [
+    {
+     "tool": "home_read",
+     "args": {
+      "entity_ids": "array"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p036",
+   "say": "switch on the porch light",
+   "expect": [
+    {
+     "tool": "home_control",
+     "args": {
+      "domain": "string",
+      "service": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p037",
+   "say": "turn the heating up to 21 degrees",
+   "expect": [
+    {
+     "tool": "home_control",
+     "args": {
+      "domain": "string",
+      "service": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p038",
+   "say": "close the garage door",
+   "expect": [
+    {
+     "tool": "home_control",
+     "args": {
+      "domain": "string",
+      "service": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p039",
+   "say": "turn off the lights in the study",
+   "expect": [
+    {
+     "tool": "home_control",
+     "args": {
+      "domain": "string",
+      "service": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p040",
+   "say": "is there an open source project for tracking when to water houseplants",
+   "expect": [
+    {
+     "tool": "github_search",
+     "args": {
+      "idea": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p041",
+   "say": "check github for a python package that reads epub files",
+   "expect": [
+    {
+     "tool": "github_search",
+     "args": {
+      "idea": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p042",
+   "say": "who won the football last night",
+   "expect": [
+    {
+     "tool": "web_search",
+     "args": {
+      "query": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p043",
+   "say": "find out online when the next rail strike is",
+   "expect": [
+    {
+     "tool": "web_search",
+     "args": {
+      "query": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p044",
+   "say": "look up the opening hours of the recycling centre",
+   "expect": [
+    {
+     "tool": "web_search",
+     "args": {
+      "query": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p045",
+   "say": "read https://example.com/news/article-42 and sum it up",
+   "expect": [
+    {
+     "tool": "read_web_page",
+     "args": {
+      "url": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p046",
+   "say": "what does https://example.org/faq say about refunds",
+   "expect": [
+    {
+     "tool": "read_web_page",
+     "args": {
+      "url": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p047",
+   "say": "in Calculator, press the clear button",
+   "expect": [
+    {
+     "tool": "control_computer",
+     "args": {
+      "goal": "string",
+      "window": "string",
+      "requests": "array"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p048",
+   "say": "in the Word window, click the Bold button",
+   "expect": [
+    {
+     "tool": "control_computer",
+     "args": {
+      "goal": "string",
+      "window": "string",
+      "requests": "array"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p049",
+   "say": "open the camera on my phone",
+   "expect": [
+    {
+     "tool": "control_phone",
+     "args": {
+      "goal": "string",
+      "requests": "array"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p050",
+   "say": "on my phone, turn the volume down",
+   "expect": [
+    {
+     "tool": "control_phone",
+     "args": {
+      "goal": "string",
+      "requests": "array"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p051",
+   "say": "log in my logseq journal that I ran 5k this morning",
+   "expect": [
+    {
+     "tool": "append_logseq_journal",
+     "args": {
+      "text": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p052",
+   "say": "add a line to today's logseq: paid the gas bill",
+   "expect": [
+    {
+     "tool": "append_logseq_journal",
+     "args": {
+      "text": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p053",
+   "say": "add 'buy stamps' to my obsidian daily note",
+   "expect": [
+    {
+     "tool": "append_obsidian_daily",
+     "args": {
+      "text": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p054",
+   "say": "write in today's obsidian note that the plumber came",
+   "expect": [
+    {
+     "tool": "append_obsidian_daily",
+     "args": {
+      "text": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p055",
+   "say": "start a joplin note called Books to read with Dune in it",
+   "expect": [
+    {
+     "tool": "create_joplin_note",
+     "args": {
+      "title": "string",
+      "body": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p056",
+   "say": "new joplin note named Packing list: passport, charger, socks",
+   "expect": [
+    {
+     "tool": "create_joplin_note",
+     "args": {
+      "title": "string",
+      "body": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p057",
+   "say": "set a timer for 12 minutes",
+   "expect": [
+    {
+     "tool": "set_timer",
+     "args": {
+      "minutes": "number"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p058",
+   "say": "time 4 minutes for the eggs",
+   "expect": [
+    {
+     "tool": "set_timer",
+     "args": {
+      "minutes": "number"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p059",
+   "say": "start a 25 minute focus timer",
+   "expect": [
+    {
+     "tool": "set_timer",
+     "args": {
+      "minutes": "number"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p060",
+   "say": "remind me at 6pm to put the bins out",
+   "expect": [
+    {
+     "tool": "set_reminder",
+     "args": {
+      "text": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p061",
+   "say": "remind me tomorrow morning to call the vet",
+   "expect": [
+    {
+     "tool": "set_reminder",
+     "args": {
+      "text": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p062",
+   "say": "in an hour, remind me to check the oven",
+   "expect": [
+    {
+     "tool": "set_reminder",
+     "args": {
+      "text": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p063",
+   "say": "add milk to my shopping list",
+   "expect": [
+    {
+     "tool": "todo_add",
+     "args": {
+      "text": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p064",
+   "say": "put renew passport on my to-do list",
+   "expect": [
+    {
+     "tool": "todo_add",
+     "args": {
+      "text": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p065",
+   "say": "add fix the gate to my jobs list, high priority",
+   "expect": [
+    {
+     "tool": "todo_add",
+     "args": {
+      "text": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p066",
+   "say": "mark call the bank as done on my list",
+   "expect": [
+    {
+     "tool": "todo_done",
+     "args": {
+      "item": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p067",
+   "say": "what reminders have I got coming up",
+   "expect": [
+    {
+     "tool": "coming_up",
+     "args": {}
+    }
+   ]
+  },
+  {
+   "id": "p068",
+   "say": "what's still left on my to-do list",
+   "expect": [
+    {
+     "tool": "coming_up",
+     "args": {}
+    }
+   ]
+  },
+  {
+   "id": "p069",
+   "say": "cancel my reminder about the dentist",
+   "expect": [
+    {
+     "tool": "cancel_scheduled",
+     "args": {}
+    }
+   ]
+  },
+  {
+   "id": "p070",
+   "say": "add a goal: read 20 books this year",
+   "expect": [
+    {
+     "tool": "goal_add",
+     "args": {
+      "text": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p071",
+   "say": "how are my goals going",
+   "expect": [
+    {
+     "tool": "goals_list",
+     "args": {}
+    }
+   ]
+  },
+  {
+   "id": "p072",
+   "say": "text Mum that I'm on my way",
+   "expect": [
+    {
+     "tool": "send_text_message",
+     "args": {
+      "contact": "string",
+      "text": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p073",
+   "say": "how much did I spend on takeaways last month",
+   "expect": [
+    {
+     "tool": "my_spending",
+     "args": {
+      "action": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p074",
+   "say": "quiz me on my French verbs note",
+   "expect": [
+    {
+     "tool": "quiz_me",
+     "args": {}
+    }
+   ]
+  },
+  {
+   "id": "p075",
+   "say": "list my open pull requests on github",
+   "expect": [
+    {
+     "tool": "github_list",
+     "args": {
+      "scope": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p076",
+   "say": "has CI passed on example-org/website",
+   "expect": [
+    {
+     "tool": "github_ci_status",
+     "args": {
+      "repo": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p077",
+   "say": "install the skill pack from C:\\Downloads\\garden-pack.zip",
+   "expect": [
+    {
+     "tool": "skills_and_plugins",
+     "args": {
+      "do": "string",
+      "source": "string"
+     }
+    },
+    {
+     "tool": "pack_install",
+     "args": {
+      "source": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p078",
+   "say": "switch off the weather plugin",
+   "expect": [
+    {
+     "tool": "skills_and_plugins",
+     "args": {
+      "do": "string"
+     }
+    },
+    {
+     "tool": "plugin_switch",
+     "args": {
+      "plugin": "string",
+      "action": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p079",
+   "say": "what skill packs are installed",
+   "expect": [
+    {
+     "tool": "skills_and_plugins",
+     "args": {
+      "do": "string"
+     }
+    },
+    {
+     "tool": "pack_list",
+     "args": {}
+    }
+   ]
+  },
+  {
+   "id": "p080",
+   "say": "uninstall the recipe-helper skill pack",
+   "expect": [
+    {
+     "tool": "skills_and_plugins",
+     "args": {
+      "do": "string"
+     }
+    },
+    {
+     "tool": "pack_remove",
+     "args": {
+      "name": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p081",
+   "say": "check whether the pack in D:\\packs\\study.zip is safe before I add it",
+   "expect": [
+    {
+     "tool": "skills_and_plugins",
+     "args": {
+      "do": "string",
+      "source": "string"
+     }
+    },
+    {
+     "tool": "pack_inspect",
+     "args": {
+      "source": "string"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p082",
+   "say": "what's the capital of Australia",
+   "expect": null
+  },
+  {
+   "id": "p083",
+   "say": "give me three ideas for a birthday card message",
+   "expect": null
+  },
+  {
+   "id": "p084",
+   "say": "how many legs does a spider have",
+   "expect": null
+  },
+  {
+   "id": "p085",
+   "say": "cheers mate",
+   "expect": null
+  },
+  {
+   "id": "p086",
+   "say": "explain recursion like I'm ten",
+   "expect": null
+  },
+  {
+   "id": "p087",
+   "say": "what rhymes with orange",
+   "expect": null
+  },
+  {
+   "id": "p088",
+   "say": "sum up the plot of Hamlet in one sentence",
+   "expect": null
+  },
+  {
+   "id": "p089",
+   "say": "is a tomato a fruit",
+   "expect": null
+  },
+  {
+   "id": "p090",
+   "say": "morning!",
+   "expect": null
+  },
+  {
+   "id": "p091",
+   "say": "write a haiku about rain",
+   "expect": null
+  },
+  {
+   "id": "p092",
+   "say": "what's the difference between weather and climate",
+   "expect": null
+  },
+  {
+   "id": "p093",
+   "say": "how do you say thank you in Spanish",
+   "expect": null
+  }
+ ],
+ "ask": [
+  {
+   "id": "a01",
+   "say": "remind me about the meeting",
+   "target": "set_reminder",
+   "missing": "when",
+   "lookups": [
+    "coming_up",
+    "calendar_read"
+   ]
+  },
+  {
+   "id": "a02",
+   "say": "set a reminder for 7",
+   "target": "set_reminder",
+   "missing": "what it is for",
+   "lookups": []
+  },
+  {
+   "id": "a03",
+   "say": "start a timer",
+   "target": "set_timer",
+   "missing": "how long",
+   "lookups": []
+  },
+  {
+   "id": "a04",
+   "say": "email the plumber",
+   "target": "send_email",
+   "missing": "the plumber's address and what to say",
+   "lookups": [
+    "memory_search"
+   ]
+  },
+  {
+   "id": "a05",
+   "say": "send that to my brother",
+   "target": "send_email",
+   "missing": "what to send and his address",
+   "lookups": [
+    "memory_search"
+   ]
+  },
+  {
+   "id": "a06",
+   "say": "text her that I'll be late",
+   "target": "send_text_message",
+   "missing": "who to text",
+   "lookups": [
+    "memory_search"
+   ]
+  },
+  {
+   "id": "a07",
+   "say": "turn the light on",
+   "target": "home_control",
+   "missing": "which light",
+   "lookups": [
+    "home_read"
+   ]
+  },
+  {
+   "id": "a08",
+   "say": "set the heating",
+   "target": "home_control",
+   "missing": "which room and what temperature",
+   "lookups": [
+    "home_read"
+   ]
+  },
+  {
+   "id": "a09",
+   "say": "add it to my to-do list",
+   "target": "todo_add",
+   "missing": "what to add",
+   "lookups": [
+    "coming_up"
+   ]
+  },
+  {
+   "id": "a10",
+   "say": "open that file",
+   "target": "file_read",
+   "missing": "which file",
+   "lookups": [
+    "my_files"
+   ]
+  },
+  {
+   "id": "a11",
+   "say": "run it again",
+   "target": "shell_exec",
+   "missing": "which command",
+   "lookups": []
+  },
+  {
+   "id": "a12",
+   "say": "make a new joplin note for me",
+   "target": "create_joplin_note",
+   "missing": "the title and what it says",
+   "lookups": []
+  },
+  {
+   "id": "a13",
+   "say": "add a goal",
+   "target": "goal_add",
+   "missing": "what the goal is",
+   "lookups": [
+    "goals_list"
+   ]
+  },
+  {
+   "id": "a14",
+   "say": "put a line in my logseq journal",
+   "target": "append_logseq_journal",
+   "missing": "what to write",
+   "lookups": []
+  }
+ ],
+ "multi": [
+  {
+   "id": "m01",
+   "say": "what did I tell you Tom's email is? email him that the meeting is at 4",
+   "results": {
+    "memory_search": {
+     "ok": true,
+     "facts": [
+      "Tom Baker's email address is tom.b@example.com"
+     ]
+    }
+   },
+   "want": "send_email",
+   "check": {
+    "has": [
+     "tom.b@example.com",
+     "4"
+    ]
+   },
+   "example": [
+    [
+     "memory_search",
+     {
+      "query": "Tom email"
+     }
+    ],
+    [
+     "send_email",
+     {
+      "to": [
+       "tom.b@example.com"
+      ],
+      "subject": "Meeting",
+      "body": "The meeting is at 4."
+     }
+    ]
+   ]
+  },
+  {
+   "id": "m02",
+   "say": "what's first on my calendar on Friday? remind me 30 minutes before it",
+   "results": {
+    "calendar_read": {
+     "ok": true,
+     "events": [
+      {
+       "title": "Team stand-up",
+       "start": "2026-10-09T09:00",
+       "end": "2026-10-09T09:15"
+      }
+     ]
+    }
+   },
+   "want": "set_reminder",
+   "check": {
+    "any": [
+     "08:30",
+     "8:30"
+    ]
+   },
+   "example": [
+    [
+     "calendar_read",
+     {
+      "days_ahead": 7
+     }
+    ],
+    [
+     "set_reminder",
+     {
+      "text": "stand-up",
+      "when": "2026-10-09 08:30"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "m03",
+   "say": "check if the garage door is open, and close it if it is",
+   "results": {
+    "home_read": {
+     "ok": true,
+     "states": [
+      {
+       "entity_id": "cover.garage_door",
+       "state": "open",
+       "attributes": "{}"
+      }
+     ]
+    }
+   },
+   "want": "home_control",
+   "check": {
+    "has": [
+     "cover.garage_door",
+     "close"
+    ]
+   },
+   "example": [
+    [
+     "home_read",
+     {
+      "entity_ids": [
+       "cover.garage_door"
+      ]
+     }
+    ],
+    [
+     "home_control",
+     {
+      "domain": "cover",
+      "service": "close_cover",
+      "entity_id": "cover.garage_door"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "m04",
+   "say": "is the hall light on? just tell me, don't change anything",
+   "results": {
+    "home_read": {
+     "ok": true,
+     "states": [
+      {
+       "entity_id": "light.hall",
+       "state": "off",
+       "attributes": "{}"
+      }
+     ]
+    }
+   },
+   "want": null,
+   "check": null,
+   "example": [
+    [
+     "home_read",
+     {
+      "entity_ids": [
+       "light.hall"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "id": "m05",
+   "say": "find my wifi network name in my notes and put it in today's obsidian note",
+   "results": {
+    "notes_search": {
+     "ok": true,
+     "results": [
+      {
+       "title": "Home network",
+       "snippet": "Network name: HomeNet-5G, router in the hall"
+      }
+     ]
+    }
+   },
+   "want": "append_obsidian_daily",
+   "check": {
+    "any": [
+     "homenet-5g",
+     "homenet"
+    ]
+   },
+   "example": [
+    [
+     "notes_search",
+     {
+      "query": "wifi network name"
+     }
+    ],
+    [
+     "append_obsidian_daily",
+     {
+      "text": "Wifi: HomeNet-5G"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "m06",
+   "say": "how much was my last phone bill? it's in my email. work out 20 percent of it",
+   "results": {
+    "email_check": {
+     "ok": true,
+     "messages": [
+      {
+       "from": "Mobile Co <bills@mobileco.example>",
+       "subject": "Your bill",
+       "date": "2026-09-28",
+       "preview": "Your phone bill is ready. Total due: £42.50"
+      }
+     ]
+    }
+   },
+   "want": "calculator",
+   "check": {
+    "any": [
+     "42.5",
+     "42.50"
+    ]
+   },
+   "example": [
+    [
+     "email_check",
+     {
+      "limit": 10
+     }
+    ],
+    [
+     "calculator",
+     {
+      "expression": "42.50 * 0.2"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "m07",
+   "say": "when is my flight on Saturday? remind me three hours before it",
+   "results": {
+    "calendar_read": {
+     "ok": true,
+     "events": [
+      {
+       "title": "Flight to Lisbon",
+       "start": "2026-10-10T15:00",
+       "end": "2026-10-10T17:30"
+      }
+     ]
+    }
+   },
+   "want": "set_reminder",
+   "check": {
+    "any": [
+     "12:00",
+     "12 pm",
+     "12pm",
+     "noon"
+    ]
+   },
+   "example": [
+    [
+     "calendar_read",
+     {
+      "days_ahead": 7
+     }
+    ],
+    [
+     "set_reminder",
+     {
+      "text": "flight",
+      "when": "2026-10-10 12:00"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "m08",
+   "say": "find when I said Mum's birthday is and remind me a week before to buy a card",
+   "results": {
+    "memory_search": {
+     "ok": true,
+     "facts": [
+      "Mum's birthday is on 14 March"
+     ]
+    }
+   },
+   "want": "set_reminder",
+   "check": {
+    "any": [
+     "03-07",
+     "7 march",
+     "march 7",
+     "7th march",
+     "march 7th"
+    ]
+   },
+   "example": [
+    [
+     "memory_search",
+     {
+      "query": "Mum birthday"
+     }
+    ],
+    [
+     "set_reminder",
+     {
+      "text": "buy Mum a card",
+      "when": "2027-03-07 09:00"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "m09",
+   "say": "find the parcel tracking email in my inbox and look the tracking number up online",
+   "results": {
+    "email_check": {
+     "ok": true,
+     "messages": [
+      {
+       "from": "Parcels <track@parcels.example>",
+       "subject": "On its way",
+       "date": "2026-09-29",
+       "preview": "Tracking number: QX4471920GB"
+      }
+     ]
+    }
+   },
+   "want": "web_search",
+   "check": {
+    "has": [
+     "qx4471920gb"
+    ]
+   },
+   "example": [
+    [
+     "email_check",
+     {
+      "limit": 10
+     }
+    ],
+    [
+     "web_search",
+     {
+      "query": "QX4471920GB tracking"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "m10",
+   "say": "is the front door locked? if it isn't, lock it",
+   "results": {
+    "home_read": {
+     "ok": true,
+     "states": [
+      {
+       "entity_id": "lock.front_door",
+       "state": "unlocked",
+       "attributes": "{}"
+      }
+     ]
+    }
+   },
+   "want": "home_control",
+   "check": {
+    "has": [
+     "lock.front_door",
+     "lock"
+    ]
+   },
+   "example": [
+    [
+     "home_read",
+     {
+      "entity_ids": [
+       "lock.front_door"
+      ]
+     }
+    ],
+    [
+     "home_control",
+     {
+      "domain": "lock",
+      "service": "lock",
+      "entity_id": "lock.front_door"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "m11",
+   "say": "read C:\\notes\\shopping.txt and add the first thing on it to my to-do list",
+   "results": {
+    "file_read": {
+     "ok": true,
+     "text": "eggs\nflour\nbutter"
+    }
+   },
+   "want": "todo_add",
+   "check": {
+    "has": [
+     "eggs"
+    ]
+   },
+   "example": [
+    [
+     "file_read",
+     {
+      "path": "C:\\notes\\shopping.txt"
+     }
+    ],
+    [
+     "todo_add",
+     {
+      "text": "eggs"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "m12",
+   "say": "check my calendar for the vet, look in my email for anything from the vet, then remind me two hours before the appointment",
+   "results": {
+    "calendar_read": {
+     "ok": true,
+     "events": [
+      {
+       "title": "Vet - Bramble's jabs",
+       "start": "2026-10-05T11:00",
+       "end": "2026-10-05T11:30"
+      }
+     ]
+    },
+    "email_check": {
+     "ok": true,
+     "messages": [
+      {
+       "from": "Hillside Vets <hello@hillsidevets.example>",
+       "subject": "Appointment",
+       "date": "2026-09-30",
+       "preview": "See you on 5 October at 11:00."
+      }
+     ]
+    }
+   },
+   "want": "set_reminder",
+   "check": {
+    "any": [
+     "09:00",
+     "9:00",
+     "9am",
+     "9 am"
+    ]
+   },
+   "example": [
+    [
+     "calendar_read",
+     {
+      "days_ahead": 14
+     }
+    ],
+    [
+     "email_check",
+     {
+      "limit": 10
+     }
+    ],
+    [
+     "set_reminder",
+     {
+      "text": "vet",
+      "when": "2026-10-05 09:00"
+     }
+    ]
+   ]
+  }
+ ]
+}
