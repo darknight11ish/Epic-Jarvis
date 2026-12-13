@@ -79,12 +79,11 @@
     <string name="approval_locked">A decision is waiting. Unlock to see it.</string>
     <string name="approvals_waiting">%1$d approvals waiting</string>
     <string name="approval_deny_action">Deny</string>
-    <!-- The notification's Approve (owner's ask of 2026-11-02). "Approve" on a
-         write/config card still opens Atlas for the fingerprint; the label is
-         what the owner means, not a promise that the tap alone decides. -->
-    <string name="approval_approve_action">Approve</string>
-    <!-- Shown instead of Approve when the card's own words are too long for the
-         notification, or it cannot be approved from the phone. -->
+    <!-- The approval notification's only way to approve: it opens the card,
+         and the card's own Approve decides. There is no Approve button on the
+         notification (the owner's choice of 2026-12-13, which replaced the
+         2026-11-02 Approve): the notification cannot show what is being
+         approved. -->
     <string name="approval_review_action">Review in Atlas</string>
 
     <string name="widget_approval_name">Atlas approvals</string>
