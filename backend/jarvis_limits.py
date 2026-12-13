@@ -409,6 +409,20 @@ def _ttl_says(v) -> str:
             168: "keep undo for a week"}.get(int(v), f"keep undo for {int(v)} hours")
 
 
+def _pick_pin_says(v) -> str:
+    """Auto-pick's pin in the owner's words (jarvis_model_pick, 2026-12-13)."""
+    return {0: "let Atlas choose", 9: "always the 9B (Everyday)",
+            26: "always the 26B (General)"}.get(int(v), "let Atlas choose")
+
+
+def _pick_idle_says(v) -> str:
+    """When auto-pick goes back to the 9B, in the owner's words."""
+    v = int(v)
+    if v == 0:
+        return "back to the 9B on the next quick request"
+    return f"back to the 9B after {v} minute{'s' if v != 1 else ''} with no requests"
+
+
 def _wait_says(v) -> str:
     """The approval window in the owner's words. The stored value is SECONDS
     (`[autonomy].approval_timeout_seconds`, which jarvis_gate reads), because
@@ -799,6 +813,45 @@ LIMITS: tuple = (
           card_more="The voice then uses some of a graphics card's memory, which "
                     "the chat model may need.",
           says=_voice_card_says, after=_reload_voice),
+    # MODEL AUTO-PICK (the owner's ask, 2026-12-13): the 9B for quick
+    # requests, the 26B for multi-step tasks (jarvis_model_pick.py). Four rows,
+    # `[model_pick]`, all off or neutral by default:
+    #   * `suggest` asks before a multi-step task on the 9B whether to switch.
+    #     It only asks a question, so neither direction raises a card.
+    #   * `auto` lets Atlas switch between the two presets by itself. ON is a
+    #     loosening (it moves the model without a card each time), so it asks
+    #     ONE card under `raise_a_limit`; OFF is at once. That card is the
+    #     approval for the switches it makes (jarvis_presets.apply_for_model_pick
+    #     reads this row again before each one).
+    #   * `pin` holds auto-pick on one model; `idle_minutes` says when it goes
+    #     back to the 9B (0 = on the next quick request). Neither loosens
+    #     anything: both only narrow or time what the approved switch does.
+    Limit("model_pick_suggest", "model_pick", "suggest",
+          "Suggest the 26B for multi-step tasks", "bool", False, app="both",
+          note="Off by default. On the 9B, Atlas asks before a multi-step task "
+               "whether to switch to the 26B, then answers your message either "
+               "way. It only asks; nothing switches without your tap."),
+    Limit("model_pick_auto", "model_pick", "auto",
+          "Let Atlas pick the 9B or the 26B for each task", "bool", False,
+          loosening="up", app="both",
+          note="Off by default. On: multi-step tasks move up to the 26B and quick "
+               "requests go back to the 9B, without a card each time. A switch "
+               "reloads the model, about 50 seconds for the 26B. Never during "
+               "Atlas Live. Turning it on asks one card.",
+          card_more="Atlas may then switch between the 9B and the 26B by itself. "
+                    "Each switch pauses the answer while the model loads."),
+    Limit("model_pick_pin", "model_pick", "pin",
+          "Auto-pick: pin a model", "int", 0, low=0, high=26,
+          choices=(0, 9, 26), app="both",
+          note="Let Atlas choose, or keep auto-pick on the 9B or the 26B.",
+          says=_pick_pin_says),
+    Limit("model_pick_idle_minutes", "model_pick", "idle_minutes",
+          "Auto-pick: back to the 9B after", "int", 10, low=0, high=120,
+          choices=(0, 5, 10, 30, 60), app="both", unit="minutes",
+          note="How long the 26B stays after your last request before a quick "
+               "request goes back to the 9B. 0 switches back on the very next "
+               "quick request.",
+          says=_pick_idle_says),
     # `[jobs].max_jobs_per_tick` - how much Jarvis gets on with at once.
     # Nothing leaves the PC and nothing is spent, so neither direction asks.
     Limit("jobs_per_tick", "jobs", "max_jobs_per_tick", "Jobs at once",

@@ -2870,3 +2870,15 @@ keep_corrections = "on"
 # a regression run with exactly the kept notes has passed
 # (tools/tool_eval/playbook_gate.py). "forget my playbook" erases them all.
 playbook = "off"
+
+# ------------------------------------------------------------------------
+# MODEL AUTO-PICK - the 9B for quick requests, the 26B for multi-step tasks
+# (2026-12-13, jarvis_model_pick.py). Both off by default. Settings, Limits
+# on the PC and the phone, or say "turn on auto-pick" / "turn on model
+# suggestions" in chat or Atlas Live. Turning auto on asks one card.
+# ------------------------------------------------------------------------
+[model_pick]
+suggest = false       # ask "this looks like a job for the 26B, switch?"
+auto = false          # switch between the 9B and the 26B by itself
+pin = 0               # 0 = let Atlas choose, 9 = always the 9B, 26 = always the 26B
+idle_minutes = 10    # back to the 9B after this long with no requests (0 = next quick one)

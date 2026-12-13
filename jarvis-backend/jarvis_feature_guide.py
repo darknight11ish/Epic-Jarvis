@@ -763,6 +763,9 @@ STATE_READERS = {
     # still unfinished. Read through the same limits row the card writes.
     "pc_setup_notification": lambda: _read_notify("notif_setup"),
     "pc_quiet_hours": lambda: _read_notify("notif_quiet_enabled"),
+    # Model auto-pick (2026-12-13), read through its own limits rows.
+    "model_suggestions": lambda: _read_notify("model_pick_suggest"),
+    "model_auto_pick": lambda: _read_notify("model_pick_auto"),
     "humor": _read_humor,
     "voice_follows_face": _read_voice_follows_face,
     "better_voice": _read_better_voice,

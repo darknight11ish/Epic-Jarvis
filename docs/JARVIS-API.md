@@ -24339,11 +24339,11 @@ The limits are not a module each: they are **rows in one table**
 (`jarvis_limits.LIMITS`), because a new patch costs this repository real work and
 the next limit is a line in that table. Each row says where its value lives,
 whether a bigger number is the direction that asks, which app may change it, and
-the owner's own words for it. Twenty-one of them (`jarvis_limits.LIMITS` holds these
-twenty-one written by hand, and `_notify_rows()` appends **eight more** notification
+the owner's own words for it. Twenty-five of them (`jarvis_limits.LIMITS` holds these
+twenty-five written by hand, and `_notify_rows()` appends **eight more** notification
 rows - `notif_alarms`, `notif_reminders`, `notif_briefing`, `notif_handoff`,
 `notif_setup` and the three Quiet-hours rows - so the table a client receives is
-twenty-nine rows long. Only the twenty-one are listed here; the eight are built from
+thirty-three rows long. Only the twenty-five are listed here; the eight are built from
 `_NOTIFY_ROWS` and are not copied into this document, for the same
 no-second-copy reason as the numbers below):
 
@@ -24358,6 +24358,10 @@ no-second-copy reason as the numbers below):
 | `live_say_failures` | whether Live says a fixed "I couldn't get an answer" line instead of staying silent (`[live].say_failures`, off by default; sent per clip as `live_fail_say`, spoken by the phone; the desktop does not speak it yet) | neither direction asks | both |
 | `live_finish_pause_ms` | how long Live waits, in a pause inside a sentence Smart Turn calls unfinished, before it answers - 500 to 4000 ms, 1500 by default (`[live].max_pause_ms`, sent to both apps in Live's status as `limits.max_pause_ms`; both apps' Live listeners use it since 2026-12-12) | neither direction asks - Live is already running | both |
 | `voice_on_graphics_card` | whether the built-in voice (Kokoro) is made on a graphics card instead of the processor (`[voice].tts_provider`, a word - `cuda` or `cpu`; off by default and not timed on the owner's cards yet). A change drops the built voice, so the next spoken answer uses it | turning it ON (the voice then uses some graphics card memory the chat model may need) | both |
+| `model_pick_suggest` | whether Atlas, on the 9B (Everyday), asks "This looks like a job for the 26B. Switch?" before a multi-step task (`[model_pick].suggest`, off by default; at most once in 10 minutes; the switch itself is the ordinary `switch_model` card; section 123.5) | neither direction asks - it only asks | both |
+| `model_pick_auto` | whether Atlas moves between the 9B (Everyday) and the 26B (General) by itself: up for a multi-step task, back after the return time (`[model_pick].auto`, off by default; never on a Live, crisis or picture turn; section 123.5) | turning it ON (one `raise_a_limit` card, which approves the switches; each switch pauses the answer while the model loads) | both |
+| `model_pick_pin` | auto-pick's override: 0 lets Atlas choose, 9 always the 9B, 26 always the 26B (`[model_pick].pin`) | neither direction asks - auto-pick's own card already approved the switches | both |
+| `model_pick_idle_minutes` | how long the 26B stays after the last request before a quick request goes back to the 9B: 0, 5, 10, 30 or 60 minutes, 10 by default; 0 goes back on the very next quick request (`[model_pick].idle_minutes`) | neither direction asks | both |
 | `jobs_per_tick` | how much Jarvis gets on with at once | neither direction asks | desktop, and the route itself refuses another device |
 | `watch_star_jump` | what counts as news from a watched project | neither direction asks | desktop |
 | `watch_star_floor` | ...but never below this many stars | neither direction asks | desktop |
@@ -24576,6 +24580,44 @@ Both routes are reached by tapping on either app's own screen (the PC's
 Settings → "Limits and frequency" and its Brain Attention card; the phone's
 Settings → Limits, and its Brain card for the budget) and by asking in words.
 `tools/check_parity.py` carries both.
+
+### 123.5 Model auto-pick and suggest-only: the 9B or the 26B (added 2026-12-13)
+
+The owner asked for both: "Atlas sends quick one-tool requests to the 9B and
+multi-step tasks to the 26B ... You can turn it off or pin a model", and
+"Atlas says 'this looks like a job for the 26B, switch?'". `jarvis_model_pick.py`
+holds both; its four settings are the `[model_pick]` rows in the table above,
+and the settings registry reads them out by chat and voice ("turn on model
+auto-pick", "set the auto-pick pin to the 26B", "set the auto-pick return
+time to 30 minutes"), with Undo. Both modes ship OFF.
+
+* **What counts as multi-step.** Words only, never a model: two or more asks
+  in one message (the same splitter the chat's own "and then" uses), a
+  several-step shape ("step by step", "make a plan", "research", "compare",
+  "fill out", "book a"), or a message over 60 words. Anything else is a quick
+  request.
+* **Auto-pick** (`model_pick_auto`, one `raise_a_limit` card to turn on, off at
+  once). On the 9B, a multi-step task moves up to the 26B; on the 26B, a quick
+  request moves back once `model_pick_idle_minutes` have passed since the last
+  request (0 = the next quick request). The pin (`model_pick_pin`) overrides the
+  choice. It only ever moves between Everyday and General: any other chosen
+  preset is left alone, and a Live, crisis or picture turn is never moved.
+  The switch runs after the answer's keepalives have started, says "Switching to
+  the 26B for this task, which takes about N seconds.", and goes through
+  `jarvis_presets.apply_for_model_pick`, which re-reads the setting and the pair
+  itself, then takes the click's own road (one preset loaded at a time, a
+  receipt whose Undo puts the old preset back). A failed switch is said in one
+  line and the loaded model answers.
+* **Suggest only** (`model_pick_suggest`, no card). On the 9B, before a
+  multi-step task, the chat answers with the question and three choices:
+  "Switch to the 26B" (the ordinary carded `switch_model` road, then the 26B
+  answers the original message), "Answer on the 9B" (no question again in
+  that conversation for 30 minutes), and "Stop suggesting this" (turns the row
+  off). It asks at most once in 10 minutes, never while auto-pick is on, never in
+  a private chat, and the original message is answered without being retyped as
+  long as the answer comes within five minutes.
+* **The Live smaller-model slider** is a separate setting for Live turns only.
+  Auto-pick never moves a Live turn, so the two cannot pull against each other.
 
 ## 124. Which card draws the pictures, and what the chat does about it
 

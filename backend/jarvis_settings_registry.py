@@ -1285,6 +1285,54 @@ def set_pc_quiet_hours(on: bool, *, peer=None, local=None) -> Outcome:
     return _set_notify("pc_quiet_hours", on, peer=peer, local=local)
 
 
+# --- model auto-pick (jarvis_model_pick.py, 2026-12-13) --------------------
+#
+# The owner's ask: the 9B for quick requests, the 26B for multi-step tasks, as
+# a suggestion or by itself, with an override. All four values are rows in
+# jarvis_limits (`[model_pick]`), so these setters call `jarvis_limits.change`
+# - the same function both apps' Limits screens POST to. That function decides
+# every card: turning auto-pick ON is its loosening and raises ONE
+# `raise_a_limit` card; everything else is at once.
+
+def _set_model_pick(key: str, value, what: str, *, peer=None, local=None) -> Outcome:
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing(what)
+    if LIM.find(key) is None:
+        return _missing(what)
+    try:
+        code, out = LIM.change({"key": key, "value": value}, peer=peer, local=local)
+    except Exception as exc:                # noqa: BLE001 - said, never swallowed
+        return Outcome(False, f"The {what} could not be saved "
+                              f"({type(exc).__name__}), so nothing was changed.")
+    return _say(code, out)
+
+
+def set_model_suggestions(on: bool, *, peer=None, local=None) -> Outcome:
+    """"Suggest the 26B for multi-step tasks": no card either way (it only asks)."""
+    return _set_model_pick("model_pick_suggest", bool(on), "model suggestion setting",
+                           peer=peer, local=local)
+
+
+def set_model_auto_pick(on: bool, *, peer=None, local=None) -> Outcome:
+    """"Let Atlas pick the 9B or the 26B": ON is ONE card, OFF at once."""
+    return _set_model_pick("model_pick_auto", bool(on), "auto-pick setting",
+                           peer=peer, local=local)
+
+
+def set_model_pick_pin(value, *, peer=None, local=None) -> Outcome:
+    """Auto-pick's pin: 0 (let Atlas choose), 9 or 26. No card: it narrows."""
+    return _set_model_pick("model_pick_pin", int(value), "auto-pick pin",
+                           peer=peer, local=local)
+
+
+def set_model_pick_idle(value, *, peer=None, local=None) -> Outcome:
+    """When auto-pick goes back to the 9B, in minutes (0 = next quick request)."""
+    return _set_model_pick("model_pick_idle_minutes", int(value),
+                           "auto-pick return time", peer=peer, local=local)
+
+
 def set_humor(on: bool, *, peer=None, local=None) -> Outcome:
     """The humour switch: `jarvis_manner.handle_set({"humor": ...})`, the same
     function Settings calls. At once either way - it changes wording only.
@@ -2958,6 +3006,17 @@ BOOL_SETTINGS: tuple = (
                ("quiet hours", "the quiet hours", "quiet hours on the pc",
                 "the pc's quiet hours"),
                "notifications", set_pc_quiet_hours),
+    # Model auto-pick (2026-12-13): both rows on the Limits screen of both apps.
+    BoolSetting("model_suggestions",
+               ("model suggestions", "the model suggestions", "suggest the 26b",
+                "26b suggestions", "the 26b suggestions", "model pick suggestions",
+                "suggestions to switch models"),
+               None, set_model_suggestions),
+    BoolSetting("model_auto_pick",
+               ("auto-pick", "auto pick", "model auto-pick", "model auto pick",
+                "automatic model picking", "auto model switching",
+                "automatic model switching", "auto-pick models"),
+               None, set_model_auto_pick),
     # "Occasional light humour in answers" (settings.html id="mn-humor").
     # Wording only: it never changes what Jarvis does, so no card either way.
     BoolSetting("humor",
@@ -4510,6 +4569,27 @@ def _one_number(keys) -> Optional["NumberSetting"]:
 
 
 CHOICE_SETTINGS: tuple = (
+    # Model auto-pick's override and its return time (2026-12-13). The values
+    # are jarvis_limits rows (`[model_pick] pin` / `idle_minutes`).
+    ChoiceSetting(
+        "model_pick_pin",
+        ("the auto-pick pin", "auto-pick's pin", "the model auto-pick pin",
+         "which model auto-pick uses"),
+        None, {"let atlas choose": 0, "atlas chooses": 0, "no pin": 0, "unpinned": 0,
+               "the 9b": 9, "9b": 9, "always the 9b": 9, "everyday": 9,
+               "the 26b": 26, "26b": 26, "always the 26b": 26, "general": 26},
+        set_model_pick_pin,
+        "whether auto-pick chooses, or always uses the 9B or the 26B"),
+    ChoiceSetting(
+        "model_pick_idle",
+        ("the auto-pick return time", "auto-pick's return time",
+         "how long auto-pick keeps the big model"),
+        None, {"the next quick request": 0, "next request": 0, "straight away": 0,
+               "every time": 0, "5 minutes": 5, "five minutes": 5,
+               "10 minutes": 10, "ten minutes": 10, "30 minutes": 30,
+               "thirty minutes": 30, "an hour": 60, "1 hour": 60, "60 minutes": 60},
+        set_model_pick_idle,
+        "how long auto-pick keeps the 26B before going back to the 9B"),
     ChoiceSetting(
         "handoff_mode",
         ("the captcha hand-off", "the handoff", "the hand-off",
@@ -5286,6 +5366,14 @@ def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
     the fixed honest sentence."""
     key = str(getattr(setting, "key", "") or "")
     try:
+        if key in ("model_pick_pin", "model_pick_idle"):
+            import jarvis_limits as LIM
+            row = LIM.find("model_pick_pin" if key == "model_pick_pin"
+                           else "model_pick_idle_minutes")
+            # The row's OWN word (`_option_words`), never the Limits
+            # sentence: the word he hears is the word he may say back, and
+            # "undo" resolves it through `choice_from_words`.
+            return None if row is None else _option_words(setting, LIM.value_of(row))
         if key == "handoff_mode":
             import jarvis_handoff_mode as HM
             mode = str((HM.view() or {}).get("mode") or "")
