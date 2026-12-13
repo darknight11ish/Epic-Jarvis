@@ -61,6 +61,8 @@
     <string name="channel_jobs_done_desc">A task Atlas ran in the background has finished. Quiet: no sound and no pop-up.</string>
     <string name="channel_upcoming_name">Coming up soon</string>
     <string name="channel_upcoming_desc">A quiet note about something on your list in the next 15 minutes. No sound.</string>
+    <string name="channel_digest_name">Notification digest</string>
+    <string name="channel_digest_desc">Once a day, how many notifications came in and from which apps. Counts only, never what they said. No sound.</string>
     <!-- Hands-free (the owner's request, 2026-11-04): its own channel, because
          whether it interrupts is a property of the channel and the owner may
          want cards read out without every one of them also making a noise. -->

@@ -149,5 +149,6 @@ object PhoneLocalCommands {
     /** True when the phone itself answers [text], so nothing is sent to the PC. */
     fun matches(text: String?): Boolean =
         LocalAiCommand.command(text) != null ||
-            com.jarvis.client.voice.ReadMemoriesCommand.command(text) != null
+            com.jarvis.client.voice.ReadMemoriesCommand.command(text) != null ||
+            com.jarvis.client.data.NotificationDigestCommand.command(text) != null
 }

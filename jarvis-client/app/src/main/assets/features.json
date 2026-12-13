@@ -2172,8 +2172,8 @@
     "id": "phone-notifications",
     "group": "Phone",
     "title": "Let Jarvis read phone notifications",
-    "what": "Jarvis may read the notifications of the apps you choose, so you can ask what came in.",
-    "where": "Settings, Phone notifications.",
+    "what": "Jarvis may read the notifications of the apps you choose, so you can ask what came in. A digest counts what came in over the last day, by app, without repeating what any notification said: ask \"what did I miss on my phone\" in chat, or turn on one quiet daily digest note, in the morning or the evening.",
+    "where": "Settings, Phone notifications. The digest is in the same card, under Notification digest.",
     "asks": "Off by default. Turning it on raises one card; turning it off is instant.",
     "limit": "Only the apps you choose, never banking. One-time codes are hidden before anything reaches the model, and it never makes Jarvis act. Never text messages, and Jarvis never replies or sends.",
     "surface": "phone",
@@ -2191,7 +2191,9 @@
     ],
     "lesson_id": "phone-notifications",
     "aliases": [
-      "reads the notifications of apps i choose on my phone"
+      "reads the notifications of apps i choose on my phone",
+      "notification digest",
+      "what did i miss on my phone"
     ]
   },
   {

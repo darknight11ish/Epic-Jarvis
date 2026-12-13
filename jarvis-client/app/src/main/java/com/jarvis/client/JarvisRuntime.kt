@@ -685,8 +685,57 @@ object JarvisRuntime {
      */
     fun phoneLocalCommand(text: String?): String? {
         readMemoriesLocalCommand(text)?.let { return it }
+        com.jarvis.client.data.NotificationDigestCommand.command(text)?.let {
+            return notificationDigestCommand(it)
+        }
         val change = com.jarvis.client.localai.LocalAiCommand.command(text) ?: return null
         return localAiCommand(change)
+    }
+
+    /**
+     * The phone notification digest, typed in chat (2026-12-13): "what did I
+     * miss on my phone", "turn on the daily digest", "send the daily digest in
+     * the morning" ([com.jarvis.client.data.NotificationDigestCommand]).
+     *
+     * Answered on the phone, because the notifications and the digest's switch
+     * both live only here - the PC never sees a phone notification unless the
+     * owner attaches them. The answer is counts and app names only, never what
+     * a notification said.
+     */
+    fun notificationDigestCommand(ask: com.jarvis.client.data.NotificationDigestCommand.Ask): String {
+        val app = appContext ?: return com.jarvis.client.data.NotificationDigest.OFF_LINE
+        val digest = com.jarvis.client.service.NotificationDigestSettings(app)
+        return when (ask) {
+            com.jarvis.client.data.NotificationDigestCommand.Ask.SHOW -> {
+                val on = phoneNotificationsAllowed()
+                val groups = if (on) com.jarvis.client.data.NotificationDigest.group(
+                    com.jarvis.client.data.CapturedNotifications(app).recent(),
+                    System.currentTimeMillis(),
+                ) else emptyList()
+                com.jarvis.client.data.NotificationDigest.chatLine(on, groups)
+            }
+            com.jarvis.client.data.NotificationDigestCommand.Ask.DAILY_STATE ->
+                com.jarvis.client.data.NotificationDigest.dailyLine(digest.dailyOn, digest.time)
+            com.jarvis.client.data.NotificationDigestCommand.Ask.DAILY_ON -> {
+                digest.setDailyOn(true)
+                com.jarvis.client.service.NotificationDigestNote.apply(app)
+                com.jarvis.client.data.NotificationDigest.saidOn(digest.time)
+            }
+            com.jarvis.client.data.NotificationDigestCommand.Ask.DAILY_OFF -> {
+                digest.setDailyOn(false)
+                com.jarvis.client.service.NotificationDigestNote.apply(app)
+                com.jarvis.client.data.NotificationDigest.SAID_OFF
+            }
+            com.jarvis.client.data.NotificationDigestCommand.Ask.MORNING,
+            com.jarvis.client.data.NotificationDigestCommand.Ask.EVENING -> {
+                val time = if (ask == com.jarvis.client.data.NotificationDigestCommand.Ask.MORNING)
+                    com.jarvis.client.data.NotificationDigest.Time.MORNING
+                else com.jarvis.client.data.NotificationDigest.Time.EVENING
+                digest.setTime(time)
+                com.jarvis.client.service.NotificationDigestNote.apply(app)
+                com.jarvis.client.data.NotificationDigest.saidTime(time, digest.dailyOn)
+            }
+        }
     }
 
 
