@@ -273,7 +273,10 @@ object JarvisRuntime {
      */
     private val crashes = CoroutineExceptionHandler { _, t ->
         Log.e(TAG, "unhandled in the runtime scope", t)
-        _notice.value = t.message ?: "Something went wrong in the background."
+        // The app's own sentence, never the platform's: an exception's message
+        // is for the log above (it can name internals, addresses and ports).
+        _notice.value = if (t is java.io.IOException) com.jarvis.client.net.PlainErrors.networkSays(t)
+        else "Something went wrong in the background. Try again."
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + crashes)
@@ -640,6 +643,50 @@ object JarvisRuntime {
     fun readMemoriesLocalCommand(text: String?): String? {
         val change = com.jarvis.client.voice.ReadMemoriesCommand.command(text) ?: return null
         return readMemoriesCommand(change)
+    }
+
+    /**
+     * "Turn on the phone's model" / "turn off local AI" / "is the phone's model
+     * on?", typed in chat or said in Atlas Live
+     * ([com.jarvis.client.localai.LocalAiCommand], the owner's ask of
+     * 2026-12-12: phone features are adjustable in Settings, by chat and by Live).
+     *
+     * Answered on the phone rather than sent to the model, for the same reason
+     * as [readMemoriesCommand]: the switch is this phone's own preference, so
+     * the PC cannot change it and the model has no tool for it. Turning it off
+     * also frees a model the fallback may still hold, at once, rather than at
+     * the end of the five-minute idle wait.
+     */
+    fun localAiCommand(change: com.jarvis.client.localai.LocalAiCommand.Change): String {
+        val app = appContext ?: return com.jarvis.client.localai.LocalAiCommand.stateLine(false)
+        val settings = com.jarvis.client.localai.LocalAiSettings(
+            com.jarvis.client.localai.SharedPrefsLocalAiFlags(app),
+        )
+        return when (change) {
+            com.jarvis.client.localai.LocalAiCommand.Change.ASK ->
+                com.jarvis.client.localai.LocalAiCommand.stateLine(settings.enabled)
+            com.jarvis.client.localai.LocalAiCommand.Change.ON -> {
+                settings.setEnabled(true)
+                com.jarvis.client.localai.LocalAiCommand.SAID_ON
+            }
+            com.jarvis.client.localai.LocalAiCommand.Change.OFF -> {
+                settings.setEnabled(false)
+                releasePhoneFallback()
+                com.jarvis.client.localai.LocalAiCommand.SAID_OFF
+            }
+        }
+    }
+
+    /**
+     * Every sentence about one of THIS PHONE's own switches, read from the
+     * owner's own words in the typed box: the line to show, or null when the
+     * words are an ordinary question for the PC. Nothing is sent when a line
+     * comes back, so a model can never flip one of these switches.
+     */
+    fun phoneLocalCommand(text: String?): String? {
+        readMemoriesLocalCommand(text)?.let { return it }
+        val change = com.jarvis.client.localai.LocalAiCommand.command(text) ?: return null
+        return localAiCommand(change)
     }
 
 
@@ -1315,6 +1362,11 @@ object JarvisRuntime {
             // phone's own, so the phone changes it - the same parser the typed
             // box uses, so the two surfaces cannot disagree.
             onReadMemoriesCommand = { change -> readMemoriesCommand(change) },
+            // "turn on the phone's model" / "turn off local AI" / the state
+            // question, said in Atlas Live (2026-12-12): the switch is this
+            // phone's own, so the phone changes it - the same parser the typed
+            // box uses, so the two surfaces cannot disagree.
+            onLocalAiCommand = { change -> localAiCommand(change) },
             // Jarvis Live (voice/LiveRules.kt): lowered, not paused, while
             // the PC checks another voice; no tap buttons while a card of
             // THIS session waits (LiveRules.cardInSession - an older card
@@ -6092,14 +6144,19 @@ object JarvisRuntime {
         }
     }
 
-    fun actionBlocker(): String? =
-        if (_stale.value || _link.value != LinkState.CONNECTED) {
-            // The plain words both apps use for a link that is catching up
-            // (PlainErrors "link_stale"): what is happening, then what to do.
+    fun actionBlocker(): String? = when {
+        // The link is down, not merely catching up: "wait a moment" was
+        // wrong for a PC that had been asleep for hours (2026-12-12), so
+        // say it isn't answering and what to check (PlainErrors
+        // "pc_unreachable", the words both apps use).
+        _link.value == LinkState.OFFLINE ->
+            com.jarvis.client.net.PlainErrors.shown("pc_unreachable").text
+        // Reconnecting, or up but not trusted yet: the plain words both apps
+        // use for a link that is catching up (PlainErrors "link_stale").
+        _stale.value || _link.value != LinkState.CONNECTED ->
             com.jarvis.client.net.PlainErrors.shown("link_stale").text
-        } else {
-            null
-        }
+        else -> null
+    }
 
     // -------------------------------------------------------- decisions ----
 
@@ -6623,6 +6680,16 @@ object JarvisRuntime {
 
     /** `GET /api/update/status` - what the PC's update state is, in its own words. */
     suspend fun updateStatus(): ApiResult<JsonObject> = api.updateStatus()
+
+    // ------------------------------------------------------ model status ----
+    // "Loaded now" and "Measured results" (docs/JARVIS-API.md 160.1 and 160.2;
+    // net/ModelStatus.kt). Reads only: nothing is loaded, switched or measured.
+
+    /** `GET /api/models/resources` - what is loaded on the PC, in its own words. */
+    suspend fun modelResources(): ApiResult<JsonObject> = api.modelResources()
+
+    /** `GET /api/models/measured` - what benchmarks already measured on the PC. */
+    suspend fun modelMeasured(): ApiResult<JsonObject> = api.modelMeasured()
 
     /**
      * Ask the PC for the update. ONE approval card is raised there; nothing is

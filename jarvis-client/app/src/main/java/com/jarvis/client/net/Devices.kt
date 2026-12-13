@@ -489,8 +489,8 @@ object KeyRefusal {
     const val SHARED_FIRST_PAIR_ONLY = "shared_first_pair_only"
 
     const val DEVICE_REMOVED_WORDS =
-        "This phone's key was removed on your PC, so Jarvis no longer answers it. Pair again with the QR " +
-            "code in Settings, Devices, on your PC."
+        "Your PC doesn't know this phone's key: it was removed there, or this is a new or reinstalled PC. " +
+            "Pair again with the QR code in Settings, Devices, on your PC."
     const val SHARED_RETIRED_WORDS =
         "This phone was using the old shared key, which has been retired on your PC. Pair it with the QR " +
             "code in Settings, Devices, on your PC."
