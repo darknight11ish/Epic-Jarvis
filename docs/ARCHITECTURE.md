@@ -679,8 +679,10 @@ follows from it, and the one the next change must keep:
   (`jarvis_agent._off_tool_lines`); "Jarvis cannot send email" is false.
 - **Three of the six have no card to raise, and the answer names the real
   door** - driven by the owner's own words, never guessed from the model's
-  answer: a single saved fact is forgotten on the Memory screen's own Forget
-  (2026-09-24 decision; there is no tool that forgets one fact); the phone's
+  answer: a single saved fact is forgotten on the Memory screen's own Forget,
+  or from chat and Atlas Live with "forget that ..." (2026-12-13: the quick
+  path `jarvis_quick._run_forget_fact` finds the fact and raises ONE
+  `memory_manage` card; the model still has no tool that forgets); the phone's
   "Read out answers that use what Jarvis remembers" is a **phone-local** switch
   (§8, one-sided on purpose), so this PC cannot change it and no card exists for
   it; and a skill pack or plugin is a file or folder ON THIS PC - there is no
