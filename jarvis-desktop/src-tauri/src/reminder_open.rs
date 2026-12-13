@@ -245,6 +245,10 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(
+        not(windows),
+        ignore = "Windows path rules: these paths only parse as Windows paths"
+    )]
     fn a_file_s_extension_is_the_boundary_not_its_folder() {
         // No such file, so the first refusal is the extension for these, and
         // NOT_THERE for an allowed one: the point is what never gets through.

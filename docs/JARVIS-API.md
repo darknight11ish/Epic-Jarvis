@@ -31839,6 +31839,19 @@ POST /api/calendar/settings
 | `POST /api/calendar/act` | `{id, do:"delete"}` or `{id, do:"update", ...same fields...}` | 200 `{ok:true, id}` or `{ok:true, event, said}`; 404 `reason:"no_such_event"`; 400 `reason:"no_bulk"` for any bulk verb; 409 `reason:"off"` | **none** - see below |
 | `POST /api/calendar/settings` | `{on: true \| false}` | 200 `{ok:true, on, said}`; 400 when `on` is not a boolean | **none** - a preference you can change back in one press |
 
+**`.ics` files (2026-12-12).** `GET /api/calendar/export` answers `{ok, filename, ics, count}`:
+every stored event as one standard calendar file (a private backup; a read, no card).
+`POST /api/calendar/import` takes `{ics, commit}`. `commit:false` (the default) is a
+PREVIEW and saves nothing: it answers `{ok, committed:false, added:0, new:[...],
+already_here:[...], skipped:[{title, reason}], said}`. The same body with `commit:true`
+saves the `new` ones and answers `added`. Same title, day and time as an event already
+stored counts as `already_here`, so importing a file twice adds nothing. Repeats the
+calendar cannot express (every 2 weeks, named weekdays) import as one event and the
+item's `notes` says so. File text is kept as plain words only; at most 2 MB and 500
+events per file. 400 in words for a file that is not a calendar; no card, because it
+changes only the local calendar and the owner taps it after seeing the preview. The
+desktop and phone screens for it follow in their own pull requests.
+
 **`remind_minutes` rings (2026-12-12).** An event with `remind_minutes` puts its
 next reminder on the shared scheduler as an ordinary one-off `reminder` job
 (`source:"calendar"`, words "Calendar: Title at 14:30 - in 30 minutes"), due that
@@ -43225,6 +43238,15 @@ KDE Connect idea 2 (ideas only). In `backend/jarvis_devices.py`; no new module o
 - **Phone:** reports on app open (`JarvisRuntime.reportBattery`, quiet on any failure), shows the PC's line and other phones' lines in Settings, Devices. **Desktop:** a "Battery 83% and charging, just now" line on each phone's row. Neither app shows a battery on a timer.
 - **Tests:** `backend/test_devices.py` (`t_battery_both_ways`), `jarvis-desktop/tests/devices.mjs`, `DevicesTest.kt`. **Not field-tested on a real phone.**
 
+## Voice drafts (2026-12-12)
+
+No new route. The phone records a message in pieces, keeps them in memory, and when the owner taps
+"Write it down" it joins them into ONE 16 kHz mono WAV and sends it once to
+`POST /api/voice/utterance?source=dictate` - the same call Dictate makes (section 238 neighbours).
+The PC does the speech-to-text on the whole clip and answers with words only; they go in the chat
+box and are never a chat turn. At most 8 pieces and 60 seconds in all. Nothing is stored on the
+phone's disk, and nothing is sent until that tap.
+
 ## 242. Check-ins you write yourself (added 2026-12-12)
 
 A short list, in the owner's own words, of things for Atlas to keep an eye on ("email from Sam", "new email", "my habits", "approval cards waiting"). In `backend/jarvis_checkin_list.py`, loaded by the ready plug-in `plugins/ready/checkin-list` (no patch). Settings live in `checkin_list.json` beside the backend.
@@ -43236,3 +43258,4 @@ A short list, in the owner's own words, of things for Atlas to keep an eye on ("
 - **Chat and Live:** "add email from Sam to my check-in list", "remove ... from my check-in list", "show my check-in list", "check my check-in list now", "check in every 2 hours"; "turn on/off my check-in list" goes through the settings registry (`checkin_list`, and the choice `checkin_every`).
 - **Both apps:** desktop Settings, Notifications (`checkin_list.rs`, `checkin-list-settings.js`); phone Brain (`net/CheckinList.kt`, `CheckinListPlate.kt`). Neither app keeps its own copy.
 - **Tests:** `backend/test_checkin_list.py`, `jarvis-desktop/tests/checkin-list.mjs`, `CheckinListTest.kt`. **Not field-tested on the owner's PC or phone.**
+

@@ -10608,6 +10608,9 @@ object JarvisRuntime {
      */
     val followUps = com.jarvis.client.net.FollowUpQueue()
 
+    /** The voice draft being recorded in pieces (phone memory only; [com.jarvis.client.voice.VoiceDraft]). */
+    val voiceDraft = com.jarvis.client.voice.VoiceDraft()
+
     /** A typed answer just ended: hold the list if it did not end well, else start handing messages over. */
     private fun afterTypedAnswer(answer: String?) {
         if (answer.isNullOrBlank()) {
