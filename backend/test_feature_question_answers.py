@@ -328,8 +328,14 @@ def t_the_local_ai_answer_tells_the_truth():
     prove only that the copy exists. The four facts are the ones the owner
     approved on 2026-11-14: the engine ships in the APK, it is off by default,
     it is a separate chat with no network path and no link to this PC, and the
-    ordinary chat still uses the model on the PC.
+    ordinary chat still uses the model on the PC. Amended 2026-12-12: it also
+    names the phone's chat sentence for the switch and the fallback that has
+    answered while the PC is unreachable since 2026-12-09, and says Atlas.
     """
+    check("the answer names the chat sentence that turns it on",
+          "turn on the phone's model" in str(Q.ONDEVICE_MODEL_ANSWER).lower())
+    check("the answer says the assistant's name, not the old one",
+          "jarvis" not in str(Q.ONDEVICE_MODEL_ANSWER).lower())
     facts = str(Q.ONDEVICE_MODEL_ANSWER)
     lowered = facts.lower()
     check("the answer names the engine that ships in the app",
@@ -341,7 +347,7 @@ def t_the_local_ai_answer_tells_the_truth():
     check("the answer says it has no link to this PC",
           "no link to this pc" in lowered, facts[:260])
     check("the answer says the ordinary chat still uses the model on this PC",
-          "ordinary jarvis chat" in lowered and "model on this pc" in lowered,
+          "ordinary atlas chat" in lowered and "model on this pc" in lowered,
           facts[:260])
     for lie in ("not in this build", "no on-device engine",
                 "nothing that runs a model ships"):

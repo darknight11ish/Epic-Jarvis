@@ -69,6 +69,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -881,7 +884,8 @@ private fun HomeNotice(state: HomeState, actions: HomeActions) {
     // An offer, never a substitution: only when the PC cannot be reached and
     // Local AI is already switched on (localai/LocalAiOffer.kt).
     val context = LocalContext.current
-    val offerLocalAi = remember(problem?.kind) {
+    val localAiWrites by com.jarvis.client.localai.LocalAiSettings.changes.collectAsState()
+    val offerLocalAi = remember(problem?.kind, localAiWrites) {
         com.jarvis.client.localai.LocalAiOffer.shows(
             problem?.kind,
             com.jarvis.client.localai.LocalAiSettings(
@@ -2204,7 +2208,7 @@ private fun StatusLine(
     // and whether Jarvis is busy. Collapsing them is how a client ends up
     // showing "thinking" at a desktop that went away ten minutes ago.
     val (dot, label) = when {
-        !linked -> chrome.badMark to (state.linkDetail ?: "Offline")
+        !linked -> chrome.badMark to com.jarvis.client.LinkWords.statusLine(state.linkDetail)
         state.stale -> chrome.warnMark to "Catching up…"
         else -> when (state.activity) {
             Activity.LISTENING -> chrome.warnMark to "Listening"
@@ -3701,12 +3705,21 @@ private fun PcMediaPlate(canAct: Boolean, actions: HomeActions) {
     var said by remember { mutableStateOf<String?>(null) }
     var state by remember { mutableStateOf(com.jarvis.client.net.PcMedia.State.NONE) }
     var busy by remember { mutableStateOf(false) }
+    // Only while the app is on screen (battery check, 2026-12-12): Home stays
+    // composed with the app in the background, so a plain loop here asked the
+    // PC every 15 seconds all day while Home was the last screen open. It
+    // reads again at once when the app comes back.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(canAct) {
-        while (canAct) {
-            val read = actions.onPcMedia()
-            said = read
-            state = com.jarvis.client.net.PcMedia.state(read)
-            delay(com.jarvis.client.net.PcMedia.POLL_MS)
+        if (canAct) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    val read = actions.onPcMedia()
+                    said = read
+                    state = com.jarvis.client.net.PcMedia.state(read)
+                    delay(com.jarvis.client.net.PcMedia.POLL_MS)
+                }
+            }
         }
         // The link went down: nothing is known, so nothing is claimed.
         said = null
@@ -5525,7 +5538,8 @@ private fun Composer(
     // read is the same window, and the same rule (2026-10-29).
     val canSend = (text.isNotBlank() || state.sharedLine != null) &&
         (state.link == LinkState.CONNECTED ||
-            com.jarvis.client.localai.PhoneFallbackPolicy.sendsWithoutLink(false, state.phoneFallbackReady)) &&
+            com.jarvis.client.localai.PhoneFallbackPolicy.sendsWithoutLink(false, state.phoneFallbackReady) ||
+            com.jarvis.client.localai.PhoneLocalCommands.matches(text)) &&
         !state.pictureBusy && !state.attachBusy
     // Said here - this screen's own words, not Jarvis's bubble and not the
     // PC's sentence - when the words asked for the answer's menu and there
@@ -5897,6 +5911,9 @@ private fun Composer(
         com.jarvis.client.ui.parts.DictateButton(
             onWords = { actions.onDraftChange(com.jarvis.client.ui.parts.DictateWords.join(text, it)) },
         )
+        com.jarvis.client.ui.parts.VoiceDraftBar(
+            onWords = { actions.onDraftChange(com.jarvis.client.ui.parts.DictateWords.join(text, it)) },
+        )
     }
     // The talk button's own state while a hands-free answer window is open:
     // the words are the shared constant, so the button, the notification and
@@ -6042,7 +6059,8 @@ private fun VoiceBar(
     // control, so the typing box has to refuse by itself.)
     val canSend = (text.isNotBlank() || state.sharedLine != null) &&
         (state.link == LinkState.CONNECTED ||
-            com.jarvis.client.localai.PhoneFallbackPolicy.sendsWithoutLink(false, state.phoneFallbackReady)) &&
+            com.jarvis.client.localai.PhoneFallbackPolicy.sendsWithoutLink(false, state.phoneFallbackReady) ||
+            com.jarvis.client.localai.PhoneLocalCommands.matches(text)) &&
         !state.pictureBusy && !state.attachBusy &&
         !state.streaming
     // The line [AnswerMenuLine] shows when the words asked for the answer's
