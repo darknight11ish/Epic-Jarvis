@@ -559,7 +559,7 @@ decks:16 notes-write:22 notes-editor:76 folders:21 documents:36 tutorials:12 pc-
 browser-engine:22 github-watchlist:22 connected-github:36 chatbot:12 support:38 projects:12 goals:10
 progress:12 file-from-pc:45 document-from-phone:97 notion-import:112 vault-organizer:31 picture-conversion:43
 spending:21 retirement:21 chatbot-money:13 sensitive-facts:13 crisis-help:23 parking:39 price-radar:51
-habit-checkins:58 mood-log:58 product-check:61 home-status:13 lights:21 locks:11 calendar:12 jarvis-calendar:12
+habit-checkins:58 mood-log:58 workout-coach:46 product-check:61 home-status:13 lights:21 locks:11 calendar:12 jarvis-calendar:12
 weather-sky:13 email-read:13 email-send:22 email-drafts:22 inbox-tidy:13 news-and-page-watches:14 connection:21
 devices:21 phone-notifications:22 phone-watch:19 phone-settings-backup:40 phone-floating:28 phone-pip:13
 phone-tiles:22 phone-screen-rate:13 also-on-phone:12 find-phone:17 phone-limits:13 phone-apps:60
@@ -655,10 +655,10 @@ def _ordinary_shapes(row):
 # asks, so "the core is a subset of the full sweep" is a fact this file can
 # prove (and `backend/test_capability_core_subset.py` does prove).
 #
-# CORE_OWNER_WORDED (184): one ordinary question naming each catalogue row's
+# CORE_OWNER_WORDED (185): one ordinary question naming each catalogue row's
 # own title - the words the owner reads on the Features pages. It is the
 # per-row ratchet, one question per row, so a row that loses its own words
-# fails on every PR. 184 is the catalogue's own length; the review's "180" was
+# fails on every PR. 185 is the catalogue's own length; the review's "180" was
 # the live audit's measured-row count, and a row added without a reachable
 # title question fails here the same way.
 #
@@ -769,6 +769,7 @@ CORE_OWNER_WORDED = (
     ('What is Flight prices and a price history?', 'price-radar'),
     ('What is Habit check-ins?', 'habit-checkins'),
     ('What is Mood log?', 'mood-log'),
+    ('What is Workout coach?', 'workout-coach'),
     ("What is Check a product's reviews?", 'product-check'),
     ('What is Ask how the house is?', 'home-status'),
     ('What is Lights, plugs and fans?', 'lights'),
@@ -1384,7 +1385,7 @@ def t_the_core_subset_holds():
     old_rows = sorted(pinned - rows)
     check(f"the core subset carries its {len(CORE_OWNER_WORDED)} owner-worded "
           "cases, one for EVERY catalogue row",
-          len(CORE_OWNER_WORDED) == len(C.FEATURES) == 184
+          len(CORE_OWNER_WORDED) == len(C.FEATURES) == 185
           and pinned == rows and not new_rows and not old_rows,
           f"{len(CORE_OWNER_WORDED)} cases, {len(C.FEATURES)} rows; "
           f"rows with no core question: {new_rows[:5]}; pinned ids that are "
@@ -1613,13 +1614,14 @@ def t_outside_the_catalogue_falls_through():
 
 
 # --------------------------------------------------------------------------
-#   6. every one of the 184 rows answers from itself
+#   6. every one of the 185 rows answers from itself
 # --------------------------------------------------------------------------
 # 184 since 2026-11-18, the picture-conversion row (pictures into one PDF, or
-# one picture into another format). The pin is the catalogue's real length, so
+# one picture into another format); 185 since 2026-12-12, the workout coach.
+# The pin is the catalogue's real length, so
 # a row that is added without an answer of its own words fails here.
 def t_every_catalogue_row_answers_from_its_own_words():
-    check("the catalogue has its 184 rows", len(C.FEATURES) == 184,
+    check("the catalogue has its 185 rows", len(C.FEATURES) == 185,
           len(C.FEATURES))
     missing = []
     for row in C.FEATURES:

@@ -9367,9 +9367,13 @@ its answer, except that its switch example is now the sentence that works
 
 What it changes in a turn, and only this: the local model's request gets the
 active preset's compact `<jarvis_persona>` block (measured at most 738 characters
-with each preset's own dials - 747 with the longest word on every dial - under the
-750-character ~180-token cap) plus a one-line recency
-hint just before the newest question; the block's spoken-live variant keeps
+with each preset's own dials - 745 with the longest word on every dial, measured
+2026-12-12 - under the 750-character ~180-token cap) plus a one-line recency
+hint just before the newest question, which since 2026-12-12 ends with one fixed
+sentence saying a tool is still used whenever the task needs one
+(`jarvis_manner.TOOLS_STILL_APPLY`). A temporary chat's own preset ("act like a
+skeptic" said there) is the one its requests carry, with that preset's own dials;
+an ordinary chat carries the saved one; the block's spoken-live variant keeps
 `Jarvis Live` answers to 1-3 sentences with no Markdown; a **crisis turn
 replaces the whole persona block with the calm support text**, so no preset can
 joke or criticise through a difficult moment; the #492 sensitive-fact line
@@ -31868,7 +31872,7 @@ POST /api/calendar/settings
 | `GET /api/calendar?id=` | the event's id | 200 `{available, on, event, source}` - the **stored series**, not one occurrence; 404 `{ok:false, reason:"no_such_event"}` | no |
 | `POST /api/calendar/add` | `{title (required), date?, time?, end_date?, end_time?, all_day?, place?, notes?, remind_minutes?, recurrence?, recur_count?, recur_until?, tz?}` | 200 `{ok:true, event, said}`; 400 in words for a bad or unknown field; 409 `reason:"full"` or `reason:"off"` | **none** - the 2026-10-29 cardless ruling |
 | `POST /api/calendar/act` | `{id, do:"delete"}` or `{id, do:"update", ...same fields...}` | 200 `{ok:true, id}` or `{ok:true, event, said}`; 404 `reason:"no_such_event"`; 400 `reason:"no_bulk"` for any bulk verb; 409 `reason:"off"` | **none** - see below |
-| `POST /api/calendar/settings` | `{on: true \| false}` | 200 `{ok:true, on, said}`; 400 when `on` is not a boolean | **none** - a preference you can change back in one press |
+| `POST /api/calendar/settings` | `{on: true \| false}` and/or `{preferred: "google" \| "local" \| "ask"}` | 200 `{ok:true, on, preferred, said}`; 400 when `on` is not a boolean, `preferred` is not one of the three, or the body has neither | **none** - a preference you can change back in one press. `preferred` (2026-12-12) says which calendar a chat "add it to my calendar" aims at; it is also returned by `GET /api/calendar` as `preferred` (default `"ask"`). It changes no event and grants nothing: Google writes still need their one card. |
 
 **`.ics` files (2026-12-12).** `GET /api/calendar/export` answers `{ok, filename, ics, count}`:
 every stored event as one standard calendar file (a private backup; a read, no card).
@@ -43278,4 +43282,15 @@ No new route. The phone records a message in pieces, keeps them in memory, and w
 The PC does the speech-to-text on the whole clip and answers with words only; they go in the chat
 box and are never a chat turn. At most 8 pieces and 60 seconds in all. Nothing is stored on the
 phone's disk, and nothing is sent until that tap.
+
+## 243. The workout coach: your training style (2026-12-12)
+
+Step 1 of 7 of the owner's workout coach. It keeps **the owner's own description of how they train**, in their own words, and the few settings the later steps read. There is no built-in plan, no score, no card, and nothing here is ever learned as a fact (`backend/test_workout.py` proves it with `backend/test_learning_exclusion.py`'s helpers). New module `backend/jarvis_workout.py`, installed by the drop-in folder `plugins/ready/workout`; no patch and no gate row.
+
+- **`GET /api/workout/profile`** answers `{"ok": true, "profile": {...}, "limits": {...}, "choices": {...}, "words": {...}}`. `profile` is `{"words", "units", "days_per_week", "rest_seconds", "progress", "avoid", "set", "updated_at"}`; before anything is saved `set` is false and the values are the starting ones (`lb`, no days, 90 seconds, `feel`). `limits` gives the field sizes (1,500 and 300 characters), the rest range (15 to 600 seconds) and the allowed `units` (`lb`, `kg`) and `progress` (`weight`, `reps`, `feel`, `off`). `choices` says in a sentence what each `progress` value means.
+- **`POST /api/workout/profile`** with any of those fields saves only what it is given (`{"progress": "reps"}` changes nothing else); `{"clear": true}` deletes the whole profile. A bad value changes nothing and answers **400** with one plain sentence. No approval card: these are the owner's own words and choices, like a note.
+- **Chat, with no model, on either app:** "my workout style is ...", "show my workout style", "clear my workout style", "I train 4 days a week", "rest 90 seconds between sets", "progress by feel" (or "by adding weight" / "reps"), "use kg for my workouts", "in my workouts avoid: ...". Anything else is ordinary chat. The answer is marked private, like the mood answers.
+- **Desktop:** Brain, Work, Workout coach (`brain_workout`, `brain_workout_save`, `brain_workout_clear` in `src-tauri/src/brain/workout.rs`; `src/workout.js`). **Phone:** Brain, Money and time, Workout coach (`net/Workout.kt`, `ui/screens/WorkoutPlate.kt`). Both hold every change on a stale link, and both blank the two word fields while "Hide memory lists and chat history" is on.
+- **Safety, written on the card:** it gives no medical advice and never pushes harder; rest days count as progress.
+- **Tests:** `backend/test_workout.py`, `jarvis-desktop/tests/workout.mjs`, `WorkoutTest.kt`, and four Rust unit tests in `workout.rs`. **Not field-tested on the real PC or phone.**
 
