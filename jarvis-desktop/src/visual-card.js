@@ -4,7 +4,8 @@
  * draws the same cards in VisualCards.kt / VisualCard.kt (slice 3).
  *
  * A visual card is a small CHECKED DESCRIPTION the PC sends - flashcards, a
- * bar or line chart, or a flowchart - never code. This file draws it by hand:
+ * bar or line chart, a flowchart, a quiz or a step-by-step guide (the last two
+ * added 2026-12-12) - never code. This file draws it by hand:
  * plain elements and hand-made SVG, built with `createElement`,
  * `createElementNS` and `textContent` only. Nothing here ever sets markup,
  * loads a library, opens a link or runs anything the description says.
@@ -15,10 +16,10 @@
  *   character the PC strips is NOT drawn, and the card says UNREADABLE
  *   instead. The menu and its limits are the PC's own, held to it by
  *   tests/fixtures/visual-cards-cases.json (tools/gen_visual_cases.py).
- * - Four small rules are shared word for word with the phone, through that
+ * - Five small rules are shared word for word with the phone, through that
  *   same file: where a flowchart's steps go ([flowRows]), how one step is said
- *   ([stepLine]), the scale a chart is drawn on ([chartScale]) and how a value
- *   is said ([valueWords]).
+ *   ([stepLine]), the scale a chart is drawn on ([chartScale]), how a value
+ *   is said ([valueWords]) and the line a quiz shows after a tap ([quizLine]).
  * - The SVG is decoration for a screen reader (`aria-hidden`): every chart has
  *   a plain table under it with the same numbers, and every flowchart has the
  *   list of all its steps in words - the way the Galaxy keeps a list beside its
@@ -29,6 +30,12 @@
  *   land, so a chart says so under it ([WORDS].model_numbers) unless the
  *   caller says the numbers are the owner's own data (`source: "data"`).
  * - Flashcards are a preview: nothing here keeps or schedules a card.
+ * - A quiz is marked here, on the screen, from the answer number the PC
+ *   checked: a tap is said in words ([quizLine]), the tapped choice and the
+ *   right one are named in words too, and nothing about the taps is kept or
+ *   sent anywhere. (This is not "Quiz me on a text", which the model marks.)
+ * - A step-by-step guide is shown one step at a time with Previous and Next,
+ *   and the whole list is one tap away.
  *
  * NOT CONNECTED YET. No route sends a visual card, and nothing on the bar or
  * the HUD calls [drawVisual] yet: the PC's [visuals] switch is off, and the
@@ -57,26 +64,44 @@ export const WORDS = Object.freeze({
     "These numbers came from the model's answer, not from your own data. " +
     "Check them before you rely on them.",
   unreadable: "This picture could not be drawn, so it was left out.",
+  question_of: "Question {n} of {total}",
+  right: "Right.",
+  not_quite: "Not quite.",
+  the_answer: "The answer:",
+  your_answer: "Your answer",
+  right_answer: "Right answer",
+  next_question: "Next question",
+  see_score: "See your score",
+  score: "You got {n} of {total} right.",
+  try_again: "Try again",
+  pick_an_answer: "Tap an answer to check it.",
+  not_saved: "Your answers stay on this screen and are not saved.",
 });
 
 /** The PC's menu (jarvis_visuals.py), held to it by the shared cases file. */
 export const MENU = Object.freeze({
-  types: ["flashcards", "chart", "flowchart"],
+  types: ["flashcards", "chart", "flowchart", "quiz", "steps"],
   chart_kinds: ["bar", "line"],
   shapes: ["start", "step", "decision", "end"],
   top_keys: {
     flashcards: ["type", "title", "cards"],
     chart: ["type", "title", "kind", "unit", "points"],
     flowchart: ["type", "title", "nodes", "edges"],
+    quiz: ["type", "title", "questions"],
+    steps: ["type", "title", "steps"],
   },
   required: {
     flashcards: ["type", "title", "cards"],
     chart: ["type", "title", "kind", "points"],
     flowchart: ["type", "title", "nodes", "edges"],
+    quiz: ["type", "title", "questions"],
+    steps: ["type", "title", "steps"],
   },
   limits: {
     title: 60, text: 80, front: 120, back: 300, unit: 12, cards: 20,
     points_bar: 12, points_line: 24, nodes: 12, edges: 20, value: 1e9,
+    question: 160, choice: 80, explain: 240, choices_min: 2, choices: 4,
+    questions: 10, step: 120, detail: 300, steps_min: 2, steps: 12,
   },
 });
 
@@ -157,6 +182,36 @@ export function checkVisual(obj) {
     if ("unit" in obj && !goodText(obj.unit, L.unit, true)) return null;
     return obj;
   }
+  if (t === "quiz") {
+    if (!goodList(obj.questions, 1, L.questions)) return null;
+    for (const q of obj.questions) {
+      if (!onlyKeys(q, ["question", "choices", "answer", "explain"], ["question", "choices", "answer"])) {
+        return null;
+      }
+      if (!goodText(q.question, L.question)) return null;
+      if (!goodList(q.choices, L.choices_min, L.choices)) return null;
+      const seen = new Set();
+      for (const c of q.choices) {
+        if (!goodText(c, L.choice)) return null;
+        const key = c.toLowerCase();
+        if (seen.has(key)) return null;
+        seen.add(key);
+      }
+      if (!Number.isInteger(q.answer) || q.answer < 0 || q.answer >= q.choices.length) return null;
+      // The PC drops an empty explanation, so one that arrives empty was not checked by it.
+      if ("explain" in q && !goodText(q.explain, L.explain)) return null;
+    }
+    return obj;
+  }
+  if (t === "steps") {
+    if (!goodList(obj.steps, L.steps_min, L.steps)) return null;
+    for (const st of obj.steps) {
+      if (!onlyKeys(st, ["text", "detail"], ["text"])) return null;
+      if (!goodText(st.text, L.step)) return null;
+      if ("detail" in st && !goodText(st.detail, L.detail)) return null;
+    }
+    return obj;
+  }
   // flowchart
   if (!goodList(obj.nodes, 1, L.nodes) || !goodList(obj.edges, 0, L.edges)) return null;
   const ids = new Set();
@@ -182,7 +237,25 @@ export function checkVisual(obj) {
   return obj;
 }
 
-/* ── The four shared rules ───────────────────────────────────────────── */
+/* ── The five shared rules ───────────────────────────────────────────── */
+
+/**
+ * The line a quiz shows once choice `picked` is tapped: "Right." or "Not
+ * quite. The answer: <the right choice>." (no second full stop when the choice
+ * already ends in one), then the explanation, if any, after a space.
+ */
+export function quizLine(question, picked) {
+  let out;
+  if (picked === question.answer) {
+    out = WORDS.right;
+  } else {
+    const answer = question.choices[question.answer];
+    out = `${WORDS.not_quite} ${WORDS.the_answer} ${answer}`;
+    if (!/[.?!]$/u.test(answer)) out += ".";
+  }
+  if (question.explain) out += ` ${question.explain}`;
+  return out;
+}
 
 /** Rows of a flowchart, top to bottom, and the order "Next step" walks. */
 export function flowRows(visual) {
@@ -504,6 +577,116 @@ function drawFlowchart(doc, v, root) {
   paint();
 }
 
+function drawQuiz(doc, v, root) {
+  let at = 0;
+  let picked = -1;
+  let right = 0;
+  const count = el(doc, "p", "vc-count");
+  const ask = el(doc, "p", "vc-face");
+  const hint = el(doc, "p", "vc-hint", WORDS.pick_an_answer);
+  const choices = el(doc, "div", "vc-choices");
+  const said = el(doc, "p", "vc-step");
+  said.setAttribute("aria-live", "polite");
+  const next = button(doc, WORDS.next_question, () => {
+    if (at < v.questions.length - 1) {
+      at += 1;
+      picked = -1;
+      paint();
+    } else {
+      score();
+    }
+  });
+  const body = el(doc, "div", "vc-quiz");
+  const row = el(doc, "div", "vc-row");
+  row.append(next);
+  body.append(count, ask, hint, choices, said, row);
+  const end = el(doc, "div", "vc-quiz-end");
+  const total = el(doc, "p", "vc-value");
+  total.setAttribute("aria-live", "polite");
+  const again = button(doc, WORDS.try_again, () => {
+    at = 0;
+    picked = -1;
+    right = 0;
+    end.hidden = true;
+    body.hidden = false;
+    paint();
+  });
+  end.append(total, again);
+  end.hidden = true;
+  function pick(i) {
+    if (picked !== -1) return;
+    picked = i;
+    if (i === v.questions[at].answer) right += 1;
+    paint();
+  }
+  function paint() {
+    const q = v.questions[at];
+    const last = at === v.questions.length - 1;
+    count.textContent = fill(WORDS.question_of, { n: at + 1, total: v.questions.length });
+    ask.textContent = q.question;
+    choices.replaceChildren();
+    q.choices.forEach((c, i) => {
+      const b = button(doc, c, () => pick(i));
+      if (picked !== -1) {
+        b.disabled = true;
+        const marks = [];
+        if (i === picked) marks.push(WORDS.your_answer);
+        if (i === q.answer) marks.push(WORDS.right_answer);
+        if (marks.length) b.textContent = `${c} (${marks.join(", ")})`;
+        b.setAttribute("aria-pressed", i === picked ? "true" : "false");
+        b.classList.toggle("is-right", i === q.answer);
+      }
+      choices.append(b);
+    });
+    hint.hidden = picked !== -1;
+    said.textContent = picked === -1 ? "" : quizLine(q, picked);
+    next.textContent = last ? WORDS.see_score : WORDS.next_question;
+    next.disabled = picked === -1;
+  }
+  function score() {
+    total.textContent = fill(WORDS.score, { n: right, total: v.questions.length });
+    body.hidden = true;
+    end.hidden = false;
+  }
+  root.append(body, end, el(doc, "p", "vc-note", WORDS.not_saved));
+  paint();
+}
+
+/** One guide step in the list of all the steps: its text, then its detail (with a
+ * full stop between them unless the text already ends in one). */
+function stepWords(st) {
+  if (!st.detail) return st.text;
+  return /[.?!:]$/u.test(st.text) ? `${st.text} ${st.detail}` : `${st.text}. ${st.detail}`;
+}
+
+function drawSteps(doc, v, root) {
+  let at = 0;
+  const count = el(doc, "p", "vc-count");
+  const line = el(doc, "p", "vc-step");
+  line.setAttribute("aria-live", "polite");
+  const detail = el(doc, "p", "vc-detail");
+  const prev = button(doc, WORDS.previous_step, () => { at = Math.max(0, at - 1); paint(); });
+  const next = button(doc, WORDS.next_step, () => { at = Math.min(v.steps.length - 1, at + 1); paint(); });
+  function paint() {
+    const st = v.steps[at];
+    count.textContent = fill(WORDS.step_of, { n: at + 1, total: v.steps.length });
+    line.textContent = st.text;
+    detail.textContent = st.detail || "";
+    detail.hidden = !st.detail;
+    prev.disabled = at === 0;
+    next.disabled = at === v.steps.length - 1;
+  }
+  const row = el(doc, "div", "vc-row");
+  row.append(prev, next);
+  const details = el(doc, "details", "vc-all");
+  details.append(el(doc, "summary", "", WORDS.all_steps));
+  const list = el(doc, "ol");
+  for (const st of v.steps) list.append(el(doc, "li", "", stepWords(st)));
+  details.append(list);
+  root.append(count, line, detail, row, details);
+  paint();
+}
+
 /**
  * Draw one visual card. `raw` is what the PC sent; it is checked again here
  * and anything off the menu becomes the UNREADABLE line. `source` is "data"
@@ -523,6 +706,8 @@ export function drawVisual(doc, raw, { source = "model" } = {}) {
   root.append(title);
   if (v.type === "flashcards") drawFlashcards(doc, v, root);
   else if (v.type === "chart") drawChart(doc, v, root, source);
+  else if (v.type === "quiz") drawQuiz(doc, v, root);
+  else if (v.type === "steps") drawSteps(doc, v, root);
   else drawFlowchart(doc, v, root);
   return root;
 }

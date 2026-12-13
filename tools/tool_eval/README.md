@@ -204,3 +204,50 @@ that was never found. A newly added case counts in `of`; the no-regression check
 only complains when a part falls by more than one case, so run
 `--make-baseline` on the first good run after this lands.
 
+
+## The sealed test set (2026-12-12)
+
+A second, bigger exam that the parts of Atlas which PROPOSE fixes never see:
+119 cases (93 tool picks, 14 "ask before acting", 12 several-step), written
+fresh in wording no other case file uses, in `sealed/cases.json`. It is
+upgrade 1 of the self-improvement write-up: on a small set a proposer can see,
+most measured "improvement" is fitting that set, not getting better.
+
+- **Who can read it.** Only `sealed_eval.py`. `prompt_search.py` seals its own
+  process before anything else (`sealed_guard.py`, a Python audit hook that
+  cannot be removed), and `backend/jarvis_self_improve.py` - diagnose and
+  draft, which homework also uses - never reads a file in `tool_eval/sealed`
+  and refuses any draft that touches it or the two scripts that run and guard
+  it. `backend/test_sealed_eval.py` proves each of these bites.
+- **Pinned.** The file's hash is written in `sealed_eval.py` and in the test. A
+  changed case fails CI until a person re-pins both, and results from two
+  different sets are never compared.
+- **Opened once per change.** Every opening is written to
+  `sealed/ledger.local.jsonl` on your PC, and the same `--change` name is
+  refused a second time unless you add `--again "why"`. Results keep case ids
+  and pass/fail only, never the wording.
+
+Before a change and with it (Atlas idle; three trials each, so it takes a while):
+
+```
+py -3 tools\tool_eval\sealed_eval.py run --change before-PR-1234 --models jarvis-primary
+py -3 tools\tool_eval\sealed_eval.py run --change PR-1234 --models jarvis-primary
+py -3 tools\tool_eval\sealed_eval.py compare before-PR-1234 PR-1234
+```
+
+A sentence `prompt_search.py` proposed is measured in one run, with and without it:
+
+```
+py -3 tools\tool_eval\sealed_eval.py run --change sentence-1 --sentence "the sentence" --models jarvis-primary
+```
+
+`compare` gives the held-out gain as a mean over the trials with its worst and
+best case; a gain counts only when the WORST case is above zero, and anything
+else is reported as "within the noise". `shown` needs no model (is the tool a
+case needs even offered?), and `check` only verifies the seal and reads no case.
+
+Honest limits: the repository is public, so a person can still read the cases
+on GitHub, and Atlas's own GitHub reading tool could too if asked to; the seal
+guards the proposing code, not people. Upgrade 2 of the write-up - locking the
+committed baseline and `check_no_regression.py` the same way - is not part of
+this.

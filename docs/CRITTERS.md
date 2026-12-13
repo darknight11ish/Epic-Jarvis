@@ -731,6 +731,7 @@ What each animal does:
 | ...and as the session ends | its idle stretch | a ruffle, wings eased out | a stretch in the water | its waking stretch (legs out) |
 | **A fact saved** | one small nod, ears flicking | a nod, feathers flicking | a nod | a nod, ears forward |
 | **A long answer ready** | the orb swells and brightens once | the same | the pebble glows up once | the banana's glow swells once |
+| **A to-do ticked off** (2026-12-12) | a small cheer: the fact nod and the long-answer glow together | the same | the same | the same |
 | **Petting** (leans toward the hand, eyes soft) | head tips into the hand, ears back happily | fluffs up, eyes closing | rolls a little toward the hand, a happy kick | swings a little toward the hand |
 | **Cute moment A** | hugs its tail, curled across its front, eyes shut, nuzzling | turns its head right round (about 140 degrees, slowly) and back | rolls right over in the water, pebble held, and bobs up | sniffs its banana under its nose, eyes shut happily |
 | **Cute moment B** | tosses its orb up a little and catches it, twice | a little hop on its branch, wings eased out, a look at you | juggles its pebble from paw to paw, eyes following | twirls its banana round once and gives you a pleased look |
@@ -747,6 +748,19 @@ with its mittens, a saved fact is a nod with its fins, the long answer
 brightens its eyes and fins, it tips into a petting hand with happy eyes,
 its cute moments are a wave and a visor polish, and its goodbye and hello
 are a zip up out of the picture and a drop back in.)
+
+**The other twenty faces (2026-12-12).** Until now only the characters noticed
+a saved fact, a long answer being ready or a to-do ticked off. Every other face
+now sends ONE thin ring out from its middle, spreading and fading over 0.9 s
+(at most one every 1.2 s, starting at 35 percent opacity) - the tap ring's
+shape, slower and softer, and positional rather than a brightness change, so it
+sits inside the flash limits. It keeps the animals' rules: the "Small
+acknowledgements" switch, nothing under Still, calm motion or a serious moment,
+and only while idle, listening, thinking or speaking (never waiting on you,
+after an error, asleep, dozing or not connected). Desktop: `faces.html`'s
+`drawMomentRing` / `momentRingAge`; phone: `AnimalNow.momentRingFrac`, drawn by
+`FaceView`'s `drawMomentRing`. Checked by `tests/animal-behaviours.mjs` and
+`AnimalFeedTest`; not yet seen on a real screen.
 
 (The two arrival rows are the same for every animal, told apart by its own
 ears or feathers. The existing idle happenings - five or six per animal -
@@ -1035,6 +1049,7 @@ so they never show for a second under Still as a page opens.
 | `phraseDue` | `LIP.ends` (`JarvisLipSync.phraseEnds` when a clip's track arrives) and `lipNextEnd()`, through `CritterPose.aheadStep`, while speaking and a clip's track is playing | `Speaker.mouthNow`'s fifth number (`LipSync.phraseEnds` at the start of each clip) through `AnimalFeed.stepFrame(ahead = ...)` |
 | `ackNod` | the `memory_saved` event, relayed by the window around the face (`face-moments.js`); never while App lock or "Hide memory lists and chat history" is on, or before the app knows (a new two-answer command, `get_lock_flags`, then the `security-changed` event); a replayed event never nods twice; at least 1.2 s apart | the same event (`JarvisRuntime.onMemorySaved`, fresh ids only), held back while App lock or "Hide memory lists" is on |
 | `ackGlow` | the `deep` event with `state: "done"`, relayed the same way; at least 1.8 s apart | the same event |
+| a to-do ticked off (2026-12-12) | the `schedule` event with `kind: "todo"`, `state: "changed"` and `done: true` (`face-moments.js`'s `cheer`), a replayed one never cheering twice; it sets both `ackNod` and `ackGlow`, each keeping its own gap. Not held back by App lock: it is not memory | the same event (`AnimalNow.scheduleEvent`, never for a replayed one) |
 | `focus`, `focusEnd` | the `focus` event (`started` / `changed`: on; `ended`: off), eased; the stretch is handed on once Jarvis is idle again (dropped after a minute of waiting) | the same |
 | `pet`, `petX`, `petDir` | a press on the Widget's face that moves, or is held half a second; in the Faces window, only a held press (a quick drag still turns the face round). In over 0.3 s, out over 1 s | a long press on the face (half a second), then moving the finger strokes; a quick drag still turns it round. The long press never opens the Brain (Home's tap does, only when short) |
 | `goodbye`, `hello` | the face switch below | the face switch below |

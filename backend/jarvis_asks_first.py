@@ -1375,6 +1375,9 @@ HARD_LIMITS = frozenset({
     # Locking or unlocking a private file (jarvis_lock_card.py, 2026-12-11): ONE card per change;
     # locking is stricter, but unlocking is looser and both ride the one action, so never loosened.
     "lock_private_file",
+    # Undoing a tool update (jarvis_tool_updates.py, 2026-12-13): ONE card listing every package
+    # and the version it goes back to; the module refuses any other tier, so never loosened.
+    "tool_update_undo",
     # Updating Jarvis itself (2026-10-26): the module refuses anything but a
     # person's yes, and the card replaces this PC's executable and patches the
     # folder Jarvis runs from. It must never become a standing yes.
@@ -1639,6 +1642,8 @@ GROUPS = (
                       "recording_transcript_write",
                       # Locking or unlocking a private file (jarvis_lock_card.py, 2026-12-11).
                       "lock_private_file",
+                      # Undoing a tool update (jarvis_tool_updates.py, 2026-12-13).
+                      "tool_update_undo",
                       "control_browser", "browser_form_submit", "obscura_enable",
                       "post_to_external_service",
                       "open_public_tunnel",

@@ -462,6 +462,43 @@ def t_windows_hello_is_really_demanded_for_that_action():
         AP.approval_needs = keep
 
 
+# ===================== 8b. a broken policy module asks MORE, never less
+
+def t_a_broken_policy_module_fails_closed():
+    """If jarvis_approval_policy raises, the approval must ask for the
+    strictest thing - two yeses and Windows Hello - instead of quietly
+    dropping the owner's extra checks (fixed 2026-12-13)."""
+    keep = AP.approval_needs
+
+    def broken(action):
+        raise RuntimeError("the policy file broke")
+    AP.approval_needs = broken
+    asked = []
+    OC.set_verifier(lambda m, t: (asked.append(m), OC.CONFIRMED)[1])
+    try:
+        check("a broken module answers two yeses and Windows Hello",
+              OC._approval_extras("send_email") == {"confirmations": 2,
+                                                    "windows_hello": True},
+              OC._approval_extras("send_email"))
+        check("... and the answer is a copy, so a caller cannot change the rule",
+              OC._approval_extras("x") is not OC.POLICY_UNREADABLE_EXTRAS)
+        # its own id, so no stamp left over from an earlier test is read
+        row = dict(_row("send_email"), id="r-broken-policy")
+        first = OC.approve_check({"id": row["id"]}, peer="127.0.0.1",
+                                 pending=lambda: [row])
+        check("from this PC the first yes is only a first yes (202)",
+              first is not None and first[0] == 202, first)
+        check("... and nothing was stamped", OC.take_stamp(row["id"], "send_email") is False)
+        check("... and Windows Hello was really asked for it", len(asked) == 1, asked)
+        got = OC.approve_check({"id": row["id"]}, peer="100.64.0.9",
+                               local="100.64.0.2", pending=lambda: [row],
+                               own=["100.64.0.2"])
+        check("the phone cannot answer it with the shared key", got[0] == 403, got)
+    finally:
+        OC.set_verifier(None)
+        AP.approval_needs = keep
+
+
 # =========================== 9. the card that asks less always asks itself
 
 def t_the_action_that_can_loosen_always_asks():
