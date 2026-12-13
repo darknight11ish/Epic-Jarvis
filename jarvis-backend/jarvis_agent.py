@@ -12894,6 +12894,7 @@ def check_call(name, raw_args, names, tools=None) -> tuple:
         args = {k: (str(int(v) if isinstance(v, float) and v.is_integer() else v)
                     if isinstance(v, (int, float)) and not isinstance(v, bool) else v)
                 for k, v in args.items()}
+    args = _same_value_other_spelling(sent_schema, args)
     problems = _schema_problems(sent_schema, args, name)
     if problems:
         shown = "; ".join(problems[:_MAX_PROBLEMS])
@@ -12903,6 +12904,52 @@ def check_call(name, raw_args, names, tools=None) -> tuple:
         return None, (f"{name} was not run because its arguments are wrong: {shown}. "
                       f"Write the call again with these fixed.")
     return args, None
+
+
+#: A whole number written as text ("1261"), a decimal ("2.5"), and "true" or
+#: "false". Anchored at both ends, so "thirty", "30 seconds" or "1e9" never match.
+_WHOLE_TEXT = re.compile(r"^-?[0-9]{1,15}$")
+_DECIMAL_TEXT = re.compile(r"^-?[0-9]{1,15}(\.[0-9]{1,15})?$")
+
+
+def _same_value_other_spelling(schema: dict, args: dict) -> dict:
+    """The model's top-level arguments, with a value that is the SAME value in
+    the other spelling put the way the tool's schema wants it (2026-12-12).
+
+    The tool-by-tool review found ten GitHub tools whose pull request number is
+    a text field: a model that wrote `"number": 1261` - the shape a small model
+    writes most often - was refused with "'number' must be text" and lost its
+    one retry. The retirement what-if already did this for its own fields
+    ("models often write a bare 40"); this does it for every tool, and only
+    where nothing can change meaning:
+
+    - a whole number (not true/false) where the field wants text: 1261 -> "1261";
+    - whole-number text where it wants a whole number: "30" -> 30;
+    - number text where it wants a number: "2.5" -> 2.5;
+    - "true"/"false" (any case) where it wants true or false.
+
+    Anything else is left exactly as it came, so "thirty", a list or a missing
+    field still gets the same plain refusal from `_schema_problems`. Nested
+    values (a plan's steps, a list of requests) are not touched."""
+    props = schema.get("properties") if isinstance(schema, dict) else None
+    if not isinstance(props, dict) or not isinstance(args, dict):
+        return args
+    out = dict(args)
+    for key, val in args.items():
+        want = (props.get(key) or {}).get("type") if isinstance(props.get(key), dict) else None
+        if want == "string" and not isinstance(val, bool):
+            if isinstance(val, int) or (isinstance(val, float) and val.is_integer()):
+                out[key] = str(int(val))
+        elif isinstance(val, str):
+            text = val.strip()
+            if want == "integer" and _WHOLE_TEXT.match(text):
+                out[key] = int(text)
+            elif want == "number" and _DECIMAL_TEXT.match(text):
+                num = float(text)
+                out[key] = int(num) if "." not in text else num
+            elif want == "boolean" and text.lower() in ("true", "false"):
+                out[key] = text.lower() == "true"
+    return out
 
 
 def _json_type(val) -> str:
@@ -23371,7 +23418,15 @@ _MEMORY_FORGET_ASK = re.compile(
     r"\bforget\b[^.!?\n]{0,40}?\b(?:this|that|the)\s+fact\b"
     r"|\bforget\s+(?:what|everything)\s+(?:you|i)\b[^.!?\n]{0,40}?"
     r"\b(?:know|remember|told|said|learned)\b"
-    r"|\b(?:delete|remove)\b[^.!?\n]{0,30}?\b(?:memory|memories|saved\s+fact)\b",
+    r"|\b(?:delete|remove)\b[^.!?\n]{0,30}?\b(?:memory|memories|saved\s+fact)\b"
+    # The memory and health review of 2026-12-12: "forget that I like jazz"
+    # and "please forget my old address" got no line at all, so the answer
+    # could say it had forgotten with nothing behind it. Casual "forget I
+    # asked" / "forget my question" are not requests about a saved fact.
+    r"|\bforget\s+(?:that\s+|about\s+)?(?:i|i'm|i've|i\s+am|i\s+have)\b"
+    r"(?!\s+(?:asked|said|mentioned|brought|even))"
+    r"|\bforget\s+(?:that\s+|about\s+)?my\b"
+    r"(?!\s+(?:question|last|earlier|previous|message|request))",
     re.I)
 
 #: "Don't forget this fact" is a request to REMEMBER it, not to forget it. The
@@ -23385,7 +23440,7 @@ _MEMORY_FORGET_NEGATED = re.compile(
 MEMORY_FORGET_CORRECTION = (
     "(I cannot remove a single saved fact from chat - there is no tool for that, "
     "so no approval card can be raised here. Open the Memory screen (Brain, "
-    "Memory): every fact Jarvis has saved about you is listed there with its own "
+    "Memory): every fact Atlas has saved about you is listed there with its own "
     "Forget, and it asks you to confirm first because forgetting cannot be undone.)")
 
 

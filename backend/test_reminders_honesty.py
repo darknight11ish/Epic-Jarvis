@@ -244,9 +244,40 @@ def test_catalogue_row_carries_the_truth():
     check("the three features.json copies are byte-identical", three[0] == three[1] == three[2])
 
 
+def test_the_owners_daily_meds_sentence_is_a_real_reminder():
+    """DEF-092: the owner's own words of 2026-11-24 reached the model, which
+    said "I have proposed setting a daily reminder" three times and set none.
+    Each shape below must be the daily reminder at 11:00 about the meds."""
+    daily = {"every": "day", "at": "11:00"}
+    for text in (
+        'can you set a reminder every day, starting at 11am as a notification '
+        'on my phone to "remind me to take my meds"',
+        "set a reminder every day starting at 11am to take my meds",
+        "can you set a daily reminder at 11am to take my meds",
+        "remind me to take my meds at 11am every day",
+        "remind me every day at 11am to take my meds",
+    ):
+        got = Q.match(text, now=NOW)
+        ok = (got is not None and got.name == "reminder_set"
+              and got.f.get("text") == "take my meds"
+              and got.f["when"].rule == daily)
+        check(f"{text!r} is the daily 11:00 meds reminder", ok, repr(got))
+    for text, want in (("every day, starting at 11am", daily),
+                       ("11am every day", daily),
+                       ("at 11am daily", daily),
+                       ("every day starting tomorrow", None)):
+        got = Q.parse_when(text, NOW, "reminder")
+        check(f"parse_when({text!r})", (got.rule if got else None) == want, repr(got))
+    # Words that only LOOK like a delivery phrase stay part of the action.
+    got = Q.match("remind me to check my phone at 5pm", now=NOW)
+    check("'check my phone' keeps its words",
+          got is not None and got.f.get("text") == "check my phone", repr(got))
+
+
 def main():
     tests = [test_relative_reminders_parse_and_compute,
              test_bare_relative_is_a_timer_not_a_reminder,
+             test_the_owners_daily_meds_sentence_is_a_real_reminder,
              test_real_requests_are_not_stolen, test_capability_answers,
              test_the_closed_family_needs_reminder_context,
              test_phone_surface, test_every_answer_is_read_only,
