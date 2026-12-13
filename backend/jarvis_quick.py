@@ -827,6 +827,89 @@ def _workout_phrase(s: str, raw=None) -> Optional[Intent]:
     return Intent("workout_phrase", {"kind": kind, **fields})
 
 
+def _workout_log(s: str, raw=None) -> Optional[Intent]:
+    """"log bench press 3 sets of 8 at 135", "I did 20 push ups", "show my
+    workout history", "undo my last workout entry" (workout coach step 2). A
+    sentence that fits one of the owner's life-project benchmarks is not ours:
+    "log 20 push ups" goes to a "push ups" benchmark when one exists."""
+    try:
+        import jarvis_schedule as S
+        got = S.workout_log_parse(s, str(raw or ""))
+    except Exception:                                           # noqa: BLE001
+        return None
+    if got is None:
+        return None
+    kind, fields = got
+    if kind == "log" and _project_log(s) is not None:
+        return None
+    return Intent("workout_log", {"kind": kind, **fields})
+
+
+def _workout_progress(s: str) -> Optional[Intent]:
+    """"show my workout progress", "my best bench press", "how am I doing on
+    squats" (workout coach step 3). The soft shapes match only an exercise the
+    owner has logged, so "how am I doing on my goals" is not ours."""
+    try:
+        import jarvis_schedule as S
+        got = S.workout_progress_parse(s)
+    except Exception:                                           # noqa: BLE001
+        return None
+    if got is None:
+        return None
+    kind, fields = got
+    return Intent("workout_progress", {"kind": kind, **fields})
+
+
+def _run_workout_progress(intent: Intent) -> Result:
+    """Read only: bests and history from the owner's own log. Private."""
+    f = dict(intent.f)
+    kind = str(f.pop("kind", ""))
+    try:
+        import jarvis_schedule as S
+        return Result(S.workout_progress_run(kind, f), intent.name, private=True)
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"Your workout progress could not be read ({type(exc).__name__}).",
+                      intent.name, private=True)
+
+
+def _workout_ideas(s: str) -> Optional[Intent]:
+    """"what should I do next workout", "next workout ideas" (workout coach
+    step 4). Ideas only; the owner decides."""
+    try:
+        import jarvis_schedule as S
+        got = S.workout_ideas_parse(s)
+    except Exception:                                           # noqa: BLE001
+        return None
+    if got is None:
+        return None
+    kind, fields = got
+    return Intent("workout_ideas", {"kind": kind, **fields})
+
+
+def _run_workout_ideas(intent: Intent) -> Result:
+    """Read only: ideas from the owner's own last sessions. Private."""
+    f = dict(intent.f)
+    kind = str(f.pop("kind", ""))
+    try:
+        import jarvis_schedule as S
+        return Result(S.workout_ideas_run(kind, f), intent.name, private=True)
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"Next-session ideas could not be read ({type(exc).__name__}).",
+                      intent.name, private=True)
+
+
+def _run_workout_log(intent: Intent) -> Result:
+    """Logged at once, no card - the owner's own log. Private, never learned."""
+    f = dict(intent.f)
+    kind = str(f.pop("kind", ""))
+    try:
+        import jarvis_schedule as S
+        return Result(S.workout_log_run(kind, f), intent.name, private=True)
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"That workout entry could not be saved ({type(exc).__name__}).",
+                      intent.name)
+
+
 def _run_workout_phrase(intent: Intent) -> Result:
     """The same actions a tap on the Workout card makes. The owner's training
     style is never learned as memory and the answer is private."""
@@ -3089,6 +3172,22 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # asks for. The read's words are only this lane's; anything that carries
     # more goes on to the model.
     got = _project_next(s)
+    if got is not None:
+        return got
+    # --- the workout log (the workout coach, 2026-12-12, step 2) --------------
+    # BEFORE the named-benchmark lane, whose "log N <unit> on <name>" shape
+    # would otherwise read "log 5 rounds on the bag" as a benchmark and refuse
+    # it outside a project. A sentence that FITS one of the owner's life
+    # benchmarks is left to those lanes (`_workout_log` asks `_project_log`).
+    got = _workout_log(s, text)
+    if got is not None:
+        return got
+    # --- workout progress (the workout coach, step 3): bests and history ----
+    got = _workout_progress(s)
+    if got is not None:
+        return got
+    # --- next-session ideas (the workout coach, step 4): ideas only --------
+    got = _workout_ideas(s)
     if got is not None:
         return got
     got = _project_number_log(s)
@@ -9732,6 +9831,79 @@ def _live_idle_said_duration(wanted: str):
     return parse_duration(str(wanted or "").strip())
 
 
+#: LIVE'S OTHER TIMINGS AND SWITCHES BY ASKING (2026-12-12). The owner's ask:
+#: "I also want everything throughout atlas adjustable in settings and through
+#: the chat or atlas live". The quiet timeout above has its own grammar; every
+#: other Live row in `jarvis_settings_registry.NUMBER_SETTINGS` is changed with
+#: ONE plain shape - "set <its name> to <a length>" - and a switch row also with
+#: "turn on/off <its name>" (in the on/off block below).
+#:
+#: NARROW ON PURPOSE: the name must be one of the row's own names EXACTLY
+#: (`find_number_setting`, never the tolerant matcher), so "set a timer to 3
+#: minutes" or "set the oven to 200" name no row and fall through as before. A
+#: value that is not a length (or on/off for a switch) is not guessed at either.
+_LIMIT_SET_TO = re.compile(
+    r"(?:set|change|make|adjust|put|update)\s+(?P<name>.+?)\s+(?:to|at)\s+"
+    r"(?P<value>.+?)")
+#: "1500 milliseconds", "800 ms" - a length `parse_duration` does not read.
+_LIMIT_MS = re.compile(r"(\d+(?:\.\d+)?)\s*(?:ms|msecs?|milliseconds?)")
+#: "0", "zero", "0 seconds", "no time" - the one length `parse_duration` refuses,
+#: which "keep Live open while Atlas is thinking" uses for off.
+_LIMIT_ZERO = re.compile(r"(?:0|zero|no)(?:\s+(?:seconds?|secs?|s|time))?")
+
+
+def _limit_row_seconds(words: str):
+    """Seconds from a spoken length, or None: milliseconds, zero, then
+    `parse_duration` (the parser timers use)."""
+    text = " ".join(str(words or "").split()).strip(" .!?")
+    m = _LIMIT_MS.fullmatch(text)
+    if m:
+        return float(m.group(1)) / 1000.0
+    if _LIMIT_ZERO.fullmatch(text):
+        return 0
+    return parse_duration(text)
+
+
+def _limit_row_intent(s: str) -> Optional[Intent]:
+    """"set <a Live row's name> to <value>", or None - see the block above."""
+    m = _LIMIT_SET_TO.fullmatch(s)
+    if not m:
+        return None
+    try:
+        import jarvis_settings_registry as R
+    except Exception:                       # noqa: BLE001 - older PC: fall through
+        return None
+    # A name can hold "to" itself ("how long live waits for me to finish
+    # talking"), so every " to "/" at " is tried as the split, left to right,
+    # and the first one whose left side IS a row's whole name wins.
+    head = s[:m.start("name")]
+    rest = s[m.start("name"):]
+    setting, said = None, ""
+    for cut in re.finditer(r"\s+(?:to|at)\s+", rest):
+        try:
+            found = R.find_number_setting(rest[:cut.start()])
+        except Exception:                   # noqa: BLE001 - older PC: fall through
+            return None
+        if found is not None:
+            setting, said = found, rest[cut.end():].strip(" .!?")
+            break
+    if setting is None or not head:
+        return None
+    if setting.is_switch():
+        if said not in ("on", "off"):
+            return None
+        return Intent("settings_limit", {"key": setting.key, "value": said == "on"})
+    seconds = _limit_row_seconds(said)
+    if seconds is None:
+        return None
+    if setting.key == "live_idle_seconds":
+        return Intent("live_idle_set", {"seconds": int(round(seconds))})
+    seconds = float(seconds)
+    return Intent("settings_limit",
+                  {"key": setting.key,
+                   "value": int(seconds) if seconds.is_integer() else seconds})
+
+
 def _live_idle_intent(s: str) -> Optional[Intent]:
     """The Live quiet-window sentence, or None - see the block above.
 
@@ -9797,6 +9969,11 @@ def _settings_adjust(s: str, said: Optional[str] = None) -> Optional[Intent]:
     # would be read as a timer ("make jarvis live wait 3 minutes" contains
     # "3 minutes").
     got = _live_idle_intent(s)
+    if got is not None:
+        return got
+    # Live's other timings and switches (2026-12-12), for the same reason: a
+    # length left to the blocks below would be read as a timer.
+    got = _limit_row_intent(s)
     if got is not None:
         return got
     # The interruption budget first: its sentences are the most specific ones
@@ -9935,6 +10112,11 @@ def _settings_adjust(s: str, said: Optional[str] = None) -> Optional[Intent]:
             setting = R.find_bool_setting_words(name)
         if setting is not None:
             return Intent("settings_bool", {"key": setting.key, "on": on})
+        # One of Live's on/off rows in the limits table (2026-12-12), by one of
+        # its own names exactly - "turn on the voice on the graphics card".
+        limit_row = R.find_number_setting(name)
+        if limit_row is not None and limit_row.is_switch():
+            return Intent("settings_limit", {"key": limit_row.key, "value": on})
     # "connect my calendar", "set up github", "is my calendar connected?"
     # (2026-10-28, the owner's ask). BEFORE the Settings-only refusal below,
     # because that sentence is exactly what this replaces for these services -
@@ -40821,9 +41003,15 @@ def _restore_settings_change(before, peer=None, local=None):
             value = bool(value)
         elif kind == "choice":
             value = _choice_value(setting, value)
+        elif getattr(setting, "is_switch", lambda: False)():
+            # One of Live's on/off rows in the limits table (2026-12-12).
+            value = bool(value)
         else:
             try:
-                value = int(round(float(value)))
+                value = float(value)
+                # A part of a second stays a part (the finish-talking pause is
+                # set in half seconds); a whole number stays whole.
+                value = int(value) if value.is_integer() else value
             except (TypeError, ValueError):
                 _settings_refuse(f"the receipt did not hold a number for {key}, so "
                                  f"nothing was changed")
@@ -42586,6 +42774,58 @@ def _run_live_idle_set(f: dict, peer, local,
         f"change it in Settings on your PC or phone too.", "live_idle_set")
 
 
+def _run_settings_limit(f: dict, peer, local,
+                        conversation: Optional[str] = None) -> Result:
+    """One of Live's other timings or switches, changed by asking (2026-12-12).
+
+    THE ONE WRITER IS THE ROUTE'S OWN: the row's setter in
+    `jarvis_settings_registry.NUMBER_SETTINGS` calls `jarvis_limits.change`, the
+    function both Settings screens POST to. So the range check, the card (the
+    graphics-card voice asks one before it turns on) and the sentence are the
+    ones Settings gives, and this runner adds only the undo receipt for a change
+    that really happened - in the setter's own unit, so "undo" puts it back
+    through the same door."""
+    try:
+        import jarvis_settings_registry as R
+        import jarvis_limits as JL
+    except Exception:
+        return Result(SETTINGS_MISSING, "settings_limit")
+    key = str(f.get("key") or "")
+    setting = next((n for n in R.NUMBER_SETTINGS if n.key == key), None)
+    row = None if setting is None else setting.limit()
+    if setting is None or row is None:
+        return Result(SETTINGS_MISSING, "settings_limit")
+    value = f.get("value")
+    try:
+        before = R.limit_setter_value(setting, JL.value_of(row))
+    except Exception:                       # noqa: BLE001 - no receipt without it
+        before = None
+    since = _newest_receipt_id()
+    try:
+        out = setting.set(value, peer=peer, local=local)
+    except Exception as exc:                # noqa: BLE001 - said, never swallowed
+        return Result(f"{setting.title()} could not be changed "
+                      f"({type(exc).__name__}), so nothing was changed.",
+                      "settings_limit")
+    said = str(getattr(out, "said", "") or "").strip()
+    if getattr(out, "waiting", False):
+        if not re.search(r"approv|a card", said, re.I):
+            said = (said + " " if said else "") + (
+                "A card is waiting for your approval. Nothing has changed yet.")
+        return Result(said, "settings_limit")
+    if not getattr(out, "ok", False):
+        return Result(said or "That did not work, so nothing was changed.",
+                      "settings_limit")
+    if before is not None and before != value:
+        _settings_receipt(
+            conversation, setting,
+            {"kind": "number", "key": key, "value": before},
+            {"kind": "number", "key": key, "value": value},
+            f"Changed {setting.title()} to {setting.words(value if row.kind == 'bool' else JL.value_of(row))}",
+            since=since, label=str(setting.title()))
+    return Result(said or "Done.", "settings_limit")
+
+
 def _run_setting_explain(f: dict) -> Result:
     """The settings-registry answer to a how/where/explain question (Q6 Step A).
 
@@ -42871,6 +43111,12 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_mood_phrase(intent)
     if n == "workout_phrase":
         return _run_workout_phrase(intent)
+    if n == "workout_log":
+        return _run_workout_log(intent)
+    if n == "workout_progress":
+        return _run_workout_progress(intent)
+    if n == "workout_ideas":
+        return _run_workout_ideas(intent)
     if n == "calm_exercise":
         return _run_calm_exercise(intent)
     if n == "changes_phrase":
@@ -43168,6 +43414,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_live_idle_ask()
     if n == "live_idle_set":
         return _run_live_idle_set(f, peer, local, conversation=conversation)
+    if n == "settings_limit":
+        return _run_settings_limit(f, peer, local, conversation=conversation)
     if n == "settings_choice":
         return _run_settings_choice(f, peer, local, live=live,
                                     conversation=conversation)

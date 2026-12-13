@@ -102,7 +102,7 @@ it is one `apply-patches.ps1` copies in.
 | 192 | `tutor-settings` | the teaching choices for "teach me": GET/POST /api/tutor-settings, so the Settings line reads and changes piece size, hints before the answer and depth. Cardless; marking is as strict at every setting. |
 | 193 | `lock-settings` | lock private files: GET/POST /api/lock, so both apps' Settings can show which of Atlas's private files are locked and ask to lock or unlock one - one approval card each; the change is made when Atlas next starts. |
 | 194 | `smart-memory` | the five smart memory switches: skip passing questions, ask about old trivia, quieter recall, ask about facts Atlas never uses, ask about facts said twice - GET/POST /api/memory/smart, so Settings on both apps, chat and Atlas Live change the same five yes/no values. No card either way, and no switch removes anything by itself. |
-| 194 | `workout` | the workout coach: the owner's own training style in their own words, plus units, days a week, rest between sets and how to move forward, kept on this PC and never learned. |
+| 194 | `workout` | the workout coach: the owner's own training style in their own words, plus units, days a week, rest between sets and how to move forward, a log of what the owner did, by voice or chat, and their bests from that log, kept on this PC and never learned. |
 
 ## What stays in the core
 
