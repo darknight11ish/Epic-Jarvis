@@ -13101,17 +13101,17 @@ object JarvisRuntime {
      */
     suspend fun renameHistory(chatId: String, title: String): com.jarvis.client.net.ChatLog.Rename {
         val words = com.jarvis.client.net.ChatLog
-        actionBlocker()?.let { return words.Rename(false, said = it) }
+        actionBlocker()?.let { return com.jarvis.client.net.ChatLog.Rename(false, said = it) }
         if (privateListsHidden) {
-            return words.Rename(false, said = com.jarvis.client.net.ChatTags.FILED_HIDDEN)
+            return com.jarvis.client.net.ChatLog.Rename(false, said = com.jarvis.client.net.ChatTags.FILED_HIDDEN)
         }
         if (!com.jarvis.client.net.ChatHistory.validConversationId(chatId)) {
-            return words.Rename(false, said = words.ARCHIVE_GONE)
+            return com.jarvis.client.net.ChatLog.Rename(false, said = words.ARCHIVE_GONE)
         }
-        val clean = words.cleanTitle(title) ?: return words.Rename(false, said = words.RENAME_BAD)
+        val clean = words.cleanTitle(title) ?: return com.jarvis.client.net.ChatLog.Rename(false, said = words.RENAME_BAD)
         return when (val r = api.historyRename(words.renameBody(chatId, clean))) {
             is ApiResult.Ok -> words.renameAnswer(r.value.first, r.value.second)
-            is ApiResult.Failed -> words.Rename(
+            is ApiResult.Failed -> com.jarvis.client.net.ChatLog.Rename(
                 false,
                 said = if (r.error == ApiError.NotFound) {
                     // A 404 with no body is the route missing on an older PC;
@@ -13135,13 +13135,13 @@ object JarvisRuntime {
      */
     suspend fun mergeHistory(chatId: String, otherId: String?): com.jarvis.client.net.ChatLog.Merge {
         val words = com.jarvis.client.net.ChatLog
-        actionBlocker()?.let { return words.Merge(false, said = it) }
+        actionBlocker()?.let { return com.jarvis.client.net.ChatLog.Merge(false, said = it) }
         if (privateListsHidden) {
-            return words.Merge(false, said = com.jarvis.client.net.ChatTags.FILED_HIDDEN)
+            return com.jarvis.client.net.ChatLog.Merge(false, said = com.jarvis.client.net.ChatTags.FILED_HIDDEN)
         }
         val ids = listOfNotNull(chatId, otherId)
         if (ids.any { !com.jarvis.client.net.ChatHistory.validConversationId(it) } || chatId == otherId) {
-            return words.Merge(false, said = words.ARCHIVE_GONE)
+            return com.jarvis.client.net.ChatLog.Merge(false, said = words.ARCHIVE_GONE)
         }
         val refused = if (otherId == null) words.UNMERGE_REFUSED else words.MERGE_REFUSED
         val r = if (otherId == null) {
@@ -13151,7 +13151,7 @@ object JarvisRuntime {
         }
         return when (r) {
             is ApiResult.Ok -> words.mergeAnswer(r.value.first, r.value.second, refused)
-            is ApiResult.Failed -> words.Merge(
+            is ApiResult.Failed -> com.jarvis.client.net.ChatLog.Merge(
                 false,
                 said = if (r.error == ApiError.NotFound) words.MERGE_OLD_PC else "$refused " + describe(r.error),
             )
