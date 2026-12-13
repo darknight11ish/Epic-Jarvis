@@ -2614,6 +2614,151 @@ def screen_picture_allowed(device) -> bool:
 
 
 # --------------------------------------------------------------------------
+#   Is Live ready? (the research plan's step 1, 2026-12-13)
+# --------------------------------------------------------------------------
+#
+# ONE read-only question before a field test or a Live session: is every part
+# a Live turn needs actually there and loaded? GET /api/voice/live?view=ready.
+# It turns nothing on and changes nothing; it uses no graphics card. Reading
+# it may start the speech engines' usual background warm-up, exactly as an
+# app reading /api/voice/status already does (jarvis_speech.status()).
+#
+# What it does NOT do: time anything. The per-turn delay numbers already exist
+# in jarvis_voice_flow (the last 20 spoken turns, numbers only, in memory);
+# `?view=timings` below shows the Live turns among them. Building a second
+# recorder would have been a duplicate.
+
+#: The checks, in the order a person reads them. `blocks`: Live cannot work
+#: without it. The rest only make the first answer slow or pause it.
+READY_CHECKS = ("voice", "speech_to_text", "voice_out", "model", "model_loaded",
+                "power", "cards")
+
+READY_WORDS = {
+    "voice": ("Your voice is trained for this device.",
+              "Your voice isn't trained for this device yet, so Live can't start."),
+    "speech_to_text": ("Speech to text is installed on your PC.",
+                       "Speech to text isn't working on your PC, so Live can't hear you."),
+    "voice_out": ("Atlas's voice is installed on your PC.",
+                  "Atlas's voice isn't installed on your PC, so answers can't be spoken."),
+    "model": ("The model Live uses is installed.",
+              "The model Live uses isn't installed."),
+    "model_loaded": ("The model is already loaded, so the first answer won't wait for it.",
+                     "The model isn't loaded yet, so the first answer waits while it loads."),
+    "power": ("Atlas is awake.",
+              "Atlas is on Standby, so the first answer waits while it wakes up."),
+    "cards": ("No approval cards are waiting.",
+              "An approval card is waiting, so Live will pause until you tap it."),
+}
+READY_UNKNOWN = "Atlas couldn't check this just now."
+READY_BLOCKS = frozenset({"voice", "speech_to_text", "voice_out", "model"})
+
+
+def _ready_speech() -> dict:
+    import jarvis_speech                                        # noqa: PLC0415
+    return jarvis_speech.status()
+
+
+def _loaded_models(url: Optional[str]) -> Optional[set]:
+    """The models Ollama has in memory now (/api/ps), or None if it can't say."""
+    try:
+        import jarvis_local_http                                # noqa: PLC0415
+        with jarvis_local_http.urlopen((url or lane_url()) + "/api/ps", 2.0) as resp:
+            doc = json.loads(resp.read().decode("utf-8"))
+        rows = [m for m in (doc.get("models") or []) if isinstance(m, dict)]
+        return {str(m.get("name") or "") for m in rows} | {str(m.get("model") or "") for m in rows}
+    except Exception:
+        return None
+
+
+def _same_model(a: str, b: str) -> bool:
+    """`gemma4:26b` and `gemma4:26b:latest`-style names are the same model."""
+    a, b = str(a or "").strip(), str(b or "").strip()
+    if not a or not b:
+        return False
+    strip = lambda s: s[:-len(":latest")] if s.endswith(":latest") else s  # noqa: E731
+    return strip(a) == strip(b)
+
+
+def readiness(device="desktop", *, voice_ready: Optional[Callable] = None,
+              speech: Optional[Callable] = None, model_choice: Optional[Callable] = None,
+              loaded: Optional[Callable] = None, power: Optional[Callable] = None,
+              cards: Optional[Callable] = None) -> dict:
+    """{"ready", "device", "model", "checks": [{"check", "ok", "blocks",
+    "words"}]} - read-only, never raises. `ready` is true when every check
+    that BLOCKS passed; the others only slow or pause the first answer. A
+    check that could not run is `ok: None` with READY_UNKNOWN, and a blocking
+    one then keeps `ready` false (fail closed). The keyword arguments are the
+    suite's stand-ins; None means the real one."""
+    dev = _norm_device(device) or "desktop"
+    got: dict = {}
+
+    def run(key, fn):
+        try:
+            got[key] = fn()
+        except Exception:
+            got[key] = None
+
+    run("voice", lambda: (voice_ready or _default_voice_ready)(dev) is None)
+    sp: dict = {}
+    try:
+        sp = (speech or _ready_speech)() or {}
+    except Exception:
+        sp = {}
+    got["speech_to_text"] = bool(sp["stt_available"]) if "stt_available" in sp else None
+    got["voice_out"] = bool(sp["tts_available"]) if "tts_available" in sp else None
+    choice: dict = {}
+    try:
+        choice = (model_choice or live_model_choice)() or {}
+    except Exception:
+        choice = {}
+    model = str(choice.get("model") or "")
+    got["model"] = bool(choice.get("available")) if "available" in choice else None
+    if model:
+        url = lane_url() if own_model_on() else chat_lane_url()
+        try:
+            names = (loaded or _loaded_models)(url)
+        except Exception:
+            names = None
+        got["model_loaded"] = (None if names is None
+                               else any(_same_model(model, n) for n in names))
+    else:
+        got["model_loaded"] = None
+    run("power", lambda: str((power or _default_power_mode)() or "").lower() != "standby")
+    run("cards", lambda: not list((cards or _default_cards_waiting)() or []))
+    rows = []
+    for key in READY_CHECKS:
+        ok = got.get(key)
+        ok = None if ok is None else bool(ok)
+        good, bad = READY_WORDS[key]
+        rows.append({"check": key, "ok": ok, "blocks": key in READY_BLOCKS,
+                     "words": good if ok else bad if ok is False else READY_UNKNOWN})
+    ready = all(r["ok"] is True for r in rows if r["blocks"])
+    return {"ready": ready, "device": dev, "model": model, "checks": rows}
+
+
+def live_timings(rows: Optional[list] = None) -> dict:
+    """The Live turns among the voice delay rows (jarvis_voice_flow): numbers
+    only, never words. {"turns", "summary", "rows"}; empty when the delay table
+    isn't on this PC."""
+    try:
+        import jarvis_voice_flow as VF                          # noqa: PLC0415
+    except Exception:
+        VF = None
+    try:
+        all_rows = (VF.timings() if VF is not None else []) if rows is None else rows
+    except Exception:
+        all_rows = []
+    blank = dict.fromkeys(getattr(VF, "FIELDS", ()) or ())
+    live = [{**blank, **r} for r in all_rows
+            if isinstance(r, dict) and r.get("source") == "live"]
+    try:
+        summary = VF.summary(live) if VF is not None else []
+    except Exception:
+        summary = []
+    return {"turns": len(live), "summary": summary, "rows": live}
+
+
+# --------------------------------------------------------------------------
 #   The one engine, Stop everything, and the route
 # --------------------------------------------------------------------------
 
@@ -2632,6 +2777,23 @@ except Exception:
 
 
 def handle_get(query: str = "") -> tuple:
+    """The status, or one read-only view: `?view=ready` (is everything a Live
+    turn needs there and loaded, for `device`, default desktop) or
+    `?view=timings` (the Live turns' delay numbers). Any other view is 400."""
+    view, device = "", "desktop"
+    try:
+        from urllib.parse import parse_qs                       # noqa: PLC0415
+        q = parse_qs(str(query or ""))
+        view = str((q.get("view") or [""])[0]).strip().lower()
+        device = str((q.get("device") or ["desktop"])[0])
+    except Exception:
+        view = ""
+    if view == "ready":
+        return 200, readiness(device)
+    if view == "timings":
+        return 200, live_timings()
+    if view:
+        return 400, {"ok": False, "error": "view must be ready or timings"}
     ENGINE.tick()
     return 200, ENGINE.status()
 

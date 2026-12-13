@@ -15219,6 +15219,46 @@ on**, **Listen anyway** (a call or another program's pause), **Carry on**,
 **20 more minutes** (only in the last 5 minutes), **Resume Live**, **Stop
 talking** - all in `live-cases.json`.
 
+#### 63.1.1 `GET /api/voice/live?view=ready` and `?view=timings` (2026-12-13)
+
+Two read-only views on the same route, for a field test or for checking Live
+before starting it. Neither turns anything on, uses a graphics card or keeps
+anything. Any other `view` is a 400; no `view` is the status above.
+
+`?view=ready&device=phone|desktop` (default desktop) - is every part a Live
+turn needs there and loaded:
+
+```
+{"ready": bool, "device": "phone"|"desktop", "model": str,
+ "checks": [{"check": "voice"|"speech_to_text"|"voice_out"|"model"|
+                      "model_loaded"|"power"|"cards",
+             "ok": bool|null, "blocks": bool, "words": str}]}
+```
+
+`ready` is true when every check with `blocks: true` passed (a voice print
+for that device, speech to text, Atlas's voice, the model installed). The
+other three - the model already in memory (Ollama's `/api/ps`), not on
+Standby, no approval card waiting - only make the first answer slow or pause
+it, so they are reported and do not block. A check that could not run is
+`ok: null` with "Atlas couldn't check this just now.", and a blocking one
+then keeps `ready` false. Reading it may start the speech engines' usual
+warm-up, exactly as reading `GET /api/voice/status` already does.
+
+`?view=timings` - the Live turns among the voice delay rows of section 17
+(`jarvis_voice_flow`: the last 20 spoken turns, numbers only, in memory):
+
+```
+{"turns": int, "summary": [{"step", "label", "turns", "median_ms", "worst_ms"}],
+ "rows": [ ...the same rows as /api/voice/status flow.timings, source "live" only ]}
+```
+
+One line of PowerShell for a field test, run in the backend folder on the PC
+(the same token reader and port as the focus diag in section 30):
+
+```powershell
+$t = (py -3 jarvis_token_store.py show).Trim(); foreach ($v in 'ready','timings') { (Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:4719/api/voice/live?view=$v" -Headers @{"X-Jarvis-Token"=$t; "X-Jarvis-Client"="hud"}).Content }
+```
+
 ### 63.2 `POST /api/voice/live`
 
 One action per request; only these fixed words are read.
