@@ -582,7 +582,12 @@ _CONDITIONAL_WORD = re.compile(
 _PROPOSED_SCHEDULE = re.compile(
     r"\bi(?:'ve|\u2019ve|\s+have)?\s+(?:just\s+)?proposed\s+"
     r"(?:moving|rescheduling|changing|renaming|snoozing|pausing|resuming|"
-    r"cancell?ing|deleting)\s+(?:that|the|your|this|my)\s+"
+    r"cancell?ing|deleting|"
+    # DEF-092 (the owner's meds reminder, 2026-11-24): "I have proposed setting
+    # a daily reminder ... at 11:00 AM", three times, with no card and nothing
+    # scheduled. A new reminder is made with no card either, so a "proposal" to
+    # make one is the same claim as a proposal to change one.
+    r"setting(?:\s+up)?|scheduling|creating|adding|making)\s+(?:that|the|your|this|my|an?)\s+"
     r"(?:[\w'\u2019\"\u201c\u201d-]+\s+){0,6}?(?:reminder|timer|alarm|to-?do)s?\b", re.I)
 
 

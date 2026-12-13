@@ -1372,6 +1372,18 @@ def parse_when(s: str, now: float, kind: str) -> Optional[When]:
             return None
         return When(rule={"every": "hours", "hours": int(n),
                           "start": _round_minute(now) + int(n) * 3600})
+    # "every day, starting at 11am" and "11am every day" (DEF-092, the owner's
+    # own meds reminder of 2026-11-24): the same daily rule said in two other
+    # orders. Rewritten to "every day at 11am" and read by the line below, so a
+    # daily reminder has one reader. A word after "starting" that is not a
+    # clock time ("starting tomorrow") is left alone and still reads as None.
+    m = re.fullmatch(r"(every\s+day|daily|each\s+day),?\s+starting\s+(?:at\s+|from\s+)?(.+)", s)
+    if m:
+        s = f"{m.group(1)} at {m.group(2)}"
+    else:
+        m = re.fullmatch(r"(?:at\s+)?(.+?),?\s+(every\s+day|daily|each\s+day)", s)
+        if m and parse_clock(m.group(1)) is not None:
+            s = f"{m.group(2)} at {m.group(1)}"
     m = re.fullmatch(r"(?:every\s+day|daily|each\s+day|every\s+(morning|evening|night))"
                      r"\s+at\s+(.+)", s)
     if m:
@@ -4880,6 +4892,14 @@ _TITLE_JOIN_TAIL = re.compile(r"[\s,]+(?:in|at|on|for|from|by|after|before|and|t
                               re.I)
 
 
+#: How a reminder ARRIVES, said inside the request ("as a notification on my
+#: phone"). It changes nothing about the reminder, so it is taken out before
+#: the time is read (DEF-092).
+_REMIND_DELIVERY = re.compile(
+    r",?\s+as\s+an?\s+(?:notification|alert|push\s+notification)"
+    r"(?:\s+(?:on|to)\s+my\s+(?:phone|pc|computer|desktop))?(?=\s+(?:to|about|that)\s|$)", re.I)
+
+
 def reminder_action_words(text, now: Optional[float] = None) -> str:
     """The ACTION a reminder is about, from words that may still carry the
     sentence around it (2026-11-09).
@@ -4904,6 +4924,9 @@ def reminder_action_words(text, now: Optional[float] = None) -> str:
     storing nothing.
     """
     out = " ".join(str(text or "").replace("\u2019", "'").split()).strip(" ,;:.")
+    # A title the owner put in quotes ('to "remind me to take my meds"') is the
+    # words inside them (DEF-092); the quote marks are not part of the action.
+    out = out.strip("\"\u201c\u201d'").strip(" ,;:.")
     out = _REMIND_COMMAND_LEAD.sub("", out).strip(" ,;:.")
     out = re.sub(r"^(?:to|that|about)\s+", "", out, flags=re.I).strip(" ,;:.")
     if not out:
@@ -4939,6 +4962,14 @@ def reminder_action_words(text, now: Optional[float] = None) -> str:
 
 
 def _reminder(s: str, now: float) -> Optional[Intent]:
+    # "set a daily reminder at 11am to ..." is "set a reminder every day at
+    # 11am to ...", and "... as a notification on my phone to ..." only says how
+    # the reminder arrives, which every reminder already does (DEF-092). Both
+    # are put into the shape the branches below read, so the owner's own
+    # sentence reaches the real reminder instead of the model.
+    s = re.sub(r"\b(?:a|an)\s+daily\s+reminder\b", "a reminder every day", s)
+    s = _REMIND_DELIVERY.sub(" ", s)
+    s = re.sub(r"\s+", " ", s).strip()
     # "in 10 minutes remind me to drink water" / "at 6pm remind me to call"
     # (2026-10-18): the time can come first, exactly as it can in
     # "remind me in 20 minutes to ...". Found by the phone field test, whose
