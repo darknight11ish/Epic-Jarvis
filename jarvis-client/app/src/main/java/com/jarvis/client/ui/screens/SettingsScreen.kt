@@ -124,6 +124,9 @@ private val SETTINGS_ITEM_INDEX: Map<String, Int> = mapOf(
     "manner" to 4,
     "prompt-coach" to 5,
     "idle-new" to 6,
+    // "How full is this chat" (2026-12-13): its own registry id, drawn inside
+    // the idle-new item (MenuPlaces.SETTINGS_ALIAS maps it to that row).
+    "chat-fullness" to 6,
     "learning" to 7,
     "setup-questionnaire" to 8,
     // ── What Atlas may do ──
@@ -711,6 +714,10 @@ fun SettingsScreen(
             if (drawn("idle-new")) if (menus.shows("settings.idle-new")) item(key = "idle-new") {
                 MenuFrame(menus, "settings.idle-new") {
                     IdleNewSection(choice = idleNewChoice, onChange = onIdleNewChoiceChange)
+                    // "Show how full the chat is" (2026-12-13,
+                    // ChatFullnessPlate.kt): the PC's switch for the line
+                    // under the chat, in the same row as the desktop's card.
+                    ChatFullnessSection(canAct = canAct)
                 }
             }
 

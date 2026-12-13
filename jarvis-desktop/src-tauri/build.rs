@@ -623,6 +623,11 @@ fn main() {
             // only.
             "get_prompt_coach",
             "set_prompt_coach",
+            // "How full is this chat" (2026-12-13; backend
+            // jarvis_chat_fullness.py): the switch, read by the quickbar and
+            // Settings, changed in Settings only - at once, no card.
+            "get_chat_fullness",
+            "set_chat_fullness",
             // Settings' "Anti-Slop filter" (2026-10-28; JARVIS-API section
             // 159, backend/jarvis_antislop.py): the whole state (a read) and
             // ONE change - the master switch, one scope, the During/After

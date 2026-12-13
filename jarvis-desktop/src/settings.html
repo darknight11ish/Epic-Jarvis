@@ -1489,6 +1489,18 @@
         <div class="row">
           <span class="status" id="in-status" role="status"></span>
         </div>
+        <!-- "How full is this chat" (2026-12-13; chat-fullness-settings.js,
+             src-tauri/src/chat_fullness.rs, backend jarvis_chat_fullness.py):
+             the switch for the line under the chat, drawn from the PC's own
+             answer. At once, no card either way. -->
+        <div id="chat-fullness" aria-label="How full is this chat">
+        <h3 class="label" id="cf-heading">How full is this chat</h3>
+        <p class="note" id="cf-detail">A short line under the chat once it is half full. Atlas re-reads only the last 10 questions and answers, so near the end it offers to start fresh and carry a summary.</p>
+        <div class="row" id="cf-switch"></div>
+        <div class="row">
+          <span class="status" id="cf-status" role="status"></span>
+        </div>
+        </div>
       </section>
 
       <!-- ── Prompt coach ──────────────────────────────────────────────────
@@ -4328,6 +4340,7 @@
     <script type="module" src="calendar-settings.js"></script>
     <script type="module" src="voiceprint-settings.js"></script>
     <script type="module" src="idle-new-settings.js"></script>
+    <script type="module" src="chat-fullness-settings.js"></script>
 <script type="module" src="todo-carryover-settings.js"></script>
     <script type="module" src="prompt-coach-settings.js"></script>
     <script type="module" src="thinking-settings.js"></script>

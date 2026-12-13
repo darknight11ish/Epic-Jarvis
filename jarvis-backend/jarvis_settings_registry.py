@@ -299,6 +299,12 @@ SECTIONS: tuple = (
                          "new conversation timing", "how long a chat stays open",
                          "how long before a new chat", "the quiet minutes",
                          "the idle timeout")),
+    # "How full is this chat" (2026-12-13, jarvis_chat_fullness.py): its own
+    # section id so its switch is its own feature row, but drawn INSIDE the
+    # "A new conversation starts after" card on both apps (the desktop's
+    # `<div id="chat-fullness">` in #idle-new; the phone's idle-new item,
+    # aliased in SETTINGS_ITEM_INDEX like animal-options is to appearance).
+    Section("chat-fullness", ("the chat fullness settings", "how full is this chat")),
     Section("briefing-settings", ("the morning briefing", "briefing settings")),
     Section("shortcuts", ("shortcuts", "keyboard shortcuts", "hotkeys"), app="desktop"),
     Section("security", ("security", "app lock", "windows hello")),
@@ -2770,6 +2776,24 @@ def set_timeline_mood(on: bool, *, peer=None, local=None) -> Outcome:
     return _set_timeline("mood", "mood", on)
 
 
+# --- how full is this chat (jarvis_chat_fullness.py, 2026-12-13) ------------
+
+def set_chat_fullness_line(on: bool, *, peer=None, local=None) -> Outcome:
+    """"Show how full the chat is". At once in BOTH directions, no card: it only
+    shows or hides a line under the chat. `jarvis_chat_fullness.set_enabled`,
+    the same call both apps' Settings switch makes."""
+    try:
+        import jarvis_chat_fullness as CF
+    except Exception:
+        return _missing("show how full the chat is")
+    try:
+        out = CF.set_enabled(bool(on))
+    except Exception as exc:
+        return Outcome(False, "The chat fullness setting could not be saved "
+                              f"({type(exc).__name__}).")
+    return _say(200, out)
+
+
 BOOL_SETTINGS: tuple = (
     BoolSetting("background_learning",
                ("background learning", "automatic learning", "learn automatically",
@@ -3129,6 +3153,13 @@ BOOL_SETTINGS: tuple = (
     BoolSetting("timeline_mood",
                ("the timeline mood", "mood in my timeline", "my mood in the timeline"),
                None, set_timeline_mood),
+    # How full is this chat (2026-12-13): ON by default, at once both ways. The
+    # switch sits in both apps' "A new conversation starts after" card, under
+    # its own section id "chat-fullness".
+    BoolSetting("chat_fullness_line",
+               ("show how full the chat is", "the chat fullness line", "how full the chat is",
+                "the chat meter", "the how full is this chat line"),
+               "chat-fullness", set_chat_fullness_line),
 )
 
 _BOOL_BY_NAME = {_bare(name): b for b in BOOL_SETTINGS for name in b.names}

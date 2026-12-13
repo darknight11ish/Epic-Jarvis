@@ -525,6 +525,10 @@ LESSON_UNCOVERED = {}
 #: the reason is empty. Closing a gap is therefore two edits in one commit: the
 #: lesson step, then the deletion of its line here.
 TEACHING_GAP = {
+    "chat-fullness": (
+        "records",
+        "teaches chat history, approvals, forgetting and the audit log; how "
+        "full a chat is, and starting fresh with a summary, is in no step"),
     "talk-to-type": (
         "how-it-talks",
         "teaches personality, voice, interrupting, the voice print and the "

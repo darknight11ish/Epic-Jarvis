@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 185 rows from features/features.json.
+The owner's feature list, as data: 186 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 73212570820f232c7da14354e00e933fbada562d0f01e1720ca93526dd6dc544); the apps' Features pages read their own
+`features/features.json` (sha256 1a30bce9b42bb82366fb1ae8c070b4b1caf03a4a9f4bb63288378f0fcabc5740); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "73212570820f232c7da14354e00e933fbada562d0f01e1720ca93526dd6dc544"
+SOURCE_SHA256 = "1a30bce9b42bb82366fb1ae8c070b4b1caf03a4a9f4bb63288378f0fcabc5740"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -221,6 +221,18 @@ FEATURES = (
         "surface": "both",
         "aliases": ["chat thread", "continue this chat"],
         "covers": ["settings.idle-new", "records"],
+    },
+    {
+        "id": "chat-fullness",
+        "group": "Talking",
+        "title": "How full is this chat",
+        "what": "Atlas re-reads only the last 10 questions and answers of a chat. Once a chat is half full, a short line under it says how full it is, and near the end a button starts a new chat that carries a short summary of this one. Ask \"how full is this chat\" any time.",
+        "where": "Ask \"how full is this chat\" in chat or Atlas Live, on the PC or the phone; the line shows under the chat by itself once it is half full. Settings, A new conversation starts after, Show how full the chat is, to hide the line; \"turn off the chat fullness line\" works too.",
+        "asks": "No card. The switch goes on or off at once; starting fresh only asks Atlas for a summary and opens a new chat.",
+        "limit": "It counts what the app sends back to Atlas, not the model's own memory, so it is a guide, not an exact measure. The button does not show in a temporary or private chat, or while an answer is still coming.",
+        "surface": "both",
+        "aliases": ["how full is this chat", "chat fullness", "start fresh with a summary"],
+        "covers": ["settings.chat-fullness", "records"],
     },
     {
         "id": "temporary-chat",

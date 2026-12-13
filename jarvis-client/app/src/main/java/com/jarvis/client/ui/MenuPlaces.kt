@@ -279,6 +279,7 @@ object MenuPlaces {
         // another as if it were a map entry is read as a menu id of its own and
         // fails that check. Naming ids in backticks, as above, is safe.
         "settings.animal-options" to "SettingsScreen: the animal options inside the Appearance item, which SETTINGS_ALIAS already opens for it",
+        "settings.chat-fullness" to "SettingsScreen: the Show how full the chat is switch inside the A new conversation starts after item, which SETTINGS_ALIAS already opens for it",
         "settings.updates" to "ReadinessScreen: the Check for new versions row inside the This app card on Platform checks",
         "settings.about" to "FaqScreen: the About card at the end of Help",
         "brain.history.tags" to "HistoryScreen: the tag chips and the tag editor, which take that screen over",
@@ -316,9 +317,11 @@ object MenuPlaces {
         }
     }
 
-    /** OpenPlace sends the registry's ids; two of them are drawn under another item key. */
+    /** OpenPlace sends the registry's ids; three of them are drawn under another item key. */
     val SETTINGS_ALIAS: Map<String, String> = mapOf(
         "appearance-card" to "appearance",
         "animal-options" to "appearance",
+        // "How full is this chat" (2026-12-13) is drawn inside the idle-new item.
+        "chat-fullness" to "idle-new",
     )
 }

@@ -483,6 +483,27 @@ export const MENUS = [
     ]
   },
   {
+    "id": "settings.chat-fullness",
+    "title": "How full is this chat",
+    "about": "The line under the chat that says how full it is.",
+    "apps": [
+      "desktop",
+      "phone"
+    ],
+    "area": "settings",
+    "view": "",
+    "kind": "card",
+    "group": null,
+    "parent": null,
+    "hide": false,
+    "collapse": false,
+    "why": "It is drawn inside A new conversation starts after; that menu is how it is hidden.",
+    "names": [
+      "the chat fullness settings",
+      "the how full is this chat settings"
+    ]
+  },
+  {
     "id": "settings.briefing-settings",
     "title": "Morning briefing settings",
     "about": "What the morning briefing includes.",
@@ -3077,6 +3098,7 @@ export const NEVER_HIDE = [
   "settings.protection",
   "settings.files",
   "settings.animal-options",
+  "settings.chat-fullness",
   "settings.security",
   "settings.focus-presets",
   "settings.updates",
@@ -3157,6 +3179,7 @@ export const ALIASES = {
   "captcha hand-off": "settings.handoff",
   "captcha window": "settings.handoff-front",
   "chat card": "settings.second-card.chat-card",
+  "chat fullness settings": "settings.chat-fullness",
   "chat history": "brain.tab.history",
   "chat history and conversations": "brain.history.conversations",
   "chat tags": "brain.history.tags",
@@ -3245,6 +3268,8 @@ export const ALIASES = {
   "history entry in brain": "entry.history",
   "history import": "brain.memory.history-import",
   "hotkeys": "settings.shortcuts",
+  "how full is this chat": "settings.chat-fullness",
+  "how full is this chat settings": "settings.chat-fullness",
   "how jarvis talks": "settings.manner",
   "how long the hand-off stays on offer": "settings.handoff",
   "how much of a card is shown": "settings.approval-cards",

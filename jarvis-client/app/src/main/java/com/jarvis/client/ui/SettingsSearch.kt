@@ -216,9 +216,11 @@ object SettingsSearch {
             // CLIENT-SIDE choice saved on this phone only, so its heading is
             // ChatHistory's own constant.
             key = "idle-new", title = "A new conversation starts after",
-            label = "How long a chat can sit idle before the next message starts a new one",
-            quotes = listOf("A new conversation starts after"),
-            source = JUMP + listOf("net/ChatHistory.kt"),
+            // "Show how full the chat is" (2026-12-13) is drawn in the same
+            // item, so its switch is found here too (ChatFullness.SWITCH).
+            label = "How long a chat can sit idle before the next message starts a new one; how full is this chat",
+            quotes = listOf("A new conversation starts after", "Show how full the chat is"),
+            source = JUMP + listOf("net/ChatHistory.kt", "net/ChatFullness.kt"),
         ),
         Row(
             // "Learning" (2026-10-28, the settings audit's G1): the two

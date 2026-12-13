@@ -2690,6 +2690,8 @@ are architectural rather than configuration:
 
 **Both apps read ONE "Coming up" grouping** (2026-11-30, PR-S2; the owner's 2026-11-29 21:45 PT ruling): `GET /api/schedule/upcoming` is the only place the today / tomorrow / this week / overdue arithmetic lives, so the Android app reads it instead of re-implementing the scheduler in Kotlin, and the phone keeps the last answer as a small cache for an offline read. Its own nudge is a periodic WorkManager job, never an exact alarm. This replaces nothing: `GET /api/schedule` stays the edit read both apps already use.
 
+**"How full is this chat" counts what the apps re-send** (2026-12-13): `jarvis_chat_fullness.py`, `chat-fullness.js` and `ChatFullness.kt` measure the history each app sends back with a question (10 pairs or 18,000 characters), not the model's window, and the carried summary is sent with no provenance tag so the PC records it as "unknown", never as the owner's words.
+
 **One-sided for now: a scheduled search's past results** (2026-12-03) show in the desktop's Coming up only. The phone ignores the `results` field; showing it there is the next step, not a decision to leave it out.
 
 **Desktop** (`jarvis-desktop/`): Tauri 2, nine windows (quickbar, widget,
