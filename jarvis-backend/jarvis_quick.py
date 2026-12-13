@@ -1502,6 +1502,293 @@ def _run_calendar_cancel(intent: Intent, sched, now: float, conversation=None) -
     return Result(words, n)
 
 
+# --------------------------------------------------------------------------
+#   Scheduled AI jobs (jarvis_ai_jobs.py, 2026-12-12)
+# --------------------------------------------------------------------------
+# "every Monday at 8 summarize my week", "summarize my week every Monday at 8",
+# "schedule a job to list my overdue to-dos every day at 9". A job READS the
+# owner's Atlas calendar, reminders and to-do list and asks the local model one
+# request; it cannot act. A repeating one waits for the scheduler's one
+# schedule_repeat card. Also: list, pause, resume, delete, "run it now" and
+# "what did it say". And one reminder shape that used to reach the model:
+# "every Monday at 8 remind me to take out the trash" (the time said first).
+
+#: What a scheduled request starts with: a word that asks for an ANSWER.
+_AIJ_VERB_RE = re.compile(
+    r"(?:summari[sz]e|sum\s+up|recap|review|go\s+(?:over|through)|look\s+(?:over|through)"
+    r"|give\s+me|tell\s+me|show\s+me|list|check|plan|prepare|draft"
+    r"|(?:write|make)\s+(?:me\s+)?(?:a|an|my)"
+    r"|what(?:'s|s|\s+is|\s+are|\s+do|\s+did|\s+have|\s+was)"
+    r"|how\s+(?:many|much|did|is|was|am|busy))\b")
+#: Starts that belong to another feature, or ask for an act, not an answer.
+_AIJ_NOT_RE = re.compile(
+    r"(?:remind|wake|brief\s+me|tell\s+me\s+when|tell\s+me\s+if"
+    r"|(?:tell|give|send|read|show)\s+me\s+(?:a|an|another|my|the|today'?s)?\s*"
+    r"(?:morning\s+|daily\s+|insightful\s+)?(?:briefing|quote|joke)s?)\b")
+#: The words a when may start with, said first or last.
+_AIJ_WHEN_START = re.compile(
+    r"(?:every|each|daily|weekly|on|at|tomorrow|tonight|this|next|in)\b")
+#: "schedule a job to ...", "set up an AI job that ...".
+_AIJ_EXPLICIT_RE = re.compile(
+    r"(?:schedule|set\s+up|create|make|add)\s+(?:a|an)\s+"
+    r"(?:(?:ai|scheduled|recurring|repeating|daily|weekly)\s+)+job"
+    r"|(?:schedule|set\s+up|create|make)\s+(?:a|an)\s+job"
+    r"|schedule\s+(?:a|an)\s+(?:(?:ai|recurring|repeating|daily|weekly)\s+)?task")
+_AIJ_NOUN = r"(?:(?:ai|scheduled|atlas)\s+)+jobs?"
+_AIJ_LIST_RE = re.compile(
+    r"(?:what|which)\s+" + _AIJ_NOUN + r"\s+(?:do\s+i\s+have|are\s+(?:there|set\s+up|"
+    r"scheduled|on))|(?:list|show)\s+(?:me\s+)?(?:all\s+)?(?:of\s+)?(?:my\s+)?" + _AIJ_NOUN
+    + r"|(?:my|the)\s+" + _AIJ_NOUN)
+_AIJ_ACT_RE = re.compile(
+    r"(?P<verb>cancel|delete|remove|stop|get\s+rid\s+of|pause|resume|unpause|restart"
+    r"|run)\s+(?:the\s+|my\s+)?(?P<what>.+?)\s+(?:ai\s+|scheduled\s+)?jobs?"
+    r"(?P<now>\s+(?:now|right\s+now|once))?")
+_AIJ_LAST_RE = re.compile(
+    r"what\s+did\s+(?:the\s+|my\s+)?(?P<what>.+?)\s+(?:ai\s+|scheduled\s+)?job\s+(?:say|answer)"
+    r"(?:\s+last(?:\s+time)?)?")
+
+
+
+AI_JOBS_MISSING = "Scheduled AI jobs are not part of this PC's copy of Atlas yet."
+AI_JOB_ACTS = ('A scheduled AI job can read your Atlas calendar, reminders and to-do list '
+               'and write you an answer. It cannot do things for you, like "{text}". '
+               'For a reminder, say "remind me every Monday at 8 to ...".')
+#: Words that say nothing about WHICH job.
+_AIJ_FILLER = frozenset({"the", "my", "a", "an", "to", "of", "for", "about", "that", "this",
+                         "ai", "scheduled", "job", "me"})
+
+
+def _aij_matches(A, sched, what: str) -> list:
+    keys = [x for x in re.sub(r"[^a-z0-9' ]", " ", what.lower()).split()
+            if x not in _AIJ_FILLER]
+    if not keys:
+        return []
+    hits = []
+    for j in A.setups(sched):
+        words = re.sub(r"[^a-z0-9' ]", " ", str(j.get("text") or "").lower()).split()
+        if all(any(t == k or t.rstrip("s") == k.rstrip("s") for t in words) for k in keys):
+            hits.append(j)
+    return hits
+
+
+def _aij_when_words(j: dict) -> str:
+    import jarvis_schedule as S
+    if j.get("repeats"):
+        words = S.rule_words(j.get("rule")) or "repeating"
+    else:
+        words = "at " + str(j.get("when") or "")
+    if j.get("state") == "waiting":
+        words += ", waiting for your yes on the approval card"
+    elif j.get("state") == "paused":
+        words += ", paused"
+    return words
+
+
+def _run_ai_job(intent: Intent, sched, now: float, conversation=None) -> Result:
+    n, f = intent.name, intent.f
+    try:
+        import jarvis_ai_jobs as A
+    except Exception:
+        return Result(AI_JOBS_MISSING, n)
+    import jarvis_schedule as S
+    if n == "ai_job_refuse":
+        if f.get("why") == "when":
+            return Result(f'When should Atlas "{f.get("text") or ""}"? Say it with a time, '
+                          'like "every Monday at 8" or "tomorrow at 6pm".', n)
+        return Result(AI_JOB_ACTS.format(text=f.get("text") or ""), n)
+    if n == "ai_job_set":
+        text = A.clean_ask(f.get("text") or "")
+        outside = A.needs_outside(text)
+        if outside:
+            return Result(A.OUTSIDE_SAID[outside], n)
+        w: When = f["when"]
+        for j in A.setups(sched):
+            if " ".join(str(j.get("text") or "").lower().split()) == text.lower() and (
+                    (w.rule is not None and j.get("rule") == w.rule)
+                    or (w.rule is None and j.get("due") == w.at)):
+                return Result(f'You already have that AI job: "{j.get("text")}", '
+                              f"{_aij_when_words(j)}.", n, [j["id"]])
+        if w.rule is not None:
+            try:
+                j = sched.add_repeat(A.KIND, w.rule, text, source="quick")
+            except (ValueError, OverflowError) as exc:
+                return Result(S._sentence(exc), n)
+            words = S.rule_words(j.get("rule") or w.rule)
+            return Result(f'AI job ready to start: "{text}", {words}. Approve the card on your '
+                          "screen to turn it on. Each answer comes as a notification on your "
+                          "phone and PC.", n, [j["id"]], made=[j["id"]],
+                          what=f"the AI job to {text}", nouns=("job",))
+        if w.passed:
+            return Result(f"{S.when_words(w.at, now)} has already passed. Say another time.", n)
+        try:
+            j = sched.add_at(A.KIND, w.at, text, source="quick")
+        except (ValueError, OverflowError) as exc:
+            return Result(S._sentence(exc), n)
+        return Result(f'AI job set for {S.when_words(w.at, now)}: "{text}". The answer comes '
+                      "as a notification on your phone and PC.", n, [j["id"]], made=[j["id"]],
+                      what=f"the AI job to {text}", nouns=("job",))
+    jobs = A.setups(sched)
+    if n == "ai_job_list":
+        if not jobs:
+            return Result('You have no scheduled AI jobs. Say something like "every Monday at '
+                          '8 summarize my week" to set one up.', n)
+        lines = [f"{j.get('text')} ({_aij_when_words(j)})" for j in jobs[:6]]
+        more = f" And {len(jobs) - 6} more under Coming up." if len(jobs) > 6 else ""
+        head = "Your AI job: " if len(jobs) == 1 else f"Your {len(jobs)} AI jobs: "
+        return Result(head + "; ".join(lines) + "." + more, n, [j["id"] for j in jobs[:6]],
+                      private=True)
+    what = str(f.get("what") or "")
+    hits = _aij_matches(A, sched, what)
+    if not hits:
+        if not jobs:
+            return Result("You have no scheduled AI jobs.", n)
+        return Result(f'No AI job matches "{what}". Say "list my AI jobs" to see them.', n)
+    if len(hits) > 1:
+        return Result(f'{len(hits)} AI jobs match "{what}": '
+                      + "; ".join(str(j.get("text")) for j in hits[:4])
+                      + ". Say more of its words.", n, private=True)
+    j = hits[0]
+    if n == "ai_job_last":
+        got = A.last_answer(j["id"])
+        if not got:
+            return Result(f'The job to {j.get("text")} has not run yet.', n, [j["id"]],
+                          private=True)
+        return Result(f'Last time ({S.when_words(float(got["at"]), now)}): {got["answer"]}',
+                      n, [j["id"]], private=True)
+    do = f.get("do")
+    if do == "run":
+        sched._spawn(lambda jid=j["id"]: A.run(jid, sched))
+        return Result(f'Running the job to {j.get("text")} now. The answer comes as a '
+                      "notification on your phone and PC.", n, [j["id"]])
+    if do == "delete":
+        code, out = sched.act(j["id"], "delete")
+        if code != 200:
+            return Result(out.get("error") or "That did not work.", n)
+        A.forget(j["id"])
+        return Result(f'Deleted the AI job to {j.get("text")}.', n, [j["id"]])
+    if do == "pause" and j.get("state") == "paused":
+        return Result(f'The job to {j.get("text")} is already paused.', n, [j["id"]])
+    if do == "resume" and j.get("state") != "paused":
+        return Result(f'The job to {j.get("text")} is not paused.', n, [j["id"]])
+    code, out = sched.act(j["id"], do)
+    if code != 200:
+        return Result(out.get("error") or "That did not work.", n)
+    return Result(f'{"Paused" if do == "pause" else "Resumed"} the AI job to '
+                  f'{j.get("text")}.', n, [j["id"]])
+
+
+def _aij_when(words: str, now: float):
+    """parse_when for a job's time, with the two shapes people say that it
+    does not take: "each" for "every", and the clock first ("at 8 every
+    Monday")."""
+    w = " ".join(str(words or "").replace(",", " ").split())
+    if not w or not _AIJ_WHEN_START.match(w):
+        return None
+    w = re.sub(r"^each\b", "every", w)
+    m = re.fullmatch(r"(at\s+\S+(?:\s*[ap]\.?m\.?)?)\s+(every\b.+)", w)
+    if m:
+        w = f"{m.group(2)} {m.group(1)}"
+    try:
+        got = parse_when(w, now, "alarm")
+    except Exception:
+        return None
+    if got is None:
+        return None
+    # A bare 1 to 6 is the afternoon for a job: nobody asks for a summary of
+    # their week at 5 in the morning without saying so ("5am", "morning").
+    m = re.search(r"\bat\s+([1-6])(?::([0-5]\d))?(?![\d:])(?!\s*(?:a\.?m|p\.?m|o'?clock))", w)
+    if m and not re.search(r"\b(?:morning|dawn|night)\b", w):
+        hh, mm = int(m.group(1)), int(m.group(2) or 0)
+        if got.rule is not None and got.rule.get("at") == f"{hh:02d}:{mm:02d}":
+            got = When(rule=dict(got.rule, at=f"{hh + 12:02d}:{mm:02d}"))
+        elif got.rule is None and got.at is not None:
+            later = got.at + 12 * 3600
+            got = When(at=later, passed=later <= now)
+    return got
+
+
+def _aij_is_ask(words: str) -> bool:
+    return bool(_AIJ_VERB_RE.match(words)) and not _AIJ_NOT_RE.match(words)
+
+
+def _aij_split(s: str, now: float, *, one_off_tail: bool = False):
+    """(ask, when) for a request with its time said first or last, or None.
+
+    Said FIRST, the time must repeat or name a clock: "tomorrow at 8 summarize
+    my day" is a job, "tonight what's on" is a question. Said LAST, only a
+    repeat counts (unless `one_off_tail`, for "schedule a job to ..."): "tell me
+    what's on my calendar tomorrow" asks about tomorrow now, and must not be
+    saved as a job."""
+    words = s.split()
+    for i in range(len(words) - 1, 0, -1):          # the longest time first
+        head, tail = " ".join(words[:i]), " ".join(words[i:]).lstrip(", ")
+        w = _aij_when(head, now)
+        if w is None:
+            continue
+        if w.rule is None and not re.search(r"\d", head):
+            continue
+        return tail, w, head
+    for i in range(1, len(words)):                  # the longest time last
+        head, tail = " ".join(words[:i]), " ".join(words[i:])
+        w = _aij_when(tail, now)
+        if w is None:
+            continue
+        if w.rule is None and not one_off_tail:
+            continue
+        return head, w, None
+    return None
+
+
+def _ai_job_phrase(s: str, text: str, now: float, conversation=None,
+                   said=None) -> Optional[Intent]:
+    m = _AIJ_LIST_RE.fullmatch(s)
+    if m:
+        return Intent("ai_job_list")
+    m = _AIJ_LAST_RE.fullmatch(s)
+    if m:
+        return Intent("ai_job_last", {"what": m.group("what")})
+    m = _AIJ_ACT_RE.fullmatch(s)
+    if m:
+        verb = m.group("verb")
+        do = ("run" if verb == "run" else "pause" if verb == "pause"
+              else "resume" if verb in ("resume", "unpause", "restart") else "delete")
+        what = m.group("what").strip()
+        if re.fullmatch(r"(?:all|every|each)(?:\s+.*)?|(?:of\s+)?my", what):
+            return Intent("bulk")
+        if do != "run" and m.group("now"):
+            return None
+        return Intent("ai_job_act", {"do": do, "what": what})
+    explicit = _AIJ_EXPLICIT_RE.match(s)
+    body = s
+    if explicit:
+        body = s[explicit.end():].strip()
+        body = re.sub(r"^(?:to|that|which|for)\s+", "", body)
+        if not body:
+            return None
+    got = _aij_split(body, now, one_off_tail=bool(explicit))
+    if got is None:
+        if explicit:
+            if not _aij_is_ask(body):
+                return Intent("ai_job_refuse", {"why": "acts", "text": body})
+            return Intent("ai_job_refuse", {"why": "when", "text": body})
+        return None
+    ask, when, head = got
+    ask = ask.strip(" ,.")
+    if head is not None and not explicit:
+        # "every Monday at 8 remind me to take out the trash": the time said
+        # first. The reminder grammar reads it in its own order.
+        m = re.fullmatch(r"remind\s+me\s+(?:to\s+|about\s+|that\s+)?(.+)", ask)
+        if m:
+            return _match(f"remind me {head} to {m.group(1)}", now, conversation, said)
+    if not ask:
+        return None
+    if not _aij_is_ask(ask):
+        if explicit:
+            return Intent("ai_job_refuse", {"why": "acts", "text": ask})
+        return None
+    return Intent("ai_job_set", {"text": ask, "when": when})
+
+
 def _reminder_move(s: str, now: float) -> Optional[Intent]:
     for rx in _MOVE_RE:
         m = rx.fullmatch(s)
@@ -3861,6 +4148,14 @@ def _match(text, now: float, conversation: Optional[str] = None,
 
     # --- "search once a week for ..." (a scheduled search, 2026-12-03) ----------
     got = _scheduled_search(s, text)
+    if got is not None:
+        return got
+
+    # --- "every Monday at 8 summarize my week" (jarvis_ai_jobs.py, 2026-12-12) --
+    # AFTER the briefing, the quote, "tell me when" and the scheduled search, so
+    # each keeps its own sentences; a job is only a time said first or a repeat
+    # said last around a request that asks for an answer.
+    got = _ai_job_phrase(s, text, now, conversation, said)
     if got is not None:
         return got
 
@@ -43281,6 +43576,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_reminder_list(sched, now)
     if n == "reminder_cancel":
         return _run_reminder_cancel(intent, sched, now, conversation=conversation)
+    if n.startswith("ai_job_"):
+        return _run_ai_job(intent, sched, now, conversation=conversation)
     if n == "calendar_add":
         return _run_calendar_add(intent, now, conversation=conversation)
     if n == "calendar_move":
@@ -44707,6 +45004,8 @@ _ADDING_INTENTS = frozenset({
 READ_ONLY_INTENTS = frozenset({
     # "What reminders do I have" (2026-12-12) only reads the scheduler.
     "reminder_list",
+    # Scheduled AI jobs (2026-12-12): the list and the last answer only read.
+    "ai_job_list", "ai_job_last",
     # A "did you mean" question only asks; the picks are their own intents.
     "did_you_mean",
     # The preset advisor's question (2026-12-10): reads the task and the preset
