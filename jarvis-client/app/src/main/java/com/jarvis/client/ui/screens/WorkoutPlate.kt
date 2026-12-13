@@ -261,7 +261,7 @@ private fun Choices(
 }
 
 /**
- * Step 2 (docs/JARVIS-API.md section 243): the log form and the last week's
+ * Step 2 (docs/JARVIS-API.md section 244): the log form and the last week's
  * entries. Only the numbers the owner types are sent; adding and deleting are
  * held on a stale link, with no card.
  */
@@ -415,7 +415,7 @@ private fun NumberBox(label: String, value: String, onChange: (String) -> Unit) 
 }
 
 /**
- * Step 3 (docs/JARVIS-API.md section 244): bests and history per exercise,
+ * Step 3 (docs/JARVIS-API.md section 245): bests and history per exercise,
  * from the log only. Read only, so nothing here waits on the link. The tick
  * moves when an entry is added or deleted, so the list follows the log.
  */

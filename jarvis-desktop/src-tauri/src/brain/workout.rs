@@ -1,5 +1,5 @@
 //! The workout coach on the Brain's Work page (2026-12-12; JARVIS-API.md
-//! section 242; backend `jarvis_workout.py`).
+//! section 243; backend `jarvis_workout.py`).
 //!
 //! Step 1 of the seven the owner asked for: the style profile. The owner's
 //! own description of how they train, plus the few settings the coach's code
