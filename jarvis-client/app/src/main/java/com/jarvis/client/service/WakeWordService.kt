@@ -34,6 +34,7 @@ import com.jarvis.client.net.Heard
 import com.jarvis.client.ui.HapticCue
 import com.jarvis.client.ui.Haptics
 import com.jarvis.client.voice.BargeIn
+import com.jarvis.client.voice.ListenCost
 import com.jarvis.client.voice.LiveRules
 import com.jarvis.client.voice.MicNow
 import com.jarvis.client.voice.MicOwner
@@ -258,6 +259,8 @@ class WakeWordService : Service() {
             val spotter = WakeSpotter(models)
             // Scores that came close without waking, counted (NearMiss).
             val near = NearMiss()
+            // The spotter's own work, one log line a minute (ListenCost).
+            val cost = ListenCost()
             val ring = WakeClip.Ring((WakeClip.PREROLL_SECONDS * RATE).toInt())
             var lastCheck = SystemClock.elapsedRealtime()
             // The PC's threshold, held through an outage (WakeRules.heldThreshold).
@@ -304,7 +307,10 @@ class WakeWordService : Service() {
                     ) {
                         if (!readFully(rec, buf)) return fail("The microphone stopped.")
                         ring.push(buf)
+                        val workFrom = System.nanoTime()
                         val scores = spotter.feed(buf)
+                        cost.add(System.nanoTime() - workFrom, scores.size, SystemClock.elapsedRealtime())
+                            ?.let { Log.i(WAKE_LOG, it) }
                         if (scores.none { it >= threshold }) {
                             for (score in scores) {
                                 near.step(score, threshold)?.let { best -> noteNearMiss(best, threshold) }
