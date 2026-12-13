@@ -104,6 +104,7 @@ those programs.
 from __future__ import annotations
 
 import ast
+import hashlib
 import http.client
 import json
 import operator
@@ -15934,6 +15935,12 @@ def prefix_compacted(messages, budget) -> bool:
 #     the step, it does not raise a card). The contract is unchanged - one card
 #     per action, nothing runs before its yes;
 #   * never runs one card twice (_OWED_DONE), however often the app re-sends;
+#   * never runs something other than what the card said (2026-12-13): the
+#     record keeps a fingerprint (sha256) of the card's exact words, and the
+#     replay builds the card's words again after prepare(). If they are not
+#     the same - the file, the email, the plan changed in between - or the
+#     record has no fingerprint, the step is DROPPED with a plain line that it
+#     needs a fresh card. A yes is for the words the person read, nothing else;
 #   * never crosses conversations, never survives a restart, and never outlives
 #     OWED_TTL_SECONDS: a step approved ten minutes ago, or in another chat, is
 #     not this turn's to run;
@@ -15945,7 +15952,8 @@ def prefix_compacted(messages, budget) -> bool:
 # Everything is in memory, keyed by conversation_id, bounded, gone on restart -
 # the same shape as `_OPENED` and `_STICKY` above. Nothing is written to disk,
 # and no text from the card or from the question is kept: the record holds the
-# call the model made, the action's name and the card's id.
+# call the model made, the action's name, the card's id and a sha256
+# fingerprint of the card's words (a hash, which cannot be read back as text).
 
 #: How long an approved-but-undelivered step stays owed. Ten minutes: the
 #: app's own re-send arrives in about a tenth of a second (91 ms, measured), and
@@ -15981,7 +15989,15 @@ OWED_NOT_NOW = {
     "crisis": "a crisis message came after you approved it",
     "tool_off": "it is no longer switched on",
     "tier_never": "it is set to never run now",
+    # 2026-12-13: what it would do now is not word-for-word what the card said.
+    "card_changed": ("what it would do now is not exactly what the card you approved "
+                     "said, so it needs a fresh card - ask again if you still want it"),
 }
+#: What the model reads when a carried step was dropped because its card's
+#: words changed. Plain words; nothing was run.
+OWED_CARD_CHANGED_ERROR = ("refused: what this step would do now is not exactly what "
+                           "the approved card said, so it was not run. It needs a fresh "
+                           "card - ask again if it is still wanted.")
 #: conversation id -> the order in which a crisis turn last happened in it.
 #: A crisis message after an approval makes that yes stale - the safety path
 #: took over - so the carried step is dropped, never run after it. In memory,
@@ -16006,6 +16022,32 @@ def _owed_audit(event: str, detail: dict) -> None:
         jarvis_framework.audit_log(event, detail)
     except Exception:
         pass
+
+
+def _card_fingerprint(action, detail, prompt) -> str:
+    """A sha256 fingerprint of the exact words one approval card shows: the
+    action's name, the card's detail and its prompt. Used by a carried step
+    (owed_record / _owed_replay) to prove that what runs later is what the
+    person read and approved - not a plan that changed in between. Only the
+    hash is kept, never the words. "" if the words cannot be turned into
+    text, and "" never matches anything, so that fails closed."""
+    try:
+        blob = json.dumps([str(action or ""), detail, str(prompt or "")],
+                          sort_keys=True, ensure_ascii=False, default=str)
+    except Exception:                    # noqa: BLE001 - fail closed
+        return ""
+    return hashlib.sha256(blob.encode("utf-8", "replace")).hexdigest()
+
+
+def _card_unchanged(pre_approved, action, detail, prompt) -> bool:
+    """True only when a carried step's card words now are EXACTLY the words
+    that were approved. False when they differ, or when the approval carries
+    no fingerprint at all (an older record) - then it needs a fresh card."""
+    want = getattr(pre_approved, "card_fp", "")
+    if not isinstance(want, str) or not want:
+        return False
+    got = _card_fingerprint(action, detail, prompt)
+    return bool(got) and got == want
 
 
 def _owed_card(verdict) -> str:
@@ -16057,7 +16099,7 @@ def _owed_sweep(now: float) -> None:
 
 
 def owed_record(conversation_id, verdict, tool_name: str, action: str,
-                call: dict, args: dict, *, stop_mark=None) -> bool:
+                call: dict, args: dict, *, stop_mark=None, card_fp: str = "") -> bool:
     """Remember that `tool_name` was approved and its answer never went out.
 
     Only ever called from a turn's `out.gone` branch, AFTER the gate said yes -
@@ -16073,7 +16115,11 @@ def owed_record(conversation_id, verdict, tool_name: str, action: str,
     waits wins over the approval that follows it (`_one_call`'s own
     `watch.stopped()` branch), and the dead stream must not become a way round
     it. A mark taken at record time would already include a press that
-    happened during the wait, and the replay could no longer tell."""
+    happened during the wait, and the replay could no longer tell.
+
+    `card_fp` is `_card_fingerprint()` of the words the approved card showed
+    (2026-12-13). The replay compares it with the card's words rebuilt after
+    prepare(); a record without one is dropped at replay, never run."""
     global _OWED_SEQ
     if not _usable_conversation_id(conversation_id):
         return False                     # no conversation to carry it into
@@ -16106,6 +16152,7 @@ def owed_record(conversation_id, verdict, tool_name: str, action: str,
                                   "call": dict(call),
                                   "args": dict(args) if isinstance(args, dict) else {},
                                   "stop_mark": stop_mark,
+                                  "card_fp": card_fp if isinstance(card_fp, str) else "",
                                   "seq": _OWED_SEQ,
                                   "at": now}
         while len(_OWED) > _OWED_MAX:
@@ -16279,9 +16326,12 @@ class _AlreadyApproved:
     tier = "ask"
     reason = ""
 
-    def __init__(self, card: str, action: str):
+    def __init__(self, card: str, action: str, card_fp: str = ""):
         self.request_id = card
         self.action = action
+        # The fingerprint of the approved card's words (_card_fingerprint).
+        # The replay runs only if the card it would show now has the same one.
+        self.card_fp = card_fp if isinstance(card_fp, str) else ""
 
 
 def _owed_replay(owed: dict, convo: list, steps: list, say_step, announce,
@@ -16327,7 +16377,8 @@ def _owed_replay(owed: dict, convo: list, steps: list, say_step, announce,
         owed_put_back(watch.conversation_id, owed)
         return False
     verdict = _AlreadyApproved(str(owed.get("card") or ""),
-                               str(owed.get("action") or name))
+                               str(owed.get("action") or name),
+                               str(owed.get("card_fp") or ""))
     at = len(convo)
     call_id = str(call.get("id") or verdict.request_id)
     convo.append({"role": "assistant", "content": "",
@@ -16379,6 +16430,20 @@ def _owed_replay(owed: dict, convo: list, steps: list, say_step, announce,
         watch.noted = True
     ran = [s for s in steps if s.get("tool") == name]
     step = ran[-1] if ran else {}
+    if step.get("outcome") == "card_changed":
+        # Not run: after prepare() the card's words were not the ones the
+        # person approved (2026-12-13). The model has a plain refusal to read;
+        # the owner is told it needs a fresh card. Nothing ran.
+        _owed_audit("agent.owed_dropped",
+                    {"card": verdict.request_id, "tool": name, "reason": "card_changed",
+                     "why": "it may not run now: " + OWED_NOT_NOW["card_changed"]})
+        if tell_owner is not None:
+            try:
+                tell_owner(OWED_DROPPED_LINE.format(tool=name,
+                                                    why=OWED_NOT_NOW["card_changed"]))
+            except Exception:
+                pass
+        return True
     ok = step.get("ok") is True
     _owed_audit("agent.owed_ran",
                 {"card": verdict.request_id, "tool": name, "action": verdict.action,
@@ -24228,7 +24293,9 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
     delivered" (2026-11-01). Then no card is raised and `checker` is not
     called: there is nothing left to ask. Everything else - check_call,
     prepare(), the refusals, execute(), the outside-text label - is exactly
-    what an ordinary call goes through. None (every ordinary call) is
+    what an ordinary call goes through. After prepare(), the card's words are
+    built again and must match the approved card's fingerprint (2026-12-13);
+    if they do not, nothing runs. None (every ordinary call) is
     unchanged."""
     watch = watch if watch is not None else _TurnWatch()
     every = dict(TOOLS, **tools) if tools else TOOLS
@@ -25045,6 +25112,23 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
             watch.told.add("(card limit)")
             tell_owner(CARD_LIMIT_LINE.format(n=_card_limit(watch, name)))
         return
+    def _card_words():
+        """The card's own words: (detail, prompt). One place, so the card a
+        person approves and the replay's check (above) are built the same way.
+
+        The send-file card shows the filename, folder, size and cap in its
+        OWN words (prepare() built them), not the generic tool-call line. The
+        Android builder's card does the same: prepare() returns the module's
+        own `plan.says`, with the exact command, folder, SDK, JDK and the
+        download disclosure - the one thing the owner is approving."""
+        words = (plan_text if (name in (SEND_FILE_TOOL, ANDROID_APP_TOOL)
+                               or name in PROJECT_TOOLS)
+                 else _gate_prompt(name, args))
+        if name in (SEND_TEXT_TOOL, SEND_MESSAGE_TOOL):
+            words = plan_text
+        return _card_detail(name, plan_text, state), words
+
+    card_fp = ""                         # set only when a card's words exist
     if lights_ok:
         # No card: the owner's own setting, for exactly this set of named
         # lights, plugs and fans (LIGHTS_WITHOUT_CARD). Not a verdict from
@@ -25068,22 +25152,33 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         # 2026-11-01): a person's yes on this very card, given a moment ago
         # and lost with the app's stream. No second card, so nothing to wait
         # for and nothing to say about one.
+        #
+        # BUT ONLY FOR THE SAME WORDS (2026-12-13). prepare() has just run
+        # again, and what it planned can differ from what the card showed (a
+        # file or a draft that changed in between). So the card's words are
+        # built again, exactly as for a fresh card, and compared with the
+        # fingerprint kept when the person said yes. Different, or no
+        # fingerprint kept: NOT run, and the step is marked "card_changed" so
+        # the replay tells the owner it needs a fresh card.
+        detail, prompt = _card_words()
+        card_fp = _card_fingerprint(action_name, detail, prompt)
+        if not _card_unchanged(pre_approved, action_name, detail, prompt):
+            convo.append({"role": "tool", "tool_call_id": call.get("id", ""),
+                          "content": _tool_content({"ok": False,
+                                                    "error": OWED_CARD_CHANGED_ERROR})})
+            steps.append({"tool": name, "ran": False, "ok": False,
+                          "outcome": "card_changed"})
+            say_step("tool_refused", name)
+            return
         verdict = pre_approved
     else:
         # The gate may wait minutes for a person. Say so to the app (after a
         # moment, so a tool the gate lets straight through never flashes it).
         out.set_status("approval")
-        # The send-file card shows the filename, folder, size and cap in its
-        # OWN words (prepare() built them), not the generic tool-call line. The
-        # Android builder's card does the same: prepare() returns the module's
-        # own `plan.says`, with the exact command, folder, SDK, JDK and the
-        # download disclosure - the one thing the owner is approving.
-        prompt = (plan_text if (name in (SEND_FILE_TOOL, ANDROID_APP_TOOL)
-                                or name in PROJECT_TOOLS)
-                  else _gate_prompt(name, args))
-        if name in (SEND_TEXT_TOOL, SEND_MESSAGE_TOOL):
-            prompt = plan_text
-        detail = _card_detail(name, plan_text, state)
+        detail, prompt = _card_words()
+        # Kept with the step if the app goes away before it runs, so a replay
+        # can prove it is still these exact words (2026-12-13).
+        card_fp = _card_fingerprint(action_name, detail, prompt)
         verdict = checker(action_name, detail, prompt)
         out.card_answered(verdict)
         out.set_status("thinking")
@@ -25183,7 +25278,7 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         # refuses anything that is not a person's approval, so this branch is
         # the only way a step can become owed at all.
         owed_record(watch.conversation_id, verdict, name, action_name, call, args,
-                    stop_mark=watch.stop_mark)
+                    stop_mark=watch.stop_mark, card_fp=card_fp)
         say_step("tool_refused", name)
         if announce:
             try:
@@ -25367,8 +25462,9 @@ def _web_search_call(args: dict, call: dict, convo: list, steps: list, checker,
     `pre_approved`, when given, is the verdict of the card this very search
     already had a person's yes on - the carried step of "An approved step the
     answer never delivered" (2026-11-01). Then no card is raised and `checker`
-    is not called; the card's own text is not rebuilt either, because it was
-    shown and approved once already. None (every ordinary call) is unchanged.
+    is not called. The card's text IS rebuilt (2026-12-13), only to check it is
+    word for word the one that was approved; if not, nothing is searched. None
+    (every ordinary call) is unchanged.
     """
     name = "web_search"
 
@@ -25432,8 +25528,28 @@ def _web_search_call(args: dict, call: dict, convo: list, steps: list, checker,
     # raised when `lines` says a card was needed AND no grant covers it. A
     # carried approval outranks the grant (its yes is the older, narrower one);
     # with neither, nothing is asked at all, as before.
+    def card_words():
+        """This search's card words: (detail, prompt). One place, so the card
+        a person approves and a carried search's check are built the same way."""
+        text = WS.describe(p) + "\n\n" + "\n".join(lines)
+        shaped = watch.shaped_by(args)
+        if shaped:
+            text = f"{text}\n\nWhat shaped this request:\n{shaped}"
+        return {"text": text}, _gate_prompt(name, args)
+
+    card_fp = ""                         # set only when a card's words exist
     verdict = pre_approved
     if pre_approved is not None:
+        # A carried search runs only for the SAME card words the person
+        # approved (2026-12-13) - see _card_unchanged. Otherwise: not searched,
+        # and the replay tells the owner it needs a fresh card.
+        detail, prompt = card_words()
+        card_fp = _card_fingerprint(WS.ACTION_SEARCH, detail, prompt)
+        if not _card_unchanged(pre_approved, WS.ACTION_SEARCH, detail, prompt):
+            steps.append({"tool": name, "ran": False, "ok": False,
+                          "outcome": "card_changed"})
+            say_step("tool_refused", name)
+            return reply({"ok": False, "error": OWED_CARD_CHANGED_ERROR})
         step["outcome"] = "approved"
     elif lines and grant is None:
         if watch.cards >= CARDS_PER_TURN:
@@ -25444,10 +25560,8 @@ def _web_search_call(args: dict, call: dict, convo: list, steps: list, checker,
                 watch.told.add("(card limit)")
                 tell_owner(CARD_LIMIT_LINE.format(n=CARDS_PER_TURN))
             return
-        plan_text = WS.describe(p) + "\n\n" + "\n".join(lines)
-        shaped = watch.shaped_by(args)
-        if shaped:
-            plan_text = f"{plan_text}\n\nWhat shaped this request:\n{shaped}"
+        detail, prompt = card_words()
+        plan_text = detail["text"]
         if len(json.dumps({"text": plan_text})) >= _GATE_DETAIL_LIMIT:
             steps.append({"tool": name, "ran": False, "ok": False, "outcome": "refused"})
             say_step("tool_refused", name)
@@ -25455,8 +25569,8 @@ def _web_search_call(args: dict, call: dict, convo: list, steps: list, checker,
                 "refused: this search's card would be too long to show in full, so nobody "
                 "was asked and nothing was sent. Search with fewer words.")})
         out.set_status("approval")
-        verdict = checker(WS.ACTION_SEARCH, {"text": plan_text},
-                          _gate_prompt(name, args))
+        card_fp = _card_fingerprint(WS.ACTION_SEARCH, detail, prompt)
+        verdict = checker(WS.ACTION_SEARCH, detail, prompt)
         out.card_answered(verdict)
         out.set_status("thinking")
         if _a_card_was_shown(verdict):
@@ -25498,7 +25612,7 @@ def _web_search_call(args: dict, call: dict, convo: list, steps: list, checker,
         # owed_record would refuse it anyway.
         if (lines and grant is None) or pre_approved is not None:
             owed_record(watch.conversation_id, verdict, name, WS.ACTION_SEARCH, call, args,
-                        stop_mark=watch.stop_mark)
+                        stop_mark=watch.stop_mark, card_fp=card_fp)
         raise ClientGone()
     if watch.stopped():
         # Stop everything while the search's card waited (jarvis_stop_all.py).
