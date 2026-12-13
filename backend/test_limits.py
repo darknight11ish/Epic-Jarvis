@@ -374,7 +374,11 @@ def t_every_entry_says_which_direction_loosens():
 
     `trusted_actions` joined them on 2026-11-16, when the owner asked to be able
     to change trusted mode's cap: a BIGGER cap lets one window do more before it
-    needs a new card, so raising it asks and lowering it is immediate."""
+    needs a new card, so raising it asks and lowering it is immediate.
+
+    `voice_on_graphics_card` joined them on 2026-12-12: turning the voice ON a
+    graphics card takes some of that card's memory, which the chat model may
+    want, so ON asks one card and OFF is immediate."""
     directions = {limit.key: limit.loosening for limit in L.LIMITS}
     check("every entry names a direction this module understands",
           bool(directions) and set(directions.values()) <= {"up", "down", "none"},
@@ -386,7 +390,7 @@ def t_every_entry_says_which_direction_loosens():
     check("... and nothing else does",
           sorted(k for k, d in directions.items() if d == "up")
           == ["approval_wait", "memory_people", "trusted_actions",
-              "undo_window"], directions)
+              "undo_window", "voice_on_graphics_card"], directions)
     check("the voice check's bar is the one that goes down",
           directions.get("voice_bar") == "down", directions)
     shown = {r["key"]: r["loosen_up"] for r in L.view()["limits"]}

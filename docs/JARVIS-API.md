@@ -944,6 +944,20 @@ capture" or "turn off screen hiding". The setting is the PC app's own: the
 desktop applies it, asking Windows Hello before turning it off. The phone
 ignores the field.
 
+**`app_setting` in `X-Jarvis-Route`** (2026-12-12): `{"key": "<key>", "value":
+"<value>"}` on a fast-path answer (`"quick": "app_setting"`) to "turn off the floating
+face", "switch to the light theme", "turn off the app lock" and the like. The setting
+is kept by the app that asked, so the PC changes nothing: the app applies it through
+its own Settings code. A switch's value is `"on"` or `"off"`; `theme` is `"reactor"`,
+`"daylight"` or `"contrast"`; `pip` is `"off"`, `"face"`, `"thread"` or `"live"`. The
+PC app reads `floating_face`, `floating_click_through`, `progress_box`,
+`follow_system`, `heard_sound`, `open_bar_button` and `theme`; the phone reads
+`follow_system`, `heard_sound`, `theme`, `floating_bubble`, `pip`, `app_lock`,
+`private_lists` and `swipe_to_decide`. A key the app does not keep is never sent to it
+(the answer says where the setting lives instead), and each app ignores any key or
+value outside its list. A phone Security change that loosens asks for the fingerprint
+or PIN first. The closed list is `APP_SETTINGS` in `jarvis_settings_registry.py`.
+
 **`screenshots` in `X-Jarvis-Route`** (2026-12-11): `"allow"` or `"block"` on a
 fast-path answer (`"quick": "screenshot_set"`) to "allow screenshots" or "block
 screenshots again". The phone applies it to its own Security setting "Allow
@@ -24304,11 +24318,11 @@ The limits are not a module each: they are **rows in one table**
 (`jarvis_limits.LIMITS`), because a new patch costs this repository real work and
 the next limit is a line in that table. Each row says where its value lives,
 whether a bigger number is the direction that asks, which app may change it, and
-the owner's own words for it. Nineteen of them (`jarvis_limits.LIMITS` holds these
-fifteen written by hand, and `_notify_rows()` appends **eight more** notification
+the owner's own words for it. Twenty-one of them (`jarvis_limits.LIMITS` holds these
+twenty-one written by hand, and `_notify_rows()` appends **eight more** notification
 rows - `notif_alarms`, `notif_reminders`, `notif_briefing`, `notif_handoff`,
 `notif_setup` and the three Quiet-hours rows - so the table a client receives is
-twenty-three rows long. Only the fifteen are listed here; the eight are built from
+twenty-nine rows long. Only the twenty-one are listed here; the eight are built from
 `_NOTIFY_ROWS` and are not copied into this document, for the same
 no-second-copy reason as the numbers below):
 
@@ -24321,6 +24335,8 @@ no-second-copy reason as the numbers below):
 | `live_hold_seconds` | how long a plain "hold on" waits, 30 s to 5 minutes (`[live].hold_s`) | neither direction asks | both |
 | `live_think_hold_seconds` | how long Live's quiet timer waits while Atlas is still answering, 0 = off (`[live].think_hold_s`) | neither direction asks | both |
 | `live_say_failures` | whether Live says a fixed "I couldn't get an answer" line instead of staying silent (`[live].say_failures`, off by default; sent per clip as `live_fail_say`, spoken by the phone; the desktop does not speak it yet) | neither direction asks | both |
+| `live_finish_pause_ms` | how long Live waits, in a pause inside a sentence Smart Turn calls unfinished, before it answers - 500 to 4000 ms, 1500 by default (`[live].max_pause_ms`, sent to both apps in Live's status as `limits.max_pause_ms`; both apps' Live listeners use it since 2026-12-12) | neither direction asks - Live is already running | both |
+| `voice_on_graphics_card` | whether the built-in voice (Kokoro) is made on a graphics card instead of the processor (`[voice].tts_provider`, a word - `cuda` or `cpu`; off by default and not timed on the owner's cards yet). A change drops the built voice, so the next spoken answer uses it | turning it ON (the voice then uses some graphics card memory the chat model may need) | both |
 | `jobs_per_tick` | how much Jarvis gets on with at once | neither direction asks | desktop, and the route itself refuses another device |
 | `watch_star_jump` | what counts as news from a watched project | neither direction asks | desktop |
 | `watch_star_floor` | ...but never below this many stars | neither direction asks | desktop |
@@ -30889,6 +30905,13 @@ second, video memory and context window, and says exactly that.
 
 ### 160.1 What is loaded right now, and what it costs: `GET /api/models/resources` (added 2026-11-09)
 
+**On the phone too since 2026-12-12.** A paired phone may make this read
+(`jarvis_model_recommendations.PHONE_READABLE`): the owner made the phone their
+main app. The phone's Brain shows the answer's `words`, `warnings` and
+`read_at_words` on its "Loaded now" plate (`ModelStatusPlate.kt`), read-only.
+The server's own origin and token checks still run; every other advisor route
+stays PC-only.
+
 The owner's ask of 2026-11-08, from two Brain -> Model screenshots: *"the model
 section should tell me whats currently loaded into jarvis, how much memory is
 jarvis using of each gpu, how much other computer resources jarvis is uses
@@ -30992,6 +31015,11 @@ The route is PC-only and `GET`-only: a phone is refused 403 before the read
 radar - see `docs/ARCHITECTURE.md` §8 for that one-sided decision and why.
 
 ### 160.2 Measured results: `GET /api/models/measured` (added 2026-11-09)
+
+**On the phone too since 2026-12-12**, the same way as 160.1: the phone's
+"Measured results" plate shows `words` and up to five of `runs` then
+`scorecards` (each row's `day`, `model` or `suite_label`, and `words`). Starting
+a benchmark (`POST /api/models/benchmark`) stays PC-only.
 
 **What it is.** The Brain Model pane's "Measured results" card: the benchmark
 results that are ALREADY stored on this PC, in the two plain stores section 205
@@ -31838,6 +31866,19 @@ POST /api/calendar/settings
 | `POST /api/calendar/add` | `{title (required), date?, time?, end_date?, end_time?, all_day?, place?, notes?, remind_minutes?, recurrence?, recur_count?, recur_until?, tz?}` | 200 `{ok:true, event, said}`; 400 in words for a bad or unknown field; 409 `reason:"full"` or `reason:"off"` | **none** - the 2026-10-29 cardless ruling |
 | `POST /api/calendar/act` | `{id, do:"delete"}` or `{id, do:"update", ...same fields...}` | 200 `{ok:true, id}` or `{ok:true, event, said}`; 404 `reason:"no_such_event"`; 400 `reason:"no_bulk"` for any bulk verb; 409 `reason:"off"` | **none** - see below |
 | `POST /api/calendar/settings` | `{on: true \| false}` | 200 `{ok:true, on, said}`; 400 when `on` is not a boolean | **none** - a preference you can change back in one press |
+
+**`.ics` files (2026-12-12).** `GET /api/calendar/export` answers `{ok, filename, ics, count}`:
+every stored event as one standard calendar file (a private backup; a read, no card).
+`POST /api/calendar/import` takes `{ics, commit}`. `commit:false` (the default) is a
+PREVIEW and saves nothing: it answers `{ok, committed:false, added:0, new:[...],
+already_here:[...], skipped:[{title, reason}], said}`. The same body with `commit:true`
+saves the `new` ones and answers `added`. Same title, day and time as an event already
+stored counts as `already_here`, so importing a file twice adds nothing. Repeats the
+calendar cannot express (every 2 weeks, named weekdays) import as one event and the
+item's `notes` says so. File text is kept as plain words only; at most 2 MB and 500
+events per file. 400 in words for a file that is not a calendar; no card, because it
+changes only the local calendar and the owner taps it after seeing the preview. The
+desktop and phone screens for it follow in their own pull requests.
 
 **`remind_minutes` rings (2026-12-12).** An event with `remind_minutes` puts its
 next reminder on the shared scheduler as an ordinary one-off `reminder` job
@@ -41576,8 +41617,8 @@ answer says switching it on changes nothing you would hear. `backend/test_voices
 
 **The on-device model adds no route and no section to this file, by design.** The engine itself is real code in the APK (section
 223), but it is a separate chat, off by default, with no network path and no link to this PC, so there is still nothing for
-`JARVIS-API.md` to describe: the answer is one fixed sentence in `jarvis_quick.py` (`ONDEVICE_MODEL_ANSWER`: *"Yes - but it is a
-separate chat, and it is off by default..."*), its plate points at Home -> More -> Local AI, and the ordinary Jarvis chat still
+`JARVIS-API.md` to describe: the answer is one fixed sentence in `jarvis_quick.py` (`ONDEVICE_MODEL_ANSWER`: *"Yes - it is off by
+default..."*, reworded 2026-12-12 to name the phone's own "turn on the phone's model" sentence and the fallback), its plate points at Home -> More -> Local AI, and the ordinary Jarvis chat still
 uses the PC's model. Section 8 above carries the one-sided reason.
 
 ## 222. Two phone-only features with no route: an encrypted settings backup and a checksum-pinned update (adapted from Mobile-Harness, MIT, 2026-11-13)
@@ -43234,3 +43275,13 @@ KDE Connect idea 2 (ideas only). In `backend/jarvis_devices.py`; no new module o
 - **Switches:** `battery` ("Tell this PC how full its battery is") and `pc_battery` ("See how full this PC's battery is") are per-phone abilities (section 239), on by default. A switched-off one answers 423 `ability_off`.
 - **Phone:** reports on app open (`JarvisRuntime.reportBattery`, quiet on any failure), shows the PC's line and other phones' lines in Settings, Devices. **Desktop:** a "Battery 83% and charging, just now" line on each phone's row. Neither app shows a battery on a timer.
 - **Tests:** `backend/test_devices.py` (`t_battery_both_ways`), `jarvis-desktop/tests/devices.mjs`, `DevicesTest.kt`. **Not field-tested on a real phone.**
+
+## Voice drafts (2026-12-12)
+
+No new route. The phone records a message in pieces, keeps them in memory, and when the owner taps
+"Write it down" it joins them into ONE 16 kHz mono WAV and sends it once to
+`POST /api/voice/utterance?source=dictate` - the same call Dictate makes (section 238 neighbours).
+The PC does the speech-to-text on the whole clip and answers with words only; they go in the chat
+box and are never a chat turn. At most 8 pieces and 60 seconds in all. Nothing is stored on the
+phone's disk, and nothing is sent until that tap.
+

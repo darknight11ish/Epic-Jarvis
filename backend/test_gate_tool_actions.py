@@ -130,7 +130,12 @@ FIXED = {
 #: tool itself never reaches the gate at all. A made-up mapping here would make
 #: the Reach page describe the wrong thing, which is worse than an exemption
 #: that says why.
-NOT_VIA_THE_TABLE = {"web_search", "approval_policy"}
+#: `skills_and_plugins` (the tool cleanup of 2026-12-12) joins it for the same
+#: reason: `_one_call` rewrites its call into the member tool's own call (one of
+#: the four pack tools or two plugin tools) before anything is judged, so the
+#: gate is only ever asked under the member's name, and its own prepare and
+#: execute refuse rather than run.
+NOT_VIA_THE_TABLE = {"web_search", "approval_policy", "skills_and_plugins"}
 
 TIER_WORDS = frozenset({"auto", "notify", "ask", "never"})
 

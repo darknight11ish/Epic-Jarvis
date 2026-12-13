@@ -1766,6 +1766,9 @@ FILES_CONVERT_ACTION = "convert_images"
 #: The one write of `make_file` (jarvis_office.py, 2026-12-11): a NEW spreadsheet,
 #: document or slide file inside a listed folder, one card each.
 FILES_OFFICE_ACTION = "office_create_file"
+#: The one write of `transcribe` (jarvis_transcripts.py, 2026-12-12): ONE new
+#: transcript file beside a recording in a listed folder, one card each.
+FILES_TRANSCRIPT_ACTION = "recording_transcript_write"
 #: One answer reads at most this many parts of documents - a part is at most
 #: jarvis_documents.PART_TOKENS (1,200), and the 8 GB card's whole working
 #: memory is about 8,000 tokens (docs/feasibility-2026-09-26/hardware.md).
@@ -1983,6 +1986,18 @@ def _prepare_my_files(args: dict):
         except Exception as exc:                  # noqa: BLE001
             return None, f"Make an office file (unavailable: {type(exc).__name__})"
         return OFFICE.prepare(args)
+    if action in ("transcribe", "transcripts"):
+        # A recording into ONE new transcript file beside it (jarvis_transcripts.py,
+        # 2026-12-12). `transcribe` checks everything and returns the card's
+        # words; nothing is written until the ordinary card says yes.
+        # `transcripts` only reads the job list (names and counts, never words).
+        try:
+            import jarvis_transcripts as TR
+        except Exception as exc:                  # noqa: BLE001
+            return None, f"Make a transcript (unavailable: {type(exc).__name__})"
+        if action == "transcripts":
+            return {"status": True}, "See how the recordings being transcribed are going"
+        return TR.prepare(args)
     try:
         import jarvis_documents as DOCS
     except Exception as exc:
@@ -2082,6 +2097,19 @@ def _run_my_files(args: dict, plan_obj, **_) -> dict:
         if not state:
             return {"ok": False, "error": "that file was not worked out, so nothing was written."}
         return OFFICE.make(state)
+    if action in ("transcribe", "transcripts"):
+        try:
+            import jarvis_transcripts as TR
+        except Exception as exc:                  # noqa: BLE001
+            return {"ok": False, "error": f"making transcripts is not available here "
+                                          f"({type(exc).__name__})"}
+        if action == "transcripts":
+            return TR.status()
+        state = plan_obj if isinstance(plan_obj, dict) else None
+        if not state or not state.get("recording"):
+            return {"ok": False, "error": "that recording was not worked out, so nothing "
+                                          "was started."}
+        return TR.run(state)
     try:
         import jarvis_documents as DOCS
     except Exception as exc:                      # noqa: BLE001
@@ -3308,7 +3336,7 @@ def _plan_step_excluded(tool_name: str) -> bool:
     quietly drifts from the one it was copied from (CLAUDE.md: the phone's
     and desktop's own "open a chat" phrase lists, before they were unified)."""
     return (tool_name in _PLAN_EXCLUDED_STEPS or tool_name in SCHEDULE_TOOLS
-            or tool_name in GOAL_TOOLS)
+            or tool_name in GOAL_TOOLS or tool_name in COMBINED_TOOLS)
 
 
 class _PlanStepVerdict:
@@ -3652,6 +3680,18 @@ def _propose_plan_refusal(watch: "_TurnWatch") -> str:
 # changing the owner's own configuration, so no new gate action, no new tier
 # and no new card wording is invented here.
 SETTINGS_TOOL = "change_setting"
+
+#: The peer the settings tool hands every setter (DEF-034, 2026-12-12). A model
+#: turn cannot say which device asked, and `jarvis_owner_check.from_this_pc`
+#: treats an empty peer as "cannot be placed, so NOT this PC" (fail closed).
+#: None would mean "this PC" and is exactly what must not be passed.
+SETTINGS_TOOL_PEER = ""
+#: Said instead of a setter's own "only on your PC" words: the owner may well
+#: be AT the PC, and the honest reason is that a chat answer cannot tell.
+SETTINGS_PC_ONLY_WORDS = (
+    "That setting can only be changed from this PC, and a change I make in a "
+    "chat answer cannot prove which device asked, so nothing was changed. "
+    "Change it in Settings on your PC, or say it to me directly on the PC.")
 
 #: The gate action SETTINGS_TOOL resolves to, through jarvis_gate's own
 #: `_TOOL_ACTIONS` table: `"change_setting": "change_own_config"`, added there
@@ -7947,14 +7987,16 @@ TOOLS: dict = {
         "read_media: one recording's words. search_media: stored spoken and "
         "on-screen recording words. convert: pictures to one PDF, or one "
         "picture to another format. make_file: a NEW spreadsheet, document or "
-        "slides file.",
+        "slides file. transcribe: a recording into a NEW transcript file beside it. "
+        "transcripts: how those are going.",
         {"type": "object", "properties": {
             "action": {"type": "string", "enum": ["find", "search", "read", "map", "read_media",
-                                                  "search_media", "convert", "make_file"]},
+                                                  "search_media", "convert", "make_file",
+                                                  "transcribe", "transcripts"]},
             "words": {"type": "string", "description": "a few words; for read, the part; for map, "
                                                        "the question"},
-            "path": {"type": "string", "description": "read / read_media: the full path; map: a "
-                                                      "folder or a project id"},
+            "path": {"type": "string", "description": "read / read_media / transcribe: the full "
+                                                      "path; map: a folder or a project id"},
             "part": {"type": "integer", "description": "read: which part, from its list"},
             "paths": {"type": "array", "items": {"type": "string"},
                       "description": "convert: the pictures, in order"},
@@ -7974,6 +8016,8 @@ TOOLS: dict = {
             if str((args or {}).get("action") or "").strip().lower() == "convert"
             else FILES_OFFICE_ACTION
             if str((args or {}).get("action") or "").strip().lower() == "make_file"
+            else FILES_TRANSCRIPT_ACTION
+            if str((args or {}).get("action") or "").strip().lower() == "transcribe"
             else "file_read"),
         instead={"notes_search": "For Obsidian or Joplin notes, use notes_search.",
                  "file_read": "For a PDF or Word file, use this, not file_read."}),
@@ -8857,6 +8901,148 @@ TOOLS: dict = {
             if str((args or {}).get("action") or "").strip().lower() == "install"
             else ANDROID_BUILD_LOOKUP)),
 }
+
+
+# --------------------------------------------------------------------------
+#   Combined tools (the tool cleanup of 2026-12-12)
+# --------------------------------------------------------------------------
+#
+# WHY. Every tool the model is shown is a description it has to read and a
+# name it has to choose between, and a small local model chooses worst when
+# the list is long. Some tools are one subject split into several names: the
+# four skill-pack tools and the two plug-in tools were six of the 34 tools a
+# fresh install turns on, about 1,200 tokens whenever the picker shows every
+# tool. A COMBINED tool shows that subject as ONE name with a `do` choice.
+#
+# WHAT IT CHANGES - only what the model is SHOWN. A call to a combined tool is
+# rewritten, before anything else looks at it, into a call to the member tool
+# its `do` names (expand_combined_call), and from there it is that member's
+# call in every way: the same check_call, the same special branch in
+# _one_call, the same gate action, the same card, the same receipt. Nothing
+# about what asks or what may run moves, so no gate row is added for the
+# combined name - it never reaches the gate.
+#
+# THE MEMBERS STAY. Each member is still in TOOLS, still allowed by its own
+# `[tools].enabled` line and still runs when called by its own name - an
+# older chat, a saved plan or a hand-written call keeps working. It is only
+# left off the shown list (shown_tool_names) while its combined tool is
+# allowed. The combined tool is allowed when at least one member is
+# (offered_tools), and a `do` whose member is switched off is refused in
+# words, so the combined tool can never reach a member the owner turned off.
+#
+# test_combined_tools.py pins every rule above.
+
+#: The combined tool for skill packs and drop-in plug-ins.
+SKILLS_AND_PLUGINS_TOOL = "skills_and_plugins"
+
+#: {combined tool: {`do` value: (member tool, {its argument: the member's
+#: argument}, {fixed member arguments})}}. An argument a `do` does not list is
+#: not passed on, so a stray field can never reach a member that does not take it.
+COMBINED_TOOLS = {
+    SKILLS_AND_PLUGINS_TOOL: {
+        "list_packs": (PACK_LIST_TOOL, {}, {}),
+        "inspect_pack": (PACK_INSPECT_TOOL, {"source": "source"}, {}),
+        "install_pack": (PACK_INSTALL_TOOL, {"source": "source"}, {}),
+        "remove_pack": (PACK_REMOVE_TOOL, {"name": "name"}, {}),
+        "list_plugins": (PLUGIN_LIST_TOOL, {}, {}),
+        "plugin_on": (PLUGIN_SWITCH_TOOL, {"name": "plugin"}, {"action": "on"}),
+        "plugin_off": (PLUGIN_SWITCH_TOOL, {"name": "plugin"}, {"action": "off"}),
+    },
+}
+
+#: Each member tool -> the combined tool that stands in for it.
+COMBINED_MEMBER_OF = {member: combined
+                      for combined, spec in COMBINED_TOOLS.items()
+                      for member, _renames, _fixed in spec.values()}
+
+
+def combined_members(name: str) -> tuple:
+    """The member tools a combined tool stands in for, in `do` order, each
+    once; () for any other name."""
+    out = []
+    for member, _renames, _fixed in (COMBINED_TOOLS.get(name) or {}).values():
+        if member not in out:
+            out.append(member)
+    return tuple(out)
+
+
+def expand_shown(shown) -> list:
+    """`shown` with each combined tool followed by its members: the tools a
+    turn really put in reach. For anything that asks "was tool X offered?"
+    (the tool exam, a claim check) - never for building the request."""
+    out = []
+    for n in list(shown or ()):
+        out.append(n)
+        out += [m for m in combined_members(n) if m not in out]
+    return out
+
+
+def _combined_not_run(text: str) -> None:
+    """The combined tool's own prepare/execute: never reached, because every
+    call to it is rewritten into its member's call first. Refuses rather than
+    runs, so no path that skipped the rewrite can act."""
+    raise ValueError(text)
+
+
+def expand_combined_call(call: dict, names) -> tuple:
+    """(call, None) - `call` itself when it is not a combined tool's, else the
+    same call rewritten to the member its `do` names; or (None, problem), one
+    plain sentence for the model, when the combined call cannot be rewritten.
+    `names` are the tools this turn allows: a member that is not among them is
+    refused, never reached."""
+    fn = (call or {}).get("function") or {}
+    name = fn.get("name")
+    spec = COMBINED_TOOLS.get(name) if isinstance(name, str) else None
+    if spec is None or name not in set(names or ()):
+        return call, None          # not a combined call: check_call judges it
+    raw = fn.get("arguments")
+    if raw is None or (isinstance(raw, str) and not raw.strip()):
+        args = {}
+    elif isinstance(raw, str):
+        try:
+            args = json.loads(raw)
+        except ValueError:
+            return None, (f"The arguments for {name} were not valid JSON. Write the "
+                          f"call again with the arguments as one JSON object.")
+    else:
+        args = raw
+    if not isinstance(args, dict):
+        return None, (f"The arguments for {name} must be one JSON object. Nothing ran.")
+    do = str(args.get("do") or "").strip().lower()
+    if do not in spec:
+        return None, (f"{name} needs `do` set to one of: {', '.join(spec)}. "
+                      f"Nothing ran.")
+    member, renames, fixed = spec[do]
+    if member not in set(names or ()):
+        return None, (f"{name} cannot {do.replace('_', ' ')} here: that part is "
+                      f"switched off in Settings -> Tools. Nothing ran; tell the "
+                      f"owner it is off.")
+    margs = {renames[k]: v for k, v in args.items() if k in renames}
+    margs.update(fixed)
+    rewritten = dict(call)
+    rewritten["function"] = dict(fn, name=member, arguments=json.dumps(margs))
+    return rewritten, None
+
+
+TOOLS[SKILLS_AND_PLUGINS_TOOL] = Tool(
+    SKILLS_AND_PLUGINS_TOOL,
+    "Atlas's add-ons: skill packs (instructions from a folder or .zip) and "
+    "plugins (code). `do`: list_packs; inspect_pack (safety scan, writes "
+    "nothing); install_pack (scanned; code is refused; a clean pack raises ONE "
+    "card); remove_pack (ONE card); list_plugins; plugin_on (ONE card); plugin_off. "
+    "A plugin change takes effect the NEXT time Atlas starts - say so. Take "
+    "names from the lists; never invent one.",
+    {"type": "object", "properties": {
+        "do": {"type": "string", "enum": list(COMBINED_TOOLS[SKILLS_AND_PLUGINS_TOOL])},
+        "source": {"type": "string", "description":
+                   "inspect_pack / install_pack: a folder or .zip path"},
+        "name": {"type": "string", "description":
+                 "remove_pack / plugin_on / plugin_off: the name as listed"}},
+     "required": ["do"]},
+    lambda args: _combined_not_run(
+        "skills_and_plugins is rewritten into its member's call before it runs"),
+    lambda args, state, **_: _combined_not_run(
+        "skills_and_plugins is rewritten into its member's call before it runs"))
 
 
 #: The scheduler's tools (jarvis_schedule.py), which are NOT put to the gate
@@ -11011,7 +11197,8 @@ _NUDGE_TOOL_WORDS = {
     "calendar_read": ("calendar", "appointment", "meeting", "schedule"),
     "email_check": ("email", "inbox", "messages", "mail"),
     "notes_search": ("notes", "search", "find", "jot"),
-    "my_files": ("files", "document", "folder", "find", "spreadsheet", "slides"),
+    "my_files": ("files", "document", "folder", "find", "spreadsheet", "slides",
+                 "transcript"),
     "home_control": ("light", "turn off", "switch", "dim", "lock", "unlock"),
     "home_read": ("light", "door", "thermostat", "locked", "state"),
     "todo_add": ("to-do", "todo", "task", "list"),
@@ -12707,6 +12894,7 @@ def check_call(name, raw_args, names, tools=None) -> tuple:
         args = {k: (str(int(v) if isinstance(v, float) and v.is_integer() else v)
                     if isinstance(v, (int, float)) and not isinstance(v, bool) else v)
                 for k, v in args.items()}
+    args = _same_value_other_spelling(sent_schema, args)
     problems = _schema_problems(sent_schema, args, name)
     if problems:
         shown = "; ".join(problems[:_MAX_PROBLEMS])
@@ -12716,6 +12904,52 @@ def check_call(name, raw_args, names, tools=None) -> tuple:
         return None, (f"{name} was not run because its arguments are wrong: {shown}. "
                       f"Write the call again with these fixed.")
     return args, None
+
+
+#: A whole number written as text ("1261"), a decimal ("2.5"), and "true" or
+#: "false". Anchored at both ends, so "thirty", "30 seconds" or "1e9" never match.
+_WHOLE_TEXT = re.compile(r"^-?[0-9]{1,15}$")
+_DECIMAL_TEXT = re.compile(r"^-?[0-9]{1,15}(\.[0-9]{1,15})?$")
+
+
+def _same_value_other_spelling(schema: dict, args: dict) -> dict:
+    """The model's top-level arguments, with a value that is the SAME value in
+    the other spelling put the way the tool's schema wants it (2026-12-12).
+
+    The tool-by-tool review found ten GitHub tools whose pull request number is
+    a text field: a model that wrote `"number": 1261` - the shape a small model
+    writes most often - was refused with "'number' must be text" and lost its
+    one retry. The retirement what-if already did this for its own fields
+    ("models often write a bare 40"); this does it for every tool, and only
+    where nothing can change meaning:
+
+    - a whole number (not true/false) where the field wants text: 1261 -> "1261";
+    - whole-number text where it wants a whole number: "30" -> 30;
+    - number text where it wants a number: "2.5" -> 2.5;
+    - "true"/"false" (any case) where it wants true or false.
+
+    Anything else is left exactly as it came, so "thirty", a list or a missing
+    field still gets the same plain refusal from `_schema_problems`. Nested
+    values (a plan's steps, a list of requests) are not touched."""
+    props = schema.get("properties") if isinstance(schema, dict) else None
+    if not isinstance(props, dict) or not isinstance(args, dict):
+        return args
+    out = dict(args)
+    for key, val in args.items():
+        want = (props.get(key) or {}).get("type") if isinstance(props.get(key), dict) else None
+        if want == "string" and not isinstance(val, bool):
+            if isinstance(val, int) or (isinstance(val, float) and val.is_integer()):
+                out[key] = str(int(val))
+        elif isinstance(val, str):
+            text = val.strip()
+            if want == "integer" and _WHOLE_TEXT.match(text):
+                out[key] = int(text)
+            elif want == "number" and _DECIMAL_TEXT.match(text):
+                num = float(text)
+                out[key] = int(num) if "." not in text else num
+            elif want == "boolean" and text.lower() in ("true", "false"):
+                out[key] = text.lower() == "true"
+    return out
 
 
 def _json_type(val) -> str:
@@ -14195,6 +14429,14 @@ def offered_tools(enabled_tools) -> list:
     else:
         # OFF means it is never offered - even if a hand-edited list names it.
         wanted.discard(SANDBOX_TOOL)
+    for combined in COMBINED_TOOLS:
+        # A combined tool (the tool cleanup of 2026-12-12) is allowed when at
+        # least one of its members is, and only then: it adds no ability of
+        # its own, and a `do` whose member is not allowed is refused in words.
+        if any(m in wanted for m in combined_members(combined)):
+            wanted.add(combined)
+        else:
+            wanted.discard(combined)
     return [n for n in TOOLS if n in wanted]
 
 
@@ -14399,6 +14641,11 @@ TOOL_GROUPS = (
       # Same group for the same reason - a group's members cost nothing extra in
       # more_tools' own enum, so test_short_tool_list.py's pin does not move.
       PACK_LIST_TOOL, PACK_INSPECT_TOOL, PACK_INSTALL_TOOL, PACK_REMOVE_TOOL,
+      # The one combined tool that stands in for the four pack tools and the
+      # two plugin tools on the shown list (the tool cleanup of 2026-12-12).
+      # Its members stay in this same group, so opening it shows the one
+      # combined tool in place of six.
+      SKILLS_AND_PLUGINS_TOOL,
       # Re-reading the self portrait (REFRESH_ABILITIES_TOOL, 2026-11-03)
       # shares this group for the same reason: it is a read of Jarvis's own
       # abilities and settings, and a group's members cost nothing extra in
@@ -14681,7 +14928,8 @@ TOOL_HINTS = {
     "my_files": (r"\bfiles?\b", r"\bdocuments?\b", r"\bfolder\b", r"\bfind\b",
                  r"\binvoice\b", r"\bpdf\b", r"\blease\b", r"\bagreement\b", r"where is",
                  r"\bspreadsheet\b", r"\bexcel\b", r"\bslides?\b", r"\bslide deck\b",
-                 r"\bpowerpoint\b", r"\bword (doc|document)\b"),
+                 r"\bpowerpoint\b", r"\bword (doc|document)\b",
+                 r"\btranscri(?:be|bed|bing|pt|pts|ption)\b"),
     "send_file_to_phone": (r"\bsend\b.*\bfiles?\b", r"\bfiles?\b.*\bphone\b",
                            r"\bdownload\b", r"\bview (it|the file)\b",
                            r"\bto my phone\b"),
@@ -14754,7 +15002,10 @@ TOOL_HINTS = {
     "vault_write": (r"\bvault\b", r"\bobsidian\b", r"\btag\b", r"\brename\b",
                     r"\bmove\b", r"\bcopy\b", r"\bedit\b"),
     "vault_delete": (r"\bvault\b", r"\bobsidian\b", r"\bdelete\b", r"\btrash\b",
-                     r"\bmerge\b"),
+                     r"\bmerge\b",
+                     # "get rid of the old copy of the packing list note" (tool
+                     # exam odd-03): everyday words for deleting a note.
+                     r"\b(?:get rid of|remove|throw out)\b[\s\S]{0,40}\bnotes?\b"),
     "propose_plan": (r"\bplan\b", r"\bsteps?\b", r"\borgani[sz]e\b", r"\bworkflow\b"),
     "set_timer": (r"\btimer\b", r"\bcountdown\b", r"\bminutes? timer\b"),
     "set_reminder": (r"\breminder\b", r"\bremind\b", r"\balarm\b", r"\bwake me\b"),
@@ -14966,6 +15217,12 @@ TOOL_HINTS = {
                                     r"\bobsidian\b[\s\S]{0,20}\bproject\b",
                                     r"\bcopy\b[\s\S]{0,20}\b(?:vault|note)\b"),
 }
+# A combined tool (the tool cleanup of 2026-12-12) is reached by every word its
+# members are: their own patterns, in member order, each once - one home for
+# the words, so the combined tool can never miss a request a member caught.
+for _combined in COMBINED_TOOLS:
+    TOOL_HINTS[_combined] = tuple(dict.fromkeys(
+        rx for _m in combined_members(_combined) for rx in TOOL_HINTS.get(_m, ())))
 _TOOL_HINTS_RX = {name: tuple(re.compile(rx, re.I) for rx in patterns)
                   for name, patterns in TOOL_HINTS.items()}
 
@@ -15260,6 +15517,18 @@ def short_list_extras(question: str, allowed, shown) -> list:
     return [n for n in sel["tools"] if n not in have][:TOOL_DIET_LIMIT]
 
 
+def shown_tool_names(allowed) -> list:
+    """`allowed`, in its own order, less every tool another allowed tool now
+    stands in for: a member of a COMBINED_TOOLS tool while that combined tool
+    is allowed. What may RUN is not changed - callers keep checking calls
+    against the full allowed list, so a member still runs when something calls
+    it by its own name (an older chat, a saved plan)."""
+    allowed = list(allowed or ())
+    aset = set(allowed)
+    return [n for n in allowed
+            if not (n in COMBINED_MEMBER_OF and COMBINED_MEMBER_OF[n] in aset)]
+
+
 def tool_offer(allowed, opened=(), *, short: bool, plugins: bool = False) -> list:
     """The built-in tool names a round shows the model, in a fixed order,
     with MORE_TOOLS last when there is anything to open.
@@ -15267,8 +15536,11 @@ def tool_offer(allowed, opened=(), *, short: bool, plugins: bool = False) -> lis
     Short list off: every allowed tool, as before. On: the allowed CORE_TOOLS
     in CORE_TOOLS order, then each OPENED group's allowed tools in
     TOOL_GROUPS order (never the order they were opened in, so two chats
-    that opened the same groups send the same list)."""
-    allowed = list(allowed or ())
+    that opened the same groups send the same list).
+
+    A tool a combined tool stands in for (COMBINED_TOOLS) is left out while
+    that combined tool is allowed; it still runs if called by name."""
+    allowed = shown_tool_names(allowed)
     aset = set(allowed)
     if not short:
         shown = list(allowed)
@@ -21768,6 +22040,12 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             for call in calls:
                 if out.gone:
                     raise ClientGone()
+                # A combined tool's call is its member's call from here on
+                # (expand_combined_call), so the repeat check and the
+                # after-outside-text rule below judge the member, by name.
+                _expanded, _cproblem = expand_combined_call(call, names)
+                if _expanded is not None:
+                    call = _expanded
                 call_fn = call.get("function") or {}
                 call_key = (str(call_fn.get("name") or ""),
                             canonical_call_args(call_fn.get("arguments")))
@@ -23673,11 +23951,13 @@ def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,
     number = (None if setting is not None or choice is not None or wake_word or browser
               else R.find_number_setting_words(asked))
     apply = None
+    receipt_f = None        # a bool or choice row gets an undo receipt (DEF-034)
     if setting is not None:
         if value not in ("on", "off"):
             return stop(SETTINGS_VALUE_WORDS)
         key = setting.key
-        apply = lambda: setting.set(value == "on")
+        receipt_f = {"key": key, "on": value == "on"}
+        apply = lambda: setting.set(value == "on", peer=SETTINGS_TOOL_PEER, local=None)
     elif choice is not None:
         # THE SETTING'S OWN VALUE LIST decides. A value it does not have is
         # answered with the real ones and changes nothing - the same sentence
@@ -23686,18 +23966,19 @@ def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,
         if chosen is None:
             return stop(R.choice_bad_words(choice))
         key = choice.key
-        apply = lambda: choice.set(chosen)
+        receipt_f = {"key": key, "value": chosen}
+        apply = lambda: choice.set(chosen, peer=SETTINGS_TOOL_PEER, local=None)
     elif wake_word:
         if value not in ("on", "off"):
             return stop(SETTINGS_VALUE_WORDS)
         key = "wake_word"
-        apply = lambda: R.set_wake_word(value == "on")
+        apply = lambda: R.set_wake_word(value == "on", peer=SETTINGS_TOOL_PEER, local=None)
     elif browser:
         mode = R.browser_mode_from_words(value)
         if mode is None:
             return stop(R.browser_mode_bad_words(value))
         key = "browser_mode"
-        apply = lambda: R.set_browser_mode(mode)
+        apply = lambda: R.set_browser_mode(mode, peer=SETTINGS_TOOL_PEER, local=None)
     elif number is not None:
         # The model sends the value as words ("three minutes", "180", "3 minutes").
         # Seconds is the unit every number setting's setter takes; a value the
@@ -23706,7 +23987,7 @@ def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,
         if seconds is None:
             return stop(_number_setting_words(number))
         key = number.key
-        apply = lambda: number.set(seconds)
+        apply = lambda: number.set(seconds, peer=SETTINGS_TOOL_PEER, local=None)
     else:
         # A TOOL'S OWN SWITCH, WHICH IS NOT A SETTING (2026-11-15). The owner
         # asked to be able to talk to Jarvis about what GitHub tools it has,
@@ -23740,24 +24021,33 @@ def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,
         if value not in ("on", "off"):
             return stop(SETTINGS_VALUE_WORDS)
         key = tool
-        apply = lambda: R.set_reading_tool(tool, value == "on")
-    # `peer`/`local` are deliberately NOT passed here, and that is a CHECKED
-    # claim rather than an oversight (2026-10-13, raised by a second reader).
-    # The spoken path passes them (jarvis_quick._run_settings_bool ->
-    # `setting.set(f["on"], peer=peer, local=local)`), so this is a real
-    # difference - and exactly one place in these 21 chains reads them:
-    # jarvis_limits.change refuses a `pc_only` row when the caller is not the
-    # PC. The six PC-notification switches this tool can reach are built with
-    # pc_only=False on purpose (jarvis_limits._notify_rows), so there is nothing
-    # in this table for them to refuse, and the answer cannot differ today.
+        apply = lambda: R.set_reading_tool(tool, value == "on",
+                                           peer=SETTINGS_TOOL_PEER, local=None)
+    # WHICH DEVICE ASKED (DEF-034, 2026-12-12). This used to pass no peer at
+    # all, and `jarvis_owner_check.from_this_pc(None)` answers True - so every
+    # model-driven change was treated as though it came from this PC. That was
+    # not only a future risk: `small_approvals` (loosening the fingerprint on
+    # small cards), Hands-free and the sky switches each check the PC, and a
+    # phone chat could reach them through this tool and pass. A model turn
+    # cannot say which device asked (run_local_turn carries no peer), so it
+    # now passes SETTINGS_TOOL_PEER, which `from_this_pc` reads as "not this
+    # PC": a PC-only change is refused here, and the owner makes it in Settings
+    # or by saying it directly, where the device is known.
     #
-    # What WOULD differ, and the reason this is written down: a future setter
-    # that gains a pc_only rule needs them threaded from the turn - run_local_turn
-    # does not carry peer/local at all - and until then, passing None is not a
-    # safe no-op. `jarvis_owner_check.from_this_pc(None, ...)` returns True, so
-    # None reads as "the PC" and a change asked for from the phone would be
-    # treated as though it came from the PC. Whoever adds such a rule must thread
-    # them; this comment is here so that is found, not rediscovered.
+    # THE UNDO RECEIPT (DEF-034). The spoken path writes one for every cardless
+    # bool or choice change, so "undo" in the same chat takes it back. This
+    # tool wrote none. It now uses the spoken path's own helper, after a real
+    # change only (ok and not waiting), so both doors leave the same record.
+    receipt_before = None
+    receipt_since = ""
+    receipt_q = None
+    if receipt_f is not None:
+        try:
+            import jarvis_quick as receipt_q
+            receipt_before = receipt_q._setting_before(setting or choice, receipt_f)
+            receipt_since = receipt_q._newest_receipt_id()
+        except Exception:                   # noqa: BLE001 - no receipt, change still runs
+            receipt_q = None
     try:
         got = apply()
     except Exception as exc:
@@ -23766,6 +24056,23 @@ def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,
     ok = bool(getattr(got, "ok", False))
     waiting = bool(getattr(got, "waiting", False))
     said = str(getattr(got, "said", "") or "")
+    if not ok and getattr(got, "refused_pc_only", False):
+        said = SETTINGS_PC_ONLY_WORDS
+    if ok and not waiting and receipt_q is not None and receipt_before is not None:
+        try:
+            label = receipt_q._setting_label(setting or choice)
+            if setting is not None:
+                summary = f"Turned {label} {value}"
+            else:
+                summary = f"Set {label} to {receipt_f['value']}"
+            receipt_q._settings_receipt(
+                getattr(watch, "conversation_id", "") or None, setting or choice,
+                receipt_before, {"kind": "bool" if setting is not None else "choice",
+                                 **receipt_f}, summary, since=receipt_since,
+                own_tool=receipt_q._self_receipt_tool(str(key)),
+                receipt_id=getattr(got, "receipt_id", ""))
+        except Exception:                   # noqa: BLE001 - the change already happened
+            pass
     if waiting:
         # The setting's own card is up, raised from the setter. It IS a card
         # this turn raised, so it counts against CARDS_PER_TURN like any other:
@@ -24169,12 +24476,22 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
     # check_call, because the schema marks `repo` required on most of these
     # tools and the empty field is exactly the state that has to be filled.
     call = _github_repo_call(call, every, watch)
+    # A combined tool's call (the tool cleanup of 2026-12-12) becomes its
+    # member's call here, before check_call, so everything below - the special
+    # branches, the gate, the card - is the member's own (expand_combined_call).
+    expanded, problem = expand_combined_call(call, names)
+    if expanded is not None:
+        call = expanded
     fn = (call.get("function") or {})
+    name = fn.get("name", "") if problem is None else name
     # Checked BEFORE prepare() and the gate: a call whose arguments are not
     # JSON, not an object, or wrong for the tool's own schema is never
     # prepared and never raises a card (see check_call). It used to become
     # {} and carry on - a shell_exec card with an empty command.
-    args, problem = check_call(name, fn.get("arguments"), names, every)
+    if problem is None:
+        args, problem = check_call(name, fn.get("arguments"), names, every)
+    else:
+        args = None
     if problem is not None:
         say_step("tool_refused", name)
         label = name if isinstance(name, str) and name in every else "a tool that does not exist"
