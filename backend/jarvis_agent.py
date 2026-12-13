@@ -2628,6 +2628,7 @@ def _run_note(args: dict, plan_obj, **_) -> dict:
 #   vault_write  -> edit_vault_note    (tier ask, yes/local: recovered by the
 #                                       File Guardian, so reversible)
 #   vault_delete -> delete_vault_notes (tier ask, no/local: into the .trash)
+#     ...but op=empty -> vault_empty_trash -> empty_vault_trash (no undo)
 # prepare() validates the operation and writes the card's own words; execute()
 # runs only after that card said yes and passes the approved scope to the
 # module, which forces provenance="model" (never the HUD's card-free branch).
@@ -2741,8 +2742,19 @@ def _prepare_vault_delete(args: dict):
     if op not in _VAULT_DELETE_OPS:
         return None, "Delete a note: op must be one of " + ", ".join(_VAULT_DELETE_OPS) + "."
     if op == "empty":
-        return {"op": op, "args": arg}, ("Empty the vault's .trash folder for good; "
-                                         "the card names the file count and bytes.")
+        # Asked under `empty_vault_trash` (see _vault_delete_lookup), never under
+        # the milder delete card: this one cannot be undone. The card lists every
+        # file, its age, the count and the total size - the notes editor's own
+        # words - and the names travel to execute(), which refuses if the trash
+        # changed before the yes (2026-12-13).
+        module = _vault_tools()
+        if module is None or not hasattr(module, "empty_trash_card"):
+            return None, "Empty the trash: the notes editor is not available on this PC."
+        words, names = module.empty_trash_card()
+        if words is None:
+            return None, "Empty the trash: " + str(names)
+        return ({"op": op, "args": arg, "trash_names": list(names)},
+                "Change the owner's notes vault: " + words[:1].upper() + words[1:])
     paths = arg.get("paths")
     if not isinstance(paths, list) or not paths:
         return None, "Delete a note: paths must name one to twenty notes from a read."
@@ -2754,10 +2766,23 @@ def _prepare_vault_delete(args: dict):
         words = (f"Merge {len(paths)} note(s) into {str(arg.get('into')).strip()}; "
                  "each absorbed note goes to the .trash folder.")
     else:
+        # EVERY note is named (at most 20, checked above) - the tool's own
+        # description promises it. A list too long for one card is refused
+        # before it is shown (_card_would_be_cut), never cut short.
         words = (f"Move {len(paths)} note(s) into the vault's .trash folder: "
-                 + ", ".join(str(p) for p in paths[:5])
-                 + (" …" if len(paths) > 5 else "") + ".")
+                 + ", ".join(str(p) for p in paths) + ".")
     return {"op": op, "args": arg}, "Change the owner's notes vault: " + words
+
+
+def _vault_delete_lookup(args: dict) -> str:
+    """The gate lookup name for one `vault_delete` call.
+
+    op=empty is `vault_empty_trash`, which the published gate's `_TOOL_ACTIONS`
+    maps to `empty_vault_trash` - the card that says it cannot be undone. Every
+    other op is `vault_delete` (-> `delete_vault_notes`, into the .trash). A gate
+    without the new row answers "unclassified_tool", which still asks."""
+    op = str((args or {}).get("op") or "").strip().lower()
+    return "vault_empty_trash" if op == "empty" else "vault_delete"
 
 
 def _run_vault_read(args: dict, plan_obj, **_) -> dict:
@@ -2855,6 +2880,11 @@ def _run_vault_delete(args: dict, plan_obj, **_) -> dict:
     if module is None:
         return {"ok": False, "error": "the vault tools are not available here"}
     plan = plan_obj if isinstance(plan_obj, dict) else {"op": "", "args": dict(args or {})}
+    if str((plan.get("args") or {}).get("op") or "").strip().lower() == "empty":
+        # The card listed these files; if the trash holds anything else now,
+        # nothing is deleted. A plan with no list (none was shown) deletes nothing.
+        return module.delete(dict(plan.get("args") or {}), approved=True,
+                             expected_trash=list(plan.get("trash_names") or []))
     return module.delete(dict(plan.get("args") or {}), approved=True)
 
 
@@ -8226,7 +8256,8 @@ TOOLS: dict = {
     # the ONE gate action each operation is decided under:
     #   * reads -> `notes_search` (tier auto: the owner's own notes, no card);
     #   * every write -> `edit_vault_note` (ask, yes/local/reversible);
-    #   * every delete -> `delete_vault_notes` (ask, no/local: into .trash).
+    #   * a delete or merge -> `delete_vault_notes` (ask, no/local: into .trash);
+    #   * emptying the trash -> `empty_vault_trash` (gone for good, no undo).
     "vault_read": Tool(
         "vault_read",
         "Read the owner's Obsidian vault, read-only: `op` list (path, title, size), "
@@ -8294,8 +8325,8 @@ TOOLS: dict = {
         "Move notes out of the owner's Obsidian vault, under ONE approval card "
         "that names every note: delete (paths: one to twenty, from a read - they "
         "go to the vault's .trash folder, bytes kept), merge (into one surviving "
-        "note + paths) or empty (empty the .trash for good; the card names the "
-        "file count and bytes). It never deletes a note without that card.",
+        "note + paths) or empty (empty the .trash for good; its own card lists "
+        "every file, its age and the total size). It never deletes without a card.",
         {"type": "object", "properties": {
             "op": {"type": "string", "enum": ["delete", "merge", "empty"]},
             "paths": {"type": "array", "items": {"type": "string"},
@@ -8304,7 +8335,7 @@ TOOLS: dict = {
                      "description": "the note that survives a merge"}},
          "required": ["op"]},
         _prepare_vault_delete, _run_vault_delete,
-        gate_lookup_name=lambda args: "vault_delete"),
+        gate_lookup_name=_vault_delete_lookup),
     # "One card, several steps" - the plan card (jarvis_plan.py; the
     # owner's own words, 2026-09-28). SWITCHED OFF until jarvis_plan.
     # enabled() says a real run of tools/tool_eval/ollama_tool_eval.py on

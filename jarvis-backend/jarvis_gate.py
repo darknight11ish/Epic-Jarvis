@@ -4421,3 +4421,17 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "recording_transcript_write": ("yes", "local", "turns the speech in one recording into words on this PC and saves them as ONE new transcript file beside it; the recording is not changed, no existing file is overwritten (a new name is used instead), nothing is sent anywhere, and the new file can be deleted again, which is the whole change"),
 })
+
+# --------------------------------------------------------------------------
+#   Emptying the vault's trash from chat (jarvis_vault_tools.py, 2026-12-13)
+# --------------------------------------------------------------------------
+# `vault_delete` op=empty used to be decided under `delete_vault_notes`, whose
+# words promise "every byte is kept" - untrue for emptying the trash, which
+# deletes for good. The agent now looks op=empty up as `vault_empty_trash`, and
+# this row sends it to `empty_vault_trash`: the card that says it cannot be
+# undone (its `_RISK` row is above). Every other op stays on `delete_vault_notes`.
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + the repair tool,
+# never a new patch).
+_TOOL_ACTIONS.update({
+    "vault_empty_trash": "empty_vault_trash",
+})
