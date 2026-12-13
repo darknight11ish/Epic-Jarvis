@@ -4627,6 +4627,17 @@ class Scheduler:
                 # A silent kind's late look (the PC slept) is just a look
                 # made later - there is nothing the owner missed.
                 v["missed"] = f"missed at {clock(float(row['fired_due']))}"
+        if kind in ("reminder", "timer", "todo") and row["fired_at"] is not None:
+            # Naturalness step 1 (2026-12-12): what a notice says in the owner's
+            # chosen personality. Additive and only when a personality was
+            # chosen, so an older app (or an unchosen one) keeps the plain words.
+            try:
+                import jarvis_manner
+                voice = jarvis_manner.fired_voice(kind, row["text"])
+            except Exception:
+                voice = None
+            if voice:
+                v["voice"] = voice
         if kind == "todo":
             # "" is the to-do list itself; a name is a named list ("shopping").
             v["list"] = row["list_name"] or ""
@@ -6520,6 +6531,26 @@ def mood_phrase_run(kind: str, fields: dict) -> str:
     fn = getattr(mood, "run_phrase", None) if mood is not None else None
     if not callable(fn):
         return "The mood log is not set up on this PC yet."
+    return fn(kind, fields)
+
+
+def workout_phrase_parse(sentence: str, raw: str = ""):
+    """(kind, fields) when a whole chat sentence is a workout-coach command
+    ("my workout style is ...", "show my workout style"), else None. Reached
+    here rather than by name, like the habit and mood phrases, so the fast path
+    that can learn facts never names the workout store. `raw` is the sentence
+    as typed, so the owner's own words keep their capitals."""
+    wk = _optional_module("jarvis_workout")
+    fn = getattr(wk, "parse_phrase", None) if wk is not None else None
+    return fn(sentence, raw or None) if callable(fn) else None
+
+
+def workout_phrase_run(kind: str, fields: dict) -> str:
+    """Do what a parsed workout sentence says and answer in plain sentences."""
+    wk = _optional_module("jarvis_workout")
+    fn = getattr(wk, "run_phrase", None) if wk is not None else None
+    if not callable(fn):
+        return "The workout coach is not set up on this PC yet."
     return fn(kind, fields)
 
 

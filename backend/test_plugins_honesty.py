@@ -51,8 +51,8 @@ def test_catalogue_is_the_real_ready_list():
     # 2026-11-25: `plugins/ready/answer-style/` is the 60th ready folder (it
     # replaces no patch), so the count below moves 59 -> 60. 2026-12-06:
     # `plugins/ready/ui-layout/` is the 61st. 2026-12-09: `google-tasks` is the
-    # 62nd; 2026-12-09 later: `tutor-settings` is the 63rd; 2026-12-11 `lock-settings` is the 64th; 2026-12-13 `trash` is the 65th. Measured from the folders, not chosen.
-    check("there are 65 ready plug-in folders", len(READY) == 65, str(len(READY)))
+    # 62nd; 2026-12-09 later: `tutor-settings` is the 63rd; 2026-12-11 `lock-settings` is the 64th; 2026-12-12 `workout` is the 65th.; 2026-12-13 `trash` is the 66th. Measured from the folders, not chosen.
+    check("there are 66 ready plug-in folders", len(READY) == 66, str(len(READY)))
     check("the fast path's names are plugins/ready's folders",
           sorted(Q._plugin_names()) == READY, str(Q._plugin_names()[:5]) + " vs " + str(READY[:5]))
     check("every catalogue name is a real folder (no invented plug-in)",
