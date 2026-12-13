@@ -2131,7 +2131,7 @@ SHIPPED = (
     "jarvis_timeline.py",   # timeline: what was I doing on Tuesday, read from chats, habits and mood on request, nothing kept (2026-12-08)
     "jarvis_modes.py",      # modes: one sentence for several wording and look settings, previewed first, undone in one (2026-12-08)
     "jarvis_homework.py",
-    "jarvis_ai_jobs.py",     # scheduled AI jobs: "every Monday at 8 summarize my week", read-only, local model, one card for a repeat (2026-12-12)
+    "jarvis_ai_jobs.py",     # scheduled AI jobs (for example: every Monday at 8, summarize my week), read-only, local model, one card for a repeat (2026-12-12)
     "jarvis_bench.py"
 )
 
