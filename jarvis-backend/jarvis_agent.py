@@ -11127,6 +11127,52 @@ def _identical_call_refusal(call: dict, convo: list, steps: list, say_step) -> N
         pass
 
 
+# "OPEN SPOTIFY" IN LIVE ON THE PHONE (2026-12-13, the owner's pick 5A, a
+# setting he can change: jarvis_live.open_apps_on). jarvis_quick hands such a
+# sentence to the model instead of opening a program on the PC, and these two
+# helpers make the model able to do it: the diet is asked about the sentence
+# with "on my phone" added, so `control_phone` is SHOWN (no hint names a bare
+# app), and one system line says where it opens. The tool's own ask-tier card
+# is unchanged - a tap opens the app, never a voice yes (the owner's pick 3A).
+PHONE_OPEN_NOTE = ("The owner is in Live on the phone, and the owner's setting says an app "
+                   "they ask to open opens on the phone: open it on the phone with "
+                   "control_phone, not on the PC.")
+
+
+def _phone_open_applies(question: str, *, live: bool) -> bool:
+    """True only for a Live turn from the phone, with the setting on the
+    phone, whose words ask to open one program (jarvis_open resolves it to an
+    app). Anything it cannot read is False: the turn is left exactly as it
+    was."""
+    if not live or not str(question or "").strip():
+        return False
+    try:
+        import jarvis_surface as _S
+        if _S.current() != _S.PHONE:
+            return False
+        import jarvis_live as _L
+        if not _L.opens_on_phone(live=True, phone=True):
+            return False
+        import jarvis_open as _O
+        got = _O.parse(str(question))
+        if got is None:
+            return False
+        what, is_jarvis = got
+        return getattr(_O.resolve(what, is_jarvis), "kind", "") == "app"
+    except Exception:                       # noqa: BLE001 - never a failed turn
+        return False
+
+
+def phone_open_question(question: str, *, live: bool) -> str:
+    """The words the tool diet reads for this turn: the owner's own, plus
+    " on my phone" when `_phone_open_applies`. Only the diet reads it; the
+    model still reads exactly what the owner said."""
+    if _phone_open_applies(question, live=live) and not re.search(
+            r"\bphone\b", str(question), re.I):
+        return str(question).rstrip(" .!?") + " on my phone"
+    return question
+
+
 #: The continuation nudge (2026-10-18): after an intermediate tool result, a
 #: model that ANNOUNCES its next action instead of calling the tool gets ONE
 #: short system line, once per turn. It names only tools already shown to the
@@ -21194,6 +21240,9 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         _multi_hint = multi_request_hint(_newest_user_text(messages))
         if _multi_hint:
             convo = list(convo) + [{"role": "system", "content": _multi_hint}]
+    if not watch.crisis and _phone_open_applies(_newest_user_text(messages),
+                                                live=bool(live_turn)):
+        convo = list(convo) + [{"role": "system", "content": PHONE_OPEN_NOTE}]
     _seen_ok = (not private and not _looks_temporary(request)
                 and not _is_cloud_model(model))
     if _seen_ok:
@@ -21300,7 +21349,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # `conv_id` carries the earlier questions' tools forward too, so the list
     # is the same across TURNS of one conversation (KV prefix cache,
     # MAX_STICKY_TOOLS above).
-    diet_question = _newest_user_text(messages)
+    diet_question = phone_open_question(_newest_user_text(messages), live=bool(live_turn))
 
     def reoffer() -> None:
         _fill_offer(offer, names, question=diet_question, conversation_id=conv_id)
