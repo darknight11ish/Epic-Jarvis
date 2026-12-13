@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -133,7 +134,7 @@ fun FormPicture(pictureId: String, modifier: Modifier = Modifier) {
                     .heightIn(max = 220.dp)
                     .clip(shape)
                     .background(chrome.surface1)
-                    .clickable { big = true },
+                    .clickable(onClickLabel = FormReview.ENLARGE_ACTION, role = Role.Button) { big = true },
             )
             Spacer(Modifier.height(4.dp))
             Text(
@@ -165,7 +166,8 @@ fun FormPicture(pictureId: String, modifier: Modifier = Modifier) {
                     bitmap = shown,
                     contentDescription = FormReview.PICTURE_DESCRIPTION,
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize().clickable { big = false },
+                    modifier = Modifier.fillMaxSize()
+                        .clickable(onClickLabel = FormReview.CLOSE, role = Role.Button) { big = false },
                 )
                 Secondary(
                     FormReview.CLOSE,

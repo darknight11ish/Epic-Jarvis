@@ -380,8 +380,12 @@ def save_settings(values: dict, path=None) -> dict:
     out.update({k: v for k, v in (values or {}).items() if k in DEFAULTS})
     p = Path(path) if path is not None else settings_path()
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n",
-                 encoding="utf-8")
+    # Atomic (.tmp + os.replace): a crash mid-write must not leave a
+    # half-written file that reads back as the defaults.
+    tmp = p.with_name(p.name + ".tmp")
+    tmp.write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n",
+                   encoding="utf-8")
+    os.replace(tmp, p)
     return load_settings(p)
 
 

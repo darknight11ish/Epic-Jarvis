@@ -50,6 +50,9 @@ object FormReview {
     const val LOADING = "Loading the picture of the form..."
     const val CLOSE = "Close"
 
+    /** What a screen reader says tapping the picture does ("double-tap to ..."). */
+    const val ENLARGE_ACTION = "see the picture bigger"
+
     /** The fetch failed (no link, an error): the wording the owner asked for. */
     const val COULD_NOT_LOAD =
         "Jarvis could not load the picture of the form. Read the details below before you approve."
