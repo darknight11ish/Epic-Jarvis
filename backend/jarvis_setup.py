@@ -194,8 +194,11 @@ def _pc_only_change(ch: dict) -> bool:
     `jarvis_owner_check.PC_ONLY_ACTIONS` (one card approved on the PC, with
     Windows Hello); the face's sky switch is the desktop's own visual, and the
     small-approval fingerprint's loosening (2026-11-03) is this PC's own check.
-    The existing setters keep enforcing all four - this only lets the plan say
-    so and lets a remote apply be refused whole before anything runs.
+    Since the owner's ruling of 2026-12-13 the setters themselves let a phone
+    ASK for these loosenings one at a time, each through its own card that
+    needs the phone's fingerprint or PIN. The setup plan still keeps them for
+    the PC, so one plan applied from a phone never raises several loosening
+    cards at once; it lets a remote apply be refused whole before anything runs.
     """
     kind = str(ch.get("kind") or "")
     if kind == "asks_first":
@@ -205,9 +208,9 @@ def _pc_only_change(ch: dict) -> bool:
     if kind == "sky_show":
         return True                              # the PC face's own sky
     if kind == "choice":
-        # The fingerprint on small approvals may only be turned OFF on this PC
-        # (set_small_approvals refuses the loosening from another device, its
-        # own `_SMALL_APPROVALS_PC_ONLY`). Turning it back on asks for more,
+        # The fingerprint on small approvals is turned OFF from the setup plan
+        # on this PC only (a phone may ask for it on its own, one card,
+        # set_small_approvals, 2026-12-13). Turning it back on asks for more,
         # which any device may do. The loosening is the row's False value; the
         # question names it with the option id "skip".
         return (str(ch.get("setting")) == "small_approvals"

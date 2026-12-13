@@ -1005,9 +1005,9 @@ def request_change(body, *, peer=None, local=None, gate: Optional[Callable] = No
     if tighter:
         # Instant and cardless: it only makes Jarvis ask more.
         return _tighten(action, field, wanted, write, here)
-    # ---- loosening: the PC only, ONE card plus Windows Hello --------------
-    if not here:
-        return 403, {"ok": False, "error": PC_ONLY, "pc_only": True}
+    # ---- loosening: ONE card, from either app (the owner's ruling of ------
+    # 2026-12-13). The card's action is always checked, so this PC asks
+    # Windows Hello and a phone needs its own signed fingerprint or PIN yes.
     if not armed():
         return 503, {"ok": False, "error": NO_OWNER_CHECK}
     t = tier_of(ACTION)
@@ -1027,6 +1027,10 @@ def request_change(body, *, peer=None, local=None, gate: Optional[Callable] = No
         with _L_LOCK:
             _L_STATE["pending"].clear()
         return 503, {"ok": False, "error": "could not raise the approval card"}
+    if not here:
+        return 202, {"ok": True, "waiting": True, "field": field, "action": action,
+                     "message": ("Waiting for your approval. " + AF.PHONE_APPROVES
+                                 + ", and that is changed.")}
     return 202, {"ok": True, "waiting": True, "field": field, "action": action,
                  "message": "Waiting for your approval. Approve the card on this PC - "
                             "it asks Windows Hello - and that is changed."}

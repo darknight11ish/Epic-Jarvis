@@ -1271,8 +1271,9 @@ def request_github_mode(body, *, peer=None, local=None, gate: Callable,
         if code == 200:
             _github_mode_finish("", "disabled")
         return code, out
-    if not _here(here, peer, local):
-        return 403, {"ok": False, "error": GITHUB_MODE_PC_ONLY, "pc_only": True}
+    # Either app may ASK (2026-12-13); github_mode is always checked, so a
+    # phone's yes is its signed fingerprint or PIN (see PHONE_APPROVES).
+    on_pc = _here(here, peer, local)
     if _github_mode_on():
         return 200, {"ok": True, "changed": False,
                      "message": "Full GitHub mode is already on.",
@@ -1297,6 +1298,11 @@ def request_github_mode(body, *, peer=None, local=None, gate: Callable,
         with _T_LOCK:
             _T_STATE["pending"].clear()
         return 503, {"ok": False, "error": "could not raise the approval card"}
+    if not on_pc:
+        return 202, {"ok": True, "waiting": True,
+                     "github_mode": github_mode_view(here=False),
+                     "message": ("Waiting for your approval. " + PHONE_APPROVES
+                                 + ", and full GitHub mode is on.")}
     return 202, {"ok": True, "waiting": True,
                  "github_mode": github_mode_view(here=True),
                  "message": ("Waiting for your approval. Approve the card on this PC - it "
@@ -2378,6 +2384,17 @@ LOOSEN_LAST_WORDS = {
               "asks first.",
 }
 
+#: Where a loosening card raised from the PHONE is approved (the owner's ruling
+#: of 2026-12-13: "I want the phone to have the fully approval abilities with
+#: safe guards like cards and cards with fingerprint approval when
+#: necessary"). The request may come from either app now; the CARD is what
+#: decides, and from a phone it needs that phone's own signed fingerprint or
+#: PIN approval (jarvis_owner_check: these actions are always checked, or are
+#: risky), while this PC still asks Windows Hello. A spoken yes approves no
+#: card anywhere in this project.
+PHONE_APPROVES = ("Approve it on your phone with your fingerprint or PIN, or on the PC "
+                  "with Windows Hello")
+
 PC_ONLY = ("Letting Jarvis do this without asking can only be done on the PC (Settings, "
            "What asks first), with an approval card and Windows Hello.")
 NOT_ON_LIST = ("Only reading your calendar, email, notes, home status and files, adding to "
@@ -2588,8 +2605,8 @@ def request_tier(body, *, peer=None, local=None, gate: Optional[Callable] = None
     # on whichever device asked, and nothing is written.
     if not classified(action):
         return 409, {"ok": False, "error": NOT_CLASSIFIED, "not_classified": True}
-    if not _here(here, peer, local):
-        return 403, {"ok": False, "error": PC_ONLY, "pc_only": True}
+    # Either app may ASK (2026-12-13); the card decides (see PHONE_APPROVES).
+    on_pc = _here(here, peer, local)
     if now_tier == LOOSE[action] or (now_tier == "auto" and LOOSE[action] == "notify"):
         return 200, {"ok": True, "changed": False, "view": view(here=True),
                      "message": "It already goes ahead without asking."}
@@ -2613,6 +2630,10 @@ def request_tier(body, *, peer=None, local=None, gate: Optional[Callable] = None
         with _L_LOCK:
             _L_STATE["pending"].clear()
         return 503, {"ok": False, "error": "could not raise the approval card"}
+    if not on_pc:
+        return 202, {"ok": True, "waiting": True, "view": view(here=False),
+                     "message": ("Waiting for your approval. " + PHONE_APPROVES
+                                 + ", and it stops asking first.")}
     return 202, {"ok": True, "waiting": True, "view": view(here=True),
                  "message": "Waiting for your approval. Approve the card on this PC - it "
                             "asks Windows Hello - and it stops asking first."}
@@ -3758,8 +3779,8 @@ def request_tool_enable(body, *, peer=None, local=None, gate: Optional[Callable]
         if note:
             return 403, {"ok": False, "error": note, "not_a_switch": True}
         return 403, {"ok": False, "error": TOOLS_NOT_ON_LIST}
-    if not _here(here, peer, local):
-        return 403, {"ok": False, "error": TOOLS_PC_ONLY, "pc_only": True}
+    # Either app may ASK (2026-12-13); the card is risky, so a phone's yes is
+    # its signed fingerprint or PIN and this PC's is Windows Hello.
     if now_on:
         already = ("The AI model is already offered all twenty tools in the group."
                    if is_group else "The AI model is already offered this tool.")
@@ -3828,8 +3849,7 @@ def request_tools_enable_many(body, *, peer=None, local=None, gate: Callable,
             return 403, {"ok": False, "tool": n,
                          "error": (note or TOOLS_NOT_ON_LIST)
                          + " Nothing was switched on."}
-    if not _here(here, peer, local):
-        return 403, {"ok": False, "error": TOOLS_PC_ONLY, "pc_only": True}
+    # Either app may ASK (2026-12-13); the one card decides.
     on_now = tools_enabled_set()
     names = [n for n in names if n not in on_now]
     if not names:

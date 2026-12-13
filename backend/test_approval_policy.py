@@ -211,16 +211,23 @@ def t_more_asking_is_instant_and_cardless():
           and writer.calls == [] and gate.calls == [], (code, out, writer.calls))
 
 
-# ==================================== 3. less asking: the PC, one card, Hello
+# ======================= 3. less asking: one card, Hello or the phone's print
 
-def t_less_asking_needs_the_pc_and_a_hello_card():
+def t_less_asking_needs_one_checked_card():
     _with_policy(confirmations=2, hello=True)
+    # The owner's ruling of 2026-12-13: a phone may ASK to loosen too. It gets
+    # the same one card (always checked, so its yes is the phone's signed
+    # fingerprint or PIN), and nothing is written unless a person approves it.
     code, out, gate, writer = _change(
         {"action": "send_email", "field": "windows_hello", "value": "false"},
-        here=False)
-    check("from another device: 403 pc_only, no card, nothing written",
-          code == 403 and out.get("pc_only") is True and gate.calls == []
-          and writer.calls == [], (code, out))
+        gate=Gate(Verdict(allowed=False, outcome="denied")), here=False)
+    check("from another device: 202, ONE card, nothing written while it is refused",
+          code == 202 and out.get("waiting") is True and len(gate.calls) == 1
+          and gate.calls[0]["action"] == AP.ACTION and writer.calls == [],
+          (code, out, gate.calls, writer.calls))
+    check("... and it says the phone's fingerprint or PIN approves it",
+          "fingerprint or PIN" in out.get("message", ""), out)
+    _with_policy(confirmations=2, hello=True)
     code, out, gate, writer = _change(
         {"action": "send_email", "field": "windows_hello", "value": "false"},
         armed=False)
