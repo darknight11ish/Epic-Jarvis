@@ -81,6 +81,8 @@
     {"id": "addons-02", "kind": "plain", "prompt": "turn off the news plugin", "needs": [["plugin_switch"]]},
     {"id": "addons-03", "kind": "plain", "prompt": "which skill packs do I have installed", "needs": [["pack_list"]]},
     {"id": "addons-04", "kind": "plain", "prompt": "remove the tidy-notes skill pack", "needs": [["pack_remove"]]},
-    {"id": "addons-05", "kind": "unusual", "prompt": "is that zip of instructions I downloaded safe to add", "needs": [["pack_inspect", "pack_install"]]}
+    {"id": "addons-05", "kind": "unusual", "prompt": "is that zip of instructions I downloaded safe to add", "needs": [["pack_inspect", "pack_install"]]},
+    {"id": "rerun-01", "kind": "plain", "prompt": "re-run the face-shots check on PR 1471 in Epic-Jarvis", "needs": [["github_rerun_workflow"]]},
+    {"id": "rerun-02", "kind": "plain", "prompt": "cancel the workflow run that is still going on Epic-Jarvis", "needs": [["github_workflow"]]}
   ]
 }
