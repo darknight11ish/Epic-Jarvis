@@ -55,7 +55,7 @@ export const SENSITIVE_DETAIL =
 export const PARAPHRASE_LABEL = "Save facts even when Jarvis had to reword them";
 export const PARAPHRASE_DETAIL =
   "When a fact's words are Atlas's own rather than yours, it saves it and marks it " +
-  "\"Atlas's own words\" instead of asking. It may write down something you did " +
+  "\"Jarvis's own words\" instead of asking. It may write down something you did " +
   "not say, so every one is listed here with Forget. Nothing else is relaxed.";
 /** The mark a fact saved that way carries, in both apps. */
 export const REWORDED_MARK = "Jarvis's own words";
@@ -111,7 +111,7 @@ export const SWITCHES = Object.freeze({
     lastField: "paraphraseLast",
     waiting: (where) =>
       `Waiting for your approval to save facts in Jarvis's own words. Approve it ${where}.`,
-    on: "Atlas now saves a fact in its own words, marked \"Atlas's own words\" here.",
+    on: "Atlas now saves a fact in its own words, marked \"Jarvis's own words\" here.",
     off: "A fact in Jarvis's own words waits for your yes again.",
   },
 });

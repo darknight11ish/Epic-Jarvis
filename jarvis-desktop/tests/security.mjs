@@ -106,10 +106,10 @@ await check("what each lock covers is said plainly, gaps included", async () => 
   const page = await settingsPage();
   const s = await look(page);
   await page.close();
-  assert.match(s.appLockDetail, /Jarvis bar, the Brain, Settings or the HUD window needs Windows Hello/);
+  assert.match(s.appLockDetail, /Atlas bar, the Brain, Settings or the HUD window needs Windows Hello/);
   // The widget is not locked, and says what it does instead (audit M3).
   assert.match(s.appLockDetail, /only a short title for an approval/);
-  assert.match(s.appLockDetail, /Approve opens the Jarvis bar/);
+  assert.match(s.appLockDetail, /Approve opens the Atlas bar/);
   assert.match(s.appLockDetail, /Deny still works from the widget/);
   assert.doesNotMatch(s.appLockDetail, /not locked/);
   assert.match(s.privateDetail, /memory lists/);
@@ -589,7 +589,7 @@ await check("App lock: the widget shows the notice title only, and Approve opens
   const w = await widgetCard(page);
   assert.ok(w.shown, "no card");
   assert.equal(w.action, "Send an email");
-  assert.equal(w.approve, "Approve in the Jarvis bar");
+  assert.equal(w.approve, "Approve in the Atlas bar");
   assert.equal(w.approveHidden, false, "the one Approve is hidden (options would hide it)");
   assert.ok(w.noteHidden, "the note field is offered while locked");
   for (const secret of ["supplier@example.com", "Order 4471", "send_email", "Send the reply", "invoice", "RAISED"]) {
@@ -641,7 +641,7 @@ await check("App lock: a card with no notice gets a plain title, and turning the
   // two-line strip must not decide. So its Approve is the bar's, even
   // unlocked, and clicking it sends no decision. The positive control (a card
   // the widget MAY decide) is the last check in this file.
-  assert.equal(open.approve, "Approve in the Jarvis bar");
+  assert.equal(open.approve, "Approve in the Atlas bar");
   await page.locator("#btn-appr-yes").click();
   await page.waitForTimeout(250);
   const sent = await page.evaluate(() => ({ bar: window.__openedInBar || 0, decides: window.__decides || [] }));

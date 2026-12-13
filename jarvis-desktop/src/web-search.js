@@ -68,7 +68,7 @@ export const DEFAULT_ADDRESS = "http://127.0.0.1:8888";
 export const TITLE = "Web search";
 export const DETAIL =
   "Choose where Atlas searches the web. Only the search words are sent, to the search you " +
-  "choose, and never quietly to another one: if it is not working, Jarvis says so and offers " +
+  "choose, and never quietly to another one: if it is not working, Atlas says so and offers " +
   "to switch.";
 export const MISSING = "Your PC's Jarvis does not have web search yet - run apply-patches.ps1 on the PC.";
 export const LEFT_OUT_TITLE = "Left out";

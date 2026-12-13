@@ -877,7 +877,7 @@ await check("the switch shows the contract's words, and on means on", async () =
   const empty = await listText(page);
   await page.close();
   assert.match(text, /Keep chat history on this PC/);
-  assert.match(text, /Your chats, including what you say to Jarvis by voice, are kept on this PC, encrypted\. Nothing is sent anywhere\./);
+  assert.match(text, /Your chats, including what you say to Atlas by voice, are kept on this PC, encrypted\. Nothing is sent anywhere\./);
   assert.equal(checked, true);
   assert.equal(role, "switch");
   assert.deepEqual(keep, ["Never", "30 days", "90 days", "1 year"]);
@@ -1069,7 +1069,7 @@ await check("dates say the weekday; an answer not kept and a delete say so, in t
 /* ── Deleting a chat offers to forget the facts it taught (section 79) ─── */
 
 await check("the words: none ticked, how many, what is forgotten, what happened", async () => {
-  assert.match(chatFactsIntro(1), /^Jarvis learned 1 fact from this chat\. It is kept unless you tick it/);
+  assert.match(chatFactsIntro(1), /^Atlas learned 1 fact from this chat\. It is kept unless you tick it/);
   assert.match(chatFactsIntro(2), /^Jarvis learned 2 facts from this chat\. They are kept unless you tick them/);
   assert.equal(deleteChatButton(0), "Delete the chat");
   assert.equal(deleteChatButton(1), "Delete the chat and forget 1 fact");

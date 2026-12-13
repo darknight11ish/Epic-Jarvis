@@ -54,7 +54,7 @@ export const TEMPORARY_ENDED = "Incognito ended. Your next question starts a nor
 /** A PC whose backend has no temporary chat - commands.rs
  *  TEMPORARY_UNAVAILABLE, word for word. Nothing is sent. */
 export const TEMPORARY_UNAVAILABLE =
-  "Incognito isn't available on this PC's version of Atlas, so nothing was sent. " +
+  "Incognito isn't available on this PC's version of Jarvis, so nothing was sent. " +
   "Run apply-patches.ps1 on the PC to update it.";
 
 /** An answer to a temporary question whose route header does not confirm

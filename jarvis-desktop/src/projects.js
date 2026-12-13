@@ -128,7 +128,7 @@ export const APP_WORDS = {
   paste_under: "Blocks that start with <<<FILE folder/name.txt>>> and end with <<<END>>>, or <<<DELETE folder/name.txt>>> to remove a file. They land only in this task - nothing reaches your app until you approve the merge card. On your PC only.",
   paste_button: "Add to this task",
   paste_empty: "Paste the change first.",
-  new_app: "An app Jarvis builds",
+  new_app: "An app Atlas builds",
   new_app_web: "An app Atlas builds - web",
   new_app_android: "An app Atlas builds - native Android",
   adopt_title: "Add an app I already have",

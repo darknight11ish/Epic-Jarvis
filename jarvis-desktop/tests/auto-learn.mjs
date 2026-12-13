@@ -106,7 +106,7 @@ await check("the wording is the contract's, word for word (section 5)", async ()
   assert.equal(PARAPHRASE_LABEL, "Save facts even when Jarvis had to reword them");
   assert.equal(SWITCHES.paraphrase.action, "learning_paraphrase_enable");
   assert.equal(SWITCHES.paraphrase.command, "brain_memory_learning_paraphrase");
-  assert.equal(REWORDED_MARK, "Atlas's own words");
+  assert.equal(REWORDED_MARK, "Jarvis's own words");
   assert.match(REWORDED_TITLE, /may not say what you said/);
 });
 
@@ -212,7 +212,7 @@ await check("a row says when and where; Forget asks today's question; a card say
   // Both apps' Forget words (FIXLIST 25); the question itself stays
   // (the owner's decision 24).
   assert.equal(forgetQuestion({ text: "Prefers tea." }),
-    "Stop recalling this?\n\nPrefers tea.\n\nJarvis keeps a record that it once knew this, but will not use it " +
+    "Stop recalling this?\n\nPrefers tea.\n\nAtlas keeps a record that it once knew this, but will not use it " +
     "again. This cannot be undone.");
   assert.equal(FORGOTTEN, "Forgotten. Jarvis will not use it again.");
   assert.equal(cardReason({ auto_reason: "from pasted text" }), "Not saved automatically: from pasted text");

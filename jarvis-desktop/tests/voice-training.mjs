@@ -442,7 +442,7 @@ await check("the left-out recordings are offered again only after THIS PC's trai
   await ours.reload();
   await ours.waitForTimeout(300);
   const said = await text(ours, "vt-train");
-  assert.match(said, /Jarvis left out 2 recordings/);
+  assert.match(said, /Atlas left out 2 recordings/);
   await click(ours, "vt-train", "Record those again");
   await click(ours, "vt-train", "Start");
   assert.match(await text(ours, "vt-train"), /^Round 2 again: about two to three[\s\S]*Sentence 1 of 2\s+Six thick sticks stand beside the strong tree\./);
@@ -1070,7 +1070,7 @@ await check("the guided test: 20 sentences, one request, the result and the held
   const last = await text(counted, "vt-test");
   const kept = await text(counted, "vt-held");
   await counted.close();
-  assert.match(rep, /Very strict: Jarvis asked you to repeat 2 of the last 5 times\./);
+  assert.match(rep, /Very strict: Atlas asked you to repeat 2 of the last 5 times\./);
   assert.match(last, /The last guided test:\s+Very strict let 15 of 20 through/);
   // The status keeps only the reduced report; it still never invents a number.
   assert.match(kept, /Not enough held-out scores yet; no threshold was chosen\./);

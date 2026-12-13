@@ -313,7 +313,7 @@ class DevicesTest {
     fun `the reset prompt says the PC's voice choice is kept`() {
         assertTrue(
             Devices.UNPAIR_PROMPT,
-            Devices.UNPAIR_PROMPT.contains("voice Jarvis speaks in"),
+            Devices.UNPAIR_PROMPT.contains("voice Atlas speaks in"),
         )
         assertTrue(Devices.UNPAIR_PROMPT, Devices.UNPAIR_PROMPT.contains("kept"))
         // It still promises only what the reset really does, and it must never

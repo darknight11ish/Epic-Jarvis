@@ -682,7 +682,7 @@ class AutoLearnTest {
         assertEquals("paraphrase", Which.PARAPHRASE.key)
         assertEquals("paraphrase_waiting", Which.PARAPHRASE.waitingKey)
         assertEquals("paraphrase_last", Which.PARAPHRASE.lastKey)
-        assertEquals("Atlas's own words", AutoLearn.REWORDED_MARK)
+        assertEquals("Jarvis's own words", AutoLearn.REWORDED_MARK)
         // A PC that has never had this switch says nothing about it, and the
         // switch then reads unknown, never on (the same rule as the other two).
         val old = AutoLearn.status(obj("""{"auto": true, "auto_sensitive": false}"""))

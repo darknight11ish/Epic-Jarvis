@@ -48,7 +48,7 @@ object TemporaryChat {
 
     /** A PC whose backend has no temporary chat. Nothing is sent. */
     const val UNAVAILABLE =
-        "Incognito isn't available on this PC's version of Atlas, so nothing was sent. " +
+        "Incognito isn't available on this PC's version of Jarvis, so nothing was sent. " +
             "Run apply-patches.ps1 on the PC to update it."
 
     /** An answer to a temporary question whose route header does not confirm it. */

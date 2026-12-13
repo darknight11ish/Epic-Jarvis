@@ -306,7 +306,7 @@ await check("a locked state draws no copy, even if the answer still holds one", 
   const line = await page.locator("#clipboard-line").innerText();
   await page.close();
   assert.equal(shown.rows.length, 0, "a locked drawer drew a kept copy");
-  assert.match(line, /Jarvis is locked/i);
+  assert.match(line, /Atlas is locked/i);
   assert.equal(shown.enable, true, "a locked drawer offered Turn on");
 });
 

@@ -122,7 +122,7 @@ export function appLockDetail() {
   return "Opening the Atlas bar, the Brain, Settings or the HUD window needs " +
     "Windows Hello. The widget stays on the desktop, but while this is on it " +
     "shows only a short title for an approval, and its Approve opens the " +
-    "Jarvis bar to approve there. Notes to Jarvis are added in the Jarvis bar " +
+    "Atlas bar to approve there. Notes to Atlas are added in the Atlas bar " +
     "too. Deny still works from the widget.";
 }
 

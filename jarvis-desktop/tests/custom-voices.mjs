@@ -710,7 +710,7 @@ await check("the fallback, a waiting card, the last card and the timings are on 
   const page = await open(V.fallback);
   const all = await text(page, "voices");
   await page.close();
-  assert.match(all, /Jarvis is using its built-in voice instead, because the ZipVoice model files are not on this PC yet/);
+  assert.match(all, /Atlas is using its built-in voice instead, because the ZipVoice model files are not on this PC yet/);
   assert.match(all, /Jarvis now speaks in "Grandpa"\./);
   assert.match(all, /The built-in voice: 0\.8 s to make 2\.0 s of speech \(13 characters\)\./);
   noRaw(all);

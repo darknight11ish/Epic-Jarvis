@@ -140,7 +140,7 @@ export const TELLME_HINT =
   "machine finishes\", \"tell me when a search for Kokoro voices shows something new\", " +
   "\"tell me when the price on https://example.com/kettle drops below 25\" or \"tell me when " +
   "CI fails on owner/repo\" - add \"urgently\" to make it ring until you look. Setting one up " +
-  "asks once with an approval card; when it happens, Jarvis only tells you. If a watch stops " +
+  "asks once with an approval card; when it happens, Atlas only tells you. If a watch stops " +
   "working, Atlas tells you once.";
 export const TELLME_LOCK_SCREEN = "Jarvis: something you asked to be told about happened.";
 /**
@@ -191,7 +191,7 @@ export const TOAST_TITLES = Object.freeze({
 /** What a locked screen may show, by kind, when the PC did not say. */
 export const LOCK_SCREEN = Object.freeze({
   timer: "Jarvis: your timer is done.",
-  alarm: "Atlas: alarm.",
+  alarm: "Jarvis: alarm.",
   reminder: "Jarvis: a reminder is due.",
   todo: "Jarvis: a to-do item is due.",
   tellme: TELLME_LOCK_SCREEN,

@@ -1298,7 +1298,7 @@ function approvalDetail(approval) {
  * that is the gate. */
 const LOCKED_TITLE = "Atlas is waiting for your approval";
 const LOCKED_DETAIL = "App lock is on, so what this is for is shown in the Atlas bar, not here.";
-const LOCKED_APPROVE = "Approve in the Jarvis bar";
+const LOCKED_APPROVE = "Approve in the Atlas bar";
 
 /** Feasibility I110, "Slower Approve on risky cards": this widget clamps its
  * detail to two lines on purpose ("the full diff belongs in the spotlight,

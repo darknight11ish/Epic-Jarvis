@@ -519,7 +519,7 @@ class ChatLogTest {
         assertEquals("Delete the chat and forget 3 facts", ChatLog.deleteChatButton(3))
         assertTrue(
             ChatLog.chatFactsIntro(1)
-                .startsWith("Jarvis learned 1 fact from this chat. It is kept unless you tick it"),
+                .startsWith("Atlas learned 1 fact from this chat. It is kept unless you tick it"),
         )
         assertTrue(
             ChatLog.chatFactsIntro(2)

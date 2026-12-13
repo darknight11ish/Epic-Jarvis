@@ -146,7 +146,7 @@ class CustomVoicesTest {
         assertEquals("owner_voice", a.refused)
         assertFalse(a.accepted)
         val line = CustomVoices.answerLine(a)
-        assertTrue(line, line.startsWith("This sounds like you, so Jarvis won't copy it. This recording sounds too much like YOUR voice"))
+        assertTrue(line, line.startsWith("This sounds like you, so Atlas won't copy it. This recording sounds too much like YOUR voice"))
     }
 
     @Test
@@ -162,7 +162,7 @@ class CustomVoicesTest {
             )
             assertEquals(
                 why,
-                "Jarvis could not make sure this is not your own voice, so it won't copy it. " +
+                "Atlas could not make sure this is not your own voice, so it won't copy it. " +
                     "The recording could not be compared with your voice print (too quiet or too short), so it was refused.",
                 CustomVoices.answerLine(a),
             )
@@ -681,7 +681,7 @@ class CustomVoicesTest {
         assertEquals("ZipVoice, on your PC's processor", CustomVoices.engineWords("zipvoice"))
         assertTrue(CustomVoices.engineWords("f5").contains("second graphics card"))
         val s = status("speaking_custom")
-        assertTrue(CustomVoices.deleteQuestion(s.custom[0], s).endsWith("Jarvis goes back to its built-in voice."))
+        assertTrue(CustomVoices.deleteQuestion(s.custom[0], s).endsWith("Atlas goes back to its built-in voice."))
     }
 
     private fun wav(rate: Int, channels: Int, bits: Int, seconds: Double, format: Int = 1): ByteArray {

@@ -231,7 +231,7 @@ await check("the section shows the real status, and offers training on this PC",
   // every voice, and that is the first reason the PC gives.
   assert.match(s.talk, /not ready yet\. The PC has no voice-ID model installed/);
   assert.equal(s.wakeState, "off");
-  assert.match(s.wake, /^Off\. Nothing can wake Jarvis by speaking a phrase/);
+  assert.match(s.wake, /^Off\. Nothing can wake Atlas by speaking a phrase/);
   assert.match(s.verifier, /not built\. Not trained yet/);
   assert.match(s.stopWord, /cannot hear it yet/);
   assert.match(s.turn, /not installed on this PC/);

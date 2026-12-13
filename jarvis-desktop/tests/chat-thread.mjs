@@ -55,9 +55,9 @@ await check("the delete sentences say what stays, the same in every dialog", asy
   assert.equal(CH.DELETE_STAYS_TICKED,
     "Facts you did not tick stay. Copies in older backups stay until they age out.");
   const named = eraseAlsoChatNamedConfirm({ title: "Dentist", kind: "chat" }, "Today 14:05", 3);
-  assert.match(named, /3 other facts Jarvis learned in that chat stay\. Copies in older backups stay until they age out\./);
+  assert.match(named, /3 other facts Atlas learned in that chat stay\. Copies in older backups stay until they age out\./);
   const one = eraseAlsoChatNamedConfirm({ title: "Dentist", kind: "chat" }, "Today 14:05", 1);
-  assert.match(one, /1 other fact Jarvis learned in that chat stays\./);
+  assert.match(one, /1 other fact Atlas learned in that chat stays\./);
   const none = eraseAlsoChatNamedConfirm({ title: "Dentist", kind: "chat" }, "Today 14:05");
   assert.ok(none.includes(CH.DELETE_STAYS), "no count: the general sentence");
   const sup = eraseAlsoChatNamedConfirm({ title: "Refund", kind: "support" }, "Today 14:05", 0);
