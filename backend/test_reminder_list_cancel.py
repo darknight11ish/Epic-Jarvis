@@ -123,8 +123,24 @@ def t_never_guesses_or_clears_all():
               and (r is None or r.intent != "reminder_cancel"), r and (r.intent, r.reply))
 
 
+def t_leaves_other_lanes_alone():
+    s, now, _ = world("lanes")
+    s.add_at("reminder", S.wall_to_epoch(2026, 12, 15, 15, 0), "call Mum")
+    r = say("delete that reminder", s, now)
+    check("'delete that reminder' is the undo lane's, not a cancel by name",
+          (r is None or r.intent != "reminder_cancel") and len(ids(s)) == 1,
+          r and (r.intent, r.reply))
+    i = Q.match("turn off the personalize jarvis reminder", now)
+    check("'turn off the ... reminder' stays a settings sentence",
+          i is None or i.name != "reminder_cancel", i)
+    r = say("delete the reminder about the dentist", s, now)
+    check("no timed reminder fits 'about the dentist': the next-time lane answers",
+          r is None or r.intent != "reminder_cancel", r and (r.intent, r.reply))
+
+
 def main():
-    for fn in (t_lists, t_cancels_one, t_never_guesses_or_clears_all):
+    for fn in (t_lists, t_cancels_one, t_never_guesses_or_clears_all,
+               t_leaves_other_lanes_alone):
         try:
             fn()
         except Exception:                                       # noqa: BLE001

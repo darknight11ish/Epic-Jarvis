@@ -756,8 +756,8 @@ _REMINDER_LIST_RE = re.compile(
     r"|(?:do\s+i\s+have\s+)?any\s+reminders(?:\s+(?:set|coming\s+up))?"
     r"|my\s+reminders)(?:\s+please)?")
 _REMINDER_CANCEL_RE = (
-    re.compile(r"(?:can you |could you |please )*(?:cancel|delete|remove|clear|get\s+rid\s+of"
-               r"|turn\s+off)\s+(?:the |my |that )?(?P<what>[a-z0-9' ]{1,60}?)\s+reminder"
+    re.compile(r"(?:can you |could you |please )*(?:cancel|delete|remove|clear|get\s+rid\s+of)"
+               r"\s+(?:the |my |that )?(?P<what>[a-z0-9' ]{1,60}?)\s+reminder"
                r"(?:\s+please)?"),
     re.compile(r"(?:can you |could you |please )*(?:cancel|delete|remove|clear|get\s+rid\s+of)"
                r"\s+(?:the |my )?reminder\s+(?:to|about|for)\s+(?P<what>[a-z0-9' ]{1,60}?)"
@@ -772,9 +772,17 @@ def _reminder_list_or_cancel(s: str) -> Optional[Intent]:
         m = rx.fullmatch(s)
         if m:
             what = _move_what(m.group("what"))
-            if what in ("every", "all", "all my", "all the", "all of my", "each"):
-                return None     # never in bulk
-            return Intent("reminder_cancel", {"what": what})
+            if not what or what in ("every", "all", "all my", "all the", "all of my", "each"):
+                # Never in bulk; and "delete that reminder" is the undo lane's
+                # ("the last thing set here"), not a cancel by name.
+                return None
+            f = {"what": what}
+            nt = _NT_CANCEL.fullmatch(s)
+            if nt:
+                # "delete the reminder about the dentist" may be a reminder for
+                # NEXT TIME: when no timed reminder fits, that lane answers.
+                f["next_time_about"] = nt.group("about").strip()
+            return Intent("reminder_cancel", f)
     return None
 
 
@@ -810,7 +818,8 @@ def _run_reminder_cancel(intent: Intent, sched, now: float, conversation=None) -
     n = "reminder_cancel"
     what = str(intent.f.get("what") or "")
     pick_id = str(intent.f.get("id") or "")
-    pool = [j for j in sched.listed() if j.get("kind") == "reminder"]
+    pool = [j for j in sched.listed()
+            if j.get("kind") == "reminder" and j.get("state") != "waiting"]
     if pick_id:
         hits = [j for j in pool if str(j.get("id")) == pick_id]
     elif what:
@@ -819,6 +828,9 @@ def _run_reminder_cancel(intent: Intent, sched, now: float, conversation=None) -
                 if needle in " ".join(str(j.get("text") or "").split()).lower()]
     else:
         hits = pool
+    if not hits and intent.f.get("next_time_about") and not pick_id:
+        return _run_next_time(Intent("next_time_cancel",
+                                     {"about": intent.f["next_time_about"]}), sched)
     if not hits:
         said = f'"{what}"' if what else "a reminder"
         return Result(f"I could not find {said} on your list, so nothing was cancelled.", n,
