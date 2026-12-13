@@ -646,6 +646,21 @@ object JarvisRuntime {
     }
 
     /**
+     * "Listen while my PC is off" / "don't listen while my PC is off" / the
+     * state question ([com.jarvis.client.voice.WakeAwayCommand], 2026-12-13).
+     * This phone's own switch, answered here so it works with the PC away and
+     * so a model answer can never toggle it.
+     */
+    fun wakeAwayCommand(change: com.jarvis.client.voice.WakeAwayCommand.Change): String {
+        val c = com.jarvis.client.voice.WakeAwayCommand
+        return when (change) {
+            com.jarvis.client.voice.WakeAwayCommand.Change.ASK -> c.stateLine(settings.wakeAway.value)
+            com.jarvis.client.voice.WakeAwayCommand.Change.ON -> { settings.setWakeAway(true); c.SAID_ON }
+            com.jarvis.client.voice.WakeAwayCommand.Change.OFF -> { settings.setWakeAway(false); c.SAID_OFF }
+        }
+    }
+
+    /**
      * "Turn on the phone's model" / "turn off local AI" / "is the phone's model
      * on?", typed in chat or said in Atlas Live
      * ([com.jarvis.client.localai.LocalAiCommand], the owner's ask of
@@ -685,6 +700,7 @@ object JarvisRuntime {
      */
     fun phoneLocalCommand(text: String?): String? {
         readMemoriesLocalCommand(text)?.let { return it }
+        com.jarvis.client.voice.WakeAwayCommand.command(text)?.let { return wakeAwayCommand(it) }
         val change = com.jarvis.client.localai.LocalAiCommand.command(text) ?: return null
         return localAiCommand(change)
     }
@@ -1362,6 +1378,12 @@ object JarvisRuntime {
             // phone's own, so the phone changes it - the same parser the typed
             // box uses, so the two surfaces cannot disagree.
             onReadMemoriesCommand = { change -> readMemoriesCommand(change) },
+            // "Listen while my PC is off" (2026-12-13): this phone's own switch.
+            onWakeAwayCommand = { change -> wakeAwayCommand(change) },
+            onStatusAnswered = { s ->
+                settings.wakeLastOn = s.wakeWordOn
+                settings.wakeLastThreshold = com.jarvis.client.voice.WakeRules.threshold(s)
+            },
             // "turn on the phone's model" / "turn off local AI" / the state
             // question, said in Atlas Live (2026-12-12): the switch is this
             // phone's own, so the phone changes it - the same parser the typed
@@ -2442,7 +2464,12 @@ object JarvisRuntime {
             // changed (`{"id", "kind", "state"}` only - a doorbell, never the
             // words). The list on Mind reads itself again; a job that went
             // off is read by id and shown as a notification.
-            com.jarvis.client.net.Schedule.EVENT -> onScheduleEvent(event.data, event.id)
+            com.jarvis.client.net.Schedule.EVENT -> {
+                // A to-do ticked off: the face's small cheer (2026-12-12) - not
+                // for a replayed one.
+                com.jarvis.client.face.AnimalNow.scheduleEvent(event.data, replayed)
+                onScheduleEvent(event.data, event.id)
+            }
             // An event was added, changed or deleted on the PC, or the
             // calendar's own switch was flipped there (`{"id", "state"}` only
             // - a doorbell, never a title). The calendar screen, the Brain row
@@ -8974,6 +9001,32 @@ object JarvisRuntime {
     /** Forgets the style and puts every setting back to the start. No card, immediate. */
     suspend fun clearWorkout(): Pair<Boolean, String> =
         workoutChange(com.jarvis.client.net.Workout.CLEAR_BODY, "Cleared. Your settings are back to the start.")
+
+    /** `GET /api/workout/log?days=7` (step 2). A read: never held. */
+    suspend fun workoutLog(): ApiResult<JsonObject> = api.workoutLog()
+
+    /** `GET /api/workout/progress?days=90` (step 3). A read: never held. */
+    suspend fun workoutProgress(): ApiResult<JsonObject> = api.workoutProgress()
+
+    /** `GET /api/workout/ideas` (step 4). A read: never held. The owner decides. */
+    suspend fun workoutIdeas(): ApiResult<JsonObject> = api.workoutIdeas()
+
+    private suspend fun workoutLogChange(json: String, ok: String): Pair<Boolean, String> {
+        actionBlocker()?.let { return false to it }
+        val result = when (val r = api.goalsWrite(com.jarvis.client.net.Workout.LOG_PATH, json)) {
+            is ApiResult.Ok -> com.jarvis.client.net.Workout.logSaid(r.value, ok)
+            is ApiResult.Failed -> false to ("Not changed. " + describe(r.error))
+        }
+        if (result.first) _workoutTick.update { n -> n + 1 }
+        return result
+    }
+
+    /** Logs one entry (built by [com.jarvis.client.net.Workout.entryBody]). No card. Held on a stale link. */
+    suspend fun logWorkout(json: String): Pair<Boolean, String> = workoutLogChange(json, "Logged.")
+
+    /** Removes one log entry. No card, immediate. Held on a stale link. */
+    suspend fun deleteWorkoutEntry(id: Long): Pair<Boolean, String> =
+        workoutLogChange(com.jarvis.client.net.Workout.deleteBody(id), "Removed that entry.")
 
     // --------------------------------------------------------------- Quiz ----
     // "Quiz me on a text" (docs/STUDY-FROM-TEXT-DESIGN.md sections 3 and 11) -
