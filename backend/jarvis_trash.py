@@ -1161,7 +1161,7 @@ def notice_words(n: int) -> str:
     thing = "thing" if n == 1 else "things"
     verb = "is" if n == 1 else "are"
     return (f"{n} {thing} in Atlas's trash {verb} due to be deleted for good tomorrow. "
-            "To keep any, open Trash in Settings.")
+            "To keep any, open Trash (Settings on the PC, Brain on the phone).")
 
 
 def _send_notice(n: int) -> bool:
@@ -1281,7 +1281,7 @@ def chat_summary(*, now: Optional[float] = None) -> str:
     tail = (f' The next to go is "{nxt["name"]}", {_when_words(nxt["goes_at"], time.time() if now is None else now)}.'
             if nxt else "")
     return (f"Atlas's trash holds {v['count']} item(s), {v['size_words']}. Things are kept for "
-            f"{v['keep']['default_words']} unless you set otherwise.{tail} Open Trash in Settings to "
+            f"{v['keep']['default_words']} unless you set otherwise.{tail} Open Trash (Settings on the PC, Brain on the phone) to "
             "restore or delete them.")
 
 

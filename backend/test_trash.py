@@ -157,7 +157,7 @@ check("its record says where it came from and that Atlas put it there",
       row and row["by_atlas"] and row["from"].endswith("Work/Plan.md") and row["type"] == "notes", row)
 check("it follows the 30-day default until something else is set",
       row and "30 days" in row["keep_words"] and row["goes_at"] is not None, row)
-check("the delete reply now names Trash in Settings", "Trash in Settings" in str(out.get("message")), out)
+check("the delete reply now names Trash in both apps", "Trash (Settings on the PC, Brain on the phone)" in str(out.get("message")), out)
 check("the note itself is still in the vault's own .trash folder",
       (VAULT / ".trash" / "Work" / "Plan.md").is_file())
 

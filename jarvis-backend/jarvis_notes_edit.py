@@ -4215,10 +4215,10 @@ def _deleted_words(plan: dict) -> str:
                 "folder.")
     if n == 1:
         return (f'Moved "{plan["names"][0]}" into the vault\'s .trash folder. You can '
-                "put it back from Trash in Settings, or from Windows Explorer.")
+                "put it back from Trash (Settings on the PC, Brain on the phone), or from Windows Explorer.")
     return (f'Moved {n} notes into the vault\'s .trash folder: '
             + ", ".join(f'"{p}"' for p in plan["names"])
-            + ". You can put one back from Trash in Settings, or from Windows Explorer.")
+            + ". You can put one back from Trash (Settings on the PC, Brain on the phone), or from Windows Explorer.")
 
 
 def _delete_worker(job_id: str, plan: dict, gate_check) -> None:
