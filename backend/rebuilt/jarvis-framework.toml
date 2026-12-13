@@ -1609,6 +1609,10 @@ heartbeat_minutes = 30
 # question after waking does not wait for a cold load. false turns it off;
 # nothing is loaded on Standby.
 warm_on_wake = true
+# Checks between briefings (2026-12-13): a few times a day, a dated to-do
+# still open after its time becomes ONE quiet line in the daily list - no
+# sound, no pop-up, at most 3 a day, each said once. false turns it off.
+gap_watch = true
 # NOT BUILT YET (checked 2026-09-23). The engine runs and its timer ticks,
 # but it has NO checks: the original check list was lost and the rebuilt
 # jarvis_initiative.py deliberately does not invent unattended ones. Nothing
