@@ -117,7 +117,7 @@ INTERRUPT = [
                 "your voice. The Stop talking button works too.")},
     {"id": INTERRUPT_TAP, "label": "By button only",
      "detail": ("Talking over Atlas doesn't stop it - use the Stop talking button instead. "
-                "Good for a noisy room. In Atlas Live the microphone closes while Jarvis "
+                "Good for a noisy room. In Atlas Live the microphone closes while Atlas "
                 "talks.")},
     {"id": INTERRUPT_OFF, "label": "Don't interrupt",
      "detail": ("Atlas finishes what it is saying: talking over it doesn't stop it, and "
