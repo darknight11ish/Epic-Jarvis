@@ -2240,7 +2240,7 @@ def view(*, here: bool = False) -> dict:
         groups.append({"title": title, "rows": rows})
     # The browser choice has its own block ("browser" below), never a row.
     extra = sorted(a for a in _file_tiers() if a not in seen and a not in OLDER_NAMES
-                   and a != BROWSER_ACTION)
+                   and a not in (BROWSER_ACTION, APP_NOTES_ACTION))
     if extra:
         # A line in the owner's file that no group names: shown, never hidden.
         groups[-1]["rows"].extend(_row(a, here=here) for a in extra)
@@ -2263,7 +2263,8 @@ def view(*, here: bool = False) -> dict:
             "waiting": ({"action": pending["action"], "title": _title(pending["action"]),
                          "said": WAITING} if pending else None),
             "last": last, "lights": lights_status(), "tools": tools_status(here=here),
-            "lockdown": lockdown_status(here=here), "browser": browser_status(here=here)}
+            "lockdown": lockdown_status(here=here), "browser": browser_status(here=here),
+            "app_notes": app_notes_status(here=here)}
 
 
 # ---------------------------------------------------------------------------
@@ -2580,6 +2581,9 @@ def request_tier(body, *, peer=None, local=None, gate: Optional[Callable] = None
     if isinstance(body, dict) and body.get("action") == BROWSER_ACTION:
         return request_browser(body, peer=peer, local=local, gate=gate, tier_of=tier_of,
                                spawn=spawn, armed=armed, here=here, write=write)
+    if isinstance(body, dict) and body.get("action") == APP_NOTES_ACTION:
+        return request_app_notes(body, peer=peer, local=local, gate=gate, tier_of=tier_of,
+                                 spawn=spawn, armed=armed, here=here)
     if not isinstance(body, dict) or not isinstance(body.get("ask"), bool) \
             or not isinstance(body.get("action"), str):
         return 400, {"ok": False, "error": 'need {"action": "<name>", "ask": true|false}'}
@@ -5028,6 +5032,242 @@ def _reset_browser_for_lockdown() -> None:
 
 
 # ---------------------------------------------------------------------------
+# APP NOTES: remembering how to use an app (the owner's app-learning picks,
+# 2026-12-12: "offer to save what it learned, one card each time (my pick),
+# save it automatically with a Forget button, or don't remember"). Three
+# choices on this page, each with its pros and cons:
+#
+#   "offer" - the default. Each note Atlas wants to keep is ONE approval card.
+#   "auto"  - saved with no card, each listed here with a Forget. Choosing it
+#             is ONE card of LOOSEN_ACTION (Windows Hello), on the PC only,
+#             because these notes come from what Atlas SAW on a screen - the
+#             one exception to "learn only from the owner's own words".
+#   "off"   - nothing is saved, and saved notes are not shown to the model.
+#
+# "offer" and "off" are at once from either app, by chat or by voice. A Forget
+# is at once from anywhere. Kept in app_notes_choice.json; the notes themselves
+# are jarvis_phone_apps' (app_notes.json). Same route as every switch here:
+# POST /api/asks_first/tier {"action": "app_notes", "mode"} or {"forget": id}.
+# ---------------------------------------------------------------------------
+
+APP_NOTES_ACTION = "app_notes"
+APP_NOTES_MODES = ("offer", "auto", "off")
+APP_NOTES_LABEL = "Remembering how to use an app"
+APP_NOTES_DETAIL = ("When Atlas works out how to use an app on your phone - where its search "
+                    "is, which tab holds your albums - it can keep a short note for next time. "
+                    "Only apps on your phone's app list, never an address, code or password, "
+                    "and every saved note is listed below with a Forget.")
+APP_NOTES_CHOICES = (
+    {"id": "offer", "label": "Offer to save, one card each time (recommended)",
+     "pros": "You read every note before it is kept, so nothing odd slips in.",
+     "cons": "One more card after Atlas learns something about an app."},
+    {"id": "auto", "label": "Save automatically, with a Forget button",
+     "pros": "No cards: Atlas gets better at your apps on its own. Switched on with one "
+             "card and Windows Hello on the PC.",
+     "cons": "These notes come from what Atlas saw on a screen, not from your own words, "
+             "so an app or page could plant a misleading one. It is the one exception to "
+             "\"learn only from what you say\". Look over the list now and then."},
+    {"id": "off", "label": "Don't remember",
+     "pros": "Nothing about your apps is kept, and saved notes are not used.",
+     "cons": "Atlas works each app out from scratch every time."},
+)
+APP_NOTES_PC_ONLY = ("Saving app notes automatically can only be chosen on the PC (Settings, "
+                     "What asks first), with an approval card and Windows Hello. The other two "
+                     "choices work from anywhere.")
+APP_NOTES_BAD = 'need {"action": "app_notes", "mode": "offer"|"auto"|"off"} or {"forget": id}'
+APP_NOTES_WAITING = ("Waiting for your yes on the approval card on this PC (it asks Windows "
+                     "Hello).")
+_APP_NOTES_DAMAGED = ("the file that holds this choice is damaged, so Atlas offers each note "
+                      "on a card")
+
+_N_LOCK = threading.Lock()
+_N_STATE: dict = {"pending": {}, "withdrawn": set(), "last": {}}
+
+
+def app_notes_choice_path() -> Path:
+    return _config_dir() / "app_notes_choice.json"
+
+
+def app_notes_setting() -> dict:
+    """{"mode", "why"}. No file: "offer". Damaged: "offer", and why."""
+    try:
+        doc = json.loads(app_notes_choice_path().read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {"mode": "offer", "why": ""}
+    except Exception:
+        return {"mode": "offer", "why": _APP_NOTES_DAMAGED}
+    mode = doc.get("mode") if isinstance(doc, dict) else None
+    if mode not in APP_NOTES_MODES:
+        return {"mode": "offer", "why": _APP_NOTES_DAMAGED}
+    return {"mode": mode, "why": ""}
+
+
+def app_notes_mode() -> str:
+    """"offer", "auto" or "off" - what the agent asks before saving a note."""
+    try:
+        return app_notes_setting()["mode"]
+    except Exception:
+        return "offer"
+
+
+def set_app_notes_mode(mode: str) -> dict:
+    if mode not in APP_NOTES_MODES:
+        raise ValueError(mode)
+    with _S_LOCK:
+        p = app_notes_choice_path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_name(p.name + ".tmp")
+        tmp.write_text(json.dumps({"mode": mode, "changed": time.time()}), encoding="utf-8")
+        os.replace(tmp, p)
+    return dict(app_notes_setting(), ok=True)
+
+
+def app_notes_status(*, here: bool = False) -> dict:
+    st = app_notes_setting()
+    try:
+        import jarvis_phone_apps as PA
+        notes = [{"id": r["id"], "app": r["app"], "text": r["text"], "how": r["how"]}
+                 for r in PA.read_notes()]
+    except Exception:
+        notes = []
+    with _N_LOCK:
+        pending = dict(_N_STATE["pending"])
+        last = dict(_N_STATE["last"]) or None
+    return {"mode": st["mode"], "why": st["why"], "label": APP_NOTES_LABEL,
+            "detail": APP_NOTES_DETAIL, "choices": [dict(c) for c in APP_NOTES_CHOICES],
+            "notes": notes,
+            "waiting": ({"mode": pending["mode"], "said": APP_NOTES_WAITING}
+                        if pending else None),
+            "last": last, "can_loosen": bool(here)}
+
+
+def _app_notes_finish(pid: str, mode: str, outcome: str, why: str = "") -> None:
+    with _N_LOCK:
+        if _N_STATE["pending"].get("id") == pid:
+            _N_STATE["pending"].clear()
+        _N_STATE["withdrawn"].discard(pid)
+        _N_STATE["last"].clear()
+        _N_STATE["last"].update(outcome=outcome, mode=mode, why=why, at=time.time(),
+                                message=BROWSER_LAST_WORDS.get(outcome, "").replace(
+                                    "\"Always ask\"", "another choice"))
+    _audit("asks_first.app_notes.card", {"mode": mode, "outcome": outcome})
+
+
+def _app_notes_decide(pid: str, mode: str, gate: Callable, tier_of: Callable,
+                      apply: Callable[[str], dict]) -> None:
+    choice = next(c for c in APP_NOTES_CHOICES if c["id"] == mode)
+    card = "\n".join([f"Change \"{APP_NOTES_LABEL}\" to: {choice['label']}", "",
+                      APP_NOTES_DETAIL, "", f"Good: {choice['pros']}",
+                      f"Watch out: {choice['cons']}", "",
+                      "Choosing \"Offer to save\" or \"Don't remember\" puts the cards back "
+                      "at once, from either app."])
+    detail = {"text": card, "what": "save app notes without a card",
+              "setting": APP_NOTES_ACTION, "to": mode, "leaves_this_pc": False}
+    try:
+        v = gate(LOOSEN_ACTION, detail, card)
+    except Exception as exc:
+        return _app_notes_finish(pid, mode, "refused",
+                                 f"the approval gate failed ({type(exc).__name__})")
+    if getattr(v, "tier", "unknown") != "ask" or tier_of(LOOSEN_ACTION) != "ask":
+        return _app_notes_finish(pid, mode, "refused", "not a person saying yes")
+    if not _person_said_yes(v):
+        outcome = getattr(v, "outcome", None)
+        if outcome in ("denied", "timed_out"):
+            return _app_notes_finish(pid, mode, outcome)
+        return _app_notes_finish(pid, mode, "refused",
+                                 str(getattr(v, "reason", "refused"))[:200])
+    with _N_LOCK:
+        withdrawn = pid in _N_STATE["withdrawn"]
+    if withdrawn:
+        return _app_notes_finish(pid, mode, "withdrawn")
+    try:
+        out = apply(mode) or {}
+    except Exception as exc:
+        return _app_notes_finish(pid, mode, "failed", str(exc)[:200] or type(exc).__name__)
+    if out.get("mode") != mode:
+        return _app_notes_finish(pid, mode, "failed", str(out.get("why") or ""))
+    _audit("asks_first.app_notes", {"mode": mode, "how": "loosened"})
+    _app_notes_finish(pid, mode, "chosen")
+
+
+def request_app_notes(body, *, peer=None, local=None, gate: Optional[Callable] = None,
+                      tier_of: Optional[Callable[[str], str]] = None,
+                      spawn: Optional[Callable] = None,
+                      apply: Optional[Callable[[str], dict]] = None,
+                      armed: Optional[Callable[[], bool]] = None,
+                      here: Optional[bool] = None) -> tuple:
+    """POST /api/asks_first/tier {"action": "app_notes", "mode"} or
+    {"action": "app_notes", "forget": "<note id>"}. (code, body)."""
+    gate = gate or _gate
+    tier_of = tier_of or _tier
+    spawn = spawn or _spawn
+    apply = apply or set_app_notes_mode
+    armed = armed or _owner_check_armed
+    if not isinstance(body, dict):
+        return 400, {"ok": False, "error": APP_NOTES_BAD}
+    is_here = _here(here, peer, local)
+    if "forget" in body:
+        note_id = body.get("forget")
+        if not isinstance(note_id, str) or not note_id.strip():
+            return 400, {"ok": False, "error": APP_NOTES_BAD}
+        try:
+            import jarvis_phone_apps as PA
+            gone = PA.forget_note(note_id.strip())
+        except Exception as exc:
+            return 500, {"ok": False, "error": f"could not forget it ({type(exc).__name__})"}
+        return (200, {"ok": True, "changed": gone, "app_notes": app_notes_status(here=is_here),
+                      "message": "Forgotten." if gone else "That note was already gone."})
+    mode = body.get("mode")
+    if mode is None and isinstance(body.get("ask"), bool):
+        mode = "offer" if body["ask"] else "auto"
+    if mode not in APP_NOTES_MODES:
+        return 400, {"ok": False, "error": APP_NOTES_BAD}
+    if mode in ("offer", "off"):
+        with _N_LOCK:
+            p = _N_STATE["pending"]
+            if p:
+                _N_STATE["withdrawn"].add(p["id"])
+                p.clear()
+        was = app_notes_setting()["mode"]
+        try:
+            apply(mode)
+        except Exception as exc:
+            return 500, {"ok": False, "error": f"could not save it ({type(exc).__name__})"}
+        _audit("asks_first.app_notes", {"mode": mode, "how": "stricter"})
+        return 200, {"ok": True, "changed": was != mode,
+                     "app_notes": app_notes_status(here=is_here),
+                     "message": ("Done - Atlas offers each app note on a card." if mode == "offer"
+                                 else "Done - Atlas will not remember how to use your apps.")}
+    if not is_here:
+        return 403, {"ok": False, "error": APP_NOTES_PC_ONLY, "pc_only": True}
+    if app_notes_setting()["mode"] == "auto":
+        return 200, {"ok": True, "changed": False, "app_notes": app_notes_status(here=True),
+                     "message": "That is already the choice."}
+    if not armed():
+        return 503, {"ok": False, "error": NO_OWNER_CHECK}
+    t = tier_of(LOOSEN_ACTION)
+    if t != "ask":
+        return 503, {"ok": False, "error": (
+            f"{LOOSEN_ACTION} is tier {t!r} in jarvis-framework.toml; this choice needs a "
+            f"person to say yes, so it must be 'ask'")}
+    with _N_LOCK:
+        if _N_STATE["pending"]:
+            return 409, {"ok": False, "error": "A card for this choice is already waiting - "
+                                               "answer it first."}
+        pid = uuid.uuid4().hex
+        _N_STATE["pending"].update(id=pid, mode=mode, since=time.time())
+    try:
+        spawn(lambda: _app_notes_decide(pid, mode, gate, tier_of, apply))
+    except Exception:
+        with _N_LOCK:
+            _N_STATE["pending"].clear()
+        return 503, {"ok": False, "error": "could not raise the approval card"}
+    return 202, {"ok": True, "waiting": True, "app_notes": app_notes_status(here=True),
+                 "message": "Waiting for your approval. Approve the card on this PC - it "
+                            "asks Windows Hello."}
+
+
+# ---------------------------------------------------------------------------
 # Routes (asks-first.patch hands the request here)
 # ---------------------------------------------------------------------------
 
@@ -5056,7 +5296,7 @@ def handle_tools(body, peer=None, local=None) -> tuple:
 
 def _reset_for_tests() -> None:
     for st, lock in ((_L_STATE, _L_LOCK), (_LS_STATE, _LS_LOCK), (_T_STATE, _T_LOCK),
-                     (_K_STATE, _K_LOCK), (_B_STATE, _B_LOCK)):
+                     (_K_STATE, _K_LOCK), (_B_STATE, _B_LOCK), (_N_STATE, _N_LOCK)):
         with lock:
             for v in st.values():
                 v.clear()

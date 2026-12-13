@@ -1625,7 +1625,62 @@ def t_a_card_free_screen_read_only_reads_the_app_that_was_named():
     check("the front app cannot be told: nothing is read", out["ok"] is False, repr(out))
 
 
+def _label_adb(xml, sent, front=b"  mCurrentFocus=Window{1a2b u0 com.example.timer/com.example.timer.Main}\n"):
+    """A phone showing `xml`, with an ordinary app in front, recording taps."""
+    def caller(argv):
+        if "uiautomator" in argv:
+            return Result(0, xml.encode("utf-8"))
+        if "dumpsys" in argv:
+            return Result(0, front)
+        if argv[:2] == ["adb", "devices"]:
+            return Result(0, DEVICES_OUT)
+        sent.append(argv)
+        return Result(0, b"")
+    return caller
+
+
+def t_a_tap_by_its_words_finds_the_point_just_before_it_taps():
+    """2026-12-12: "tap_label" names the button's words on the card; the
+    point comes from a fresh screen read, and only an exact, single match."""
+    with NoRealProcess():
+        p = A.plan("EMULATOR123", "search", [{"action": "tap_label", "label": "Search", "why": "x"}])
+    check("it becomes one tap_label step", [s.action for s in p.steps] == ["tap_label"], repr(p))
+    card = A.describe(p)
+    check("the card names the words, not two numbers",
+          'reading "Search"' in card and "stops if it is missing or there twice" in card, card)
+    xml = ui_xml(ui_node("Search", bounds="[0,0][100,40]"),
+                 ui_node("Search history", bounds="[0,50][100,90]"))
+    sent = []
+    with NoRealProcess():
+        out = A.run(p, run_adb=_label_adb(xml, sent), approved=True)
+    check("it tapped once, at the exact match's centre",
+          out["ok"] and sent == [["adb", "-s", "EMULATOR123", "shell", "input", "tap", "50", "20"]],
+          repr((out, sent)))
+    with NoRealProcess():
+        q = A.plan("EMULATOR123", "x", [{"action": "tap", "label": "Search", "why": "x"}])
+    check("a tap with only a label is a tap by its words", q.steps[0].action == "tap_label")
+    for why, xml2 in (("missing", ui_xml(ui_node("Search history"))),
+                      ("there twice", ui_xml(ui_node("Search", bounds="[0,0][10,10]"),
+                                             ui_node("Search", bounds="[0,20][10,30]")))):
+        sent = []
+        with NoRealProcess():
+            out = A.run(p, run_adb=_label_adb(xml2, sent), approved=True)
+        check(f"{why}: it stops and taps nothing", out["ok"] is False and sent == [], repr((out, sent)))
+    sent = []
+    bank = b"  mCurrentFocus=Window{1a2b u0 com.chase.sig.android/com.chase.sig.android.Main}\n"
+    with NoRealProcess():
+        out = A.run(p, run_adb=_label_adb(ui_xml(ui_node("Search")), sent, front=bank), approved=True)
+    check("never in a bank app", out["ok"] is False and sent == [], repr((out, sent)))
+    with NoRealProcess():
+        h = A.plan("EMULATOR123", "x", [{"action": "tap_label", "label": "Send", "why": "x"},
+                                        {"action": "tap_label", "label": "", "why": "x"},
+                                        {"action": "tap_label", "label": "x" * 61, "why": "x"}])
+    check("a Send button is marked heavy", h.steps and h.steps[0].heavy, repr(h))
+    check("empty or overlong words are rejected", len(h.rejected) == 2, repr(h.rejected))
+
+
 RUN = (
+    t_a_tap_by_its_words_finds_the_point_just_before_it_taps,
     t_a_card_free_screen_read_only_reads_the_app_that_was_named,
     t_opening_a_named_app_or_a_media_key_needs_no_card,
     t_anything_else_keeps_its_card,

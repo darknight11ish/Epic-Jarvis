@@ -181,6 +181,17 @@ _DESTRUCTIVE = re.compile(
 #: (test_security_pc.py pins it).
 READ_ONLY_ACTIONS = ("screenshot", "ui_dump")
 
+#: The longest on-screen label a "tap_label" step may name.
+MAX_TAP_LABEL_CHARS = 60
+
+#: A button whose words send, post, buy, delete or call: a "tap_label" step
+#: that names one is marked heavy on its card, decided from the words
+#: themselves and never from the model's own flag (2026-12-12).
+_HEAVY_LABEL = re.compile(
+    r"\b(send|post|submit|confirm|pay|buy|order|checkout|delete|remove|erase|"
+    r"share|call|reply|publish|transfer|accept|allow|sign|subscribe|install|"
+    r"uninstall)\b", re.IGNORECASE)
+
 #: The steps that ask the SYSTEM to start a package, and can never land a tap
 #: inside the Jarvis app: the package is pinned by the command itself (`-p` on
 #: both `monkey` and `am start`), and a `com.jarvis.` package is refused before
@@ -294,10 +305,16 @@ class Step:
                               # by a shell and there is no injection surface
     why: str = ""
     heavy: bool = False
+    # "tap_label" only (2026-12-12): the on-screen words to tap. The point is
+    # found from a FRESH read of the phone's screen just before the tap, so
+    # the card names words the owner can check, never two bare numbers.
+    label: str = ""
 
     def as_dict(self) -> dict:
         d = asdict(self)
         d["command"] = " ".join(shlex.quote(a) for a in self.argv)
+        if self.label:
+            d["command"] += f' <the point of "{self.label}" on the screen when it runs>'
         return d
 
 
@@ -539,6 +556,22 @@ def _build_step(device: str, r: dict, allow: Optional[dict] = None) -> Step:
     heavy = bool(r.get("irreversible")) or bool(r.get("leaves_machine"))
     base = ["adb", "-s", device, "shell"]
 
+    if action == "tap_label" or (action == "tap" and r.get("label") is not None
+                                 and r.get("x") is None):
+        # TAP BY ITS WORDS (the owner's app-learning picks, 2026-12-12). No
+        # point is chosen here: run() reads the screen again just before the
+        # tap and taps only a control whose whole label is exactly these
+        # words, once. Missing, or there twice, and it stops.
+        label = " ".join(str(r.get("label") or "").split())
+        if not label:
+            raise ValueError("say the words on the button to tap")
+        if len(label) > MAX_TAP_LABEL_CHARS:
+            raise ValueError(f"a button's words are at most {MAX_TAP_LABEL_CHARS} "
+                             "characters")
+        if any(ord(c) < 32 for c in label):
+            raise ValueError("those words have a control character in them")
+        heavy = heavy or bool(_DESTRUCTIVE.search(label) or _HEAVY_LABEL.search(label))
+        return Step("tap_label", base + ["input", "tap"], why, heavy, label=label)
     if action == "tap":
         x, y = int(r["x"]), int(r["y"])
         return Step(action, base + ["input", "tap", str(x), str(y)], why, heavy)
@@ -657,7 +690,31 @@ def only_lists_apps(requests) -> bool:
         for r in items)
 
 
-def list_apps(*, apps: Optional[dict] = None) -> dict:
+#: What Atlas never does in a phone app, said with every list (2026-12-12).
+APP_LIMITS = ("Atlas never signs in, pays, buys, posts, sends a message or calls in an "
+              "app, and never acts in a bank, wallet, password, code, messages, dialer or "
+              "Settings app. A button that sends, buys or deletes always asks first. To "
+              "learn an app: read its screen (ui_dump), then tap_label with a button's "
+              "exact words; it stops if the words are missing or there twice.")
+
+
+def _app_notes_by_name() -> dict:
+    """{app name casefolded: [note, ...]} from the owner's saved app notes, or
+    {} when the owner chose "Don't remember" or nothing could be read."""
+    try:
+        import jarvis_asks_first as AF
+        if AF.app_notes_mode() == "off":
+            return {}
+        import jarvis_phone_apps as PA
+        out: dict = {}
+        for r in PA.read_notes():
+            out.setdefault(r["app"].casefold(), []).append(r["text"])
+        return out
+    except Exception:
+        return {}
+
+
+def list_apps(*, apps: Optional[dict] = None) -> dict:def list_apps(*, apps: Optional[dict] = None) -> dict:
     """The owner's allow-list, by the names they wrote - and nothing else.
 
     READ-ONLY, and it touches no phone: there is no adb command here at all, so
@@ -673,9 +730,16 @@ def list_apps(*, apps: Optional[dict] = None) -> dict:
     table, ignored = read_phone_apps()
     if apps is not None:
         table, ignored = dict(apps), []
-    rows = [{"name": friendly, "can_play": bool(SEARCH_LINKS.get(package))}
+    notes = _app_notes_by_name()
+    rows = [{"name": friendly, "can_play": bool(SEARCH_LINKS.get(package)),
+             # What Atlas can and cannot do in it, said up front (2026-12-12),
+             # so a plan starts from the limits instead of finding them.
+             "can": ("open it, search in it" if SEARCH_LINKS.get(package)
+                     else "open it") + ", read its screen, tap a button by its words",
+             **({"notes": notes[friendly.casefold()]} if notes.get(friendly.casefold()) else {})}
             for friendly, package in sorted(table.items())]
-    out = {"ok": True, "apps": rows, "count": len(rows), "note": ""}
+    out = {"ok": True, "apps": rows, "count": len(rows), "note": "",
+           "limits": APP_LIMITS}
     if not rows:
         out["note"] = ("Nothing is allowed yet: " + NO_APPS_LINE)
     elif ignored:
@@ -746,9 +810,13 @@ def describe(p: Plan) -> str:
              "third party.",
              ""]
     for i, s in enumerate(p.steps, 1):
+        command = ' '.join(shlex.quote(a) for a in s.argv)
+        if s.label:
+            command += (f'  <at the button reading "{s.label}", found on the screen '
+                        'just before the tap; stops if it is missing or there twice>')
         lines += [f"  {i}. {s.action}" +
                   ("  [Jarvis flagged: irreversible or leaves the machine]" if s.heavy else ""),
-                  f"     {' '.join(shlex.quote(a) for a in s.argv)}",
+                  f"     {command}",
                   f"     why: {s.why}", ""]
     if p.rejected:
         lines.append(f"{len(p.rejected)} requested step(s) could not be "
@@ -1061,7 +1129,7 @@ def everyday_problem(p: "Plan", owner_words: str, *, shaped: str,
     return ""
 
 
-_STEP_WORD = {"tap": "a tap", "swipe": "a swipe", "key": "a key press",
+_STEP_WORD = {"tap": "a tap", "tap_label": "a tap", "swipe": "a swipe", "key": "a key press",
               "text": "typing", "screenshot": "a screenshot",
               "long_press": "a long press", "open_app": "opening an app",
               "ui_dump": "a screen read",
@@ -1218,9 +1286,15 @@ def run(p: Plan, *, run_adb: Optional[Callable[[list], object]] = None,
         # content". So only the step's number and a word from a fixed list;
         # never the text typed or the device's serial. Those are on the card the owner approved
         # (security audit L4, 2026-09-25).
+        argv = step.argv
+        if step.action == "tap_label":
+            point, why_not = find_label_on_screen(p.device, step.label, caller)
+            if why_not:
+                return stopped_at(i, f"step {i} (tap_label): {why_not}")
+            argv = list(step.argv) + [str(point[0]), str(point[1])]
         tell(f"Step {i}/{len(p.steps)}: {_STEP_WORD.get(step.action, 'a step')} on "
              f"the phone")
-        result = caller(step.argv)
+        result = caller(argv)
         rc = getattr(result, "returncode", 0)
         if rc != 0:
             stderr = getattr(result, "stderr", b"")
@@ -1480,6 +1554,43 @@ def _candidate(node: dict) -> dict:
     return {"node_id": node.get("node_id"), "label": node.get("label", ""),
             "cx": node.get("cx"), "cy": node.get("cy"),
             "resource_id": node.get("resource_id", "")}
+
+
+def find_label_on_screen(device: str, label: str, run_adb: Callable) -> tuple:
+    """((x, y), "") for the ONE control on the phone's screen right now whose
+    whole label is `label` (case and spacing ignored), else (None, why).
+
+    A fresh `uiautomator dump`, read with the same parse-and-scrub path as
+    inspect_ui(). Never a part of a label ("Send" never matches "Send money"
+    ... nor "Resend"), never a guess between two, and never inside Atlas's own
+    app. A password field has no label here, so it can never be named."""
+    want = " ".join(str(label or "").split()).casefold()
+    if not want:
+        return None, "no words were given to tap"
+    seen = inspect_ui(device, run_adb=run_adb)
+    if seen.get("blocked"):
+        return None, "Atlas's own app is in front, so nothing was tapped"
+    if not seen.get("ok"):
+        return None, ("the phone's screen could not be read, so nothing was "
+                      f"tapped ({seen.get('error') or 'no reason given'})")
+    nodes = seen.get("nodes") or []
+    matches = [n for n in nodes
+               if " ".join(str(n.get("label") or "").split()).casefold() == want]
+    if not matches:
+        return None, (f'nothing on the screen reads "{label}" right now, so nothing '
+                      "was tapped")
+    by_id = {n.get("node_id"): n for n in nodes}
+    targets = {}
+    for n in matches:
+        t = by_id.get(n.get("actionable_id")) or n
+        targets[t.get("node_id")] = t
+    if len(targets) > 1:
+        return None, (f'"{label}" is on the screen {len(targets)} times, so nothing '
+                      "was tapped rather than guess which")
+    t = next(iter(targets.values()))
+    if t.get("cx") is None or t.get("cy") is None:
+        return None, f'"{label}" has no place on the screen to tap'
+    return (int(t["cx"]), int(t["cy"])), ""
 
 
 def resolve_node_to_tap(ui_dump, *, node_id=None, text=None,

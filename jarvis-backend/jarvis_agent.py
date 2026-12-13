@@ -4209,7 +4209,10 @@ def _phone_apps_tool_text() -> str:
             "(com.company.app), and \"remove\" takes the name; each raises ONE "
             "approval card naming it. ONE app per call. Never guess a package id - "
             "if the owner does not know it, ask them to find it on the PC "
-            "(adb shell pm list packages). Nothing changes until the card is approved.")
+            "(adb shell pm list packages). Nothing changes until the card is approved. "
+            "\"remember\" keeps one short note on how to use a listed app, learned while "
+            "using it (where its search is, which tab holds what); the owner's choice "
+            "decides whether that is a card, no card, or refused.")
 
 
 class _PhoneAppsListed:
@@ -4250,7 +4253,7 @@ def _prepare_phone_apps(args: dict):
             f"jarvis_phone_apps.py is not in the backend folder ({type(exc).__name__})"),
             "Manage the phone's allowed apps")
     extra = sorted(str(k) for k in (args or {})
-                   if str(k) not in ("action", "name", "package"))
+                   if str(k) not in ("action", "name", "package", "note"))
     if extra:
         return (_PhoneAppsRefused(
             "one app at a time, please - this tool takes an action, a name and a "
@@ -4259,6 +4262,26 @@ def _prepare_phone_apps(args: dict):
     action = str((args or {}).get("action") or "").strip().lower()
     if action == "list":
         return _PhoneAppsListed(PA.view()), "List the apps Jarvis may open on the phone"
+    if action == "remember":
+        # App notes (the owner's app-learning picks, 2026-12-12). The choice
+        # is jarvis_asks_first.app_notes_mode(): "offer" is this card, "auto"
+        # skips it in _one_call (APP_NOTE_WITHOUT_CARD), "off" refuses here.
+        try:
+            import jarvis_asks_first as AF
+            mode = AF.app_notes_mode()
+        except Exception:
+            mode = "offer"
+        if mode == "off":
+            return (_PhoneAppsRefused(
+                "the owner chose not to have Atlas remember how to use apps (Settings, "
+                "What asks first), so nothing was saved"), "Remember a note about an app")
+        try:
+            name, note = PA.check_note((args or {}).get("name"), (args or {}).get("note"))
+        except PA.PhoneAppsError as exc:
+            return _PhoneAppsRefused(str(exc)), "Remember a note about an app"
+        return ({"action": "remember", "name": name, "note": note,
+                 "how": "auto" if mode == "auto" else "card"},
+                PA.note_card_text(name, note))
     if action not in ("add", "remove"):
         return (_PhoneAppsRefused(
             'say "list" to see the apps, or "add" or "remove" with one app\'s name, '
@@ -4293,6 +4316,8 @@ def _execute_phone_apps(args: dict, state) -> dict:
                 "error": f"the app list could not be changed "
                          f"(jarvis_phone_apps.py is not here: {type(exc).__name__})"}
     try:
+        if state.get("action") == "remember":
+            return PA.add_note(state.get("name"), state.get("note"), state.get("how") or "card")
         return PA.write(state.get("action"), state.get("name"), state.get("package"))
     except PA.PhoneAppsError as exc:
         return {"ok": False, "changed": False, "error": str(exc)}
@@ -7055,16 +7080,20 @@ TOOLS: dict = {
         "paired Android phone. Or: list_apps names the apps the owner allows "
         "(alone it costs no card); open_app starts one by \"app\"; play starts "
         "it and searches for \"query\" (one tap in the app may still be "
-        "needed). An app off that list is refused, not guessed.",
+        "needed). An app off that list is refused, not guessed. In an app new to "
+        "you, read the screen (ui_dump) first, then tap_label a button's exact "
+        "words; list_apps says what each app can do and any saved notes.",
         {"type": "object", "properties": {
             "device": {"type": "string", "description":
                 "adb serial; leave it out for the one phone connected"},
             "goal": {"type": "string"},
             "requests": {"type": "array", "items": {"type": "object", "properties": {
                 "action": {"type": "string",
-                    "enum": ["tap", "swipe", "key", "text", "screenshot",
+                    "enum": ["tap", "tap_label", "swipe", "key", "text", "screenshot",
                              "long_press", "open_app", "play", "ui_dump",
                              "list_apps"]},
+                "label": {"type": "string", "description":
+                    "tap_label: the button's exact words on screen"},
                 "app": {"type": "string", "description":
                     "the app's name from list_apps"},
                 "query": {"type": "string", "description":
@@ -7103,11 +7132,13 @@ TOOLS: dict = {
         "phone_apps",
         _phone_apps_tool_text(),
         {"type": "object", "properties": {
-            "action": {"type": "string", "enum": ["list", "add", "remove"]},
+            "action": {"type": "string", "enum": ["list", "add", "remove", "remember"]},
             "name": {"type": "string", "description":
                 "the app's name, e.g. Maps"},
             "package": {"type": "string", "description":
-                "add: the Android package, e.g. com.example.maps"}},
+                "add: the Android package, e.g. com.example.maps"},
+            "note": {"type": "string", "description":
+                "remember: one short sentence on how to use the app"}},
          "required": ["action"]},
         _prepare_phone_apps,
         _execute_phone_apps,
@@ -9871,6 +9902,30 @@ def _record_browser_no_card(plan_obj) -> None:
                                         "addresses": urls[:10]})
     except Exception:
         pass
+
+
+class _AppNoteNoCard:
+    """A phone_apps "remember" call with the owner's choice "auto" (APP_NOTE_
+    WITHOUT_CARD): saved with no card and listed in Settings with a Forget.
+    Not an approval - nobody asked."""
+    allowed = True
+    outcome = "auto"
+    tier = "auto"
+    action = "change_own_config"
+    request_id = None
+    reason = "an app note, saved automatically by your choice"
+
+
+def _app_note_without_card(name: str, state) -> bool:
+    if name != PHONE_APPS_TOOL or not isinstance(state, dict):
+        return False
+    if state.get("action") != "remember" or state.get("how") != "auto":
+        return False
+    try:
+        import jarvis_asks_first as AF
+        return AF.app_notes_mode() == "auto"
+    except Exception:
+        return False
 
 
 class _ComputerNoCard:
@@ -25111,7 +25166,9 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
     # "Reading a window you named" (COMPUTER_WITHOUT_CARD): only reads, one
     # named window, and only when the owner loosened the line themselves.
     computer_ok = name == "control_computer" and _computer_without_card(state, watch)
-    lights_ok = lights_ok or phone_ok or browser_ok or computer_ok
+    # An app note with the owner's choice "auto" (APP_NOTE_WITHOUT_CARD).
+    note_ok = _app_note_without_card(name, state)
+    lights_ok = lights_ok or phone_ok or browser_ok or computer_ok or note_ok
     # What shaped this request, when anything from outside did: added to the
     # text the card shows (never to the plan that runs), and before the
     # length check below, so a card is never cut short by it.
@@ -25176,6 +25233,10 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         # No card: reading a window the owner named, with their line loosened
         # (COMPUTER_WITHOUT_CARD). Nobody is asked, and the audit log says so.
         verdict = _ComputerNoCard()
+    elif note_ok:
+        # No card: an app note, by the owner's choice "auto". The note module
+        # writes its own audit line when it saves.
+        verdict = _AppNoteNoCard()
     elif lights_ok:
         # No card: the owner's own setting, for exactly this set of named
         # lights, plugs and fans (LIGHTS_WITHOUT_CARD). Not a verdict from
@@ -25396,6 +25457,8 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
             _record_browser_no_card(state)
         elif computer_ok:
             _record_computer_no_card(state)
+        elif note_ok:
+            pass                    # jarvis_phone_apps.add_note audits the save
         elif lights_ok:
             # The audit line for a home change made without a card, written
             # only when it really runs (LIGHTS_WITHOUT_CARD).
