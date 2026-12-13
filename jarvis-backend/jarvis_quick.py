@@ -871,6 +871,82 @@ def _run_chat_merge(intent: Intent, conversation=None) -> Result:
                          else " Nothing was changed."), n)
 
 
+# "bring back the chat I deleted" / "set the undo window to an hour"
+# (2026-12-13): a deleted chat waits in Recently deleted for the undo window
+# (10 minutes, an hour, or off) before it is gone for good. These two read only
+# sentences that name a DELETED CHAT or the undo window, so a backup restore
+# ("restore my backup", Settings-only) and a note's own undo keep their lanes.
+_RESTORE_CHAT_RE = re.compile(
+    r"(?:please\s+)?(?:can\s+you\s+)?(?:"
+    r"(?:undo|reverse|take\s+back)\s+(?:that|the|my|this)\s+(?:last\s+)?(?:chat\s+)?"
+    r"(?:delete|deletion)"
+    r"|(?:restore|bring\s+back|recover|get\s+back|undelete)\s+(?:the|my|that)\s+"
+    r"(?:last\s+|latest\s+)?(?:deleted\s+(?:chat|conversation|thread)"
+    r"|(?:chat|conversation|thread)\s+(?:that\s+)?i\s+(?:just\s+)?deleted)"
+    r"|undelete\s+(?:that|the|my\s+last)\s+(?:chat|conversation|thread))"
+    r"(?:\s+please)?")
+_UNDO_SPAN = (r"(?P<span>10\s+minutes|ten\s+minutes|an\s+hour|one\s+hour|1\s+hour|60\s+minutes"
+              r"|off|nothing|zero)")
+_UNDO_WINDOW_RE = (
+    re.compile(r"(?:please\s+)?(?:set|change|make)\s+(?:the\s+|my\s+)?(?:delete\s+|chat\s+)?"
+               r"undo\s+(?:window|time)(?:\s+for\s+(?:deleting\s+)?chats)?\s+(?:to\s+)?"
+               + _UNDO_SPAN + r"(?:\s+please)?"),
+    re.compile(r"(?:please\s+)?turn\s+(?P<onoff>on|off)\s+(?:the\s+|my\s+)?(?:delete\s+|chat\s+)?"
+               r"undo\s+(?:window|time)(?:\s+for\s+(?:deleting\s+)?chats)?(?:\s+please)?"),
+)
+
+
+def _chat_restore(s: str) -> Optional[Intent]:
+    t = s.rstrip(" .!?")
+    if _RESTORE_CHAT_RE.fullmatch(t):
+        return Intent("chat_restore", {})
+    for rx in _UNDO_WINDOW_RE:
+        m = rx.fullmatch(t)
+        if not m:
+            continue
+        if m.groupdict().get("onoff"):
+            minutes = 10 if m.group("onoff") == "on" else 0
+        else:
+            span = m.group("span")
+            minutes = (0 if span in ("off", "nothing", "zero")
+                       else 60 if ("hour" in span or "60" in span) else 10)
+        return Intent("chat_undo_window", {"minutes": minutes})
+    return None
+
+
+def _run_chat_restore(intent: Intent) -> Result:
+    n = intent.name
+    try:
+        import jarvis_chat_log as CL
+        if n == "chat_undo_window":
+            code, out = CL.request_settings({"undo_minutes": intent.f["minutes"]})
+            out = out if isinstance(out, dict) else {}
+            if code == 200:
+                return Result(CL.undo_setting_words(intent.f["minutes"]), n)
+            return Result(str(out.get("message") or out.get("error")
+                              or "That could not be changed.") + " Nothing was changed.", n)
+        code, out = CL.deleted_get()
+        out = out if isinstance(out, dict) else {}
+        if code != 200:
+            return Result(str(out.get("message") or "Recently deleted could not be read."), n)
+        rows = out.get("conversations") or []
+        if not rows:
+            if int(out.get("undo_minutes") or 0) <= 0:
+                return Result("The undo window for deleting a chat is off, so a deleted chat "
+                              "is gone at once and can't be brought back.", n)
+            return Result("Recently deleted is empty, so there is no chat to bring back. A "
+                          "deleted chat waits there only for the undo window.", n)
+        code, got = CL.restore_post({"id": str(rows[0]["id"])})
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"That could not be done ({type(exc).__name__}). Nothing was "
+                      "changed.", n)
+    got = got if isinstance(got, dict) else {}
+    if code == 200:
+        return Result(f'Brought back "{got.get("title") or rows[0].get("title")}". It is '
+                      "in your chat list again, as it was.", n)
+    return Result(str(got.get("message") or "That chat could not be brought back."), n)
+
+
 # Words that finish "call this chat ..." without being a name for it.
 _NOT_A_TITLE = frozenset(("it", "that", "something", "something else", "later", "soon",
                           "now", "back", "again", "tomorrow", "off", "done", "quits"))
@@ -2024,6 +2100,9 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
     got = _chat_merge(s)
+    if got is not None:
+        return got
+    got = _chat_restore(s)
     if got is not None:
         return got
 
@@ -42563,6 +42642,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_chat_rename(intent, conversation=conversation)
     if n in ("chat_merge", "chat_unmerge"):
         return _run_chat_merge(intent, conversation=conversation)
+    if n in ("chat_restore", "chat_undo_window"):
+        return _run_chat_restore(intent)
     if n == "mood_phrase":
         return _run_mood_phrase(intent)
     if n == "calm_exercise":

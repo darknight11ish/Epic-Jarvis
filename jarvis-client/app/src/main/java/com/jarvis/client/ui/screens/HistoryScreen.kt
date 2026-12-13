@@ -30,6 +30,8 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -179,6 +181,14 @@ private const val FILING_BANNER_MS = 10 * 60 * 1000L
  * stay visible: they say nothing about what was said.
  */
 @OptIn(ExperimentalLayoutApi::class)
+/**
+ * The PC's undo window for deleting a chat (2026-12-13), so every delete
+ * confirm on this screen says how long a deleted chat can be brought back.
+ * Null until the PC has said, and from an older PC: the confirm then keeps its
+ * old "cannot be undone" words.
+ */
+private val LocalUndoMinutes = compositionLocalOf<Int?> { null }
+
 @Composable
 fun HistoryScreen(
     /** The link is up and fresh. Only turning the switch ON waits for it. */
@@ -335,6 +345,14 @@ fun HistoryScreen(
     // "History settings", folded until opened: the list comes first.
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var status by remember { mutableStateOf<ChatLog.Status?>(null) }
+    // Recently deleted (2026-12-13, the undo window): folded until opened, and
+    // read only then. What it shows is the PC's own list; nothing is kept here.
+    var deletedOpen by rememberSaveable { mutableStateOf(false) }
+    var deletedRows by remember { mutableStateOf<List<ChatLog.Deleted>?>(null) }
+    var deletedSaid by remember { mutableStateOf<String?>(null) }
+    var deletedReads by remember { mutableIntStateOf(0) }
+    var restoring by remember { mutableStateOf<String?>(null) }
+    var undoToConfirm by remember { mutableStateOf<Int?>(null) }
     var rows by remember { mutableStateOf<List<ChatLog.Summary>?>(null) }
     // The DeepSeek list's view state: the sort order, the chat Home is in,
     // the sections opened with "Show N more", and the clock the ages are read
@@ -755,6 +773,7 @@ fun HistoryScreen(
         }
     }
 
+    CompositionLocalProvider(LocalUndoMinutes provides status?.undoMinutes) {
     Column(modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding()) {
         TopBar(
             if (open != null) "Conversation" else if (editorOpen) ChatTags.EDITOR_TITLE else "History",
@@ -1319,6 +1338,87 @@ fun HistoryScreen(
                 }
             }
 
+            // Recently deleted (2026-12-13, the undo window): the chats that can
+            // still be brought back. Folded until opened, hidden with the lists
+            // (a title is the owner's words), and read from the PC each time.
+            if (!privateHidden && status?.undoMinutes != null) item(key = "deleted") {
+                LaunchedEffect(deletedOpen, deletedReads, reads) {
+                    if (!deletedOpen) return@LaunchedEffect
+                    val r = JarvisRuntime.deletedHistory()
+                    deletedRows = r.rows
+                    if (r.rows == null) deletedSaid = r.said
+                }
+                Section(ChatLog.RECENTLY_DELETED) {
+                    Quiet(
+                        if (deletedOpen) "Hide" else "Show",
+                        color = chrome.textMid,
+                        modifier = Modifier.semantics {
+                            contentDescription = if (deletedOpen) "Hide recently deleted chats"
+                            else "Show recently deleted chats"
+                        },
+                        onClick = { deletedOpen = !deletedOpen },
+                    )
+                    if (deletedOpen) Plate {
+                        val list = deletedRows
+                        when {
+                            list == null -> Text(
+                                deletedSaid ?: "Asking your PC…",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = chrome.textMid,
+                            )
+                            list.isEmpty() -> Text(
+                                ChatLog.deletedEmpty(status?.undoMinutes),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = chrome.textMid,
+                            )
+                            else -> list.forEach { gone ->
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(gone.title, style = MaterialTheme.typography.bodyMedium)
+                                        Text(
+                                            ChatLog.timeLeft(gone.secondsLeft),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = chrome.textMid,
+                                        )
+                                    }
+                                    Quiet(
+                                        if (restoring == gone.id) "Restoring…" else ChatLog.RESTORE,
+                                        enabled = canAct && restoring == null,
+                                        onClick = {
+                                            restoring = gone.id
+                                            deletedSaid = null
+                                            scope.launch {
+                                                try {
+                                                    val r = JarvisRuntime.restoreHistory(gone.id)
+                                                    deletedSaid = r.said
+                                                    if (r.ok) reads += 1
+                                                } finally {
+                                                    restoring = null
+                                                    deletedReads += 1
+                                                }
+                                            }
+                                        },
+                                    )
+                                }
+                                Gap(6)
+                            }
+                        }
+                        if (list != null) deletedSaid?.let {
+                            Gap(4)
+                            Text(
+                                it,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = chrome.textMid,
+                                modifier = Modifier.liveStatus(),
+                            )
+                        }
+                    }
+                }
+            }
+
             // "History settings": after the list (the chat audit, 2026-09-28 -
             // History used to open on its settings), and shown even while the
             // list is hidden: they say nothing about what was said.
@@ -1434,12 +1534,75 @@ fun HistoryScreen(
                                 Quiet("Keep them", onClick = { keepToConfirm = null })
                             }
                         }
+                        // The undo window for deleting a chat (2026-12-13). Shown only
+                        // when the PC says it has one; a shorter window, or Off, asks first.
+                        val undo = status?.undoMinutes
+                        if (undo != null) {
+                            Gap(12)
+                            Setting(
+                                ChatLog.UNDO_TITLE,
+                                caption = "How long a deleted chat waits in Recently deleted before it " +
+                                    "is gone for good.",
+                            ) {
+                                Choices(
+                                    options = ChatLog.UNDO_MINUTES,
+                                    isSelected = { it == undo },
+                                    label = { ChatLog.undoLabel(it) },
+                                    enabled = !busy && canAct,
+                                    onPick = { minutes ->
+                                        if (minutes == undo) {
+                                            undoToConfirm = null
+                                        } else if (ChatLog.undoNeedsConfirm(undo, minutes)) {
+                                            undoToConfirm = minutes
+                                        } else {
+                                            undoToConfirm = null
+                                            busy = true
+                                            said = null
+                                            scope.launch {
+                                                try {
+                                                    said = JarvisRuntime.setHistoryUndoMinutes(minutes)
+                                                } finally {
+                                                    busy = false
+                                                    reads += 1
+                                                }
+                                            }
+                                        }
+                                    },
+                                )
+                            }
+                            undoToConfirm?.let { minutes ->
+                                Gap(6)
+                                Text(
+                                    ChatLog.undoConfirm(minutes),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = chrome.warnInk,
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Quiet("Yes, change it", color = chrome.badInk, enabled = !busy, onClick = {
+                                        undoToConfirm = null
+                                        busy = true
+                                        said = null
+                                        scope.launch {
+                                            try {
+                                                said = JarvisRuntime.setHistoryUndoMinutes(minutes)
+                                            } finally {
+                                                busy = false
+                                                reads += 1
+                                                deletedReads += 1
+                                            }
+                                        }
+                                    })
+                                    Quiet("Keep it", onClick = { undoToConfirm = null })
+                                }
+                            }
+                        }
                     }
                 }
             }
 
             item(key = "tail") { Gap(24) }
         }
+    }
     }
 
     // The one Filters sheet (the owner's choice of 2026-10-30). Drawn as the
@@ -2055,7 +2218,7 @@ private fun ChatRowCard(
         if (deleteOpen) {
             Gap(8)
             Text(
-                ChatLog.DELETE_CONFIRM,
+                ChatLog.deleteConfirmFor(LocalUndoMinutes.current),
                 style = MaterialTheme.typography.bodySmall,
                 color = chrome.warnInk,
             )
@@ -2549,7 +2712,7 @@ private fun Conversation(
                                 "Delete this conversation from your PC? This cannot be undone. " +
                                     ChatLog.chatFactsHiddenLine(t?.hiddenCount ?: 0)
                             } else {
-                                ChatLog.DELETE_CONFIRM
+                                ChatLog.deleteConfirmFor(LocalUndoMinutes.current)
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = chrome.warnInk,

@@ -12981,6 +12981,66 @@ object JarvisRuntime {
     }
 
     /**
+     * The undo window for deleting a chat (2026-12-13). Held on a stale link
+     * (rule 4), like the retention choice: a shorter window, or Off, deletes
+     * for good the chats already waiting. @return the sentence to show.
+     */
+    suspend fun setHistoryUndoMinutes(minutes: Int): String {
+        actionBlocker()?.let { return it }
+        val body = com.jarvis.client.net.ChatLog.undoMinutesBody(minutes)
+            ?: return "Not changed. Pick 10 minutes, 1 hour or Off."
+        return when (val r = api.setHistoryUndoMinutes(body)) {
+            is ApiResult.Ok -> com.jarvis.client.net.ChatLog.undoSaid(minutes, r.value)
+            is ApiResult.Failed -> "Not changed. " +
+                (com.jarvis.client.net.ChatLog.failure(r.error) ?: describe(r.error))
+        }
+    }
+
+    /**
+     * Recently deleted (`GET /api/conversations/deleted`, 2026-12-13): a read,
+     * never held. Null while the lists are hidden (a title is the owner's
+     * words) or when the PC could not answer; [said] then carries why.
+     */
+    data class DeletedRead(val rows: List<com.jarvis.client.net.ChatLog.Deleted>?, val said: String?)
+
+    suspend fun deletedHistory(): DeletedRead {
+        if (privateListsHidden) return DeletedRead(null, com.jarvis.client.net.ChatTags.FILED_HIDDEN)
+        return when (val r = api.historyDeleted()) {
+            is ApiResult.Ok -> DeletedRead(com.jarvis.client.net.ChatLog.deletedList(r.value), null)
+            is ApiResult.Failed -> DeletedRead(
+                null,
+                if (r.error == ApiError.NotFound) com.jarvis.client.net.ChatLog.RESTORE_OLD_PC
+                else (com.jarvis.client.net.ChatLog.failure(r.error) ?: describe(r.error)),
+            )
+        }
+    }
+
+    /**
+     * Bring ONE deleted chat back (`POST /api/conversations/restore`,
+     * 2026-12-13). Only its id is sent. Held on a stale link like every other
+     * write (rule 4), and refused while the lists are hidden. The caller puts
+     * the row back ONLY when [com.jarvis.client.net.ChatLog.Restore.ok] is true.
+     */
+    suspend fun restoreHistory(chatId: String): com.jarvis.client.net.ChatLog.Restore {
+        val words = com.jarvis.client.net.ChatLog
+        actionBlocker()?.let { return words.Restore(false, said = it) }
+        if (privateListsHidden) {
+            return words.Restore(false, said = com.jarvis.client.net.ChatTags.FILED_HIDDEN)
+        }
+        if (!com.jarvis.client.net.ChatHistory.validConversationId(chatId)) {
+            return words.Restore(false, said = words.ARCHIVE_GONE)
+        }
+        return when (val r = api.historyRestore(words.restoreBody(chatId))) {
+            is ApiResult.Ok -> words.restoreAnswer(r.value.first, r.value.second)
+            is ApiResult.Failed -> words.Restore(
+                false,
+                said = if (r.error == ApiError.NotFound) words.RESTORE_OLD_PC
+                else "The chat was not brought back. " + describe(r.error),
+            )
+        }
+    }
+
+    /**
      * "Facts this chat taught" (docs/JARVIS-API.md section 79): a read, never
      * held - it changes nothing. History, and so this, is not shown while
      * "Hide memory lists and chat history" hides the lists. An older PC

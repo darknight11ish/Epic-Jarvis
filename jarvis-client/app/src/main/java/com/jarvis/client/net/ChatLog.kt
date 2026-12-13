@@ -83,6 +83,10 @@ object ChatLog {
     const val MERGE_PATH = "/api/conversations/merge"
     const val UNMERGE_PATH = "/api/conversations/unmerge"
 
+    /** Recently deleted, and bringing one back (2026-12-13, the undo window; JARVIS-API section 18.10). */
+    const val DELETED_PATH = "/api/conversations/deleted"
+    const val RESTORE_PATH = "/api/conversations/restore"
+
     /**
      * `POST /api/history/pin` `{"id": "<conversation id>", "pinned": true|false}`
      * (the owner's ask of 2026-10-27; the shared contract). Metadata only -
@@ -211,6 +215,8 @@ object ChatLog {
         val waiting: Boolean,
         val keepDays: Int?,
         val encrypted: Boolean?,
+        /** The undo window for deleting a chat: 0 (off), 10 or 60; null from an older PC. */
+        val undoMinutes: Int? = null,
     )
 
     /** One row of the list. */
@@ -340,6 +346,7 @@ object ChatLog {
         waiting = body.flag("waiting") == true,
         keepDays = body.whole("keep_days")?.toInt(),
         encrypted = body.flag("encrypted"),
+        undoMinutes = body.whole("undo_minutes")?.toInt()?.takeIf { it in UNDO_MINUTES },
     )
 
     /**
@@ -916,6 +923,129 @@ object ChatLog {
             message != null -> Merge(false, said = DesktopWrite.asSentence(message))
             code == 404 -> Merge(false, said = MERGE_OLD_PC)
             else -> Merge(false, said = refused)
+        }
+    }
+
+    // ---------------------------------------------------- undo window ---
+    //
+    // The undo window for deleting a chat (the owner's pick of 2026-12-13: a
+    // setting, 10 minutes, 1 hour or off, starting at 10 minutes). A deleted
+    // chat waits in Recently deleted for that long, then is gone for good.
+    // `{"undo_minutes": 0|10|60}` on POST /api/history/settings, at once and
+    // with no card: it never sends a chat anywhere. GET
+    // /api/conversations/deleted lists what can still be brought back, and
+    // POST /api/conversations/restore {"id"} brings one back exactly as it was.
+
+    /** The only `undo_minutes` values the PC accepts, in the order they are offered. */
+    val UNDO_MINUTES = listOf(10, 60, 0)
+    const val UNDO_DEFAULT = 10
+    const val UNDO_TITLE = "Undo window for deleting a chat"
+    const val RECENTLY_DELETED = "Recently deleted"
+    const val RESTORE = "Restore"
+
+    /** The same words as the desktop's choice list. */
+    fun undoLabel(minutes: Int): String = when (minutes) {
+        0 -> "Off (delete at once)"
+        60 -> "1 hour"
+        else -> "$minutes minutes"
+    }
+
+    /** Null for a value the PC does not accept - nothing is sent. */
+    fun undoMinutesBody(minutes: Int): String? =
+        if (minutes in UNDO_MINUTES) "{\"undo_minutes\":$minutes}" else null
+
+    /** Making the window shorter, or off, deletes for good what already waits, so it asks first. */
+    fun undoNeedsConfirm(from: Int?, to: Int): Boolean =
+        (to == 0 && from != 0) || (from == 60 && to == 10)
+
+    fun undoConfirm(to: Int): String = if (to == 0) {
+        "Turn off the undo window? Deleting a chat will be final at once, and any chat in " +
+            "Recently deleted now is deleted for good. This cannot be undone."
+    } else {
+        "Make the undo window ${undoLabel(to)}? A chat deleted longer ago than that is deleted " +
+            "for good now. This cannot be undone."
+    }
+
+    /** What to say after the change: the PC's own sentence, else a plain one. */
+    fun undoSaid(minutes: Int, body: JsonObject?): String {
+        body?.str("message")?.let { return DesktopWrite.asSentence(it) }
+        return if (minutes == 0) {
+            "Done. Deleting a chat is now final at once."
+        } else {
+            "Done. A deleted chat now waits in Recently deleted for ${undoSpan(minutes)}."
+        }
+    }
+
+    private fun undoSpan(minutes: Int): String = if (minutes == 60) "an hour" else "$minutes minutes"
+
+    /**
+     * The delete confirm's words for this window. With the window off (or an
+     * older PC that did not say) it is [DELETE_CONFIRM] word for word.
+     */
+    fun deleteConfirmFor(minutes: Int?): String {
+        val m = minutes ?: 0
+        return if (m == 10 || m == 60) {
+            DELETE_CONFIRM.replace(
+                "This cannot be undone.",
+                "For ${undoSpan(m)} you can bring it back from Recently deleted; after that " +
+                    "it is gone for good.",
+            )
+        } else {
+            DELETE_CONFIRM
+        }
+    }
+
+    /** One chat in Recently deleted. */
+    data class Deleted(val id: String, val title: String, val deleted: Long?, val secondsLeft: Long)
+
+    /** `GET /api/conversations/deleted`'s list, newest first; a row with no id is left out. */
+    fun deletedList(body: JsonObject): List<Deleted> =
+        (body["conversations"] as? JsonArray).orEmpty().mapNotNull { el ->
+            val o = el as? JsonObject ?: return@mapNotNull null
+            val id = o.str("id") ?: return@mapNotNull null
+            Deleted(id, o.str("title") ?: UNTITLED, o.whole("deleted"), o.whole("seconds_left") ?: 0L)
+        }
+
+    /** How long a chat in Recently deleted has left, in plain words (the desktop's words). */
+    fun timeLeft(seconds: Long): String {
+        val s = seconds.coerceAtLeast(0L)
+        if (s < 60) return "less than a minute left"
+        val m = (s + 59) / 60
+        return if (m == 1L) "1 minute left" else "$m minutes left"
+    }
+
+    /** What Recently deleted says when it is empty, by the window. */
+    fun deletedEmpty(minutes: Int?): String =
+        if (minutes == 0) {
+            "The undo window is off, so a deleted chat is gone at once. You can turn it on in " +
+                "History settings."
+        } else {
+            "No chats were deleted recently."
+        }
+
+    /** A bodyless 404: an older PC with no Recently deleted. */
+    const val RESTORE_OLD_PC =
+        "This PC's Atlas cannot bring back a deleted chat yet. Update it by running " +
+            "apply-patches.ps1 on the PC."
+
+    const val RESTORE_REFUSED = "The chat was not brought back. Your PC did not accept it."
+
+    /** What a restore came to: [ok] is the only thing that may put a row back. */
+    data class Restore(val ok: Boolean, val title: String? = null, val said: String)
+
+    /** The contract's body, exactly `{"id": "..."}`. */
+    fun restoreBody(id: String): String = buildJsonObject { put("id", id) }.toString()
+
+    fun restoreAnswer(code: Int, body: JsonObject?): Restore {
+        val title = body?.str("title")
+        if (code in 200..299 && body?.flag("ok") == true) {
+            return Restore(true, title, "Restored \"${title ?: UNTITLED}\". It is back in your chats.")
+        }
+        val message = body?.str("message")
+        return when {
+            message != null -> Restore(false, said = DesktopWrite.asSentence(message))
+            code == 404 -> Restore(false, said = RESTORE_OLD_PC)
+            else -> Restore(false, said = RESTORE_REFUSED)
         }
     }
 

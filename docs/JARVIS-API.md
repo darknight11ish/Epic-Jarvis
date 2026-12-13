@@ -5604,6 +5604,54 @@ chats become ONE new chat; the originals are archived, never deleted, and
   `brain/history.rs`, `jarvis-desktop/tests/hud-history.mjs` and the phone's
   `HistoryMergeTest`.
 
+### 18.10 The undo window for deleting a chat (added 2026-12-13)
+
+The owner's pick, 2026-12-13: the undo window for deleting a chat is a
+setting - **10 minutes, 1 hour or off, starting at 10 minutes**. Deleting a
+chat still goes through its ONE approval card (section 18.3); what changes is
+what happens after the yes. With a window, the chat leaves the list at once
+and waits in **Recently deleted** for that long, sealed exactly as it was, and
+can be brought back. When the window is up it is deleted for good.
+
+| Route | Method | Body | Answer |
+| --- | --- | --- | --- |
+| `/api/history/settings` | POST | exactly `{"undo_minutes": 0\|10\|60}` | 200, the history status with `undo_minutes` and a plain `message` |
+| `/api/conversations/deleted` | GET | | 200 `{"ok": true, "undo_minutes", "conversations": [{"id", "title", "deleted", "seconds_left"}]}`, newest first |
+| `/api/conversations/restore` | POST | exactly `{"id": "<conversation id>"}` | 200 `{"ok": true, "id", "title"}` |
+
+- **Where it lives.** `jarvis_chat_log` (the bin, `hold_delete`, `restore`,
+  `purge_bin`, `undo_minutes`), answered by `jarvis_self_portrait`
+  (`DELETED_PATH`, `RESTORE_PATH`) and by `request_settings` - no patch.
+- **`undo_minutes`** is in `GET /api/history`'s status. `0` is off: a delete
+  is final at once, the old behaviour. Changing it is instant and has **no
+  card**, because it never sends a chat anywhere; but making it shorter, or
+  off, deletes for good the chats already waiting longer than the new window,
+  so both apps ask "are you sure?" first and hold it on a stale link.
+- **The delete card's words follow the window**: "It is removed from this
+  PC." and how long it can be brought back, or "this cannot be undone" when
+  the window is off.
+- **Restore** brings the chat back exactly as it was (its pin, tag, archive
+  mark and every message). No card: it only undoes a delete. Refusals, each
+  `{"ok": false, "error", "message"}`: `bad_request` (400), `not_found` (404:
+  its window is up, or it was never deleted), `clash` (409) and `locked`
+  (423, the same for any id while App lock or "Hide memory lists and chat
+  history" is on). The facts Atlas learned from a chat were never forgotten
+  by deleting it, so restoring changes nothing in memory.
+- **Desktop:** Settings -> "Undo window for deleting a chat" (a choice list);
+  the HUD History sidebar's **Recently deleted** with **Restore**.
+- **Phone:** History settings -> "Undo window for deleting a chat" (three
+  choices); History -> **Recently deleted** (Show), each chat with the time
+  it has left and **Restore**. Both are hidden while the private lists are
+  hidden, and the phone shows neither for a PC that does not send
+  `undo_minutes`.
+- **By chat, both apps:** "bring back the chat I deleted", "undo that
+  delete", "set the undo window to an hour", "turn off the delete undo
+  window" (`jarvis_quick` intents `chat_restore` and `chat_undo_window`).
+- **Proved by** `backend/test_chat_undo_delete.py`,
+  `jarvis-desktop/tests/hud-history.mjs`,
+  `jarvis-desktop/tests/chat-history-settings.mjs` and the phone's
+  `HistoryUndoDeleteTest`.
+
 ---
 
 ## 19. Automatic learning (added 2026-09-24)
