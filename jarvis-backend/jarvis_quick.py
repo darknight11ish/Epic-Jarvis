@@ -19051,6 +19051,10 @@ CHANGE_BY_ASKING = frozenset({
     # 2026-12-11 (settings-by-chat audit): the same shape, each reads back.
     "vault_organizer", "timeline_chats", "timeline_habits", "timeline_mood",
     "talk_to_type",  # 2026-12-02: OFF instant, ON its one change_own_config card; reads back
+    # 2026-12-13: the checks between briefings. A Limits row through
+    # jarvis_limits.change, cardless both ways (it only adds quiet lines to the
+    # daily list); its feature-guide reader answers a real True/False.
+    "gap_watch",
 })
 
 
