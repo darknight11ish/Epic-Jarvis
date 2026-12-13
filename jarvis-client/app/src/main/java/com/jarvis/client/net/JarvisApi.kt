@@ -1543,6 +1543,15 @@ class JarvisApi(
      */
     suspend fun workout(): ApiResult<JsonObject> = probe(Workout.PROFILE_PATH)
 
+    /** `GET /api/workout/log?days=7` ([Workout.parseLog]): the logged entries, newest first. A read. */
+    suspend fun workoutLog(): ApiResult<JsonObject> = probe(Workout.logPath())
+
+    /** `GET /api/workout/progress?days=90` ([Workout.parseProgress]): bests and history. A read. */
+    suspend fun workoutProgress(): ApiResult<JsonObject> = probe(Workout.progressPath())
+
+    /** `GET /api/workout/ideas` ([Workout.parseIdeas]): ideas for next time. A read. */
+    suspend fun workoutIdeas(): ApiResult<JsonObject> = probe(Workout.IDEAS_PATH)
+
     /** `GET /api/habits/<id>?days=365` - one habit with a year of ticks. */
     suspend fun habitDays(id: String): ApiResult<JsonObject> = probe(LifeLog.habitDaysPath(id))
 
