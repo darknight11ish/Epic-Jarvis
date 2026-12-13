@@ -56,6 +56,7 @@ use tauri::{AppHandle, Manager};
 use crate::commands;
 use crate::logfile;
 use crate::proctree::{self, ProcessTree};
+#[cfg(windows)]
 use crate::winrt_toast;
 
 /// Store key for the on/off switch. Absent means off.
@@ -1308,6 +1309,7 @@ pub fn spawn_watchdog(app: AppHandle) {
                         RESTART_WINDOW.as_secs() / 60,
                     );
                     logfile::log(&format!("[jarvis] watchdog: {msg}"));
+                    #[cfg(windows)]
                     winrt_toast::notify_quiet(&app, "Jarvis — backend", &msg);
                 }
                 continue;

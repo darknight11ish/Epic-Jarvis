@@ -3069,6 +3069,16 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **Voice drafts (record in pieces, play back, write down once) are on the phone only** (2026-12-12;
+  step 2 of the Ares-inspired chat ideas). The phone keeps each piece as a clip in memory, lets the
+  owner play and remove pieces, and sends ONE combined clip to the PC as `source=dictate` (the route
+  Dictate already uses; no new route), so the PC does the speech-to-text on a whole clip and the
+  words land in the chat box for the owner to send. The desktop leaves the audio draft out on purpose:
+  its microphone is read by the Rust side, which sends the clip straight to the PC and never hands the
+  audio back to the page, and on the PC the owner is at the screen, so Dictate already works piece by
+  piece into text they can see and edit. Reversible: if the owner wants audio pieces on the PC too,
+  the Rust capture would have to return the clip to the page first.
+
 - **Quote notifications show on the phone only** (2026-12-12; `jarvis_quotes.py`). The owner asked
   for a quote "in a notification on my phone", so the `quotes` event becomes a notification there
   (`QuoteNotifier.kt`) and the desktop draws no toast for it. Everything else is in both apps: the
@@ -3080,6 +3090,7 @@ backend routes, in both directions; the rest are listed here only.
   notification on the phone (`CounterNotifier.kt`), the device the owner carries; the desktop draws
   no toast for it, the same as quotes. The counters themselves are in both apps (phone Brain,
   Habits; desktop Brain, Work, Habits) and in chat or Live on either side.
+
 - **Progress updates to the phone are a settings-file switch and a chat phrase, and have no screen in
   either app yet** (2026-12-11). `jarvis_phone_updates.py` sends short fixed lines OUT through the
   owner's own ntfy server, reached only over Tailscale, when a background task checkpoints, finishes,
