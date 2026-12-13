@@ -5530,6 +5530,20 @@ before (§6, `/api/memory/pending`). After each learning pass, and after each
 **without a card only when every check below passes**. Everything else stays
 an ordinary card, with the reason on it.
 
+**Passing questions and trivia are never proposed (smart memory,
+2026-12-13).** The learner's extra rules (`jarvis_intake.addendum`) carry
+rule 4, "Worth keeping": only facts about the owner's own life, never general
+knowledge, a one-off lookup, the fact that the owner asked something, small
+talk or what the assistant answered ("what is 2+2?" gives `{"facts": []}`).
+Behind the rule, `jarvis_intake.gate_not_worth_keeping` drops any NEW fact
+the learner still proposes that only says the owner asked something
+("Owner has asked what 2+2 is") or is a bare sum; a correction is never
+touched. `GET /api/memory/status` reports how many were dropped
+(`not_worth_keeping_dropped`), never the words. Old ones already saved get a
+"Worth keeping?" card from the overnight tidy (section 78). Owner switch:
+"Skip passing questions" (section 19.7), on by default; off, neither the rule
+nor the check runs.
+
 Backend: `backend/auto-learn.patch` (last in the patch order) and
 `backend/jarvis_auto_learn.py` (shipped whole); a live-turn registry in
 `jarvis_chat_log.py`. **Both apps have it**: desktop Brain -> Memory
@@ -6119,6 +6133,41 @@ wait for your yes, even with this on."
   (§79).
 
 ---
+
+### 19.7 Smart memory: five switches (added 2026-12-13)
+
+The owner's words: "atlas shouldnt remember things like I've asked what 2+2
+is in the past", then "build all of them with the ability to turn them off".
+Five yes/no switches, kept in `smart-memory.json` in the PC's config folder
+(backend `jarvis_smart_memory.py`, plugin `plugins/ready/smart-memory`, no
+patch). **No approval card either way**: no switch removes a fact by itself,
+and the tidy cards still ask before anything changes.
+
+| switch (`id`) | default | what it does |
+|---|---|---|
+| Skip passing questions (`skip_questions`) | on | the learner's rule 4 and the check behind it (section 19) |
+| Ask about old trivia (`worth_cards`) | on | the tidy's "Worth keeping?" look (section 78, look 5) |
+| Quieter recall (`quiet_recall`) | **off** | turns the re-ranker AND its "stay quiet" gate on together; needs the reranker files on the PC, and changes nothing until they are there |
+| Ask about facts Atlas never uses (`fade_unused`) | on | the tidy's "Still worth keeping?" look (section 78, look 6) |
+| Ask about facts said twice (`merge_repeats`) | the settings file | the tidy's "Said twice?" look; follows `[memory] tidy_duplicates` until the owner flips it, then the owner's choice wins |
+
+The three tidy switches do nothing while the nightly tidy itself is off; the
+answer then carries `tidy_on: false` and a `tidy_note` saying so.
+
+`GET /api/memory/smart` answers
+`{ok, title, detail, switches: [{id, title, detail, on, default, tidy}], tidy_on, tidy_note?, words}`.
+`POST /api/memory/smart` takes exactly `{"switch": "<id>", "on": true|false}`
+and answers the same state plus `id`, `on` and `said` (one plain sentence).
+A malformed body or an unknown switch is 400; a save that failed is 503.
+Each change publishes one `smart_memory` event (the five values only) so an
+open screen re-reads, and writes `memory.smart_switch` to the audit log.
+
+Where: desktop Settings -> Learning -> Smart memory (`smart_memory.rs`,
+`smart-memory-settings.js`); phone Settings -> Learning -> Smart memory
+(`net/SmartMemory.kt`, `SmartMemoryPlate.kt`), held on a stale link. By chat
+and Atlas Live: "turn off skip passing questions", "turn on quieter recall"
+and so on (`jarvis_settings_registry` setters, `jarvis_quick`
+`CHANGE_BY_ASKING`). `ported` in `tools/check_parity.py`.
 
 ## 20. Graphics cards and the three setups (added 2026-09-25)
 
@@ -17047,6 +17096,30 @@ waiting at once:
    older copy as history, replaced by the newer one (it never disappears from
    "what did I say in March?"); keeping it asks nothing again. It runs even
    when the local model is away, and shares the nightly five-card budget.
+5. **"Worth keeping?"** (the cleanup, added 2026-12-13, smart memory; owner
+   switch "Ask about old trivia", section 19.7, on by default). Every fact in use is looked at once, oldest first, then each
+   new one. First a check with no model (`jarvis_intake.not_worth_keeping`:
+   the fact only says the owner asked something, like "Owner has asked what
+   2+2 is", or it is a bare sum), then the learner's local model, one fact at
+   a time as data, with the question "is this about the owner's own life?"
+   (at most 20 questions a night; `meta.tidy_worth_upto` is where it got to).
+   Only a plain `{"personal": false}` raises a card: "Worth keeping? Atlas
+   saved "..." , which looks like a passing question or general knowledge,
+   not something about you. If it is not worth keeping, stop using it. If it
+   is, keep using it." Accepting is a Forget, like "Check this?", because the
+   fact was never about the owner. Never asked about: a fact saved from
+   "Remember: ...", a pinned fact, a sensitive fact. With no local model only
+   the no-model check runs.
+6. **"Still worth keeping?"** (the fade, added 2026-12-13, no model; owner
+   switch "Ask about facts Atlas never uses", section 19.7, on by default). A fact
+   Atlas saved by itself (`source "auto"`) more than 90 days ago that went
+   into no answer in that time (feedback.db's turn record, `mem:<id>`), was
+   not said again, is not pinned, kept quiet, sensitive or dated: "Still
+   worth keeping? Atlas saved "..." by itself and has not needed it in an
+   answer for 3 months. If it no longer matters, stop using it - it stays in
+   the history. If it does, keep using it." Accepting ENDS the fact as
+   history today (never a Forget). At most two a night. When feedback.db
+   does not reach back 90 days, this look does not run.
 
 ### 78.4 The cards: the ones both apps already show
 
@@ -17071,7 +17144,9 @@ in bulk.
   `accepting`, the claim decide-once.patch makes) and ENDS the fact as
   history instead of filing a Forget: "Still true?" ends it on the date its
   words gave; "Which is true now?" marks it replaced by the newer fact
-  (`retired_by`), from the newer fact's own start date when it has one. A
+  (`retired_by`), from the newer fact's own start date when it has one;
+  "Still worth keeping?" ends it today. "Check this?" and "Worth keeping?"
+  are a plain Forget. A
   Forget pressed on a list while the card only waits is still a Forget.
 - **Keep using it**: nothing changes, and that question is never asked
   again (`tidy_cards.subject`).
@@ -17081,7 +17156,8 @@ in bulk.
   of any card that quoted them, and turns that card down, at once
   (`_erase_copies`).
 
-`tidy_cards` (in `memory.db`): `proposal_id, kind ("until" | "conflict"),
+`tidy_cards` (in `memory.db`): `proposal_id, kind ("until" | "conflict" |
+"words" | "duplicate" | "worth" | "unused"),
 fact_id, other_id, ends, asked, subject` - ids and dates only. The last look
 is `meta.tidy_last`. The audit log gets ids and counts, never words.
 

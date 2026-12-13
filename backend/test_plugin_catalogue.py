@@ -109,6 +109,10 @@ NO_PATCH = {
     # loader, so the folder is the whole of its wiring and no patch is added to
     # `jarvis_hud.py`.
     "skill-menu",
+    # Smart memory's five switches (2026-12-13): GET/POST /api/memory/smart
+    # comes from jarvis_smart_memory.install(), called by the drop-in loader,
+    # so the folder is the whole of its wiring and no patch is added.
+    "smart-memory",
     "vault",
     "vault-organizer",
     "voiceprint",

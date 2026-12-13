@@ -722,7 +722,12 @@ fun SettingsScreen(
             // `menus.shows(...)` and MenuFrame like every hideable row
             // (MenuVisibilityTest).
             if (drawn("learning")) if (menus.shows("settings.learning")) item(key = "learning") {
-                MenuFrame(menus, "settings.learning") { LearningSection(canAct = canAct) }
+                MenuFrame(menus, "settings.learning") {
+                    LearningSection(canAct = canAct)
+                    // "Smart memory" (2026-12-13, jarvis_smart_memory.py): the
+                    // five switches, under the same card as on the desktop.
+                    SmartMemoryPlate(canAct = canAct)
+                }
             }
 
             // "Personalize Jarvis" (S2, 2026-10-20, renamed 2026-11-03;

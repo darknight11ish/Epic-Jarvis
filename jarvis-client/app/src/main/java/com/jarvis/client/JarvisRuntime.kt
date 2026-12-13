@@ -2393,6 +2393,9 @@ object JarvisRuntime {
             // reads the route again, and nothing is fetched while that plate
             // is not open.
             com.jarvis.client.net.Antislop.EVENT -> _antislopTick.update { it + 1 }
+            // A smart memory switch was changed somewhere else - chat, Live,
+            // the desktop's Learning card. A doorbell: the plate re-reads.
+            com.jarvis.client.net.SmartMemory.EVENT -> _smartMemoryTick.update { it + 1 }
             // How Jarvis talks was changed somewhere else: a personality
             // switched from the PC's Settings page, the HUD's Presets menu or
             // the chat sentence, the manner word, humour, the voice-sync
@@ -4520,6 +4523,29 @@ object JarvisRuntime {
 
     /** Read by `AntislopPlate`'s `LaunchedEffect` beside its own re-reads. */
     val antislopTick: StateFlow<Int> = _antislopTick.asStateFlow()
+
+    // "Smart memory" (2026-12-13): five yes/no switches under Settings ->
+    // Learning, drawn by ui/screens/SmartMemoryPlate.kt from
+    // [com.jarvis.client.net.SmartMemory]. No card either way.
+
+    /** `GET /api/memory/smart`. A read: never held. */
+    suspend fun smartMemory(): ApiResult<JsonObject> = api.smartMemory()
+
+    private val _smartMemoryTick = MutableStateFlow(0)
+
+    /** Goes up by one on every `smart_memory` event; read by the plate. */
+    val smartMemoryTick: StateFlow<Int> = _smartMemoryTick.asStateFlow()
+
+    /**
+     * ONE smart memory switch, on or off. Held on a stale link
+     * ([actionBlocker]). @return the sentence to show under the switches.
+     */
+    suspend fun setSmartMemory(id: String, on: Boolean): String {
+        actionBlocker()?.let { return it }
+        return com.jarvis.client.net.SmartMemory.replyLine(
+            api.smartMemoryPost(com.jarvis.client.net.SmartMemory.body(id, on)),
+        )
+    }
 
     /**
      * The master switch, on or off. Held on a stale link ([actionBlocker]).

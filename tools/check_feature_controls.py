@@ -776,8 +776,11 @@ def main(argv=None):
     # Command-Only for Switchable/Adjustable when its switch joined the
     # registry (ON is its ONE card). 47 + 1 -> 48 Switchable, 105 -> 104
     # Command-Only; 184 features. Measured, not chosen.
+    # 2026-12-13: the smart-memory row JOINED as a new Switchable/Adjustable
+    # row (five switches, drawn in the Learning card on both apps). 48 + 1 ->
+    # 49 Switchable; 185 features. Measured, not chosen.
     expected_label_counts = {
-        LAB_SWITCH: 48, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 18,
+        LAB_SWITCH: 49, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 18,
         LAB_COMMAND: 104, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,

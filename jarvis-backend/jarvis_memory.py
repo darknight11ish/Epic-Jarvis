@@ -1260,6 +1260,22 @@ _RERANK_ON = os.environ.get("JARVIS_MEMORY_RERANK", "0").strip().lower() in (
 #: line that turns it on).
 RERANK_OFF_WHY = "not switched on until the memory self-test on this PC shows it helps"
 
+
+def _quiet_recall_switch() -> bool:
+    """The owner's "Quieter recall" switch (jarvis_smart_memory, 2026-12-13):
+    ON turns the re-ranker AND its "stay quiet" gate on together, without
+    the environment variables. Off unless the owner turned it on; never
+    raises."""
+    try:
+        import jarvis_smart_memory as SM
+        return bool(SM.enabled("quiet_recall"))
+    except Exception:
+        return False
+
+
+def _rerank_on() -> bool:
+    return bool(_RERANK_ON) or _quiet_recall_switch()
+
 # The "stay quiet" gate (the memory review of 2026-12-06, fix 2). The
 # re-ranker above only RE-ORDERS: on a question memory cannot answer, the
 # five best of a bad lot still go to the model - the self-test measured about
@@ -1289,6 +1305,10 @@ _QUIET_GATE = os.environ.get("JARVIS_MEMORY_QUIET_GATE", "0").strip().lower() in
     "1", "on", "true", "yes")
 QUIET_GATE_OFF_WHY = ("not switched on until the memory self-test on this PC "
                       "shows it helps")
+
+
+def _quiet_gate_on() -> bool:
+    return bool(_QUIET_GATE) or _quiet_recall_switch()
 
 # "Said again" as a tie-breaker (milestone 12, docs/AUDIT-2026-09-28-REPO-REFS.md
 # section 6). When chat recall's merged ranking (RRF) gives two or more of the
@@ -1396,7 +1416,7 @@ def reranker(*, wait: bool = False):
         st = _rr["state"]
         if st == "ready":
             return _rr["model"]
-        if st != "not started" or not _RERANK_ON:
+        if st != "not started" or not _rerank_on():
             return None
         _rr["state"] = "loading"
     if wait:
@@ -1424,13 +1444,14 @@ def reranker_status() -> dict:
     "dropped", "silenced"} - how many facts it held back, and on how many
     questions it held back every one."""
     with _rr_lock:
-        gate = {"on": bool(_QUIET_GATE), "min": RERANK_MIN,
+        gate_on = _quiet_gate_on()
+        gate = {"on": gate_on, "min": RERANK_MIN,
                 "dropped": _rr.get("gate_dropped", 0),
                 "silenced": _rr.get("gate_silenced", 0)}
-        if not _QUIET_GATE:
+        if not gate_on:
             gate["why"] = QUIET_GATE_OFF_WHY
         st = _rr["state"]
-        if not _RERANK_ON and st != "ready":
+        if not _rerank_on() and st != "ready":
             return {"state": "off", "model": None, "why": RERANK_OFF_WHY,
                     "used": _rr["used"], "quiet_gate": gate}
         out = {"state": "on" if st == "ready" else st,
@@ -2337,7 +2358,7 @@ class MemoryStore:
             c.execute(f"""
                 CREATE TABLE IF NOT EXISTS {TIDY_TABLE} (
                     proposal_id INTEGER PRIMARY KEY,
-                    kind        TEXT NOT NULL,     -- 'until' | 'conflict' | 'words' | 'duplicate'
+                    kind        TEXT NOT NULL,     -- 'until' | 'conflict' | 'words' | 'duplicate' | 'worth' | 'unused'
                     fact_id     INTEGER NOT NULL,  -- the fact the card would stop using
                     other_id    INTEGER,           -- 'conflict': the newer fact
                     ends        REAL,              -- 'until': the end its words gave
@@ -3388,7 +3409,7 @@ class MemoryStore:
             ranked = _rerank(query, out, rr_scores)
             if ranked is not None:
                 out = ranked
-                if _QUIET_GATE:
+                if _quiet_gate_on():
                     # The "stay quiet" gate: only facts the re-ranker scored
                     # at or above RERANK_MIN go on. None passing is no
                     # recalled facts at all - the point of the gate.
@@ -4603,6 +4624,13 @@ def _tidy_ending(c, fact_id: int, now: float):
         if isinstance(said, (int, float)) and not isinstance(said, bool):
             ends = said
         return None, min(float(ends), now)
+    if kind == "unused":
+        # "Still worth keeping?" (smart memory, 2026-12-13): the owner says it
+        # no longer matters, so it ends today as history - never a Forget, so
+        # "what did I tell you about ..." still finds it. ("Worth keeping?",
+        # kind "worth", falls through to None: a plain Forget, like "Check
+        # this?", because that fact was never about the owner.)
+        return None, now
     if kind == "duplicate" and isinstance(other, int):
         # "Said twice?": the older copy ends as history, replaced by the newer
         # one that stays - unless that one is gone meanwhile (a plain retire).

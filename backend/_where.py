@@ -1359,6 +1359,11 @@ SHIPPED = (
     # Standard library only, and no patch: plugins/ready/vault-organizer
     # calls its install().
     "jarvis_vault_organizer.py",
+    # Smart memory's five switches (2026-12-13, the owner's "build all of them
+    # with the ability to turn them off"): GET/POST /api/memory/smart, one
+    # small settings file, no card either way. Standard library only, and no
+    # patch: plugins/ready/smart-memory calls its install().
+    "jarvis_smart_memory.py",
     # Two-stage context compaction (2026-10-16, the owner's "have Jarvis keep
     # the thread"). Phase 1: a cleared older tool result becomes a small exact
     # stub - the tool, what it was aimed at, an outcome that says

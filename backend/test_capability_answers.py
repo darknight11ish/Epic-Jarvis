@@ -721,6 +721,7 @@ CORE_OWNER_WORDED = (
     ('What is Between us?', 'between-us'),
     ('What is Topics?', 'topics'),
     ('What is The learning switches?', 'memory-learning'),
+    ('What is Smart memory?', 'smart-memory'),
     ('What is The wiki Jarvis builds?', 'wiki'),
     ('What is Deep questions?', 'deep-questions'),
     ('What is What did I believe on this date??', 'memory-as-of'),
@@ -1384,7 +1385,7 @@ def t_the_core_subset_holds():
     old_rows = sorted(pinned - rows)
     check(f"the core subset carries its {len(CORE_OWNER_WORDED)} owner-worded "
           "cases, one for EVERY catalogue row",
-          len(CORE_OWNER_WORDED) == len(C.FEATURES) == 184
+          len(CORE_OWNER_WORDED) == len(C.FEATURES) == 185
           and pinned == rows and not new_rows and not old_rows,
           f"{len(CORE_OWNER_WORDED)} cases, {len(C.FEATURES)} rows; "
           f"rows with no core question: {new_rows[:5]}; pinned ids that are "
@@ -1615,11 +1616,11 @@ def t_outside_the_catalogue_falls_through():
 # --------------------------------------------------------------------------
 #   6. every one of the 184 rows answers from itself
 # --------------------------------------------------------------------------
-# 184 since 2026-11-18, the picture-conversion row (pictures into one PDF, or
+# 185 since 2026-12-13, the smart-memory row; 184 since 2026-11-18, the picture-conversion row (pictures into one PDF, or
 # one picture into another format). The pin is the catalogue's real length, so
 # a row that is added without an answer of its own words fails here.
 def t_every_catalogue_row_answers_from_its_own_words():
-    check("the catalogue has its 184 rows", len(C.FEATURES) == 184,
+    check("the catalogue has its 185 rows", len(C.FEATURES) == 185,
           len(C.FEATURES))
     missing = []
     for row in C.FEATURES:
