@@ -48,6 +48,11 @@ import com.jarvis.client.LinkState
  * returned untouched. A chip that fails to appear is harmless; a crash in the
  * link service's foreground notification would not be.
  *
+ * COLOUR (2026-12-12). On Android 17 the line under the chip is also
+ * coloured with Android's own fixed-meaning colours: orange while a card waits
+ * for the owner, blue while Atlas is thinking or working ([Tone], [colour]).
+ * Same words, same rules, same switch in Android's settings.
+ *
  * NOT MEASURED. Written without a phone or an Android 16+ emulator in hand: the
  * tests below prove WHEN a chip is asked for and that nothing private can be in
  * it. That Android really promotes it, and how the chip looks on the Pixel 11,
@@ -58,6 +63,9 @@ object LiveChip {
     /** Live Updates arrived with Android 16 (API 36). Older phones get no chip. */
     const val MIN_SDK = 36
 
+    /** Android 17 (API 37) adds colours with a fixed meaning to Live Updates. */
+    const val SEMANTIC_SDK = 37
+
     /** The chip is narrow (about 96 dp on Android's own page), so keep it short. */
     const val MAX_CHIP_CHARS = 12
 
@@ -67,7 +75,20 @@ object LiveChip {
      * @param chipText a fixed, short phrase. Built only from [plan]'s own words
      *   and a count, so it can never carry anything the PC read.
      */
-    data class Plan(val chipText: String)
+    data class Plan(val chipText: String, val tone: Tone = Tone.INFO)
+
+    /**
+     * The colour Android 17 gives the notification's line while it is promoted
+     * (Android's "semantic colours", 2026-12-12). Two only, because only two
+     * meanings apply: something waits for the owner (orange, Android's
+     * "caution"), or Atlas is busy and nothing is needed (blue, "info"). Green
+     * and red are never used: Atlas has no "you are safe" or "danger" state to
+     * show on a lock screen. Older Android ignores it.
+     */
+    enum class Tone(val platformField: String) {
+        CAUTION("SEMANTIC_STYLE_CAUTION"),
+        INFO("SEMANTIC_STYLE_INFO"),
+    }
 
     /**
      * Whether to ask for a chip right now, and with which words. Pure: it reads
@@ -94,8 +115,8 @@ object LiveChip {
         if (locked) return null
         if (link != LinkState.CONNECTED) return null
         return when {
-            pending > 9 -> Plan("9+ waiting")
-            pending > 0 -> Plan("$pending waiting")
+            pending > 9 -> Plan("9+ waiting", Tone.CAUTION)
+            pending > 0 -> Plan("$pending waiting", Tone.CAUTION)
             activity == Activity.THINKING -> Plan("Thinking")
             activity == Activity.WORKING -> Plan("Working")
             else -> null
@@ -120,6 +141,7 @@ object LiveChip {
                 .invoke(builder, true)
             type.getMethod("setShortCriticalText", String::class.java)
                 .invoke(builder, plan.chipText)
+            colour(builder, notification, plan.tone)
             builder.build()
         } catch (e: Throwable) {
             // Not an error worth a crash: the plain notification is what the
@@ -127,6 +149,36 @@ object LiveChip {
             Log.i(TAG, "live chip not applied: ${e.javaClass.simpleName}")
             notification
         }
+
+    /**
+     * On Android 17 and later, gives the notification's existing line the
+     * [tone]'s colour by wrapping it in the platform's semantic-style span
+     * (`Notification.createSemanticStyleAnnotation`). The WORDS are not
+     * changed: the same line, coloured. Looked up by name like the promotion
+     * call above; on an older phone, or if any name is missing, nothing is
+     * coloured and the chip is applied exactly as before.
+     */
+    internal fun colour(
+        builder: Notification.Builder,
+        notification: Notification,
+        tone: Tone,
+        sdk: Int = Build.VERSION.SDK_INT,
+    ) {
+        if (sdk < SEMANTIC_SDK) return
+        try {
+            val line = notification.extras?.getCharSequence(Notification.EXTRA_TEXT)
+            if (line.isNullOrEmpty()) return
+            val style = Notification::class.java.getField(tone.platformField).getInt(null)
+            val span = Notification::class.java
+                .getMethod("createSemanticStyleAnnotation", Integer.TYPE)
+                .invoke(null, style) ?: return
+            val coloured = android.text.SpannableStringBuilder(line)
+            coloured.setSpan(span, 0, coloured.length, android.text.Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
+            builder.setContentText(coloured)
+        } catch (e: Throwable) {
+            Log.i(TAG, "live chip colour not applied: ${e.javaClass.simpleName}")
+        }
+    }
 
     private const val TAG = "JarvisLiveChip"
 }
