@@ -1204,6 +1204,18 @@ fun BrainScreen(
                         )
                     }
                 }
+                // "Workout coach" (2026-12-12, WorkoutPlate.kt; docs/JARVIS-API.md
+                // section 243): the owner's own training style and the coach's settings.
+                if (menus.shows("brain.work.workout")) plate("workout", drawn = { true }) {
+                    MenuFrame(menus, "brain.work.workout") {
+                        WorkoutSection(
+                            canAct = canAct,
+                            privateHidden = privateHidden,
+                            showPrivateBusy = showPrivateBusy,
+                            onShowPrivate = onShowPrivate,
+                        )
+                    }
+                }
 
                 // "Spending" (the owner's decision of 2026-09-30, docs/JARVIS-API.md
                 // section 100): READ-ONLY - "Set up on the PC", the saved bank
@@ -1435,6 +1447,21 @@ fun BrainScreen(
                                 )
                             }
                         }
+                    }
+                }
+
+                // "Loaded now" and "Measured results" (2026-12-12; JARVIS-API
+                // sections 160.1 and 160.2): the PC's own words for what is
+                // loaded and what was already measured. Read-only; each reads
+                // through JarvisRuntime itself (ModelStatusPlate.kt).
+                if (menus.shows("brain.model.resources")) plate("model-loaded", drawn = { true }) {
+                    MenuFrame(menus, "brain.model.resources") {
+                        ModelLoadedSection()
+                    }
+                }
+                if (menus.shows("brain.model.measured")) plate("model-measured", drawn = { true }) {
+                    MenuFrame(menus, "brain.model.measured") {
+                        ModelMeasuredSection()
                     }
                 }
 

@@ -94,7 +94,9 @@ real file, made by jarvis_chat_log.py, is "chat-history.db")
     re-fetched, so the history is carried like the owner's other data; and
     (2026-11-02) habits.db and mood.db, the owner's own habit ticks and mood
     log (jarvis_habits.py, jarvis_mood.py) - the record of what he did and how
-    the day felt, which he cannot retype and which nothing else copies. A receipt holds the owner's own words - what changed,
+    the day felt, which he cannot retype and which nothing else copies; and
+    (2026-12-12) workout.db, the owner's own training style and workout log
+    (jarvis_workout.py), for the same reason. A receipt holds the owner's own words - what changed,
     and what the thing looked like before - and a restore that put goals.db or
     projects.db back while dropping the receipts for those rows would leave
     Undo pointing at changes the archive had already replaced. The whole
@@ -650,7 +652,19 @@ SOURCE_DBS = ("memory.db", CHAT_HISTORY_DB, "schedule.db", "feedback.db", "corre
               # "Excluded from learning entirely" is about the learner, not
               # about his own backup: this archive is encrypted and local, and
               # a bare-metal restore is exactly when he would want them back.
-              "habits.db", "mood.db")
+              "habits.db", "mood.db",
+              # The workout coach (2026-12-12, JARVIS-API section 243): the
+              # owner's own training style and every set he logged. Like the
+              # habit ticks, a log he cannot retype.
+              "workout.db",
+              # The entities and links behind the brain map (2026-12-12). No
+              # module in this repository writes it - jarvis_hud.py only reads
+              # it for /api/graph - so it was missed by the check that every
+              # named database is either here or excluded with a reason: that
+              # check scanned backend/ and never the base-only modules. It
+              # holds what Atlas recorded about the owner's world, so it is
+              # carried. A PC without the file simply has nothing to copy.
+              "knowledge_graph.db")
 
 
 #: How long a snapshot/table-count connection waits for a lock before giving
@@ -826,7 +840,10 @@ NOT_BACKED_UP_PATHS = {
 #:              It is the owner's own measurements, exactly like speed.jsonl, so
 #:              it is carried rather than excused; `backend/test_backup.py`
 #:              fails if a `.jsonl` a backend module names is in neither list.
-SETTINGS_NAMES = ("config.toml", "speed.jsonl", "bench.jsonl")
+#: memory_facts.jsonl joined on 2026-12-12: the older fact file the brain map
+#: still reads (jarvis_hud.py FACTS_FILE). The backup check never saw it,
+#: because it scanned backend/ and not the base-only modules.
+SETTINGS_NAMES = ("config.toml", "speed.jsonl", "bench.jsonl", "memory_facts.jsonl")
 
 #: The spending limits (2026-12-10). `chatbot/api-money.json` lives in a
 #: SUBFOLDER the settings walk never enters, so it rides under this one exact

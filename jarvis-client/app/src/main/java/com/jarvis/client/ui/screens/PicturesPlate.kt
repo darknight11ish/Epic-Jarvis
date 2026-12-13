@@ -1,7 +1,6 @@
 package com.jarvis.client.ui.screens
 
 import android.content.ContentValues
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
@@ -367,8 +366,11 @@ internal fun PicturesSection(
                             scope.launch {
                                 when (val got = JarvisRuntime.pictureBytes(shot.id)) {
                                     is ApiResult.Ok -> {
+                                        // Decoded at the size it is drawn (220 dp), not
+                                        // the picture's full size (SampledDecode).
+                                        val targetPx = (PICTURE_ROW_DP * context.resources.displayMetrics.density).toInt()
                                         val bitmap = withContext(Dispatchers.Default) {
-                                            BitmapFactory.decodeByteArray(got.value, 0, got.value.size)
+                                            com.jarvis.client.platform.SampledDecode.decode(got.value, targetPx)
                                         }
                                         if (bitmap != null) loaded[shot.id] = bitmap
                                     }
@@ -429,6 +431,9 @@ internal fun PicturesSection(
     }
 }
 
+/** How big a picture is drawn in its row, in dp - and so how big it is decoded. */
+private const val PICTURE_ROW_DP = 220
+
 /** One picture: the picture, what made it, and what may be done with it. */
 @Composable
 private fun PictureRow(
@@ -450,7 +455,7 @@ private fun PictureRow(
             Image(
                 bitmap = image.asImageBitmap(),
                 contentDescription = shot.prompt.ifBlank { "A picture Jarvis drew" },
-                modifier = Modifier.size(220.dp),
+                modifier = Modifier.size(PICTURE_ROW_DP.dp),
             )
             Gap(6)
         } else {

@@ -1,0 +1,528 @@
+/**
+ * Visual cards on the desktop (the owner's choice of 2026-12-08, the SAFE
+ * version; backend jarvis_visuals.py; slice 2 of 3, the drawing). The phone
+ * draws the same cards in VisualCards.kt / VisualCard.kt (slice 3).
+ *
+ * A visual card is a small CHECKED DESCRIPTION the PC sends - flashcards, a
+ * bar or line chart, or a flowchart - never code. This file draws it by hand:
+ * plain elements and hand-made SVG, built with `createElement`,
+ * `createElementNS` and `textContent` only. Nothing here ever sets markup,
+ * loads a library, opens a link or runs anything the description says.
+ *
+ * Rules this file keeps:
+ * - It checks again what the PC already checked ([checkVisual]): an unknown
+ *   type, key, shape or size, a web address, a control character or a
+ *   character the PC strips is NOT drawn, and the card says UNREADABLE
+ *   instead. The menu and its limits are the PC's own, held to it by
+ *   tests/fixtures/visual-cards-cases.json (tools/gen_visual_cases.py).
+ * - Four small rules are shared word for word with the phone, through that
+ *   same file: where a flowchart's steps go ([flowRows]), how one step is said
+ *   ([stepLine]), the scale a chart is drawn on ([chartScale]) and how a value
+ *   is said ([valueWords]).
+ * - The SVG is decoration for a screen reader (`aria-hidden`): every chart has
+ *   a plain table under it with the same numbers, and every flowchart has the
+ *   list of all its steps in words - the way the Galaxy keeps a list beside its
+ *   picture.
+ * - Every colour is a theme token (visual-card.css); colour is never the only
+ *   signal (the current step is also outlined thicker and named in words).
+ * - A chart's numbers came from the model's answer until data-backed charts
+ *   land, so a chart says so under it ([WORDS].model_numbers) unless the
+ *   caller says the numbers are the owner's own data (`source: "data"`).
+ * - Flashcards are a preview: nothing here keeps or schedules a card.
+ *
+ * NOT CONNECTED YET. No route sends a visual card, and nothing on the bar or
+ * the HUD calls [drawVisual] yet: the PC's [visuals] switch is off, and the
+ * model call is the next step. This file is the drawing, ready for it.
+ *
+ * @module visual-card
+ */
+
+export const WORDS = Object.freeze({
+  card_of: "Card {n} of {total}",
+  front: "Front",
+  back: "Back",
+  turn_over: "Turn over",
+  previous_card: "Previous card",
+  next_card: "Next card",
+  step_of: "Step {n} of {total}",
+  previous_step: "Previous step",
+  next_step: "Next step",
+  all_steps: "All the steps",
+  table_caption: "The numbers in this chart",
+  table_label: "Label",
+  table_value: "Value",
+  tap_a_bar: "Tap a bar to see its value.",
+  tap_a_point: "Tap a point to see its value.",
+  model_numbers:
+    "These numbers came from the model's answer, not from your own data. " +
+    "Check them before you rely on them.",
+  unreadable: "This picture could not be drawn, so it was left out.",
+});
+
+/** The PC's menu (jarvis_visuals.py), held to it by the shared cases file. */
+export const MENU = Object.freeze({
+  types: ["flashcards", "chart", "flowchart"],
+  chart_kinds: ["bar", "line"],
+  shapes: ["start", "step", "decision", "end"],
+  top_keys: {
+    flashcards: ["type", "title", "cards"],
+    chart: ["type", "title", "kind", "unit", "points"],
+    flowchart: ["type", "title", "nodes", "edges"],
+  },
+  required: {
+    flashcards: ["type", "title", "cards"],
+    chart: ["type", "title", "kind", "points"],
+    flowchart: ["type", "title", "nodes", "edges"],
+  },
+  limits: {
+    title: 60, text: 80, front: 120, back: 300, unit: 12, cards: 20,
+    points_bar: 12, points_line: 24, nodes: 12, edges: 20, value: 1e9,
+  },
+});
+
+/** Fill "{n}"-style holes in one of [WORDS]. */
+export function fill(template, values) {
+  return template.replace(/\{(\w+)\}/g, (m, k) => (k in values ? String(values[k]) : m));
+}
+
+/* ── The check ───────────────────────────────────────────────────────── */
+
+const STRIPPED = /[<>{}`\\]/u;
+const CONTROL = /[\p{C}\t\r\n\u2028\u2029]/u;
+// The PC's own web-address pattern (jarvis_visuals._URL), case-insensitive.
+const URL_LIKE = new RegExp(
+  String.raw`(?:[a-z][a-z0-9+.\-]{1,15}://|\bwww\.|\b[a-z0-9\-]+(?:\.[a-z0-9\-]+)*` +
+    String.raw`\.(?:com|net|org|io|app|dev|co|uk|ai|me|ly|xyz|info|gov|edu)\b|\bdata:|\bjavascript:)`,
+  "i",
+);
+const NODE_ID = /^n[0-9]{1,2}$/;
+
+function plainObject(v) {
+  return v !== null && typeof v === "object" && !Array.isArray(v);
+}
+
+function onlyKeys(obj, allowed, required) {
+  if (!plainObject(obj)) return false;
+  for (const k of Object.keys(obj)) if (!allowed.includes(k)) return false;
+  for (const k of required) if (!(k in obj)) return false;
+  return true;
+}
+
+/** Text exactly as the PC's checker leaves it, or false. */
+function goodText(v, cap, allowEmpty = false) {
+  if (typeof v !== "string") return false;
+  if ([...v].length > cap) return false;
+  if (!allowEmpty && v.length === 0) return false;
+  if (STRIPPED.test(v) || CONTROL.test(v) || URL_LIKE.test(v)) return false;
+  // Spaces as the PC leaves them: single, none at either end.
+  if (v !== v.split(/\s+/u).filter(Boolean).join(" ")) return false;
+  return true;
+}
+
+function goodNumber(v) {
+  return typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= MENU.limits.value;
+}
+
+function goodList(v, lo, hi) {
+  return Array.isArray(v) && v.length >= lo && v.length <= hi;
+}
+
+/**
+ * A visual card as the PC checked it, or null. Nothing is cleaned or fixed
+ * here: a description that is not exactly what the PC's checker produces is
+ * left out whole.
+ */
+export function checkVisual(obj) {
+  if (!plainObject(obj) || !MENU.types.includes(obj.type)) return null;
+  const t = obj.type;
+  const L = MENU.limits;
+  if (!onlyKeys(obj, MENU.top_keys[t], MENU.required[t])) return null;
+  if (!goodText(obj.title, L.title)) return null;
+  if (t === "flashcards") {
+    if (!goodList(obj.cards, 1, L.cards)) return null;
+    for (const c of obj.cards) {
+      if (!onlyKeys(c, ["front", "back"], ["front", "back"])) return null;
+      if (!goodText(c.front, L.front) || !goodText(c.back, L.back)) return null;
+    }
+    return obj;
+  }
+  if (t === "chart") {
+    if (!MENU.chart_kinds.includes(obj.kind)) return null;
+    const hi = obj.kind === "line" ? L.points_line : L.points_bar;
+    if (!goodList(obj.points, 1, hi)) return null;
+    for (const p of obj.points) {
+      if (!onlyKeys(p, ["label", "value"], ["label", "value"])) return null;
+      if (!goodText(p.label, L.text) || !goodNumber(p.value)) return null;
+    }
+    if ("unit" in obj && !goodText(obj.unit, L.unit, true)) return null;
+    return obj;
+  }
+  // flowchart
+  if (!goodList(obj.nodes, 1, L.nodes) || !goodList(obj.edges, 0, L.edges)) return null;
+  const ids = new Set();
+  for (const n of obj.nodes) {
+    if (!onlyKeys(n, ["id", "text", "shape"], ["id", "text", "shape"])) return null;
+    if (typeof n.id !== "string" || !NODE_ID.test(n.id) || ids.has(n.id)) return null;
+    if (!MENU.shapes.includes(n.shape) || !goodText(n.text, L.text)) return null;
+    ids.add(n.id);
+  }
+  const seen = new Set();
+  for (const e of obj.edges) {
+    if (!onlyKeys(e, ["from", "to", "label"], ["from", "to"])) return null;
+    if (!ids.has(e.from) || !ids.has(e.to) || e.from === e.to) return null;
+    const key = `${e.from}>${e.to}`;
+    if (seen.has(key)) return null;
+    seen.add(key);
+    if ("label" in e && !goodText(e.label, L.text)) return null;
+  }
+  const hasIn = new Set(obj.edges.map((e) => e.to));
+  if (obj.nodes.length > 1 && !obj.nodes.some((n) => !hasIn.has(n.id) || n.shape === "start")) {
+    return null;
+  }
+  return obj;
+}
+
+/* ── The four shared rules ───────────────────────────────────────────── */
+
+/** Rows of a flowchart, top to bottom, and the order "Next step" walks. */
+export function flowRows(visual) {
+  const ids = visual.nodes.map((n) => n.id);
+  const shape = Object.fromEntries(visual.nodes.map((n) => [n.id, n.shape]));
+  const hasIn = new Set(visual.edges.map((e) => e.to));
+  let starts = ids.filter((i) => shape[i] === "start");
+  starts = starts.concat(ids.filter((i) => !hasIn.has(i) && !starts.includes(i)));
+  if (starts.length === 0) starts = ids.slice(0, 1);
+  const row = new Map(starts.map((i) => [i, 0]));
+  const queue = [...starts];
+  while (queue.length) {
+    const a = queue.shift();
+    for (const e of visual.edges) {
+      if (e.from === a && !row.has(e.to)) {
+        row.set(e.to, row.get(a) + 1);
+        queue.push(e.to);
+      }
+    }
+  }
+  const last = row.size ? Math.max(...row.values()) : -1;
+  for (const i of ids) if (!row.has(i)) row.set(i, last + 1);
+  const rows = [];
+  const deepest = Math.max(...row.values());
+  for (let r = 0; r <= deepest; r += 1) {
+    const here = ids.filter((i) => row.get(i) === r);
+    if (here.length) rows.push(here);
+  }
+  return { rows, order: rows.flat() };
+}
+
+/** One step in words: its text, then each labelled arrow out of it. */
+export function stepLine(visual, nodeId) {
+  const text = Object.fromEntries(visual.nodes.map((n) => [n.id, n.text]));
+  let out = text[nodeId];
+  for (const e of visual.edges) {
+    if (e.from === nodeId && e.label) out += `; ${e.label}: ${text[e.to]}`;
+  }
+  return out;
+}
+
+/** The range a chart is drawn on: always includes zero; a flat chart gets one. */
+export function chartScale(visual) {
+  const vals = visual.points.map((p) => p.value);
+  const lo = Math.min(0, ...vals);
+  let hi = Math.max(0, ...vals);
+  if (hi === lo) hi = lo + 1;
+  return { lo, hi };
+}
+
+/** How a value is said: hundredths, no trailing zeros, thousands commas, the unit. */
+export function valueWords(value, unit = "") {
+  const cents = Math.floor(Math.abs(value) * 100 + 0.5);
+  const whole = Math.floor(cents / 100);
+  const frac = cents % 100;
+  let text = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  if (frac) text += "." + String(frac).padStart(2, "0").replace(/0+$/, "");
+  if (value < 0 && cents) text = "-" + text;
+  return unit ? `${text} ${unit}` : text;
+}
+
+/* ── Geometry (pure, so the tests read it without a browser) ─────────── */
+
+export const CHART = Object.freeze({ width: 560, height: 220, pad: 12, labels: 26 });
+export const FLOW = Object.freeze({ width: 560, box: 44, gap: 36, side: 24, maxBox: 168 });
+
+/** Shorten a label to fit a width in the SVG; the full text is in the words below it. */
+export function shorten(text, chars) {
+  const cps = [...text];
+  if (cps.length <= chars) return text;
+  return cps.slice(0, Math.max(1, chars - 1)).join("").trimEnd() + "…";
+}
+
+/** Where every bar or point goes, and the zero line. */
+export function chartGeometry(visual) {
+  const { width, height, pad, labels } = CHART;
+  const { lo, hi } = chartScale(visual);
+  const top = pad;
+  const bottom = height - labels;
+  const y = (v) => bottom - ((v - lo) / (hi - lo)) * (bottom - top);
+  const n = visual.points.length;
+  const band = (width - 2 * pad) / n;
+  const marks = visual.points.map((p, i) => {
+    const cx = pad + band * (i + 0.5);
+    const bw = band * 0.7;
+    const y0 = y(0);
+    const yv = y(p.value);
+    return {
+      i, cx, cy: yv,
+      x: cx - bw / 2, w: bw,
+      // A bar grows from the zero line, up or down.
+      by: Math.min(y0, yv), bh: Math.max(1, Math.abs(y0 - yv)),
+      label: shorten(p.label, Math.max(3, Math.floor(band / 7))),
+    };
+  });
+  return { width, height, zero: y(0), labelY: height - 8, marks };
+}
+
+/** Where every flowchart box and arrow goes. */
+export function flowGeometry(visual) {
+  const { width, box, gap, side, maxBox } = FLOW;
+  const { rows } = flowRows(visual);
+  const inner = width - 2 * side;
+  const pos = new Map();
+  rows.forEach((ids, r) => {
+    const k = ids.length;
+    const bw = Math.min(maxBox, (inner - 12 * (k - 1)) / k);
+    const slot = inner / k;
+    ids.forEach((id, i) => {
+      const cx = side + slot * (i + 0.5);
+      pos.set(id, { id, row: r, x: cx - bw / 2, y: 8 + r * (box + gap), w: bw, h: box, cx });
+    });
+  });
+  const height = 8 + rows.length * (box + gap) - gap + 8;
+  const arrows = visual.edges.map((e) => {
+    const a = pos.get(e.from);
+    const b = pos.get(e.to);
+    if (b.row > a.row) {
+      const x1 = a.cx, y1 = a.y + a.h, x2 = b.cx, y2 = b.y;
+      return { from: e.from, to: e.to, label: e.label || "", d: `M${x1} ${y1} L${x2} ${y2}`,
+        tip: [x2, y2], dir: [x2 - x1, y2 - y1], lx: (x1 + x2) / 2 + 4, ly: (y1 + y2) / 2 };
+    }
+    // Back (or sideways) arrows go round the right-hand side, so they never cross a box.
+    const edge = width - 6;
+    const x1 = a.x + a.w, y1 = a.y + a.h / 2, x2 = b.x + b.w, y2 = b.y + b.h / 2;
+    return { from: e.from, to: e.to, label: e.label || "",
+      d: `M${x1} ${y1} L${edge} ${y1} L${edge} ${y2} L${x2} ${y2}`,
+      tip: [x2, y2], dir: [-1, 0], lx: edge - 4, ly: (y1 + y2) / 2, back: true };
+  });
+  return { width, height, boxes: [...pos.values()], arrows };
+}
+
+/** The three points of an arrowhead at `tip`, pointing along `dir`. */
+export function arrowHead(tip, dir, size = 7) {
+  const len = Math.hypot(dir[0], dir[1]) || 1;
+  const ux = dir[0] / len, uy = dir[1] / len;
+  const bx = tip[0] - ux * size, by = tip[1] - uy * size;
+  const px = -uy * size * 0.6, py = ux * size * 0.6;
+  const r = (v) => Math.round(v * 10) / 10;
+  return `${r(tip[0])},${r(tip[1])} ${r(bx + px)},${r(by + py)} ${r(bx - px)},${r(by - py)}`;
+}
+
+/* ── Drawing ─────────────────────────────────────────────────────────── */
+
+const SVG = "http://www.w3.org/2000/svg";
+
+function el(doc, tag, cls, text) {
+  const node = doc.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function svgEl(doc, tag, attrs = {}, cls) {
+  const node = doc.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  if (cls) node.setAttribute("class", cls);
+  return node;
+}
+
+function button(doc, label, onClick) {
+  const b = el(doc, "button", "vc-btn", label);
+  b.type = "button";
+  b.addEventListener("click", onClick);
+  return b;
+}
+
+function svgRoot(doc, width, height) {
+  return svgEl(doc, "svg", {
+    viewBox: `0 0 ${width} ${height}`, width, height, "aria-hidden": "true", focusable: "false",
+  }, "vc-svg");
+}
+
+function drawFlashcards(doc, v, root) {
+  let at = 0;
+  let back = false;
+  const count = el(doc, "p", "vc-count");
+  const side = el(doc, "p", "vc-side");
+  const face = el(doc, "p", "vc-face");
+  face.setAttribute("aria-live", "polite");
+  const prev = button(doc, WORDS.previous_card, () => { at = Math.max(0, at - 1); back = false; paint(); });
+  const turn = button(doc, WORDS.turn_over, () => { back = !back; paint(); });
+  const next = button(doc, WORDS.next_card, () => {
+    at = Math.min(v.cards.length - 1, at + 1);
+    back = false;
+    paint();
+  });
+  function paint() {
+    const card = v.cards[at];
+    count.textContent = fill(WORDS.card_of, { n: at + 1, total: v.cards.length });
+    side.textContent = back ? WORDS.back : WORDS.front;
+    face.textContent = back ? card.back : card.front;
+    face.classList.toggle("is-back", back);
+    turn.setAttribute("aria-pressed", back ? "true" : "false");
+    prev.disabled = at === 0;
+    next.disabled = at === v.cards.length - 1;
+  }
+  const card = el(doc, "div", "vc-flashcard");
+  card.append(side, face);
+  const row = el(doc, "div", "vc-row");
+  row.append(prev, turn, next);
+  root.append(count, card, row);
+  paint();
+}
+
+function drawChart(doc, v, root, source) {
+  const unit = v.unit || "";
+  const g = chartGeometry(v);
+  const svg = svgRoot(doc, g.width, g.height);
+  svg.append(svgEl(doc, "line", { x1: 0, x2: g.width, y1: g.zero, y2: g.zero }, "vc-axis"));
+  const said = el(doc, "p", "vc-value");
+  said.setAttribute("aria-live", "polite");
+  const marks = [];
+  const pick = (i) => {
+    marks.forEach((m, j) => m.classList.toggle("is-picked", j === i));
+    const p = v.points[i];
+    said.textContent = `${p.label}: ${valueWords(p.value, unit)}`;
+  };
+  if (v.kind === "line") {
+    const pts = g.marks.map((m) => `${m.cx},${m.cy}`).join(" ");
+    svg.append(svgEl(doc, "polyline", { points: pts }, "vc-line"));
+  }
+  for (const m of g.marks) {
+    const group = svgEl(doc, "g", {}, "vc-mark");
+    if (v.kind === "bar") {
+      group.append(svgEl(doc, "rect", { x: m.x, y: m.by, width: m.w, height: m.bh, rx: 3 }, "vc-bar"));
+    } else {
+      group.append(svgEl(doc, "circle", { cx: m.cx, cy: m.cy, r: 14 }, "vc-hit"));
+      group.append(svgEl(doc, "circle", { cx: m.cx, cy: m.cy, r: 5 }, "vc-dot"));
+    }
+    const label = svgEl(doc, "text", { x: m.cx, y: g.labelY, "text-anchor": "middle" }, "vc-label");
+    label.textContent = m.label;
+    group.append(label);
+    group.addEventListener("click", () => pick(m.i));
+    marks.push(group);
+    svg.append(group);
+  }
+  const hint = el(doc, "p", "vc-hint", v.kind === "bar" ? WORDS.tap_a_bar : WORDS.tap_a_point);
+  hint.setAttribute("aria-hidden", "true");
+  // The table carries the same numbers in words, for a screen reader and for anyone.
+  const table = el(doc, "table", "vc-table");
+  table.append(el(doc, "caption", "", WORDS.table_caption));
+  const head = el(doc, "tr");
+  head.append(el(doc, "th", "", WORDS.table_label), el(doc, "th", "", WORDS.table_value));
+  const thead = el(doc, "thead");
+  thead.append(head);
+  const tbody = el(doc, "tbody");
+  for (const p of v.points) {
+    const tr = el(doc, "tr");
+    const th = el(doc, "th", "", p.label);
+    th.setAttribute("scope", "row");
+    tr.append(th, el(doc, "td", "", valueWords(p.value, unit)));
+    tbody.append(tr);
+  }
+  table.append(thead, tbody);
+  root.append(svg, hint, said, table);
+  if (source !== "data") root.append(el(doc, "p", "vc-note", WORDS.model_numbers));
+}
+
+function drawFlowchart(doc, v, root) {
+  const g = flowGeometry(v);
+  const { order } = flowRows(v);
+  const svg = svgRoot(doc, g.width, g.height);
+  for (const a of g.arrows) {
+    const group = svgEl(doc, "g", {}, a.back ? "vc-arrow is-back" : "vc-arrow");
+    group.append(svgEl(doc, "path", { d: a.d }, "vc-arrow-line"));
+    group.append(svgEl(doc, "polygon", { points: arrowHead(a.tip, a.dir) }, "vc-arrow-tip"));
+    if (a.label) {
+      const t = svgEl(doc, "text", { x: a.lx, y: a.ly, "text-anchor": a.back ? "end" : "start" },
+        "vc-arrow-label");
+      t.textContent = shorten(a.label, 14);
+      group.append(t);
+    }
+    svg.append(group);
+  }
+  const boxes = new Map();
+  const shapeOf = Object.fromEntries(v.nodes.map((n) => [n.id, n.shape]));
+  const textOf = Object.fromEntries(v.nodes.map((n) => [n.id, n.text]));
+  for (const b of g.boxes) {
+    const shape = shapeOf[b.id];
+    const group = svgEl(doc, "g", {}, `vc-node is-${shape}`);
+    if (shape === "decision") {
+      const c = 10;
+      const pts = [[b.x + c, b.y], [b.x + b.w - c, b.y], [b.x + b.w, b.y + b.h / 2],
+        [b.x + b.w - c, b.y + b.h], [b.x + c, b.y + b.h], [b.x, b.y + b.h / 2]];
+      group.append(svgEl(doc, "polygon", { points: pts.map((p) => p.join(",")).join(" ") }, "vc-box"));
+    } else {
+      const rx = shape === "start" || shape === "end" ? b.h / 2 : 4;
+      group.append(svgEl(doc, "rect", { x: b.x, y: b.y, width: b.w, height: b.h, rx }, "vc-box"));
+    }
+    const t = svgEl(doc, "text", { x: b.cx, y: b.y + b.h / 2 + 4, "text-anchor": "middle" }, "vc-box-text");
+    t.textContent = shorten(textOf[b.id], Math.max(4, Math.floor((b.w - 12) / 7)));
+    group.append(t);
+    boxes.set(b.id, group);
+    svg.append(group);
+  }
+  let at = 0;
+  const count = el(doc, "p", "vc-count");
+  const line = el(doc, "p", "vc-step");
+  line.setAttribute("aria-live", "polite");
+  const prev = button(doc, WORDS.previous_step, () => { at = Math.max(0, at - 1); paint(); });
+  const next = button(doc, WORDS.next_step, () => { at = Math.min(order.length - 1, at + 1); paint(); });
+  function paint() {
+    const id = order[at];
+    for (const [k, node] of boxes) node.classList.toggle("is-current", k === id);
+    count.textContent = fill(WORDS.step_of, { n: at + 1, total: order.length });
+    line.textContent = stepLine(v, id);
+    prev.disabled = at === 0;
+    next.disabled = at === order.length - 1;
+  }
+  const row = el(doc, "div", "vc-row");
+  row.append(prev, next);
+  const details = el(doc, "details", "vc-all");
+  details.append(el(doc, "summary", "", WORDS.all_steps));
+  const list = el(doc, "ol");
+  for (const id of order) list.append(el(doc, "li", "", stepLine(v, id)));
+  details.append(list);
+  root.append(svg, count, line, row, details);
+  paint();
+}
+
+/**
+ * Draw one visual card. `raw` is what the PC sent; it is checked again here
+ * and anything off the menu becomes the UNREADABLE line. `source` is "data"
+ * only when the caller knows a chart's numbers are the owner's own data.
+ * Returns one element; nothing is added to the page by this function.
+ */
+export function drawVisual(doc, raw, { source = "model" } = {}) {
+  const root = el(doc, "section", "vc-card");
+  const v = checkVisual(raw);
+  if (!v) {
+    root.classList.add("is-unreadable");
+    root.append(el(doc, "p", "vc-note", WORDS.unreadable));
+    return root;
+  }
+  root.dataset.type = v.type;
+  const title = el(doc, "h3", "vc-title", v.title);
+  root.append(title);
+  if (v.type === "flashcards") drawFlashcards(doc, v, root);
+  else if (v.type === "chart") drawChart(doc, v, root, source);
+  else drawFlowchart(doc, v, root);
+  return root;
+}

@@ -757,17 +757,19 @@ MENUS: tuple = (
     _m("brain.model.models", "Models", "The models Jarvis can use.",
        area="brain", view="faculties", names=("models list", "model list")),
     # The two cards the owner asked for on 2026-11-08 (JARVIS-API sections
-    # 160.1 and 160.2). Both answer from THIS PC's own reads, so both are the
-    # desktop's alone - the same one-sided rule as `brain.model.memory`.
+    # 160.1 and 160.2). Both answer from THIS PC's own reads. They were the
+    # desktop's alone until 2026-12-12, when the owner made the phone their
+    # main app: the phone now shows the PC's own words for both, read-only
+    # (jarvis_model_recommendations.PHONE_READABLE; ModelStatusPlate.kt).
     _m("brain.model.resources", "Loaded now / Resources",
        "What is loaded into Jarvis right now, on which graphics card, at which "
        "context, and what Jarvis itself is using.",
-       (DESKTOP,), area="brain", view="faculties",
+       area="brain", view="faculties",
        names=("loaded now", "resources")),
     _m("brain.model.measured", "Measured results",
        "What benchmarks have already measured on this PC: the speed runs and "
        "the five-suite scorecards.",
-       (DESKTOP,), area="brain", view="faculties",
+       area="brain", view="faculties",
        names=("measured results", "benchmark results")),
     _m("brain.model.compute", "Compute", "The graphics card plan.",
        area="brain", view="faculties", names=("compute",)),
@@ -822,6 +824,8 @@ MENUS: tuple = (
        area="brain", view="work", names=("habits", "habit check-ins", "habit tracker")),
     _m("brain.work.mood", "Mood", "One 1 to 5 tap a day, with optional words.",
        area="brain", view="work", names=("mood", "mood log")),
+    _m("brain.work.workout", "Workout coach", "Your own training style and the coach's settings.",
+       area="brain", view="work", names=("workout coach", "workout style", "workout settings")),
     _m("brain.work.quiz", "Quiz me on a text", "Questions on a text you paste or a YouTube link.",
        area="brain", view="work", group="study", names=("quiz", "quizzes")),
     _m("brain.work.quiz.youtube", "Quiz from a YouTube link",

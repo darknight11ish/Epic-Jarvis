@@ -42,7 +42,7 @@
         requests arrive while the screen is off.</string>
 
     <string name="channel_link_name">Atlas link</string>
-    <string name="channel_link_desc">Ongoing connection to your Atlas backend.</string>
+    <string name="channel_link_desc">Shown while this phone stays connected to Atlas on your PC.</string>
     <string name="channel_approval_name">Approvals</string>
     <string name="channel_approval_desc">A decision is waiting. This channel makes
         a sound: it is the only thing that tells you an approval arrived while the
@@ -56,7 +56,11 @@
         Rings and vibrates until you look. It uses the alarm sound, so Do Not Disturb
         lets it through if your phone allows alarms then.</string>
     <string name="channel_schedule_name">Reminders and timers</string>
-    <string name="channel_schedule_desc">Timers, scheduled reminders, and morning briefings from your Atlas.</string>
+    <string name="channel_schedule_desc">Timers, reminders, "tell me when" alerts and the morning briefing from Atlas.</string>
+    <string name="channel_jobs_done_name">Finished tasks</string>
+    <string name="channel_jobs_done_desc">A task Atlas ran in the background has finished. Quiet: no sound and no pop-up.</string>
+    <string name="channel_upcoming_name">Coming up soon</string>
+    <string name="channel_upcoming_desc">A quiet note about something on your list in the next 15 minutes. No sound.</string>
     <!-- Hands-free (the owner's request, 2026-11-04): its own channel, because
          whether it interrupts is a property of the channel and the owner may
          want cards read out without every one of them also making a noise. -->
