@@ -3143,7 +3143,12 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if m and (re.search(r"\b(?:done|complete|completed|finished)\b", s)
               or re.match(r"(?:tick|check|cross)\s+off\b", s) or "todo" in s):
         text = m.group(1).strip()
-        if text and text not in ("it", "that", "this", "everything", "all"):
+        # A project's WORK ITEM is not a to-do (2026-12-12, the tool exam's
+        # coverage cases): "mark the paint the fence work item as done" ticked a
+        # to-do called "the paint the fence work item". Work items live in the
+        # plan store and are moved by the model's work_item_update_status tool.
+        if text and text not in ("it", "that", "this", "everything", "all") \
+                and not re.search(r"\bwork[\s-]?items?\b", text):
             return Intent("todo_done", {"text": text})
     m = re.fullmatch(r"(?:remove|delete|take|scratch)\s+(.+?)\s+(?:from|off)\s+(?:my|the)\s+todo"
                      r"(?:\s+list)?", s)
@@ -20716,6 +20721,13 @@ def _github_connect_receipt_intent(s: str) -> Optional[Intent]:
         return None
     if _GITHUB_ACCESS_ASK.fullmatch(low):
         return Intent("github_connect_receipt", {"shape": "status"})
+    if _self_review(low) is not None:
+        # "REVIEW MY BRANCH BEFORE I PUSH" IS NOT A PUSH (2026-12-12, the tool
+        # exam's coverage cases): "push" and "branch" are both in that sentence,
+        # so the never-list below answered "I never push" to the owner's own
+        # request for the pre-push review packet or record check. Those two
+        # sentences belong to `_self_review`, which runs later in `match()`.
+        return None
     if _GITHUB_CODE_VERB.search(low) and _GITHUB_CODE_CONTEXT.search(low):
         # "can you clone ...", "do you push code?", and a bare "clone my repo"
         # all get the one answer about changing code (jarvis_github.CODE_WORDS):
@@ -21405,7 +21417,7 @@ _RECORD_CHECK_SENT = re.compile(
     r"(?:change'?s?\s+)?records?\b.*"
     r"|(?:are|is)\s+(?:my|the|this)\s+(?:change'?s?\s+)?records?\s+"
     r"(?:ready|in order|in place)\b.*"
-    r"|(?:am\s+i|is\s+(?:this|it))\s+ready\s+to\s+push\b.*"
+    r"|(?:am\s+i|is\s+(?:this|it|(?:my|this|the)\s+(?:branch|change)))\s+ready\s+to\s+push\b.*"
     r"|(?:do|run)\s+(?:a\s+)?record\s+check\b.*"
     r"|check\s+(?:the\s+)?bookkeeping\b.*")
 _REVIEW_PR = re.compile(
@@ -34800,6 +34812,12 @@ def _run_phone_link() -> Result:
     return Result(said, "phone_link")
 
 
+#: An "open ..." sentence about one of the owner's KEPT conversations: an old,
+#: earlier or past chat, or a chat "about"/"from"/"where" something.
+_OPEN_OLD_CHAT = re.compile(
+    r"\b(?:old|older|earlier|previous|past|last|kept|archived)\s+(?:chats?|conversations?)\b"
+    r"|\b(?:chat|conversation)s?\s+(?:about|from|where|when|regarding)\b", re.I)
+
 #: An "open ..." name that ends by naming the phone.
 _OPEN_ON_PHONE = re.compile(r"\s(?:on|in|from)\s+(?:my|the)\s+phone\s*$", re.I)
 
@@ -34847,6 +34865,14 @@ def _open(s: str) -> Optional[Intent]:
                                       "subject": "Opening an app on your phone",
                                       "action": "control_phone"})
     opened = OPEN.resolve(what, is_jarvis)
+    # "OPEN MY OLD CONVERSATION" IS NOT AN APP (2026-12-12, the tool exam's
+    # coverage cases): "open my old conversation about the car loan" asked this
+    # PC to open a PROGRAM called "old conversation about the car loan". A kept
+    # conversation is opened by the model's conversation_find/conversation_open
+    # tools, so only a sentence that resolved to a program is handed back; one
+    # that names Atlas's own place ("open chat history") keeps its answer.
+    if getattr(opened, "kind", "") == "app" and _OPEN_OLD_CHAT.search(str(s or "")):
+        return None
     return Intent("open_app", {"opened": opened})
 
 
