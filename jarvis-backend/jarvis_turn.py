@@ -673,6 +673,58 @@ def _read_audio(raw: bytes):
     return x, sr, FORMAT_PCM
 
 
+#: How much of the window's start is searched for "Hey Atlas". The phrase
+#: must open the sentence (`jarvis_speech.split_wake` refuses it anywhere
+#: else), and it takes about a second to say.
+WAKE_PEEK_SECONDS = 2.5
+#: The turn answer never waits longer than this for the peek: a slow spotter
+#: costs the cue, never the end of the sentence.
+WAKE_PEEK_WAIT = 0.25
+
+
+def _wake_peek(samples, sample_rate: int) -> dict:
+    """Did this window open with the wake phrase? `{"heard": bool}` or {}.
+
+    The desktop listener asks the turn question at the first short pause, and
+    people pause after "Hey Atlas", so that is where a cue can come from long
+    before the sentence ends (the phone buzzes at the same moment). The
+    spotter only: no words, no voice check, nothing kept - the clip that is
+    finally sent is checked in full by `jarvis_speech.hear()` exactly as
+    before, and only that decides whether Atlas answers. Empty when listening
+    for the phrase is off or no spotter can run, so no cue is ever made up.
+    """
+    try:
+        import jarvis_speech
+        if not jarvis_speech._wake_enabled():
+            return {}
+        import jarvis_wakeword
+        n = int(WAKE_PEEK_SECONDS * int(sample_rate or SAMPLE_RATE))
+        s = jarvis_wakeword.spot(samples[:n], int(sample_rate or SAMPLE_RATE))
+    except Exception:
+        return {}
+    if not getattr(s, "ran", False):
+        return {}
+    return {"heard": bool(s.heard)}
+
+
+class _WakePeek:
+    """`_wake_peek` on a worker, started before the turn model runs."""
+
+    def __init__(self, samples, sample_rate: int):
+        self._out: dict = {}
+        self._worker = threading.Thread(
+            target=self._run, args=(samples, sample_rate), daemon=True,
+            name="turn-wake-peek")
+        self._worker.start()
+
+    def _run(self, samples, sample_rate):
+        self._out = _wake_peek(samples, sample_rate)
+
+    def result(self) -> dict:
+        self._worker.join(WAKE_PEEK_WAIT)
+        return {} if self._worker.is_alive() else dict(self._out)
+
+
 def handle(raw: bytes) -> tuple:
     """POST /api/voice/turn -> (http_status, payload). Never raises for bad
     input; never echoes it.
@@ -688,6 +740,9 @@ def handle(raw: bytes) -> tuple:
     if isinstance(got, str):
         return 400, {"error": got}
     x, sr, fmt = got
+    # "Hey Atlas" in the opening seconds, looked for beside the turn question
+    # so the answer is no slower (`_wake_peek`).
+    peek = _WakePeek(x, sr)
     t = predict(x, sr)
     if t.ran:
         # How long Smart Turn took, for the delay's numbers
@@ -700,6 +755,9 @@ def handle(raw: bytes) -> tuple:
             pass
     out = t.as_dict()
     out["format"] = fmt
+    wake = peek.result()
+    if wake:
+        out["wake"] = wake
     return 200, out
 
 

@@ -49,6 +49,16 @@ WHAT ONE NIGHT DOES (run_night)
      ends the older copy as history, replaced by the newer one - never a
      delete; keeping it asks nothing again.
 
+  5. "Playbook notes" (2026-12-12, its own switch `[learning] playbook`, OFF
+     by default). Corrections the owner typed a wanted answer for become
+     PROPOSED Trigger, Instruction, Pitfall notes (jarvis_playbook.night).
+     This half is the one exception to "cards only": it raises no card and
+     changes no fact, it only writes proposed notes beside the corrections
+     they came from, and nothing reads a proposed note. A note is shown to
+     the model only after the owner keeps it by chat AND a regression run
+     passes with it. It runs inside this one look, so it is paced exactly like
+     the rest; it needs no model and does not use the five-card budget.
+
 THE RULES
   * Cards only. Every card is an ordinary "stop using this fact?" card in
     the review queue (source feedback_retire, the one both apps already
@@ -71,8 +81,9 @@ THE RULES
     come back: a number outside the list is ignored.
   * Off unless the owner's switch is on. Off: no job on the scheduler, and a
     look that finds the switch off removes its own job and does nothing.
-  * Nothing is written but the cards and their ledger (ids and dates), and
-    the time of the last look. The audit log gets ids and counts only.
+  * Nothing is written but the cards and their ledger (ids and dates), the
+    time of the last look, and (half 5, its own switch) proposed playbook
+    notes in the corrections notebook. The audit log gets ids and counts only.
 """
 from __future__ import annotations
 
@@ -831,6 +842,17 @@ def find_duplicates(store, *, now: float, limit: int, raise_cards: bool = True) 
 
 #: What the last look did - counts only, never a word. For status and tests.
 LAST: dict = {}
+def playbook_half(now: float) -> int:
+    """How many playbook notes this night proposed (0 when the module is
+    missing, its switch is off, or anything fails). Never raises."""
+    try:
+        import jarvis_playbook
+        got = jarvis_playbook.night(now)
+    except Exception:                               # noqa: BLE001 - never stop the tidy
+        return 0
+    return int(got.get("proposed") or 0)
+
+
 _RUN_LOCK = threading.Lock()
 
 
@@ -850,7 +872,8 @@ def run_night(*, now: Optional[float] = None, store=None, ask: Optional[Callable
     the switch is on and the back-off allows (`force`, for tests, skips
     those three - never the cards-only rule). Never raises."""
     out = {"ran": False, "why": "", "until_cards": 0, "conflict_cards": 0, "words_cards": 0,
-           "duplicate_cards": 0, "withdrawn": 0, "looked": 0, "asked": 0}
+           "duplicate_cards": 0, "withdrawn": 0, "looked": 0, "asked": 0,
+           "playbook_notes": 0}
     if not _RUN_LOCK.acquire(blocking=False):
         out["why"] = "busy"
         return out
@@ -940,6 +963,11 @@ def run_night(*, now: Optional[float] = None, store=None, ask: Optional[Callable
             # No model needed, so this runs even when the local model is away.
             dgot = find_duplicates(store, now=now, limit=left)
             out["duplicate_cards"] = len(dgot["cards"])
+        # The playbook's share of the same night (jarvis_playbook.py,
+        # 2026-12-12): new corrections become PROPOSED notes, behind its own
+        # switch. No card, no model, outside the five-card budget, and never
+        # live until the owner keeps a note and a regression run passes.
+        out["playbook_notes"] = playbook_half(now)
         if bo is not None and (out["until_cards"] or out["conflict_cards"]
                                or out["words_cards"] or out["duplicate_cards"]):
             try:
