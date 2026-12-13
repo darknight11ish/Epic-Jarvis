@@ -1,0 +1,1 @@
+- **The backend no longer dies at boot waiting for Tailscale:** when the PC starts before Tailscale or Meshnet has given it its private address, the backend now waits for that address (every five seconds, for up to five minutes, saying so once) instead of stopping with WinError 10049. A taken port or a refused address still stops it at once.
