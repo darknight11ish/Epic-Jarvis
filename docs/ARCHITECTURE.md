@@ -2118,6 +2118,15 @@ was kept (docs/MEMORY-SCOREBOARD.md):
   place `retire()` reads which card is being accepted (`_tidy_ending`: the
   `tidy_cards` row of the proposal in state `accepting`). A Forget from a
   list stays a Forget.
+  Its last step (2026-12-12, `playbook_half`) proposes playbook notes
+  (`jarvis_playbook.py`): only when `[learning] playbook` is on (off by
+  default), at most five a night, one per correction that has a wanted
+  answer, stored as tables inside `corrections.db`. A note is never used
+  until the owner keeps it in chat AND a passing regression run is recorded
+  for exactly the kept set (`tools/tool_eval/playbook_gate.py`); matching
+  needs the same intent and route plus shared key words, and a note is shown
+  only inside a `---PLAYBOOK---` reference block, never as an instruction.
+  Not yet read by the agent's prompt (decisions.d, 2026-12-12).
 - **"Facts this chat taught"** (`GET /api/memory/conversation-facts`): a
   read of the facts in use whose meta names that conversation, for
   History's Delete to offer forgetting them - none ticked, then the usual
@@ -3079,6 +3088,9 @@ backend routes, in both directions; the rest are listed here only.
   audio back to the page, and on the PC the owner is at the screen, so Dictate already works piece by
   piece into text they can see and edit. Reversible: if the owner wants audio pieces on the PC too,
   the Rust capture would have to return the clip to the page first.
+
+- **The preferred calendar (2026-12-12) is set and read by chat phrases, with no Settings control in either app yet.** "I prefer my Google calendar", "use the Atlas calendar", "which calendar do I prefer" and "forget my calendar preference" work the same in both apps because chat is shared; the value lives in `calendar-settings.json` (`preferred`) and rides `GET /api/calendar`. A picker in the desktop Settings and the phone's calendar settings plate is a later step (each has source-text pins that need their own change).
+
 - **Progress updates to the phone are a settings-file switch and a chat phrase, and have no screen in
   either app yet** (2026-12-11). `jarvis_phone_updates.py` sends short fixed lines OUT through the
   owner's own ntfy server, reached only over Tailscale, when a background task checkpoints, finishes,
