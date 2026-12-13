@@ -411,6 +411,7 @@ SUBSYSTEMS = (
                         "jarvis_review", "jarvis_connect_account"),
         "tests": ("backend/test_calendar.py", "backend/test_local_calendar.py",
                   "backend/test_calendar_reminders.py",
+                  "backend/test_calendar_ics.py",
                   "backend/test_google_calendar.py", "backend/test_google_tasks.py",
                   "backend/test_github_tools.py",
                   "backend/test_github_review.py", "backend/test_github_record.py",
