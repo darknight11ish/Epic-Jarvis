@@ -43247,7 +43247,7 @@ The PC does the speech-to-text on the whole clip and answers with words only; th
 box and are never a chat turn. At most 8 pieces and 60 seconds in all. Nothing is stored on the
 phone's disk, and nothing is sent until that tap.
 
-## 248. Check-ins you write yourself (added 2026-12-12)
+## 245. Check-ins you write yourself (added 2026-12-12)
 
 A short list, in the owner's own words, of things for Atlas to keep an eye on ("email from Sam", "new email", "my habits", "approval cards waiting"). In `backend/jarvis_checkin_list.py`, loaded by the ready plug-in `plugins/ready/checkin-list` (no patch). Settings live in `checkin_list.json` beside the backend.
 
