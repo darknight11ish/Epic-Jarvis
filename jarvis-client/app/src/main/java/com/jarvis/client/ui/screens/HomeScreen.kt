@@ -732,6 +732,13 @@ data class HomeState(
      */
     val thinkOffered: Boolean = false,
     /**
+     * May the answer on screen get "Think harder and try again" (2026-12-12)?
+     * True only when this PC understands the one-question think field AND the
+     * answer on screen was not already a thought one, so it is offered once.
+     * It is still drawn only when that answer FAILED its quick check.
+     */
+    val thinkAgain: Boolean = false,
+    /**
      * The facts the answer on screen used, by id, for "Used 2 memories"
      * under it ([com.jarvis.client.net.MemoryUsed]). Ids only.
      */
@@ -1098,6 +1105,8 @@ data class HomeActions(
     val onChoicesExpired: () -> Unit = {},
     /** Dismisses [HomeState.cloudOffer] without asking anything. */
     val onDismissCloudOffer: () -> Unit = {},
+    /** "Think harder and try again" ([com.jarvis.client.net.ChatSession.thinkAgainForLast]). */
+    val onThinkAgain: () -> Unit = {},
     /**
      * Undo the inbox tidy on [HomeState.inboxTidy] - one tap, no card
      * ([com.jarvis.client.JarvisRuntime.inboxTidyUndoDetached]). Held on a
@@ -2116,6 +2125,8 @@ private fun ConversationList(
                 onChoicesExpired = actions.onChoicesExpired,
                 onTryCloud = actions.onTryCloud,
                 onDismissCloudOffer = actions.onDismissCloudOffer,
+                thinkAgain = state.thinkAgain,
+                onThinkAgain = actions.onThinkAgain,
                 used = UsedAnswer(
                     ids = state.usedIds,
                     canAct = state.link == LinkState.CONNECTED && !state.stale,
@@ -4186,6 +4197,9 @@ private fun Reply(
     cloudCard: com.jarvis.client.net.CloudOffer.Card? = null,
     onTryCloud: () -> Unit = {},
     onDismissCloudOffer: () -> Unit = {},
+    // "Think harder and try again" (2026-12-12): the local second try.
+    thinkAgain: Boolean = false,
+    onThinkAgain: () -> Unit = {},
 ) {
     val chrome = LocalChrome.current
     val motion = LocalMotion.current
@@ -4367,6 +4381,14 @@ private fun Reply(
                 // ([com.jarvis.client.net.CloudCheck], the PC's own rule), or
                 // when the owner asked for the cloud and the PC held the send
                 // (`held`). A finished, good local answer simply stands.
+                // The local second try comes first (2026-12-12): under an answer
+                // that failed its check, once, before any cloud offer.
+                if (thinkAgain && !crisis && answerAtMs != null &&
+                    !com.jarvis.client.net.CloudCheck.verdict(text).ok
+                ) {
+                    Gap(6)
+                    Quiet(com.jarvis.client.net.CloudCheck.THINK_AGAIN, onClick = onThinkAgain)
+                }
                 val cloudWorth = cloudCard != null && (cloudCard.held ||
                     (answerAtMs != null && !com.jarvis.client.net.CloudCheck.verdict(text).ok))
                 if (cloudOffer != null && !crisis && cloudWorth) {

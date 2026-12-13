@@ -384,6 +384,11 @@ class ChatSession(
 
     private val _thinkOnce = MutableStateFlow(false)
 
+    /** Was the answer on screen asked with thinking on? Then the local second
+     *  try ([thinkAgainForLast]) has already been used for it (2026-12-12). */
+    private val _lastThought = MutableStateFlow(false)
+    val lastThought: StateFlow<Boolean> = _lastThought.asStateFlow()
+
     /**
      * "Think about this one": the owner asked Jarvis to think about the NEXT
      * question before answering it (the owner's decision, 2026-10-11;
@@ -849,6 +854,7 @@ class ChatSession(
         // failed to send or an answer came back blank.
         val asThought = _thinkOnce.value
         _thinkOnce.value = false
+        _lastThought.value = asThought
         // The project this chat belongs to rides with the question only in the
         // phone's own typed or spoken chat - never in Live, never beside an
         // Incognito chat (a private chat uses nothing from memory).
@@ -1506,6 +1512,18 @@ class ChatSession(
      * to ask again (a new conversation was started since the offer, or the
      * owner already moved on to a different question).
      */
+    /**
+     * "Think harder and try again" (2026-12-12): the SAME question, asked again
+     * on this PC with thinking on for that one question ([Thinking.ONE_SHOT]).
+     * Nothing leaves the PC. False when there is nothing to ask again.
+     */
+    suspend fun thinkAgainForLast(): Boolean {
+        val (message, provenance, shared) = lastAsked ?: return false
+        _thinkOnce.value = true
+        send(message, provenance = provenance, shared = shared)
+        return true
+    }
+
     suspend fun tryCloudForLast(): Boolean {
         val (message, provenance, shared) = lastAsked ?: return false
         // The quiet offer sends the failed local answer back for the PC's own

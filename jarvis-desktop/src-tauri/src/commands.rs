@@ -2203,7 +2203,7 @@ pub fn jarvis_headers(app: &AppHandle) -> Result<reqwest::header::HeaderMap, Str
 /// `has_file` beside it - the HUD's own shape (section 163.1). Absent for
 /// every ordinary turn, which then sends exactly what it always did.
 ///
-/// Twelve arguments, five over clippy's line: each is a field main.js already
+/// Thirteen arguments, six over clippy's line: each is a field main.js already
 /// names at the top level of the call (the tests read them there), and
 /// folding some into a struct would change that call's shape for nothing.
 /// Adds the one chat-mode flag the turn needs: `private`, else `temporary`,
@@ -2250,6 +2250,15 @@ pub(crate) fn add_chat_local_answer(
     if let Some(answer) = local_answer {
         let kept: String = answer.chars().take(LOCAL_ANSWER_MAX_CHARS).collect();
         body.insert("local_answer".into(), serde_json::json!(kept));
+    }
+}
+
+/// "Think harder and try again" (2026-12-12): `think: true` asks the PC to
+/// think about THIS one question first (`jarvis_thinking.asked_for_this_turn`,
+/// the field the phone's "Think" key already sends). Never sent as `false`.
+pub(crate) fn add_chat_think(body: &mut serde_json::Map<String, serde_json::Value>, think: bool) {
+    if think {
+        body.insert("think".into(), serde_json::json!(true));
     }
 }
 
@@ -2425,6 +2434,7 @@ pub async fn stream_chat(
     private: Option<bool>,
     cloud_yes: Option<bool>,
     local_answer: Option<String>,
+    think: Option<bool>,
     project: Option<String>,
     attachment: Option<ChatAttachment>,
     on_event: Channel<String>,
@@ -2482,6 +2492,7 @@ pub async fn stream_chat(
         body.extend(chat_extras(conversation_id.as_deref(), device.as_deref()));
         add_chat_mode_flags(body, temporary, private, cloud_yes);
         add_chat_local_answer(body, cloud_yes, local_answer.as_deref());
+        add_chat_think(body, think == Some(true));
         add_chat_project(body, project.as_deref(), private);
         // This build's own facts, for "is there an update?" and "update
         // Jarvis" answered in chat (2026-10-26). The value comes from Rust,
@@ -8517,6 +8528,17 @@ mod turn_tests {
         super::add_chat_local_answer(&mut trimmed, true, Some(&long));
         let kept = trimmed["local_answer"].as_str().unwrap_or_default();
         assert_eq!(kept.chars().count(), super::LOCAL_ANSWER_MAX_CHARS);
+    }
+
+    /// "Think harder and try again": `think` rides only when true.
+    #[test]
+    fn think_rides_only_when_asked() {
+        let mut yes = serde_json::Map::new();
+        super::add_chat_think(&mut yes, true);
+        assert_eq!(yes["think"], serde_json::json!(true));
+        let mut no = serde_json::Map::new();
+        super::add_chat_think(&mut no, false);
+        assert!(no.is_empty(), "{no:?}");
     }
 
     /// The app may know the PC treated the turn as private: the header's
