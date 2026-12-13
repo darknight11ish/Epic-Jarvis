@@ -124,7 +124,7 @@ def test_backoff_and_switch():
     a = P.answer(False, NOW)
     check("'Not now' keeps quiet for 1 day", abs(a["quiet_until"] - (NOW + DAY)) < 1, str(a))
     check("'Not now' says until when and where to turn them off",
-          "Tuesday 15 December" in a["said"] and "Settings" in a["said"] and a["said"] == a["message"],
+          "Tuesday 15 December" in a["said"] and "Coming up" in a["said"] and a["said"] == a["message"],
           a["said"])
     out = P.offer("I'll send Sam the file Friday", NOW + 60)
     check("while quiet: no offer, and why", out["offer"] is None and out["why"] == "quiet", str(out))

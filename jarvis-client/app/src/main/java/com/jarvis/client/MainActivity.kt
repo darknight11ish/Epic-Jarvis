@@ -2110,6 +2110,8 @@ class MainActivity : FragmentActivity() {
         val projectChat by chat.project.collectAsState()
         // A project Atlas OFFERS because the words named it (net/ProjectOffer.kt).
         val projectOffer by chat.projectOffer.collectAsState()
+        // A reminder Atlas OFFERS for a typed promise (net/PromiseOffer.kt).
+        val promiseOffer by JarvisRuntime.promiseOffer.collectAsState()
         // "Think about this one" (the owner's decision of 2026-10-11): the
         // owner asked Jarvis to think about the NEXT question. Collected here
         // so the key beside the chat box lights while it is on, and goes out
@@ -4552,6 +4554,7 @@ class MainActivity : FragmentActivity() {
                             temporary = temporaryChat,
                             projectChat = projectChat?.name,
                             projectOffer = projectOffer?.name,
+                            promiseOffer = promiseOffer?.question,
                             // "Think about this one" (the owner's decision of
                             // 2026-10-11): the key beside the chat box asks
                             // Jarvis to think about the next question, and
@@ -4822,6 +4825,8 @@ class MainActivity : FragmentActivity() {
                                 // makes Jarvis stricter. A PC without it says so.
                                 onAcceptProjectOffer = { JarvisRuntime.acceptProjectOffer() },
                                 onDeclineProjectOffer = { JarvisRuntime.declineProjectOffer() },
+                                onAcceptPromiseOffer = { JarvisRuntime.acceptPromiseOffer() },
+                                onDeclinePromiseOffer = { JarvisRuntime.declinePromiseOffer() },
                                 onToggleTemporary = {
                                     JarvisRuntime.setTemporaryChat(!chat.temporary.value)
                                         ?.takeIf { it == com.jarvis.client.net.TemporaryChat.UNAVAILABLE }

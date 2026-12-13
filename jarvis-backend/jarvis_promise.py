@@ -15,8 +15,9 @@ reminder" (section 83).
 
 HOW, all on this PC and none of it by the AI model:
   * the apps send the line the owner just TYPED, and only that line - never
-    a pasted one, a voice transcript, a project chat or an Incognito chat
-    (the apps decide; this module never reads chat history);
+    a pasted one, a voice transcript, a picture's caption, an Incognito chat
+    or a temporary one (the apps decide; this module never reads chat
+    history);
   * plain code looks for a first-person promise ("I'll", "I will", "I need
     to", "I have to", "I'm going to", "I promised to", "I must") followed
     by what to do and a day or time. The day and time are read by
@@ -86,7 +87,7 @@ NO_LABEL = "Not now"
 QUESTION = "Want a reminder at {when} to {title}?"
 SAID_SET = "Reminder set for {when}: {title}."
 SAID_NO = ("OK. Atlas will not offer a reminder for a promise again until {until}. "
-           "You can turn these offers off in Settings.")
+           "You can turn these offers off under Coming up.")
 SAID_ON = "Atlas will offer a reminder when you promise to do something on a day."
 SAID_OFF = "Atlas will not offer reminders for your promises."
 SAID_DAMAGED = ("The record of your answers to these offers could not be read, so Atlas "
