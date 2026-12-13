@@ -228,7 +228,7 @@ words (`stream.rs:18-20`, `JarvisRuntime.kt:662-665`).
 | `appearance` | Re-reads `/api/appearance` and repaints the tray, every window and the HUD (`stream.rs` → `appearance::refresh_from_server`; before 2026-09-23 it did nothing, so a phone change arrived only on reopen). Since 2026-09-28 it also rings when an animal switch changes (`{"part": "animal", "animal": {...}}`, §93); the document then carries the new `animal` values, and every window keeps them for its face frames (`jarvis-link.js`, `animal-shared.js`) | Re-reads the shared document (`JarvisRuntime.refreshAppearance`), `animal` included (`AppearanceStore.animal`) |
 | `sky` | **Since 2026-09-28** (`jarvis_sky.py`, §89): `{"changed": true}` only - never the town, a position or the weather - on every change that lands (and a card raised or answered). Fanned out; `sky-feed.js` (Settings, the Widget, the floating face) and Settings' own section read `GET /api/sky` again at once | Reads `GET /api/sky` again (`JarvisRuntime.onEvent` -> `sky()`), so the face and Appearance show it now |
 | `memory_saved` | Brain: the quiet "Jarvis remembered N things" line; re-reads the auto list and `memory_facts` (`brain.js` `noteMemorySaved`/`onEvent`). Automatic learning saved facts without a card (`auto-learn.patch`; §19); the data is flat, `{"ids": [<fact id>, ...]}` - fact ids only, never the words. The animal faces nod once (the Widget, the floating face and the HUD relay it into their face frames, `face-moments.js`) - never while App lock or "Hide memory lists and chat history" is on, or before the app knows (`get_lock_flags`) | The same line on the phone's Brain screen; the list re-reads (`JarvisRuntime.onMemorySaved`), and the animal nods once (`face/AnimalNow.kt`) - never while App lock or "Hide memory lists" is on. Never a notification. |
-| `schedule` | A timer, alarm or reminder went off, or Coming up changed: `{"id", "kind", "state": "fired" \| "changed" \| "ready", "late"?}` only, never the words (`jarvis_schedule.py`, section 21). On `fired` the Rust reads the job by id and shows a Windows toast (`brain/schedule.rs` `toast_fired`, only the kind's lock-screen words while App lock or hiding is on) - except for a briefing, whose toast comes on `ready` (`brain/briefing.rs` `toast_ready`, always only "Jarvis: your morning briefing is ready.", section 22); the Brain reads Coming up again, and the briefing too for kind `briefing` (`brain.js`) | the Brain's Coming up reads itself again; on `fired` the job is read by id and shown as a notification, the lock screen showing only the kind (`JarvisRuntime.onScheduleEvent`, `ScheduleNotifier`). For kind `briefing`: the Brain's Morning briefing reads itself again, and on `ready` (not `fired`) a notification with only the fixed words, which opens the Brain (`JarvisRuntime.onBriefingReady`) |
+| `schedule` | A timer, alarm or reminder went off, or Coming up changed: `{"id", "kind", "state": "fired" \| "changed" \| "ready", "late"?, "done"?}` only, never the words. `done: true` rides a `changed` event only when the owner ticked a to-do off (`act("done")`, 2026-12-12), and the faces give one small cheer for it (`face-moments.js`, `AnimalNow.scheduleEvent`) (`jarvis_schedule.py`, section 21). On `fired` the Rust reads the job by id and shows a Windows toast (`brain/schedule.rs` `toast_fired`, only the kind's lock-screen words while App lock or hiding is on) - except for a briefing, whose toast comes on `ready` (`brain/briefing.rs` `toast_ready`, always only "Jarvis: your morning briefing is ready.", section 22); the Brain reads Coming up again, and the briefing too for kind `briefing` (`brain.js`) | the Brain's Coming up reads itself again; on `fired` the job is read by id and shown as a notification, the lock screen showing only the kind (`JarvisRuntime.onScheduleEvent`, `ScheduleNotifier`). For kind `briefing`: the Brain's Morning briefing reads itself again, and on `ready` (not `fired`) a notification with only the fixed words, which opens the Brain (`JarvisRuntime.onBriefingReady`) |
 | `focus` | A focus session started, changed or ended - `{"state": "started" \| "changed" \| "ended"}` - or has a line to say, `{"state": "callout", "seq"}`; never what was in front (section 26). The Brain's Work tab and the widget read `GET /api/focus` again (`brain.js`, `widget.js`); on `callout` the Rust fetches the line as SOUND from this PC only and the Jarvis bar plays it (`brain/focus.rs` `play_callout`). `started`/`changed`/`ended` also turn the animal faces' focus buddy on and off (`face-moments.js`) | the Brain's Focus session reads itself again (`JarvisRuntime.onEvent` -> `focusTick`), and the animal's focus buddy follows `started`/`changed`/`ended` (`face/AnimalNow.kt`); a `callout` is ignored - the line is the PC's alone |
 | `live` | Jarvis Live changed: the whole `GET /api/voice/live` object - fixed words and numbers only, never anything said (section 63). The desktop's watcher reads the session itself once a second while Live is on here (`live.rs`); a session on the PHONE shows in the Jarvis bar too (the review of 2026-09-28; the tray marks only a session on this PC), and Brain → Now shows it as one readable line | Reads `GET /api/voice/live` again (`JarvisRuntime.onEvent` -> `liveRead`) |
 | `deep` | A deep question finished: `{"id", "state": "done" \| "failed"}` only, never the question or the answer (`jarvis_big_model.py`, section 14). Nothing in Rust reads for it (`stream.rs`); it is fanned out, and the Brain re-reads `GET /api/deep` (`brain.js`, Deep questions). `done` makes the animals' orb glow once - "a long answer is ready" (`face-moments.js`); the robot, which has no orb, brightens its eyes and fins once instead | Re-reads `/api/deep` and `/api/big-model` (`JarvisRuntime.onEvent`: `refreshDeep`, `refreshBigModel`); `done` makes the animal's orb glow once, the robot's eyes and fins (`face/AnimalNow.kt`) |
@@ -1636,6 +1636,17 @@ same audio already goes to this PC over loopback); the phone runs the same
 model on the phone. `/api/voice/status` carries `turn`: `{enabled,
 available, threshold, ask_after_ms: 200, max_pause_ms: 2000, engine, why}` -
 `enabled` (`[voice] turn_enabled`) governs both listeners.
+
+**`wake` in the turn answer (2026-12-12).** While listening for "Hey Atlas" is
+on, the answer also carries `"wake": {"heard": bool}`: the wake spotter run on
+the window's first 2.5 s (`WAKE_PEEK_SECONDS`), beside the turn model so the
+answer is no slower (it is dropped if not ready within 0.25 s). The spotter
+only - no words, no voice check, nothing kept. The desktop uses it to show
+"heard you" on the mic at the first pause after the phrase
+(`voice-wake-spotted`, once per utterance, never in Live), as the phone buzzes;
+whether Atlas answers is still decided by `hear()` on the finished clip. The
+field is absent when listening is off or no spotter can run, and an older
+desktop ignores it.
 
 **The fast path (2026-10-21, the audit's V3): raw PCM in process, and the
 picture built as the audio arrives.** `jarvis_turn.predict_pcm()` takes the
@@ -13338,6 +13349,10 @@ and nothing is applied - this stays a report.
 The check above still only reports. `POST /api/tool_updates/apply` `{"kind": "python"|"model"|"all", "name": "<optional>"}` now updates what the LAST check listed as outdated, and nothing else, behind one approval card per update, raised one after another in the background (answer 202 `{ok, waiting, cards, skipped, not_updated}`; 409 when the check has not run or nothing matches; 400 for a bad kind). Each card is the existing action for that change - `modify_own_code` for a Python package (`pip install name==target` in Jarvis's own Python, no shell), `download_model` for an Ollama model (a re-pull of the same name). A no, or a tier that is not `ask`, runs nothing and ends the run. A Python package released under seven days ago (or on an unknown date) is held back and said so. Nothing is remembered: every update asks again. Rust crates, Ollama itself, skills and connectors are never updated here - there is nothing Atlas can compare them with (skills are copied from a folder the owner picks; MCP servers are installed once by hand and `jarvis_mcp` refuses npx/uvx).
 
 `POST /api/tool_updates/check` `{"models": true}` checks the installed Ollama models against `registry.ollama.ai` (a fourth website, so it has its own one-time card; flag `models_approved` in `tool_updates.json`) and adds an "Ollama models" group to the report. `GET /api/tool_updates` now also carries `apply` (`running`, `queue`, `results`) and `models_approved`. Chat: "update my tools / models / packages" starts the cards; it is the same on the phone and the desktop because both talk to the same chat.
+
+### 53.7 Undoing an update (added 2026-12-13) - the versions are saved first
+
+Just before the first `pip install` of an update run (after that update's yes), every installed Python package and its exact version is saved to a dated file in `tool_update_snapshots/` in the settings folder, written atomically; `index.json` beside it records each file's SHA-256, and only the newest 10 are kept. If the list cannot be saved, nothing is installed (that row's outcome is `refused`). When the run ends the versions are read again: `GET /api/tool_updates` `apply.changes` is `{changed: {name: [old, new]}, added, removed, words}`, and `apply.undo` is `{snapshot, taken_at, words}` for the newest update that changed something, until it is undone. `POST /api/tool_updates/undo` `{"snapshot": "<optional id>"}` raises ONE `tool_update_undo` card (tier `ask` only; `hard`/`local`; two presses, like `modify_own_code`) listing every package and the exact version it goes back to, and every package the update added; on a yes it runs `pip install --no-deps --no-input name==old ...` and `pip uninstall -y` for the added ones, then reads the versions again. Answers: 202 `{ok, waiting, snapshot, plan, words, message}`; 409 when there is nothing to undo, it was already undone, or the snapshot is missing, changed since it was saved, or does not match its record; 503 for a tier that is not `ask`. The result lands in `apply.undo_result`. Each snapshot is undone once (a failed undo can be asked again). Models are not covered. Chat: "undo the tool update".
 
 ## 54. "Who are you?" (added 2026-09-27)
 
@@ -32618,9 +32633,9 @@ may do; nothing is applied until the owner taps Add. The PC's own sentence says 
 - While App lock, "Hide memory lists and chat history" or a phone with no secure lock screen is in
   force, the phone does not use the custom layout at all: `NotificationStyle.plan(...)` returns null
   and the notification is built exactly as it was before this feature existed.
-- A style changes how the words are drawn and nothing else. On 2026-11-02 the owner asked for an
-  Approve button on the approval notification itself; that button (and its five-point security
-  envelope) is §177's, and a style may not alter it. Deny and the tap-through are unchanged.
+- A style changes how the words are drawn and nothing else. The approval notification's buttons
+  are §177's - since 2026-12-13 Review in Atlas and Deny, never Approve - and a style may not alter
+  them. Deny and the tap-through are unchanged.
 
 ### What it does not style
 
@@ -34689,6 +34704,15 @@ guessing.
   Jarvis's own app - which is the only thing that guard protects. Without this
   the feature would be refused every time it was asked FROM the phone, because
   that is where the Jarvis app is in front. A `tap` is still refused there.
+- **Never a bank, wallet, password or code app (2026-12-12).** Before every
+  step except `open_app`/`play`, `run()` asks the phone which app is in front
+  (`denied_app_in_front`) and refuses one on `jarvis_app_control.denied_app()`'s
+  hard list - banking, wallet and payment apps, password managers, two-step
+  code apps, the mesh/VPN apps, Android's permission controller and the app
+  installer. A screenshot or screen read is refused there too. Android Settings,
+  the dialer, the messages app and the system screens stay reachable behind the
+  card on this route (`_ADB_CARDED_NOT_REFUSED`). No setting or trust level
+  changes this.
 - **`play` is honest about what it does.** It opens the app on that app's own
   search address for the words the owner said. On the phone that is a search
   shown in the app; whether music starts without one tap depends on the app.
@@ -35038,7 +35062,23 @@ printing every literal command, still opt-in. This section adds the management
 of the list; it does not add a way to open an app without a card, a second
 permission model, or a bulk approval.
 
-## 177. Approving a card from an Android notification, with Deny, Approve and Review (phone, added 2026-11-02)
+## 177. Approval notifications on Android: Review and Deny, never Approve (phone, added 2026-11-02, changed 2026-12-13)
+
+**Current rule (2026-12-13, the owner's choice): every Approve opens the card first.** The phone's
+approval notification offers **Review in Atlas** and, where `notice.deny_ok` allows it, **Deny** -
+and no Approve, whatever App lock says. The words a notification shows are the PC's `notice`, built
+from the action's name and never from what the card would change, so the notification cannot show
+what is being approved. Review opens Atlas on that card; the card's own Approve, with its own
+fingerprint and signed-approval path (unchanged), is the only place an approval is given on the
+phone. The desktop already refused a notification Approve (`jarvis-desktop/src-tauri` `commands.rs`).
+What was removed: the direct small-card Approve (`EventService.ACTION_APPROVE`), the in-app Approve
+(`InternalLaunch.APPROVE_ACTION`, its proof check and `MainActivity`'s notification-approve effect)
+and the forced check for it (`notificationApproveNeedsCheck`). An older build's Approve still in the
+drawer after an update is read exactly like Review: `InternalLaunch.OLD_APPROVE_ACTION` focuses the
+card and decides nothing, and the old service action only starts the link. Still no backend change
+and no new route. **Everything below is the 2026-11-02 design, kept as the record of what was built
+and then taken back; where it says Approve, that button no longer exists.**
+
 
 The owner asked, 2026-11-02: *"make sure i can approve jarvis cards through an android
 notification with a deny or approve button or tap too see more button if the summary that's short
@@ -35111,11 +35151,11 @@ both routes end at the existing `/api/approve`.
 
 | File | What it holds |
 |---|---|
-| `jarvis-client/app/src/main/java/com/jarvis/client/service/ApprovalNotificationPolicy.kt` | the pure policy: which buttons, the 240-character line, the unlock flags, the public words, the clear rule |
-| `.../service/ApprovalNotifier.kt` | turns the policy into two actions, the redacted public version, and the cancel pass |
-| `.../service/EventService.kt` | the direct small-card approve, re-checked against the live queue |
-| `.../MainActivity.kt` | the proof-gated in-app approve: opens the card, forces the check, then the existing `decide` |
-| `.../InternalLaunch.kt` | `APPROVE_ACTION` and the proof/freshness decision (`approvesApproval`) |
+| `jarvis-client/app/src/main/java/com/jarvis/client/service/ApprovalNotificationPolicy.kt` | the pure policy: Review and Deny only (no approve value exists), the public words, the clear rule |
+| `.../service/ApprovalNotifier.kt` | turns the policy into Review and Deny actions, the redacted public version, and the cancel pass |
+| `.../service/EventService.kt` | the notification's Deny, re-checked against the live queue; no approve (removed 2026-12-13) |
+| `.../MainActivity.kt` | `readApprovalIntent`: Review, the body tap and an old build's Approve all only focus the card |
+| `.../InternalLaunch.kt` | `OLD_APPROVE_ACTION`, kept only so a stale notification opens the card (2026-12-13) |
 
 ### 177.4 Tests, and what is not proved here
 
