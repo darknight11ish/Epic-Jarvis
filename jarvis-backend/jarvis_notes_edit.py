@@ -4085,6 +4085,22 @@ def _delete_target(vault: Path, rel: str, taken=None) -> str:
     raise OSError("the trash folder already holds too many notes with that name")
 
 
+def _record_in_atlas_trash(rows, by: str) -> None:
+    """Tell Atlas's trash bin (jarvis_trash.py, 2026-12-13) which notes just moved
+    into `.trash`, so its list, its restore and its keep-time timer cover them.
+
+    The notes are ALREADY safe in `.trash` when this runs, so it never raises and
+    never changes the answer: a backend without jarvis_trash.py, or a record that
+    cannot be written, leaves the note in `.trash` exactly as before - listed as
+    "not put here by Atlas", which Atlas never deletes on its own."""
+    try:
+        import jarvis_trash as T
+        T.record_vault_moves([(r["rel"], r["target"], r.get("bytes", 0)) for r in rows],
+                             by=by)
+    except Exception:                                       # noqa: BLE001
+        pass
+
+
 def _delete_preview(plan: dict) -> str:
     """The sentence the conversation and the card both start from."""
     n = plan["n"]
@@ -4199,10 +4215,10 @@ def _deleted_words(plan: dict) -> str:
                 "folder.")
     if n == 1:
         return (f'Moved "{plan["names"][0]}" into the vault\'s .trash folder. You can '
-                "put it back from Windows Explorer.")
+                "put it back from Trash in Settings, or from Windows Explorer.")
     return (f'Moved {n} notes into the vault\'s .trash folder: '
             + ", ".join(f'"{p}"' for p in plan["names"])
-            + ". You can put one back from Windows Explorer.")
+            + ". You can put one back from Trash in Settings, or from Windows Explorer.")
 
 
 def _delete_worker(job_id: str, plan: dict, gate_check) -> None:
@@ -4250,6 +4266,7 @@ def _delete_worker(job_id: str, plan: dict, gate_check) -> None:
                     paths=[] if plan["hidden"] else list(plan["names"]),
                     message=_deleted_words(plan))
             _audit("deleted", {"job": job_id, "count": plan["n"]})
+            _record_in_atlas_trash(moved, "notes-delete")
         except Exception as exc:                            # noqa: BLE001
             put_back, stuck = [], []
             for row in moved:
@@ -4697,6 +4714,7 @@ def _merge_worker(job_id: str, plan: dict, gate_check) -> None:
             _audit("merge_failed", {"job": job_id, "why": "write",
                                     "stuck": len(stuck)})
             return
+        _record_in_atlas_trash(moved, "notes-merge")
         _finish(job_id, state="saved", target=plan["into"], count=plan["n"],
                 paths=[] if plan["hidden"] else list(plan["names"]),
                 message=_merged_words(plan))
