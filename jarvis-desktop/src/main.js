@@ -6069,6 +6069,21 @@ listen("voice-speech-started", () => {
   stopSpeaking();
 });
 
+/** "Hey Atlas" was heard at the start of what you are saying (voice.rs
+ *  `VOICE_WAKE_SPOTTED`, at the first short pause): the mic shows "heard
+ *  you" for a moment, as the phone buzzes. Light only, no sound - a chime
+ *  now would be recorded into the sentence you are still saying. Whether
+ *  Atlas answers is still decided when the sentence ends ("voice-heard"). */
+let wakeCueTimer = 0;
+listen("voice-wake-spotted", () => {
+  if (!state.autoListening || !dom.mic) return;
+  dom.mic.dataset.wake = "heard";
+  clearTimeout(wakeCueTimer);
+  wakeCueTimer = setTimeout(() => {
+    delete dom.mic.dataset.wake;
+  }, 2500);
+});
+
 /** The HUD's mic button (voice.rs `summon_push_to_talk`): the quickbar is
  *  already on screen by the time this arrives. Focus the mic and say how to
  *  use it, in words a sighted owner sees too (the placeholder) and not only

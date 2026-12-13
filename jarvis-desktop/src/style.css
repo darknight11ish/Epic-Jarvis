@@ -609,13 +609,23 @@ html[data-state="approval"] .reactor::after {
   color: var(--accent);
 }
 
+/* "Hey Atlas" was heard at the start of what is being said (main.js,
+   "voice-wake-spotted"): a short ring around the mic while the owner is
+   still talking. It clears itself after 2.5 s. */
+#mic[data-auto="true"][data-wake="heard"] {
+  background: var(--accent-faint);
+  border-color: var(--border-accent);
+  animation: mic-pulse 0.8s ease-in-out 2;
+}
+
 @keyframes mic-pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.55; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #mic[aria-pressed="true"] {
+  #mic[aria-pressed="true"],
+  #mic[data-auto="true"][data-wake="heard"] {
     animation: none;
   }
 }
