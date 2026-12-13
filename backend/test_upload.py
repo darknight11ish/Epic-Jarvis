@@ -399,6 +399,76 @@ def t_the_happy_path_is_chunked_and_lands():
           sorted(p.name for p in (into / U.SUB).iterdir()))
 
 
+def t_two_uploads_of_one_name_never_overwrite():
+    """The landing name is RESERVED (O_CREAT|O_EXCL), never checked-then-written.
+
+    Up to 3 uploads finish at once. The old code asked "is the name free?" and
+    moved the file there a moment later, so two uploads could pick the same
+    name and the second os.replace silently overwrote the first.
+    """
+    fresh()
+    into, = listed("Documents")
+    sub = into / U.SUB
+    sub.mkdir()
+    (sub / "Same.pdf").write_bytes(b"the owner's own file")
+    (sub / "Same (2).pdf").mkdir()                  # a FOLDER holding a name counts too
+    got = U._claim_free_name(str(sub), "Same.pdf")
+    check("a taken name (file or folder) moves on to the next number",
+          os.path.basename(got) == "Same (3).pdf", got)
+    check("the free name is reserved at once with an empty file",
+          os.path.isfile(got) and os.path.getsize(got) == 0, got)
+    os.remove(got)
+
+    parts = TMP / "parts"
+    shutil.rmtree(parts, ignore_errors=True)
+    parts.mkdir()
+    count = 12
+    staged = []
+    for i in range(count):
+        part = parts / f"{i}.part"
+        part.write_bytes(f"upload number {i}".encode())
+        staged.append(part)
+    start = threading.Barrier(count)
+    results = [None] * count
+
+    def land(i):
+        start.wait()                                # all finish at the same moment
+        results[i] = U._land({"into": str(into), "name": "Same.pdf"}, str(staged[i]))
+
+    threads = [threading.Thread(target=land, args=(i,)) for i in range(count)]
+    for th in threads:
+        th.start()
+    for th in threads:
+        th.join()
+    landed = [r[0] for r in results if r and r[0]]
+    check("every one of the uploads landed", len(landed) == count, results)
+    check("... each under its OWN name", len(set(landed)) == count, sorted(landed))
+    check("... and every upload's bytes are still there (none overwritten)",
+          sorted(Path(p).read_bytes() for p in landed)
+          == sorted(f"upload number {i}".encode() for i in range(count)))
+    check("the owner's file of the same name is untouched",
+          (sub / "Same.pdf").read_bytes() == b"the owner's own file")
+
+    # A move that fails must not leave the empty placeholder behind.
+    part = parts / "fail.part"
+    part.write_bytes(b"bytes")
+    real_replace = U.os.replace
+
+    def broken(src, dst):
+        raise OSError("disk said no")
+
+    U.os.replace = broken
+    try:
+        final, why = U._land({"into": str(into), "name": "Fails.pdf"}, str(part))
+    finally:
+        U.os.replace = real_replace
+    check("a failed move says it could not save", final is None and why == U.COULD_NOT_SAVE,
+          (final, why))
+    check("... and leaves no empty file under that name", not (sub / "Fails.pdf").exists(),
+          sorted(p.name for p in sub.iterdir()))
+    shutil.rmtree(parts, ignore_errors=True)
+
+
 # ==========================================================================
 #   3. the card, and the order of things
 # ==========================================================================
@@ -1227,6 +1297,7 @@ def t_it_opens_no_socket_and_runs_no_program():
 def main() -> int:
     tests = (t_the_route_contract,
              t_the_happy_path_is_chunked_and_lands,
+             t_two_uploads_of_one_name_never_overwrite,
              t_the_card_is_raised_before_anything_lands,
              t_a_denied_card_leaves_nothing,
              t_the_sha256_and_the_size_are_checked,
