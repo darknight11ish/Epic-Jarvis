@@ -303,8 +303,9 @@ class FindAnythingTest {
             // draw a card for each.
             // 138 -> 139 (2026-12-12): the Workout coach, `brain.work.workout`,
             // drawn as a card in both apps.
+            // 139 -> 140 (2026-12-13): `settings.show-where`, a new settings place.
             "the catalogue must still carry the names at all",
-            139,
+            140,
             MenuCatalog.MENUS.size,
         )
         assertTrue(
