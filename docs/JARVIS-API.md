@@ -31839,6 +31839,19 @@ POST /api/calendar/settings
 | `POST /api/calendar/act` | `{id, do:"delete"}` or `{id, do:"update", ...same fields...}` | 200 `{ok:true, id}` or `{ok:true, event, said}`; 404 `reason:"no_such_event"`; 400 `reason:"no_bulk"` for any bulk verb; 409 `reason:"off"` | **none** - see below |
 | `POST /api/calendar/settings` | `{on: true \| false}` | 200 `{ok:true, on, said}`; 400 when `on` is not a boolean | **none** - a preference you can change back in one press |
 
+**`.ics` files (2026-12-12).** `GET /api/calendar/export` answers `{ok, filename, ics, count}`:
+every stored event as one standard calendar file (a private backup; a read, no card).
+`POST /api/calendar/import` takes `{ics, commit}`. `commit:false` (the default) is a
+PREVIEW and saves nothing: it answers `{ok, committed:false, added:0, new:[...],
+already_here:[...], skipped:[{title, reason}], said}`. The same body with `commit:true`
+saves the `new` ones and answers `added`. Same title, day and time as an event already
+stored counts as `already_here`, so importing a file twice adds nothing. Repeats the
+calendar cannot express (every 2 weeks, named weekdays) import as one event and the
+item's `notes` says so. File text is kept as plain words only; at most 2 MB and 500
+events per file. 400 in words for a file that is not a calendar; no card, because it
+changes only the local calendar and the owner taps it after seeing the preview. The
+desktop and phone screens for it follow in their own pull requests.
+
 **`remind_minutes` rings (2026-12-12).** An event with `remind_minutes` puts its
 next reminder on the shared scheduler as an ordinary one-off `reminder` job
 (`source:"calendar"`, words "Calendar: Title at 14:30 - in 30 minutes"), due that
