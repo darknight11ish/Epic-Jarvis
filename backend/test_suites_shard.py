@@ -144,6 +144,29 @@ def t_a_shard_keeps_the_runner_order():
                   part[:3])
 
 
+def t_the_shards_are_balanced_by_time():
+    """Four shards carry about the same time, not the same count (2026-12-12).
+
+    The position split once gave one shard 22 minutes and another 9. The
+    time-balanced deal can never leave two shards further apart than the
+    single heaviest suite, which is the bound checked here."""
+    suites = sorted(HERE.glob("test_*.py"))
+
+    def secs(s):
+        return R.SUITE_SECONDS.get(s.name, R.DEFAULT_SUITE_SECONDS)
+    heaviest = max(secs(s) for s in suites)
+    for total in (2, 4, 8):
+        loads = [sum(secs(s) for s in R.shard_suites(suites, (i, total)))
+                 for i in range(1, total + 1)]
+        check(f"shard count {total}: no two shards differ by more than the "
+              f"heaviest suite ({heaviest}s)", max(loads) - min(loads) <= heaviest,
+              loads)
+    check("every suite named in SUITE_SECONDS still exists (a stale name is "
+          "harmless, but it means the table wants refreshing)",
+          set(R.SUITE_SECONDS) <= {s.name for s in suites},
+          sorted(set(R.SUITE_SECONDS) - {s.name for s in suites}))
+
+
 def t_out_of_range_shards_are_refused():
     """Exit 2, a plain sentence, and nothing staged - for every bad value."""
     root = Path(tempfile.mkdtemp(prefix="jarvis-shard-refuse-"))
@@ -223,6 +246,7 @@ def t_the_command_line_really_applies_the_split():
 
 if __name__ == "__main__":
     for fn in (t_the_shards_partition_the_runner_suite_list,
+               t_the_shards_are_balanced_by_time,
                t_a_shard_keeps_the_runner_order,
                t_out_of_range_shards_are_refused,
                t_a_shard_with_no_suites_is_a_failure,

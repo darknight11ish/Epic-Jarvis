@@ -66,6 +66,13 @@ object ScheduleNotifier {
     /** Dedicated channel for reminders, timers, and briefings (owner decision, 2026-09-30). */
     const val SCHEDULE_CHANNEL_ID = "jarvis_schedule"
 
+    /**
+     * Finished background jobs (2026-12-12). Their own LOW channel: a finished
+     * job is a status line the owner did not ask to be woken for, and on the
+     * HIGH reminders channel it popped up and made a sound every time.
+     */
+    const val JOB_DONE_CHANNEL_ID = "jarvis_jobs_done"
+
     /** The kinds that carry a Snooze (jarvis_schedule.SNOOZABLE). */
     private val SNOOZABLE = com.jarvis.client.net.Schedule.SNOOZABLE
 
@@ -361,9 +368,9 @@ object ScheduleNotifier {
     }
 
     /**
-     * A background job that ENDED (2026-11-16), on the same channel as a
-     * reminder ([SCHEDULE_CHANNEL_ID], "Reminders and timers") because that is
-     * the one the owner already allows for "Jarvis has something to tell me",
+     * A background job that ENDED (2026-11-16), on its own quiet channel
+     * ([JOB_DONE_CHANNEL_ID], "Finished tasks", LOW since 2026-12-12 - it used
+     * to share the HIGH reminders channel and so popped up and made a sound),
      * and on its own notification id ([NotificationIds.JOB_DONE]) because
      * [posted] reconciles that channel's job-keyed posts against
      * `GET /api/schedule`, and a background job is not in that list - sharing
@@ -398,7 +405,7 @@ object ScheduleNotifier {
             return false
         }
         val tag = com.jarvis.client.net.Jobs.doneKey(jobId, state)
-        val n = NotificationCompat.Builder(context, SCHEDULE_CHANNEL_ID)
+        val n = NotificationCompat.Builder(context, JOB_DONE_CHANNEL_ID)
             .setLocalOnly(!JarvisRuntime.watchNotificationsAllowed())
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
@@ -407,7 +414,7 @@ object ScheduleNotifier {
             // A status line, never an alarm: it does not ring, does not repeat
             // and is not ongoing. The owner did not ask to be woken.
             .setCategory(NotificationCompat.CATEGORY_STATUS)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(locked(context, lockScreen))
             .setAutoCancel(true)

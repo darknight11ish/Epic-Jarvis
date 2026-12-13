@@ -1766,6 +1766,9 @@ FILES_CONVERT_ACTION = "convert_images"
 #: The one write of `make_file` (jarvis_office.py, 2026-12-11): a NEW spreadsheet,
 #: document or slide file inside a listed folder, one card each.
 FILES_OFFICE_ACTION = "office_create_file"
+#: The one write of `transcribe` (jarvis_transcripts.py, 2026-12-12): ONE new
+#: transcript file beside a recording in a listed folder, one card each.
+FILES_TRANSCRIPT_ACTION = "recording_transcript_write"
 #: One answer reads at most this many parts of documents - a part is at most
 #: jarvis_documents.PART_TOKENS (1,200), and the 8 GB card's whole working
 #: memory is about 8,000 tokens (docs/feasibility-2026-09-26/hardware.md).
@@ -1983,6 +1986,18 @@ def _prepare_my_files(args: dict):
         except Exception as exc:                  # noqa: BLE001
             return None, f"Make an office file (unavailable: {type(exc).__name__})"
         return OFFICE.prepare(args)
+    if action in ("transcribe", "transcripts"):
+        # A recording into ONE new transcript file beside it (jarvis_transcripts.py,
+        # 2026-12-12). `transcribe` checks everything and returns the card's
+        # words; nothing is written until the ordinary card says yes.
+        # `transcripts` only reads the job list (names and counts, never words).
+        try:
+            import jarvis_transcripts as TR
+        except Exception as exc:                  # noqa: BLE001
+            return None, f"Make a transcript (unavailable: {type(exc).__name__})"
+        if action == "transcripts":
+            return {"status": True}, "See how the recordings being transcribed are going"
+        return TR.prepare(args)
     try:
         import jarvis_documents as DOCS
     except Exception as exc:
@@ -2082,6 +2097,19 @@ def _run_my_files(args: dict, plan_obj, **_) -> dict:
         if not state:
             return {"ok": False, "error": "that file was not worked out, so nothing was written."}
         return OFFICE.make(state)
+    if action in ("transcribe", "transcripts"):
+        try:
+            import jarvis_transcripts as TR
+        except Exception as exc:                  # noqa: BLE001
+            return {"ok": False, "error": f"making transcripts is not available here "
+                                          f"({type(exc).__name__})"}
+        if action == "transcripts":
+            return TR.status()
+        state = plan_obj if isinstance(plan_obj, dict) else None
+        if not state or not state.get("recording"):
+            return {"ok": False, "error": "that recording was not worked out, so nothing "
+                                          "was started."}
+        return TR.run(state)
     try:
         import jarvis_documents as DOCS
     except Exception as exc:                      # noqa: BLE001
@@ -3658,6 +3686,18 @@ def _propose_plan_refusal(watch: "_TurnWatch") -> str:
 # changing the owner's own configuration, so no new gate action, no new tier
 # and no new card wording is invented here.
 SETTINGS_TOOL = "change_setting"
+
+#: The peer the settings tool hands every setter (DEF-034, 2026-12-12). A model
+#: turn cannot say which device asked, and `jarvis_owner_check.from_this_pc`
+#: treats an empty peer as "cannot be placed, so NOT this PC" (fail closed).
+#: None would mean "this PC" and is exactly what must not be passed.
+SETTINGS_TOOL_PEER = ""
+#: Said instead of a setter's own "only on your PC" words: the owner may well
+#: be AT the PC, and the honest reason is that a chat answer cannot tell.
+SETTINGS_PC_ONLY_WORDS = (
+    "That setting can only be changed from this PC, and a change I make in a "
+    "chat answer cannot prove which device asked, so nothing was changed. "
+    "Change it in Settings on your PC, or say it to me directly on the PC.")
 
 #: The gate action SETTINGS_TOOL resolves to, through jarvis_gate's own
 #: `_TOOL_ACTIONS` table: `"change_setting": "change_own_config"`, added there
@@ -7953,14 +7993,16 @@ TOOLS: dict = {
         "read_media: one recording's words. search_media: stored spoken and "
         "on-screen recording words. convert: pictures to one PDF, or one "
         "picture to another format. make_file: a NEW spreadsheet, document or "
-        "slides file.",
+        "slides file. transcribe: a recording into a NEW transcript file beside it. "
+        "transcripts: how those are going.",
         {"type": "object", "properties": {
             "action": {"type": "string", "enum": ["find", "search", "read", "map", "read_media",
-                                                  "search_media", "convert", "make_file"]},
+                                                  "search_media", "convert", "make_file",
+                                                  "transcribe", "transcripts"]},
             "words": {"type": "string", "description": "a few words; for read, the part; for map, "
                                                        "the question"},
-            "path": {"type": "string", "description": "read / read_media: the full path; map: a "
-                                                      "folder or a project id"},
+            "path": {"type": "string", "description": "read / read_media / transcribe: the full "
+                                                      "path; map: a folder or a project id"},
             "part": {"type": "integer", "description": "read: which part, from its list"},
             "paths": {"type": "array", "items": {"type": "string"},
                       "description": "convert: the pictures, in order"},
@@ -7980,6 +8022,8 @@ TOOLS: dict = {
             if str((args or {}).get("action") or "").strip().lower() == "convert"
             else FILES_OFFICE_ACTION
             if str((args or {}).get("action") or "").strip().lower() == "make_file"
+            else FILES_TRANSCRIPT_ACTION
+            if str((args or {}).get("action") or "").strip().lower() == "transcribe"
             else "file_read"),
         instead={"notes_search": "For Obsidian or Joplin notes, use notes_search.",
                  "file_read": "For a PDF or Word file, use this, not file_read."}),
@@ -11377,7 +11421,8 @@ _NUDGE_TOOL_WORDS = {
     "calendar_read": ("calendar", "appointment", "meeting", "schedule"),
     "email_check": ("email", "inbox", "messages", "mail"),
     "notes_search": ("notes", "search", "find", "jot"),
-    "my_files": ("files", "document", "folder", "find", "spreadsheet", "slides"),
+    "my_files": ("files", "document", "folder", "find", "spreadsheet", "slides",
+                 "transcript"),
     "home_control": ("light", "turn off", "switch", "dim", "lock", "unlock"),
     "home_read": ("light", "door", "thermostat", "locked", "state"),
     "todo_add": ("to-do", "todo", "task", "list"),
@@ -15071,7 +15116,8 @@ TOOL_HINTS = {
     "my_files": (r"\bfiles?\b", r"\bdocuments?\b", r"\bfolder\b", r"\bfind\b",
                  r"\binvoice\b", r"\bpdf\b", r"\blease\b", r"\bagreement\b", r"where is",
                  r"\bspreadsheet\b", r"\bexcel\b", r"\bslides?\b", r"\bslide deck\b",
-                 r"\bpowerpoint\b", r"\bword (doc|document)\b"),
+                 r"\bpowerpoint\b", r"\bword (doc|document)\b",
+                 r"\btranscri(?:be|bed|bing|pt|pts|ption)\b"),
     "send_file_to_phone": (r"\bsend\b.*\bfiles?\b", r"\bfiles?\b.*\bphone\b",
                            r"\bdownload\b", r"\bview (it|the file)\b",
                            r"\bto my phone\b"),
@@ -24105,11 +24151,13 @@ def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,
     number = (None if setting is not None or choice is not None or wake_word or browser
               else R.find_number_setting_words(asked))
     apply = None
+    receipt_f = None        # a bool or choice row gets an undo receipt (DEF-034)
     if setting is not None:
         if value not in ("on", "off"):
             return stop(SETTINGS_VALUE_WORDS)
         key = setting.key
-        apply = lambda: setting.set(value == "on")
+        receipt_f = {"key": key, "on": value == "on"}
+        apply = lambda: setting.set(value == "on", peer=SETTINGS_TOOL_PEER, local=None)
     elif choice is not None:
         # THE SETTING'S OWN VALUE LIST decides. A value it does not have is
         # answered with the real ones and changes nothing - the same sentence
@@ -24118,18 +24166,19 @@ def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,
         if chosen is None:
             return stop(R.choice_bad_words(choice))
         key = choice.key
-        apply = lambda: choice.set(chosen)
+        receipt_f = {"key": key, "value": chosen}
+        apply = lambda: choice.set(chosen, peer=SETTINGS_TOOL_PEER, local=None)
     elif wake_word:
         if value not in ("on", "off"):
             return stop(SETTINGS_VALUE_WORDS)
         key = "wake_word"
-        apply = lambda: R.set_wake_word(value == "on")
+        apply = lambda: R.set_wake_word(value == "on", peer=SETTINGS_TOOL_PEER, local=None)
     elif browser:
         mode = R.browser_mode_from_words(value)
         if mode is None:
             return stop(R.browser_mode_bad_words(value))
         key = "browser_mode"
-        apply = lambda: R.set_browser_mode(mode)
+        apply = lambda: R.set_browser_mode(mode, peer=SETTINGS_TOOL_PEER, local=None)
     elif number is not None:
         # The model sends the value as words ("three minutes", "180", "3 minutes").
         # Seconds is the unit every number setting's setter takes; a value the
@@ -24138,7 +24187,7 @@ def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,
         if seconds is None:
             return stop(_number_setting_words(number))
         key = number.key
-        apply = lambda: number.set(seconds)
+        apply = lambda: number.set(seconds, peer=SETTINGS_TOOL_PEER, local=None)
     else:
         # A TOOL'S OWN SWITCH, WHICH IS NOT A SETTING (2026-11-15). The owner
         # asked to be able to talk to Jarvis about what GitHub tools it has,
@@ -24172,24 +24221,33 @@ def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,
         if value not in ("on", "off"):
             return stop(SETTINGS_VALUE_WORDS)
         key = tool
-        apply = lambda: R.set_reading_tool(tool, value == "on")
-    # `peer`/`local` are deliberately NOT passed here, and that is a CHECKED
-    # claim rather than an oversight (2026-10-13, raised by a second reader).
-    # The spoken path passes them (jarvis_quick._run_settings_bool ->
-    # `setting.set(f["on"], peer=peer, local=local)`), so this is a real
-    # difference - and exactly one place in these 21 chains reads them:
-    # jarvis_limits.change refuses a `pc_only` row when the caller is not the
-    # PC. The six PC-notification switches this tool can reach are built with
-    # pc_only=False on purpose (jarvis_limits._notify_rows), so there is nothing
-    # in this table for them to refuse, and the answer cannot differ today.
+        apply = lambda: R.set_reading_tool(tool, value == "on",
+                                           peer=SETTINGS_TOOL_PEER, local=None)
+    # WHICH DEVICE ASKED (DEF-034, 2026-12-12). This used to pass no peer at
+    # all, and `jarvis_owner_check.from_this_pc(None)` answers True - so every
+    # model-driven change was treated as though it came from this PC. That was
+    # not only a future risk: `small_approvals` (loosening the fingerprint on
+    # small cards), Hands-free and the sky switches each check the PC, and a
+    # phone chat could reach them through this tool and pass. A model turn
+    # cannot say which device asked (run_local_turn carries no peer), so it
+    # now passes SETTINGS_TOOL_PEER, which `from_this_pc` reads as "not this
+    # PC": a PC-only change is refused here, and the owner makes it in Settings
+    # or by saying it directly, where the device is known.
     #
-    # What WOULD differ, and the reason this is written down: a future setter
-    # that gains a pc_only rule needs them threaded from the turn - run_local_turn
-    # does not carry peer/local at all - and until then, passing None is not a
-    # safe no-op. `jarvis_owner_check.from_this_pc(None, ...)` returns True, so
-    # None reads as "the PC" and a change asked for from the phone would be
-    # treated as though it came from the PC. Whoever adds such a rule must thread
-    # them; this comment is here so that is found, not rediscovered.
+    # THE UNDO RECEIPT (DEF-034). The spoken path writes one for every cardless
+    # bool or choice change, so "undo" in the same chat takes it back. This
+    # tool wrote none. It now uses the spoken path's own helper, after a real
+    # change only (ok and not waiting), so both doors leave the same record.
+    receipt_before = None
+    receipt_since = ""
+    receipt_q = None
+    if receipt_f is not None:
+        try:
+            import jarvis_quick as receipt_q
+            receipt_before = receipt_q._setting_before(setting or choice, receipt_f)
+            receipt_since = receipt_q._newest_receipt_id()
+        except Exception:                   # noqa: BLE001 - no receipt, change still runs
+            receipt_q = None
     try:
         got = apply()
     except Exception as exc:
@@ -24198,6 +24256,23 @@ def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,
     ok = bool(getattr(got, "ok", False))
     waiting = bool(getattr(got, "waiting", False))
     said = str(getattr(got, "said", "") or "")
+    if not ok and getattr(got, "refused_pc_only", False):
+        said = SETTINGS_PC_ONLY_WORDS
+    if ok and not waiting and receipt_q is not None and receipt_before is not None:
+        try:
+            label = receipt_q._setting_label(setting or choice)
+            if setting is not None:
+                summary = f"Turned {label} {value}"
+            else:
+                summary = f"Set {label} to {receipt_f['value']}"
+            receipt_q._settings_receipt(
+                getattr(watch, "conversation_id", "") or None, setting or choice,
+                receipt_before, {"kind": "bool" if setting is not None else "choice",
+                                 **receipt_f}, summary, since=receipt_since,
+                own_tool=receipt_q._self_receipt_tool(str(key)),
+                receipt_id=getattr(got, "receipt_id", ""))
+        except Exception:                   # noqa: BLE001 - the change already happened
+            pass
     if waiting:
         # The setting's own card is up, raised from the setter. It IS a card
         # this turn raised, so it counts against CARDS_PER_TURN like any other:
