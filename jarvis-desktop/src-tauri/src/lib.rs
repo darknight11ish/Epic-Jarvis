@@ -1332,6 +1332,10 @@ pub fn run() {
             brain::life_log::brain_mood,
             brain::life_log::brain_mood_set,
             brain::life_log::brain_mood_clear,
+            brain::workout::brain_workout,
+            brain::workout::brain_workout_save,
+            brain::workout::brain_workout_clear,
+
             day_counters::get_day_counters,
             day_counters::day_counters_change,
             brain::progress::brain_progress_activity,

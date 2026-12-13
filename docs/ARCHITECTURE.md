@@ -3079,6 +3079,8 @@ backend routes, in both directions; the rest are listed here only.
   piece into text they can see and edit. Reversible: if the owner wants audio pieces on the PC too,
   the Rust capture would have to return the clip to the page first.
 
+- **The preferred calendar (2026-12-12) is set and read by chat phrases, with no Settings control in either app yet.** "I prefer my Google calendar", "use the Atlas calendar", "which calendar do I prefer" and "forget my calendar preference" work the same in both apps because chat is shared; the value lives in `calendar-settings.json` (`preferred`) and rides `GET /api/calendar`. A picker in the desktop Settings and the phone's calendar settings plate is a later step (each has source-text pins that need their own change).
+
 - **Quote notifications show on the phone only** (2026-12-12; `jarvis_quotes.py`). The owner asked
   for a quote "in a notification on my phone", so the `quotes` event becomes a notification there
   (`QuoteNotifier.kt`) and the desktop draws no toast for it. Everything else is in both apps: the

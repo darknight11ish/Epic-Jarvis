@@ -168,6 +168,23 @@ class WakeListenTest {
         assertNull(WakeRules.mayListen(answered = true, status = on))
     }
 
+    /** The review of 2026-12-12: one unanswered status read no longer ends listening. */
+    @Test
+    fun `an outage keeps listening but sends nothing, and only the PC's own off stops it`() {
+        // Already listening, PC unreachable: keep listening...
+        assertNull(WakeRules.stopWhileListening(answered = false, status = VoiceStatus(available = false)))
+        // ...but nothing is posted while it has not answered.
+        assertEquals(WakeRules.OUTAGE_NOT_SENT, WakeRules.mayPost(answered = false, status = on, stale = false))
+        // The PC answers and says off: stop.
+        assertNotNull(WakeRules.stopWhileListening(answered = true, status = off))
+        assertNull(WakeRules.stopWhileListening(answered = true, status = on))
+        // Checked again sooner while it is away.
+        assertTrue(WakeRules.checkEveryMs(answered = false) < WakeRules.checkEveryMs(answered = true))
+        // The PC's bar holds through the outage instead of the unanswered default.
+        assertEquals(0.6f, WakeRules.heldThreshold(answered = true, status = on, last = 0.3f), 1e-6f)
+        assertEquals(0.3f, WakeRules.heldThreshold(answered = false, status = VoiceStatus(available = false), last = 0.3f), 1e-6f)
+    }
+
     @Test
     fun `nothing is sent over a stale link`() {
         assertNull(WakeRules.mayPost(answered = true, status = on, stale = false))

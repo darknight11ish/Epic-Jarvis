@@ -1030,6 +1030,13 @@ fn main() {
             "brain_mood",
             "brain_mood_set",
             "brain_mood_clear",
+            // The workout coach, step 1 (2026-12-12, brain/workout.rs;
+            // JARVIS-API.md section 243): read the style profile, save fields,
+            // clear it. No card; every write held on a stale link. Brain only.
+            "brain_workout",
+            "brain_workout_save",
+            "brain_workout_clear",
+
             // Day counters (2026-12-12, day_counters.rs; jarvis_day_counters.py):
             // a read and ONE write to four fixed routes, inside the Habits card.
             // Cardless. Brain only.
