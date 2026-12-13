@@ -1,10 +1,13 @@
 package com.jarvis.client.ui.screens
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -21,6 +24,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -243,6 +247,16 @@ internal fun LimitsSection(canAct: Boolean) {
             },
         )
     }
+    if (open != null && open.isWords) {
+        WordsRowDialog(
+            row = open,
+            onDismiss = { picking = null },
+            onChosen = { text ->
+                picking = null
+                change(open.key, Limits.wordsJson(text))
+            },
+        )
+    }
 }
 
 /**
@@ -344,6 +358,19 @@ internal fun LimitRow(
                     )
                 }
             }
+            // A line of words: they are already above (the row's words), so the
+            // control is the button that opens a dialog to type them.
+            row.isWords -> Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Quiet(
+                    Limits.CHANGE_WORDS,
+                    modifier = Modifier.semantics { contentDescription = Limits.wordsWords(row) },
+                    enabled = enabled,
+                    onClick = onPickTime,
+                )
+            }
             // On or off: the app's own switch, with its words for TalkBack.
             else -> Row(
                 Modifier.fillMaxWidth(),
@@ -429,6 +456,56 @@ internal fun TimeRowDialog(
                         if (text != null) onChosen(text)
                     },
                 )
+            }
+        }
+    }
+}
+
+/**
+ * The dialog for one words row (2026-12-13: the owner's own phrases that start
+ * Atlas Live). One line to type, started with the words in force; nothing is
+ * sent until Save, and the PC decides whether the words can be used - its
+ * answer is drawn under the row like any other row's.
+ */
+@Composable
+internal fun WordsRowDialog(
+    row: Limits.Row,
+    onDismiss: () -> Unit,
+    onChosen: (String) -> Unit,
+) {
+    val chrome = LocalChrome.current
+    var typed by remember { mutableStateOf(row.text.orEmpty()) }
+    Dialog(onDismissRequest = onDismiss) {
+        Plate {
+            Text(row.title, style = MaterialTheme.typography.titleSmall, color = chrome.textHi)
+            if (row.note.isNotBlank()) {
+                Gap(4)
+                Text(row.note, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+            }
+            Gap(8)
+            Box(Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                if (typed.isEmpty()) {
+                    Text("let's chat; we need to talk", style = MaterialTheme.typography.bodyMedium,
+                        color = chrome.textLo)
+                }
+                BasicTextField(
+                    value = typed,
+                    onValueChange = { if (it.length <= 600) typed = it },
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = chrome.textHi),
+                    cursorBrush = SolidColor(chrome.textHi),
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = row.title },
+                )
+            }
+            Gap(10)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Quiet("Cancel", onClick = onDismiss)
+                Gap(8)
+                Quiet(Limits.SAVE_WORDS, onClick = { onChosen(typed) })
             }
         }
     }

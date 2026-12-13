@@ -1310,6 +1310,91 @@ def set_live_wake_alone_starts(on: bool, *, peer=None, local=None) -> Outcome:
         "\"Hey Atlas, let's talk\" still starts Live."))
 
 
+#: The Limits row that holds the owner's own words that start Atlas Live.
+LIVE_START_WORDS_LIMIT_KEY = "live_start_words"
+
+
+def live_start_words_now() -> list:
+    """The owner's own Live start phrases, as they wrote them ([] for none)."""
+    try:
+        import jarvis_limits as JL
+        import jarvis_live as L
+        row = JL.find(LIVE_START_WORDS_LIMIT_KEY)
+        return L.split_start_words(JL.value_of(row)) if row is not None else []
+    except Exception:
+        return []
+
+
+def _start_words_list(phrases) -> str:
+    return "; ".join(f"\"{p}\"" for p in phrases)
+
+
+def set_live_start_words(op: str, words: str = "", *, peer=None,
+                         local=None) -> Outcome:
+    """Add, remove, list or clear the owner's own words that start Atlas Live
+    (2026-12-13: "the ability to change it to other terms in settings and
+    through chat").
+
+    Every change goes through `jarvis_limits.change`, the same function both
+    apps' "Your own words that start Atlas Live" row POSTs to, so chat and
+    Settings can never disagree, and the phrase rules (2 to 8 words, not an
+    end phrase, at most 10) are `jarvis_live.check_start_words`'s alone. No
+    card: a phrase only adds a sentence that starts Live after the same owner
+    check "let's talk" needs."""
+    try:
+        import jarvis_limits as JL
+        import jarvis_live as L
+    except Exception:
+        return _missing("your own Live start words")
+    if JL.find(LIVE_START_WORDS_LIMIT_KEY) is None:
+        return _missing("your own Live start words")
+    now = live_start_words_now()
+    phrase = str(words or "").strip().strip("\"'").strip()
+    if op == "list":
+        if not now:
+            return Outcome(True, "You have no start words of your own yet. "
+                                 "\"Hey Atlas\" and \"Hey Atlas, let's talk\" start "
+                                 "Live. Say \"add let's chat to my Live start words\" "
+                                 "to add one.")
+        return Outcome(True, "These start Atlas Live, said after \"Hey Atlas\": "
+                             + _start_words_list(now) + ". \"Let's talk\" always works too.")
+    if op == "add":
+        if not phrase:
+            return Outcome(False, "Say the words you want to add.")
+        key = L.normalise(phrase)
+        if key in L.START_PHRASES:
+            return Outcome(True, f"\"{phrase}\" already starts Atlas Live. Nothing was changed.")
+        if any(L.normalise(p) == key for p in now):
+            return Outcome(True, f"\"{phrase}\" is already one of your start words. "
+                                 "Nothing was changed.")
+        want = now + [phrase]
+        done = f"Done - \"Hey Atlas, {phrase}\" now starts Atlas Live."
+    elif op == "remove":
+        if not phrase:
+            return Outcome(False, "Say which words to remove.")
+        key = L.normalise(phrase)
+        want = [p for p in now if L.normalise(p) != key]
+        if len(want) == len(now):
+            if key in L.START_PHRASES:
+                return Outcome(False, f"\"{phrase}\" is built in, so it always starts "
+                                      "Live. Nothing was changed.")
+            return Outcome(False, f"\"{phrase}\" isn't one of your start words"
+                                  + (f" ({_start_words_list(now)})" if now else "")
+                                  + ". Nothing was changed.")
+        done = f"Done - \"{phrase}\" no longer starts Atlas Live."
+    elif op == "clear":
+        if not now:
+            return Outcome(True, "You have no start words of your own. Nothing was changed.")
+        want = []
+        done = ("Done - your own start words are gone. \"Hey Atlas, let's talk\" "
+                "still starts Live.")
+    else:
+        return Outcome(False, "Say add, remove or list.")
+    code, out = JL.change({"key": LIVE_START_WORDS_LIMIT_KEY, "value": "; ".join(want)},
+                          peer=peer, local=local)
+    return _say(code, out, on_ok=done)
+
+
 def set_humor(on: bool, *, peer=None, local=None) -> Outcome:
     """The humour switch: `jarvis_manner.handle_set({"humor": ...})`, the same
     function Settings calls. At once either way - it changes wording only.

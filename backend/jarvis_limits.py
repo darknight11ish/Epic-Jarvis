@@ -126,6 +126,39 @@ def _time_checked(value) -> str:
 
 
 # ---------------------------------------------------------------------------
+#   A line of words - the owner's own phrases (2026-12-13)
+# ---------------------------------------------------------------------------
+#: The kind a row of WORDS carries: one line of text the owner reads and edits
+#: as it is, the first being the owner's own words that start Atlas Live
+#: (`[live] start_words`, phrases separated by ";"). Like a clock time it is
+#: never a number, and like a clock time the CHECK belongs to the module that
+#: owns the value (`jarvis_live.check_start_words`), never a copy here. Neither
+#: direction loosens anything, so a words row asks no card.
+KIND_WORDS = "words"
+
+
+def _words_checked(limit, value) -> str:
+    """`value` as the owning module would store it, or a SettingsFileError."""
+    if limit.key != LIVE_START_WORDS:
+        raise SettingsFileError("That setting does not take words.")
+    try:
+        import jarvis_live as JL                           # noqa: PLC0415
+    except Exception:
+        raise SettingsFileError("The PC's Atlas does not have Atlas Live installed, "
+                                "so nothing was changed")
+    if not isinstance(value, str):
+        raise SettingsFileError("Send the words as text.")
+    try:
+        return JL.check_start_words(value)
+    except JL.StartWordsError as exc:
+        raise SettingsFileError(str(exc))
+
+
+#: The one words row so far.
+LIVE_START_WORDS = "live_start_words"
+
+
+# ---------------------------------------------------------------------------
 #   The one value that lives outside the settings file
 # ---------------------------------------------------------------------------
 #: The voice check passes a clip when its similarity to the owner's enrolled
@@ -400,6 +433,8 @@ class Limit:
             # A clock time reads as itself. It is never turned into a number of
             # minutes: "1320" with no explanation is worse than no row at all.
             return f"{value}"
+        if self.kind == KIND_WORDS:
+            return f"{value}" if str(value or "").strip() else "none yet"
         return f"{_words(value)}{(' ' + self.unit) if self.unit else ''}"
 
 
@@ -774,6 +809,19 @@ LIMITS: tuple = (
           note="On by default. When off, a plain \"Hey Atlas\" listens for one "
                "sentence instead, and \"Hey Atlas, let's talk\" still starts "
                "Live."),
+    # THE OWNER'S OWN WORDS THAT START LIVE (2026-12-13, the owner's "the
+    # ability to change it to other terms in settings and through chat"). A
+    # line of phrases separated by ";", said after "Hey Atlas" (or in the
+    # window after it, or with the talk button) - each one starts Live exactly
+    # as "let's talk" does, after the same owner check. The built-in phrases
+    # always work too. No card either way: a phrase only adds a sentence that
+    # starts Live on the owner's own checked voice; it lets nothing else in.
+    Limit(LIVE_START_WORDS, "live", "start_words",
+          "Your own words that start Atlas Live", KIND_WORDS, "",
+          app="both",
+          note="Say them after \"Hey Atlas\". Separate phrases with ; - for "
+               "example: let's chat; we need to talk. \"Let's talk\" always "
+               "works too. Up to 10 phrases, 2 to 8 words each."),
     # HOW LONG LIVE WAITS FOR YOU TO FINISH TALKING (2026-12-12, the owner's
     # "everything adjustable in settings"). `[live].max_pause_ms` was already
     # read by `jarvis_live.live_limits()` (500..4000, 1500 by default) and sent
@@ -946,6 +994,11 @@ def value_of(limit: Limit):
                 # shallower of the two and the one that frees no card.
                 return str(raw).strip().lower() == limit.on_text.strip().lower()
             return raw is True or str(raw).strip().lower() in ("true", "1", "on", "yes")
+        if limit.kind == KIND_WORDS:
+            # Through the owning module's own check: a hand-edited line it
+            # would refuse reads as the default (no phrases), which is also
+            # what jarvis_live.own_start_phrases() then uses.
+            return _words_checked(limit, "" if raw is None else str(raw))
         if limit.kind == KIND_TIME:
             # Read through the owning module's own check, so a hand-edited
             # "quiet_start = maybe" shows the owner the default rather than a
@@ -977,6 +1030,8 @@ def _coerced(limit: Limit, value):
         # No low/high and no choices: a clock time is checked by SHAPE, by the
         # module that owns the value. See KIND_TIME.
         return _time_checked(value)
+    if limit.kind == KIND_WORDS:
+        return _words_checked(limit, value)
     try:
         number = int(float(str(value).strip())) if limit.kind == "int" else float(str(value).strip())
     except (TypeError, ValueError):
@@ -1003,7 +1058,7 @@ def _is_loosening(limit: Limit, now, want) -> bool:
     number IN FORCE, never from anything the caller sends."""
     if limit.loosening == "none":
         return False
-    if limit.kind == KIND_TIME:
+    if limit.kind in (KIND_TIME, KIND_WORDS):
         # Neither direction loosens anything: which hours the PC is quiet in
         # does not let Jarvis do more, spend more or reach further. `none`
         # above is the only setting this row may carry, and this is the second
@@ -1021,10 +1076,12 @@ def _literal(limit: Limit, value) -> str:
         if limit.on_text:
             return '"{}"'.format(limit.on_text if value else (limit.off_text or "quiet"))
         return "true" if value else "false"
-    if limit.kind == KIND_TIME:
+    if limit.kind in (KIND_TIME, KIND_WORDS):
         # A QUOTED string, so what the file holds is what the owner reads and
         # what the owning module parses - never a bare 22:00 TOML would read as
-        # something else.
+        # something else. A words value never holds a quote, a backslash or a
+        # "#" (jarvis_live.check_start_words refuses them), so it needs no
+        # escaping and cannot end the line early.
         return '"{}"'.format(value)
     return _words(value)
 
@@ -1050,6 +1107,8 @@ def _change_words(limit: Limit, value) -> str:
         return "on" if value else "off"
     if limit.kind == KIND_TIME:
         return str(value)
+    if limit.kind == KIND_WORDS:
+        return f"\"{value}\"" if str(value or "").strip() else "none"
     return _words(value)
 
 
@@ -1229,6 +1288,8 @@ def _done_words(limit: Limit, value) -> str:
     sentence needs the state after the title ("... is now on"), not repeated."""
     if limit.kind == "bool":
         return f"{limit.title}: {'on' if value else 'off'}."
+    if limit.kind == KIND_WORDS:
+        return f"{limit.title}: {limit.words(value)}."
     return f"{limit.title} is now {limit.words(value)}."
 
 

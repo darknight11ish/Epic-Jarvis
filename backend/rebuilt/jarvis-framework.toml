@@ -2580,6 +2580,12 @@ say_failures = "off"
 # A plain "Hey Atlas" starts Atlas Live (2026-12-13, the owner's choice). "off"
 # goes back to listening for one sentence. Settings row: live_wake_alone_starts.
 wake_alone_starts = "on"
+# Your own words that start Atlas Live, said after "Hey Atlas", separated by
+# ";" (for example: let's chat; we need to talk). The built-in "let's talk"
+# always works too. Up to 10 phrases, 2 to 8 words each. Settings > Limits
+# shows and changes this line, and so does asking Atlas ("add 'let's chat' to
+# my Live start words").
+start_words = ""
 # The persistent-stream switch (Slice G design, docs/DESIGN-PHONE-LIVE-STREAM.md,
 # 2026-10-21). OFF by default, and a missing key or a missing [live] table is
 # also OFF - never read as permission. This slice freezes the contract only:

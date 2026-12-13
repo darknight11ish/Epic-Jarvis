@@ -154,6 +154,124 @@ def t_the_switch_is_one_limits_row_and_a_chat_sentence():
           and "one sentence" in out.said, (calls, out))
 
 
+def t_own_start_words_are_checked():
+    good = L.check_start_words("Atlas, let's chat ;we need to talk; Hey Atlas, let's talk")
+    check("kept as written, built-in ones dropped, '; ' between",
+          good == "Atlas, let's chat; we need to talk", good)
+    for bad, says in (("chat", "too short"), ("bye bye", "ends Atlas Live"),
+                      ("give me more time", "more time"),
+                      ("a b c d e f g h i", "too long"),
+                      ('he said "hi" now', "character"), ("this # that", "character")):
+        try:
+            L.check_start_words(bad)
+            check(f"{bad!r} is refused", False)
+        except L.StartWordsError as exc:
+            check(f"{bad!r} is refused in plain words ({says})", says in str(exc), str(exc))
+    eleven = "; ".join(f"phrase number {w}" for w in
+                       "one two three four five six seven eight nine ten eleven".split())
+    try:
+        L.check_start_words(eleven)
+        check("eleven phrases are refused", False)
+    except L.StartWordsError as exc:
+        check("eleven phrases are refused", "more than 10" in str(exc), str(exc))
+    with mock.patch.object(L, "_live_cfg",
+                           lambda key, default=None: "Atlas, let's chat; we need to talk"
+                           if key == "start_words" else default):
+        check("an own phrase is a start phrase, however it is punctuated",
+              L.phrase("Hey Atlas, let's chat.") == ("start", None)
+              and L.phrase("We need to talk!") == ("start", None), L.own_start_phrases())
+        check("...as the WHOLE sentence only", L.phrase("let's chat about cats") is None)
+    with mock.patch.object(L, "_live_cfg",
+                           lambda key, default=None: "chat" if key == "start_words" else default):
+        check("a hand-edited line the check refuses counts as no phrases",
+              L.own_start_phrases() == frozenset() and L.phrase("chat") is None)
+    check("with none set, only the built-in phrases start Live",
+          L.phrase("let's chat") is None and L.phrase("let's talk") == ("start", None))
+
+
+def t_own_start_words_start_live_on_the_same_check():
+    with T.Temp() as t, Woke(t) as wk, \
+            mock.patch.object(L, "_live_cfg",
+                              lambda key, default=None: "we need to talk"
+                              if key == "start_words" else default):
+        h = wk.hear(who="stranger", words="Hey Jarvis, we need to talk")
+        check("a stranger saying the owner's phrase starts nothing",
+              h["live"] != "started" and not wk.sp.w.engine.status().get("on"), h)
+        h = wk.hear("Hey Jarvis, we need to talk")
+        check("'Hey Atlas, <own phrase>' starts Live after the owner check",
+              h["live"] == "started" and "owner_check" in wk.sp.calls, h)
+
+
+def t_the_words_row_and_its_chat_sentences():
+    import jarvis_limits as LIM
+    import jarvis_settings_registry as R
+    row = LIM.find("live_start_words")
+    check("one Limits row of kind words, on both apps, in [live], no card",
+          row is not None and row.kind == LIM.KIND_WORDS and row.app == "both"
+          and row.section == "live" and row.name == "start_words" and row.default == ""
+          and row.loosening == "none" and not row.always_asks, row)
+    check("the file holds it as one quoted line",
+          LIM._literal(row, "let's chat; we need to talk") == '"let\'s chat; we need to talk"')
+    check("neither way asks a card", not LIM._must_ask(row, "", "let's chat"))
+    try:
+        LIM._coerced(row, "chat")
+        check("the row refuses what jarvis_live refuses", False)
+    except LIM.SettingsFileError as exc:
+        check("the row refuses what jarvis_live refuses, in its words", "too short" in str(exc))
+    check("no words yet reads as such", row.words("") == "none yet")
+    try:
+        import jarvis_quick as Q
+    except Exception as exc:               # noqa: BLE001
+        TL.skip(f"jarvis_quick could not be imported here ({type(exc).__name__})")
+        return
+    for text, op, words in (
+            ("add \"let's chat\" to my live start words", "add", "let's chat"),
+            ("add let's chat as a live start phrase", "add", "let's chat"),
+            ("make \"we need to talk\" start live", "add", "we need to talk"),
+            ("remove we need to talk from my live start words", "remove", "we need to talk"),
+            ("stop \"let's chat\" starting live", "remove", "let's chat"),
+            ("what are my live start words", "list", ""),
+            ("which words start live", "list", ""),
+            ("clear my live start words", "clear", "")):
+        got = Q.match(text)
+        check(f"chat: {text!r}",
+              got is not None and got.name == "live_start_words"
+              and got.f == {"op": op, "words": words}, got)
+    for text in ("let me start live", "make the phone start live", "let's talk",
+                 "stop hey atlas starting live"):
+        got = Q.match(text)
+        check(f"chat: {text!r} is NOT a start-words sentence",
+              got is None or got.name != "live_start_words", got)
+    stored = {"v": "let's chat"}
+    posts = []
+
+    def change(body, **k):
+        posts.append(body)
+        stored["v"] = body["value"]
+        return 200, {"ok": True}
+    with mock.patch.object(LIM, "change", change), \
+            mock.patch.object(LIM, "value_of", lambda limit: stored["v"]):
+        out = R.set_live_start_words("add", "we need to talk")
+        check("add: written through the row's own change, after the ones there",
+              posts[-1] == {"key": "live_start_words", "value": "let's chat; we need to talk"}
+              and out.ok and "Hey Atlas, we need to talk" in out.said, (posts, out))
+        n = len(posts)
+        out = R.set_live_start_words("add", "Let's chat!")
+        check("adding one already there changes nothing", len(posts) == n and out.ok, out)
+        out = R.set_live_start_words("add", "let's talk")
+        check("adding a built-in one changes nothing", len(posts) == n and "already" in out.said)
+        out = R.set_live_start_words("remove", "LET'S CHAT")
+        check("remove matches however it is written",
+              posts[-1]["value"] == "we need to talk" and out.ok, (posts, out))
+        out = R.set_live_start_words("remove", "nothing like it")
+        check("removing one that isn't there says so, nothing written",
+              not out.ok and len(posts) == n + 1, out)
+        out = R.set_live_start_words("list")
+        check("list names them", "we need to talk" in out.said, out)
+        out = R.set_live_start_words("clear")
+        check("clear empties the line", posts[-1]["value"] == "" and out.ok, out)
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("t_") and callable(fn) and fn.__module__ == "__main__":
