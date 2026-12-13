@@ -1637,6 +1637,17 @@ model on the phone. `/api/voice/status` carries `turn`: `{enabled,
 available, threshold, ask_after_ms: 200, max_pause_ms: 2000, engine, why}` -
 `enabled` (`[voice] turn_enabled`) governs both listeners.
 
+**`wake` in the turn answer (2026-12-12).** While listening for "Hey Atlas" is
+on, the answer also carries `"wake": {"heard": bool}`: the wake spotter run on
+the window's first 2.5 s (`WAKE_PEEK_SECONDS`), beside the turn model so the
+answer is no slower (it is dropped if not ready within 0.25 s). The spotter
+only - no words, no voice check, nothing kept. The desktop uses it to show
+"heard you" on the mic at the first pause after the phrase
+(`voice-wake-spotted`, once per utterance, never in Live), as the phone buzzes;
+whether Atlas answers is still decided by `hear()` on the finished clip. The
+field is absent when listening is off or no spotter can run, and an older
+desktop ignores it.
+
 **The fast path (2026-10-21, the audit's V3): raw PCM in process, and the
 picture built as the audio arrives.** `jarvis_turn.predict_pcm()` takes the
 same int16 PCM bytes **in process** - no WAV encode, no base64, no HTTP,
