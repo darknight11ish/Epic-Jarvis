@@ -197,10 +197,17 @@ check("read-only intent (on has its own card, delete asks first)", "screen_histo
 check("the scheduler imports it at start, so it resumes after a restart",
       "jarvis_screen_history" in S.KIND_MODULES)
 check("Stop everything pauses it", SH.STOP_ALL_NAME == "screen_history")
-src = (HERE / "jarvis_screen_history.py").read_text(encoding="utf-8")
-check("it never takes or keeps a picture", "capture" not in src.replace("capture_protected", "")
-      .replace("asks not to be captured", "").replace("not be captured", ""))
-check("it sends nothing anywhere", "urllib" not in src and "requests" not in src and "socket" not in src)
+import ast
+_tree = ast.parse((HERE / "jarvis_screen_history.py").read_text(encoding="utf-8"))
+_imported = {a.name for n in ast.walk(_tree) if isinstance(n, ast.Import) for a in n.names} | \
+    {(n.module or "") for n in ast.walk(_tree) if isinstance(n, ast.ImportFrom)}
+_called = {getattr(n.func, "attr", getattr(n.func, "id", "")) for n in ast.walk(_tree) if isinstance(n, ast.Call)}
+check("it never takes or keeps a picture",
+      not any(m.split(".")[0] in ("mss", "pyautogui") or m.endswith("ImageGrab") for m in _imported)
+      and not any(c in ("grab", "screenshot", "capture") or c.startswith("capture_screen") for c in _called),
+      (_imported, sorted(_called)))
+check("it sends nothing anywhere", not any(m.split(".")[0] in ("urllib", "requests", "socket", "http") for m in _imported),
+      _imported)
 
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)

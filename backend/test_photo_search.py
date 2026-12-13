@@ -116,10 +116,17 @@ for t in ("transfer this photo to my PC", "make a picture of a dog", "what photo
     got = route(t)
     check(f"not ours: {t!r}", not got or got[0] != "photo_search", got)
 
-# ---- the module's promises, read from the source ---------------------------------------------
-src = (HERE / "jarvis_photo_search.py").read_text(encoding="utf-8")
-check("it opens no network connection of its own", "urllib" not in src and "socket" not in src and "http.client" not in src)
-check("it only shows the picture model the cleaned picture", "clean_picture" in src and "want_png=True" in src)
+# ---- the module's promises, read from its syntax tree ------------------------------------------
+import ast
+_tree = ast.parse((HERE / "jarvis_photo_search.py").read_text(encoding="utf-8"))
+_imported = {a.name.split(".")[0] for n in ast.walk(_tree) if isinstance(n, ast.Import) for a in n.names} | \
+    {(n.module or "").split(".")[0] for n in ast.walk(_tree) if isinstance(n, ast.ImportFrom)}
+check("it opens no network connection of its own", not ({"urllib", "socket", "http", "requests"} & _imported), _imported)
+_clean = [n for n in ast.walk(_tree) if isinstance(n, ast.Call)
+          and getattr(n.func, "attr", getattr(n.func, "id", None)) == "clean_picture"]
+check("it only shows the picture model the cleaned picture",
+      bool(_clean) and all(any(k.arg == "want_png" and isinstance(k.value, ast.Constant) and k.value.value is True
+                               for k in c.keywords) for c in _clean))
 
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)
