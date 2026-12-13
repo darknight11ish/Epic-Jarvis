@@ -4008,7 +4008,7 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
     "delete_vault_notes",  # jarvis_notes_edit.py acts only on this card: a denial answers that one batch of notes (2026-11-23)
 }
 _RISK.update({
-    "delete_vault_notes": ("no", "local", "moves the notes named on the card out of your own Obsidian vault and into its hidden .trash folder - every byte is kept and you can put one back from Windows Explorer, but neither app can, so nothing here can undo it"),
+    "delete_vault_notes": ("no", "local", "moves the notes named on the card out of your own Obsidian vault and into its hidden .trash folder - every byte is kept, and you can put one back from Atlas's Trash (Settings on the PC, Brain on the phone) or Windows Explorer until its keep time runs out; after that it is deleted for good"),
 })
 
 # --------------------------------------------------------------------------

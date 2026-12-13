@@ -925,7 +925,7 @@ NOTE_DELETE_RISK = Repair(
         "    # `_RISK.update` block; this install predates it, so the gate fell\n"
         "    # back to _UNKNOWN_RISK ('no'/'outbound', classified False). Copied\n"
         "    # from jarvis-backend/jarvis_gate.py byte for byte.\n"
-        '    "delete_vault_notes": ("no", "local", "moves the notes named on the card out of your own Obsidian vault and into its hidden .trash folder - every byte is kept and you can put one back from Windows Explorer, but neither app can, so nothing here can undo it"),\n'
+        '    "delete_vault_notes": ("no", "local", "moves the notes named on the card out of your own Obsidian vault and into its hidden .trash folder - every byte is kept, and you can put one back from Atlas\'s Trash (Settings on the PC, Brain on the phone) or Windows Explorer until its keep time runs out; after that it is deleted for good"),\n'
     ),
     why="without this row a local delete into the vault's own .trash is recorded "
         "as an unclassified action that leaves the PC",

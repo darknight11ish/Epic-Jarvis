@@ -1543,7 +1543,7 @@ GROUPS = (
                             # will always require a card with fingerprint or
                             # windows hello confirmation"): up to twenty notes
                             # leave the vault on ONE card that names every one.
-                            # Its own risk row says neither app can put one back
+                            # Its own risk row says only Atlas's Trash can put one back
                             # (the bytes survive in the vault's .trash, which
                             # Obsidian hides), so the card needs Windows Hello or
                             # the asking phone's fingerprint - the owner asked for

@@ -4052,8 +4052,9 @@ def handle_move(body, *, gate_check=None, wait_s: float = DEFAULT_WAIT_S,
 # created when it is not there yet, and a name already in the trash gets
 # " (2)". Obsidian does not show or restore that folder, this editor cannot
 # read a hidden path (`note_parts` refuses any dot-prefixed component), and no
-# Undo receipt is recorded for a delete - so neither app can put one back. The
-# owner can, from Explorer: the reply names the folder and the notes, which is
+# Undo receipt is recorded for a delete. Atlas's trash bin (jarvis_trash.py,
+# 2026-12-13) records each move, so its Restore can put one back. The
+# owner can also, from Explorer: the reply names the folder and the notes, which is
 # why the honest card says "moved out of your vault", never "destroyed".
 #
 # WHAT IS REFUSED BEFORE ANY CARD: no paths at all, more than MAX_DELETE, the
@@ -4448,7 +4449,7 @@ def handle_copy(body, *, gate_check=None, wait_s: float = DEFAULT_WAIT_S,
 #
 #   * ONE card, under `delete_vault_notes` - not `edit_vault_note` - because a
 #     note really does leave the vault when the merge is done. Its row already
-#     says every byte is kept in the vault's .trash and that neither app can put
+#     says every byte is kept in the vault's .trash and that Atlas's Trash can put
 #     the note back, which is exactly true here, and its words are what title the
 #     Windows Hello prompt.
 #   * The card names the SURVIVOR and every note that goes, and how many lines
