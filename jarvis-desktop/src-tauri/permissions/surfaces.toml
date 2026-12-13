@@ -480,6 +480,13 @@ permissions = [
   # gives. The Jarvis bar's alone: the button lives beside the box that holds
   # the words it reads.
   "allow-coach-prompt",
+  # "Chat about this project" on the bar (src/chat-project.js, PR #1976,
+  # 2026-12-11) lists the projects to choose from, and its offer reads the
+  # same list. Read only: the list and one project's page, nothing written -
+  # writes stay with the Brain's own `brain-projects` set. Without this grant
+  # the bar's project menu was refused at runtime and stayed empty
+  # (tools/check_invoke_grants.py flagged it, 2026-12-12).
+  "allow-projects-read",
 ]
 
 # ---------------------------------------------------------------------------
@@ -1494,11 +1501,16 @@ permissions = [
 # are hidden.
 [[set]]
 identifier = "brain-workout"
-description = "Read, save or clear the owner's own workout style and settings - no card, nothing learned, every change held on a stale link, the words hidden with the private lists."
+description = "Read, save or clear the owner's own workout style and settings, read, add or delete workout log entries, and read progress and next-session ideas - no card, nothing learned, every change held on a stale link, the words and notes hidden with the private lists."
 permissions = [
   "allow-brain-workout",
   "allow-brain-workout-save",
   "allow-brain-workout-clear",
+  "allow-brain-workout-log",
+  "allow-brain-workout-log-add",
+  "allow-brain-workout-log-delete",
+  "allow-brain-workout-progress",
+  "allow-brain-workout-ideas",
 ]
 
 # Activity heatmap and balance chart (docs/GOALS-PROGRESS-DESIGN.md part C;

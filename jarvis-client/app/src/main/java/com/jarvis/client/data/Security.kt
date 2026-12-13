@@ -272,7 +272,8 @@ object SecurityRules {
      * The owner's choice of 2026-12-05: these are approved by the card alone
      * too. The same list as `jarvis_owner_check.CARD_ONLY_ACTIONS`. A home
      * card counts only when the PC marked it `everyday` (lights, plugs, fans).
-     * They are not [SMALL_ACTIONS]: a notification still cannot approve them.
+     * They are not [SMALL_ACTIONS]. (No notification approves any card at
+     * all since 2026-12-13: every approval opens the card first.)
      */
     val CARD_ONLY_ACTIONS: Set<String> = setOf(
         "read_web_page",
