@@ -2117,6 +2117,15 @@ was kept (docs/MEMORY-SCOREBOARD.md):
   place `retire()` reads which card is being accepted (`_tidy_ending`: the
   `tidy_cards` row of the proposal in state `accepting`). A Forget from a
   list stays a Forget.
+  Its last step (2026-12-12, `playbook_half`) proposes playbook notes
+  (`jarvis_playbook.py`): only when `[learning] playbook` is on (off by
+  default), at most five a night, one per correction that has a wanted
+  answer, stored as tables inside `corrections.db`. A note is never used
+  until the owner keeps it in chat AND a passing regression run is recorded
+  for exactly the kept set (`tools/tool_eval/playbook_gate.py`); matching
+  needs the same intent and route plus shared key words, and a note is shown
+  only inside a `---PLAYBOOK---` reference block, never as an instruction.
+  Not yet read by the agent's prompt (decisions.d, 2026-12-12).
 - **"Facts this chat taught"** (`GET /api/memory/conversation-facts`): a
   read of the facts in use whose meta names that conversation, for
   History's Delete to offer forgetting them - none ticked, then the usual
