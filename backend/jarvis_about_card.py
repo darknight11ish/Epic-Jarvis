@@ -446,11 +446,9 @@ def _fits(line: dict, q: set) -> bool:
     return bool(q) and bool((_stems(line["text"]) | _stems(line["section"])) & q)
 
 
-def chosen_lines(lines: list, question) -> list:
-    """Which card lines a chat turn about `question` gets, in card order:
-    the core (Everyday, the owner's own lines first, within CORE_CHAR_CAP),
-    plus every other line that shares a word with the question."""
-    q = _stems(question)
+def _core(lines: list) -> tuple:
+    """(the indexes of the core lines, the characters they take): Everyday,
+    the owner's own lines first, within CORE_CHAR_CAP."""
     core_ids, used = set(), 0
     everyday = [i for i, x in enumerate(lines) if x["section"] == SECTION_DEFAULT]
     everyday.sort(key=lambda i: (lines[i]["by"] != BY_YOU, i))
@@ -460,7 +458,58 @@ def chosen_lines(lines: list, question) -> list:
             continue
         core_ids.add(i)
         used += n
-    return [x for i, x in enumerate(lines) if i in core_ids or _fits(x, q)]
+    return core_ids, used
+
+
+def core_chars() -> int:
+    """How many characters the core lines take on a chat turn now, or 0 when
+    the card is off or empty. jarvis_memory keeps this much of the one total
+    cap for the card before it chooses facts (2026-12-13). Never raises."""
+    try:
+        state = load()
+        if not state["enabled"] or not state["about"]:
+            return 0
+        return _core(state["about"])[1]
+    except Exception:  # noqa: BLE001
+        return 0
+
+
+def _room_for_other_lines(core_used: int):
+    """How many characters the card's non-core lines may take on this turn
+    under the owner's one total cap: what jarvis_memory says is left after
+    the facts it chose, or, when it chose none on this turn, the total less
+    the core. None when that module or its cap cannot be read (no cap)."""
+    try:
+        import jarvis_memory as _mem
+        room = _mem.recall_room()
+        if room is None:
+            room = _mem.recall_total_chars() - int(core_used)
+        return max(0, int(room))
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def chosen_lines(lines: list, question, room=None) -> list:
+    """Which card lines a chat turn about `question` gets, in card order:
+    the core (Everyday, the owner's own lines first, within CORE_CHAR_CAP),
+    plus every other line that shares a word with the question - and, when
+    `room` is given (the owner's one total cap, 2026-12-13), only as many of
+    those other lines, in card order, as fit in `room` characters. The core
+    is always kept."""
+    q = _stems(question)
+    core_ids, _used = _core(lines)
+    keep = set(core_ids)
+    left = None if room is None else int(room)
+    for i, x in enumerate(lines):
+        if i in core_ids or not _fits(x, q):
+            continue
+        n = len(x["text"]) + 3
+        if left is not None:
+            if n > left:
+                continue
+            left -= n
+        keep.add(i)
+    return [x for i, x in enumerate(lines) if i in keep]
 
 
 def message(question=None) -> dict | None:
@@ -474,7 +523,8 @@ def message(question=None) -> dict | None:
             return None
         lines = state["about"]
         if question is not None:
-            lines = chosen_lines(lines, question)
+            lines = chosen_lines(lines, question,
+                                 room=_room_for_other_lines(_core(lines)[1]))
             if not lines:
                 return None
         body = "\n".join(

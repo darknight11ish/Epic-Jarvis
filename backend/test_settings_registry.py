@@ -1807,7 +1807,7 @@ def t_every_setting_reads_back_and_never_guesses():
 
     patched = _private_config_dirs()
     try:
-        check("twenty-two named-choice settings (chat history joined 2026-12-13)", len(R.CHOICE_SETTINGS) == 22,
+        check("twenty-three named-choice settings (the memory cap joined 2026-12-13)", len(R.CHOICE_SETTINGS) == 23,
               len(R.CHOICE_SETTINGS))
         check("one number setting", len(R.NUMBER_SETTINGS) == 1,
               len(R.NUMBER_SETTINGS))

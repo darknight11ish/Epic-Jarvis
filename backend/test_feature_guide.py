@@ -2683,7 +2683,7 @@ def t_a_named_choice_answers_state_and_how_to():
     # 2026-11-25: `answer_style` joined CHOICE_SETTINGS (the typed answer's
     # layout dial beside the manner pair), so ten -> eleven. Measured from the
     # registry, not chosen.
-    check("twenty-two named-choice settings to answer (chat history, 2026-12-13)", len(real) == 22, len(real))
+    check("twenty-three named-choice settings to answer (the memory cap, 2026-12-13)", len(real) == 23, len(real))
     # 1. The real rows are RESOLVED by their own key and their own name - no
     #    module is read for this half.
     for choice in real:
