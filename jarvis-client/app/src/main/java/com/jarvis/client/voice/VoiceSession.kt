@@ -117,6 +117,18 @@ class VoiceSession(
      */
     private val onReadMemoriesCommand: (suspend (ReadMemoriesCommand.Change) -> String?)? = null,
     /**
+     * "Listen while my PC is off" asked by VOICE or in Live (2026-12-13): this
+     * phone's own switch, so the phone applies it and returns the line to say
+     * ([WakeAwayCommand]). Null: the sentence goes to the model as before.
+     */
+    private val onWakeAwayCommand: (suspend (WakeAwayCommand.Change) -> String?)? = null,
+    /**
+     * Every status the PC ANSWERED: the phone remembers whether "Hey Atlas"
+     * was on and its threshold, for starting while the PC is away
+     * ([WakeRules.mayStart]). Never called for an unanswered read.
+     */
+    private val onStatusAnswered: ((VoiceStatus) -> Unit)? = null,
+    /**
      * Jarvis Live is on on this phone (voice.LiveRules): another voice over a
      * reply LOWERS it instead of pausing it, and talking over the first
      * three seconds counts too.
@@ -664,6 +676,7 @@ class VoiceSession(
                 _strict.value = r.value.second
                 _answered.value = true
                 flow = r.value.first.flow
+                runCatching { onStatusAnswered?.invoke(r.value.first) }
                 refreshMoment()
             }
             is ApiResult.Failed -> {
@@ -1498,6 +1511,16 @@ class VoiceSession(
         // the typed box uses. Nothing is sent, so a model can never toggle it.
         onReadMemoriesCommand?.let { ask ->
             ReadMemoriesCommand.command(text)?.let { wanted ->
+                setPhase(turn, Phase.THINKING)
+                speaker.arm()
+                val line = runCatching { ask(wanted) }.getOrNull()
+                if (!line.isNullOrBlank()) runCatching { sayLine(line) }
+                setPhase(turn, Phase.OFF)
+                return heard
+            }
+        }
+        onWakeAwayCommand?.let { ask ->
+            WakeAwayCommand.command(text)?.let { wanted ->
                 setPhase(turn, Phase.THINKING)
                 speaker.arm()
                 val line = runCatching { ask(wanted) }.getOrNull()

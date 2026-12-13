@@ -642,6 +642,26 @@ object JarvisRuntime {
         return readMemoriesCommand(change)
     }
 
+    /**
+     * "Listen while my PC is off" / "don't listen while my PC is off" / the
+     * state question ([com.jarvis.client.voice.WakeAwayCommand], 2026-12-13).
+     * This phone's own switch, answered here so it works with the PC away and
+     * so a model answer can never toggle it.
+     */
+    fun wakeAwayCommand(change: com.jarvis.client.voice.WakeAwayCommand.Change): String {
+        val c = com.jarvis.client.voice.WakeAwayCommand
+        return when (change) {
+            com.jarvis.client.voice.WakeAwayCommand.Change.ASK -> c.stateLine(settings.wakeAway.value)
+            com.jarvis.client.voice.WakeAwayCommand.Change.ON -> { settings.setWakeAway(true); c.SAID_ON }
+            com.jarvis.client.voice.WakeAwayCommand.Change.OFF -> { settings.setWakeAway(false); c.SAID_OFF }
+        }
+    }
+
+    /** The phone's own typed commands: the line to show, or null for an ordinary question. */
+    fun phoneLocalCommand(text: String?): String? =
+        readMemoriesLocalCommand(text)
+            ?: com.jarvis.client.voice.WakeAwayCommand.command(text)?.let { wakeAwayCommand(it) }
+
 
     /** True while "Start the local model" is being asked and watched. */
     private val _laneStarting = MutableStateFlow(false)
@@ -1299,6 +1319,12 @@ object JarvisRuntime {
             // phone's own, so the phone changes it - the same parser the typed
             // box uses, so the two surfaces cannot disagree.
             onReadMemoriesCommand = { change -> readMemoriesCommand(change) },
+            // "Listen while my PC is off" (2026-12-13): this phone's own switch.
+            onWakeAwayCommand = { change -> wakeAwayCommand(change) },
+            onStatusAnswered = { s ->
+                settings.wakeLastOn = s.wakeWordOn
+                settings.wakeLastThreshold = com.jarvis.client.voice.WakeRules.threshold(s)
+            },
             // Jarvis Live (voice/LiveRules.kt): lowered, not paused, while
             // the PC checks another voice; no tap buttons while a card of
             // THIS session waits (LiveRules.cardInSession - an older card
