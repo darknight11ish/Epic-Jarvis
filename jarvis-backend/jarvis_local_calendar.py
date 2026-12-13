@@ -103,6 +103,24 @@ CALENDAR REMINDERS (2026-12-12)
       schedule.db, plain like every reminder there. Nothing goes on the event
       bus but ids.
 
+IMPORT AND EXPORT OF .ICS FILES (2026-12-12)
+  GET  /api/calendar/export - every stored event as one standard .ics text
+       (`{"ok", "filename", "ics", "count"}`). A private backup the owner
+       holds; a read, so no card. Dates and times are written as plain
+       "floating" clock readings, the way they are stored here.
+  POST /api/calendar/import - `{"ics": "<file text>", "commit": false}` is a
+       PREVIEW: nothing is saved, the answer lists what would be added, what
+       is already there (same title, day and time: skipped, so importing the
+       same file twice adds nothing) and what could not be read, each with a
+       reason in words. `"commit": true` with the same text saves the new
+       ones. The file is OUTSIDE text: titles, places and notes are kept as
+       plain words only (control characters stripped, lengths capped) and are
+       never an instruction to the model. A repeat this calendar cannot
+       express ("every 2 weeks", "every Tuesday and Thursday") is imported as
+       a single event and the preview says so. An import changes only the
+       local calendar and is the owner's own tap on a preview, so no card.
+  Nothing here opens a network door: the file's text arrives in the request.
+
 WHAT THIS MODULE NEVER DOES
   No socket, no URL, no credential, no model call, no job that is not a
   reminder the owner asked for above: it reads and writes one local file when
@@ -155,6 +173,16 @@ SETTINGS_PATH = "/api/calendar/settings"
 #: jarvis_google_calendar.install use, and the reason this feature needs no
 #: patch to jarvis_hud.py.
 ROUTES = (READ_PATH, ADD_PATH, ACT_PATH, SETTINGS_PATH)
+
+#: The two file routes (2026-12-12). Kept apart from ROUTES so the four
+#: original routes read exactly as before: export is a GET, import is a POST.
+EXPORT_PATH = "/api/calendar/export"
+IMPORT_PATH = "/api/calendar/import"
+ICS_ROUTES = (EXPORT_PATH, IMPORT_PATH)
+#: An .ics file bigger than this is refused (2 MB of text).
+MAX_ICS_BYTES = 2_000_000
+#: Events read from one file; the rest are named as skipped, never silently lost.
+MAX_IMPORT_EVENTS = 500
 
 #: The one source name a local event carries.
 SOURCE = "local"
@@ -1183,6 +1211,13 @@ def handle_post(route: str, body) -> tuple:
         return handle_act(body)
     if route == SETTINGS_PATH:
         return handle_settings(body)
+    if route == IMPORT_PATH:
+        if not isinstance(body, dict):
+            return 400, {"ok": False, "error": "the request body must be a JSON object"}
+        commit = body.get("commit", False)
+        if not isinstance(commit, bool):
+            return 400, {"ok": False, "error": "commit is true or false"}
+        return import_ics(body.get("ics"), commit)
     return 404, {"ok": False, "error": "not_found"}
 
 
@@ -1216,12 +1251,13 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     def do_GET(self):
         parts = urlsplit(str(getattr(self, "path", "") or ""))
         route = parts.path.rstrip("/")
-        if route != READ_PATH:
+        if route not in (READ_PATH, EXPORT_PATH):
             return get0(self)
         if not _allowed(self):
             return None
         try:
-            code, out = handle_get(route, parts.query)
+            code, out = ((200, export_ics()) if route == EXPORT_PATH
+                         else handle_get(route, parts.query))
         except Exception as exc:        # noqa: BLE001 - the name only
             code, out = 503, {"ok": False, "error": type(exc).__name__}
         return self._send(code, out)
@@ -1229,7 +1265,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     def do_POST(self):
         parts = urlsplit(str(getattr(self, "path", "") or ""))
         route = parts.path.rstrip("/")
-        if route not in ROUTES:
+        if route not in ROUTES and route != IMPORT_PATH:
             return post0(self)
         if not _allowed(self):
             return None
@@ -1254,6 +1290,308 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
         state = "on (the switch could not be read)"
     return ("  calendar   Jarvis Calendar, your own local calendar "
             f"({state}; GET/POST /api/calendar)")
+
+
+# --------------------------------------------------------------------------
+#   .ics export and import
+# --------------------------------------------------------------------------
+
+def _ics_escape(text: str) -> str:
+    return (str(text).replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,")
+            .replace("\r\n", "\n").replace("\r", "\n").replace("\n", "\\n"))
+
+
+def _ics_fold(line: str) -> list:
+    """One content line folded at 75 octets (RFC 5545 section 3.1)."""
+    out, cur, size = [], "", 0
+    for ch in line:
+        n = len(ch.encode("utf-8"))
+        if size + n > (75 if not out else 74):
+            out.append(cur)
+            cur, size = "", 0
+        cur += ch
+        size += n
+    out.append(cur)
+    return [out[0]] + [" " + part for part in out[1:]]
+
+
+def _ics_stamp_day(day: str) -> str:
+    return day.replace("-", "")
+
+
+def _ics_stamp_time(day: str, hhmm: str) -> str:
+    return day.replace("-", "") + "T" + hhmm.replace(":", "") + "00"
+
+
+def export_ics() -> dict:
+    """Every stored event as one .ics text. A read."""
+    rows = [_view(r) for r in _all_rows()]
+    stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0",
+             "PRODID:-//Atlas//Local calendar//EN", "CALSCALE:GREGORIAN"]
+    for ev in rows:
+        lines += ["BEGIN:VEVENT", f"UID:{ev['id']}@atlas.local", f"DTSTAMP:{stamp}",
+                  f"SUMMARY:{_ics_escape(ev['title'])}"]
+        first = ev["date"]
+        last = ev.get("end_date") or first
+        if ev.get("all_day") or not ev.get("time"):
+            nxt = (datetime.date.fromisoformat(last) + datetime.timedelta(days=1)).isoformat()
+            lines += [f"DTSTART;VALUE=DATE:{_ics_stamp_day(first)}",
+                      f"DTEND;VALUE=DATE:{_ics_stamp_day(nxt)}"]
+        else:
+            lines.append(f"DTSTART:{_ics_stamp_time(first, ev['time'])}")
+            if ev.get("end_time"):
+                lines.append(f"DTEND:{_ics_stamp_time(last, ev['end_time'])}")
+            elif last != first:
+                lines.append(f"DTEND:{_ics_stamp_time(last, ev['time'])}")
+        if ev.get("place"):
+            lines.append(f"LOCATION:{_ics_escape(ev['place'])}")
+        if ev.get("notes"):
+            lines.append(f"DESCRIPTION:{_ics_escape(ev['notes'])}")
+        mode = ev.get("recurrence") or "none"
+        if mode != "none":
+            rule = "RRULE:FREQ=" + mode.upper()
+            if ev.get("recur_count"):
+                rule += f";COUNT={int(ev['recur_count'])}"
+            elif ev.get("recur_until"):
+                rule += f";UNTIL={_ics_stamp_day(ev['recur_until'])}"
+            lines.append(rule)
+        if ev.get("remind_minutes") is not None:
+            lines += ["BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Reminder",
+                      f"TRIGGER:-PT{int(ev['remind_minutes'])}M", "END:VALARM"]
+        lines.append("END:VEVENT")
+    lines.append("END:VCALENDAR")
+    body = "\r\n".join(part for line in lines for part in _ics_fold(line)) + "\r\n"
+    name = "atlas-calendar-" + datetime.date.today().isoformat() + ".ics"
+    return {"ok": True, "filename": name, "ics": body, "count": len(rows)}
+
+
+def _ics_unfold(text: str) -> list:
+    out = []
+    for raw in text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+        if raw[:1] in (" ", "\t") and out:
+            out[-1] += raw[1:]
+        elif raw.strip():
+            out.append(raw)
+    return out
+
+
+def _ics_unescape(value: str) -> str:
+    out, i = [], 0
+    while i < len(value):
+        ch = value[i]
+        if ch == "\\" and i + 1 < len(value):
+            nxt = value[i + 1]
+            out.append("\n" if nxt in "nN" else nxt)
+            i += 2
+        else:
+            out.append(ch)
+            i += 1
+    return "".join(out)
+
+
+def _ics_split(line: str):
+    """(NAME, {param: value}, value) of one content line, or None."""
+    in_q, colon = False, -1
+    for i, ch in enumerate(line):
+        if ch == '"':
+            in_q = not in_q
+        elif ch == ":" and not in_q:
+            colon = i
+            break
+    if colon < 1:
+        return None
+    head, value = line[:colon], line[colon + 1:]
+    parts = head.split(";")
+    params = {}
+    for part in parts[1:]:
+        k, _, v = part.partition("=")
+        params[k.upper()] = v.strip('"')
+    return parts[0].upper(), params, value
+
+
+def _ics_when(params: dict, value: str):
+    """(date iso, "HH:MM" or None, is_utc) from a DTSTART/DTEND value."""
+    v = value.strip()
+    if params.get("VALUE", "").upper() == "DATE" or (len(v) == 8 and v.isdigit()):
+        d = datetime.date(int(v[0:4]), int(v[4:6]), int(v[6:8]))
+        return d.isoformat(), None, False
+    utc = v.endswith("Z")
+    v = v.rstrip("Zz")
+    dt = datetime.datetime(int(v[0:4]), int(v[4:6]), int(v[6:8]),
+                           int(v[9:11]), int(v[11:13]))
+    if utc:
+        dt = dt.replace(tzinfo=datetime.timezone.utc).astimezone().replace(tzinfo=None)
+    return dt.date().isoformat(), f"{dt.hour:02d}:{dt.minute:02d}", utc
+
+
+def _ics_trigger_minutes(value: str):
+    m = re.fullmatch(r"-P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:\d+S)?)?",
+                     value.strip().upper())
+    if not m or not any(m.groups()):
+        return None
+    w, d, h, mi = (int(x) if x else 0 for x in m.groups())
+    return w * 10080 + d * 1440 + h * 60 + mi
+
+
+def _ics_event(block: list) -> tuple:
+    """(fields dict, [notes]) from one VEVENT's lines, or raises ValueError."""
+    notes: list = []
+    props: dict = {}
+    remind = None
+    depth = 0
+    for line in block:
+        sp = _ics_split(line)
+        if sp is None:
+            continue
+        name, params, value = sp
+        if name == "BEGIN":
+            depth += 1
+            continue
+        if name == "END":
+            depth -= 1
+            continue
+        if depth > 0:
+            if name == "TRIGGER" and remind is None:
+                remind = _ics_trigger_minutes(value)
+            continue
+        props.setdefault(name, (params, value))
+    if "DTSTART" not in props:
+        raise ValueError("it has no start date")
+    try:
+        day, hhmm, _ = _ics_when(*props["DTSTART"])
+    except (ValueError, IndexError):
+        raise ValueError("its start date could not be read")
+    fields = {"title": _ics_unescape(props.get("SUMMARY", ({}, ""))[1]).strip() or "(no title)",
+              "date": day, "all_day": hhmm is None}
+    if hhmm is not None:
+        fields["time"] = hhmm
+    if "DTEND" in props:
+        try:
+            eday, ehhmm, _ = _ics_when(*props["DTEND"])
+            if hhmm is None:
+                last = datetime.date.fromisoformat(eday) - datetime.timedelta(days=1)
+                if last > datetime.date.fromisoformat(day):
+                    fields["end_date"] = last.isoformat()
+            else:
+                if eday >= day:
+                    fields["end_date"] = eday
+                if ehhmm and (eday > day or ehhmm > hhmm):
+                    fields["end_time"] = ehhmm
+        except (ValueError, IndexError):
+            notes.append("its end time could not be read and was left out")
+    if "LOCATION" in props:
+        fields["place"] = _ics_unescape(props["LOCATION"][1])
+    if "DESCRIPTION" in props:
+        fields["notes"] = _ics_unescape(props["DESCRIPTION"][1])
+    if remind is not None and 0 <= remind <= MAX_REMIND_MINUTES:
+        fields["remind_minutes"] = remind
+    if "RRULE" in props:
+        rule = {}
+        for part in props["RRULE"][1].split(";"):
+            k, _, v = part.partition("=")
+            rule[k.upper()] = v
+        freq = rule.get("FREQ", "").lower()
+        mode = {"daily": "daily", "weekly": "weekly", "monthly": "monthly"}.get(freq)
+        simple = (mode is not None and rule.get("INTERVAL", "1") == "1"
+                  and not any(k in rule for k in ("BYDAY", "BYMONTHDAY", "BYSETPOS", "BYMONTH")))
+        if simple:
+            fields["recurrence"] = mode
+            try:
+                if "COUNT" in rule:
+                    fields["recur_count"] = int(rule["COUNT"])
+                elif "UNTIL" in rule:
+                    u = rule["UNTIL"].strip()
+                    fields["recur_until"] = datetime.date(
+                        int(u[0:4]), int(u[4:6]), int(u[6:8])).isoformat()
+            except (ValueError, IndexError):
+                notes.append("its repeat end could not be read, so it repeats without an end")
+        else:
+            notes.append("it repeats in a way this calendar cannot express, "
+                         "so it was imported once")
+    return fields, notes
+
+
+def _ics_blocks(text: str) -> list:
+    blocks, cur = [], None
+    for line in _ics_unfold(text):
+        up = line.strip().upper()
+        if up == "BEGIN:VEVENT" and cur is None:
+            cur = []
+        elif up == "END:VEVENT" and cur is not None:
+            blocks.append(cur)
+            cur = None
+        elif cur is not None:
+            cur.append(line)
+    return blocks
+
+
+def import_ics(text, commit: bool = False) -> tuple:
+    """Preview (commit False) or save (commit True) the events in an .ics text."""
+    if not isinstance(text, str) or not text.strip():
+        return 400, {"ok": False, "error": "Send the text of an .ics file as ics."}
+    if len(text.encode("utf-8", "replace")) > MAX_ICS_BYTES:
+        return 400, {"ok": False, "error": "That file is bigger than 2 MB, so it was not read."}
+    if "BEGIN:VCALENDAR" not in text.upper():
+        return 400, {"ok": False, "error": "That does not look like a calendar (.ics) file."}
+    if not settings()["on"]:
+        return _off_answer()
+    blocks = _ics_blocks(text)
+    have = set()
+    for row in _all_rows():
+        have.add((str(row["title"]).strip().lower(), row["date"], row["time"] or ""))
+    new, same, bad = [], [], []
+    for i, block in enumerate(blocks):
+        if len(new) + len(same) + len(bad) >= MAX_IMPORT_EVENTS:
+            bad.append({"title": "(the rest of the file)",
+                        "reason": f"only the first {MAX_IMPORT_EVENTS} events are read at a time"})
+            break
+        try:
+            fields, notes = _ics_event(block)
+            clean = _fields(fields, None)
+        except ValueError as exc:
+            title = ""
+            for line in block:
+                sp = _ics_split(line)
+                if sp and sp[0] == "SUMMARY":
+                    title = _ics_unescape(sp[2])[:80]
+                    break
+            bad.append({"title": title or f"event {i + 1}", "reason": str(exc)})
+            continue
+        key = (clean["title"].strip().lower(), clean["date"], clean["time"] or "")
+        item = {"title": clean["title"], "date": clean["date"], "time": clean["time"],
+                "all_day": clean["all_day"], "repeats": clean["recurrence"] != "none",
+                "remind_minutes": clean["remind_minutes"], "notes": notes,
+                "_fields": clean}
+        if key in have:
+            same.append(item)
+        else:
+            have.add(key)
+            new.append(item)
+    added = 0
+    if commit:
+        with _LOCK:
+            room = MAX_STORED - _stored_count()
+            for item in list(new):
+                if room <= 0:
+                    bad.append({"title": item["title"],
+                                "reason": f"the calendar holds {MAX_STORED} events, its limit"})
+                    new.remove(item)
+                    continue
+                _insert(item["_fields"])
+                room -= 1
+                added += 1
+    shown = lambda items: [{k: v for k, v in it.items() if k != "_fields"} for it in items]
+    said = (f"Added {added} event{'s' if added != 1 else ''}."
+            if commit else
+            f"Found {len(new)} new event{'s' if len(new) != 1 else ''}"
+            f"{f', {len(same)} already here' if same else ''}"
+            f"{f', {len(bad)} that could not be read' if bad else ''}. Nothing is saved yet.")
+    _audit("calendar.import" if commit else "calendar.import_preview",
+           {"new": len(new), "same": len(same), "bad": len(bad)})
+    return 200, {"ok": True, "committed": bool(commit), "added": added,
+                 "new": shown(new), "already_here": shown(same), "skipped": bad,
+                 "said": said}
 
 
 # --------------------------------------------------------------------------

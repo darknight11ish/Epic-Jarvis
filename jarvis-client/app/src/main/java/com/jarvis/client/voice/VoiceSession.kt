@@ -1362,6 +1362,44 @@ class VoiceSession(
         return Dictation.run(recorder, api, onLevel, stopWhen)
     }
 
+    /**
+     * One piece of a voice draft ([VoiceDraft]): recorded and kept on the phone,
+     * sent nowhere. Same rules as [dictate]: refused while a voice turn is in
+     * flight, and it never touches [phase], the transcript or the reply.
+     */
+    suspend fun recordDraftPiece(
+        maxSeconds: Float,
+        onLevel: (Float) -> Unit,
+        stopWhen: () -> Boolean,
+    ): VoiceDraft.Recorded {
+        if (!status.value.dictateUsable) {
+            return VoiceDraft.Recorded.No("Voice drafts need the newest Atlas on your PC.")
+        }
+        if (_phase.value != Phase.OFF) {
+            return VoiceDraft.Recorded.No("Atlas is busy with a voice turn. Try again in a moment.")
+        }
+        return when (val got = recorder.record(maxSeconds = maxSeconds, onLevel = onLevel, stopWhen = stopWhen)) {
+            is Recorder.Result.Refused -> VoiceDraft.Recorded.No(Dictation.refusal(got.why))
+            is Recorder.Result.Captured -> VoiceDraft.Recorded.Got(got.wav, got.seconds)
+        }
+    }
+
+    /** The whole draft as ONE clip, written down on the PC (the phone never turns speech into words). */
+    suspend fun dictateDraft(wav: ByteArray): Dictated {
+        if (!status.value.dictateUsable) {
+            return Dictated.Nothing("Voice drafts need the newest Atlas on your PC.")
+        }
+        return Dictation.send(api, wav)
+    }
+
+    /** Plays one piece back through the phone's speaker. */
+    suspend fun playDraftPiece(wav: ByteArray) {
+        speaker.arm()
+        speaker.play(wav)
+    }
+
+    fun stopDraftPlayback() = speaker.stop()
+
     private suspend fun deliver(turn: Turn, wav: ByteArray, source: String, waitedMs: Long? = null): Heard? {
         setPhase(turn, Phase.VERIFYING)
         // A new question: interrupting starts again with its answer (its own
