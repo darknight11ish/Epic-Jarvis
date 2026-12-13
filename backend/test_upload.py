@@ -419,9 +419,9 @@ def t_two_uploads_of_one_name_never_overwrite():
           os.path.isfile(got) and os.path.getsize(got) == 0, got)
     os.remove(got)
 
-    parts = TMP / "parts"
-    shutil.rmtree(parts, ignore_errors=True)
-    parts.mkdir()
+    # Its own fresh temp folder, so check_safe_rmtree can prove the cleanup
+    # below is inside the temp folder (TMP is set at run time, out of its reach).
+    parts = Path(tempfile.mkdtemp(prefix="jarvis-upload-parts-"))
     count = 12
     staged = []
     for i in range(count):
