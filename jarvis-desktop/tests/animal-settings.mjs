@@ -30,6 +30,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FIX = JSON.parse(fs.readFileSync(path.join(HERE, "fixtures", "animal-cases.json"), "utf8"));
 const A = await import("../src/animal-shared.js");
 const T = await import("../src/face-tuning.js");
+const SRC = path.join(HERE, "..", "src");
 
 const fails = [];
 const check = async (name, fn) => {
@@ -88,6 +89,32 @@ await check("stepTuning makes the PC's change for every face_tuning value, from 
     assert.equal(got.tuning.speed, 0.5, "the speed was lost");
   }
   assert.equal(A.stepTuning({}, "sparkles").changed, false, "an unknown change changed something");
+});
+
+await check("stepLook makes the PC's size and speed change for each app's ladder", () => {
+  assert.deepEqual(A.LOOK_CHANGES, FIX.look_changes);
+  assert.deepEqual(A.LOOK_SPEEDS, FIX.speeds);
+  assert.deepEqual(A.DESKTOP_SIZES, FIX.sizes.desktop.ladder);
+  assert.equal(A.DESKTOP_SIZE_DEFAULT, FIX.sizes.desktop.default);
+  assert.deepEqual(A.LOOK_SPEEDS.map(([sp]) => sp), T.SPEEDS, "the speeds are face-tuning.js's");
+  for (const c of FIX.look_steps) {
+    const ladder = FIX.sizes[c.app];
+    const got = A.stepLook(c.from, c.change, ladder.ladder, ladder.default);
+    assert.deepEqual(got.look, c.look, `${c.app} ${JSON.stringify(c.from)} + ${c.change}`);
+    assert.equal(got.changed, c.changed, `${c.change} changed`);
+    assert.equal(got.line, c.line, `${c.change} line`);
+  }
+  assert.equal(A.stepLook({}, "sharper").changed, false, "a sharpness change moved the size or speed");
+});
+
+await check("the HUD's sizes are hud-presets.js's, and every surface handles a look change", () => {
+  const presets = fs.readFileSync(path.join(SRC, "hud-presets.js"), "utf8");
+  assert.match(presets, /const FACE_SIZES = \["small", "medium", "large"\];/);
+  const hud = fs.readFileSync(path.join(SRC, "jarvis_hud.html"), "utf8");
+  assert.ok(hud.includes("a.LOOK_CHANGES.includes(change)"), "the HUD ignores size and speed by asking");
+  assert.ok(hud.includes('e.key === "jarvis.face.size"'), "the HUD does not follow a size changed elsewhere");
+  const main = fs.readFileSync(path.join(SRC, "main.js"), "utf8");
+  assert.ok(main.includes("LOOK_CHANGES.includes(change)"), "the Jarvis bar ignores size and speed by asking");
 });
 
 await check("the sharpness and frame-rate words are face-tuning.js's", () => {

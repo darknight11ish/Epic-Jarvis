@@ -14232,8 +14232,14 @@
           "accepted": [
             "bigger"
           ],
-          "resolved": false,
-          "planned": true
+          "resolved": true
+        },
+        {
+          "text": "slow the face down",
+          "accepted": [
+            "slower"
+          ],
+          "resolved": true
         },
         {
           "text": "change how the face glows",
@@ -14247,6 +14253,7 @@
       "accepted_values": [
         "face",
         "size",
+        "speed",
         "glow",
         "tuning"
       ],
@@ -14266,7 +14273,6 @@
       "reason": "no existing setter/route for this multi-field control yet; the backend grammar owner is adding it",
       "label": "Switchable / Adjustable (Typed & Settings)",
       "unresolved_phrases": [
-        "make the face bigger",
         "change how the face glows"
       ]
     },

@@ -21343,11 +21343,22 @@ plain sentence:
 | "turn off the weather" | `jarvis_sky.handle_post({"weather": "off"})` - at once |
 | "use Open-Meteo for the weather", "get the weather from Home Assistant" | the same; Open-Meteo raises its ONE card and the answer says nothing is sent until it is approved |
 | "make the animal sharper / softer / smoother", "lower the frame rate", "set the sharpness to maximum", "set the frame rate to 60", "turn on auto adjust" | nothing on the PC: X-Jarvis-Route gets `"face_tuning": "<change>"` and the app that asked applies it to itself (below); the answer says "on this device only" |
-| "turn on the weather" (which source?), "set the frame rate to 45", "turn off the animal", "make the animal bigger" | a plain question back - never a guess |
+| "make the face smaller / bigger", "shrink the face", "slow the face down", "make the robot move faster", "set the face speed back to normal" (owner, 2026-12-12) | the same: `face_tuning` names `smaller`, `bigger`, `slower`, `faster` or `speed:normal`, and the app that asked steps its own size and "All speeds" |
+| "turn on the weather" (which source?), "set the frame rate to 45", "turn off the animal", "make the animal happier" | a plain question back - never a guess |
 
 `face_tuning` is one of `jarvis_animal.DEVICE_CHANGES`: `sharper`, `softer`,
 `smoother`, `less_smooth`, `auto`, `sharpness:<low|medium|high|max>`,
-`frame_rate:<30|60|90|120|max>`. Both apps apply it with the PC's own rule,
+`frame_rate:<30|60|90|120|max>` - or one of `jarvis_animal.LOOK_CHANGES`
+(2026-12-12): `bigger`, `smaller`, `slower`, `faster`, `speed:normal`. Those
+five step the face's size and speed with `jarvis_animal.step_look`, on each
+app's own ladder of sizes (the desktop HUD's Small, Medium, Large; the
+phone's Medium, Large, Extra large - Hidden asked to grow shows Medium, Full
+screen asked to shrink comes down to Extra large) and the shared speeds
+0.25x, 0.5x, 0.75x, 1x, never above 1x (`animal-shared.js stepLook`,
+`AnimalOptions.stepLook`, held to it by the fixture's `look_steps`). The face,
+an animal or the robot must be named: "make it bigger" or "slow down" alone
+go to the model. Sharpness and frame rate work for "the face" too ("make the
+face sharper"). Both apps apply it with the PC's own rule,
 `jarvis_animal.step_device` (the desktop's `animal-shared.js stepTuning` in the
 Jarvis bar, `main.js`; the phone's `AnimalOptions.step` in `MainActivity`),
 held equal by the fixture: a step picks a value, so Auto adjust goes off - as
