@@ -81,6 +81,14 @@ import kotlinx.serialization.json.put
  * at the end again for several turns. A message is never cut in the middle:
  * a pair is kept whole or dropped whole.
  *
+ * GROWN WITH THE WINDOW (2026-12-13). The everyday lane now loads 196,608
+ * tokens, so the ceiling is 60 pairs and 180,000 characters (40 and 120,000
+ * after a trim). The PC keeps the owner's own number of them ("Earlier
+ * questions Atlas re-reads", 30 unless changed, in Settings -> Limits, chat or
+ * Atlas Live; backend/jarvis_agent.py cap_history) and then fits what is left
+ * to the loaded window. The budget arithmetic above is the history of these
+ * numbers, kept so the reasoning can be followed.
+ *
  * These are an UPPER bound. The model really loaded may have far less room
  * (4,096 tokens unless jarvis-primary is the one loaded - a model switched to
  * from this phone, say), so the desktop asks Ollama what it has and trims the
@@ -110,10 +118,10 @@ object ChatHistory {
         val chars: Int get() = asked.sumOf { it.text.length } + answer.length
     }
 
-    const val MAX_EXCHANGES = 10
-    const val MAX_CHARS = 18_000
-    const val KEEP_EXCHANGES = 6
-    const val KEEP_CHARS = 12_000
+    const val MAX_EXCHANGES = 60
+    const val MAX_CHARS = 180_000
+    const val KEEP_EXCHANGES = 40
+    const val KEEP_CHARS = 120_000
 
     /** What this app calls itself in `device`. Shown in the PC's History list; trusted for nothing. */
     const val DEVICE = "phone"
@@ -665,7 +673,7 @@ object ChatHistory {
      * the model with the next one (the second chat audit, 2026-09-28). The
      * desktop's bar says the same.
      */
-    const val THREAD_READS_FROM = "Jarvis reads from here down. What is above stays on screen only."
+    const val THREAD_READS_FROM = "Atlas can re-read from here down. What is above stays on screen only."
 
     /**
      * How many of the thread's first pairs are above that line: the thread

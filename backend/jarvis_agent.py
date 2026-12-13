@@ -12237,6 +12237,70 @@ def fit_messages_detailed(messages: list, budget: int) -> tuple:
     return kept, evicted, at
 
 
+#: How many earlier questions a chat re-reads when this PC has no limits table
+#: (an older backend) or the owner's file cannot be read: the
+#: `chat_history_exchanges` row's own default, said again only for that case.
+HISTORY_EXCHANGES_DEFAULT = 30
+
+
+def history_exchanges() -> int:
+    """How many earlier questions, with their answers, go to the model.
+
+    The owner's own number from `jarvis_limits` (`[chat] history_exchanges`,
+    Settings -> Limits, or "set earlier questions to 40" in chat or Atlas
+    Live). The default when that row or the file cannot be read."""
+    try:
+        import jarvis_limits as JL
+        row = JL.find("chat_history_exchanges")
+        if row is not None:
+            return max(1, int(JL.value_of(row)))
+    except Exception:
+        pass
+    return HISTORY_EXCHANGES_DEFAULT
+
+
+def cap_history(messages: list, most: int) -> list:
+    """`messages` with only the newest `most` earlier exchanges kept.
+
+    The apps send up to 60 earlier exchanges; the owner decides how many are
+    read again. An exchange starts at a user message that follows something
+    other than a user message, so a question sent with a share or a clipboard
+    note stays one exchange. Never dropped: any system message, and the newest
+    question with everything after it. Nothing is ever cut mid-message.
+
+    THE START MOVES IN STEPS, NOT ONE A TURN. Ollama reuses what it has already
+    read only up to the first difference, so dropping exactly one exchange a
+    turn would make the model re-read the whole prompt every time. Instead the
+    number dropped is rounded UP to a step of a third of `most`: the kept count
+    then sits between two thirds of `most` and `most`, and the start of the
+    prompt stays put for several turns (the same reason `fit_messages` drops to
+    three quarters of its budget).
+    """
+    msgs = list(messages or [])
+    most = int(most)
+    if most < 1:
+        return msgs
+    starts = []
+    prev = ""
+    for i, m in enumerate(msgs):
+        role = _role(m)
+        if role == "system":
+            continue
+        if role == "user" and prev != "user":
+            starts.append(i)
+        prev = role
+    if len(starts) < 2:
+        return msgs
+    earlier = len(starts) - 1          # the last start is the newest question
+    if earlier <= most:
+        return msgs
+    step = max(1, most // 3)
+    drop = -(-(earlier - most) // step) * step
+    drop = min(drop, earlier)
+    cut = starts[drop]
+    return [m for i, m in enumerate(msgs) if i >= cut or _role(m) == "system"]
+
+
 def fit_messages(messages: list, budget: int) -> list:
     """`messages`, with the oldest earlier turns dropped until they fit in
     `budget` tokens.
@@ -20913,6 +20977,10 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # own system turns (rules, recalled facts, OUTSIDE_NOTE) are kept.
     _app_messages = request.get("messages") if isinstance(request, dict) else None
     convo = messages_for_model(messages, _app_messages)
+    # The owner's "earlier questions Atlas re-reads" (2026-12-13): the apps send
+    # up to 60 exchanges, the PC keeps this many, and the fit below still drops
+    # the oldest of those when they do not fit the loaded window.
+    convo = cap_history(convo, history_exchanges())
     _seen_id = (request or {}).get("conversation_id")
     try:
         import jarvis_surface as _surf

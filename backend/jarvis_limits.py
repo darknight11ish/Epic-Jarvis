@@ -830,6 +830,19 @@ LIMITS: tuple = (
           "int", 30, low=0, high=1440, app="desktop", unit="minutes",
           note="The overnight job may read a chat this old to suggest a tag. "
                "0 means no waiting."),
+    # `[chat].history_exchanges` (2026-12-13): how many of this chat's earlier
+    # questions, with their answers, go to the model with each new one. Both
+    # apps now send up to 60 and the PC keeps this many; whatever still does
+    # not fit the loaded window is dropped (and folded into the digest) by
+    # `jarvis_agent.fit_messages`, so a bigger number never overflows a small
+    # model. Neither direction asks: nothing new leaves the PC, it only decides
+    # how much of a chat the owner already had is read again.
+    Limit("chat_history_exchanges", "chat", "history_exchanges",
+          "Earlier questions Atlas re-reads",
+          "int", 30, choices=(10, 20, 30, 40, 60), app="both", unit="questions",
+          note="How many of this chat's earlier questions, with their answers, "
+               "go with each new one. The oldest still drop out when they do "
+               "not fit what the model can read at once."),
     # NOT HERE, and said plainly rather than half-done: the "new conversation
     # after 30 quiet minutes" window is CLIENT-SIDE (`chat-history.js`'s
     # `IDLE_NEW_MS`, `ChatSession.kt`) - nothing in the backend reads or serves

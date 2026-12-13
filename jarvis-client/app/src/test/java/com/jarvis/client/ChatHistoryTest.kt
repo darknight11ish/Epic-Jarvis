@@ -106,30 +106,34 @@ class ChatHistoryTest {
         assertSame(w, ChatHistory.commit(w, "a question", " \n "))
     }
 
+    private val max = ChatHistory.MAX_EXCHANGES
+    private val keep = ChatHistory.KEEP_EXCHANGES
+
     @Test
-    fun `up to ten short turns are all kept`() {
-        val w = build(*(1..10).map { "q$it" to "a$it" }.toTypedArray())
-        assertEquals(10, w.size)
+    fun `up to the limit, short turns are all kept`() {
+        val w = build(*(1..max).map { "q$it" to "a$it" }.toTypedArray())
+        assertEquals(max, w.size)
         assertEquals("q1", w.first().question)
-        assertEquals("q10", w.last().question)
+        assertEquals("q$max", w.last().question)
     }
 
     @Test
-    fun `the eleventh turn drops the oldest down to six, not just one`() {
-        val w = build(*(1..11).map { "q$it" to "a$it" }.toTypedArray())
-        assertEquals(ChatHistory.KEEP_EXCHANGES, w.size)
-        assertEquals((6..11).map { "q$it" }, w.map { it.question })
+    fun `one turn past the limit drops the oldest down to the lower mark, not just one`() {
+        val w = build(*(1..max + 1).map { "q$it" to "a$it" }.toTypedArray())
+        assertEquals(keep, w.size)
+        assertEquals((max + 2 - keep..max + 1).map { "q$it" }, w.map { it.question })
     }
 
     @Test
     fun `the character limit trims too, down to the lower mark`() {
-        // Six 3,000-character pairs is exactly 18,000 - the limit, kept.
-        val six = (1..6).map { sized("q$it", 3_000) }
+        // Six pairs of a sixth of the limit each is exactly the limit, kept.
+        val each = ChatHistory.MAX_CHARS / 6
+        val six = (1..6).map { sized("q$it", each) }
         val w6 = build(*six.toTypedArray())
         assertEquals(6, w6.size)
         assertEquals(ChatHistory.MAX_CHARS, ChatHistory.chars(w6))
-        // A seventh is over it, and the oldest go until 12,000 or less: four.
-        val w7 = ChatHistory.commit(w6, "q7", "a".repeat(3_000 - 2))
+        // A seventh is over it, and the oldest go until the lower mark: four.
+        val w7 = ChatHistory.commit(w6, "q7", "a".repeat(each - 2))
         assertEquals(listOf("q4", "q5", "q6", "q7"), w7.map { it.question })
         assertTrue(ChatHistory.chars(w7) <= ChatHistory.KEEP_CHARS)
     }
@@ -138,21 +142,21 @@ class ChatHistoryTest {
     fun `after a trim it only grows at the end for a while - the start stays put`() {
         // The model's prompt cache is reused only up to the first thing that
         // changed, so the start of the history should change rarely.
-        var w = build(*(1..11).map { "q$it" to "a$it" }.toTypedArray())
+        var w = build(*(1..max + 1).map { "q$it" to "a$it" }.toTypedArray())
         val first = w.first()
         repeat(4) { i ->
             w = ChatHistory.commit(w, "more$i", "ok")
             assertSame("turn $i moved the start", first, w.first())
         }
-        assertEquals(10, w.size)
+        assertEquals(keep + 4, w.size)
     }
 
     @Test
     fun `one big answer is kept alone rather than lost, if it fits at all`() {
         val w = build(sized("q1", 500), sized("q2", 500))
-        // 18,500 in all, so a trim; 17,500 alone is over the lower mark but
-        // still under the limit.
-        val (q, a) = sized("big", 17_500)
+        // Over the limit in all, so a trim; the big one alone is over the
+        // lower mark but still under the limit.
+        val (q, a) = sized("big", ChatHistory.MAX_CHARS - 500)
         val next = ChatHistory.commit(w, q, a)
         assertEquals(listOf("big"), next.map { it.question })
     }
@@ -167,7 +171,7 @@ class ChatHistoryTest {
     @Test
     fun `whatever is committed, the window never exceeds either limit`() {
         var w = emptyList<Exchange>()
-        val sizes = listOf(10, 5_000, 40, 9_000, 1, 17_999, 300, 2_500, 2_500, 2_500, 20_000, 7)
+        val sizes = listOf(10, 50_000, 40, 90_000, 1, 179_999, 3_000, 25_000, 25_000, 25_000, 200_000, 7)
         for ((i, n) in sizes.withIndex()) {
             w = ChatHistory.commit(w, "q$i", "a".repeat(n))
             assertTrue("too many after $i: ${w.size}", w.size <= ChatHistory.MAX_EXCHANGES)
@@ -177,9 +181,10 @@ class ChatHistoryTest {
 
     @Test
     fun `the budget arithmetic in the doc still adds up`() {
-        // 16,384 tokens, minus answer 2,048, system 250, recalled facts 400,
-        // tools 2,600, new question 3,000. History at 3 chars/token must fit.
-        val room = 16_384 - 2_048 - 250 - 400 - 2_600 - 3_000
+        // The everyday lane's 196,608 tokens, minus answer 2,048, system and
+        // rules 2,000, recalled facts 1,000, the full tool list 7,500 and the
+        // new question 3,000. History at 3 chars/token must fit.
+        val room = 196_608 - 2_048 - 2_000 - 1_000 - 7_500 - 3_000
         assertTrue(ChatHistory.MAX_CHARS / 3 <= room)
         assertTrue(ChatHistory.KEEP_CHARS < ChatHistory.MAX_CHARS)
         assertTrue(ChatHistory.KEEP_EXCHANGES < ChatHistory.MAX_EXCHANGES)

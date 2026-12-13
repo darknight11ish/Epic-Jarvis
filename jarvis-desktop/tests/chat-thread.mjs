@@ -40,7 +40,7 @@ await check("where Jarvis reads from: the pairs above the line", async () => {
   assert.equal(CH.pairsAboveReadLine(0, 0), 0);
   assert.equal(CH.pairsAboveReadLine(undefined, 4), 0);
   assert.equal(CH.THREAD_READS_FROM,
-    "Jarvis reads from here down. What is above stays on screen only.");
+    "Atlas can re-read from here down. What is above stays on screen only.");
 });
 
 await check("Continue is refused while Live is on here, in the phone's words", async () => {

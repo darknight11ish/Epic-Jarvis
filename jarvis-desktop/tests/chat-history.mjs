@@ -143,40 +143,45 @@ check("a blank question or answer is not kept, and the window is never mutated",
   assert.equal(JSON.stringify(w), frozen, "commitExchange changed the window it was given");
 });
 
-check("up to ten short turns are all kept", () => {
-  const w = build(numbered(10));
-  assert.equal(w.length, 10);
+check("up to the limit, short turns are all kept", () => {
+  const w = build(numbered(MAX_EXCHANGES));
+  assert.equal(w.length, MAX_EXCHANGES);
   assert.equal(w[0].question, "q1");
 });
 
-check("the eleventh drops the oldest down to six, not just one", () => {
-  const w = build(numbered(11));
+check("one turn past the limit drops the oldest down to the lower mark, not just one", () => {
+  const w = build(numbered(MAX_EXCHANGES + 1));
   assert.equal(w.length, KEEP_EXCHANGES);
-  assert.deepEqual(w.map((e) => e.question), ["q6", "q7", "q8", "q9", "q10", "q11"]);
+  const first = MAX_EXCHANGES + 2 - KEEP_EXCHANGES;
+  assert.deepEqual(
+    w.map((e) => e.question),
+    Array.from({ length: KEEP_EXCHANGES }, (_, i) => `q${first + i}`)
+  );
 });
 
 check("the character limit trims too, down to the lower mark", () => {
-  const w6 = build(Array.from({ length: 6 }, (_, i) => sized(`q${i + 1}`, 3000)));
+  const each = MAX_CHARS / 6;
+  const w6 = build(Array.from({ length: 6 }, (_, i) => sized(`q${i + 1}`, each)));
   assert.equal(w6.length, 6);
   assert.equal(historyChars(w6), MAX_CHARS);
-  const w7 = commitExchange(w6, "q7", "a".repeat(2998));
+  const w7 = commitExchange(w6, "q7", "a".repeat(each - 2));
   assert.deepEqual(w7.map((e) => e.question), ["q4", "q5", "q6", "q7"]);
   assert.ok(historyChars(w7) <= KEEP_CHARS);
 });
 
 check("after a trim the start stays put for several turns (prompt cache)", () => {
-  let w = build(numbered(11));
+  let w = build(numbered(MAX_EXCHANGES + 1));
   const first = w[0];
   for (let i = 0; i < 4; i++) {
     w = commitExchange(w, `more${i}`, "ok");
     assert.equal(w[0], first, `turn ${i} moved the start`);
   }
-  assert.equal(w.length, 10);
+  assert.equal(w.length, KEEP_EXCHANGES + 4);
 });
 
 check("one big answer is kept alone rather than lost, if it fits at all", () => {
   const w = build([sized("q1", 500), sized("q2", 500)]);
-  const [q, a] = sized("big", 17500);
+  const [q, a] = sized("big", MAX_CHARS - 500);
   assert.deepEqual(commitExchange(w, q, a).map((e) => e.question), ["big"]);
 });
 
@@ -187,7 +192,7 @@ check("a turn too big to send at all leaves no history", () => {
 
 check("whatever is committed, neither limit is ever exceeded", () => {
   let w = [];
-  const sizes = [10, 5000, 40, 9000, 1, 17999, 300, 2500, 2500, 2500, 20000, 7];
+  const sizes = [10, 50000, 40, 90000, 1, 179999, 3000, 25000, 25000, 25000, 200000, 7];
   sizes.forEach((n, i) => {
     w = commitExchange(w, `q${i}`, "a".repeat(n));
     assert.ok(w.length <= MAX_EXCHANGES, `too many after ${i}`);
@@ -196,9 +201,10 @@ check("whatever is committed, neither limit is ever exceeded", () => {
 });
 
 check("the budget arithmetic in the header still adds up", () => {
-  // 16,384 tokens, minus answer 2,048, system 250, recalled facts 400,
-  // tools 2,600, new question 3,000. History at 3 chars/token must fit.
-  const room = 16384 - 2048 - 250 - 400 - 2600 - 3000;
+  // The everyday lane's 196,608 tokens, minus answer 2,048, system and rules
+  // 2,000, recalled facts 1,000, the full tool list 7,500 and the new question
+  // 3,000. History at 3 chars/token must fit.
+  const room = 196608 - 2048 - 2000 - 1000 - 7500 - 3000;
   assert.ok(MAX_CHARS / 3 <= room);
   assert.ok(KEEP_CHARS < MAX_CHARS && KEEP_EXCHANGES < MAX_EXCHANGES);
 });
