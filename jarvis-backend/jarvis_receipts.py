@@ -104,6 +104,8 @@ half a row.
 THE ROUTES (installed by install(), below - the drop-in folder's own call)
 
     GET  /api/receipts                    the recent list. A read.
+    GET  /api/receipts?ids=<id>,<id>       only those receipts (the Undo button
+                                           under an answer, 2026-12-13). A read.
     POST /api/receipts/<receipt_id>/undo   undo one action.
 
 The list accepts `?app_locked=1` / `?hide_memory_lists=1` (Q1, 2026-10-20):
@@ -553,6 +555,7 @@ def record(tool_name: str, summary: str, *, before: Any = None, after: Any = Non
                 _CALLABLES[receipt_id] = undo
                 while len(_CALLABLES) > MAX_CALLABLES:
                     _CALLABLES.pop(next(iter(_CALLABLES)), None)
+        _watched(receipt_id)
         return receipt_id
     except Exception as exc:
         # A receipt that cannot be written must never fail the action it was
@@ -560,6 +563,91 @@ def record(tool_name: str, summary: str, *, before: Any = None, after: Any = Non
         _audit("receipts.record_failed", {"tool_name": _name(tool_name, MAX_TOOL),
                                           "error": type(exc).__name__})
         return ""
+
+
+# --------------------------------------------------------------------------
+#   Which receipts ONE answer made - the Undo button under it (2026-12-13)
+# --------------------------------------------------------------------------
+#
+# A chat answer that changed something says "You can undo it", and the apps
+# draw an Undo button under it. They learn WHICH receipt from the answer
+# itself: a quick answer names its receipts in X-Jarvis-Route (`undo`, see
+# jarvis_quick.route_fields), a model answer as `: jarvis-undo <id>` lines in
+# its stream (jarvis_agent.run_local_turn), and a note change approved after
+# its answer was sent as `receipt` on its follow (jarvis_note_capture).
+#
+# The answer's own thread is what ties a receipt to it: `watch_begin()` opens
+# a bag on this thread, `record()` drops every id it writes into each bag
+# open on its thread, and `watch_end()` closes it. A change made on another
+# thread - a scheduler tick, a card approved later - is never put under an
+# answer that did not make it. `offers()` keeps only the ids that can still be
+# put back right now, so a button never appears for an Undo that can only
+# refuse. Pressing it is the existing POST /api/receipts/<id>/undo, with its
+# one `undo_action` card; nothing here undoes anything.
+
+#: The most receipts one answer offers an Undo for.
+MAX_OFFERS = 5
+#: The stream line a model answer names one receipt with (an SSE comment, so
+#: an app that does not know it skips it).
+STREAM_MARK = ": jarvis-undo "
+#: The X-Jarvis-Route key a quick answer names its receipts under.
+ROUTE_KEY = "undo"
+
+_WATCH = threading.local()
+
+
+def _watched(receipt_id: str) -> None:
+    try:
+        for bag in list(getattr(_WATCH, "stack", None) or ()):
+            if receipt_id not in bag:
+                bag.append(receipt_id)
+    except Exception:
+        pass
+
+
+def watch_begin() -> list:
+    """Open a bag on this thread for the ids `record()` writes. Never raises."""
+    bag: list = []
+    try:
+        stack = getattr(_WATCH, "stack", None)
+        if stack is None:
+            stack = _WATCH.stack = []
+        stack.append(bag)
+    except Exception:
+        pass
+    return bag
+
+
+def watch_end(bag) -> list:
+    """Close a bag `watch_begin()` opened; its ids, oldest first. Never raises."""
+    try:
+        stack = getattr(_WATCH, "stack", None) or []
+        for i in range(len(stack) - 1, -1, -1):
+            if stack[i] is bag:
+                del stack[i]
+                break
+        return [str(r) for r in (bag or [])]
+    except Exception:
+        return []
+
+
+def offers(receipt_ids) -> list:
+    """The ids an Undo button may be shown for: real, not undone, and
+    undoable in this process now (`is_undoable`). Order kept, no repeats, at
+    most MAX_OFFERS. Never raises."""
+    out: list = []
+    try:
+        for rid in receipt_ids or ():
+            rid = _name(rid, 64)
+            if not _ID.match(rid) or rid in out:
+                continue
+            if is_undoable(get(rid)):
+                out.append(rid)
+            if len(out) >= MAX_OFFERS:
+                break
+    except Exception:
+        pass
+    return out
 
 
 def discard(receipt_id: str) -> bool:
@@ -1042,8 +1130,23 @@ def _lock_view(app_locked=None, hide_memory_lists=None) -> dict:
                 "locked": locked, "why": why}
 
 
+def _ids_query(raw) -> Optional[list]:
+    """`?ids=rc1,rc2` read: None when absent, else the well-formed ids (at
+    most MAX_LIMIT, no repeats). A malformed id is dropped, never matched."""
+    if raw is None:
+        return None
+    out: list = []
+    for piece in str(raw).split(","):
+        rid = piece.strip()
+        if _ID.match(rid) and rid not in out:
+            out.append(rid)
+        if len(out) >= MAX_LIMIT:
+            break
+    return out
+
+
 def list_view(limit: int = DEFAULT_LIMIT, *, app_locked=None,
-              hide_memory_lists=None) -> dict:
+              hide_memory_lists=None, ids: Optional[list] = None) -> dict:
     """The body of GET /api/receipts.
 
     While App lock is on (or the private lists are hidden), the answer carries
@@ -1063,7 +1166,13 @@ def list_view(limit: int = DEFAULT_LIMIT, *, app_locked=None,
                 "limit": wanted, "undo_action": UNDO_ACTION,
                 "undo_tier": _tier(UNDO_ACTION), "waiting": False,
                 "last": None, "words": dict(WORDS)}
-    rows = recent(wanted)
+    if ids is not None:
+        # The Undo button under one answer (2026-12-13): only the receipts that
+        # answer named, so an app can tell whether ITS Undo can still be done
+        # and read how its card ended (`last`) without reading the whole list.
+        rows = [r for r in (get(rid) for rid in ids[:wanted]) if r is not None]
+    else:
+        rows = recent(wanted)
     out = []
     for row in rows:
         row = dict(row)
@@ -1085,7 +1194,8 @@ def handle_get(route: str, query: str = "") -> tuple:
     except Exception:
         return 400, {"ok": False, "error": "limit must be a whole number"}
     return 200, list_view(limit, app_locked=q.get("app_locked"),
-                          hide_memory_lists=q.get("hide_memory_lists"))
+                          hide_memory_lists=q.get("hide_memory_lists"),
+                          ids=_ids_query(q.get("ids")))
 
 
 def handle_post(route: str, body, *, gate=None, spawn=None) -> tuple:

@@ -27028,7 +27028,12 @@ def _note_write_result(body, ok_intent: str, wait_intent: str, why_intent: str):
     # note did not exist, so there was nothing to compare - it is a success,
     # not a refusal. Every other caller still reports "saved"/"unchanged".
     if state in ("saved", "unchanged", "created"):
-        return Result(said or "Done.", ok_intent)
+        # A change whose card was answered inside the short wait ran on the
+        # editor's own thread, so the answer's receipt bag never saw it: its
+        # receipt is named here, and `answer_turn` keeps it only while it can
+        # still be undone (the Undo button, 2026-12-13).
+        rid = str(body.get("receipt") or "").strip()
+        return Result(said or "Done.", ok_intent, undo=[rid] if rid else [])
     if state == "waiting":
         return Result(said or "Waiting for your approval card.", wait_intent,
                       note_job=_edit_job_to_follow(body))
@@ -39622,6 +39627,11 @@ class Result:
     # neither key, byte for byte as before.
     project_id: Optional[str] = None
     project_name: str = ""
+    # The Undo button under this answer (2026-12-13): the receipts THIS turn
+    # recorded that can still be put back (jarvis_receipts.offers), ids only.
+    # Filled by `answer_turn`, never by a reader; `route_fields` publishes them
+    # as `undo`. Empty on every answer that changed nothing undoable.
+    undo: list = field(default_factory=list)
 
 
 def _join(items: list) -> str:
@@ -45510,9 +45520,28 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
     the mode on this turn, the reply starts with one line saying which rule did
     it. Rules are checked only on a turn this path answers, so that line always
     has a reply to sit in front of; a private chat, a crisis turn and a turn the
-    model answers never check them. With no rules it costs one small file read.)"""
-    res = _answer_turn(body, sched=sched, now=now, peer=peer, local=local, private=private,
-                       client_surface=client_surface, project=project)
+    model answers never check them. With no rules it costs one small file read.)
+
+    And a second, 2026-12-13: the receipts this turn recorded on this thread
+    that can still be put back go on the answer as `undo` (the Undo button
+    under it; jarvis_receipts.watch_begin). Off a try: without jarvis_receipts
+    the answer is exactly what it was."""
+    try:
+        import jarvis_receipts as _RC
+        _bag = _RC.watch_begin()
+    except Exception:                       # noqa: BLE001 - no receipts module
+        _RC, _bag = None, None
+    try:
+        res = _answer_turn(body, sched=sched, now=now, peer=peer, local=local, private=private,
+                           client_surface=client_surface, project=project)
+    finally:
+        _made = _RC.watch_end(_bag) if _RC is not None else []
+    if res is not None and (_made or getattr(res, "undo", None)):
+        try:
+            res.undo = (_RC.offers(list(res.undo or []) + _made) if _RC is not None
+                        else [])
+        except Exception:                   # noqa: BLE001 - never breaks a reply
+            res.undo = []
     if res is None or getattr(res, "intent", "") == "modes":
         return res
     try:
@@ -45952,6 +45981,12 @@ def route_fields(res: Result) -> dict:
         # the PC transcribes, labels who spoke and writes the note; a feature
         # that is off never reaches here (the answer says so instead).
         out["call_record"] = dict(res.call_record)
+    if getattr(res, "undo", None):
+        # The Undo button under this answer (2026-12-13): receipt ids only,
+        # each one still undoable when the answer was made. The apps draw one
+        # button per id and press POST /api/receipts/<id>/undo, which raises
+        # the usual `undo_action` card. Additive: absent on every other answer.
+        out["undo"] = [str(r) for r in res.undo][:5]
     return out
 
 

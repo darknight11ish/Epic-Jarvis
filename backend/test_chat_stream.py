@@ -697,6 +697,59 @@ def t_the_patch_applies_after_speed_record():
     check("the old unconditional tools=True is gone", "_speed.finish(lane, tools=True)" not in out)
 
 
+def t_a_change_the_answer_made_is_named_for_its_undo_button():
+    """The Undo button (2026-12-13): a receipt a tool records during THIS turn
+    is named once, as `: jarvis-undo <id>` before the end of the stream (or
+    `jarvis_undo` in a whole body) - and only while it can still be undone."""
+    import os
+    import shutil
+    scratch = HERE / "_chat_stream_undo_tmp"
+    shutil.rmtree(scratch, ignore_errors=True)
+    scratch.mkdir(parents=True, exist_ok=True)
+    old_env = {k: os.environ.get(k) for k in ("JARVIS_RECEIPTS_DB", "OPENJARVIS_CONFIG_DIR")}
+    os.environ["JARVIS_RECEIPTS_DB"] = str(scratch / "receipts.db")
+    os.environ["OPENJARVIS_CONFIG_DIR"] = str(scratch)
+    tool = AG.TOOLS["calculator"]
+    real = tool.execute
+    made = []
+    try:
+        import jarvis_receipts as R
+
+        def recording(*a, **k):
+            made.append(R.record("note_write", "changed one thing", undo=lambda: None))
+            made.append(R.record("note_write", "no way back", before={"x": 1}))
+            return real(*a, **k)
+        tool.execute = recording
+        opener, _ = opener_for([calc_call(), ("done", "stop")],
+                               [("content", "It is 4."), ("done", "stop")])
+        body, _ = turn(opener, enabled_tools={"calculator"})
+        lines = [ln for ln in body.decode("utf-8").split("\n") if ln.startswith(": jarvis-undo")]
+        check("the undoable receipt this turn made is named once, before the end",
+              made and made[0] and lines == [f": jarvis-undo {made[0]}"]
+              and body.index(b": jarvis-undo") < body.index(b"[DONE]"), repr(body))
+        check("... the one with no way back is not offered", made[1] not in body.decode("utf-8"))
+        check("... and the answer's own words are untouched", text_of(body) == "It is 4.",
+              repr(text_of(body)))
+        opener, _ = opener_for([calc_call(), ("done", "stop")],
+                               [("content", "It is 4."), ("done", "stop")])
+        body, _ = turn(opener, enabled_tools={"calculator"}, stream=False)
+        obj = json.loads(body.decode("utf-8"))
+        check("a whole body names it as jarvis_undo",
+              obj.get("jarvis_undo") == [made[2]], repr(obj))
+        R.record("note_write", "outside any answer", undo=lambda: None)
+        opener, _ = opener_for([("content", "Hi."), ("done", "stop")])
+        body, _ = turn(opener)
+        check("a turn that changed nothing names nothing", b"jarvis-undo" not in body, repr(body))
+    finally:
+        tool.execute = real
+        for k, v in old_env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        shutil.rmtree(scratch, ignore_errors=True)
+
+
 def t_the_real_file():
     if missing("jarvis_hud.py"):
         return skip(explain())
@@ -733,7 +786,8 @@ if __name__ == "__main__":
                t_a_cut_off_answer_says_length, t_every_window_gets_the_same_answer_length,
                t_history_is_trimmed_to_the_real_context, t_the_context_length_comes_from_ollama,
                t_errors_are_plain_sentences_in_the_same_framing,
-               t_the_patch_applies_after_speed_record, t_the_real_file):
+               t_the_patch_applies_after_speed_record,
+               t_a_change_the_answer_made_is_named_for_its_undo_button, t_the_real_file):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()
