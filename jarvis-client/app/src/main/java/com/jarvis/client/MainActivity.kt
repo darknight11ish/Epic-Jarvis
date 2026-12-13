@@ -5698,6 +5698,7 @@ class MainActivity : FragmentActivity() {
     override fun onStart() {
         super.onStart()
         com.jarvis.client.ui.Haptics.appVisible = true
+        JarvisRuntime.setInSight(true)
         if (JarvisRuntime.isInitialized) {
             lockSession.returned(SystemClock.elapsedRealtime(), currentSecurity())
             lockTick.intValue += 1
@@ -5707,6 +5708,8 @@ class MainActivity : FragmentActivity() {
     override fun onStop() {
         super.onStop()
         com.jarvis.client.ui.Haptics.appVisible = false
+        // A rotation is not "away" for the Home-only reads either.
+        if (!isChangingConfigurations) JarvisRuntime.setInSight(false)
         // A rotation stops and restarts the activity. That is not "away".
         if (!isChangingConfigurations) lockSession.left(SystemClock.elapsedRealtime())
     }

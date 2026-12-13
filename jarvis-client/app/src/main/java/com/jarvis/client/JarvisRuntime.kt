@@ -829,6 +829,22 @@ object JarvisRuntime {
      * kept up on an old reading.
      */
     private val _presetLoading = MutableStateFlow<PresetLoading.Item?>(null)
+
+    /**
+     * True while MainActivity is on screen (its onStart to its onStop). The
+     * reads that only feed what Home draws - the preset line and the inbox
+     * tidy Undo strip - run only while this is true, because EventService
+     * keeps this runtime alive with the app out of sight (2026-12-12, battery
+     * check). It never gates an approval card, a notification or a widget:
+     * those must keep arriving in a pocket ([QueueBeat] keeps its own beat).
+     */
+    private val _inSight = MutableStateFlow(false)
+    val inSight: StateFlow<Boolean> = _inSight.asStateFlow()
+
+    /** Called by MainActivity's onStart (true) and onStop (false). */
+    fun setInSight(seen: Boolean) {
+        _inSight.value = seen
+    }
     val presetLoading: StateFlow<PresetLoading.Item?> = _presetLoading.asStateFlow()
 
     /** One read of the PC's `now` list; what is not provable is not shown. */
@@ -1406,14 +1422,24 @@ object JarvisRuntime {
         // open to Undo, read every POLL_MS while connected - a tiny read of
         // counts and words, never a sender or a subject. The clock ticks even
         // while the link is down, so an Undo whose ten minutes are up goes.
+        //
+        // Only while the app is in sight (2026-12-12, battery check): the Undo
+        // strip is drawn on Home and nowhere else, and EventService keeps this
+        // runtime alive all day, so the read used to run every 20 seconds with
+        // the phone in a pocket. It starts again, at once, the moment the app
+        // is back in sight - and that first pass also moves the clock, so an
+        // Undo whose ten minutes ran out while the app was away goes at once.
         scope.launch {
-            while (true) {
-                if (_link.value == LinkState.CONNECTED) {
-                    runCatching { refreshInboxTidy() }
-                } else {
-                    _inboxTidyClock.value = SystemClock.elapsedRealtime()
+            _inSight.collectLatest { seen ->
+                if (!seen) return@collectLatest
+                while (true) {
+                    if (_link.value == LinkState.CONNECTED) {
+                        runCatching { refreshInboxTidy() }
+                    } else {
+                        _inboxTidyClock.value = SystemClock.elapsedRealtime()
+                    }
+                    delay(InboxTidy.POLL_MS)
                 }
-                delay(InboxTidy.POLL_MS)
             }
         }
 
@@ -1448,10 +1474,23 @@ object JarvisRuntime {
 
         // The "Loading the ... preset" line above Home's chat box: one small
         // read of the PC's own list of what it is working on.
+        //
+        // Only while the app is in sight (2026-12-12, battery check). This was
+        // a read every 4 seconds, all day, because EventService keeps the
+        // runtime alive in the background - about 21,000 requests a day for a
+        // line nobody could see, and a phone radio that never got to rest.
+        // Out of sight the line is cleared (an old reading is never shown);
+        // back in sight it is read again at once.
         scope.launch {
-            while (true) {
-                runCatching { refreshPresetLoading() }
-                delay(PresetLoading.POLL_MS)
+            _inSight.collectLatest { seen ->
+                if (!seen) {
+                    _presetLoading.value = null
+                    return@collectLatest
+                }
+                while (true) {
+                    runCatching { refreshPresetLoading() }
+                    delay(PresetLoading.POLL_MS)
+                }
             }
         }
 
