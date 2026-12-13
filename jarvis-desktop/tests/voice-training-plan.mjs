@@ -107,6 +107,23 @@ check("the wake words are a separate fixed set, never training material", () => 
   }
 });
 
+check("desktop training records the wake phrase this PC answers to (field test 2026-12-12)", () => {
+  // The PC builds its check of how the owner says the wake phrase from
+  // training clips its spotter hears it in, and needs at least two. Desktop
+  // training used to record none, so that check was never built from here.
+  const plan = VT.trainingPlan(S.strong_ready);
+  const wake = plan.rounds.flatMap((r) => r.items).filter((i) => i.kind === "wake");
+  assert.ok(wake.length >= 2, "at least two clips carry the wake phrase");
+  assert.ok(wake.every((i) => i.text.startsWith(`${VT.phraseOf(S.strong_ready)}, `)));
+  assert.deepEqual(wake.map((i) => i.id), ["wake-1", "wake-2", "wake-3"]);
+  // A PC left on the old phrase is trained on the phrase it really answers to.
+  const old = JSON.parse(JSON.stringify(S.strong_ready));
+  old.wake = { ...(old.wake || {}), phrase: "hey_jarvis", title: "Hey Jarvis" };
+  const oldWake = VT.trainingPlan(old).rounds.flatMap((r) => r.items).filter((i) => i.kind === "wake");
+  assert.ok(oldWake.every((i) => i.text.startsWith("Hey Jarvis, ")));
+  assert.equal(VT.wakeItem(S.strong_ready, 3), null);
+});
+
 /* ── The plan: four conditions, three recordable, honest about the fourth ── */
 
 check("the plan is read from the PC, and a PC without one is refused, not guessed", () => {
@@ -128,12 +145,14 @@ check("four rounds exist; all four are wired; every phrase and prompt is used on
   assert.equal(plan.wiredTotal, Math.min(plan.total, VT.DESKTOP_ROUND_LIMIT));
   assert.deepEqual(plan.rounds.map((r) => r.round), [1, 2, 3, 4]);
   assert.deepEqual(plan.rounds.map((r) => r.wired), [true, true, true, true]);
-  assert.deepEqual(plan.rounds.map((r) => r.items.length), [5, 5, 5, 4]);
+  assert.deepEqual(plan.rounds.map((r) => r.items.length), [6, 6, 6, 4]);
+  assert.deepEqual(plan.rounds.map((r) => r.items.filter((i) => i.kind === "wake").length), [1, 1, 1, 0]);
   assert.deepEqual(plan.rounds.map((r) => r.items.filter((i) => i.kind === "free").length), [1, 1, 1, 0]);
   const wired = plan.rounds.filter((r) => r.wired).flatMap((r) => r.items);
   assert.equal(wired.filter((i) => i.kind === "read").length, 16);
   assert.equal(wired.filter((i) => i.kind === "free").length, 3);
-  assert.equal(new Set(wired.map((i) => i.id)).size, 15,
+  assert.equal(wired.filter((i) => i.kind === "wake").length, 3);
+  assert.equal(new Set(wired.map((i) => i.id)).size, 18,
     "only the fourth condition repeats its opening phrases; the first three use every phrase once");
   assert.equal(plan.rounds[3].items.filter((i) => i.kind === "read").length, 4,
     "the fourth condition repeats opening phrases, for its own sub-print");
@@ -142,10 +161,10 @@ check("four rounds exist; all four are wired; every phrase and prompt is used on
     "a free prompt says the PC's own 10-second clip cap");
 });
 
-check("the page says four rounds, nineteen recordings, and no unwired condition", () => {
+check("the page says four rounds, twenty-two recordings, and no unwired condition", () => {
   const plan = VT.trainingPlan(S.strong_ready);
   assert.equal(VT.planLine(plan),
-    "4 rounds on this PC, 19 recordings in all. Each round takes about a minute.");
+    "4 rounds on this PC, 22 recordings in all. Each round takes about a minute.");
   assert.equal(VT.roundLine(plan, 0), "Round 1 of 4: normal, close to the microphone.");
   assert.equal(VT.roundLine(plan, 1), "Round 2 of 4: about two to three metres away, on a table.");
   assert.equal(VT.roundLine(plan, 3),
@@ -164,6 +183,7 @@ check("the first screen names the phrases, the prompts and the one card", () => 
   assert.match(all, /3 prompts in your own words/);
   assert.match(all, /4 listening conditions/);
   assert.match(all, /each round records 4 of the phrases/i);
+  assert.match(all, /The first 3 rounds also have one sentence that starts with "Hey Atlas"/);
   assert.match(all, /asks you to approve the change on an approval card/);
   assert.match(all, /kept in memory only/);
   assert.doesNotMatch(all, /36 sentences|same 12 short sentences 4 times/);
@@ -174,7 +194,7 @@ check("carrying on leaves out the rounds the PC already holds", () => {
   assert.deepEqual(plan.rounds.map((r) => r.round), [3, 4]);
   assert.equal(plan.rounds[0].wired, true);
   assert.equal(plan.rounds[1].wired, true);
-  assert.equal(VT.planLine(plan), "2 rounds on this PC, 9 recordings in all. Each round takes about a minute.");
+  assert.equal(VT.planLine(plan), "2 rounds on this PC, 10 recordings in all. Each round takes about a minute.");
 });
 
 check("the left-out recordings map onto the new material, are topped up to 3, and the fourth condition is now offered", () => {
@@ -186,7 +206,7 @@ check("the left-out recordings map onto the new material, are topped up to 3, an
   assert.equal(plan.add, true);
   assert.equal(plan.again, true);
   assert.deepEqual(plan.rounds.map((r) => r.round), [2]);
-  assert.deepEqual(plan.rounds[0].items.map((i) => i.clip), [0, 1, 4]);
+  assert.deepEqual(plan.rounds[0].items.map((i) => i.clip), [1, 4, 5]);
   assert.equal(plan.rounds[0].items.length >= 3, true);
   assert.equal(VT.roundLine(plan, 0), "Round 2 again: about two to three metres away, on a table.");
   // The fourth condition is wired now, so a left-out clip there can be redone.
