@@ -139,6 +139,167 @@ await check("CONTROL: writes held on a stale link, the read redacted, the wiring
   }
 });
 
+const LOG_RAW = {
+  ok: true, days: 7, today: "2026-12-12", units: "kg",
+  entries: [
+    { id: 3, day: "2026-12-12", exercise: "bag", rounds: 5, feel: "hard", note: "left hook",
+      summary: "Bag: 5 rounds, felt hard." },
+    { id: 2, day: "2026-12-11", exercise: "squat", sets: 3, reps: 8, weight: 85, unit: "kg",
+      summary: "Squat: 3 sets of 8 at 85 kg." },
+    { id: "x", day: "2026-12-11" },
+  ],
+  limits: { exercise: 80, note: 300, sets: 50, reps: 1000, weight: 2000, minutes: 600, rounds: 100,
+    days_back: 366, feels: ["easy", "ok", "hard"] },
+};
+
+await check("step 2: reading the log keeps the PC's entries and drops broken ones", async () => {
+  const v = W.readLog(LOG_RAW);
+  assert.equal(v.available, true);
+  assert.equal(v.entries.length, 2);
+  assert.equal(v.entries[0].summary, "Bag: 5 rounds, felt hard.");
+  assert.equal(v.units, "kg");
+  assert.equal(W.readLog({ available: false }).available, false);
+  assert.equal(W.readLog({ ok: true }).why, W.WORKOUT_MISSING);
+});
+
+await check("step 2: days group newest first, with plain labels", async () => {
+  const v = W.readLog(LOG_RAW);
+  const days = W.byDay(v.entries);
+  assert.deepEqual(days.map(([d]) => d), ["2026-12-12", "2026-12-11"]);
+  assert.equal(W.dayLabel("2026-12-12", v.today), "Today");
+  assert.equal(W.dayLabel("2026-12-11", v.today), "Yesterday");
+});
+
+await check("step 2: a log entry sends only what was filled in, checked in plain words", async () => {
+  const v = W.readLog(LOG_RAW);
+  assert.deepEqual(W.entryFields(v, { exercise: "  bag  ", rounds: "5", feel: "hard", weight: "" }).fields,
+    { exercise: "bag", rounds: 5, feel: "hard" });
+  assert.deepEqual(W.entryFields(v, { note: "easy walk" }).fields, { note: "easy walk" });
+  assert.match(W.entryFields(v, {}).error, /what you did/);
+  assert.match(W.entryFields(v, { exercise: "x", sets: "0" }).error, /1 to 50/);
+  assert.match(W.entryFields(v, { exercise: "x", weight: "-5" }).error, /above 0/);
+  assert.match(W.entryFields(v, { exercise: "x", feel: "max" }).error, /easy, OK or hard/);
+});
+
+await check("step 2: the log's words never praise, score or push", async () => {
+  const all = [W.LOG_TITLE, W.LOG_HINT, W.LOG_NOTE_HINT, W.LOG_EMPTY, W.LOG_CHAT_TIP]
+    .join(" ").toLowerCase();
+  for (const bad of ["streak", "score", "great job", "well done", "push harder", "jarvis"]) {
+    assert.ok(!all.includes(bad), bad);
+  }
+});
+
+await check("step 2 CONTROL: log writes held, notes redacted, wiring agrees", async () => {
+  const rs = read("src-tauri/src/brain/workout.rs");
+  for (const cmd of ["brain_workout_log_add", "brain_workout_log_delete"]) {
+    const f = rs.slice(rs.indexOf(`pub async fn ${cmd}(`));
+    const body = f.slice(0, f.indexOf("\n}\n"));
+    assert.ok(body.indexOf("require_link_live") >= 0
+      && body.indexOf("require_link_live") < body.indexOf("post_to("), `${cmd} is not held`);
+  }
+  const f = rs.slice(rs.indexOf("pub async fn brain_workout_log("));
+  assert.match(f.slice(0, f.indexOf("\n}\n")), /private_hidden[\s\S]*redact_log/);
+  for (const cmd of ["brain_workout_log", "brain_workout_log_add", "brain_workout_log_delete"]) {
+    assert.match(read("src-tauri/build.rs"), new RegExp(`"${cmd}"`));
+    assert.match(read("src-tauri/src/lib.rs"), new RegExp(`brain::workout::${cmd},`));
+    const sets = read("src-tauri/permissions/surfaces.toml").split("[[set]]").slice(1);
+    const holders = sets.filter((s) => s.includes(`"allow-${cmd.replace(/_/g, "-")}"`))
+      .map((s) => s.match(/identifier = "([^"]+)"/)[1]);
+    assert.deepEqual(holders, ["brain-workout"], cmd);
+  }
+  const js = read("src/brain.js");
+  assert.match(js, /lifeLogWrite\("brain_workout_log_add"/);
+  assert.match(js, /lifeLogWrite\("brain_workout_log_delete"/);
+});
+
+const PROG_RAW = {
+  ok: true, days: 90, today: "2026-12-12", days_trained: 5,
+  exercises: [
+    { key: "bench press", name: "Bench press", times: 3, first_day: "2026-11-20", last_day: "2026-12-12",
+      best: {}, best_line: "heaviest 155 lb for 8",
+      history: [{ id: 3, day: "2026-12-12", summary: "Bench press: 3 sets of 8 at 155 lb." }] },
+    { key: "bag", name: "Bag", times: 1, first_day: "2026-12-05", last_day: "2026-12-05",
+      best_line: "most rounds 5", history: [] },
+    { name: "no key" },
+  ],
+};
+
+await check("step 3: reading progress keeps the PC's exercises and drops broken ones", async () => {
+  const v = W.readProgress(PROG_RAW);
+  assert.equal(v.available, true);
+  assert.equal(v.exercises.length, 2);
+  assert.equal(v.exercises[0].bestLine, "heaviest 155 lb for 8");
+  assert.equal(v.daysTrained, 5);
+  assert.equal(W.readProgress({ ok: true }).why, W.WORKOUT_MISSING);
+  assert.equal(W.readProgress({ available: false, why: "old" }).why, "old");
+});
+
+await check("step 3: one plain line per exercise, and a header that counts days, not streaks", async () => {
+  const v = W.readProgress(PROG_RAW);
+  assert.equal(W.progressLine(v.exercises[0], v.today), "Bench press - heaviest 155 lb for 8. 3 times, last Today.");
+  assert.match(W.progressLine(v.exercises[1], v.today), /^Bag - most rounds 5\. 1 time, last .*Dec 5\.$/);
+  assert.match(W.progressHeader(v), /^You trained on 5 days in the last 90\. Rest days count/);
+  assert.equal(W.progressHeader(W.readProgress({ exercises: [] })), "");
+  const all = [W.PROGRESS_TITLE, W.PROGRESS_EMPTY, W.PROGRESS_REST, W.progressHeader(v)].join(" ").toLowerCase();
+  for (const bad of ["streak", "score", "great job", "well done", "push harder", "jarvis", "failed"]) {
+    assert.ok(!all.includes(bad), bad);
+  }
+});
+
+await check("step 3 CONTROL: progress is a read on the Brain window only", async () => {
+  const rs = read("src-tauri/src/brain/workout.rs");
+  const f = rs.slice(rs.indexOf("pub async fn brain_workout_progress("));
+  const body = f.slice(0, f.indexOf("\n}\n"));
+  assert.ok(!/post_to\(|require_link_live/.test(body), "progress must only read");
+  assert.match(read("src-tauri/build.rs"), /"brain_workout_progress"/);
+  assert.match(read("src-tauri/src/lib.rs"), /brain::workout::brain_workout_progress,/);
+  const sets = read("src-tauri/permissions/surfaces.toml").split("[[set]]").slice(1);
+  const holders = sets.filter((s) => s.includes('"allow-brain-workout-progress"'))
+    .map((s) => s.match(/identifier = "([^"]+)"/)[1]);
+  assert.deepEqual(holders, ["brain-workout"]);
+});
+
+const IDEAS_RAW = {
+  ok: true, off: false, easier: false, progress: "weight",
+  ideas: [
+    { exercise: "Bench press", last: "Bench press: 3 sets of 8 at 155 lb, felt easy.",
+      idea: "Bench press: 3 sets of 8 at 160 lb.", why: "It felt easy last time, and you chose to add weight then." },
+    { exercise: "broken" },
+  ],
+  said: "", decide: "These are only ideas. You decide what you do.", rest: "",
+};
+
+await check("step 4: reading ideas keeps the PC's ideas, drops broken ones, and says you decide", async () => {
+  const v = W.readIdeas(IDEAS_RAW);
+  assert.equal(v.available, true);
+  assert.equal(v.ideas.length, 1);
+  assert.equal(v.ideas[0].idea, "Bench press: 3 sets of 8 at 160 lb.");
+  assert.equal(v.decide, W.IDEAS_DECIDE);
+  assert.equal(W.readIdeas({ ok: true, ideas: [] }).said, W.IDEAS_NONE, "no ideas says how to get some");
+  assert.equal(W.readIdeas({ ok: true }).why, W.WORKOUT_MISSING, "no ideas list is an older PC");
+  assert.equal(W.readIdeas({ available: false, why: "old" }).why, "old");
+  const off = W.readIdeas({ ok: true, off: true, ideas: [], said: "Next-session ideas are off." });
+  assert.equal(off.off, true);
+  assert.equal(off.said, "Next-session ideas are off.");
+  const all = [W.IDEAS_TITLE, W.IDEAS_DECIDE, W.IDEAS_NONE].join(" ").toLowerCase();
+  for (const bad of ["streak", "score", "push harder", "jarvis", "you must"]) {
+    assert.ok(!all.includes(bad), bad);
+  }
+});
+
+await check("step 4 CONTROL: ideas are a read on the Brain window only", async () => {
+  const rs = read("src-tauri/src/brain/workout.rs");
+  const f = rs.slice(rs.indexOf("pub async fn brain_workout_ideas("));
+  const body = f.slice(0, f.indexOf("\n}\n"));
+  assert.ok(!/post_to\(|require_link_live/.test(body), "ideas must only read");
+  assert.match(read("src-tauri/build.rs"), /"brain_workout_ideas"/);
+  assert.match(read("src-tauri/src/lib.rs"), /brain::workout::brain_workout_ideas,/);
+  const sets = read("src-tauri/permissions/surfaces.toml").split("[[set]]").slice(1);
+  const holders = sets.filter((s) => s.includes('"allow-brain-workout-ideas"'))
+    .map((s) => s.match(/identifier = "([^"]+)"/)[1]);
+  assert.deepEqual(holders, ["brain-workout"]);
+});
+
 console.log(fails.length ? `\n${fails.length} failed: ${fails.join(", ")}`
   : "\nWorkout coach: the owner's own style, only changed fields sent, no card, held on a stale link");
 process.exit(fails.length ? 1 : 0);
