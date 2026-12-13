@@ -53,6 +53,7 @@ import kotlinx.coroutines.launch
  * with a Delete on each. Notes are blanked while the private lists are hidden.
  *
  * Step 3 ([WorkoutProgressPart]): bests and history per exercise, read only.
+ * Step 4 ([WorkoutIdeasPart]): ideas for next time, read only; the owner decides.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -214,6 +215,7 @@ internal fun WorkoutSection(
                     Text(Workout.CHAT_TIP, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
                     WorkoutLogPart(canAct = canAct, privateHidden = privateHidden, tick = tick)
                     WorkoutProgressPart(tick = tick)
+                    WorkoutIdeasPart(tick = tick)
                     Text(Workout.SAFETY, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
                 }
             }
@@ -491,6 +493,66 @@ private fun WorkoutProgressPart(tick: Int) {
                     Gap(4)
                 }
             }
+        }
+    }
+    Gap(6)
+}
+
+/**
+ * Step 4 (docs/JARVIS-API.md section 245.1): ideas for next time, from the
+ * owner's own last sessions and the progress setting they picked. Read only:
+ * nothing is logged or changed, and it says the owner decides. The tick moves
+ * when an entry is added or deleted, so the ideas follow the log.
+ */
+@Composable
+private fun WorkoutIdeasPart(tick: Int) {
+    val chrome = LocalChrome.current
+    var reads by remember { mutableIntStateOf(0) }
+    var ideas by remember { mutableStateOf<Workout.Ideas?>(null) }
+    var readError by remember { mutableStateOf<String?>(null) }
+    var missing by remember { mutableStateOf(false) }
+
+    LaunchedEffect(reads, tick) {
+        when (val r = JarvisRuntime.workoutIdeas()) {
+            is ApiResult.Ok -> {
+                val v = Workout.parseIdeas(r.value)
+                if (v == null) missing = true else {
+                    ideas = v
+                    missing = false
+                }
+                readError = null
+            }
+            is ApiResult.Failed -> if (Workout.missing(r.error)) {
+                missing = true
+                readError = null
+            } else {
+                readError = JarvisRuntime.noticeFor(r.error)
+            }
+        }
+    }
+
+    Text(Workout.IDEAS_TITLE, style = MaterialTheme.typography.titleSmall, color = chrome.textHi)
+    val v = ideas
+    val err = readError
+    when {
+        missing -> Text(Workout.MISSING, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+        v == null -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                if (err != null) "Couldn't read the ideas: $err" else "Reading…",
+                style = MaterialTheme.typography.bodySmall,
+                color = if (err != null) chrome.warnInk else chrome.textLo,
+            )
+            if (err != null) Quiet("Retry", onClick = { reads += 1 })
+        }
+        v.off || v.ideas.isEmpty() -> Text(v.said, style = MaterialTheme.typography.bodySmall, color = chrome.textLo)
+        else -> {
+            v.ideas.forEach { i ->
+                Text(Workout.ideaLine(i), style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
+            }
+            if (v.rest.isNotEmpty()) {
+                Text(v.rest, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+            }
+            Text(v.decide, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
         }
     }
     Gap(6)

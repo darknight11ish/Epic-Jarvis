@@ -237,4 +237,31 @@ class WorkoutTest {
             assertFalse(bad, words.contains(bad))
         }
     }
+
+    // ---- step 4: ideas ----
+
+    @Test
+    fun `step 4 - ideas keep the PC's lines, drop broken ones, and say the owner decides`() {
+        val v = Workout.parseIdeas(obj("""
+            {"ok": true, "off": false, "ideas": [
+              {"exercise": "Bench press", "last": "Bench press: 3 sets of 8 at 155 lb, felt easy.",
+               "idea": "Bench press: 3 sets of 8 at 160 lb.", "why": "It felt easy last time, and you chose to add weight then."},
+              {"exercise": "broken"}
+            ], "said": "", "decide": "These are only ideas. You decide what you do.", "rest": ""}
+        """.trimIndent()))!!
+        assertEquals(1, v.ideas.size)
+        assertEquals("Bench press: 3 sets of 8 at 160 lb. It felt easy last time, and you chose to add weight then.",
+            Workout.ideaLine(v.ideas[0]))
+        assertEquals(Workout.IDEAS_DECIDE, v.decide)
+        assertNull(Workout.parseIdeas(obj("""{"ok": true}""")))
+        assertEquals(Workout.IDEAS_NONE, Workout.parseIdeas(obj("""{"ok": true, "ideas": []}"""))!!.said)
+        val off = Workout.parseIdeas(obj("""{"ok": true, "off": true, "ideas": [], "said": "Next-session ideas are off."}"""))!!
+        assertTrue(off.off)
+        assertEquals("Next-session ideas are off.", off.said)
+        assertEquals("/api/workout/ideas", Workout.IDEAS_PATH)
+        val words = listOf(Workout.IDEAS_TITLE, Workout.IDEAS_DECIDE, Workout.IDEAS_NONE).joinToString(" ").lowercase()
+        for (bad in listOf("streak", "score", "push harder", "jarvis", "you must")) {
+            assertFalse(bad, words.contains(bad))
+        }
+    }
 }

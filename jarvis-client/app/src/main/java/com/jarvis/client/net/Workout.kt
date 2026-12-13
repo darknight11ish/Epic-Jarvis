@@ -466,4 +466,46 @@ object Workout {
         val d = p.daysTrained
         return "You trained on $d day" + (if (d == 1) "" else "s") + " in the last ${p.days}. $PROGRESS_REST"
     }
+
+    // ---------------------------------------------------------- ideas ----
+    // Step 4 (section 245.1): ideas for next time, from the owner's own last
+    // sessions and the progress setting they picked. Ideas only - the owner
+    // decides, and nothing here logs or changes anything.
+
+    const val IDEAS_PATH = "/api/workout/ideas"
+    const val IDEAS_TITLE = "Ideas for next time"
+    const val IDEAS_DECIDE = "These are only ideas. You decide what you do."
+    const val IDEAS_NONE = "No ideas yet. Log a workout first, then ask \"what should I do next workout\"."
+
+    data class Idea(val exercise: String, val last: String, val idea: String, val why: String)
+
+    data class Ideas(
+        val off: Boolean,
+        val easier: Boolean,
+        val ideas: List<Idea>,
+        val said: String,
+        val decide: String,
+        val rest: String,
+    )
+
+    /** `GET /api/workout/ideas`, read - or null when it is not ideas (no `ideas` list). */
+    fun parseIdeas(body: JsonObject): Ideas? {
+        val rows = body["ideas"] as? JsonArray ?: return null
+        val ideas = rows.mapNotNull { row ->
+            val o = row as? JsonObject ?: return@mapNotNull null
+            val idea = o.text("idea")?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            Idea(o.text("exercise").orEmpty(), o.text("last").orEmpty(), idea, o.text("why").orEmpty())
+        }
+        return Ideas(
+            off = body.flag("off") == true,
+            easier = body.flag("easier") == true,
+            ideas = ideas,
+            said = body.text("said")?.takeIf { it.isNotEmpty() } ?: if (ideas.isEmpty()) IDEAS_NONE else "",
+            decide = body.text("decide")?.takeIf { it.isNotEmpty() } ?: IDEAS_DECIDE,
+            rest = body.text("rest").orEmpty(),
+        )
+    }
+
+    /** One idea's line: "Bench press 3x8 at 160 lb. It felt easy last time, ..." */
+    fun ideaLine(i: Idea): String = if (i.why.isNotEmpty()) "${i.idea} ${i.why}" else i.idea
 }
