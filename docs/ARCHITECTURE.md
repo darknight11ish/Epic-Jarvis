@@ -3096,6 +3096,9 @@ backend routes, in both directions; the rest are listed here only.
   owner's laptop and phone can still reach Atlas. Only the computer that runs Atlas can be kept awake,
   and the phone never runs it, so the phone has no such choice; on a satellite the choice is greyed out
   and holds nothing. It is the desktop's own setting, kept in its own settings file.
+
+- **The preferred calendar (2026-12-12) is set and read by chat phrases, with no Settings control in either app yet.** "I prefer my Google calendar", "use the Atlas calendar", "which calendar do I prefer" and "forget my calendar preference" work the same in both apps because chat is shared; the value lives in `calendar-settings.json` (`preferred`) and rides `GET /api/calendar`. A picker in the desktop Settings and the phone's calendar settings plate is a later step (each has source-text pins that need their own change).
+
 - **Progress updates to the phone are a settings-file switch and a chat phrase, and have no screen in
   either app yet** (2026-12-11). `jarvis_phone_updates.py` sends short fixed lines OUT through the
   owner's own ntfy server, reached only over Tailscale, when a background task checkpoints, finishes,
