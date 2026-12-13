@@ -3040,6 +3040,25 @@
           </p>
           <span class="status" id="fo-status" role="status"></span>
         </div>
+        <!-- Trash (2026-12-13; trash-settings.js, src-tauri/src/trash_settings.rs
+             get_trash/trash_change; backend jarvis_trash.py, GET/POST /api/trash).
+             Anything Atlas deletes waits here first. The keep times: the default
+             (30 days unless changed), one per type, and one per item. Restore and a
+             longer keep time happen at once; "Delete for good...", "Empty trash..."
+             and a SHORTER keep time raise ONE approval card on the PC listing what
+             would be deleted, and nothing goes without a yes. Every sentence about
+             an item is the PC's own. -->
+        <div class="block" id="trash-bin">
+          <h3 class="subhead" id="tr-title">Trash</h3>
+          <p class="note" id="tr-detail">Anything Atlas deletes, notes or files, waits here first and is deleted for good when its keep time is up. You get a heads-up the day before. Deleting for good, or keeping things for less time, always asks you first on a card.</p>
+          <div id="tr-keep"></div>
+          <p class="sc-line" id="tr-summary"></p>
+          <div id="tr-rows"></div>
+          <div class="row">
+            <button class="btn small danger" id="tr-empty" type="button" disabled>Empty trash…</button>
+          </div>
+          <p class="status" id="tr-status" role="status"></p>
+        </div>
       </section>
 
       <!-- ── Protected from Jarvis ─────────────────────────────────────────
@@ -4324,6 +4343,7 @@
     <script type="module" src="answer-style-settings.js"></script>
     <script type="module" src="tutor-settings.js"></script>
     <script type="module" src="lock-settings.js"></script>
+    <script type="module" src="trash-settings.js"></script>
     <script type="module" src="antislop-settings.js"></script>
     <script type="module" src="calendar-settings.js"></script>
     <script type="module" src="voiceprint-settings.js"></script>
