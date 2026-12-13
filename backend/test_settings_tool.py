@@ -1096,6 +1096,10 @@ def t_the_wake_word_and_the_browser_mode_are_reachable_by_the_tool():
         got, _s, _e, _w = run_tool("hey Jarvis", "on")
         check("the model's own words reach it too",
               wcalls == [False, True] and got.get("changed") is True, repr((wcalls, got)))
+        got, _s, _e, _w = run_tool("the Hey Atlas switch", "off")
+        check("and the product's own phrase, Hey Atlas (2026-12-12)",
+              wcalls == [False, True, False] and got.get("changed") is True, repr((wcalls, got)))
+        wcalls.pop()
         got, _s, _e, _w = run_tool("the wake word", "maybe")
         check("a value that is not on/off is refused and nothing runs",
               wcalls == [False, True] and "on" in str(got.get("error", "")),

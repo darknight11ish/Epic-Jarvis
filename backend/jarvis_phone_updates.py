@@ -107,6 +107,20 @@ def server_problem(server: str) -> str:
             ".ts.net), so no message ever goes over the open internet")
 
 
+# How loudly each line arrives on the phone (ntfy's own Priority header,
+# 2026-12-12 notification review). A step line is progress nobody has to act on,
+# so it is LOW (no sound on most phones); a problem or a task waiting for the
+# owner is HIGH, because something needs him; a finished task and the test stay
+# at the ordinary level. Before this every line arrived at "default".
+PRIORITY = {"step": "low", "finished": "default", "test": "default",
+            "problem": "high", "waiting": "high"}
+
+
+def priority_for(kind: str) -> str:
+    """ntfy's Priority for a kind; "default" for anything not listed."""
+    return PRIORITY.get(kind, "default")
+
+
 def message_for(kind: str, done: Optional[int] = None, total: Optional[int] = None) -> Optional[tuple]:
     """(title, body) for a kind, or None. FIXED words; the numbers are the only variable part."""
     if kind == "step":
@@ -206,7 +220,7 @@ def _send(kind, done, total, framework, env, post, now, stops, force) -> dict:
         if kind not in URGENT and kind != "test" and _SENT and now - _SENT[-1] < MIN_GAP_SECONDS:
             return _note(False, "too soon after the last update")
         _SENT.append(now)
-    headers = {"Title": msg[0], "Priority": "default", "Tags": "robot"}
+    headers = {"Title": msg[0], "Priority": priority_for(kind), "Tags": "robot"}
     token = (env("JARVIS_NTFY_TOKEN") or "").strip()
     if token:
         headers["Authorization"] = "Bearer " + token
