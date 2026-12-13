@@ -19130,6 +19130,11 @@ CHANGE_BY_ASKING = frozenset({
     # 2026-12-11 (settings-by-chat audit): the same shape, each reads back.
     "vault_organizer", "timeline_chats", "timeline_habits", "timeline_mood",
     "talk_to_type",  # 2026-12-02: OFF instant, ON its one change_own_config card; reads back
+    # 2026-12-13: the shorter tool list's switch ([tools] full_list_fallback).
+    # A limits row with loosening "none": instant both ways, no card, nothing
+    # deleted. Its reader (`_read_notify("tools_full_list_fallback")`) reads
+    # the same line back, so the receipt is a read and not a claim.
+    "full_tool_list",
 })
 
 
