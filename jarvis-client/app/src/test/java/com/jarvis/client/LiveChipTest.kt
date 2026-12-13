@@ -104,6 +104,31 @@ class LiveChipTest {
         }
     }
 
+    @Test
+    fun waiting_is_orange_and_busy_is_blue_on_android_17() {
+        // Android 17's fixed-meaning colours (2026-12-12): "caution" while a
+        // card waits for the owner, "info" while Atlas is busy. Never green or red.
+        assertEquals(LiveChip.Tone.CAUTION, plan(pending = 1)?.tone)
+        assertEquals(LiveChip.Tone.CAUTION, plan(pending = 40)?.tone)
+        assertEquals(LiveChip.Tone.CAUTION, plan(activity = Activity.WORKING, pending = 2)?.tone)
+        assertEquals(LiveChip.Tone.INFO, plan(activity = Activity.THINKING)?.tone)
+        assertEquals(LiveChip.Tone.INFO, plan(activity = Activity.WORKING)?.tone)
+        assertEquals(
+            listOf("SEMANTIC_STYLE_CAUTION", "SEMANTIC_STYLE_INFO"),
+            LiveChip.Tone.entries.map { it.platformField },
+        )
+        assertEquals(37, LiveChip.SEMANTIC_SDK)
+    }
+
+    @Test
+    fun the_colour_changes_no_words_and_is_skipped_on_older_android() {
+        val chip = source(client + "java/com/jarvis/client/service/LiveChip.kt")
+        assertTrue(chip.contains("if (sdk < SEMANTIC_SDK) return"))
+        // The line is the notification's own text, wrapped - never new words.
+        assertTrue(chip.contains("android.text.SpannableStringBuilder(line)"))
+        assertTrue(chip.contains("colour(builder, notification, plan.tone)"))
+    }
+
     // ---- source pins: the parts a pure test cannot reach ----------------------
 
     private fun source(path: String): String =

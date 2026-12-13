@@ -135,8 +135,17 @@ def t_it_is_off_until_the_owner_turns_it_on():
 
 
 def t_off_the_model_is_sent_what_it_was_sent_before():
+    # "hi" matches no tool, so with the short list off it is the diet's
+    # FALLBACK. Since 2026-12-12 that fallback is small (AG.FALLBACK_ESCAPE);
+    # the old full list is `[tools] full_list_fallback = true`, and with that
+    # on the bytes are exactly what they were before the short list existed.
     enabled = set(AG.TOOLS) - {"browser_control"}
-    _o, bodies, _g = turn([answer()], short=False, enabled=enabled)
+    saved = AG.full_list_fallback_on
+    AG.full_list_fallback_on = lambda: True
+    try:
+        _o, bodies, _g = turn([answer()], short=False, enabled=enabled)
+    finally:
+        AG.full_list_fallback_on = saved
     # Every allowed tool, in order - less the members a combined tool stands
     # in for (COMBINED_TOOLS, the tool cleanup of 2026-12-12), which still
     # run when called by name but are not shown twice.
@@ -144,6 +153,11 @@ def t_off_the_model_is_sent_what_it_was_sent_before():
               for n in AG.shown_tool_names(AG.offered_tools(enabled))]
     check("the same tools, the same words, the same order", bodies[0]["tools"] == before)
     check("no more_tools", AG.MORE_TOOLS not in names(bodies[0]))
+    _o, bodies, _g = turn([answer()], short=False, enabled=enabled, cid="conv-small")
+    small = AG.small_fallback("conv-small", AG.offered_tools(enabled))
+    check("by default the fallback is the small one, in its fixed order",
+          names(bodies[0]) == small and 0 < len(small) < len(before),
+          repr(names(bodies[0])))
 
 
 def t_on_the_core_in_a_fixed_order_and_more_tools():
