@@ -776,7 +776,7 @@ PROFILES: dict = {
         "combines": {
             'append_obsidian_daily': 'The obsidian_daily job is this tool.',
             'append_logseq_journal': 'The logseq_journal job is this tool.',
-            'create_joplin_note': 'The joplin_note job is this tool.',
+            'create_joplin_note': 'Making a Joplin note is a job of this tool.',
         },
         "tier": 'switchable',
         "enable_hint": "Turn on note writing in Settings.",
@@ -852,7 +852,7 @@ PROFILES: dict = {
             'project_checkpoint_reflect': 'The checkpoint and reflection jobs are this tool.',
         },
         "tier": 'always-available',
-        "enable_hint": "Always available while a project tool is on - project_create is in the shipped `[tools].enabled` list.",
+        "enable_hint": "Always available while a project tool is on, because making a project is switched on in the shipped settings.",
         "sources": [AGENT, PLAN_STORE, REBUILT_FRAMEWORK, ASKS_FIRST],
     },
 
@@ -877,7 +877,7 @@ PROFILES: dict = {
             'work_item_link_dependency': 'The link job is this tool.',
         },
         "tier": 'always-available',
-        "enable_hint": "Always available while a work-item tool is on - work_item_add is in the shipped `[tools].enabled` list.",
+        "enable_hint": "Always available while a work-item tool is on, because adding a work item is switched on in the shipped settings.",
         "sources": [AGENT, PLAN_STORE, REBUILT_FRAMEWORK, ASKS_FIRST],
     },
 
