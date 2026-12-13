@@ -15,7 +15,8 @@ import kotlin.math.floor
  * same cards in jarvis-desktop/src/visual-card.js (slice 2).
  *
  * A visual card is a small CHECKED DESCRIPTION the PC sends - flashcards, a bar
- * or line chart, or a flowchart - never code. The phone has no WebView on
+ * or line chart, a flowchart, a quiz or a step-by-step guide (the last two added
+ * 2026-12-12) - never code. The phone has no WebView on
  * purpose and this adds none: [com.jarvis.client.ui.parts.VisualCard] draws the
  * card on a Compose canvas from what [check] hands it.
  *
@@ -26,10 +27,14 @@ import kotlin.math.floor
  * web address, a control character or a character the PC strips means the whole
  * card is left out and [WORDS] "unreadable" is shown instead.
  *
- * Four small rules are shared word for word with the desktop through the same
+ * Five small rules are shared word for word with the desktop through the same
  * file: where a flowchart's steps go ([flowRows]), how one step is said
- * ([stepLine]), the scale a chart is drawn on ([chartScale]) and how a value is
- * said ([valueWords]).
+ * ([stepLine]), the scale a chart is drawn on ([chartScale]), how a value is
+ * said ([valueWords]) and the line a quiz shows after a tap ([quizLine]).
+ *
+ * A quiz is marked on the phone from the answer number the PC checked, and
+ * nothing about the taps is kept or sent anywhere (this is not "Quiz me on a
+ * text", which the model marks).
  *
  * NOT CONNECTED YET. No route sends a visual card and no screen shows one yet:
  * the PC's [visuals] switch is off and the model call is the next step.
@@ -57,6 +62,18 @@ object VisualCards {
         "model_numbers" to "These numbers came from the model's answer, not from your own data. " +
             "Check them before you rely on them.",
         "unreadable" to "This picture could not be drawn, so it was left out.",
+        "question_of" to "Question {n} of {total}",
+        "right" to "Right.",
+        "not_quite" to "Not quite.",
+        "the_answer" to "The answer:",
+        "your_answer" to "Your answer",
+        "right_answer" to "Right answer",
+        "next_question" to "Next question",
+        "see_score" to "See your score",
+        "score" to "You got {n} of {total} right.",
+        "try_again" to "Try again",
+        "pick_an_answer" to "Tap an answer to check it.",
+        "not_saved" to "Your answers stay on this screen and are not saved.",
     )
 
     fun word(key: String): String = WORDS.getValue(key)
@@ -66,23 +83,30 @@ object VisualCards {
         word(key).replace("{n}", n.toString()).replace("{total}", total.toString())
 
     // The PC's menu (jarvis_visuals.py), held to it by the shared cases file.
-    val TYPES = listOf("flashcards", "chart", "flowchart")
+    val TYPES = listOf("flashcards", "chart", "flowchart", "quiz", "steps")
     val CHART_KINDS = listOf("bar", "line")
     val SHAPES = listOf("start", "step", "decision", "end")
     val TOP_KEYS = mapOf(
         "flashcards" to listOf("type", "title", "cards"),
         "chart" to listOf("type", "title", "kind", "unit", "points"),
         "flowchart" to listOf("type", "title", "nodes", "edges"),
+        "quiz" to listOf("type", "title", "questions"),
+        "steps" to listOf("type", "title", "steps"),
     )
     val REQUIRED = mapOf(
         "flashcards" to listOf("type", "title", "cards"),
         "chart" to listOf("type", "title", "kind", "points"),
         "flowchart" to listOf("type", "title", "nodes", "edges"),
+        "quiz" to listOf("type", "title", "questions"),
+        "steps" to listOf("type", "title", "steps"),
     )
     val LIMITS: Map<String, Double> = linkedMapOf(
         "title" to 60.0, "text" to 80.0, "front" to 120.0, "back" to 300.0, "unit" to 12.0,
         "cards" to 20.0, "points_bar" to 12.0, "points_line" to 24.0, "nodes" to 12.0,
         "edges" to 20.0, "value" to 1e9,
+        "question" to 160.0, "choice" to 80.0, "explain" to 240.0, "choices_min" to 2.0,
+        "choices" to 4.0, "questions" to 10.0, "step" to 120.0, "detail" to 300.0,
+        "steps_min" to 2.0, "steps" to 12.0,
     )
     private fun limit(key: String): Int = LIMITS.getValue(key).toInt()
 
@@ -103,6 +127,14 @@ object VisualCards {
     data class Edge(val from: String, val to: String, val label: String)
     data class Flowchart(override val title: String, val nodes: List<Node>, val edges: List<Edge>) : Visual
 
+    /** [answer] is the index of the right choice (0 is the first); [explain] is "" when there is none. */
+    data class Question(val question: String, val choices: List<String>, val answer: Int, val explain: String)
+    data class Quiz(override val title: String, val questions: List<Question>) : Visual
+
+    /** [detail] is "" when the step has none. */
+    data class Step(val text: String, val detail: String)
+    data class Steps(override val title: String, val steps: List<Step>) : Visual
+
     // ── The check ──────────────────────────────────────────────────────
 
     private const val STRIPPED = "<>{}`\\"
@@ -113,6 +145,7 @@ object VisualCards {
     )
     private val NODE_ID = Regex("n[0-9]{1,2}")
     private val SPACES = Regex("[\\p{javaWhitespace}\\p{Z}]+")
+    private val WHOLE_NUMBER = Regex("-?[0-9]+")
 
     private fun isControl(cp: Int): Boolean = when (Character.getType(cp).toByte()) {
         Character.CONTROL, Character.FORMAT, Character.SURROGATE, Character.PRIVATE_USE,
@@ -154,6 +187,44 @@ object VisualCards {
         return if (a.size in lo..hi) a else null
     }
 
+    /** A whole number as the PC writes one (never true, a fraction or text), or null. */
+    private fun wholeNumber(e: JsonElement?): Int? {
+        val p = e as? JsonPrimitive ?: return null
+        if (p.isString || !WHOLE_NUMBER.matches(p.content)) return null
+        return p.content.toIntOrNull()
+    }
+
+    private fun quiz(title: String, o: JsonObject): Quiz? {
+        val raw = list(o["questions"], 1, limit("questions")) ?: return null
+        val keys = listOf("question", "choices", "answer", "explain")
+        return Quiz(title, raw.map { q ->
+            val qo = obj(q, keys, listOf("question", "choices", "answer")) ?: return null
+            val question = text(qo["question"], limit("question")) ?: return null
+            val rawChoices = list(qo["choices"], limit("choices_min"), limit("choices")) ?: return null
+            val seen = mutableSetOf<String>()
+            val choices = rawChoices.map { c ->
+                val choice = text(c, limit("choice")) ?: return null
+                if (!seen.add(choice.lowercase(Locale.ROOT))) return null
+                choice
+            }
+            val answer = wholeNumber(qo["answer"]) ?: return null
+            if (answer !in choices.indices) return null
+            // The PC drops an empty explanation, so one that arrives empty was not checked by it.
+            val explain = if ("explain" in qo) text(qo["explain"], limit("explain")) ?: return null else ""
+            Question(question, choices, answer, explain)
+        })
+    }
+
+    private fun steps(title: String, o: JsonObject): Steps? {
+        val raw = list(o["steps"], limit("steps_min"), limit("steps")) ?: return null
+        return Steps(title, raw.map { st ->
+            val so = obj(st, listOf("text", "detail"), listOf("text")) ?: return null
+            val stepText = text(so["text"], limit("step")) ?: return null
+            val detail = if ("detail" in so) text(so["detail"], limit("detail")) ?: return null else ""
+            Step(stepText, detail)
+        })
+    }
+
     /** A visual card exactly as the PC checked it, or null (draw [WORDS] "unreadable"). */
     fun check(e: JsonElement?): Visual? {
         val t = ((e as? JsonObject)?.get("type") as? JsonPrimitive)
@@ -162,6 +233,8 @@ object VisualCards {
         val o = obj(e, TOP_KEYS.getValue(t), REQUIRED.getValue(t)) ?: return null
         val title = text(o["title"], limit("title")) ?: return null
         return when (t) {
+            "quiz" -> quiz(title, o)
+            "steps" -> steps(title, o)
             "flashcards" -> {
                 val cards = list(o["cards"], 1, limit("cards")) ?: return null
                 Flashcards(title, cards.map { c ->
@@ -209,7 +282,32 @@ object VisualCards {
         }
     }
 
-    // ── The four shared rules ──────────────────────────────────────────
+    // ── The five shared rules ──────────────────────────────────────────
+
+    /**
+     * The line a quiz shows once choice [picked] is tapped: "Right." or "Not quite.
+     * The answer: <the right choice>." (no second full stop when the choice already
+     * ends in one), then the explanation, if any, after a space.
+     */
+    fun quizLine(q: Question, picked: Int): String {
+        val out = StringBuilder()
+        if (picked == q.answer) {
+            out.append(word("right"))
+        } else {
+            val answer = q.choices[q.answer]
+            out.append("${word("not_quite")} ${word("the_answer")} $answer")
+            if (answer.last() !in ".?!") out.append('.')
+        }
+        if (q.explain.isNotEmpty()) out.append(' ').append(q.explain)
+        return out.toString()
+    }
+
+    /** One guide step in the list of all the steps: its text, then its detail. */
+    fun stepWords(s: Step): String = when {
+        s.detail.isEmpty() -> s.text
+        s.text.last() in ".?!:" -> "${s.text} ${s.detail}"
+        else -> "${s.text}. ${s.detail}"
+    }
 
     data class FlowRows(val rows: List<List<String>>, val order: List<String>)
 
@@ -274,5 +372,7 @@ object VisualCards {
         is Flashcards -> "${v.title}: ${v.cards.size} flashcard${if (v.cards.size != 1) "s" else ""}"
         is Chart -> "${v.title}: a ${v.kind} chart of ${v.points.size} value${if (v.points.size != 1) "s" else ""}"
         is Flowchart -> "${v.title}: a flowchart of ${v.nodes.size} step${if (v.nodes.size != 1) "s" else ""}"
+        is Quiz -> "${v.title}: a quiz of ${v.questions.size} question${if (v.questions.size != 1) "s" else ""}"
+        is Steps -> "${v.title}: a guide of ${v.steps.size} steps"
     }
 }

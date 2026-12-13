@@ -1433,20 +1433,37 @@ function applyFaceAnimal(values){
  * the pose is handed "seconds since", as it asks. A fact's nod is never
  * relayed while App lock or "Hide memory lists and chat history" is on -
  * the sender holds it back (the owner's rule). */
-const FACE_MOMENTS = { factAt: 0, glowAt: 0, focusOn: false, focusEndDue: 0 };
+const FACE_MOMENTS = { factAt: 0, glowAt: 0, ringAt: 0, focusOn: false, focusEndDue: 0 };
 // The closest two of each may come (the pose's own lengths): a second one
 // sooner is dropped rather than restarting the first half way through.
 const ACK_NOD_GAP_S = 1.2, ACK_GLOW_GAP_S = 1.8;
 // The stretch at the end of a focus session plays once Jarvis is idle again;
 // one that has waited longer than this is dropped.
 const FOCUS_END_WAIT_S = 60;
+// The other twenty faces' answer to the same moments (2026-12-12): one soft
+// ring from the middle (drawMomentRing), no closer together than this.
+const MOMENT_RING_GAP_S = 1.2;
 function faceMoment(m){
   if(!m || typeof m !== "object") return;
   const now = performance.now();
-  if(m.kind === "fact"){
+  const nod = () => {
     if(!FACE_MOMENTS.factAt || (now - FACE_MOMENTS.factAt) / 1000 >= ACK_NOD_GAP_S) FACE_MOMENTS.factAt = now;
-  } else if(m.kind === "glow"){
+  };
+  const glow = () => {
     if(!FACE_MOMENTS.glowAt || (now - FACE_MOMENTS.glowAt) / 1000 >= ACK_GLOW_GAP_S) FACE_MOMENTS.glowAt = now;
+  };
+  if(m.kind === "fact" || m.kind === "glow" || m.kind === "cheer"){
+    if(!FACE_MOMENTS.ringAt || (now - FACE_MOMENTS.ringAt) / 1000 >= MOMENT_RING_GAP_S) FACE_MOMENTS.ringAt = now;
+  }
+  if(m.kind === "fact"){
+    nod();
+  } else if(m.kind === "glow"){
+    glow();
+  } else if(m.kind === "cheer"){
+    // A to-do ticked off: the animal's nod and its glow together - the small
+    // cheer is made of the two acknowledgements it already has, so it keeps
+    // their comfort limits and their "Small acknowledgements" switch.
+    nod(); glow();
   } else if(m.kind === "focus" && typeof m.on === "boolean"){
     if(FACE_MOMENTS.focusOn && !m.on) FACE_MOMENTS.focusEndDue = now;
     if(m.on) FACE_MOMENTS.focusEndDue = 0;
@@ -4963,6 +4980,37 @@ function drawAck(g, w, h, s, col, dt){
   g.restore();
 }
 
+/* MOMENT RING (2026-12-12). The animals nod and glow when a fact is saved, a
+ * long answer is ready or a to-do is ticked off; the other twenty faces did
+ * nothing. Now they send ONE thin ring out from the middle, slower and softer
+ * than the tap ring - a ring is positional, never a brightness flash. It keeps
+ * the animals' rules: the "Small acknowledgements" switch, nothing under Still,
+ * calm motion (the OS "reduce motion") or a serious moment, nothing while
+ * waiting on you, after an error, asleep, dozing or not connected. */
+const MOMENT_RING_S = 0.9, MOMENT_RING_ALPHA = 0.35;
+const MOMENT_RING_STATES = new Set(["idle", "listening", "thinking", "speaking"]);
+function momentRingAge(now, state, s){
+  if(!FACE_MOMENTS.ringAt) return -1;
+  if(!FACE_ANIMAL.acks || FACE_STILL || CALM.matches || faceSerious()) return -1;
+  if(!MOMENT_RING_STATES.has(state) || (s && s.offline)) return -1;
+  if(s && s.theme && s.theme.family === "critter") return -1;   // the animal nods instead
+  const age = (now - FACE_MOMENTS.ringAt) / 1000;
+  return age >= 0 && age < MOMENT_RING_S ? age : -1;
+}
+function drawMomentRing(g, w, h, s, col, state){
+  const age = momentRingAge(performance.now(), state, s);
+  if(age < 0) return;
+  const k = age / MOMENT_RING_S;
+  const e = 1 - Math.pow(1 - k, 3);
+  const m = Math.min(w, h);
+  g.save();
+  g.globalAlpha = (1 - k) * (1 - k) * MOMENT_RING_ALPHA;
+  g.strokeStyle = col.a;
+  g.lineWidth = Math.max(1, m * 0.005);
+  g.beginPath(); g.arc(w / 2, h / 2, m * (0.18 + 0.28 * e), 0, TAU); g.stroke();
+  g.restore();
+}
+
 function sliderToSpeed(v, f){            // log travel, 1x in the middle
   const { min, max } = f.speed, u = v / 100;
   return u <= .5 ? min * Math.pow(1 / min, u * 2)
@@ -5570,6 +5618,7 @@ function drawSurface(s, dt, state){
   drawOfflineRing(g, w, h, s, state);
   drawErrorRing(g, w, h, s, state);
   drawAck(g, w, h, s, colO, dt);
+  drawMomentRing(g, w, h, s, colO, state);
   SPEED = 1;
   if(GPUOK){
     const ms = performance.now() - wt0;
