@@ -243,7 +243,7 @@ class HistoryArchiveTest {
         assertTrue(history.contains("ChatLog.ARCHIVE_FILTER_TITLE"))
         assertTrue(history.contains("ChatLog.ARCHIVED_EMPTY"))
         // The menu reads the row's own state: Unarchive on an archived chat.
-        assertTrue(history.contains("HistoryView.menu(tags, filing = false)"))
+        assertTrue(history.contains("HistoryView.menu(tags, filing = false, row = row)"))
         assertTrue(history.contains("HistoryView.actionLabel(action, row.pinned, archived = row.archived)"))
         // NO confirm for archiving: the row menu goes straight to the request.
         assertTrue(history.contains("onArchive = { archiveChat(row) }"))
