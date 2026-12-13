@@ -43224,3 +43224,14 @@ KDE Connect idea 2 (ideas only). In `backend/jarvis_devices.py`; no new module o
 - **Switches:** `battery` ("Tell this PC how full its battery is") and `pc_battery` ("See how full this PC's battery is") are per-phone abilities (section 239), on by default. A switched-off one answers 423 `ability_off`.
 - **Phone:** reports on app open (`JarvisRuntime.reportBattery`, quiet on any failure), shows the PC's line and other phones' lines in Settings, Devices. **Desktop:** a "Battery 83% and charging, just now" line on each phone's row. Neither app shows a battery on a timer.
 - **Tests:** `backend/test_devices.py` (`t_battery_both_ways`), `jarvis-desktop/tests/devices.mjs`, `DevicesTest.kt`. **Not field-tested on a real phone.**
+
+## Add, move and cancel calendar events by chat (2026-12-12)
+
+No new route and no new field. Chat and Live voice now write the Atlas calendar through the same functions `POST /api/calendar/add` and `POST /api/calendar/act` call, so both apps redraw from the existing `calendar` event. `X-Jarvis-Route` carries `quick: "calendar_add"`, `"calendar_move"` or `"calendar_cancel"`.
+
+- **Add:** "add dentist to my calendar Friday at 3", "put lunch with Mom on my calendar Saturday at noon", "schedule a meeting with Sam tomorrow at 2pm", "add a dentist appointment next Wednesday at 10am". Reads a length ("for an hour", "from 2 to 3pm"), a day with no time as all day, "every Monday"/"daily"/"weekly"/"monthly", a place after "at", and "remind me 15 minutes before" (`remind_minutes`). "Dinner at 7" is the evening, "breakfast at 8" the morning. A sentence with no time gets one question back; a time already gone today and an unsupported repeat add nothing.
+- **Move:** "move my dentist to 4pm" keeps the event's day; "move dentist to Thursday" keeps its time; both may be said. The event keeps its length. A name that only a reminder has moves that reminder.
+- **Cancel:** "cancel my dentist appointment", "delete lunch with Mom from my calendar". Never "all"/"every".
+- **One at a time:** several matches in a chat get numbered choices; outside a chat, nothing changes and the answer says so. A repeating event moves or is deleted as a whole series, and the answer says that too.
+- **Which calendar:** Google only when it can be written (the sign-in way, signed in) and `preferred` in `calendar-settings.json` is `google`; with no preference and Google writable, Atlas asks once. Otherwise the Atlas calendar, named in every answer. The calendar switched off: nothing changes and the answer says how to turn it on.
+- **No card**, the calendar's existing ruling. Not in a private chat. **Tests:** `backend/test_calendar_chat.py`. Not field-tested on a real PC or phone.

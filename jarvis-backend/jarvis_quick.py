@@ -857,6 +857,651 @@ def _run_reminder_cancel(intent: Intent, sched, now: float, conversation=None) -
                   private=True)
 
 
+
+# --------------------------------------------------------------------------
+#   The Atlas calendar by chat and voice: add, move, cancel (2026-12-12)
+# --------------------------------------------------------------------------
+#
+# THE MEASURED GAP (the tasks and scheduling review, 2026-12-12). Atlas has its
+# own calendar (jarvis_local_calendar, on by default, no card by ruling), and
+# both apps draw it - but chat could not write to it. "Add dentist to my
+# calendar Friday at 3" raised the GOOGLE connect card; "schedule a meeting with
+# Sam tomorrow at 2pm" proposed a Google event titled "Meeting"; "lunch with Mom
+# on Saturday at noon" was refused for having no time. Move and cancel went to
+# the model, which has no calendar-write tool at all.
+#
+# So these three sentences are read here, by code, and written through the same
+# two functions the calendar card's own routes call (handle_add / handle_act),
+# which means the phone and the desktop redraw from the calendar's doorbell like
+# any other change. Live voice reaches this same path. One event at a time: no
+# bulk delete, the same rule the calendar's own routes keep.
+#
+# WHICH CALENDAR. Google is used only where it can really be written (the
+# Google sign-in way) AND the owner prefers it; with no preference and both
+# writable, Atlas asks once with two numbered choices. Everywhere else the
+# event goes on the Atlas calendar, and the answer says which calendar it was.
+
+_CAL_LEAD = r"(?:(?:can you|could you|would you|will you|please|go ahead and)\s+)*"
+_CAL_ON_RE = re.compile(
+    _CAL_LEAD + r"(?P<verb>add|put|pop|stick|schedule|enter|write|pencil(?:\s+in)?|book)\s+"
+    r"(?P<a>.+?)\s+(?:to|on|in|into|onto)\s+(?:my|the|our)\s+"
+    r"(?:(?:atlas|jarvis|local|own)\s+)?calendar(?P<b>(?:\s+.+)?)")
+_CAL_NOUN_RE = re.compile(
+    _CAL_LEAD + r"(?:add|schedule|create|set\s+up|put\s+in)\s+(?:a\s+|an\s+|my\s+|the\s+)?"
+    r"(?:new\s+)?(?P<pre>(?:[a-z0-9']+\s+){0,4}?)(?P<noun>calendar\s+event|event|meeting"
+    r"|appointment|appt)\b(?P<rest>.*)")
+_CAL_MOVE_RE = re.compile(
+    _CAL_LEAD + r"(?P<verb>move|reschedule|push|shift|bump)\s+(?:the\s+|my\s+|our\s+)?"
+    r"(?P<what>[a-z0-9' ]{1,60}?)(?:\s+(?:on|in|from)\s+(?:my|the)\s+calendar)?"
+    r"\s+(?:to|for|until|till)\s+(?P<when>.+)")
+_CAL_CANCEL_RE = (
+    re.compile(_CAL_LEAD + r"(?:cancel|delete|remove|clear|drop|take)\s+(?:the\s+|my\s+|our\s+"
+               r"|that\s+)?(?P<what>[a-z0-9' ]{1,60}?)(?:\s+off)?\s+(?:from|off|on|in)\s+"
+               r"(?:my|the|our)\s+(?:(?:atlas|jarvis|local)\s+)?calendar"),
+    re.compile(_CAL_LEAD + r"(?:cancel|delete|remove)\s+(?:the\s+|my\s+|our\s+|that\s+)?"
+               r"(?P<what>(?:[a-z0-9']+\s+){0,5}?(?:appointment|appt|meeting|event)"
+               r"(?:\s+with\s+[a-z0-9' ]{1,40}?)?)"
+               r"(?:\s+(?:on|for)\s+(?P<when>.+))?"),
+)
+#: Words that mean the sentence is about something else than a calendar event.
+_CAL_NOT_EVENT = re.compile(
+    r"\b(?:reminders?|alarms?|timers?|todos?|to-dos?|tasks?|notes?|files?|folders?|windows?"
+    r"|tabs?|settings?|voice|model|preset|song|music|playlist|email|emails|message|page"
+    r"|screen|monitor|wallpaper|google)\b")
+#: A pronoun alone names no event, and "all"/"every" would be a bulk change.
+_CAL_VAGUE = frozenset({"", "it", "that", "this", "one", "them", "those", "all", "everything"})
+_CAL_FILLER = frozenset({"the", "my", "a", "an", "our", "appointment", "appt", "meeting",
+                         "event", "calendar"})
+_CAL_REPEATS = (
+    (re.compile(r"\b(?:every\s+day|each\s+day|daily)\b"), "daily"),
+    (re.compile(r"\b(?:every\s+week|each\s+week|weekly)\b"), "weekly"),
+    (re.compile(r"\b(?:every\s+month|each\s+month|monthly)\b"), "monthly"),
+)
+_CAL_REMIND_RE = re.compile(
+    r"[,\s]+(?:and\s+)?(?:remind\s+me|with\s+a\s+reminder|reminder)\s+(?P<n>.+?)\s+"
+    r"(?:before(?:hand)?|ahead(?:\s+of\s+time)?|early|earlier)(?:\s+it(?:\s+starts)?)?$")
+_CAL_LENGTH_RE = re.compile(
+    r"\s+for\s+(?P<d>(?:an?|one|two|three|four|five|six|\d+(?:\.\d+)?|half\s+an?)"
+    r"(?:\s+and\s+a\s+half)?\s*(?:hours?|hrs?|minutes?|mins?)(?:\s+and\s+a\s+half)?)\b")
+_CAL_CLOCKISH = r"(?:\d{1,2}(?::\d{2})?\s*(?:am|pm)?|noon|midday|midnight)"
+_CAL_RANGE_RE = re.compile(
+    r"\b(?:from\s+(?P<a1>" + _CAL_CLOCKISH + r")\s*(?:-|to|until|till)\s*(?P<b1>"
+    + _CAL_CLOCKISH + r")|(?:at\s+)?(?P<a2>\d{1,2}(?::\d{2})?\s*(?:am|pm)?)\s*-\s*(?P<b2>"
+    + _CAL_CLOCKISH + r"))(?=\s|$)")
+
+
+def _cal_tidy(words: str) -> str:
+    out = " ".join(str(words or "").split()).strip(" ,.;:-")
+    out = re.sub(r"\s+(?:on|at|for|from|by|this|next|and)$", "", out)
+    out = re.sub(r"^(?:a|an|the|my|our)\s+", "", out)
+    return out.strip(" ,.;:-")
+
+
+def _cal_clock_24(c: Clock, after: Optional[int] = None) -> Optional[int]:
+    """Minutes after midnight for a clock, the first one after `after`."""
+    hours = _hour24(c, None)
+    if c.mer is None and after is None and len(hours) == 2:
+        hours = [hours[0]] if (c.hh >= 7 or c.hh == 12) else [hours[1]]
+    for h in hours:
+        mins = h * 60 + c.mm
+        if after is None or mins > after:
+            return mins
+    return None
+
+
+#: A bare hour reads by what the event is: "dinner at 7" is the evening,
+#: "breakfast at 8" the morning. Only a clock said with no am/pm is moved.
+_CAL_EVENING = re.compile(r"\b(?:dinner|supper|drinks|party|date\s+night|movie|concert"
+                          r"|show|game\s+night|bar|pub)\b")
+_CAL_MORNING = re.compile(r"\b(?:breakfast|brunch)\b")
+
+
+def _cal_daypart(w: "When", title: str, when_s: str) -> "When":
+    clock = re.search(r"(?:^|\bat\s+)(\d{1,2}(?::\d{2})?)$", when_s.strip())
+    if w is None or w.at is None or not clock:
+        return w
+    c = parse_clock(clock.group(1))
+    if c is None or c.mer is not None or not 1 <= c.hh <= 11:
+        return w
+    hour = time.localtime(float(w.at)).tm_hour
+    if _CAL_EVENING.search(title.lower()) and hour < 12:
+        return When(at=float(w.at) + 12 * 3600, passed=False)
+    if _CAL_MORNING.search(title.lower()) and hour >= 12:
+        at = float(w.at) - 12 * 3600
+        return When(at=at, passed=at <= _CAL_NOW[0])
+    return w
+
+
+def _cal_split_when(t: str, now: float):
+    """(title, When, spoken when-words) for "<title> <when>" or "<when> <title>",
+    the longest when-words that parse; None when no part of `t` is a time."""
+    words = t.split()
+    for k in range(0, len(words)):
+        when_s = " ".join(words[k:])
+        when_s = re.sub(r"^(?:on|for)\s+", "", when_s)
+        when_s = re.sub(r"\bthis\s+(" + _WD + r")\b", r"\1", when_s)
+        w = parse_when(when_s, now, "reminder") if when_s else None
+        if w is not None and w.at is not None and w.rule is None:
+            return " ".join(words[:k]), w, when_s
+    for k in range(len(words) - 1, 0, -1):
+        when_s = re.sub(r"^(?:on|for)\s+", "", " ".join(words[:k]))
+        w = parse_when(when_s, now, "reminder")
+        if w is not None and w.at is not None and w.rule is None:
+            return " ".join(words[k:]), w, when_s
+    return None
+
+
+def _cal_event_from(body: str, raw, now: float, default_title: str = ""):
+    """The event fields for one sentence's title-and-time words, or None."""
+    t = " " + " ".join(body.split())
+    remind = None
+    m = _CAL_REMIND_RE.search(t)
+    if m:
+        d = parse_duration(m.group("n"))
+        if d is None or d <= 0:
+            return None
+        remind = int(round(d / 60.0))
+        t = t[:m.start()]
+    if re.search(r"\bevery\s+(?:other|second|weekday|\d|two|three|few)\b|\bweekdays\b", t):
+        return None             # a repeat this calendar cannot keep: the model's
+    recurrence = "none"
+    for rx, mode in _CAL_REPEATS:
+        if rx.search(t):
+            recurrence = mode
+            t = rx.sub(" ", t)
+    m = re.search(r"\b(?:every|each)\s+(" + _WD + r")s?\b", t)
+    if m:
+        recurrence = "weekly"
+        t = t[:m.start()] + " on " + m.group(1) + t[m.end():]
+    all_day = False
+    m = re.search(r"\ball[\s-]day\b", t)
+    if m:
+        all_day = True
+        t = t[:m.start()] + " " + t[m.end():]
+    length = None
+    m = _CAL_LENGTH_RE.search(t)
+    if m:
+        length = parse_duration(m.group("d"))
+        if length is None or not 0 < length <= 24 * 3600:
+            return None
+        t = t[:m.start()] + " " + t[m.end():]
+    end_minutes = None
+    m = _CAL_RANGE_RE.search(t)
+    if m:
+        a = parse_clock(m.group("a1") or m.group("a2") or "")
+        b = parse_clock(m.group("b1") or m.group("b2") or "")
+        if a is None or b is None:
+            return None
+        if a.mer is None and b.mer in ("am", "pm"):
+            tried = Clock(a.hh, a.mm, b.mer)
+            if (_cal_clock_24(tried) or 0) >= (_cal_clock_24(b) or 0):
+                tried = Clock(a.hh, a.mm, "am" if b.mer == "pm" else "pm")
+            a = tried
+        start_m = _cal_clock_24(a)
+        end_minutes = _cal_clock_24(b, after=start_m)
+        if start_m is None or end_minutes is None:
+            return None
+        t = (t[:m.start()] + f" at {start_m // 60:02d}:{start_m % 60:02d} " + t[m.end():])
+    t = " ".join(t.split())
+    got = _cal_split_when(t, now)
+    if got is None:
+        return None
+    title, w, when_s = got
+    title = _cal_tidy(title) or default_title
+    w = _cal_daypart(w, title, when_s)
+    if not title or len(title) > 120:
+        return None
+    lt = time.localtime(float(w.at))
+    date = f"{lt.tm_year:04d}-{lt.tm_mon:02d}-{lt.tm_mday:02d}"
+    timed = not w.default_time and not (all_day and end_minutes is None)
+    out = {"title": title, "date": date, "all_day": not timed, "time": None,
+           "end_time": None, "end_date": date, "recurrence": recurrence,
+           "remind_minutes": remind, "place": "", "at": float(w.at),
+           "passed": bool(w.passed) and timed}
+    if timed:
+        start = lt.tm_hour * 60 + lt.tm_min
+        out["time"] = f"{lt.tm_hour:02d}:{lt.tm_min:02d}"
+        if end_minutes is None and length is not None:
+            end_minutes = start + int(round(length / 60.0))
+        if end_minutes is not None and end_minutes > start:
+            if end_minutes >= 24 * 60:
+                import jarvis_schedule as S
+                y, mo, d = S._add_days(lt.tm_year, lt.tm_mon, lt.tm_mday, 1)
+                out["end_date"] = f"{y:04d}-{mo:02d}-{d:02d}"
+                end_minutes -= 24 * 60
+            out["end_time"] = f"{end_minutes // 60:02d}:{end_minutes % 60:02d}"
+    # "lunch with Mom at Cafe Rio": what follows a last " at " that is not a
+    # time is the place, so the title stays the event's own name.
+    head, sep, tail = out["title"].rpartition(" at ")
+    if sep and head and tail and parse_clock(tail) is None:
+        out["title"], out["place"] = head, tail
+    out["title"] = _restore(raw, out["title"]) or out["title"]
+    if out["place"]:
+        out["place"] = _restore(raw, out["place"]) or out["place"]
+    out["title"] = out["title"][:1].upper() + out["title"][1:]
+    return out
+
+
+def _calendar_add_phrase(s: str, raw) -> Optional[Intent]:
+    """"add dentist to my calendar Friday at 3", "schedule a meeting with Sam
+    tomorrow at 2pm", "put lunch with Mom on my calendar Saturday at noon"."""
+    head = _CAL_REMIND_RE.sub("", " " + s).split(" calendar")[0]
+    if "google calendar" in s or re.search(r"\b(?:remind|reminder|alarm|timer|todo|to-do"
+                                           r"|task)\b", head):
+        return None
+    m = _CAL_ON_RE.fullmatch(s)
+    if m:
+        body = (m.group("a") + " " + (m.group("b") or "")).strip()
+        ev = _cal_event_from(body, raw, now=_CAL_NOW[0])
+        if ev is not None:
+            return Intent("calendar_add", dict(ev, raw=str(raw or "")))
+        if _cal_no_time(body):
+            return Intent("calendar_add", {"need_time": True, "raw": str(raw or "")})
+        return None
+    m = _CAL_NOUN_RE.fullmatch(s)
+    if m:
+        noun = m.group("noun").replace("calendar ", "")
+        noun = "appointment" if noun == "appt" else noun
+        pre = " ".join((m.group("pre") or "").split())
+        rest = " ".join((m.group("rest") or "").split())
+        named = re.match(r"(?:called|named|titled)\s+(.+)", rest)
+        if named:
+            body, default = named.group(1), noun.capitalize()
+        elif rest.startswith("with ") or rest.startswith("about "):
+            body, default = (f"{pre} {noun} {rest}").strip(), noun.capitalize()
+        else:
+            lead = f"{pre} {noun}".strip() if pre else ""
+            body, default = (f"{lead} {rest}").strip(), (lead or noun).capitalize()
+        ev = _cal_event_from(body, raw, now=_CAL_NOW[0], default_title=default)
+        if ev is not None:
+            return Intent("calendar_add", dict(ev, raw=str(raw or "")))
+        if _cal_no_time(body):
+            return Intent("calendar_add", {"need_time": True, "raw": str(raw or "")})
+    return None
+
+
+def _cal_no_time(body: str) -> bool:
+    """True when the words name no time at all (so asking for one is right),
+    and not when a time was said that this grammar cannot read."""
+    return not re.search(r"\d|\b(?:today|tomorrow|tonight|noon|midnight|morning|afternoon"
+                         r"|evening|night|week|month|year|every|daily|" + _WD + r"|"
+                         + _MON + r")\b", body)
+
+
+#: The `now` the matcher was called with, for the helpers that build the
+#: event (the grammar functions above take only the sentence).
+_CAL_NOW = [0.0]
+
+
+def _calendar_move_phrase(s: str, now: float) -> Optional[Intent]:
+    """"move my dentist to Friday", "reschedule lunch with Mom to 1pm"."""
+    m = _CAL_MOVE_RE.fullmatch(s)
+    if not m:
+        return None
+    what = " ".join(m.group("what").split())
+    if what in _CAL_VAGUE or _CAL_NOT_EVENT.search(what):
+        return None
+    said = re.sub(r"^(?:on|at)\s+", "", normalise(m.group("when")))
+    said = re.sub(r"\bthis\s+(" + _WD + r")\b", r"\1", said)
+    if re.fullmatch(r"\d{1,2}", said) and m.group("verb") != "reschedule":
+        return None     # "push the volume to 7" is not a time: only a reschedule is
+    w = parse_when(said, now, "reminder")
+    if w is None or w.at is None or w.rule is not None:
+        return None
+    return Intent("calendar_move", {"what": what, "said": said})
+
+
+def _calendar_cancel_phrase(s: str, now: float) -> Optional[Intent]:
+    """"cancel my dentist appointment", "delete lunch with Mom from my calendar"."""
+    for rx in _CAL_CANCEL_RE:
+        m = rx.fullmatch(s)
+        if not m:
+            continue
+        what = " ".join(m.group("what").split())
+        keys = [x for x in what.split() if x not in _CAL_FILLER]
+        if what in _CAL_VAGUE or _CAL_NOT_EVENT.search(what) or not keys \
+                or any(x in ("all", "every", "everything") for x in what.split()):
+            return None
+        day = None
+        when = (m.groupdict().get("when") or "").strip()
+        if when:
+            dp = _parse_day(re.sub(r"^(?:on|for)\s+", "", when))
+            ymd = _ymd(dp[0], now) if dp is not None else None
+            if ymd is None:
+                return None
+            day = f"{ymd[0]:04d}-{ymd[1]:02d}-{ymd[2]:02d}"
+        return Intent("calendar_cancel", {"what": what, "day": day})
+    return None
+
+
+def _calendar_phrase(s: str, raw, now: float) -> Optional[Intent]:
+    _CAL_NOW[0] = now
+    return (_calendar_add_phrase(s, raw) or _calendar_move_phrase(s, now)
+            or _calendar_cancel_phrase(s, now))
+
+
+def _google_calendar_writable() -> bool:
+    """True only when Google can really be written: the sign-in way, signed in."""
+    try:
+        import jarvis_google_calendar as G
+        return G.mode() == "google" and bool(G.refresh_token_present())
+    except Exception:                                           # noqa: BLE001
+        return False
+
+
+def _calendar_preferred(LC) -> str:
+    """"google", "local" or "ask": the owner's saved preference, read safely."""
+    fn = getattr(LC, "preferred", None)
+    try:
+        if callable(fn):
+            got = fn()
+        else:
+            import json as _json
+            path = LC.settings_path()
+            got = (_json.loads(path.read_text(encoding="utf-8")).get("preferred")
+                   if path.is_file() else None)
+    except Exception:                                           # noqa: BLE001
+        got = None
+    return got if got in ("google", "local", "ask") else "ask"
+
+
+CALENDAR_OFF_SAID = ("The Atlas calendar is switched off, so nothing was changed. Say "
+                     '"turn on the local calendar", or switch it on in Settings.')
+
+
+def _cal_event_epoch(ev: dict) -> Optional[float]:
+    import jarvis_schedule as S
+    try:
+        y, mo, d = (int(x) for x in str(ev["date"]).split("-"))
+        hh, mm = (int(x) for x in str(ev.get("time") or "09:00").split(":"))
+        return float(S.wall_to_epoch(y, mo, d, hh, mm))
+    except Exception:                                           # noqa: BLE001
+        return None
+
+
+def _cal_said(ev: dict, now: float) -> str:
+    """"Dentist, 15:00 on Friday 18 December, every week" for one event."""
+    import jarvis_schedule as S
+    import datetime as _dt
+    title = str(ev.get("title") or "Event")
+    try:
+        day = _dt.date.fromisoformat(str(ev["date"]))
+        named = f"{S.WEEKDAYS[day.weekday()]} {day.day} {S.MONTHS[day.month - 1]}"
+    except Exception:                                           # noqa: BLE001
+        named = str(ev.get("date") or "")
+    if ev.get("all_day") or not ev.get("time"):
+        words = f"{title}, all day on {named}"
+    else:
+        at = _cal_event_epoch(ev)
+        words = f"{title}, {S.when_words(at, now)}" if at else f"{title}, {named}"
+        end = str(ev.get("end_time") or "")
+        if end and at:
+            hh, mm = (int(x) for x in end.split(":"))
+            lt = time.localtime(at)
+            words += f" to {S.clock(S.wall_to_epoch(lt.tm_year, lt.tm_mon, lt.tm_mday, hh, mm))}"
+    if ev.get("place"):
+        words += f", at {ev['place']}"
+    mode = str(ev.get("recurrence") or "none")
+    if mode != "none":
+        words += ", " + {"daily": "every day", "weekly": "every week",
+                         "monthly": "every month"}.get(mode, mode)
+    return words
+
+
+def _run_calendar_add(intent: Intent, now: float, conversation=None) -> Optional[Result]:
+    n = intent.name
+    f = intent.f
+    LC = _local_calendar_module()
+    if LC is None:
+        return None
+    target = f.get("target")
+    if f.get("need_time"):
+        if _google_calendar_writable() and _calendar_preferred(LC) == "google":
+            return None
+        if not LC.is_on():
+            return Result(CALENDAR_OFF_SAID, n)
+        return Result("What day and time should it go on your Atlas calendar? For "
+                      'example: "add dentist to my calendar Friday at 3".', n)
+    if target == "google":
+        try:
+            import jarvis_google_calendar as G
+            said = G.answer(str(f.get("raw") or ""))
+        except Exception:                                       # noqa: BLE001
+            said = None
+        return Result(str(said), "google_calendar", read=["calendar_read"]) if said else None
+    if target != "local" and _google_calendar_writable():
+        pref = _calendar_preferred(LC)
+        if pref == "google":
+            return _run_calendar_add(Intent(n, dict(f, target="google")), now, conversation)
+        if pref != "local" and conversation:
+            return _ask_choice(conversation, "Which calendar should this go on?", [
+                ("Atlas calendar", "Adds it now", Intent(n, dict(f, target="local"))),
+                ("Google Calendar", "Needs one approval card",
+                 Intent(n, dict(f, target="google"))),
+            ], now, intent=n)
+    if not LC.is_on():
+        return Result(CALENDAR_OFF_SAID, n)
+    if f.get("passed"):
+        import jarvis_schedule as S
+        return Result(f"{S.when_words(float(f.get('at') or now), now)} has already passed, "
+                      "so nothing was added. Say another time.", n)
+    body = {k: f.get(k) for k in ("title", "date", "time", "end_date", "end_time",
+                                  "all_day", "place", "remind_minutes", "recurrence")}
+    if not body.get("place"):
+        body.pop("place")
+    try:
+        code, out = LC.handle_add(body)
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"That could not be added ({type(exc).__name__}). Nothing was "
+                      "changed.", n)
+    if code != 200 or not isinstance(out, dict) or not out.get("ok"):
+        if isinstance(out, dict) and out.get("reason") == "off":
+            return Result(CALENDAR_OFF_SAID, n)
+        why = str((out or {}).get("error") or "it could not be saved").rstrip(".")
+        return Result(f"That was not added: {why}. Nothing was changed.", n)
+    ev = out.get("event") or body
+    words = f"Added to your Atlas calendar: {_cal_said(ev, now)}."
+    remind = ev.get("remind_minutes")
+    if remind:
+        import jarvis_schedule as S
+        words += f" I'll remind you {S.length_words(int(remind) * 60)} before."
+    return Result(words, n)
+
+
+def _cal_matches(LC, what: str, day: Optional[str], now: float) -> list:
+    """Stored events whose title holds every word of `what` (fillers aside),
+    that are still to come (a repeating one always is), on `day` if given."""
+    keys = [x for x in what.lower().split() if x not in _CAL_FILLER]
+    if not keys:
+        return []
+    lt = time.localtime(now)
+    today = f"{lt.tm_year:04d}-{lt.tm_mon:02d}-{lt.tm_mday:02d}"
+    hits = []
+    for row in LC._all_rows():
+        ev = LC._view(row)
+        title = re.sub(r"[^a-z0-9' ]", " ", str(ev.get("title") or "").lower()).split()
+        if not all(any(t == k or t.rstrip("s") == k.rstrip("s") or
+                       t.rstrip("'s") == k.rstrip("'s") for t in title) for k in keys):
+            continue
+        repeats = str(ev.get("recurrence") or "none") != "none"
+        if not repeats and str(ev.get("end_date") or ev.get("date")) < today:
+            continue
+        if day and not repeats and str(ev.get("date")) != day:
+            continue
+        hits.append(ev)
+    hits.sort(key=lambda e: (str(e.get("date")), str(e.get("time") or "")))
+    return hits
+
+
+def _cal_pick(LC, intent: Intent, hits: list, now: float, conversation, verb: str):
+    """One event, or a Result that asks which (or says it cannot)."""
+    if len(hits) == 1:
+        return hits[0]
+    hidden, _w = _calendar_hidden()
+    if conversation and not hidden and len(hits) <= CHOICE_MOST + 2:
+        options = [(_cal_said(ev, now), f"{verb} this one",
+                    Intent(intent.name, dict(intent.f, id=str(ev["id"]))))
+                   for ev in hits[:CHOICE_MOST + 2]]
+        return _ask_choice(conversation, f"{len(hits)} events fit. Which one?", options,
+                           now, intent=intent.name)
+    return Result(f"{len(hits)} events on your Atlas calendar fit, so nothing was "
+                  "changed. Say which one more exactly.", intent.name)
+
+
+def _cal_find(LC, intent: Intent, now: float):
+    pick = str(intent.f.get("id") or "")
+    if pick:
+        ev = LC.get_one(pick)
+        return [ev] if ev else []
+    return _cal_matches(LC, str(intent.f.get("what") or ""), intent.f.get("day"), now)
+
+
+def _cal_reminder_fits(sched, what: str) -> bool:
+    keys = [x for x in what.lower().split() if x not in _CAL_FILLER]
+    if not keys or sched is None:
+        return False
+    try:
+        return any(all(k in str(j.get("text") or "").lower().split() for k in keys)
+                   for j in sched.listed() if j.get("kind") in ("reminder", "alarm"))
+    except Exception:                                           # noqa: BLE001
+        return False
+
+
+def _cal_not_found(what: str) -> Optional[Result]:
+    if _google_calendar_writable():
+        return None                 # it may be a Google event: the model's turn
+    return Result(f'I could not find "{what}" on your Atlas calendar, so nothing was '
+                  "changed.", "calendar_change", private=True)
+
+
+def _cal_new_start(ev: dict, said: str, now: float):
+    """(date "YYYY-MM-DD", time "HH:MM" or None, epoch) for a move, keeping the
+    event's own day when only a clock was said and its own time when only a day
+    was said; None when the words cannot be read."""
+    import jarvis_schedule as S
+    y, mo, d = (int(x) for x in str(ev["date"]).split("-"))
+    c = parse_clock(said)
+    if c is not None:
+        w = _resolve(c, ("date", y, mo, d), None, now, "reminder")
+        if w is None or w.at is None:
+            return None
+        at = float(w.at)
+    else:
+        dp = _parse_day(said)
+        if dp is not None and dp[1] is None:
+            ymd = _ymd(dp[0], now)
+            if ymd is None:
+                return None
+            if ev.get("all_day") or not ev.get("time"):
+                at = float(S.wall_to_epoch(ymd[0], ymd[1], ymd[2], 23, 59))
+                return f"{ymd[0]:04d}-{ymd[1]:02d}-{ymd[2]:02d}", None, at
+            hh, mm = (int(x) for x in str(ev["time"]).split(":"))
+            at = float(S.wall_to_epoch(ymd[0], ymd[1], ymd[2], hh, mm))
+        else:
+            w = parse_when(said, now, "reminder")
+            if w is None or w.at is None or w.rule is not None:
+                return None
+            if w.default_time and (ev.get("all_day") or not ev.get("time")):
+                lt = time.localtime(float(w.at))
+                return (f"{lt.tm_year:04d}-{lt.tm_mon:02d}-{lt.tm_mday:02d}", None,
+                        float(S.wall_to_epoch(lt.tm_year, lt.tm_mon, lt.tm_mday, 23, 59)))
+            at = float(w.at)
+    lt = time.localtime(at)
+    return (f"{lt.tm_year:04d}-{lt.tm_mon:02d}-{lt.tm_mday:02d}",
+            f"{lt.tm_hour:02d}:{lt.tm_min:02d}", at)
+
+
+def _run_calendar_move(intent: Intent, sched, now: float, conversation=None) -> Optional[Result]:
+    import datetime as _dt
+    n = intent.name
+    LC = _local_calendar_module()
+    if LC is None:
+        return None
+    what = str(intent.f.get("what") or "")
+    if not LC.is_on():
+        return Result(CALENDAR_OFF_SAID, n)
+    hits = _cal_find(LC, intent, now)
+    if not hits:
+        if _cal_reminder_fits(sched, what):
+            keys = [x for x in what.lower().split() if x not in _CAL_FILLER]
+            fits = [j for j in sched.listed() if j.get("kind") in ("reminder", "alarm")
+                    and all(k in str(j.get("text") or "").lower().split() for k in keys)]
+            moved = _reminder_move(f"move the reminder to {intent.f.get('said')}", now)
+            if moved is not None and len(fits) == 1:
+                moved.f["id"] = str(fits[0].get("id"))
+                return _run_reminder_move(moved, sched, now, conversation)
+        return _cal_not_found(what)
+    ev = _cal_pick(LC, intent, hits, now, conversation, "Move")
+    if isinstance(ev, Result):
+        return ev
+    got = _cal_new_start(ev, str(intent.f.get("said") or ""), now)
+    if got is None:
+        return Result("I could not read that time, so nothing was changed.", n)
+    date, clock_at, at = got
+    if at <= now:
+        import jarvis_schedule as S
+        return Result(f"{S.when_words(at, now)} has already passed, so nothing was "
+                      "changed. Say another time.", n)
+    body = {"id": ev["id"], "do": "update", "date": date}
+    old_day = _dt.date.fromisoformat(str(ev["date"]))
+    new_day = _dt.date.fromisoformat(date)
+    span = (_dt.date.fromisoformat(str(ev.get("end_date") or ev["date"])) - old_day).days
+    body["end_date"] = (new_day + _dt.timedelta(days=span)).isoformat()
+    if clock_at is not None:
+        body["time"], body["all_day"] = clock_at, False
+        if ev.get("time") and ev.get("end_time"):
+            start = _dt.datetime.combine(old_day, _dt.time.fromisoformat(str(ev["time"])))
+            end = _dt.datetime.combine(
+                _dt.date.fromisoformat(str(ev.get("end_date") or ev["date"])),
+                _dt.time.fromisoformat(str(ev["end_time"])))
+            new_start = _dt.datetime.combine(new_day, _dt.time.fromisoformat(clock_at))
+            new_end = new_start + (end - start)
+            body["end_date"] = new_end.date().isoformat()
+            body["end_time"] = new_end.strftime("%H:%M")
+        else:
+            body["end_time"] = None
+    try:
+        code, out = LC.handle_act(body)
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"That could not be moved ({type(exc).__name__}). Nothing was "
+                      "changed.", n)
+    if code != 200 or not isinstance(out, dict) or not out.get("ok"):
+        why = str((out or {}).get("error") or "it could not be changed").rstrip(".")
+        return Result(f"That was not moved: {why}. Nothing was changed.", n)
+    words = f"Moved on your Atlas calendar: {_cal_said(out.get('event') or ev, now)}."
+    if str(ev.get("recurrence") or "none") != "none":
+        words += " The whole series moved with it."
+    return Result(words, n)
+
+
+def _run_calendar_cancel(intent: Intent, sched, now: float, conversation=None) -> Optional[Result]:
+    n = intent.name
+    LC = _local_calendar_module()
+    if LC is None:
+        return None
+    what = str(intent.f.get("what") or "")
+    if not LC.is_on():
+        return Result(CALENDAR_OFF_SAID, n)
+    hits = _cal_find(LC, intent, now)
+    if not hits:
+        return _cal_not_found(what)
+    ev = _cal_pick(LC, intent, hits, now, conversation, "Cancel")
+    if isinstance(ev, Result):
+        return ev
+    try:
+        code, out = LC.handle_act({"id": ev["id"], "do": "delete"})
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"That could not be cancelled ({type(exc).__name__}). Nothing was "
+                      "changed.", n)
+    if code != 200 or not isinstance(out, dict) or not out.get("ok"):
+        why = str((out or {}).get("error") or "it could not be deleted").rstrip(".")
+        return Result(f"That was not cancelled: {why}. Nothing was changed.", n)
+    words = f"Removed from your Atlas calendar: {_cal_said(ev, now)}."
+    if str(ev.get("recurrence") or "none") != "none":
+        words += " Every repeat of it is gone too."
+    return Result(words, n)
+
+
 def _reminder_move(s: str, now: float) -> Optional[Intent]:
     for rx in _MOVE_RE:
         m = rx.fullmatch(s)
@@ -2540,6 +3185,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
         return got
     # --- "what reminders do I have" / "cancel the bank reminder" (2026-12-12)
     got = _reminder_list_or_cancel(s)
+    if got is not None:
+        return got
+    # --- "add dentist to my calendar Friday at 3", "move my dentist to 4pm",
+    # "cancel my dentist appointment" (2026-12-12): the Atlas calendar by code.
+    got = _calendar_phrase(s, text, now)
     if got is not None:
         return got
 
@@ -42631,6 +43281,12 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_reminder_list(sched, now)
     if n == "reminder_cancel":
         return _run_reminder_cancel(intent, sched, now, conversation=conversation)
+    if n == "calendar_add":
+        return _run_calendar_add(intent, now, conversation=conversation)
+    if n == "calendar_move":
+        return _run_calendar_move(intent, sched, now, conversation=conversation)
+    if n == "calendar_cancel":
+        return _run_calendar_cancel(intent, sched, now, conversation=conversation)
     if n == "mood_phrase":
         return _run_mood_phrase(intent)
     if n == "calm_exercise":
@@ -45022,7 +45678,7 @@ _MULTI_SPLIT_RX = re.compile(
 #: More than this and the message goes to the model, which can plan it as one.
 MULTI_REQUEST_CAP = 4
 #: Intents that read a whole multi-clause sentence on purpose.
-_MULTI_WHOLE_OWNERS = frozenset({"note_create", "chat_tag"})
+_MULTI_WHOLE_OWNERS = frozenset({"note_create", "chat_tag", "calendar_add"})
 #: A part that deletes or asks for "all"/"every" is never run as one of several.
 _MULTI_BULK_RX = re.compile(r"\b(?:delete|remove|erase|wipe|clear|forget|all\s+(?:of\s+)?(?:my|the)|every|everything)\b", re.I)
 
