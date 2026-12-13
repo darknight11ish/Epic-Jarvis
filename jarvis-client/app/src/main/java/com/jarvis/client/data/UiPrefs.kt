@@ -30,6 +30,7 @@ object UiPrefTable {
 
     const val ANSWER_BUTTONS = "answer_buttons"
     const val PLAN_PREVIEW = "plan_preview"
+    const val REFERENCE_CHIPS = "reference_chips"
 
     val ROWS: List<Row> = listOf(
         Row(
@@ -39,6 +40,11 @@ object UiPrefTable {
         Row(
             PLAN_PREVIEW, "Plan preview",
             "When you ask for several things in one message, shows the steps first so you can change, reorder or remove them before Atlas starts.",
+            true,
+        ),
+        Row(
+            REFERENCE_CHIPS, "Reference chips",
+            "Shows the files, names and reminders from the last few messages as small buttons above the message box. A tap adds one to what you're typing.",
             true,
         ),
     )

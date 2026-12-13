@@ -3518,6 +3518,13 @@ html[data-hud-shell="split-stage"] .dock-label{
   .did-panel .did-what{flex:1;min-width:0}
   .did-panel .did-why{flex-basis:100%;opacity:.7;font-size:.9em}
   .did-panel .did-note{margin:0 0 6px;opacity:.8}
+  /* Reference chips (2026-12-12): the files, remembered names and reminders
+     the last few messages mentioned, as small buttons above the typing box.
+     A tap adds the thing to what is being typed; nothing is sent. */
+  .ref-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+  .ref-chips[hidden]{display:none}
+  .ref-chip{font:inherit;font-size:.85em;color:inherit;background:transparent;border:1px solid var(--line, currentColor);border-radius:999px;padding:2px 10px;cursor:pointer;max-width:16em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ref-chip:hover,.ref-chip:focus-visible{border-color:currentColor}
   /* Calm mode (2026-12-12): after a few quiet minutes everything but the face,
      one line about what's next, and the fixed Stop everything button goes
      invisible. `visibility` keeps every box where it is, so the face stays in
@@ -4282,6 +4289,8 @@ html[data-hud-shell="split-stage"] .dock-label{
 
       <!-- Messages typed while Atlas is still answering wait here, in order. -->
       <div class="followups" id="followups" hidden aria-live="polite"></div>
+      <!-- Things the last few messages mentioned, one tap to add to the box. -->
+      <div class="ref-chips" id="ref-chips" hidden role="group" aria-label="Things from this chat"></div>
       <div class="composer">
         <textarea id="input" rows="1" placeholder="Speak, or type here…"
                   autocomplete="off" spellcheck="false"></textarea>
@@ -8318,7 +8327,7 @@ function offerAnswerButtons(node, b){
  * approval card; the preview itself does nothing.
  */
 const UI_PREF_KEY = "jarvis.ui.prefs";
-const UI_PREF_DEFAULTS = { answer_buttons: true, plan_preview: true, calm_mode: true };
+const UI_PREF_DEFAULTS = { answer_buttons: true, plan_preview: true, calm_mode: true, reference_chips: true };
 function uiPref(key){
   if(!(key in UI_PREF_DEFAULTS)) return false;
   try{
@@ -8335,6 +8344,114 @@ function saveUiPref(key, on){
     all[key] = on;
     localStorage.setItem(UI_PREF_KEY, JSON.stringify(all));
   }catch(e){}
+}
+/*REF-CHIPS-BEGIN*/
+const REF_LOOK_BACK = 4;
+const REF_MAX_CHIPS = 6;
+const REF_LABEL_MAX = 28;
+const REF_EXT = "pdf|docx|doc|xlsx|xls|pptx|ppt|txt|md|csv|png|jpg|jpeg|zip|json|py|js";
+const REF_FILE_RE = new RegExp(
+  "[A-Za-z]:\\\\(?:[^\\\\/:*?\"<>|\\r\\n]+\\\\)*[^\\\\/:*?\"<>|\\r\\n]*?\\.(?:" + REF_EXT + ")(?![A-Za-z0-9_])" +
+  "|[A-Za-z]:\\\\[^\\s\"'<>|*?]+" +
+  "|[A-Za-z0-9_-][A-Za-z0-9_.-]{0,80}\\.(?:" + REF_EXT + ")(?![A-Za-z0-9_])", "gi");
+function refLabel(s){
+  return s.length > REF_LABEL_MAX ? s.slice(0, REF_LABEL_MAX - 1).trimEnd() + "…" : s;
+}
+function refEscape(s){ return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+function refChips(texts, names, reminders){
+  const all = Array.isArray(texts) ? texts.filter(t => typeof t === "string") : [];
+  const text = all.slice(-REF_LOOK_BACK).join("\n");
+  const lower = text.toLowerCase();
+  const out = [], seen = new Set();
+  const add = (kind, key, label, insert) => {
+    const k = kind + ":" + key.toLowerCase();
+    if(seen.has(k) || out.length >= REF_MAX_CHIPS) return;
+    seen.add(k);
+    out.push({ kind, label: refLabel(label), insert });
+  };
+  REF_FILE_RE.lastIndex = 0;
+  let m;
+  while((m = REF_FILE_RE.exec(text)) !== null){
+    const path = m[0].replace(/[.,;:!?)\]]+$/, "");
+    if(!path) continue;
+    const base = path.split(/[\\/]/).pop() || path;
+    const what = /\.[A-Za-z0-9]{1,5}$/.test(base) ? "the file" : "the folder";
+    add("file", path, base, what + " \"" + path + "\"");
+  }
+  const found = [];
+  (Array.isArray(names) ? names : []).forEach((n, i) => {
+    const name = typeof n === "string" ? n.trim() : "";
+    if(name.length < 2) return;
+    const hit = new RegExp("(?<![A-Za-z0-9_])" + refEscape(name) + "(?![A-Za-z0-9_])", "i").exec(text);
+    if(hit) found.push({ at: hit.index, i, name });
+  });
+  found.sort((a, b) => a.at - b.at || a.i - b.i).forEach(f => add("name", f.name, f.name, f.name));
+  const rem = [];
+  (Array.isArray(reminders) ? reminders : []).forEach((r, i) => {
+    const words = typeof r === "string" ? r.trim() : "";
+    if(words.length < 3) return;
+    const at = lower.indexOf(words.toLowerCase());
+    if(at >= 0) rem.push({ at, i, words });
+  });
+  rem.sort((a, b) => a.at - b.at || a.i - b.i)
+    .forEach(r => add("reminder", r.words, "Reminder: " + r.words, "my reminder \"" + r.words + "\""));
+  return out;
+}
+/*REF-CHIPS-END*/
+const REF_REMINDER_KINDS = new Set(["reminder", "alarm", "timer"]);
+let refRead = 0;
+function refHide(){
+  refRead++;
+  const box = document.getElementById("ref-chips");
+  if(box){ box.replaceChildren(); box.hidden = true; }
+}
+function refInsert(words){
+  const input = document.getElementById("input");
+  if(!input) return;
+  const v = input.value;
+  input.value = v && !/\s$/.test(v) ? v + " " + words : v + words;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  input.focus();
+}
+// After each answer: look at the last few messages for things worth one tap.
+// Names come from the brain map this window already holds (none while private
+// lists are hidden), and reminders from the schedule the PC sends this window
+// (none of their words while hidden). A chip only ever repeats words that are
+// already in the chat on screen, so it shows nothing new.
+async function refreshRefChips(){
+  const box = document.getElementById("ref-chips");
+  if(!box) return;
+  if(!uiPref("reference_chips")){ refHide(); return; }
+  const mine = ++refRead;
+  const texts = (Array.isArray(S.messages) ? S.messages : [])
+    .filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
+    .map(m => m.content);
+  const g = S.graph;
+  const names = (g && g.hidden !== true && Array.isArray(g.nodes))
+    ? g.nodes.filter(n => n && n.group === "entity" && typeof n.label === "string").map(n => n.label)
+    : [];
+  let reminders = [];
+  try{
+    const r = await window.fetch("/api/schedule", { cache: "no-store", headers: { "X-Jarvis-Client": "hud" } });
+    const data = r.ok ? await r.json() : null;
+    if(data && data.hidden !== true && Array.isArray(data.jobs)){
+      reminders = data.jobs
+        .filter(j => j && REF_REMINDER_KINDS.has(j.kind) && j.state === "active" && !j.hidden && typeof j.text === "string")
+        .map(j => j.text);
+    }
+  }catch(e){ /* the PC did not answer: files and names still work */ }
+  if(mine !== refRead) return;   // a newer answer decides
+  const chips = refChips(texts, names, reminders);
+  box.replaceChildren(...chips.map(c => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "ref-chip ref-" + c.kind;
+    b.textContent = c.label;
+    b.title = "Add " + c.insert + " to what you're typing";
+    b.addEventListener("click", () => refInsert(c.insert));
+    return b;
+  }));
+  box.hidden = chips.length === 0;
 }
 /*PLAN-STEPS-BEGIN*/
 function planSteps(text) {
@@ -9094,6 +9211,7 @@ async function send(){
         if(route.ui_pref && typeof route.ui_pref === "object"){
           saveUiPref(String(route.ui_pref.key || ""), route.ui_pref.on);
           if(route.ui_pref.key === "calm_mode") saveCalmMinutes(route.ui_pref.minutes);
+          if(route.ui_pref.key === "reference_chips") refreshRefChips();
         }
         // "What did you do today?" (2026-12-12): the panel this window draws
         // from its own two reads; the PC only names it.
@@ -9260,6 +9378,7 @@ async function send(){
       followWaitingNote(turnRoute, shownNode, S.messages[S.messages.length - 1]);
       offerChoices(shownNode, turnRoute);
       offerAnswerButtons(shownNode, turnButtons);
+      refreshRefChips();
       offerCloud(shownNode, turnRoute, text);
     }
     clearTimeout(watchdog); if(SEND_INFLIGHT === ctrl) SEND_INFLIGHT = null;
@@ -10421,6 +10540,7 @@ function clearMemoryWords(){
   galaxy.forget();
   S.graph = { nodes: [], links: [], hidden: true };
   $("gsearch").value = "";
+  refHide();
   // The trail is the owner's own earlier questions (up to 8, each with the
   // fact sentences its answer recalled). "Turn this window" clears it too.
   S.traces = [];

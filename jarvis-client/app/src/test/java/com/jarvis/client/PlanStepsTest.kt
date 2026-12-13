@@ -58,7 +58,7 @@ class PlanStepsTest {
 
     @Test
     fun `the switches and their route field`() {
-        assertEquals(listOf("answer_buttons", "plan_preview"), UiPrefTable.ROWS.map { it.key })
+        assertEquals(listOf("answer_buttons", "plan_preview", "reference_chips"), UiPrefTable.ROWS.map { it.key })
         assertTrue(UiPrefTable.defaults().values.all { it })
         assertEquals(
             "plan_preview" to false,

@@ -2161,6 +2161,50 @@ class MainActivity : FragmentActivity() {
             didOpen = true
             JarvisRuntime.refreshInbox()
         }
+        // Reference chips (2026-12-12, net/ReferenceChips.kt): the files,
+        // remembered names and reminders the last few messages mentioned, as
+        // chips above the box. Worked out again after each answer. Names and
+        // reminders are read only while the private lists are shown, and a
+        // chip only repeats words already in the chat on screen. A tap fills
+        // the box (onRefChip); nothing is sent.
+        var refChips by remember { mutableStateOf<List<com.jarvis.client.net.ReferenceChips.Chip>>(emptyList()) }
+        val refOn = uiPrefs[com.jarvis.client.data.UiPrefTable.REFERENCE_CHIPS] != false
+        LaunchedEffect(conversation, refOn, privateHidden, paired, link) {
+            val texts = conversation.flatMap { listOf(it.question, it.answer) }.filter { it.isNotBlank() }
+            if (!refOn || texts.isEmpty()) {
+                refChips = emptyList()
+                return@LaunchedEffect
+            }
+            val reach = paired && link == LinkState.CONNECTED && !JarvisRuntime.privateListsHidden
+            val names = if (!reach) {
+                emptyList()
+            } else {
+                when (val r = JarvisRuntime.memoryEntities()) {
+                    is ApiResult.Ok -> com.jarvis.client.net.Entities.parse(r.value).orEmpty().map { it.name }
+                    else -> emptyList()
+                }
+            }
+            val reminders = if (!reach) {
+                emptyList()
+            } else {
+                when (val r = JarvisRuntime.schedule()) {
+                    is ApiResult.Ok -> com.jarvis.client.net.Schedule.parse(r.value)
+                        ?.takeIf { !it.hidden }
+                        ?.jobs
+                        ?.filter { it.kind in setOf("reminder", "alarm", "timer") && it.state == "active" && !it.hidden }
+                        ?.map { it.text }
+                        .orEmpty()
+                    else -> emptyList()
+                }
+            }
+            // The lists may have been hidden while the PC answered.
+            refChips = if (JarvisRuntime.privateListsHidden) {
+                com.jarvis.client.net.ReferenceChips.chips(texts, emptyList(), emptyList())
+            } else {
+                com.jarvis.client.net.ReferenceChips.chips(texts, names, reminders)
+            }
+        }
+        // Reference chips end
         // "Inbox tidy by voice" (2026-09-28; docs/JARVIS-API.md section 95):
         // the newest tidy still open to Undo, as the PC last said - its
         // minutes run down on the runtime's clock, and an Undo whose ten
@@ -4605,6 +4649,7 @@ class MainActivity : FragmentActivity() {
                                 uiPrefs[com.jarvis.client.data.UiPrefTable.ANSWER_BUTTONS] != false
                             },
                             planSteps = planSteps,
+                            refChips = refChips,
                             didRows = if (didOpen) {
                                 com.jarvis.client.data.DidTimeline.rows(pastApprovals, undo, System.currentTimeMillis())
                             } else {
@@ -5248,6 +5293,9 @@ class MainActivity : FragmentActivity() {
                                 },
                                 onDidRefresh = { scope.launch { JarvisRuntime.refreshInbox() } },
                                 onDidClose = { didOpen = false },
+                                onRefChip = { words ->
+                                    draft = com.jarvis.client.net.ReferenceChips.insertInto(draft, words)
+                                },
                                 onDismissCloudOffer = { chat.dismissCloudOffer() },
                                 // "Inbox tidy by voice": Undo, one tap, no
                                 // card. Held on a stale link in the runtime.

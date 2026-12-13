@@ -1,0 +1,246 @@
+{
+  "about": "Reference chips (2026-12-12, UI idea 7): the things the last few chat messages mention - a file, a name Atlas remembers, a reminder - shown as chips above the message box. A tap puts the chip's words into the box. Both apps build the chips from these rules: the desktop's refChips (jarvis_hud.html, REF-CHIPS markers) and the phone's ReferenceChips.chips. Names and reminders are what the caller passes: names Atlas remembers and the words of active timers, alarms and reminders, never while the private lists are hidden.",
+  "look_back": 4,
+  "max_chips": 6,
+  "label_max": 28,
+  "cases": [
+    {
+      "name": "nothing mentioned, no chips",
+      "texts": [
+        "hi",
+        "Hello! How can I help?"
+      ],
+      "names": [
+        "Sam"
+      ],
+      "reminders": [
+        "Call the dentist"
+      ],
+      "chips": []
+    },
+    {
+      "name": "a Windows path with spaces in it, and a bare file name",
+      "texts": [
+        "Summarise C:\\Users\\me\\Documents\\Q3 report.pdf please",
+        "Done. I also saw budget.xlsx in that folder."
+      ],
+      "names": [],
+      "reminders": [],
+      "chips": [
+        {
+          "kind": "file",
+          "label": "Q3 report.pdf",
+          "insert": "the file \"C:\\Users\\me\\Documents\\Q3 report.pdf\""
+        },
+        {
+          "kind": "file",
+          "label": "budget.xlsx",
+          "insert": "the file \"budget.xlsx\""
+        }
+      ]
+    },
+    {
+      "name": "trailing punctuation is not part of a path",
+      "texts": [
+        "I saved it to D:\\notes\\plan.md."
+      ],
+      "names": [],
+      "reminders": [],
+      "chips": [
+        {
+          "kind": "file",
+          "label": "plan.md",
+          "insert": "the file \"D:\\notes\\plan.md\""
+        }
+      ]
+    },
+    {
+      "name": "a folder with no file in it",
+      "texts": [
+        "Open D:\\Projects now"
+      ],
+      "names": [],
+      "reminders": [],
+      "chips": [
+        {
+          "kind": "file",
+          "label": "Projects",
+          "insert": "the folder \"D:\\Projects\""
+        }
+      ]
+    },
+    {
+      "name": "a remembered name, as a whole word, in the order the chat says them",
+      "texts": [
+        "Ask Priya and Sam about Friday",
+        "Samuel is out, Sam is in."
+      ],
+      "names": [
+        "Sam",
+        "Priya",
+        "Lee"
+      ],
+      "reminders": [],
+      "chips": [
+        {
+          "kind": "name",
+          "label": "Priya",
+          "insert": "Priya"
+        },
+        {
+          "kind": "name",
+          "label": "Sam",
+          "insert": "Sam"
+        }
+      ]
+    },
+    {
+      "name": "a reminder the chat mentions, case ignored",
+      "texts": [
+        "what about the reminder to CALL THE DENTIST?",
+        "It goes off at 3 PM."
+      ],
+      "names": [],
+      "reminders": [
+        "Call the dentist",
+        "Water the plants",
+        "ab"
+      ],
+      "chips": [
+        {
+          "kind": "reminder",
+          "label": "Reminder: Call the dentist",
+          "insert": "my reminder \"Call the dentist\""
+        }
+      ]
+    },
+    {
+      "name": "files first, then names, then reminders; one chip per thing",
+      "texts": [
+        "Send notes.txt to Sam",
+        "Sam has notes.txt now. Your reminder Pay rent is tomorrow."
+      ],
+      "names": [
+        "Sam"
+      ],
+      "reminders": [
+        "Pay rent"
+      ],
+      "chips": [
+        {
+          "kind": "file",
+          "label": "notes.txt",
+          "insert": "the file \"notes.txt\""
+        },
+        {
+          "kind": "name",
+          "label": "Sam",
+          "insert": "Sam"
+        },
+        {
+          "kind": "reminder",
+          "label": "Reminder: Pay rent",
+          "insert": "my reminder \"Pay rent\""
+        }
+      ]
+    },
+    {
+      "name": "only the last four messages count",
+      "texts": [
+        "old.pdf is here",
+        "two",
+        "three",
+        "four",
+        "five"
+      ],
+      "names": [],
+      "reminders": [],
+      "chips": []
+    },
+    {
+      "name": "a reminder the chat does not mention gets no chip",
+      "texts": [
+        "remind me about it"
+      ],
+      "names": [],
+      "reminders": [
+        "Renew the passport before the summer trip"
+      ],
+      "chips": []
+    },
+    {
+      "name": "a long reminder that is mentioned gets a short label",
+      "texts": [
+        "Renew the passport before the summer trip is set for May."
+      ],
+      "names": [],
+      "reminders": [
+        "Renew the passport before the summer trip"
+      ],
+      "chips": [
+        {
+          "kind": "reminder",
+          "label": "Reminder: Renew the passpor…",
+          "insert": "my reminder \"Renew the passport before the summer trip\""
+        }
+      ]
+    },
+    {
+      "name": "never more than six chips",
+      "texts": [
+        "a.pdf b.pdf c.pdf d.pdf e.pdf f.pdf g.pdf"
+      ],
+      "names": [],
+      "reminders": [],
+      "chips": [
+        {
+          "kind": "file",
+          "label": "a.pdf",
+          "insert": "the file \"a.pdf\""
+        },
+        {
+          "kind": "file",
+          "label": "b.pdf",
+          "insert": "the file \"b.pdf\""
+        },
+        {
+          "kind": "file",
+          "label": "c.pdf",
+          "insert": "the file \"c.pdf\""
+        },
+        {
+          "kind": "file",
+          "label": "d.pdf",
+          "insert": "the file \"d.pdf\""
+        },
+        {
+          "kind": "file",
+          "label": "e.pdf",
+          "insert": "the file \"e.pdf\""
+        },
+        {
+          "kind": "file",
+          "label": "f.pdf",
+          "insert": "the file \"f.pdf\""
+        }
+      ]
+    },
+    {
+      "name": "odd input is no chips, not a crash",
+      "texts": [
+        null,
+        5,
+        ""
+      ],
+      "names": [
+        null,
+        "x"
+      ],
+      "reminders": [
+        3,
+        null
+      ],
+      "chips": []
+    }
+  ]
+}

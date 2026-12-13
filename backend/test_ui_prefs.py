@@ -32,6 +32,9 @@ for said, want in (
     ("hide the answer buttons", {"key": "answer_buttons", "on": False}),
     ("show buttons inside answers", {"key": "answer_buttons", "on": True}),
     ("can you turn on choice buttons", {"key": "answer_buttons", "on": True}),
+    ("turn off reference chips", {"key": "reference_chips", "on": False}),
+    ("hide the chips above the message box", {"key": "reference_chips", "on": False}),
+    ("turn the reference chips back on", {"key": "reference_chips", "on": True}),
 ):
     got = P.parse(said)
     check(f"{said!r} flips {want['key']}", got == want, got)
@@ -62,7 +65,7 @@ check("a menu sentence is still the menu's, not a chat helper",
 
 # -- the same keys everywhere ---------------------------------------------------
 keys = set(P.PREFS)
-check("three switches so far", keys == {"answer_buttons", "plan_preview", "calm_mode"}, keys)
+check("four switches so far", keys == {"answer_buttons", "plan_preview", "calm_mode", "reference_chips"}, keys)
 check("calm mode is the desktop's alone", P.DESKTOP_ONLY == frozenset({"calm_mode"}))
 check("every switch has a title, a detail and an on/off default",
       all(isinstance(P.title(k), str) and P.title(k) and isinstance(P.default(k), bool)

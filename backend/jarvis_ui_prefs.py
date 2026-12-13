@@ -55,6 +55,16 @@ PREFS = {
         ("calm mode", "the calm view", "calm view", "calm screen",
          "the calm screen"),
     ),
+    "reference_chips": (
+        "Reference chips",
+        "Shows the files, names and reminders from the last few messages as "
+        "small buttons above the message box. A tap adds one to what you're "
+        "typing.",
+        True,
+        ("reference chips", "the reference chips", "chips above the box",
+         "the chips above the box", "chips above the message box",
+         "the chips above the message box"),
+    ),
 }
 
 #: Switches only the desktop draws. The phone has its own lock screen, so a

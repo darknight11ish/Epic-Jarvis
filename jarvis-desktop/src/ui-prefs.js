@@ -37,6 +37,10 @@ export const PREFS = {
     title: "Calm mode",
     detail: "On the PC, when nothing has happened for a few minutes, Atlas shrinks to its face and one line about what's next. Any key or mouse move brings everything back.",
     on: true,
+  },  reference_chips: {
+    title: "Reference chips",
+    detail: "Shows the files, names and reminders from the last few messages as small buttons above the message box. A tap adds one to what you're typing.",
+    on: true,
   },
 };
 
