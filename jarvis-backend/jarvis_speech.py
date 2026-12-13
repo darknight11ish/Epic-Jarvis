@@ -1068,6 +1068,17 @@ def _write_wake(enabled: bool) -> Optional[str]:
     return None
 
 
+def save_wake_sensitivity(path: Path, value: str) -> None:
+    """Writes "how easily Hey Atlas wakes" for jarvis_wakeword.set_sensitivity
+    (2026-12-12). The spotter module writes nothing itself, so its one saved
+    choice is written here, beside this module's own wake switch file. The
+    caller has already checked that `value` is one of the choices."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"value": value, "set_at": time.time()}), encoding="utf-8")
+    tmp.replace(path)
+
+
 def describe_wake_on() -> str:
     """The card. Every word from here; what refusing costs is on it.
 

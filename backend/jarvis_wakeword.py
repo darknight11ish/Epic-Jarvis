@@ -429,11 +429,11 @@ def set_sensitivity(value: str) -> None:
     for the looser one is the caller's (jarvis_voice_enroll.stage_setting)."""
     if value not in SENSITIVITY:
         raise ValueError(f"not a wake sensitivity: {value!r}")
-    p = _sensitivity_path()
-    p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps({"value": value, "set_at": time.time()}), encoding="utf-8")
-    tmp.replace(p)
+    # The spotter writes nothing itself (test_wakeword's quiet check), so the
+    # one saved choice is written by jarvis_speech, the owner of the wake
+    # switch's file beside it.
+    import jarvis_speech
+    jarvis_speech.save_wake_sensitivity(_sensitivity_path(), value)
 
 
 class SensitivitySetting:
