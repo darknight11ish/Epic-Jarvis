@@ -884,7 +884,8 @@ private fun HomeNotice(state: HomeState, actions: HomeActions) {
     // An offer, never a substitution: only when the PC cannot be reached and
     // Local AI is already switched on (localai/LocalAiOffer.kt).
     val context = LocalContext.current
-    val offerLocalAi = remember(problem?.kind) {
+    val localAiWrites by com.jarvis.client.localai.LocalAiSettings.changes.collectAsState()
+    val offerLocalAi = remember(problem?.kind, localAiWrites) {
         com.jarvis.client.localai.LocalAiOffer.shows(
             problem?.kind,
             com.jarvis.client.localai.LocalAiSettings(
@@ -2207,7 +2208,7 @@ private fun StatusLine(
     // and whether Jarvis is busy. Collapsing them is how a client ends up
     // showing "thinking" at a desktop that went away ten minutes ago.
     val (dot, label) = when {
-        !linked -> chrome.badMark to (state.linkDetail ?: "Offline")
+        !linked -> chrome.badMark to com.jarvis.client.LinkWords.statusLine(state.linkDetail)
         state.stale -> chrome.warnMark to "Catching up…"
         else -> when (state.activity) {
             Activity.LISTENING -> chrome.warnMark to "Listening"
@@ -5537,7 +5538,8 @@ private fun Composer(
     // read is the same window, and the same rule (2026-10-29).
     val canSend = (text.isNotBlank() || state.sharedLine != null) &&
         (state.link == LinkState.CONNECTED ||
-            com.jarvis.client.localai.PhoneFallbackPolicy.sendsWithoutLink(false, state.phoneFallbackReady)) &&
+            com.jarvis.client.localai.PhoneFallbackPolicy.sendsWithoutLink(false, state.phoneFallbackReady) ||
+            com.jarvis.client.localai.PhoneLocalCommands.matches(text)) &&
         !state.pictureBusy && !state.attachBusy
     // Said here - this screen's own words, not Jarvis's bubble and not the
     // PC's sentence - when the words asked for the answer's menu and there
@@ -5558,7 +5560,7 @@ private fun Composer(
         // because the switch is this phone's own preference - so nothing is
         // sent, and a model answer can never toggle it. The same parser answers
         // the sentence when it is spoken instead of typed.
-        com.jarvis.client.JarvisRuntime.readMemoriesLocalCommand(text)?.let { line ->
+        com.jarvis.client.JarvisRuntime.phoneLocalCommand(text)?.let { line ->
             askLine = line
             actions.onDraftChange("")
             return
@@ -6057,7 +6059,8 @@ private fun VoiceBar(
     // control, so the typing box has to refuse by itself.)
     val canSend = (text.isNotBlank() || state.sharedLine != null) &&
         (state.link == LinkState.CONNECTED ||
-            com.jarvis.client.localai.PhoneFallbackPolicy.sendsWithoutLink(false, state.phoneFallbackReady)) &&
+            com.jarvis.client.localai.PhoneFallbackPolicy.sendsWithoutLink(false, state.phoneFallbackReady) ||
+            com.jarvis.client.localai.PhoneLocalCommands.matches(text)) &&
         !state.pictureBusy && !state.attachBusy &&
         !state.streaming
     // The line [AnswerMenuLine] shows when the words asked for the answer's
@@ -6076,7 +6079,7 @@ private fun VoiceBar(
         // The phone's own remembered-answers switch (2026-11-07): answered
         // here, nothing sent, so the model never sees the sentence and can never
         // toggle it. Same parser as the chat box's Send.
-        com.jarvis.client.JarvisRuntime.readMemoriesLocalCommand(text)?.let { line ->
+        com.jarvis.client.JarvisRuntime.phoneLocalCommand(text)?.let { line ->
             askLine = line
             actions.onDraftChange("")
             return

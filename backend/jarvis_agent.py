@@ -104,6 +104,7 @@ those programs.
 from __future__ import annotations
 
 import ast
+import hashlib
 import http.client
 import json
 import operator
@@ -3336,7 +3337,7 @@ def _plan_step_excluded(tool_name: str) -> bool:
     quietly drifts from the one it was copied from (CLAUDE.md: the phone's
     and desktop's own "open a chat" phrase lists, before they were unified)."""
     return (tool_name in _PLAN_EXCLUDED_STEPS or tool_name in SCHEDULE_TOOLS
-            or tool_name in GOAL_TOOLS)
+            or tool_name in GOAL_TOOLS or tool_name in COMBINED_TOOLS)
 
 
 class _PlanStepVerdict:
@@ -3777,7 +3778,7 @@ def _settings_tool_text() -> str:
     still the door that answers every wording without the model, and the
     "nothing was actually done" line is still the backstop. See `SETTINGS_TOOL`
     above."""
-    head = ("Call this tool when the owner asks you to change one of Jarvis's own "
+    head = ("Call this tool when the owner asks you to change one of Atlas's own "
             "settings, in any words - do not ask first, just call it. Examples: "
             "\"turn on humour\", \"switch the prompt coach off\", \"enable web "
             "search\", \"turn on quiet hours\", \"turn on the GitHub tools\". "
@@ -4021,7 +4022,7 @@ def _connect_tool_text() -> str:
     the card can test a Gmail address. The `service` argument was always the
     module's own closed vocabulary; the words here only have to point at it."""
     return ("Raise ONE card that connects a calendar, GitHub or a mail mailbox "
-            "(Gmail) to Jarvis. Use when the owner asks to connect, set up or link "
+            "(Gmail) to Atlas. Use when the owner asks to connect, set up or link "
             "one. The OWNER types the token, private link or username and password "
             "into that card on this PC; it is saved into Windows Credential Manager "
             "and tested for real. NEVER take a password, token or private link in "
@@ -4102,7 +4103,7 @@ def _approval_policy_tool_text() -> str:
     """The tool's description. Under 300 tokens, and it says the one thing
     that keeps the direction rules: more asking happens at once, less raises
     a card the owner must approve - so never claim a loosening is done."""
-    return ("Change what Jarvis asks about, one named action at a time: whether it "
+    return ("Change what Atlas asks about, one named action at a time: whether it "
             "gets a card, needs two yeses, or needs Windows Hello on this PC. Use "
             "when the owner says to stop asking before one action, to make it ask "
             "twice, or to require Windows Hello. Leave field out to read. More asking "
@@ -4244,7 +4245,7 @@ def _phone_apps_tool_text() -> str:
     one card each - and that Jarvis cannot invent a package id, because Android
     package names are not guessable and a wrong one would name someone else's
     app."""
-    return ("Manage which apps Jarvis may open on the owner's phone. \"list\" names "
+    return ("Manage which apps Atlas may open on the owner's phone. \"list\" names "
             "them (no card). \"add\" takes the app's name and Android package "
             "(com.company.app), and \"remove\" takes the name; each raises ONE "
             "approval card naming it. ONE app per call. Never guess a package id - "
@@ -5187,11 +5188,11 @@ def _feature_guide_tool_text() -> str:
     reads `or ""`), and this text now says so in the same words the schema
     uses, so schema and behaviour cannot contradict each other again.
     """
-    return ("Answer questions about one of Jarvis's own features from this "
+    return ("Answer questions about one of Atlas's own features from this "
             "tool's exact facts, never general knowledge. Use when: the owner "
             "asks what a feature is or does, where to switch it on, whether it "
             "asks first, its limit, which apps have it, or whether it is on "
-            "now. Do NOT use it for anything that is not a Jarvis feature. "
+            "now. Do NOT use it for anything that is not an Atlas feature. "
             "Leave \"feature\" out (or empty) to list the groups; otherwise it "
             "is a feature's or a group's name. If a feature is not in the "
             "list, say so and offer the groups; never invent one. Reword the "
@@ -5242,7 +5243,7 @@ def _setup_quiz_tool_text() -> str:
     holds every tool to 300 tokens). It says WHEN to call and, more
     importantly, what it must not promise: chat explains and stages; the
     Settings card is where answers are applied."""
-    return ("Explain the owner's Personalize Jarvis quiz and stage a choice in "
+    return ("Explain the owner's Personalize Atlas quiz and stage a choice in "
             "it. Use when: the owner asks what the quiz asks, what a question "
             "means, which option does what, where they left off, or says to pick "
             "an option. Leave \"question\" out to list them; otherwise it is a "
@@ -5387,7 +5388,7 @@ def _refresh_abilities_tool_text() -> str:
     feature explainer (that is feature_guide), and it does not restart or
     change anything - so it can be called without worrying the owner.
     """
-    return ("Re-read what Jarvis can do and has right now, and say in one "
+    return ("Re-read what Atlas can do and has right now, and say in one "
             "plain sentence what changed. Use when: the owner asks you to "
             "refresh your abilities or your awareness of your own functions, "
             "or says something you can do is missing or newly available. Do "
@@ -5456,7 +5457,7 @@ CONVERSATION_OPEN_MAX = 60
 
 
 def _self_portrait_tool_text() -> str:
-    return ("Read what Jarvis is made of on this PC right now: how many places "
+    return ("Read what Atlas is made of on this PC right now: how many places "
             "(Settings cards and menus) it can open, how many settings, ask-first "
             "actions, abilities and drop-in plugins it has, which of its switches "
             "are on or off right now and which preset is chosen, which stores exist "
@@ -7008,7 +7009,7 @@ TOOLS: dict = {
         # and a post-answer correction (`_search_claim_line`), because a tool
         # text can only help while the model is choosing, and the failure this
         # fixes is in the answer after it chose.
-        "Search the facts Jarvis has learned about the owner. Use when: the owner "
+        "Search the facts Atlas has learned about the owner. Use when: the owner "
         "asks what you remember or know about them - a fact, a preference, "
         "something they told you, or whether they mentioned it. Do NOT use it for "
         "their notes, their files or the public web.",
@@ -7400,9 +7401,7 @@ TOOLS: dict = {
         "Ask GitHub to run an existing workflow run AGAIN. Name it by its run id, "
         "or by a pull request number plus the check's name (\"face-shots\"). You "
         "approve it on a card first; it changes no code or setting and never "
-        "merges, pushes, commits, closes or deletes anything. It is the same "
-        "action as `github_workflow` with `action=\"rerun_failed\"`; prefer that "
-        "one - this name is kept for older chats.",
+        "merges, pushes, commits, closes or deletes anything.",
         {"type": "object", "properties": {
             "repo": {"type": "string", "description": "owner/name"},
             "run_id": {"type": "string", "description": "the run id, when known"},
@@ -7410,7 +7409,15 @@ TOOLS: dict = {
             "check": {"type": "string",
                       "description": 'the check to re-run, e.g. "face-shots"'}},
          "required": ["repo"]},
-        _prepare_github_rerun_workflow, _run_github),
+        _prepare_github_rerun_workflow, _run_github,
+        # 2026-12-12 (the tool cleanup): this is NOT the same action as
+        # github_workflow's rerun_failed, whatever the old sentence said - it
+        # re-runs the WHOLE run and is the only one that finds a run from a pull
+        # request plus a check name (the live "face-shots" case, 2026-11-22).
+        # Telling the model to prefer github_workflow sent it to a tool that
+        # needs a run id it did not have. Each now says when to use the other.
+        instead={"github_workflow": "To cancel a run, or re-run only its failed "
+                                    "jobs, use github_workflow."}),
     # ONE new, empty repository on the owner's own account (2026-11-09, the
     # owner's "create a repository called Fitness Band"). A card first, always:
     # it is a write on GitHub in the owner's name that Jarvis cannot undo.
@@ -7466,7 +7473,7 @@ TOOLS: dict = {
         "40-character head commit you pass. Pass the commit, title and base "
         "branch exactly as github_pr_scan printed them: a different or short "
         "commit is refused. If you do not have all three, call it with just the "
-        "repository and the number: Jarvis reads the pull request itself, pins "
+        "repository and the number: Atlas reads the pull request itself, pins "
         "the head commit it finds, and the card shows that exact commit. "
         "It refuses, sending nothing, if the pull request is "
         "a draft, cannot merge cleanly, has a check running, a required check "
@@ -7479,7 +7486,7 @@ TOOLS: dict = {
             "head_sha": {"type": "string",
                          "description": "its full 40-character head commit, exactly as "
                                         "github_pr_scan printed it; may be left out - "
-                                        "Jarvis then reads it from the pull request"},
+                                        "Atlas then reads it from the pull request"},
             "title": {"type": "string",
                       "description": "its title, exactly as github_pr_scan printed it; "
                                      "may be left out the same way"},
@@ -7626,7 +7633,7 @@ TOOLS: dict = {
     # to the HEAD commit the card showed.
     "github_open_pr": Tool(
         "github_open_pr",
-        "Open ONE pull request for a new branch Jarvis prepares, with the same "
+        "Open ONE pull request for a new branch Atlas prepares, with the same "
         "local stages as github_fix_and_push. \"prepare\" copies the repository at "
         "a base branch into a scratch folder on this PC and makes a NEW branch "
         "there (never main/master/release/*/hotfix*). \"read\" shows one file "
@@ -7706,7 +7713,10 @@ TOOLS: dict = {
          "required": ["repo", "run_id", "action"]},
         _prepare_github_workflow, _run_github,
         instead={"github_ci_status": "To see how the newest run ended, use "
-                                     "github_ci_status."}),
+                                     "github_ci_status.",
+                 "github_rerun_workflow": "To re-run a whole run, or a check "
+                                          "named by its pull request, use "
+                                          "github_rerun_workflow."}),
     # Labels on ONE issue or pull request (2026-11-10 22:30 ruling). Close and
     # reopen are deliberately NOT built: `close_issue` stays in NEVER.
     "github_issue_labels": Tool(
@@ -7774,7 +7784,7 @@ TOOLS: dict = {
         "Close ONE issue on a repository, or reopen ONE closed issue - one issue "
         "per card, never in bulk and never a pull request. Pass the issue's title "
         "exactly as github_list printed it; the card shows the repository, the "
-        "number, the title, the direction and an optional reason, and Jarvis "
+        "number, the title, the direction and an optional reason, and Atlas "
         "re-reads the issue first and refuses if its title changed. It cannot "
         "delete, transfer or edit the issue.",
         {"type": "object", "properties": {
@@ -7805,7 +7815,7 @@ TOOLS: dict = {
          "required": ["query"]},
         _prepare_web_search, _run_web_search,
         gate_lookup_name=lambda args: "search_the_web",
-        instead={"memory_search": "For what Jarvis knows about the owner, use memory_search.",
+        instead={"memory_search": "For what Atlas knows about the owner, use memory_search.",
                  "notes_search": "For the owner's own notes, use notes_search.",
                  "github_search": "To grade GitHub libraries for a coding idea, use "
                                   "github_search."}),
@@ -7973,7 +7983,7 @@ TOOLS: dict = {
         _prepare_notes_search,
         lambda args, state, **_: _run_notes_search(args, state),
         gate_lookup_name=lambda args: "jarvis_notes_search_run",
-        instead={"memory_search": "For facts Jarvis remembers about the owner, "
+        instead={"memory_search": "For facts Atlas remembers about the owner, "
                                   "use memory_search.",
                  "web_search": "For the public web, use web_search."}),
     # Folders Jarvis may look in (jarvis_documents.py): find, search, read one
@@ -8111,10 +8121,10 @@ TOOLS: dict = {
         _prepare_send_message, _run_send_message),
     PROTECT_TOOL: Tool(
         PROTECT_TOOL,
-        "The owner's Protected from Jarvis list: folders, files and programs "
-        "Jarvis may not touch. add: one card, then blocked or readonly. "
+        "The owner's Protected from Atlas list: folders, files and programs "
+        "Atlas may not touch. add: one card, then blocked or readonly. "
         "remove: one card. list: the real list, or ONE target checked - no "
-        "card. Use for protect, restrict, keep out, don't let Jarvis touch, "
+        "card. Use for protect, restrict, keep out, don't let Atlas touch, "
         "unrestrict, or what is restricted.",
         {"type": "object", "properties": {
             "action": {"type": "string", "enum": ["add", "remove", "list"]},
@@ -8617,7 +8627,7 @@ TOOLS: dict = {
     "project_checkpoint_reflect": Tool(
         "project_checkpoint_reflect",
         "Write one checkpoint or lesson about a project into its event log, "
-        "in the owner's or Jarvis's own words. Writes no plan row and runs "
+        "in the owner's or Atlas's own words. Writes no plan row and runs "
         "nothing.",
         {"type": "object", "properties": {
             "project": {"type": "string", "description": "its name, or enough of it"},
@@ -8632,7 +8642,7 @@ TOOLS: dict = {
         "project_export_obsidian_hub",
         "Write ONE read-only Markdown copy of a project into the owner's "
         "Obsidian vault, behind its one edit_vault_note card. The project "
-        "stays in Jarvis's own store; the note is a one-way copy.",
+        "stays in Atlas's own store; the note is a one-way copy.",
         {"type": "object", "properties": {
             "project": {"type": "string", "description": "its name, or enough of it"}},
          "required": ["project"]},
@@ -8865,7 +8875,7 @@ TOOLS: dict = {
     ANDROID_APP_TOOL: Tool(
         ANDROID_APP_TOOL,
         "Build a real Android app in one of the owner's app projects, or put a "
-        "built one on their phone (action \"install\"). Jarvis writes its own "
+        "built one on their phone (action \"install\"). Atlas writes its own "
         "fixed project, so the model supplies only the page and an optional name "
         "- the app gets no permission at all. One card before Gradle, one before "
         "adb; nothing runs until the owner says yes. Name the project; if there "
@@ -8901,6 +8911,148 @@ TOOLS: dict = {
             if str((args or {}).get("action") or "").strip().lower() == "install"
             else ANDROID_BUILD_LOOKUP)),
 }
+
+
+# --------------------------------------------------------------------------
+#   Combined tools (the tool cleanup of 2026-12-12)
+# --------------------------------------------------------------------------
+#
+# WHY. Every tool the model is shown is a description it has to read and a
+# name it has to choose between, and a small local model chooses worst when
+# the list is long. Some tools are one subject split into several names: the
+# four skill-pack tools and the two plug-in tools were six of the 34 tools a
+# fresh install turns on, about 1,200 tokens whenever the picker shows every
+# tool. A COMBINED tool shows that subject as ONE name with a `do` choice.
+#
+# WHAT IT CHANGES - only what the model is SHOWN. A call to a combined tool is
+# rewritten, before anything else looks at it, into a call to the member tool
+# its `do` names (expand_combined_call), and from there it is that member's
+# call in every way: the same check_call, the same special branch in
+# _one_call, the same gate action, the same card, the same receipt. Nothing
+# about what asks or what may run moves, so no gate row is added for the
+# combined name - it never reaches the gate.
+#
+# THE MEMBERS STAY. Each member is still in TOOLS, still allowed by its own
+# `[tools].enabled` line and still runs when called by its own name - an
+# older chat, a saved plan or a hand-written call keeps working. It is only
+# left off the shown list (shown_tool_names) while its combined tool is
+# allowed. The combined tool is allowed when at least one member is
+# (offered_tools), and a `do` whose member is switched off is refused in
+# words, so the combined tool can never reach a member the owner turned off.
+#
+# test_combined_tools.py pins every rule above.
+
+#: The combined tool for skill packs and drop-in plug-ins.
+SKILLS_AND_PLUGINS_TOOL = "skills_and_plugins"
+
+#: {combined tool: {`do` value: (member tool, {its argument: the member's
+#: argument}, {fixed member arguments})}}. An argument a `do` does not list is
+#: not passed on, so a stray field can never reach a member that does not take it.
+COMBINED_TOOLS = {
+    SKILLS_AND_PLUGINS_TOOL: {
+        "list_packs": (PACK_LIST_TOOL, {}, {}),
+        "inspect_pack": (PACK_INSPECT_TOOL, {"source": "source"}, {}),
+        "install_pack": (PACK_INSTALL_TOOL, {"source": "source"}, {}),
+        "remove_pack": (PACK_REMOVE_TOOL, {"name": "name"}, {}),
+        "list_plugins": (PLUGIN_LIST_TOOL, {}, {}),
+        "plugin_on": (PLUGIN_SWITCH_TOOL, {"name": "plugin"}, {"action": "on"}),
+        "plugin_off": (PLUGIN_SWITCH_TOOL, {"name": "plugin"}, {"action": "off"}),
+    },
+}
+
+#: Each member tool -> the combined tool that stands in for it.
+COMBINED_MEMBER_OF = {member: combined
+                      for combined, spec in COMBINED_TOOLS.items()
+                      for member, _renames, _fixed in spec.values()}
+
+
+def combined_members(name: str) -> tuple:
+    """The member tools a combined tool stands in for, in `do` order, each
+    once; () for any other name."""
+    out = []
+    for member, _renames, _fixed in (COMBINED_TOOLS.get(name) or {}).values():
+        if member not in out:
+            out.append(member)
+    return tuple(out)
+
+
+def expand_shown(shown) -> list:
+    """`shown` with each combined tool followed by its members: the tools a
+    turn really put in reach. For anything that asks "was tool X offered?"
+    (the tool exam, a claim check) - never for building the request."""
+    out = []
+    for n in list(shown or ()):
+        out.append(n)
+        out += [m for m in combined_members(n) if m not in out]
+    return out
+
+
+def _combined_not_run(text: str) -> None:
+    """The combined tool's own prepare/execute: never reached, because every
+    call to it is rewritten into its member's call first. Refuses rather than
+    runs, so no path that skipped the rewrite can act."""
+    raise ValueError(text)
+
+
+def expand_combined_call(call: dict, names) -> tuple:
+    """(call, None) - `call` itself when it is not a combined tool's, else the
+    same call rewritten to the member its `do` names; or (None, problem), one
+    plain sentence for the model, when the combined call cannot be rewritten.
+    `names` are the tools this turn allows: a member that is not among them is
+    refused, never reached."""
+    fn = (call or {}).get("function") or {}
+    name = fn.get("name")
+    spec = COMBINED_TOOLS.get(name) if isinstance(name, str) else None
+    if spec is None or name not in set(names or ()):
+        return call, None          # not a combined call: check_call judges it
+    raw = fn.get("arguments")
+    if raw is None or (isinstance(raw, str) and not raw.strip()):
+        args = {}
+    elif isinstance(raw, str):
+        try:
+            args = json.loads(raw)
+        except ValueError:
+            return None, (f"The arguments for {name} were not valid JSON. Write the "
+                          f"call again with the arguments as one JSON object.")
+    else:
+        args = raw
+    if not isinstance(args, dict):
+        return None, (f"The arguments for {name} must be one JSON object. Nothing ran.")
+    do = str(args.get("do") or "").strip().lower()
+    if do not in spec:
+        return None, (f"{name} needs `do` set to one of: {', '.join(spec)}. "
+                      f"Nothing ran.")
+    member, renames, fixed = spec[do]
+    if member not in set(names or ()):
+        return None, (f"{name} cannot {do.replace('_', ' ')} here: that part is "
+                      f"switched off in Settings -> Tools. Nothing ran; tell the "
+                      f"owner it is off.")
+    margs = {renames[k]: v for k, v in args.items() if k in renames}
+    margs.update(fixed)
+    rewritten = dict(call)
+    rewritten["function"] = dict(fn, name=member, arguments=json.dumps(margs))
+    return rewritten, None
+
+
+TOOLS[SKILLS_AND_PLUGINS_TOOL] = Tool(
+    SKILLS_AND_PLUGINS_TOOL,
+    "Atlas's add-ons: skill packs (instructions from a folder or .zip) and "
+    "plugins (code). `do`: list_packs; inspect_pack (safety scan, writes "
+    "nothing); install_pack (scanned; code is refused; a clean pack raises ONE "
+    "card); remove_pack (ONE card); list_plugins; plugin_on (ONE card); plugin_off. "
+    "A plugin change takes effect the NEXT time Atlas starts - say so. Take "
+    "names from the lists; never invent one.",
+    {"type": "object", "properties": {
+        "do": {"type": "string", "enum": list(COMBINED_TOOLS[SKILLS_AND_PLUGINS_TOOL])},
+        "source": {"type": "string", "description":
+                   "inspect_pack / install_pack: a folder or .zip path"},
+        "name": {"type": "string", "description":
+                 "remove_pack / plugin_on / plugin_off: the name as listed"}},
+     "required": ["do"]},
+    lambda args: _combined_not_run(
+        "skills_and_plugins is rewritten into its member's call before it runs"),
+    lambda args, state, **_: _combined_not_run(
+        "skills_and_plugins is rewritten into its member's call before it runs"))
 
 
 #: The scheduler's tools (jarvis_schedule.py), which are NOT put to the gate
@@ -12752,6 +12904,7 @@ def check_call(name, raw_args, names, tools=None) -> tuple:
         args = {k: (str(int(v) if isinstance(v, float) and v.is_integer() else v)
                     if isinstance(v, (int, float)) and not isinstance(v, bool) else v)
                 for k, v in args.items()}
+    args = _same_value_other_spelling(sent_schema, args)
     problems = _schema_problems(sent_schema, args, name)
     if problems:
         shown = "; ".join(problems[:_MAX_PROBLEMS])
@@ -12761,6 +12914,52 @@ def check_call(name, raw_args, names, tools=None) -> tuple:
         return None, (f"{name} was not run because its arguments are wrong: {shown}. "
                       f"Write the call again with these fixed.")
     return args, None
+
+
+#: A whole number written as text ("1261"), a decimal ("2.5"), and "true" or
+#: "false". Anchored at both ends, so "thirty", "30 seconds" or "1e9" never match.
+_WHOLE_TEXT = re.compile(r"^-?[0-9]{1,15}$")
+_DECIMAL_TEXT = re.compile(r"^-?[0-9]{1,15}(\.[0-9]{1,15})?$")
+
+
+def _same_value_other_spelling(schema: dict, args: dict) -> dict:
+    """The model's top-level arguments, with a value that is the SAME value in
+    the other spelling put the way the tool's schema wants it (2026-12-12).
+
+    The tool-by-tool review found ten GitHub tools whose pull request number is
+    a text field: a model that wrote `"number": 1261` - the shape a small model
+    writes most often - was refused with "'number' must be text" and lost its
+    one retry. The retirement what-if already did this for its own fields
+    ("models often write a bare 40"); this does it for every tool, and only
+    where nothing can change meaning:
+
+    - a whole number (not true/false) where the field wants text: 1261 -> "1261";
+    - whole-number text where it wants a whole number: "30" -> 30;
+    - number text where it wants a number: "2.5" -> 2.5;
+    - "true"/"false" (any case) where it wants true or false.
+
+    Anything else is left exactly as it came, so "thirty", a list or a missing
+    field still gets the same plain refusal from `_schema_problems`. Nested
+    values (a plan's steps, a list of requests) are not touched."""
+    props = schema.get("properties") if isinstance(schema, dict) else None
+    if not isinstance(props, dict) or not isinstance(args, dict):
+        return args
+    out = dict(args)
+    for key, val in args.items():
+        want = (props.get(key) or {}).get("type") if isinstance(props.get(key), dict) else None
+        if want == "string" and not isinstance(val, bool):
+            if isinstance(val, int) or (isinstance(val, float) and val.is_integer()):
+                out[key] = str(int(val))
+        elif isinstance(val, str):
+            text = val.strip()
+            if want == "integer" and _WHOLE_TEXT.match(text):
+                out[key] = int(text)
+            elif want == "number" and _DECIMAL_TEXT.match(text):
+                num = float(text)
+                out[key] = int(num) if "." not in text else num
+            elif want == "boolean" and text.lower() in ("true", "false"):
+                out[key] = text.lower() == "true"
+    return out
 
 
 def _json_type(val) -> str:
@@ -14240,6 +14439,14 @@ def offered_tools(enabled_tools) -> list:
     else:
         # OFF means it is never offered - even if a hand-edited list names it.
         wanted.discard(SANDBOX_TOOL)
+    for combined in COMBINED_TOOLS:
+        # A combined tool (the tool cleanup of 2026-12-12) is allowed when at
+        # least one of its members is, and only then: it adds no ability of
+        # its own, and a `do` whose member is not allowed is refused in words.
+        if any(m in wanted for m in combined_members(combined)):
+            wanted.add(combined)
+        else:
+            wanted.discard(combined)
     return [n for n in TOOLS if n in wanted]
 
 
@@ -14444,6 +14651,11 @@ TOOL_GROUPS = (
       # Same group for the same reason - a group's members cost nothing extra in
       # more_tools' own enum, so test_short_tool_list.py's pin does not move.
       PACK_LIST_TOOL, PACK_INSPECT_TOOL, PACK_INSTALL_TOOL, PACK_REMOVE_TOOL,
+      # The one combined tool that stands in for the four pack tools and the
+      # two plugin tools on the shown list (the tool cleanup of 2026-12-12).
+      # Its members stay in this same group, so opening it shows the one
+      # combined tool in place of six.
+      SKILLS_AND_PLUGINS_TOOL,
       # Re-reading the self portrait (REFRESH_ABILITIES_TOOL, 2026-11-03)
       # shares this group for the same reason: it is a read of Jarvis's own
       # abilities and settings, and a group's members cost nothing extra in
@@ -14753,7 +14965,12 @@ TOOL_HINTS = {
     "approval_policy": (r"\bapproval (?:card|polic(?:y|ies)|rule)s?\b",
                         r"\b(?:double|second) (?:confirmation|yes)\b",
                         r"\bwindows hello\b",
-                        r"\bwhat (?:asks|needs?) (?:me )?(?:first|a card)\b"),
+                        r"\bwhat (?:asks|needs?) (?:me )?(?:first|a card)\b",
+                        # 2026-12-12, the tool exam's coverage cases: the owner's
+                        # plain words for one action's card, with no "approval".
+                        r"\b(?:stop|quit) asking (?:me )?(?:before|about|first)\b",
+                        r"\b(?:always|never|don'?t) ask (?:me )?(?:before|first)\b",
+                        r"\bask (?:me )?twice\b"),
 
     # Protected from Jarvis (2026-10-31; widened 2026-11-04 after a real chat
     # answer missed the tool). A question in these words hid the tool from the
@@ -14800,7 +15017,10 @@ TOOL_HINTS = {
     "vault_write": (r"\bvault\b", r"\bobsidian\b", r"\btag\b", r"\brename\b",
                     r"\bmove\b", r"\bcopy\b", r"\bedit\b"),
     "vault_delete": (r"\bvault\b", r"\bobsidian\b", r"\bdelete\b", r"\btrash\b",
-                     r"\bmerge\b"),
+                     r"\bmerge\b",
+                     # "get rid of the old copy of the packing list note" (tool
+                     # exam odd-03): everyday words for deleting a note.
+                     r"\b(?:get rid of|remove|throw out)\b[\s\S]{0,40}\bnotes?\b"),
     "propose_plan": (r"\bplan\b", r"\bsteps?\b", r"\borgani[sz]e\b", r"\bworkflow\b"),
     "set_timer": (r"\btimer\b", r"\bcountdown\b", r"\bminutes? timer\b"),
     "set_reminder": (r"\breminder\b", r"\bremind\b", r"\balarm\b", r"\bwake me\b"),
@@ -14973,6 +15193,9 @@ TOOL_HINTS = {
         r"\bwhat\s+(?:did\s+)?(?:we|i)\s+(?:talk|chat)(?:ed)?\s+about\b"),
     "conversation_open": (
         r"\bopen (?:that|the|my|one) (?:chat|conversation)\b",
+        # 2026-12-12, the tool exam's coverage cases: "open my old conversation".
+        r"\b(?:open|bring up|pull up) (?:that|the|my|one|an?) "
+        r"(?:old|older|earlier|previous|past|last) (?:chat|conversation)\b",
         r"\bread (?:that|the|my|one) (?:chat|conversation)\b",
         r"\bpull up (?:that|the|my|one) (?:chat|conversation)\b",
         r"\bwhat did (?:we|i) say (?:in|about)\b.*\bchat\b"),
@@ -14996,10 +15219,17 @@ TOOL_HINTS = {
                           r"\bput my goals\b", r"\bgoal steps?\b"),
     "project_decompose_plan": (r"\bbreak (?:it |that )?down\b", r"\bdecompose\b",
                                r"\bmilestones?\b", r"\bplan\b[\s\S]{0,20}\bproject\b",
-                               r"\bplan for\b", r"\bbreak\b[\s\S]{0,20}\b(?:steps|tasks)\b"),
+                               r"\bplan for\b", r"\bbreak\b[\s\S]{0,20}\b(?:steps|tasks)\b",
+                               # 2026-12-12, the tool exam's coverage cases:
+                               # "break the garage project down into steps".
+                               r"\bbreak\b[\s\S]{0,30}\bproject\b[\s\S]{0,10}\bdown\b"),
     "work_item_add": (r"\bwork items?\b", r"\badd\b[\s\S]{0,20}\b(?:step|task|item)\b",
                       r"\bnew (?:step|task)\b", r"\bto the plan\b"),
     "work_item_update_status": (r"\bstatus\b", r"\bmark\b[\s\S]{0,20}\b(?:done|started)\b",
+                                # 2026-12-12, the tool exam's coverage cases:
+                                # "mark the paint the fence work item as done".
+                                r"\bwork items?\b[\s\S]{0,20}\b(?:done|started|finished|"
+                                r"in progress|ready|backlog|cancell?ed)\b",
                                 r"\bstarted\b", r"\bfinished\b", r"\bcancell?ed\b",
                                 r"\bmove it to\b"),
     "work_item_link_dependency": (r"\bblocks?\b", r"\bblocked by\b",
@@ -15010,8 +15240,18 @@ TOOL_HINTS = {
                                    r"\bwhere (?:i|we) are\b"),
     "project_export_obsidian_hub": (r"\bhub note\b", r"\bexport\b",
                                     r"\bobsidian\b[\s\S]{0,20}\bproject\b",
+                                    # 2026-12-12, the tool exam's coverage cases:
+                                    # "export the garage project to my obsidian vault".
+                                    r"\bexport\b[\s\S]{0,30}\bproject\b",
+                                    r"\bproject\b[\s\S]{0,30}\bobsidian\b",
                                     r"\bcopy\b[\s\S]{0,20}\b(?:vault|note)\b"),
 }
+# A combined tool (the tool cleanup of 2026-12-12) is reached by every word its
+# members are: their own patterns, in member order, each once - one home for
+# the words, so the combined tool can never miss a request a member caught.
+for _combined in COMBINED_TOOLS:
+    TOOL_HINTS[_combined] = tuple(dict.fromkeys(
+        rx for _m in combined_members(_combined) for rx in TOOL_HINTS.get(_m, ())))
 _TOOL_HINTS_RX = {name: tuple(re.compile(rx, re.I) for rx in patterns)
                   for name, patterns in TOOL_HINTS.items()}
 
@@ -15172,6 +15412,65 @@ def tool_diet_on() -> bool:
     return TOOL_DIET_DEFAULT
 
 
+#: What a turn shows when the diet recognises nothing in the question (the
+#: "small fallback", 2026-12-12). It used to be EVERY allowed tool: on the
+#: tool exam (tools/tool_exam.py, every tool allowed) that was 14 of the 93
+#: requests that reach the model, each one handing it all 98 schemas, and
+#: every bit of chit-chat ("thanks", "good night") was one of them. On the
+#: owner's PC the dump is the enabled set, about 15,000 tokens by the
+#: 2026-11-30 record - roughly 8 seconds of reading before the first word on
+#: a request the model has not seen (1,500-1,900 tokens a second, the same
+#: record). The in-place router (jarvis_tool_router.py, Decision 4) already
+#: answers an unrecognised question with a minimal escape set instead; this
+#: gives today's picker the same answer:
+#:   * the tools this conversation already carries (sticky_tool_names), in the
+#:     order it carries them - so a follow-up such as "why is the first one
+#:     failing" keeps the tools the chat was just using, and its `tools` array
+#:     is the bytes the last turn sent;
+#:   * the configuration doors - change_setting, the standing Cloud switch
+#:     (cloud_escalation) and approval_policy, each only when it is allowed -
+#:     so "can you do X?" about a switched-off ability can still be met with
+#:     "it is built in, shall I turn it on?", and a settings sentence the fast
+#:     path missed can still raise its card. These are the configuration
+#:     tools docs/LIVE-DESIGN.md (section 3.8b) says a fallback turn must carry,
+#:     and test_live_settings_parity.py holds the fallback to them;
+#:   * `more_tools` when the existing reachability rules give it a schema.
+#: A tool that is not shown can still be CALLED (check_call reads the allowed
+#: list), so this changes what the model reads, never what the gate allows.
+#: A PC whose whole allowed list is no longer than TOOL_DIET_LIMIT keeps it:
+#: that is not a dump. `[tools] full_list_fallback = true` brings the old
+#: full list back.
+FALLBACK_ESCAPE = ("change_setting", "cloud_escalation", "approval_policy")
+#: The code default for `[tools] full_list_fallback`: the small fallback.
+FULL_LIST_FALLBACK_DEFAULT = False
+
+
+def full_list_fallback_on() -> bool:
+    """`[tools] full_list_fallback` in jarvis-framework.toml;
+    FULL_LIST_FALLBACK_DEFAULT when it is not set or cannot be read. Only a
+    real `true` brings the old show-every-tool fallback back."""
+    try:
+        import jarvis_framework
+        tools = (jarvis_framework.load_framework() or {}).get("tools") or {}
+        if "full_list_fallback" in tools:
+            return tools.get("full_list_fallback") is True
+    except Exception:
+        pass
+    return FULL_LIST_FALLBACK_DEFAULT
+
+
+def small_fallback(conversation_id, allowed) -> list:
+    """The names an unrecognised question shows instead of the full list:
+    this conversation's carried tools (in their carried order), then the
+    FALLBACK_ESCAPE tools that are allowed. Never `more_tools` (the caller
+    appends it when it is reachable) and never a name outside `allowed`.
+    Pure apart from reading the conversation's carried list."""
+    aset = set(allowed or ())
+    out = [n for n in sticky_tool_names(conversation_id) if n in aset]
+    out += [n for n in FALLBACK_ESCAPE if n in aset and n not in out]
+    return out
+
+
 def tool_diet_selection(question: str, allowed, *, limit: int = TOOL_DIET_LIMIT,
                         extra_hints: Optional[dict] = None) -> dict:
     """What a question shows from `allowed`, and how sure the selector is.
@@ -15306,6 +15605,18 @@ def short_list_extras(question: str, allowed, shown) -> list:
     return [n for n in sel["tools"] if n not in have][:TOOL_DIET_LIMIT]
 
 
+def shown_tool_names(allowed) -> list:
+    """`allowed`, in its own order, less every tool another allowed tool now
+    stands in for: a member of a COMBINED_TOOLS tool while that combined tool
+    is allowed. What may RUN is not changed - callers keep checking calls
+    against the full allowed list, so a member still runs when something calls
+    it by its own name (an older chat, a saved plan)."""
+    allowed = list(allowed or ())
+    aset = set(allowed)
+    return [n for n in allowed
+            if not (n in COMBINED_MEMBER_OF and COMBINED_MEMBER_OF[n] in aset)]
+
+
 def tool_offer(allowed, opened=(), *, short: bool, plugins: bool = False) -> list:
     """The built-in tool names a round shows the model, in a fixed order,
     with MORE_TOOLS last when there is anything to open.
@@ -15313,8 +15624,11 @@ def tool_offer(allowed, opened=(), *, short: bool, plugins: bool = False) -> lis
     Short list off: every allowed tool, as before. On: the allowed CORE_TOOLS
     in CORE_TOOLS order, then each OPENED group's allowed tools in
     TOOL_GROUPS order (never the order they were opened in, so two chats
-    that opened the same groups send the same list)."""
-    allowed = list(allowed or ())
+    that opened the same groups send the same list).
+
+    A tool a combined tool stands in for (COMBINED_TOOLS) is left out while
+    that combined tool is allowed; it still runs if called by name."""
+    allowed = shown_tool_names(allowed)
     aset = set(allowed)
     if not short:
         shown = list(allowed)
@@ -15774,6 +16088,9 @@ MAX_STICKY_TOOLS = 9
 #: Conversations remembered at once; the oldest is forgotten first.
 _STICKY_MAX = 200
 _STICKY: "dict[str, tuple]" = {}          # conversation_id -> names, oldest first
+#: conversation_id -> {tool name: the shown list its description was written
+#: for}. See `frozen_offered` (2026-12-12, the Atlas tool review's change 2).
+_STICKY_TEXT: "dict[str, dict]" = {}
 _STICKY_LOCK = threading.Lock()
 
 
@@ -15809,12 +16126,18 @@ def sticky_tool_names(conversation_id) -> list:
 
 def _remember_sticky_tools(conversation_id, names) -> None:
     """Keep `names` for this conversation; the oldest conversation is
-    forgotten past _STICKY_MAX. At most MAX_STICKY_TOOLS are remembered (the
-    first ones in canonical order); a longer list this turn - a multi-step
-    chain - is shown whole but only its canonical head is carried."""
+    forgotten past _STICKY_MAX. At most MAX_STICKY_TOOLS are remembered.
+
+    IN THE ORDER THEY WERE SHOWN (2026-12-12, the Atlas tool review's change
+    2). This used to re-sort them into canonical order, so a tool picked on a
+    later turn could land in the MIDDLE of the list and change the bytes of
+    every tool after it. Now the remembered list is the shown list itself, so
+    the next turn can start with exactly these bytes and add to the end. A
+    longer list this turn - a multi-step chain - is shown whole but only its
+    first MAX_STICKY_TOOLS are carried."""
     if not _usable_conversation_id(conversation_id):
         return
-    kept = tuple(_canonical_tool_order(names)[:MAX_STICKY_TOOLS])
+    kept = tuple(list(dict.fromkeys(str(n) for n in (names or ())))[:MAX_STICKY_TOOLS])
     with _STICKY_LOCK:
         _STICKY.pop(conversation_id, None)
         _STICKY[conversation_id] = kept
@@ -15831,8 +16154,10 @@ def reset_sticky_tools(conversation_id=None) -> None:
     with _STICKY_LOCK:
         if conversation_id is None:
             _STICKY.clear()
+            _STICKY_TEXT.clear()
         else:
             _STICKY.pop(conversation_id, None)
+            _STICKY_TEXT.pop(conversation_id, None)
     try:
         import jarvis_tool_router
         jarvis_tool_router.reset_shown_tools(conversation_id)
@@ -15841,16 +16166,28 @@ def reset_sticky_tools(conversation_id=None) -> None:
 
 
 def sticky_tool_union(conversation_id, chosen, allowed, *, cap: int = MAX_STICKY_TOOLS) -> list:
-    """The tool names this turn shows: `chosen`, plus what this conversation
-    already showed, in canonical order, at most `cap` (`MAX_STICKY_TOOLS` for
-    every turn now; a Live turn's `[live] tool_limit` is a floor that can only
-    raise it, never a smaller cap - 2026-11-01).
+    """The tool names this turn shows: what this conversation already showed,
+    IN THE ORDER IT SHOWED THEM, then this turn's new picks added at the end
+    (in canonical order among themselves), at most `cap` (`MAX_STICKY_TOOLS`
+    for every turn now; a Live turn's `[live] tool_limit` is a floor that can
+    only raise it, never a smaller cap - 2026-11-01).
+
+    WHY THE SHOWN ORDER (2026-12-12, the Atlas tool review's change 2). The
+    union used to be re-sorted into canonical order every turn, so a new tool
+    that sorts early (calendar_read, say) went in front of tools the chat had
+    already been shown, and the array's bytes changed from that point on:
+    Ollama then read the rest of the tools AND the whole earlier conversation
+    again. Adding at the end keeps the last turn's array as the start of this
+    one - the same rule the router's `_monotonic_union` follows (owner ruling
+    Q2, 2026-11-30). tools/tool_prefix_check.py counts how often it holds.
 
     `chosen` - this turn's own diet pick - is never cut: a multi-step chain
     legitimately picks up to TOOL_DIET_MULTI_LIMIT tools, and must not lose
-    one because a conversation is already carrying the full cap. Names not in
-    `allowed` are dropped (a plug-in program that stopped, an owner's setting
-    that changed) - what a turn may use never widens here.
+    one because a conversation is already carrying the full cap. Past the cap
+    the OLDEST carried names that this turn did not pick are dropped (the
+    prefix cannot hold then, whatever is dropped). Names not in `allowed` are
+    dropped (a plug-in program that stopped, an owner's setting that changed)
+    - what a turn may use never widens here.
     """
     chosen = _canonical_tool_order(chosen)
     if not _usable_conversation_id(conversation_id):
@@ -15860,19 +16197,61 @@ def sticky_tool_union(conversation_id, chosen, allowed, *, cap: int = MAX_STICKY
     chosen = [n for n in chosen if n in allowed_names]
     if len(chosen) >= cap:
         return chosen
-    union = _canonical_tool_order(
-        [n for n in sticky_tool_names(conversation_id) if n in allowed_names] + chosen)
-    if len(union) <= cap:
-        return union
-    keep = set(chosen)
-    out = [n for n in union if n in keep]
-    for n in union:
-        if len(out) >= cap:
-            break
-        if n not in keep:
-            out.append(n)
-            keep.add(n)
-    return _canonical_tool_order(out)
+    carried = [n for n in sticky_tool_names(conversation_id) if n in allowed_names]
+    new = [n for n in chosen if n not in carried]
+    if len(carried) + len(new) <= cap:
+        return carried + new
+    picked = set(chosen)
+    spare = cap - len(chosen)          # carried names this turn did not pick
+    kept = []
+    for n in reversed(carried):        # newest first, so the oldest go
+        if n in picked:
+            kept.append(n)
+        elif spare > 0:
+            kept.append(n)
+            spare -= 1
+    kept_set = set(kept)
+    return [n for n in carried if n in kept_set] + new
+
+
+def frozen_offered(conversation_id, shown) -> dict:
+    """{tool name: the list of names its description is written against} for
+    this turn's `shown` list, kept per conversation (2026-12-12, the Atlas tool
+    review's change 2).
+
+    WHY. A tool's description is not fixed: `Tool.schema(offered)` adds an
+    "instead" sentence for each look-alike tool that is ALSO shown
+    (email_check gains "To send, use send_email." once send_email is on the
+    list). So adding send_email at the END of the list still changed
+    email_check's text near the START, and the bytes broke there. Measured with
+    tools/tool_prefix_check.py, that was the most common break left once the
+    order was kept.
+
+    WHAT. A tool keeps the description it was first sent with for as long as
+    every tool that description was written against is still shown; a tool
+    shown for the first time is written against this turn's whole list. If
+    one of those tools is gone (the cap dropped it, a setting turned it off)
+    its description is written again against this turn's list - the prefix
+    has broken by then anyway, and a sentence must never point at a tool the
+    model is not shown. No conversation id: {} (every description is written
+    against this turn's list, exactly as before).
+    """
+    shown = [str(n) for n in (shown or ())]
+    if not _usable_conversation_id(conversation_id):
+        return {}
+    now = set(shown)
+    with _STICKY_LOCK:
+        before = dict(_STICKY_TEXT.get(conversation_id) or {})
+    out = {}
+    for name in shown:
+        snap = before.get(name)
+        out[name] = snap if snap is not None and set(snap) <= now else tuple(shown)
+    with _STICKY_LOCK:
+        _STICKY_TEXT.pop(conversation_id, None)
+        _STICKY_TEXT[conversation_id] = out
+        while len(_STICKY_TEXT) > _STICKY_MAX:
+            _STICKY_TEXT.pop(next(iter(_STICKY_TEXT)))
+    return out
 
 
 def prefix_compacted(messages, budget) -> bool:
@@ -15934,6 +16313,12 @@ def prefix_compacted(messages, budget) -> bool:
 #     the step, it does not raise a card). The contract is unchanged - one card
 #     per action, nothing runs before its yes;
 #   * never runs one card twice (_OWED_DONE), however often the app re-sends;
+#   * never runs something other than what the card said (2026-12-13): the
+#     record keeps a fingerprint (sha256) of the card's exact words, and the
+#     replay builds the card's words again after prepare(). If they are not
+#     the same - the file, the email, the plan changed in between - or the
+#     record has no fingerprint, the step is DROPPED with a plain line that it
+#     needs a fresh card. A yes is for the words the person read, nothing else;
 #   * never crosses conversations, never survives a restart, and never outlives
 #     OWED_TTL_SECONDS: a step approved ten minutes ago, or in another chat, is
 #     not this turn's to run;
@@ -15945,7 +16330,8 @@ def prefix_compacted(messages, budget) -> bool:
 # Everything is in memory, keyed by conversation_id, bounded, gone on restart -
 # the same shape as `_OPENED` and `_STICKY` above. Nothing is written to disk,
 # and no text from the card or from the question is kept: the record holds the
-# call the model made, the action's name and the card's id.
+# call the model made, the action's name, the card's id and a sha256
+# fingerprint of the card's words (a hash, which cannot be read back as text).
 
 #: How long an approved-but-undelivered step stays owed. Ten minutes: the
 #: app's own re-send arrives in about a tenth of a second (91 ms, measured), and
@@ -15981,7 +16367,15 @@ OWED_NOT_NOW = {
     "crisis": "a crisis message came after you approved it",
     "tool_off": "it is no longer switched on",
     "tier_never": "it is set to never run now",
+    # 2026-12-13: what it would do now is not word-for-word what the card said.
+    "card_changed": ("what it would do now is not exactly what the card you approved "
+                     "said, so it needs a fresh card - ask again if you still want it"),
 }
+#: What the model reads when a carried step was dropped because its card's
+#: words changed. Plain words; nothing was run.
+OWED_CARD_CHANGED_ERROR = ("refused: what this step would do now is not exactly what "
+                           "the approved card said, so it was not run. It needs a fresh "
+                           "card - ask again if it is still wanted.")
 #: conversation id -> the order in which a crisis turn last happened in it.
 #: A crisis message after an approval makes that yes stale - the safety path
 #: took over - so the carried step is dropped, never run after it. In memory,
@@ -16006,6 +16400,32 @@ def _owed_audit(event: str, detail: dict) -> None:
         jarvis_framework.audit_log(event, detail)
     except Exception:
         pass
+
+
+def _card_fingerprint(action, detail, prompt) -> str:
+    """A sha256 fingerprint of the exact words one approval card shows: the
+    action's name, the card's detail and its prompt. Used by a carried step
+    (owed_record / _owed_replay) to prove that what runs later is what the
+    person read and approved - not a plan that changed in between. Only the
+    hash is kept, never the words. "" if the words cannot be turned into
+    text, and "" never matches anything, so that fails closed."""
+    try:
+        blob = json.dumps([str(action or ""), detail, str(prompt or "")],
+                          sort_keys=True, ensure_ascii=False, default=str)
+    except Exception:                    # noqa: BLE001 - fail closed
+        return ""
+    return hashlib.sha256(blob.encode("utf-8", "replace")).hexdigest()
+
+
+def _card_unchanged(pre_approved, action, detail, prompt) -> bool:
+    """True only when a carried step's card words now are EXACTLY the words
+    that were approved. False when they differ, or when the approval carries
+    no fingerprint at all (an older record) - then it needs a fresh card."""
+    want = getattr(pre_approved, "card_fp", "")
+    if not isinstance(want, str) or not want:
+        return False
+    got = _card_fingerprint(action, detail, prompt)
+    return bool(got) and got == want
 
 
 def _owed_card(verdict) -> str:
@@ -16057,7 +16477,7 @@ def _owed_sweep(now: float) -> None:
 
 
 def owed_record(conversation_id, verdict, tool_name: str, action: str,
-                call: dict, args: dict, *, stop_mark=None) -> bool:
+                call: dict, args: dict, *, stop_mark=None, card_fp: str = "") -> bool:
     """Remember that `tool_name` was approved and its answer never went out.
 
     Only ever called from a turn's `out.gone` branch, AFTER the gate said yes -
@@ -16073,7 +16493,11 @@ def owed_record(conversation_id, verdict, tool_name: str, action: str,
     waits wins over the approval that follows it (`_one_call`'s own
     `watch.stopped()` branch), and the dead stream must not become a way round
     it. A mark taken at record time would already include a press that
-    happened during the wait, and the replay could no longer tell."""
+    happened during the wait, and the replay could no longer tell.
+
+    `card_fp` is `_card_fingerprint()` of the words the approved card showed
+    (2026-12-13). The replay compares it with the card's words rebuilt after
+    prepare(); a record without one is dropped at replay, never run."""
     global _OWED_SEQ
     if not _usable_conversation_id(conversation_id):
         return False                     # no conversation to carry it into
@@ -16106,6 +16530,7 @@ def owed_record(conversation_id, verdict, tool_name: str, action: str,
                                   "call": dict(call),
                                   "args": dict(args) if isinstance(args, dict) else {},
                                   "stop_mark": stop_mark,
+                                  "card_fp": card_fp if isinstance(card_fp, str) else "",
                                   "seq": _OWED_SEQ,
                                   "at": now}
         while len(_OWED) > _OWED_MAX:
@@ -16279,9 +16704,12 @@ class _AlreadyApproved:
     tier = "ask"
     reason = ""
 
-    def __init__(self, card: str, action: str):
+    def __init__(self, card: str, action: str, card_fp: str = ""):
         self.request_id = card
         self.action = action
+        # The fingerprint of the approved card's words (_card_fingerprint).
+        # The replay runs only if the card it would show now has the same one.
+        self.card_fp = card_fp if isinstance(card_fp, str) else ""
 
 
 def _owed_replay(owed: dict, convo: list, steps: list, say_step, announce,
@@ -16327,7 +16755,8 @@ def _owed_replay(owed: dict, convo: list, steps: list, say_step, announce,
         owed_put_back(watch.conversation_id, owed)
         return False
     verdict = _AlreadyApproved(str(owed.get("card") or ""),
-                               str(owed.get("action") or name))
+                               str(owed.get("action") or name),
+                               str(owed.get("card_fp") or ""))
     at = len(convo)
     call_id = str(call.get("id") or verdict.request_id)
     convo.append({"role": "assistant", "content": "",
@@ -16379,6 +16808,20 @@ def _owed_replay(owed: dict, convo: list, steps: list, say_step, announce,
         watch.noted = True
     ran = [s for s in steps if s.get("tool") == name]
     step = ran[-1] if ran else {}
+    if step.get("outcome") == "card_changed":
+        # Not run: after prepare() the card's words were not the ones the
+        # person approved (2026-12-13). The model has a plain refusal to read;
+        # the owner is told it needs a fresh card. Nothing ran.
+        _owed_audit("agent.owed_dropped",
+                    {"card": verdict.request_id, "tool": name, "reason": "card_changed",
+                     "why": "it may not run now: " + OWED_NOT_NOW["card_changed"]})
+        if tell_owner is not None:
+            try:
+                tell_owner(OWED_DROPPED_LINE.format(tool=name,
+                                                    why=OWED_NOT_NOW["card_changed"]))
+            except Exception:
+                pass
+        return True
     ok = step.get("ok") is True
     _owed_audit("agent.owed_ran",
                 {"card": verdict.request_id, "tool": name, "action": verdict.action,
@@ -16693,7 +17136,7 @@ def tool_text_tokens(names, *, extra=None) -> int:
 
 
 def _schemas_for(shown: list, groups: list, extra: dict,
-                 *, include_all_extra: bool = True) -> list:
+                 *, include_all_extra: bool = True, offered_for=None) -> list:
     """The tool schemas a request may carry, every one checked by the shipped
     sanitiser first (`_schema_for_sending`). A tool whose shape cannot be sent
     honestly is LEFT OUT here rather than sent weakened; `check_call` turns a
@@ -16704,14 +17147,19 @@ def _schemas_for(shown: list, groups: list, extra: dict,
     tool that the selector did NOT name stays unshown like a built-in one;
     every other caller keeps the old behaviour (all extras offered), which is
     the full-list fallback requirement for a question the selector cannot
-    classify."""
+    classify.
+
+    `offered_for` ({name: names}, from `frozen_offered`): the list a carried
+    tool's "instead" sentences are written against, so its text does not change
+    when a later turn adds a tool. None, or a name it lacks, uses `shown`."""
     out = []
+    offered_for = offered_for or {}
     for n in shown:
         if n == MORE_TOOLS:
             continue
         tool = TOOLS.get(n) or extra.get(n)
         if tool is not None:
-            item = _schema_for_sending(tool, shown)
+            item = _schema_for_sending(tool, list(offered_for.get(n) or shown))
             if item is not None:
                 out.append(item)
     for n, tool in extra.items():
@@ -18172,28 +18620,36 @@ def _manner_now(conversation_id: Optional[str] = None) -> Optional[str]:
         return None
 
 
-def manner_message(manner: Optional[str], *, crisis: bool = False) -> Optional[dict]:
+def manner_message(manner: Optional[str], *, crisis: bool = False,
+                   conversation_id: Optional[str] = None) -> Optional[dict]:
     """The system message for the active way of talking, or None.
 
     A CHOSEN PERSONALITY (2026-10-22) sends its whole compact persona block -
     the style, the dials, the two cadence exemplars - and, when this turn is a
     crisis turn, the calm support block INSTEAD of every persona line (the
     hard safety override; nobody can configure it away). A PC that never chose
-    a preset keeps the old one-line manner note exactly as before."""
+    a preset keeps the old one-line manner note exactly as before.
+
+    `conversation_id` (2026-12-12): a temporary chat can switch personality
+    for itself alone ("act like a skeptic" there), kept in memory by
+    jarvis_manner.set_temporary_personality. Without the id the switch was
+    announced and the model still got the PC's saved preset."""
     if manner is None:
         return None
     try:
         import jarvis_manner
-        if jarvis_manner.personality_chosen():
+        if jarvis_manner.personality_chosen(conversation_id):
             return {"role": "system",
-                    "content": jarvis_manner.prompt_block(crisis_active=crisis)}
+                    "content": jarvis_manner.prompt_block(
+                        crisis_active=crisis, conversation_id=conversation_id)}
         return {"role": "system", "content": jarvis_manner.note(manner)}
     except Exception:
         return None
 
 
 def with_manner_note(msgs: list, manner: Optional[str], *,
-                     crisis: bool = False, spoken_live: bool = False) -> list:
+                     crisis: bool = False, spoken_live: bool = False,
+                     conversation_id: Optional[str] = None) -> list:
     """A new list: `msgs` with the way-of-talking note(s) just before the
     newest user message - never first (see with_spoken_note, whose placing
     this is). `msgs` itself is not changed; no manner, or no user message,
@@ -18209,15 +18665,16 @@ def with_manner_note(msgs: list, manner: Optional[str], *,
     A crisis turn inserts the calm support block instead of the persona
     (manner_message does that). A PC with no chosen personality gets exactly
     the old single note."""
-    note = manner_message(manner, crisis=crisis)
+    note = manner_message(manner, crisis=crisis, conversation_id=conversation_id)
     users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
     if note is None or not users:
         return list(msgs)
     insert = [note]
     try:
         import jarvis_manner
-        if jarvis_manner.personality_chosen() and not crisis:
-            hint = jarvis_manner.post_history_hint(spoken_live=bool(spoken_live))
+        if jarvis_manner.personality_chosen(conversation_id) and not crisis:
+            hint = jarvis_manner.post_history_hint(spoken_live=bool(spoken_live),
+                                                   conversation_id=conversation_id)
             if hint:
                 insert.append({"role": "system", "content": hint})
     except Exception:
@@ -19565,7 +20022,8 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
                    cut_off: str = "", crisis: bool = False,
                    antislop: str = "", grant_note: str = "",
                    tool_note: str = "",
-                   capability_card: Optional[dict] = None) -> list:
+                   capability_card: Optional[dict] = None,
+                   conversation_id: Optional[str] = None) -> list:
     """The notes a local turn adds to its (already trimmed) messages, in
     their order - grant, manner, the typed layout, focus, next-time, spoken,
     live, cut-off, crisis, each just before
@@ -19604,7 +20062,8 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
     # before the spoken note so that one is nearer the question. A Live turn
     # passes its own mark on, so the final-step persona hint says the answer
     # is said aloud rather than pointed at, exactly as `live` is read below.
-    out = with_manner_note(out, manner, crisis=crisis, spoken_live=live)
+    out = with_manner_note(out, manner, crisis=crisis, spoken_live=live,
+                           conversation_id=conversation_id)
     if not spoken:
         # The typed answer's layout (jarvis_answer_style.py, 2026-11-25):
         # bullet points when an answer has several parts. Never on a spoken
@@ -20097,12 +20556,31 @@ def _fill_offer(offer: dict, names: list, question: str = "",
         # reordering (the KV-cache requirement).
         _remember_sticky_tools(conversation_id, shown)
         offer["schemas"] = _schemas_for(offer["shown"], offer["groups"], extra,
-                                        include_all_extra=False)
+                                        include_all_extra=False,
+                                        offered_for=frozen_offered(conversation_id, shown))
         offer["tool_routing"] = dict(routed.get("telemetry") or {})
         return
     selection = tool_diet_selection(question, base + extra_names,
                                     limit=int(limit) - (1 if more else 0),
                                     extra_hints=extra_hints)
+    # The small fallback (2026-12-12, FALLBACK_ESCAPE above): an unrecognised
+    # question no longer hands the model every schema. It keeps what the
+    # conversation already carries plus the settings door, and `more_tools`
+    # below when it is reachable. The carried list is NOT re-remembered
+    # (nothing was selected), so the next recognised question still gets its
+    # own diet on top of it. (Change 2, the same day: the small list IS now
+    # carried, below, because what a chat was shown should stay at the start
+    # of its next turn's list; see sticky_tool_union.)
+    # A list no longer than the diet itself is not a dump - showing it costs
+    # no more than a recognised question would - so a PC with only a handful
+    # of tools enabled keeps showing them, and a turn is never left with no
+    # tool at all just because its words matched nothing.
+    small = (bool(selection["fallback"]) and not full_list_fallback_on()
+             and len(base + extra_names) > TOOL_DIET_LIMIT)
+    if small:
+        selection = dict(selection, tools=small_fallback(conversation_id,
+                                                         base + extra_names),
+                         small_fallback=True)
     diet = selection["tools"]
     offer["shown"] = diet + ([MORE_TOOLS] if more else [])
     # The Live cap also used to trim the diet's full-list fallback, so an
@@ -20121,7 +20599,13 @@ def _fill_offer(offer: dict, names: list, question: str = "",
     # floor since 2026-11-01, not a cap).
     # A turn that offers no tools at all (a crisis turn, a model that cannot
     # use tools) changes nothing: its empty list is not a selection either.
-    if not selection["fallback"] and names:
+    # The SMALL fallback is carried like a selection (2026-12-12, change 2):
+    # it is a short list the model was really shown, so the next turn keeps
+    # it at the front and adds its own diet after it, instead of dropping the
+    # settings tools and changing the array's first bytes. The full-list
+    # fallback (`[tools] full_list_fallback = true`) is still not carried.
+    offered_for = None
+    if (not selection["fallback"] or small) and names:
         # The same cap for every turn. It used to be min(MAX_STICKY_TOOLS, the
         # Live limit), so a Live conversation carried three fewer forward
         # (min(9, 6) = 6) than a typed one and could lose a tool it had already
@@ -20132,11 +20616,13 @@ def _fill_offer(offer: dict, names: list, question: str = "",
                                   base + extra_names, cap=cap)
         offer["shown"] = shown + ([MORE_TOOLS] if MORE_TOOLS in offer["shown"] else [])
         _remember_sticky_tools(conversation_id, shown)
+        offered_for = frozen_offered(conversation_id, shown)
     # F4: a plug-in tool the selector did NOT name stays unshown, exactly like
     # a built-in one; on tool_diet_selection's fallback every name is shown,
     # so include_all_extra keeps the full-list fallback as before.
     offer["schemas"] = _schemas_for(offer["shown"], offer["groups"], extra,
-                                    include_all_extra=selection["fallback"])
+                                    include_all_extra=(selection["fallback"] and not small),
+                                    offered_for=offered_for)
     if mode == "shadow" and routed is not None:
         # Shadow records what the router WOULD have done and still sends the
         # legacy schemas above, so the owner's turns are byte-identical while
@@ -21055,7 +21541,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             spoken=watch.spoken, live=watch.live,
             cut_off=watch.cut_off, crisis=watch.crisis,
             grant_note=grant_line, tool_note=tool_note,
-            capability_card=capability_card)
+            capability_card=capability_card,
+            conversation_id=conv_id if isinstance(conv_id, str) else None)
         body = chat_body(cur["model"], sent_messages, opts,
                          offer["schemas"] if offer_tools else None,
                          spoken=watch.spoken, question=question_text, role="everyday",
@@ -21814,6 +22301,12 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             for call in calls:
                 if out.gone:
                     raise ClientGone()
+                # A combined tool's call is its member's call from here on
+                # (expand_combined_call), so the repeat check and the
+                # after-outside-text rule below judge the member, by name.
+                _expanded, _cproblem = expand_combined_call(call, names)
+                if _expanded is not None:
+                    call = _expanded
                 call_fn = call.get("function") or {}
                 call_key = (str(call_fn.get("name") or ""),
                             canonical_call_args(call_fn.get("arguments")))
@@ -23186,7 +23679,15 @@ _MEMORY_FORGET_ASK = re.compile(
     r"\bforget\b[^.!?\n]{0,40}?\b(?:this|that|the)\s+fact\b"
     r"|\bforget\s+(?:what|everything)\s+(?:you|i)\b[^.!?\n]{0,40}?"
     r"\b(?:know|remember|told|said|learned)\b"
-    r"|\b(?:delete|remove)\b[^.!?\n]{0,30}?\b(?:memory|memories|saved\s+fact)\b",
+    r"|\b(?:delete|remove)\b[^.!?\n]{0,30}?\b(?:memory|memories|saved\s+fact)\b"
+    # The memory and health review of 2026-12-12: "forget that I like jazz"
+    # and "please forget my old address" got no line at all, so the answer
+    # could say it had forgotten with nothing behind it. Casual "forget I
+    # asked" / "forget my question" are not requests about a saved fact.
+    r"|\bforget\s+(?:that\s+|about\s+)?(?:i|i'm|i've|i\s+am|i\s+have)\b"
+    r"(?!\s+(?:asked|said|mentioned|brought|even))"
+    r"|\bforget\s+(?:that\s+|about\s+)?my\b"
+    r"(?!\s+(?:question|last|earlier|previous|message|request))",
     re.I)
 
 #: "Don't forget this fact" is a request to REMEMBER it, not to forget it. The
@@ -23200,7 +23701,7 @@ _MEMORY_FORGET_NEGATED = re.compile(
 MEMORY_FORGET_CORRECTION = (
     "(I cannot remove a single saved fact from chat - there is no tool for that, "
     "so no approval card can be raised here. Open the Memory screen (Brain, "
-    "Memory): every fact Jarvis has saved about you is listed there with its own "
+    "Memory): every fact Atlas has saved about you is listed there with its own "
     "Forget, and it asks you to confirm first because forgetting cannot be undone.)")
 
 
@@ -24228,7 +24729,9 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
     delivered" (2026-11-01). Then no card is raised and `checker` is not
     called: there is nothing left to ask. Everything else - check_call,
     prepare(), the refusals, execute(), the outside-text label - is exactly
-    what an ordinary call goes through. None (every ordinary call) is
+    what an ordinary call goes through. After prepare(), the card's words are
+    built again and must match the approved card's fingerprint (2026-12-13);
+    if they do not, nothing runs. None (every ordinary call) is
     unchanged."""
     watch = watch if watch is not None else _TurnWatch()
     every = dict(TOOLS, **tools) if tools else TOOLS
@@ -24244,12 +24747,22 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
     # check_call, because the schema marks `repo` required on most of these
     # tools and the empty field is exactly the state that has to be filled.
     call = _github_repo_call(call, every, watch)
+    # A combined tool's call (the tool cleanup of 2026-12-12) becomes its
+    # member's call here, before check_call, so everything below - the special
+    # branches, the gate, the card - is the member's own (expand_combined_call).
+    expanded, problem = expand_combined_call(call, names)
+    if expanded is not None:
+        call = expanded
     fn = (call.get("function") or {})
+    name = fn.get("name", "") if problem is None else name
     # Checked BEFORE prepare() and the gate: a call whose arguments are not
     # JSON, not an object, or wrong for the tool's own schema is never
     # prepared and never raises a card (see check_call). It used to become
     # {} and carry on - a shell_exec card with an empty command.
-    args, problem = check_call(name, fn.get("arguments"), names, every)
+    if problem is None:
+        args, problem = check_call(name, fn.get("arguments"), names, every)
+    else:
+        args = None
     if problem is not None:
         say_step("tool_refused", name)
         label = name if isinstance(name, str) and name in every else "a tool that does not exist"
@@ -25045,6 +25558,23 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
             watch.told.add("(card limit)")
             tell_owner(CARD_LIMIT_LINE.format(n=_card_limit(watch, name)))
         return
+    def _card_words():
+        """The card's own words: (detail, prompt). One place, so the card a
+        person approves and the replay's check (above) are built the same way.
+
+        The send-file card shows the filename, folder, size and cap in its
+        OWN words (prepare() built them), not the generic tool-call line. The
+        Android builder's card does the same: prepare() returns the module's
+        own `plan.says`, with the exact command, folder, SDK, JDK and the
+        download disclosure - the one thing the owner is approving."""
+        words = (plan_text if (name in (SEND_FILE_TOOL, ANDROID_APP_TOOL)
+                               or name in PROJECT_TOOLS)
+                 else _gate_prompt(name, args))
+        if name in (SEND_TEXT_TOOL, SEND_MESSAGE_TOOL):
+            words = plan_text
+        return _card_detail(name, plan_text, state), words
+
+    card_fp = ""                         # set only when a card's words exist
     if lights_ok:
         # No card: the owner's own setting, for exactly this set of named
         # lights, plugs and fans (LIGHTS_WITHOUT_CARD). Not a verdict from
@@ -25068,22 +25598,33 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         # 2026-11-01): a person's yes on this very card, given a moment ago
         # and lost with the app's stream. No second card, so nothing to wait
         # for and nothing to say about one.
+        #
+        # BUT ONLY FOR THE SAME WORDS (2026-12-13). prepare() has just run
+        # again, and what it planned can differ from what the card showed (a
+        # file or a draft that changed in between). So the card's words are
+        # built again, exactly as for a fresh card, and compared with the
+        # fingerprint kept when the person said yes. Different, or no
+        # fingerprint kept: NOT run, and the step is marked "card_changed" so
+        # the replay tells the owner it needs a fresh card.
+        detail, prompt = _card_words()
+        card_fp = _card_fingerprint(action_name, detail, prompt)
+        if not _card_unchanged(pre_approved, action_name, detail, prompt):
+            convo.append({"role": "tool", "tool_call_id": call.get("id", ""),
+                          "content": _tool_content({"ok": False,
+                                                    "error": OWED_CARD_CHANGED_ERROR})})
+            steps.append({"tool": name, "ran": False, "ok": False,
+                          "outcome": "card_changed"})
+            say_step("tool_refused", name)
+            return
         verdict = pre_approved
     else:
         # The gate may wait minutes for a person. Say so to the app (after a
         # moment, so a tool the gate lets straight through never flashes it).
         out.set_status("approval")
-        # The send-file card shows the filename, folder, size and cap in its
-        # OWN words (prepare() built them), not the generic tool-call line. The
-        # Android builder's card does the same: prepare() returns the module's
-        # own `plan.says`, with the exact command, folder, SDK, JDK and the
-        # download disclosure - the one thing the owner is approving.
-        prompt = (plan_text if (name in (SEND_FILE_TOOL, ANDROID_APP_TOOL)
-                                or name in PROJECT_TOOLS)
-                  else _gate_prompt(name, args))
-        if name in (SEND_TEXT_TOOL, SEND_MESSAGE_TOOL):
-            prompt = plan_text
-        detail = _card_detail(name, plan_text, state)
+        detail, prompt = _card_words()
+        # Kept with the step if the app goes away before it runs, so a replay
+        # can prove it is still these exact words (2026-12-13).
+        card_fp = _card_fingerprint(action_name, detail, prompt)
         verdict = checker(action_name, detail, prompt)
         out.card_answered(verdict)
         out.set_status("thinking")
@@ -25183,7 +25724,7 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         # refuses anything that is not a person's approval, so this branch is
         # the only way a step can become owed at all.
         owed_record(watch.conversation_id, verdict, name, action_name, call, args,
-                    stop_mark=watch.stop_mark)
+                    stop_mark=watch.stop_mark, card_fp=card_fp)
         say_step("tool_refused", name)
         if announce:
             try:
@@ -25367,8 +25908,9 @@ def _web_search_call(args: dict, call: dict, convo: list, steps: list, checker,
     `pre_approved`, when given, is the verdict of the card this very search
     already had a person's yes on - the carried step of "An approved step the
     answer never delivered" (2026-11-01). Then no card is raised and `checker`
-    is not called; the card's own text is not rebuilt either, because it was
-    shown and approved once already. None (every ordinary call) is unchanged.
+    is not called. The card's text IS rebuilt (2026-12-13), only to check it is
+    word for word the one that was approved; if not, nothing is searched. None
+    (every ordinary call) is unchanged.
     """
     name = "web_search"
 
@@ -25432,8 +25974,28 @@ def _web_search_call(args: dict, call: dict, convo: list, steps: list, checker,
     # raised when `lines` says a card was needed AND no grant covers it. A
     # carried approval outranks the grant (its yes is the older, narrower one);
     # with neither, nothing is asked at all, as before.
+    def card_words():
+        """This search's card words: (detail, prompt). One place, so the card
+        a person approves and a carried search's check are built the same way."""
+        text = WS.describe(p) + "\n\n" + "\n".join(lines)
+        shaped = watch.shaped_by(args)
+        if shaped:
+            text = f"{text}\n\nWhat shaped this request:\n{shaped}"
+        return {"text": text}, _gate_prompt(name, args)
+
+    card_fp = ""                         # set only when a card's words exist
     verdict = pre_approved
     if pre_approved is not None:
+        # A carried search runs only for the SAME card words the person
+        # approved (2026-12-13) - see _card_unchanged. Otherwise: not searched,
+        # and the replay tells the owner it needs a fresh card.
+        detail, prompt = card_words()
+        card_fp = _card_fingerprint(WS.ACTION_SEARCH, detail, prompt)
+        if not _card_unchanged(pre_approved, WS.ACTION_SEARCH, detail, prompt):
+            steps.append({"tool": name, "ran": False, "ok": False,
+                          "outcome": "card_changed"})
+            say_step("tool_refused", name)
+            return reply({"ok": False, "error": OWED_CARD_CHANGED_ERROR})
         step["outcome"] = "approved"
     elif lines and grant is None:
         if watch.cards >= CARDS_PER_TURN:
@@ -25444,10 +26006,8 @@ def _web_search_call(args: dict, call: dict, convo: list, steps: list, checker,
                 watch.told.add("(card limit)")
                 tell_owner(CARD_LIMIT_LINE.format(n=CARDS_PER_TURN))
             return
-        plan_text = WS.describe(p) + "\n\n" + "\n".join(lines)
-        shaped = watch.shaped_by(args)
-        if shaped:
-            plan_text = f"{plan_text}\n\nWhat shaped this request:\n{shaped}"
+        detail, prompt = card_words()
+        plan_text = detail["text"]
         if len(json.dumps({"text": plan_text})) >= _GATE_DETAIL_LIMIT:
             steps.append({"tool": name, "ran": False, "ok": False, "outcome": "refused"})
             say_step("tool_refused", name)
@@ -25455,8 +26015,8 @@ def _web_search_call(args: dict, call: dict, convo: list, steps: list, checker,
                 "refused: this search's card would be too long to show in full, so nobody "
                 "was asked and nothing was sent. Search with fewer words.")})
         out.set_status("approval")
-        verdict = checker(WS.ACTION_SEARCH, {"text": plan_text},
-                          _gate_prompt(name, args))
+        card_fp = _card_fingerprint(WS.ACTION_SEARCH, detail, prompt)
+        verdict = checker(WS.ACTION_SEARCH, detail, prompt)
         out.card_answered(verdict)
         out.set_status("thinking")
         if _a_card_was_shown(verdict):
@@ -25498,7 +26058,7 @@ def _web_search_call(args: dict, call: dict, convo: list, steps: list, checker,
         # owed_record would refuse it anyway.
         if (lines and grant is None) or pre_approved is not None:
             owed_record(watch.conversation_id, verdict, name, WS.ACTION_SEARCH, call, args,
-                        stop_mark=watch.stop_mark)
+                        stop_mark=watch.stop_mark, card_fp=card_fp)
         raise ClientGone()
     if watch.stopped():
         # Stop everything while the search's card waited (jarvis_stop_all.py).

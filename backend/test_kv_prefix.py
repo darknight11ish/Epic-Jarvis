@@ -261,18 +261,78 @@ def t_a_new_conversation_still_gets_the_top_k_diet():
 
 
 def t_a_full_list_fallback_is_not_carried():
+    # 2026-12-12: an unrecognised question shows the SMALL fallback
+    # (AG.FALLBACK_ESCAPE: the settings doors, plus whatever the conversation
+    # already carries) instead of every allowed tool, and - change 2, the same
+    # day - that small list is carried like any list the model was shown, so
+    # the next turn starts with its bytes. The old full list is still one
+    # switch away (`[tools] full_list_fallback = true`), and IT is still not
+    # carried.
     reset()
     allowed = AG.offered_tools(None)
     fallback = turn("hi", cid="conv-kv-fallback")[0][0]
-    check("an unrecognised question still falls back to the WHOLE allowed list",
-          tool_names(fallback) == AG._canonical_tool_order(allowed),
-          len(tool_names(fallback)))
-    check("... and nothing is carried from that fallback",
-          AG.sticky_tool_names("conv-kv-fallback") == [],
+    small = AG.small_fallback("conv-kv-fallback", allowed)
+    check("an unrecognised question shows the small fallback, not the whole list",
+          tool_names(fallback) == small and len(tool_names(fallback)) < len(allowed),
+          tool_names(fallback))
+    check("... and that small list is carried",
+          AG.sticky_tool_names("conv-kv-fallback") == small,
           AG.sticky_tool_names("conv-kv-fallback"))
     after = turn(Q_B, cid="conv-kv-fallback")[0][0]
-    check("... so the next recognised question gets its own diet, not a union",
-          tool_names(after) == ["calendar_read"], tool_names(after))
+    check("... so the next recognised question keeps it first and adds its own diet at the end",
+          tool_names(after) == small + ["calendar_read"], tool_names(after))
+    check("... and its array starts with the fallback turn's exact bytes",
+          tool_bytes(after).startswith(tool_bytes(fallback)[:-1]),
+          (tool_names(fallback), tool_names(after)))
+    again = turn("hi", cid="conv-kv-fallback")[0][0]
+    check("a later unrecognised question keeps the conversation's carried tools, in order",
+          tool_names(again) == small + ["calendar_read"], tool_names(again))
+    check("... and its array starts with the previous turn's exact bytes",
+          tool_bytes(again).startswith(tool_bytes(after)[:-1]),
+          (tool_names(after), tool_names(again)))
+    check("... and the carried list is unchanged by it",
+          AG.sticky_tool_names("conv-kv-fallback") == small + ["calendar_read"],
+          AG.sticky_tool_names("conv-kv-fallback"))
+    saved = AG.full_list_fallback_on
+    AG.full_list_fallback_on = lambda: True
+    try:
+        reset()
+        old = turn("hi", cid="conv-kv-fallback-old")[0][0]
+        carried_after_full = AG.sticky_tool_names("conv-kv-fallback-old")
+    finally:
+        AG.full_list_fallback_on = saved
+    check("[tools] full_list_fallback = true brings the WHOLE allowed list back",
+          tool_names(old) == AG._canonical_tool_order(AG.shown_tool_names(allowed)),
+          len(tool_names(old)))
+    check("... and the whole list is not carried",
+          carried_after_full == [], carried_after_full)
+
+
+def t_a_later_tool_is_added_at_the_end():
+    # 2026-12-12, change 2: a tool a later question needs goes at the END of
+    # the carried list, even when it sorts earlier in TOOLS, and a carried
+    # tool's description does not gain a sentence because a look-alike joined
+    # the list - so the earlier array stays the start of the new one.
+    # email_check -> calendar_read is a real pair for both: calendar_read
+    # comes first in TOOLS, and email_check's text gains an "instead" line
+    # pointing at calendar_read whenever both are shown.
+    reset()
+    first = turn("can you clear the junk out of my mail", cid="conv-kv-end")[0][0]
+    second = turn("what's on my calendar tomorrow", cid="conv-kv-end")[0][0]
+    a, b = tool_names(first), tool_names(second)
+    check("the first turn shows email_check and not calendar_read (the case this needs)",
+          "email_check" in a and "calendar_read" not in a, a)
+    check("the second turn keeps the first turn's tools first, in the same order, "
+          "and adds calendar_read at the end",
+          b[:len(a)] == a and b[-1] == "calendar_read", (a, b))
+    check("... and its array starts with the first turn's exact bytes, though "
+          "email_check's text would point at calendar_read now",
+          tool_bytes(second).startswith(tool_bytes(first)[:-1]), (a, b))
+    fresh = AG._schemas_for(b, [], {})
+    sent = json.loads(tool_bytes(second))
+    check("... (a list written fresh WOULD have changed email_check's text)",
+          [t for t in fresh if t["function"]["name"] == "email_check"]
+          != [t for t in sent if t["function"]["name"] == "email_check"])
 
 
 # --------------------------------------------------------------------------
@@ -294,8 +354,11 @@ def t_the_carried_list_stops_at_nine():
     carried = AG.sticky_tool_names("conv-kv-cap")
     check("exactly MAX_STICKY_TOOLS names are carried",
           len(carried) == AG.MAX_STICKY_TOOLS, carried)
-    check("a carried list is always in canonical order",
-          carried == AG._canonical_tool_order(carried), carried)
+    # 2026-12-12, change 2: the carried list is kept in the order it was
+    # SHOWN (new tools at the end), not re-sorted - so it need not be in
+    # canonical order, but it must be exactly the last list shown.
+    check("a carried list is the last list shown, in the order it was shown",
+          carried == tool_names(body), (carried, tool_names(body)))
 
 
 def t_this_turns_own_diet_is_never_cut_to_reach_the_cap():
@@ -500,6 +563,7 @@ def main():
              t_a_different_conversation_gets_the_original_diet,
              t_a_new_conversation_still_gets_the_top_k_diet,
              t_a_full_list_fallback_is_not_carried,
+             t_a_later_tool_is_added_at_the_end,
              t_the_carried_list_stops_at_nine,
              t_this_turns_own_diet_is_never_cut_to_reach_the_cap,
              t_a_compacted_prefix_starts_the_tool_list_over,
