@@ -415,10 +415,11 @@ data class Notice(
     @SerialName("deny_ok") val denyOk: Boolean = true,
     /**
      * The desktop's one-tap-approve hint, and deliberately NOT the rule the
-     * phone follows. The server has always sent false; since 2026-11-02 the
-     * phone offers its own Approve under Gemini's envelope
-     * (`ApprovalNotificationPolicy`), and the decision stays on this side so
-     * a changed or older desktop cannot loosen it.
+     * phone follows. The server has always sent false, and since 2026-12-13
+     * (the owner's choice) the phone offers no Approve on a notification in
+     * any state (`ApprovalNotificationPolicy`): every approval opens the card
+     * first. The decision stays on this side so a changed or older desktop
+     * cannot loosen it.
      */
     @SerialName("approve_ok") val approveOk: Boolean = false,
 )
