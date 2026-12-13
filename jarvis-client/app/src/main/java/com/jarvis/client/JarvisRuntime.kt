@@ -12788,12 +12788,12 @@ object JarvisRuntime {
      */
     suspend fun undoChangeUndo(id: String): com.jarvis.client.net.UndoChange.Press {
         val uc = com.jarvis.client.net.UndoChange
-        if (actionBlocker() != null) return uc.Press(false, uc.w("stale"), true)
-        if (privateListsHidden) return uc.Press(false, uc.w("locked"), true)
-        val path = uc.undoPath(id) ?: return uc.Press(false, uc.w("gone"), false)
+        if (actionBlocker() != null) return com.jarvis.client.net.UndoChange.Press(false, uc.w("stale"), true)
+        if (privateListsHidden) return com.jarvis.client.net.UndoChange.Press(false, uc.w("locked"), true)
+        val path = uc.undoPath(id) ?: return com.jarvis.client.net.UndoChange.Press(false, uc.w("gone"), false)
         return when (val r = api.receiptsCall(path, post = true)) {
             is ApiResult.Ok -> uc.pressFor(r.value)
-            is ApiResult.Failed -> uc.Press(false, "Not asked. " + describe(r.error), true)
+            is ApiResult.Failed -> com.jarvis.client.net.UndoChange.Press(false, "Not asked. " + describe(r.error), true)
         }
     }
 
