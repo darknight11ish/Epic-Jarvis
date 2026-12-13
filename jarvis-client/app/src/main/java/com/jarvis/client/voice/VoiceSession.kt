@@ -117,6 +117,14 @@ class VoiceSession(
      */
     private val onReadMemoriesCommand: (suspend (ReadMemoriesCommand.Change) -> String?)? = null,
     /**
+     * "Turn on the phone's model" / "turn off local AI" / "is the phone's model
+     * on?", asked by voice or in Atlas Live (2026-12-12). The switch is this
+     * phone's own, so this callback applies the change and returns the line to
+     * say. Null as the whole callback means the sentence goes to the model as
+     * before. A model ANSWER never reaches this.
+     */
+    private val onLocalAiCommand: (suspend (com.jarvis.client.localai.LocalAiCommand.Change) -> String?)? = null,
+    /**
      * Jarvis Live is on on this phone (voice.LiveRules): another voice over a
      * reply LOWERS it instead of pausing it, and talking over the first
      * three seconds counts too.
@@ -1362,6 +1370,44 @@ class VoiceSession(
         return Dictation.run(recorder, api, onLevel, stopWhen)
     }
 
+    /**
+     * One piece of a voice draft ([VoiceDraft]): recorded and kept on the phone,
+     * sent nowhere. Same rules as [dictate]: refused while a voice turn is in
+     * flight, and it never touches [phase], the transcript or the reply.
+     */
+    suspend fun recordDraftPiece(
+        maxSeconds: Float,
+        onLevel: (Float) -> Unit,
+        stopWhen: () -> Boolean,
+    ): VoiceDraft.Recorded {
+        if (!status.value.dictateUsable) {
+            return VoiceDraft.Recorded.No("Voice drafts need the newest Atlas on your PC.")
+        }
+        if (_phase.value != Phase.OFF) {
+            return VoiceDraft.Recorded.No("Atlas is busy with a voice turn. Try again in a moment.")
+        }
+        return when (val got = recorder.record(maxSeconds = maxSeconds, onLevel = onLevel, stopWhen = stopWhen)) {
+            is Recorder.Result.Refused -> VoiceDraft.Recorded.No(Dictation.refusal(got.why))
+            is Recorder.Result.Captured -> VoiceDraft.Recorded.Got(got.wav, got.seconds)
+        }
+    }
+
+    /** The whole draft as ONE clip, written down on the PC (the phone never turns speech into words). */
+    suspend fun dictateDraft(wav: ByteArray): Dictated {
+        if (!status.value.dictateUsable) {
+            return Dictated.Nothing("Voice drafts need the newest Atlas on your PC.")
+        }
+        return Dictation.send(api, wav)
+    }
+
+    /** Plays one piece back through the phone's speaker. */
+    suspend fun playDraftPiece(wav: ByteArray) {
+        speaker.arm()
+        speaker.play(wav)
+    }
+
+    fun stopDraftPlayback() = speaker.stop()
+
     private suspend fun deliver(turn: Turn, wav: ByteArray, source: String, waitedMs: Long? = null): Heard? {
         setPhase(turn, Phase.VERIFYING)
         // A new question: interrupting starts again with its answer (its own
@@ -1498,6 +1544,19 @@ class VoiceSession(
         // the typed box uses. Nothing is sent, so a model can never toggle it.
         onReadMemoriesCommand?.let { ask ->
             ReadMemoriesCommand.command(text)?.let { wanted ->
+                setPhase(turn, Phase.THINKING)
+                speaker.arm()
+                val line = runCatching { ask(wanted) }.getOrNull()
+                if (!line.isNullOrBlank()) runCatching { sayLine(line) }
+                setPhase(turn, Phase.OFF)
+                return heard
+            }
+        }
+        // "turn on the phone's model" / "turn off local AI" / the state
+        // question (2026-12-12): THIS PHONE's switch, answered from the same
+        // parser the typed box uses. Nothing is sent to the model.
+        onLocalAiCommand?.let { ask ->
+            com.jarvis.client.localai.LocalAiCommand.command(text)?.let { wanted ->
                 setPhase(turn, Phase.THINKING)
                 speaker.arm()
                 val line = runCatching { ask(wanted) }.getOrNull()

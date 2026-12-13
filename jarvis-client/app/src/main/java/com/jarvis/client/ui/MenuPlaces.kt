@@ -203,6 +203,10 @@ object MenuPlaces {
         "wiki" to "brain.memory.wiki",
         "memory-as-of" to "brain.memory.as-of",
         "models" to "brain.model.models",
+        // "Loaded now" and "Measured results" (2026-12-12): the PC's own reads,
+        // on the phone since it became the owner's main app (ModelStatusPlate.kt).
+        "model-loaded" to "brain.model.resources",
+        "model-measured" to "brain.model.measured",
         "hardware" to "settings.hardware",
         "pc-help" to "brain.model.pc-help",
         "tutorials" to "brain.model.tutorials",

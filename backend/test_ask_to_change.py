@@ -276,7 +276,9 @@ check("...while a setting whose own NAME contains 'on' still resolves exactly",
 for phrase, want in (("turn on the prompt coach", "settings_bool"),
                      ("turn off the prompt coach", "settings_bool"),
                      ("turn on lights without asking", "settings_bool"),
-                     ("turn off the app lock", "settings_not_by_asking"),
+                     # the phone's own App lock since 2026-12-12; on the PC
+                     # it still answers with the page-only refusal
+                     ("turn off the app lock", "app_setting"),
                      ("turn on the wake word", "settings_wake_word"),
                      ("set the voice speed to faster", "control_set"),
                      ("how do I turn on web search", "feature_howto")):
