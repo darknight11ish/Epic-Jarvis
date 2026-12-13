@@ -206,6 +206,63 @@ object AsksFirst {
     /** The one browser body the phone sends: "Always ask". Never a looser choice. */
     fun browserAskBody(): String = "{\"action\":\"$BROWSER_ACTION\",\"mode\":\"ask\"}"
 
+    /**
+     * "Notes Atlas keeps about your apps" (2026-12-13;
+     * `jarvis_asks_first.APP_NOTES_ACTION`): three choices with their pros and
+     * cons, and the saved notes, each with a Forget. The phone sends only the
+     * two stricter choices ([appNotesModeBody]: "offer" or "off") and Forget
+     * ([appNotesForgetBody]) - at once, never held. "auto" is one card plus
+     * Windows Hello on the PC, and the PC refuses it from here.
+     */
+    const val APP_NOTES_ACTION = "app_notes"
+    val APP_NOTES_MODES = listOf("offer", "auto", "off")
+    const val APP_NOTES_PC_ONLY =
+        "Saving app notes automatically can only be chosen on the PC (Settings, " +
+            "What asks first), with an approval card and Windows Hello. The other two " +
+            "choices work from anywhere."
+    const val APP_NOTES_NONE = "No app notes are saved yet."
+
+    fun appNotesForgetAsk(app: String): String =
+        "Forget this note about ${app.ifEmpty { "this app" }}? This cannot be undone."
+
+    private val NOTE_ID = Regex("^[A-Za-z0-9_-]{1,64}$")
+
+    data class AppNote(val id: String, val app: String, val text: String, val how: String)
+
+    data class AppNotes(
+        val mode: String,
+        val label: String,
+        val detail: String,
+        val why: String,
+        val choices: List<BrowserChoice>,
+        val notes: List<AppNote>,
+        val waiting: String,
+        val last: String,
+    )
+
+    /** The box on the phone: its lines, and which of the stricter choices it offers. */
+    data class AppNotesView(val show: Boolean, val lines: List<String>, val offers: List<BrowserChoice>)
+
+    fun appNotesView(n: AppNotes?): AppNotesView {
+        if (n == null) return AppNotesView(false, emptyList(), emptyList())
+        val lines = buildList {
+            if (n.why.isNotEmpty()) add(n.why.replaceFirstChar { it.uppercase() } + ".")
+            if (n.waiting.isNotEmpty()) add(n.waiting) else if (n.last.isNotEmpty()) add(n.last)
+            add(APP_NOTES_PC_ONLY)
+            if (n.notes.isEmpty()) add(APP_NOTES_NONE)
+        }
+        val offers = n.choices.filter { it.id != "auto" && (it.id != n.mode || n.waiting.isNotEmpty()) }
+        return AppNotesView(true, lines, offers)
+    }
+
+    /** A stricter app-notes body: "offer" or "off". Never "auto" - null for anything else. */
+    fun appNotesModeBody(mode: String): String? =
+        if (mode == "offer" || mode == "off") "{\"action\":\"$APP_NOTES_ACTION\",\"mode\":\"$mode\"}" else null
+
+    /** Forget one note. Null for an id the PC would not have given. */
+    fun appNotesForgetBody(id: String): String? =
+        if (NOTE_ID.matches(id)) "{\"action\":\"$APP_NOTES_ACTION\",\"forget\":\"$id\"}" else null
+
     data class Switch(val asks: Boolean, val canLoosen: Boolean)
 
     data class Row(
@@ -379,6 +436,7 @@ object AsksFirst {
         val lockdown: Lockdown? = null,
         val tools: Tools? = null,
         val browser: Browser? = null,
+        val appNotes: AppNotes? = null,
     )
 
     /** `GET /api/asks_first`, read - or null when it is not one (an older PC). */
@@ -405,6 +463,7 @@ object AsksFirst {
             lockdown = (body["lockdown"] as? JsonObject)?.let(::lockdown),
             tools = (body["tools"] as? JsonObject)?.let(::tools),
             browser = (body["browser"] as? JsonObject)?.let(::browser),
+            appNotes = (body["app_notes"] as? JsonObject)?.let(::appNotes),
         )
     }
 
@@ -423,6 +482,30 @@ object AsksFirst {
             why = o.text("why") ?: "",
             choices = choices,
             fileHelp = o.text("file_help") ?: "",
+            waiting = (o["waiting"] as? JsonObject)?.text("said") ?: "",
+            last = (o["last"] as? JsonObject)?.text("message") ?: "",
+        )
+    }
+
+    private fun appNotes(o: JsonObject): AppNotes? {
+        val mode = o.text("mode")?.takeIf { it in APP_NOTES_MODES } ?: return null
+        val choices = (o["choices"] as? JsonArray)?.mapNotNull { el ->
+            val c = el as? JsonObject ?: return@mapNotNull null
+            val id = c.text("id")?.takeIf { it in APP_NOTES_MODES } ?: return@mapNotNull null
+            BrowserChoice(id, c.text("label") ?: "", c.text("pros") ?: "", c.text("cons") ?: "")
+        } ?: return null
+        val notes = (o["notes"] as? JsonArray)?.mapNotNull { el ->
+            val x = el as? JsonObject ?: return@mapNotNull null
+            val id = x.text("id")?.takeIf { NOTE_ID.matches(it) } ?: return@mapNotNull null
+            AppNote(id, x.text("app") ?: "", x.text("text") ?: "", x.text("how") ?: "")
+        } ?: emptyList()
+        return AppNotes(
+            mode = mode,
+            label = o.text("label") ?: "",
+            detail = o.text("detail") ?: "",
+            why = o.text("why") ?: "",
+            choices = choices,
+            notes = notes,
             waiting = (o["waiting"] as? JsonObject)?.text("said") ?: "",
             last = (o["last"] as? JsonObject)?.text("message") ?: "",
         )

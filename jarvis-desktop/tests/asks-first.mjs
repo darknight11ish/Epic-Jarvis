@@ -439,6 +439,8 @@ await check("the lights switch: ON held on a stale link, OFF never, waiting said
 await check("app notes: offer and off never held, auto the PC only, Forget per note", async () => {
   const pc = readAsksFirst(C.pc_shipped).appNotes;
   assert.ok(pc, "the PC sends the app-notes block");
+  assert.equal(APP_NOTES_PC_ONLY, Wd.app_notes_pc_only, "the PC's own words");
+  assert.deepEqual([...APP_NOTES_MODES], Wd.app_notes_modes);
   assert.deepEqual(pc.choices.map((c) => c.id), [...APP_NOTES_MODES]);
   assert.equal(pc.mode, "offer", "offering one card per note is the shipped default");
   const v = appNotesView(pc, true);

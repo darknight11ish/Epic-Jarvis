@@ -100,9 +100,9 @@ export const BROWSER_PC_ONLY =
 export const APP_NOTES_ACTION = "app_notes";
 export const APP_NOTES_MODES = Object.freeze(["offer", "auto", "off"]);
 export const APP_NOTES_PC_ONLY =
-  "Letting Atlas save app notes without a card can only be chosen on the PC " +
-  "(Settings, What asks first), with an approval card and Windows Hello. " +
-  "The other two choices work from anywhere.";
+  "Saving app notes automatically can only be chosen on the PC (Settings, " +
+  "What asks first), with an approval card and Windows Hello. The other two " +
+  "choices work from anywhere.";
 export const APP_NOTES_NONE = "No app notes are saved yet.";
 export const APP_NOTES_FORGET_ASK = (app) =>
   `Forget this note about ${app || "this app"}? This cannot be undone.`;

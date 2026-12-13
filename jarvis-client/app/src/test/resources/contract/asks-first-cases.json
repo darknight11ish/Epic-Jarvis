@@ -39350,6 +39350,13 @@
   "project_export_obsidian_hub"
  ],
  "words": {
+  "app_notes_action": "app_notes",
+  "app_notes_modes": [
+   "offer",
+   "auto",
+   "off"
+  ],
+  "app_notes_pc_only": "Saving app notes automatically can only be chosen on the PC (Settings, What asks first), with an approval card and Windows Hello. The other two choices work from anywhere.",
   "browser_action": "browser_read_named",
   "browser_modes": [
    "ask",

@@ -342,6 +342,32 @@ class AsksFirstTest {
     }
 
     @Test
+    fun `app notes - three choices read, only the stricter two and Forget sent`() {
+        assertEquals(word("app_notes_action"), AsksFirst.APP_NOTES_ACTION)
+        assertEquals(words["app_notes_modes"]!!.jsonArray.map { it.jsonPrimitive.content }, AsksFirst.APP_NOTES_MODES)
+        assertEquals(word("app_notes_pc_only"), AsksFirst.APP_NOTES_PC_ONLY)
+        for (name in cases.keys) {
+            if (cases[name]!!.jsonObject["app_notes"] == null) continue
+            val n = requireNotNull(view(name).appNotes) { "$name: the app-notes block did not parse" }
+            assertEquals(name, AsksFirst.APP_NOTES_MODES, n.choices.map { it.id })
+            val nv = AsksFirst.appNotesView(n)
+            assertTrue(name, nv.show && AsksFirst.APP_NOTES_PC_ONLY in nv.lines)
+            assertTrue(name, nv.offers.none { it.id == "auto" })
+        }
+        assertEquals(null, AsksFirst.appNotesModeBody("auto"))
+        val off = JarvisJson.parseToJsonElement(AsksFirst.appNotesModeBody("off")!!).jsonObject
+        assertEquals(AsksFirst.APP_NOTES_ACTION, off["action"]!!.jsonPrimitive.content)
+        assertEquals("off", off["mode"]!!.jsonPrimitive.content)
+        val forget = JarvisJson.parseToJsonElement(AsksFirst.appNotesForgetBody("n_1")!!).jsonObject
+        assertEquals("n_1", forget["forget"]!!.jsonPrimitive.content)
+        assertEquals(null, AsksFirst.appNotesForgetBody("../x"))
+        assertEquals(null, AsksFirst.appNotesForgetBody("a\"b"))
+        val plate = java.io.File("src/main/java/com/jarvis/client/ui/screens/AsksFirstPlate.kt").readText()
+        assertTrue(plate.contains("JarvisRuntime.appNotesStricter"))
+        assertTrue("Forget asks first", plate.contains("AsksFirst.appNotesForgetAsk"))
+    }
+
+    @Test
     fun `an older PC says so`() {
         assertNull(AsksFirst.parse(buildJsonObject { put("available", false) }))
         assertTrue(AsksFirst.missing(ApiError.NotFound))

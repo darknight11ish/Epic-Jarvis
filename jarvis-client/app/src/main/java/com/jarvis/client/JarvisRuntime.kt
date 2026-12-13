@@ -3781,6 +3781,31 @@ object JarvisRuntime {
     }
 
     /**
+     * "Notes Atlas keeps about your apps" (2026-12-13): a stricter choice
+     * ("offer" or "off"), or Forget on one note. Both at once, never held on
+     * a stale link - neither lets Atlas keep more. The phone never sends "auto".
+     * @return the sentence to show.
+     */
+    suspend fun appNotesStricter(mode: String): String =
+        appNotesSend(com.jarvis.client.net.AsksFirst.appNotesModeBody(mode))
+
+    suspend fun forgetAppNote(id: String): String =
+        appNotesSend(com.jarvis.client.net.AsksFirst.appNotesForgetBody(id))
+
+    private suspend fun appNotesSend(body: String?): String {
+        if (body == null) return "Not changed. That is not something this phone sends."
+        return when (val r = api.appNotesWrite(body)) {
+            is ApiResult.Ok -> com.jarvis.client.net.AsksFirst.said(r.value)
+            is ApiResult.Failed ->
+                if (com.jarvis.client.net.AsksFirst.missing(r.error)) {
+                    com.jarvis.client.net.AsksFirst.MISSING
+                } else {
+                    "Not changed. " + describe(r.error)
+                }
+        }
+    }
+
+    /**
      * "Reading a website you named" back to "Always ask" (2026-12-12) - the
      * desktop's `set_browser_trust` with mode "ask". Never held on a stale
      * link: it only makes Atlas ask more. The phone never loosens it.

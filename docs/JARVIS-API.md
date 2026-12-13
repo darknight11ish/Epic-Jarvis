@@ -10402,6 +10402,27 @@ bank logins, passwords and payments are not on this list and keep asking
   whole word), no address is a bank, wallet, password manager or webmail
   site, and nothing outside has been read in the chat. Anything else keeps
   its card. Each card-free run writes a `browser.no_card` audit line.
+- **`app_notes`** (2026-12-13) is "Remembering how to use an app": short
+  notes Atlas may keep about an app on the phone's app list (where its search
+  is, which tab holds the albums), never an address, code or password. Its own
+  box with three choices (`GET /api/asks_first` key `"app_notes"`: `mode`,
+  `why`, `label`, `detail`, `choices[{id,label,pros,cons}]`,
+  `notes[{id,app,text,how}]`, `waiting`, `last`, `can_loosen`):
+  - `"offer"` - **Offer to save, one card each time** (the default). Each note
+    waits for the owner's yes on its own card.
+  - `"auto"` - **Save automatically, with a Forget button.** One approval card
+    plus Windows Hello, on the PC only. These notes come from what Atlas saw
+    on a screen, not the owner's words, so the choice says so on its card.
+  - `"off"` - **Don't remember.** Nothing is kept and saved notes are not used.
+
+  `POST /api/asks_first/tier {"action": "app_notes", "mode"}` or
+  `{"action": "app_notes", "forget": "<note id>"}`. `"offer"`, `"off"` and
+  Forget are instant from anywhere; `"auto"` is refused from the phone
+  (`403 pc_only`) and under Lockdown, which is checked before any note is
+  offered. The desktop's Settings -> What asks first shows the three choices
+  and every saved note with a Forget behind "are you sure?" (`set_app_notes`);
+  the phone's Mind shows the same and sends only the two stricter choices and
+  Forget. Not reachable by asking in chat yet.
 - **By asking** (chat and Atlas Live): "ask me first before reading websites I
   name" is Always ask; "stop asking before reading websites I name" raises
   the in-app choice's card on the PC. "Opening apps on my phone" and "reading

@@ -2880,6 +2880,14 @@ class JarvisApi(
         postWrite(AsksFirst.TIER_PATH, AsksFirst.browserAskBody())
 
     /**
+     * `POST /api/asks_first/tier {"action": "app_notes", "mode" | "forget"}`
+     * (2026-12-13). At once, no card. Only a body [AsksFirst.appNotesModeBody]
+     * or [AsksFirst.appNotesForgetBody] made is sent - never "auto".
+     */
+    suspend fun appNotesWrite(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(AsksFirst.TIER_PATH, body)
+
+    /**
      * `POST /api/asks_first/tools {"tool": "github_mode", "enabled": false}` -
      * FULL GITHUB MODE OFF (2026-11-25), the same route the desktop's own tool
      * switches use. The phone sends ONLY this direction: turning the mode on is

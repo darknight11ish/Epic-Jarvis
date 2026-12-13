@@ -1,8 +1,10 @@
 package com.jarvis.client.ui.screens
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -49,6 +51,7 @@ internal fun AsksFirstSection(canAct: Boolean) {
     var readError by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var said by remember { mutableStateOf<String?>(null) }
+    var forgetting by remember { mutableStateOf<AsksFirst.AppNote?>(null) }
 
     // A card answered or raised - on either app - may have changed a tier or
     // the lights setting, so the queue changing reads it again, as the
@@ -151,6 +154,58 @@ internal fun AsksFirstSection(canAct: Boolean) {
                             Quiet("Always ask", enabled = !busy,
                                 onClick = { change { JarvisRuntime.browserAlwaysAsk() } })
                         }
+                    }
+                    // "Notes Atlas keeps about your apps" (2026-12-13): all
+                    // three choices; only the two stricter ones are sent from
+                    // here, and each saved note has a Forget behind "are you sure?".
+                    val n = v.appNotes
+                    val nv = AsksFirst.appNotesView(n)
+                    if (n != null && nv.show) {
+                        Gap(12)
+                        Text(n.label, style = MaterialTheme.typography.labelMedium,
+                            color = chrome.textMid)
+                        Text(n.detail, style = MaterialTheme.typography.labelSmall,
+                            color = chrome.textLo)
+                        n.choices.forEach { c ->
+                            Gap(6)
+                            Text((if (c.id == n.mode) "● " else "○ ") + c.label,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = if (c.id == n.mode) chrome.textHi else chrome.textMid)
+                            Text("Pros: ${c.pros}", style = MaterialTheme.typography.bodySmall,
+                                color = chrome.textMid)
+                            Text("Cons: ${c.cons}", style = MaterialTheme.typography.bodySmall,
+                                color = chrome.textMid)
+                        }
+                        nv.lines.forEach {
+                            Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+                        }
+                        nv.offers.forEach { c ->
+                            Quiet(c.label, enabled = !busy,
+                                onClick = { change { JarvisRuntime.appNotesStricter(c.id) } })
+                        }
+                        n.notes.forEach { note ->
+                            Gap(6)
+                            Text(note.app, style = MaterialTheme.typography.titleSmall,
+                                color = chrome.textHi)
+                            Text(note.text, style = MaterialTheme.typography.bodySmall,
+                                color = chrome.textMid)
+                            Quiet("Forget", enabled = !busy, onClick = { forgetting = note })
+                        }
+                    }
+                    forgetting?.let { note ->
+                        AlertDialog(
+                            onDismissRequest = { forgetting = null },
+                            text = { Text(AsksFirst.appNotesForgetAsk(note.app)) },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    forgetting = null
+                                    change { JarvisRuntime.forgetAppNote(note.id) }
+                                }) { Text("Forget") }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { forgetting = null }) { Text("Keep it") }
+                            },
+                        )
                     }
                     v.groups.forEach { g ->
                         Gap(12)
