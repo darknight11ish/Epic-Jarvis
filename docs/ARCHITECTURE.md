@@ -2117,6 +2117,15 @@ was kept (docs/MEMORY-SCOREBOARD.md):
   place `retire()` reads which card is being accepted (`_tidy_ending`: the
   `tidy_cards` row of the proposal in state `accepting`). A Forget from a
   list stays a Forget.
+  Its last step (2026-12-12, `playbook_half`) proposes playbook notes
+  (`jarvis_playbook.py`): only when `[learning] playbook` is on (off by
+  default), at most five a night, one per correction that has a wanted
+  answer, stored as tables inside `corrections.db`. A note is never used
+  until the owner keeps it in chat AND a passing regression run is recorded
+  for exactly the kept set (`tools/tool_eval/playbook_gate.py`); matching
+  needs the same intent and route plus shared key words, and a note is shown
+  only inside a `---PLAYBOOK---` reference block, never as an instruction.
+  Not yet read by the agent's prompt (decisions.d, 2026-12-12).
 - **"Facts this chat taught"** (`GET /api/memory/conversation-facts`): a
   read of the facts in use whose meta names that conversation, for
   History's Delete to offer forgetting them - none ticked, then the usual
@@ -6134,6 +6143,23 @@ loosening still asks for the fingerprint or PIN first (`MainActivity.changeSecur
 What does **not** carry a change: the HUD window's chat (a vendored page that reads no
 route keys) and Live's stream mode (off by default, no route header) - the Jarvis bar
 and ordinary Live turns do.
+
+**"Listen while my PC is off" is the phone's alone, on purpose** (the owner's
+answer of 2026-12-13: *"Make this a setting too Hey Atlas on the phone with the
+PC off: yes"*). One phone switch, ON by default, decides whether "Listen on this
+phone" may START while the PC cannot be reached (`WakeRules.mayStart`): it may
+only when "Hey Atlas" was ON the last time the PC answered (remembered on the
+phone as `wake_last_on`, with that answer's threshold), so an outage never
+overrides a switch the owner turned off. It changes when the microphone may run,
+never what leaves the phone: `WakeRules.mayPost` still refuses every clip until
+the PC answers, the notification says so (`OUTAGE_LISTENING`), and the PC's own
+"off" still stops it. It is set from the Settings -> Voice switch, by a typed
+sentence and by voice or Live (`voice/WakeAwayCommand.kt`, answered on the phone
+the way `ReadMemoriesCommand` is, because it must work with the PC away and a
+model answer must never toggle it). **The desktop gets no copy**: its listener
+runs on the PC itself, so "while my PC is off" has no meaning there. No route,
+no card: nothing is sent and nothing on the PC changes.
+
 
 ## 9. Where the backend lives
 

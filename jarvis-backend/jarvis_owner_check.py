@@ -1915,23 +1915,41 @@ def _signed_check(body, row, device) -> Optional[tuple]:
                                "just now, so nothing was approved.")}
 
 
+#: What an approval asks for when the owner's own policy cannot be read at
+#: all. The STRICTEST answer, not the shipped default: if the policy module is
+#: missing or breaks, nobody can tell which actions the owner made stricter,
+#: so every card asks for both extra checks rather than silently dropping
+#: them. (Before 2026-12-13 this fell back to one yes and no Windows Hello.)
+POLICY_UNREADABLE_EXTRAS = {"confirmations": 2, "windows_hello": True}
+
+
 def _approval_extras(action) -> dict:
     """The owner's own extra policy for ONE action (jarvis_approval_policy.py,
     2026-11-05): {"confirmations": 1|2, "windows_hello": bool}.
 
     Read from the same settings file the "What asks first" page reads, on
     every approval, so a change made by talking to Jarvis is enforced at the
-    next card without a restart. A missing or unreadable module answers the
-    shipped default (one yes, no extra check): then no line that module wrote
-    can be read at all, and the page says so when the file has one. Every
-    value that IS readable is read by that module, which fails closed."""
+    next card without a restart. Every value that IS readable is read by that
+    module, which fails closed on a damaged line.
+
+    FAIL CLOSED (2026-12-13): if the module cannot be imported, or raises,
+    the answer is the STRICTEST one - two yeses AND Windows Hello - and one
+    plain warning line is printed (the action name and the error's kind,
+    nothing else). It used to answer one yes and no extra check, which
+    quietly dropped any extra check the owner had asked for."""
     try:
         import jarvis_approval_policy as AP
         got = AP.approval_needs(str(action or ""))
         return {"confirmations": int(got.get("confirmations", 1)),
                 "windows_hello": bool(got.get("windows_hello", False))}
-    except Exception:
-        return {"confirmations": 1, "windows_hello": False}
+    except Exception as exc:                 # noqa: BLE001 - fail closed
+        try:
+            print(f"  [owner_check] could not read the approval policy for "
+                  f"{str(action or '')[:80]!r} ({type(exc).__name__}); asking for "
+                  f"two yeses and Windows Hello", file=sys.stderr, flush=True)
+        except Exception:
+            pass
+        return dict(POLICY_UNREADABLE_EXTRAS)
 
 
 #: The first of two yeses. The card stays waiting; nothing is approved yet.

@@ -2148,6 +2148,11 @@ def plan(goal: str, session: str, requests: list, *,
         (str(r.get("value") or "") + " " + str(r.get("name") or "") + " "
          + str(r.get("why") or "")) for r in (requests or []) if isinstance(r, dict)])
     refusal = check_outright_refusal(url=" ".join(_nav), action_text=_act)
+    if not refusal:
+        # 2026-12-12: a bank, password manager or webmail site - the page this
+        # plan starts on, a page it would go to, or a site the caller widened
+        # the fence to - gets no card and no steps either.
+        refusal = _site_refusal([url] + _nav + list(allowed_domains or []))
     if refusal:
         return Plan(goal=str(goal), session=str(session), steps=[],
                     unmatched=unmatched, refusal=refusal,
@@ -2285,6 +2290,11 @@ def _fence_for(p: Plan) -> Callable[[str], bool]:
             return True
         if urlparse(url).scheme.lower() not in _ALLOWED_SCHEMES:
             return False
+        # 2026-12-12: a bank, password manager or webmail site is outside
+        # every fence - a click on an allowed site that leads to one (a
+        # google.com page into mail.google.com) stops the run.
+        if refused_site(url):
+            return False
         return _host_matches(url, domains) if domains else False
     return allowed
 
@@ -2294,6 +2304,16 @@ def _without_fragment(url: str) -> str:
         return urlunparse(urlparse(url)._replace(fragment=""))
     except Exception:
         return url
+
+
+def _outside_words(lead: str, url: str) -> str:
+    """Why a page outside the fence stops the run - naming a refused site as
+    one, so the owner is not told "outside the allowed sites" about his bank."""
+    category = refused_site(url)
+    if category:
+        return (f"{lead} {url}, a {category} site, where Jarvis never acts - "
+                "it stopped there")
+    return f"{lead} {url}, which is outside the allowed sites"
 
 
 def _page_problem(look: dict, allowed: Callable[[str], bool],
@@ -2308,13 +2328,13 @@ def _page_problem(look: dict, allowed: Callable[[str], bool],
             continue
         if kind == "navigation":
             if not allowed(str(ev.get("url") or "")):
-                return f"the page went to {ev.get('url')}, which is outside the allowed sites"
+                return _outside_words("the page went to", str(ev.get("url") or ""))
             continue
         return _event_text(ev)
     url = str(look.get("url") or "")
     if url:
         if not allowed(url):
-            return f"the page is now at {url}, which is outside the allowed sites"
+            return _outside_words("the page is now at", url)
         if expected_url and _without_fragment(url) != _without_fragment(expected_url):
             return f"the page address changed from {expected_url} to {url}"
     return None
@@ -2408,6 +2428,15 @@ def run(p: Plan, *, read: Optional[Callable[[str], dict]] = None,
         for st in (getattr(p, "steps", None) or []))
     _refusal = getattr(p, "refusal", None) or check_outright_refusal(
         action_text=str(getattr(p, "goal", "") or "") + " " + _steps_text)
+    if not _refusal:
+        # 2026-12-12: the same site rule plan() applies, again here, so a plan
+        # built by hand (or before this rule existed) cannot carry one past it.
+        _refusal = _site_refusal(
+            [u for st in (getattr(p, "steps", None) or [])
+             for u in (getattr(st, "url", ""),
+                       getattr(st, "value", "") if getattr(st, "action", "") == "navigate"
+                       else "")]
+            + list(getattr(p, "allowed_domains", None) or []))
     if _refusal:
         return {"ok": False, "code": "outright_refused_category",
                 "category": _refusal["category"], "why": _refusal["why"],
@@ -2936,6 +2965,50 @@ def _sensitive_category(url: str) -> str:
             if fragment in host:
                 return name
     return ""
+
+
+#: The sensitive categories the model's browser tool (plan()/run()) refuses
+#: OUTRIGHT, with no card and no way through (the owner's choice of 2026-12-12,
+#: closing the gap his device-control review found: this check existed only in
+#: bind_tab()/snapshot_dom()/run_steps(), which that tool never calls). Banks,
+#: password managers and webmail are the owner's money, his passwords and his
+#: email - rule 1 keeps email on this PC - so they are refused at every trust
+#: level. "health" is left to the bind_tab() path: its words ("health",
+#: "medical", "patient") match ordinary information sites too, and an outright
+#: refusal there would block reading them with nothing to approve.
+_OUTRIGHT_SITE_CATEGORIES = ("banking", "password manager", "webmail")
+
+
+def refused_site(url: str) -> str:
+    """The category ("banking", "password manager", "webmail") for which the
+    browser tool never acts on `url`, or "" for an ordinary site."""
+    category = _sensitive_category(url)
+    return category if category in _OUTRIGHT_SITE_CATEGORIES else ""
+
+
+def _site_refusal(urls) -> Optional[dict]:
+    """None, or the outright refusal for the first refused site in `urls` - in
+    the same shape check_outright_refusal() returns, so plan() and run() treat
+    it the same way (no card, no steps)."""
+    for u in urls or ():
+        raw = str(u or "").strip()
+        if not raw:
+            continue
+        # A bare host ("chase.com", an allowed_domains entry) has no scheme;
+        # read it as one so the host check sees it.
+        probe = raw if "//" in raw else "https://" + raw
+        category = refused_site(probe)
+        if category:
+            host = _tab_host(probe) or raw
+            why = (f"{host} is a {category} site, and Jarvis never drives a "
+                   f"{category} site in the browser - that is a hard rule, not a "
+                   f"setting, and no card can change it. Use the site yourself. "
+                   f"(Jarvis treats any address with a {category} word in it this "
+                   f"way, so an ordinary site can be caught by it too.)")
+            return {"ok": False, "code": "outright_refused_category",
+                    "category": "sensitive_site", "what": f"a {category} site",
+                    "why": why, "allowed_with_approval": False}
+    return None
 
 
 def _tab_gate(tab_id, url) -> Optional[str]:
