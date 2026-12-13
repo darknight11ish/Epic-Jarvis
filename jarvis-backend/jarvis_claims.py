@@ -140,8 +140,20 @@ CLAIMS_DONE = re.compile(
     r"\b(i'?ve|i have|i just|i went ahead and|done[,.!]? i|i('ve)? (now )?)\s*"
     r"(turned|switched|set|sent|added|saved|created|scheduled|started|locked|emailed|"
     r"written|wrote|called|contacted|notified|booked|deleted|cancelled|paid|ordered|"
-    r"updated|noted)\b"
+    r"updated|noted|forgotten|forgot|removed|erased|wiped)\b"
     r"|^\s*done\b", re.I | re.M)
+
+#: A sentence that says a stored fact was FORGOTTEN, removed or changed. Chat
+#: has no tool that forgets or edits one fact (only the screens' Forget and
+#: Erase, and the forget-a-time-frame card do), so this is never honest with no
+#: action behind it, and the "about remembering" exemption below must not
+#: swallow it (the memory and health review of 2026-12-12: "I've forgotten that
+#: you like jazz" and "I've updated my memory: you live in Seattle now" both
+#: passed as harmless).
+_MEMORY_CHANGED = re.compile(
+    r"\b(i'?ve|i have|i just|i went ahead and|done[,.!]? i|i('ve)? (now )?)\s*"
+    r"(forgotten|forgot|removed|deleted|erased|wiped|cleared|updated|corrected|changed)\b",
+    re.I)
 
 #: The SAME claim with no "I" in front, or with the job first - the shape an
 #: 8B model actually used in the owner's HUD bug of 2026-10-27 ("Added a
@@ -545,6 +557,8 @@ def _memory_sentence(sentence: str) -> bool:
     while the sentence names no place a note is written.
     """
     if not _MEMORY.search(sentence):
+        return False
+    if _MEMORY_CHANGED.search(sentence):
         return False
     if _NOTED.search(sentence):
         # H3: "noted" + a place the note is STORED is a note write, not
