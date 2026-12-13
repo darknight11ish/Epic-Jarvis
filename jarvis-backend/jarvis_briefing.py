@@ -963,6 +963,8 @@ def build_meeting_prep_cards(events, *, people=None, notes=None,
 
 #: Titles of the two D3 sections, kept here so a test and the apps agree.
 TRAVEL_TITLE = "Travel and next steps"
+#: Two ordinary events at the same time (the noticing-gaps review, 2026-12-12).
+CLASH_TITLE = "Calendar clashes"
 PREP_TITLE = "2-minute prep"
 QUIET_TITLE = "Quiet threads"
 
@@ -986,6 +988,28 @@ def _calendar_duet(events: list, now: float, deps: Deps) -> tuple:
     except Exception:
         return [], []
     return warnings, cards
+
+
+def _double_bookings(events: list, now: float) -> list:
+    """Today's double bookings that are not over yet, from the SAME calendar
+    read (no new request). A missing function (an older calendar module)
+    yields nothing: the briefing is never worse for a new line."""
+    if not events:
+        return []
+    try:
+        import jarvis_calendar as CAL
+        return list(CAL.detect_double_bookings(events, now=now) or [])
+    except Exception:
+        return []
+
+
+def _clash_section(rows: list) -> Optional[dict]:
+    rows = [r for r in rows or () if isinstance(r, dict) and r.get("said")]
+    if not rows:
+        return None
+    return _section("clashes", CLASH_TITLE, "ok",
+                    _plural(len(rows), "pair") + " of events overlap today.",
+                    [str(r["said"]) for r in rows[:MAX_ITEMS]])
 
 
 def _travel_section(warnings: list) -> Optional[dict]:
@@ -1205,6 +1229,80 @@ def _read_bills(deps: Deps) -> dict:
                     _plural(len(lines), "bill") + " in your unread email.", lines)
 
 
+#: Words in a sender's name too common to tie a bill to a reminder by
+#: themselves ("Your Bank" must not match a reminder about another bank).
+_NAME_FILLER = frozenset({
+    "your", "bank", "bill", "bills", "billing", "team", "service", "services",
+    "payment", "payments", "account", "accounts", "online", "customer", "support",
+    "noreply", "no-reply", "the", "and", "inc", "llc", "ltd", "company", "group",
+    "card", "cards", "notifications", "alerts", "statement", "statements"})
+#: What a bill line with no matching reminder or to-do gains.
+NO_REMINDER = " - no reminder set"
+
+
+def _bill_sender(line: str) -> str:
+    """The sender half of a "Sender: label" bill line."""
+    name, sep, _ = str(line or "").rpartition(": ")
+    return name.strip() if sep else ""
+
+
+def _name_matches(name: str, texts: list) -> bool:
+    """Is this sender named in any of the owner's own reminder or to-do texts?
+    The whole name anywhere, or one telling word of it (four letters or more,
+    not a filler word) as a whole word. Case is ignored. Nothing is guessed
+    beyond that: "PSE" for "Puget Sound Energy" is not a match, so the line
+    says "no reminder set" and the owner, who knows, can ignore it."""
+    want = name.casefold().strip()
+    if not want:
+        return True                    # nothing to match on: say nothing
+    words = [w for w in re.findall(r"[a-z0-9][a-z0-9'&-]*", want)
+             if len(w) >= 4 and w not in _NAME_FILLER]
+    for text in texts:
+        t = str(text or "").casefold()
+        if want in t:
+            return True
+        if any(re.search(r"(?<![a-z0-9])" + re.escape(w) + r"(?![a-z0-9])", t)
+               for w in words):
+            return True
+    return False
+
+
+def bills_reminder_gaps(section: dict, sched) -> dict:
+    """The Bills section with each bill that has NO reminder or to-do marked.
+
+    A gap the review of 2026-12-12 found: the briefing spotted a bill in the
+    mail but never said whether anything would remind the owner to pay it.
+    This reads only the owner's own scheduler rows (active reminders, alarms
+    and to-dos, every list) - no new read of the mail, nothing sent anywhere,
+    nothing changed. A section that is not "ok", or a scheduler that cannot be
+    read, comes back exactly as it was: no line is better than a wrong one."""
+    if not isinstance(section, dict) or section.get("state") != "ok":
+        return section
+    try:
+        texts = [str(j.get("text") or "") for j in (sched.listed() or [])
+                 if j.get("kind") in ("reminder", "alarm") and j.get("state") == "active"]
+        texts += [str(t.get("text") or "") for t in (sched.todos() or [])]
+    except Exception:
+        return section
+    items, missing = [], 0
+    for line in section.get("items") or []:
+        name = _bill_sender(line)
+        if name and not _name_matches(name, texts):
+            missing += 1
+            items.append(str(line) + NO_REMINDER)
+        else:
+            items.append(line)
+    if not missing:
+        return section
+    out = dict(section)
+    out["items"] = items
+    out["summary"] = (str(section.get("summary") or "").rstrip() + " "
+                      + ("It has" if len(items) == 1 else
+                         ("1 has" if missing == 1 else f"{missing} have"))
+                      + " no reminder set.")
+    return out
+
+
 def _in_thread(fn, *args) -> tuple:
     box: dict = {}
 
@@ -1254,6 +1352,25 @@ def _today_section(sched, now: float) -> dict:
     return _section("today", "Today", "ok", _join(parts) + " still to come today.", items)
 
 
+#: A to-do with no date that has waited this long is worth one plain line
+#: (the noticing-gaps review, 2026-12-12): it is either done, dropped or
+#: needs a day.
+STALE_TODO_DAYS = 14
+
+
+def stale_todos(todos: list, now: float, days: float = STALE_TODO_DAYS) -> list:
+    """Active to-dos with no due date, added at least `days` ago. The owner's
+    own rows only; a paused one is left out (the owner already parked it)."""
+    out = []
+    for t in todos or []:
+        if t.get("due") is not None or t.get("state") not in (None, "active"):
+            continue
+        made = t.get("created")
+        if isinstance(made, (int, float)) and made > 0 and now - made >= days * 86400:
+            out.append(t)
+    return out
+
+
 def _todo_section(sched, now: float) -> dict:
     # The to-do list itself; a named list ("shopping") is one line with its
     # count (2026-09-25).
@@ -1274,6 +1391,11 @@ def _todo_section(sched, now: float) -> dict:
     for lst in named:
         items.append(f"{_clean(lst.get('title') or '')}: {_plural(int(lst.get('open') or 0), 'item')}")
     summary = (_plural(len(todos), "open item") + ".") if todos else "Nothing on your to-do list."
+    old_ones = len(stale_todos(todos, now))
+    if old_ones:
+        summary += (" It has" if len(todos) == 1 else
+                    (" 1 has" if old_ones == 1 else f" {old_ones} have"))
+        summary += f" waited over {STALE_TODO_DAYS // 7} weeks with no date."
     if named:
         summary += (" 1 other list has items." if len(named) == 1
                     else f" {len(named)} other lists have items.")
@@ -1437,6 +1559,13 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
         travel = _travel_section(warnings)
         if travel is not None:
             sections.append(travel)
+        clashes = _double_bookings(cal_seen.get("events") or [], now)
+        clash = _clash_section(clashes)
+        if clash is not None:
+            sections.append(clash)
+            # The Pulse names the first timing warning; a double booking is
+            # one, after any travel clash (a flight outranks a meeting).
+            warnings = list(warnings) + clashes
         prep = _prep_section(prep_cards)
         if prep is not None:
             sections.append(prep)
@@ -1461,7 +1590,7 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
     if "email" in got:
         sections.append(got["email"])
     if "bills" in got:
-        sections.append(got["bills"])
+        sections.append(bills_reminder_gaps(got["bills"], sched))
     if "news" in got:
         sections.append(got["news"])
     quiet_rows = _quiet_thread_rows(deps)
