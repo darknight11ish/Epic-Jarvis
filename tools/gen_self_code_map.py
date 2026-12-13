@@ -410,6 +410,7 @@ SUBSYSTEMS = (
         "key_modules": ("jarvis_calendar", "jarvis_local_calendar", "jarvis_github",
                         "jarvis_review", "jarvis_connect_account"),
         "tests": ("backend/test_calendar.py", "backend/test_local_calendar.py",
+                  "backend/test_calendar_preference.py",
                   "backend/test_calendar_reminders.py",
                   "backend/test_calendar_ics.py",
                   "backend/test_google_calendar.py", "backend/test_google_tasks.py",
@@ -539,7 +540,7 @@ SUBSYSTEMS = (
                    "own code this file's neighbour reads.",
         "modules": (
             "jarvis_self_portrait", "jarvis_self_improve", "jarvis_creator",
-            "jarvis_identity", "jarvis_feedback", "jarvis_corrections", "jarvis_tutor", "jarvis_tutor_prefs", "jarvis_job_hunt", "jarvis_job_shortlist", "jarvis_job_read", "jarvis_job_files", "jarvis_phone_updates", "jarvis_model_compare", "jarvis_messaging", "jarvis_office", "jarvis_transcripts", "jarvis_sealed_db", "jarvis_lock_card", "selftest", "jarvis_self_code",
+            "jarvis_identity", "jarvis_feedback", "jarvis_corrections", "jarvis_playbook", "jarvis_tutor", "jarvis_tutor_prefs", "jarvis_job_hunt", "jarvis_job_shortlist", "jarvis_job_read", "jarvis_job_files", "jarvis_phone_updates", "jarvis_model_compare", "jarvis_messaging", "jarvis_office", "jarvis_transcripts", "jarvis_sealed_db", "jarvis_lock_card", "selftest", "jarvis_self_code",
             "jarvis_job_prefill",
             "jarvis_recent_changes", "jarvis_homework",
         ),
