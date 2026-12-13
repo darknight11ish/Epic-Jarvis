@@ -1267,14 +1267,18 @@ mod tests {
 
     #[test]
     fn the_key_button_hands_over_only_a_real_device_key() {
-        let good = r#"{"ok": true, "device_id": "d1a2b3c4", "token": "jdk1.d1a2b3c4.abc_DEF-123"}"#;
+        // A real id is `d` and eight hex digits (device_id_ok), as the PC makes it.
+        let good = r#"{"ok": true, "device_id": "d1a2b3c4e", "token": "jdk1.d1a2b3c4e.abc_DEF-1234567890abcdefghijklmnopqrstuvwxy"}"#;
         let v = super::minted_key(200, good).unwrap();
-        assert_eq!(v["token"], "jdk1.d1a2b3c4.abc_DEF-123");
-        assert_eq!(v["device_id"], "d1a2b3c4");
+        assert_eq!(
+            v["token"],
+            "jdk1.d1a2b3c4e.abc_DEF-1234567890abcdefghijklmnopqrstuvwxy"
+        );
+        assert_eq!(v["device_id"], "d1a2b3c4e");
         for bad in [
-            r#"{"ok": true, "device_id": "d1a2b3c4", "token": "jdk1.d9999999.x"}"#,
-            r#"{"ok": true, "device_id": "d1a2b3c4", "token": "something else"}"#,
-            r#"{"ok": true, "device_id": "d1a2b3c4"}"#,
+            r#"{"ok": true, "device_id": "d1a2b3c4e", "token": "jdk1.d9999999.x"}"#,
+            r#"{"ok": true, "device_id": "d1a2b3c4e", "token": "something else"}"#,
+            r#"{"ok": true, "device_id": "d1a2b3c4e"}"#,
         ] {
             assert!(super::minted_key(200, bad).is_err(), "{bad}");
         }
