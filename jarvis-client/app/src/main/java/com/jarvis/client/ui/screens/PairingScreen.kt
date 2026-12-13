@@ -257,7 +257,7 @@ fun PairingScreen(
             Spacer(Modifier.height(22.dp))
         }
 
-        Text("JARVIS", style = MaterialTheme.typography.titleLarge, color = accent)
+        Text("ATLAS", style = MaterialTheme.typography.titleLarge, color = accent)
         Text(
             if (onCancel != null) "Change desktop or token" else "Pair with your desktop",
             style = MaterialTheme.typography.labelSmall,

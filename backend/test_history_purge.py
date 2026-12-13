@@ -722,6 +722,27 @@ def t_the_audit_line_is_written_and_holds_no_words():
           done["audit_id"])
 
 
+def t_the_audit_trail_is_trimmed_to_its_newest_lines():
+    clean()
+    path = P.audit_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        path.unlink()
+    for i in range(30):
+        P._write_audit({"n": i})
+    before = path.read_text(encoding="utf-8")
+    P._trim_audit(path, keep=7, limit=10 ** 9)
+    check("a small trail is left exactly as it was", path.read_text(encoding="utf-8") == before)
+    P._trim_audit(path, keep=7, limit=10)
+    kept = [json.loads(line)["n"] for line in path.read_text(encoding="utf-8").splitlines()]
+    check("past the size limit only the newest lines stay, in order", kept == list(range(23, 30)), kept)
+    check("no half-written temporary file is left behind",
+          not path.with_name(path.name + ".tmp").exists())
+    check("the trail keeps far more than the apps show",
+          P.AUDIT_KEEP_LINES >= 1000 and P.AUDIT_TRIM_AT >= 1024 * 1024)
+    clean()
+
+
 def t_the_two_keys_are_the_contract():
     clean()
     path = P.key_path()
@@ -959,6 +980,7 @@ TESTS = [
     t_there_is_no_cardless_or_bulk_shortcut,
     t_app_lock_or_hidden_lists_stop_every_route,
     t_the_audit_line_is_written_and_holds_no_words,
+    t_the_audit_trail_is_trimmed_to_its_newest_lines,
     t_the_two_keys_are_the_contract,
     t_the_phone_key_is_the_pairing_token,
     t_the_purge_speed_is_measured_on_a_copy,

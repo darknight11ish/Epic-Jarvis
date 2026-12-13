@@ -336,6 +336,12 @@ ACTING_TOOLS = frozenset({
     # after ONE card, and remove deletes exactly the files its ledger recorded -
     # both change this PC, so "nothing was done" after one must be corrected.
     "pack_install", "pack_remove",
+    # "skills_and_plugins" (the tool cleanup of 2026-12-12): the one tool shown
+    # in place of the four pack tools and the two plugin tools. Its call is
+    # rewritten into the member's own before it runs, so a step is recorded
+    # under the member's name; it is classified here, with the writing half,
+    # because three of its seven jobs change something.
+    "skills_and_plugins",
     # The three GitHub ACTIONS (2026-11-03) plus the one CREATE (2026-11-09):
     # each one changes something on GitHub in the owner's name, and none of it
     # can be taken back by Jarvis. "I posted the comment" / "I opened the issue"
