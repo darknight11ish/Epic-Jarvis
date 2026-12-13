@@ -1,0 +1,1 @@
+- **The phone's Pictures screen uses about a third of the memory:** each picture is now decoded at the size it is drawn (220 dp) instead of its full size, so opening a folder of pictures is quicker and less likely to get the app closed for running out of memory. Pictures look the same, and "Save to phone" still saves the original.

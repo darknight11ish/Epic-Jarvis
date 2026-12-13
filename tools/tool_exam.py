@@ -136,9 +136,14 @@ def problems(cases: list, agent) -> list:
     return found
 
 
-def judge(case: dict, shown: list) -> dict:
-    """One case against the tools shown on its LAST request."""
-    have = set(shown)
+def judge(case: dict, shown: list, reach=None) -> dict:
+    """One case against the tools shown on its LAST request.
+
+    `reach`, when given, is what those shown names put in reach: a combined
+    tool (jarvis_agent.COMBINED_TOOLS, 2026-12-12) stands in for its members,
+    so a case needing a member passes when the combined tool is shown. A long
+    list is still judged on `shown`, the names the model really reads."""
+    have = set(shown if reach is None else reach)
     missing = [group for group in case["needs"] if not have.intersection(group)]
     forbidden = [name for name in case["never"] if name in have]
     dumped = len(shown) > DUMP_LIMIT
@@ -188,7 +193,9 @@ def run(agent, quick, cases: list) -> dict:
             row = {"id": case["id"], "kind": case["kind"],
                    "request": case["turns"][-1], "shown": shown,
                    "tokens": agent.tool_text_tokens(shown) if shown else 0}
-            row.update(judge(case, shown))
+            reach = (agent.expand_shown(shown) if hasattr(agent, "expand_shown")
+                     else shown)
+            row.update(judge(case, shown, reach))
             rows.append(row)
         kinds = {}
         for kind in KINDS:

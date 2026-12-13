@@ -1,0 +1,59 @@
+package com.jarvis.client.net
+
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+/**
+ * "Turn off the app lock", "switch to the light theme", "turn on picture in
+ * picture" by chat or Live (2026-12-12, the owner asked that every setting can
+ * be changed by asking, on the phone as well as the PC). These settings are
+ * kept by THIS phone, so the PC changes nothing: it names the change in the
+ * answer's `X-Jarvis-Route` as `app_setting: {"key": ..., "value": ...}`
+ * (backend/jarvis_settings_registry.py `APP_SETTINGS`, docs/JARVIS-API.md) and
+ * the phone applies it through the same paths as its own Settings screen -
+ * so a Security change that loosens (App lock off, Hide memory lists off,
+ * swipe to decide on) still asks for the fingerprint or PIN first
+ * (`MainActivity.changeSecurity`).
+ *
+ * Only a fixed list of keys and values is read. A key this phone does not keep
+ * (the PC's floating face, the PC's progress box) is ignored, and anything else
+ * in the header can do no more than ask the owner a question they can cancel.
+ *
+ * Pure, no Android: `AppSettingRouteTest`.
+ */
+object AppSettingRoute {
+    data class Change(val key: String, val value: String)
+
+    private val ON_OFF = listOf("on", "off")
+
+    /** This phone's own keys, and what each may be set to. */
+    val PHONE_KEYS: Map<String, List<String>> = mapOf(
+        "follow_system" to ON_OFF,
+        "heard_sound" to ON_OFF,
+        "theme" to listOf("reactor", "daylight", "contrast"),
+        "floating_bubble" to ON_OFF,
+        "pip" to listOf("off", "face", "thread", "live"),
+        "app_lock" to ON_OFF,
+        "private_lists" to ON_OFF,
+        "swipe_to_decide" to ON_OFF,
+    )
+
+    /** The change the header names, or null. */
+    fun fromRoute(header: String?): Change? {
+        if (header.isNullOrBlank()) return null
+        val root = runCatching { JarvisJson.parseToJsonElement(header.trim()) as? JsonObject }
+            .getOrNull() ?: return null
+        val body = root["app_setting"] as? JsonObject ?: return null
+        val key = (body["key"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
+        val value = (body["value"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
+        val allowed = PHONE_KEYS[key] ?: return null
+        return if (value in allowed) Change(key, value) else null
+    }
+
+    /** The line shown when the setting was already that way, so nothing changed. */
+    fun alreadyLine(change: Change): String = when (change.key) {
+        "theme" -> "That theme is already on."
+        "pip" -> "Picture in picture is already set that way."
+        else -> if (change.value == "on") "That setting is already on." else "That setting is already off."
+    }
+}

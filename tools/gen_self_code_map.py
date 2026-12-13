@@ -539,7 +539,9 @@ SUBSYSTEMS = (
                    "own code this file's neighbour reads.",
         "modules": (
             "jarvis_self_portrait", "jarvis_self_improve", "jarvis_creator",
-            "jarvis_identity", "jarvis_feedback", "jarvis_corrections", "jarvis_tutor", "jarvis_tutor_prefs", "jarvis_job_hunt", "jarvis_job_shortlist", "jarvis_job_read", "jarvis_job_files", "jarvis_phone_updates", "jarvis_model_compare", "jarvis_messaging", "jarvis_office", "jarvis_sealed_db", "jarvis_lock_card", "jarvis_checkin_list", "selftest", "jarvis_self_code",
+
+            "jarvis_identity", "jarvis_feedback", "jarvis_corrections", "jarvis_tutor", "jarvis_tutor_prefs", "jarvis_job_hunt", "jarvis_job_shortlist", "jarvis_job_read", "jarvis_job_files", "jarvis_phone_updates", "jarvis_model_compare", "jarvis_messaging", "jarvis_office", "jarvis_transcripts", "jarvis_sealed_db", "jarvis_lock_card", "jarvis_checkin_list", "selftest", "jarvis_self_code",
+
             "jarvis_job_prefill",
             "jarvis_recent_changes", "jarvis_homework",
         ),
@@ -697,7 +699,8 @@ SUBSYSTEMS = (
         "paths": (),
         "key_modules": ("jarvis_wellbeing", "jarvis_mood", "jarvis_spending",
                         "jarvis_quiz"),
-        "tests": ("backend/test_wellbeing.py", "backend/test_mood.py",
+        "tests": ("backend/test_wellbeing.py", "backend/test_crisis_cases.py",
+                  "backend/test_mood.py",
                   "backend/test_spending.py", "backend/test_quiz.py",
                   "backend/test_study_notes.py", "backend/test_quiz_tool.py",
                   "backend/test_study_notes_flow.py"),

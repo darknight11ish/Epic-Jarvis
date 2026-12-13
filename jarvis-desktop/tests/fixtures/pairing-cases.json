@@ -670,7 +670,7 @@
    "camera": "Jarvis uses the camera only to read the code on your PC. Nothing is recorded or sent."
   },
   "key": {
-   "device_removed": "This phone's key was removed on your PC, so Jarvis no longer answers it. Pair again with the QR code in Settings, Devices, on your PC.",
+   "device_removed": "Your PC doesn't know this phone's key: it was removed there, or this is a new or reinstalled PC. Pair again with the QR code in Settings, Devices, on your PC.",
    "shared_retired": "This phone was using the old shared key, which has been retired on your PC. Pair it with the QR code in Settings, Devices, on your PC.",
    "shared_first_pair_only": "This PC gives every device its own key now, so the old shared key works on this PC only. Pair this phone with the QR code in Settings, Devices, on your PC."
   },
