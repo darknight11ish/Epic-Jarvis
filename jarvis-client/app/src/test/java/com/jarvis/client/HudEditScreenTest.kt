@@ -462,7 +462,9 @@ class HudEditScreenTest {
         // screen really draws.
         // 31, not 39, since 2026-11-30: the rows were reordered under six
         // headings and this one sits under "How it looks".
-        assertTrue("\"edit-hud\" to 31", settingsSrc.contains("\"edit-hud\" to 31"))
+        // 32, not 31, since 2026-12-13: "Routines" (its own Settings row, at 8) sits above this row, so every
+        // number below it moved down by one.
+        assertTrue("\"edit-hud\" to 32", settingsSrc.contains("\"edit-hud\" to 32"))
         // The search index can find it by the words on the row.
         val search = source("jarvis-client/app/src/main/java/com/jarvis/client/ui/SettingsSearch.kt")
         assertTrue("the search index has the row", search.contains("key = \"edit-hud\""))

@@ -460,7 +460,9 @@ class LimitsTest {
         // 39, not 32, since 2026-11-30: the rows were reordered under six headings
         // (SettingsJump.GROUPS), which puts this one with "AI model, limits and
         // the rest" near the end. The headings are not counted.
-        assertTrue("the index map has no limits row", map.contains("\"limits\" to 39"))
+        // 40, not 39, since 2026-12-13: "Routines" (its own Settings row, at 8) sits above this row, so every
+        // number below it moved down by one.
+        assertTrue("the index map has no limits row", map.contains("\"limits\" to 40"))
     }
 
     // ------------------------------------------- a time of day, and the PC's
