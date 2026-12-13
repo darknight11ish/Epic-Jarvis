@@ -17,6 +17,7 @@ module is not a model tool and not a learner.
 """
 from __future__ import annotations
 
+import ast
 import json
 import os
 import sys
@@ -287,11 +288,31 @@ def t_route():
 
 
 def t_not_a_tool_and_not_a_learner():
-    agent = (HERE / "jarvis_agent.py").read_text(encoding="utf-8")
-    check("the model's tool loop never names it", "jarvis_search_everywhere" not in agent)
+    # Read as `ast` nodes, never as text (tools/check_no_source_pins.py).
+    def imports(tree):
+        got = set()
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Import):
+                got |= {a.name for a in n.names}
+            elif isinstance(n, ast.ImportFrom) and n.module:
+                got.add(n.module)
+        return got
+    agent = ast.parse((HERE / "jarvis_agent.py").read_text(encoding="utf-8"))
+    names = {n.id for n in ast.walk(agent) if isinstance(n, ast.Name)}
+    check("the model's tool loop never names it",
+          "jarvis_search_everywhere" not in imports(agent) | names)
     src = (HERE / "jarvis_search_everywhere.py").read_text(encoding="utf-8")
-    check("it imports no learner", "jarvis_intake" not in src and "import jarvis_auto_learn\n" not in src
-          .replace("        import jarvis_auto_learn\n", ""))
+    tree = ast.parse(src)
+    top = set()
+    for n in tree.body:
+        if isinstance(n, ast.Import):
+            top |= {a.name for a in n.names}
+        elif isinstance(n, ast.ImportFrom) and n.module:
+            top.add(n.module)
+    used = {n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)
+            and isinstance(n.value, ast.Name) and n.value.id == "jarvis_auto_learn"}
+    check("it imports no learner", "jarvis_intake" not in imports(tree)
+          and "jarvis_auto_learn" not in top and used <= {"is_sensitive_fact"}, (top, used))
     check("it is ASCII only", all(ord(c) < 128 for c in src))
     twin = HERE.parent / "jarvis-backend" / "jarvis_search_everywhere.py"
     check("its twin is byte-identical", twin.read_bytes() == (HERE / "jarvis_search_everywhere.py")
