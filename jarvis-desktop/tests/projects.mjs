@@ -198,10 +198,19 @@ await check("CONTROL: the Brain's three commands, held on a stale link except Sh
   const sets = read("src-tauri/permissions/surfaces.toml").split("[[set]]").slice(1);
   const holders = (cmd) => sets.filter((s) => s.includes(`"allow-${cmd.replace(/_/g, "-")}"`))
     .map((s) => s.match(/identifier = "([^"]+)"/)[1]);
-  for (const cmd of ["projects_read", "projects_write", "projects_choose_folder"]) {
+  const caps = (win) => JSON.parse(read(`src-tauri/capabilities/${win}.json`)).permissions;
+  for (const cmd of ["projects_write", "projects_choose_folder"]) {
     assert.deepEqual(holders(cmd), ["brain-projects"], cmd);
   }
-  const caps = (win) => JSON.parse(read(`src-tauri/capabilities/${win}.json`)).permissions;
+  // The bar's project chat (#1976) READS the list, and only reads it: its own
+  // set holds projects_read and nothing else, and only the bar holds it.
+  assert.deepEqual(holders("projects_read"), ["brain-projects", "bar-projects-read"]);
+  const barSet = sets.find((s) => s.includes('identifier = "bar-projects-read"'));
+  assert.deepEqual(barSet.match(/"allow-[a-z-]+"/g), ['"allow-projects-read"']);
+  assert.ok(caps("quickbar").includes("bar-projects-read"));
+  for (const other of ["brain", "hud", "settings", "faces", "floating", "onboarding", "widget"]) {
+    assert.ok(!caps(other).includes("bar-projects-read"), `${other} holds bar-projects-read`);
+  }
   assert.ok(caps("brain").includes("brain-projects"));
   for (const other of ["quickbar", "hud", "settings", "faces", "floating", "onboarding", "widget"]) {
     assert.ok(!caps(other).includes("brain-projects"), `${other} holds brain-projects`);

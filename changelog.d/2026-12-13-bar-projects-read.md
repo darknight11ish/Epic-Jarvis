@@ -1,0 +1,1 @@
+- **The bar's project chat can read your project list again:** the Jarvis bar's "chat about one project" button and its project offer asked the PC for the list through a command the bar's window was never allowed to use, so both quietly did nothing. The bar now holds a read-only grant for that one list; changing a project still happens only in Brain.

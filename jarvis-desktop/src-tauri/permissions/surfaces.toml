@@ -1774,6 +1774,19 @@ permissions = [
   "allow-projects-choose-folder",
 ]
 
+# The Jarvis bar's project chat (#1976, chat-project.js): the bar lists the
+# project names so the owner can pick one, or be offered one their words
+# name. READ ONLY - the same Rust read as Brain's, so the list is hidden
+# while "Windows Hello for memory lists and chat history" hides the private
+# lists. It changes nothing: projects_write and the folder picker stay
+# Brain's alone (`brain-projects`).
+[[set]]
+identifier = "bar-projects-read"
+description = "Read the list of projects, so the bar can chat about one. Changes nothing."
+permissions = [
+  "allow-projects-read",
+]
+
 # "Forget a time frame" (backend/forget-range.patch; JARVIS-API section 64;
 # the owner's decision of 2026-09-28). Reading the status or the list for
 # some days is a read - the list's words hidden in Rust while "Windows Hello
