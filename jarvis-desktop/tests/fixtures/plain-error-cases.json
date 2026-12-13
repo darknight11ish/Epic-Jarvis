@@ -695,6 +695,13 @@
     "id": "learn_corrections",
     "on": true,
     "title": "Learn from my corrections"
+   },
+   {
+    "default": true,
+    "detail": "Mention something coming up, like an interview on Thursday, and afterwards Atlas asks once how it went. Never health, money or private matters. On by default.",
+    "id": "follow_through",
+    "on": true,
+    "title": "Ask how things went"
    }
   ],
   "user_personalities": [],

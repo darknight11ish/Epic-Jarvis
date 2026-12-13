@@ -9610,6 +9610,45 @@ own limits: "wording only, tells you once, with Undo". One boolean in
   which words count, the one-step move, the switch, the line said once, undo
   and both doors.
 
+### 27.12 Personal touches: "Ask how things went" (added 2026-12-12)
+
+The fifth personal touch, from the same "All of the above": "you mention
+'interview Thursday', and on Friday it asks how it went", with the
+coordinator's limits from the same day - gentle, an easy off switch, and
+never a sensitive topic raised unprompted. One boolean in `manner.json`
+(`follow_through`, on by default), in the same `jarvis_manner.TOUCHES` table.
+
+- **Routes**: the same as 27.8. `POST /api/manner` takes
+  `{"follow_through": true|false}`, at once, no approval card either way.
+  Turning it off also forgets everything that was waiting to be asked.
+- **What is noted** (`jarvis_manner.follow_up_of`, pure): one plain upcoming
+  event in the owner's own words, with a day - "my interview is Thursday",
+  "I have an exam tomorrow", "Thursday's presentation". The events are a short
+  fixed list (`FOLLOW_EVENTS`: interview, exam, test, presentation, demo,
+  pitch, recital, audition, speech, game, match, race, tournament, launch,
+  trip, concert). Never a question, a verb ("I'll test it tomorrow"), an event
+  that is not the owner's ("the interview is Thursday"), or a message that
+  touches health, money, legal or private matters - those note nothing.
+- **Where it is kept**: `follow_through.json` beside `manner.json`, at most
+  five items of `{what, due}`. It is not memory, is never sent anywhere, and
+  is not shown in the memory list; an item goes once it is asked, or unasked a
+  week after its day.
+- **The turn** (`jarvis_agent.note_follow_through`, `follow_through_line`):
+  the event is noted from the owner's own typed or spoken words before the
+  model is asked; after the day, ONE line - "By the way, how did your
+  interview go?" - is added as the last line of Atlas's next answer, and only
+  once. At most one extra line per answer, so never on the turn that said what
+  it learned from a correction (section 27.11). Never in a private or
+  temporary chat, never on a crisis turn, and never on a turn the owner did not
+  type or say (a scheduled or relayed turn). Nothing of it reaches the model.
+- **Changing it**: Settings -> How Atlas talks on both apps
+  (`#mn-follow-through` on the desktop, the PC's `touches` list on the phone);
+  by chat or by voice in Live: "turn off asking how things went" / "turn on
+  follow-through" (`BoolSetting("follow_through")`).
+- **Not measured**: how often a real week's messages match, and how the line
+  feels. `backend/test_follow_through.py` proves what is noted and what is
+  not, the asking once, the switch, the turn rules and both doors.
+
 ## 28. Stop everything (added 2026-09-25)
 
 The owner's decision of 2026-09-25 (CLAUDE.md, after the "Build Your Own

@@ -531,7 +531,8 @@
           "match_style",
           "read_moment",
           "pick_up",
-          "learn_corrections"
+          "learn_corrections",
+          "follow_through"
         ],
         "turn_on": "turn on humour",
         "turn_off": "turn off humour",
@@ -584,7 +585,8 @@
         "match_style",
         "read_moment",
         "pick_up",
-        "learn_corrections"
+        "learn_corrections",
+        "follow_through"
       ],
       "own_intents": [
         "manner_from_now_on"
@@ -10299,6 +10301,26 @@
       "reason": "switch present on the desktop Settings page"
     },
     {
+      "key": "follow_through",
+      "names": [
+        "asking how things went",
+        "ask how things went",
+        "follow-through",
+        "follow through",
+        "the follow-through switch",
+        "asking how it went",
+        "ask how it went"
+      ],
+      "section": "manner",
+      "desktop_row": "mn-follow-through",
+      "turn_on": "turn on asking how things went",
+      "turn_off": "turn off asking how things went",
+      "resolved": true,
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "switch present on the desktop Settings page"
+    },
+    {
       "key": "learn_sensitive_topics",
       "names": [
         "remembering sensitive topics automatically",
@@ -11041,6 +11063,16 @@
     {
       "id": "mn-learn-corrections",
       "label": "Learn from my corrections",
+      "section": "manner",
+      "owner": "desktop",
+      "phone_key": null,
+      "in_settings_html": true,
+      "in_desktop_catalog": true,
+      "in_phone_catalog": false
+    },
+    {
+      "id": "mn-follow-through",
+      "label": "Ask how things went",
       "section": "manner",
       "owner": "desktop",
       "phone_key": null,

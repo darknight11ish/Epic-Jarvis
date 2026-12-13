@@ -18834,6 +18834,9 @@ CHANGE_BY_ASKING = frozenset({
     # "Learn from my corrections" (2026-12-12): the same - wording only, at
     # once, no card (jarvis_settings_registry.set_learn_corrections).
     "learn_corrections",
+    # "Ask how things went" (2026-12-12): the same - one gentle line, at once,
+    # no card (jarvis_settings_registry.set_follow_through).
+    "follow_through",
     # The Anti-Slop filter (2026-10-28): instant in both directions, no card
     # either way (jarvis_settings_registry.set_antislop). Its reader answers a
     # real True/False (`_read_antislop`), so the read-back below is a read and

@@ -18475,6 +18475,47 @@ def learn_from_correction(msgs: list, *, conversation_id=None, temporary: bool =
     return got
 
 
+# --------------------------------------------------------------------------
+#   Follow-through (the owner's "All of the above", 2026-12-12)
+# --------------------------------------------------------------------------
+#
+# The owner mentions something coming up ("my interview is Thursday") and,
+# after that day, ONE gentle line goes under Atlas's next answer: "By the way,
+# how did your interview go?". jarvis_manner keeps the short list and owns
+# the wording and the never-a-sensitive-topic rule; this is only where a turn
+# feeds it and asks it. Never in a private or temporary chat, never on a
+# crisis turn, and only on a turn the owner really typed or said - so a
+# scheduled or relayed turn never notes anything and never asks.
+
+def follow_through_allowed(*, own_words: Optional[str], private: bool = False,
+                           temporary: bool = False, crisis: bool = False) -> bool:
+    """Whether this turn may note or ask a follow-up at all."""
+    return bool(own_words) and not (private or temporary or crisis)
+
+
+def note_follow_through(own_words: Optional[str], **gate) -> Optional[dict]:
+    """Note the event in the owner's own newest words, if any. Never raises."""
+    if not follow_through_allowed(own_words=own_words, **gate):
+        return None
+    try:
+        import jarvis_manner
+        return jarvis_manner.note_follow_up(own_words)
+    except Exception:
+        return None
+
+
+def follow_through_line(own_words: Optional[str], **gate) -> Optional[str]:
+    """The one "how did it go?" line for under this answer, or None - taken,
+    so it is asked once. Never raises."""
+    if not follow_through_allowed(own_words=own_words, **gate):
+        return None
+    try:
+        import jarvis_manner
+        return jarvis_manner.due_follow_up()
+    except Exception:
+        return None
+
+
 def correction_message(learned: Optional[dict]) -> Optional[dict]:
     """The redo note for a turn that learned from a correction, or None."""
     if not learned or not learned.get("how"):
@@ -20950,6 +20991,12 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             messages, conversation_id=conv_id if isinstance(conv_id, str) else None,
             temporary=_looks_temporary(request), crisis=watch.crisis,
             own_words=watch.newest_own_words)
+    # "Follow-through" (2026-12-12): note an upcoming plain event the owner
+    # just mentioned, from their own words only. The asking happens at the end
+    # of the turn, once the model has really answered.
+    _follow_gate = {"private": bool(private), "temporary": _looks_temporary(request),
+                    "crisis": bool(watch.crisis)}
+    note_follow_through(watch.newest_own_words, **_follow_gate)
     # "Remind me next time I talk about X" (jarvis_next_time.py): worked out
     # once, from the owner's own newest words, before any round - but NEVER in a
     # private chat (2026-10-26, Ruling 2.3 residual). A stored reminder is
@@ -22069,6 +22116,17 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             _learned_line = "\n\n" + str(learned["said"])
             model_words.append(_learned_line)
             emit(_learned_line)
+        # "Follow-through" (2026-12-12): ONE gentle "how did it go?" line, at
+        # most one extra line per answer - so never on the turn that already
+        # said what it learned - and only when the model really answered. The
+        # crisis check is read again here: a turn can turn into one mid-answer.
+        elif "".join(model_words).strip():
+            _follow_line = follow_through_line(
+                watch.newest_own_words, **dict(_follow_gate, crisis=bool(watch.crisis)))
+            if _follow_line:
+                _follow_line = "\n\n" + _follow_line
+                model_words.append(_follow_line)
+                emit(_follow_line)
         # "I've done it" when nothing was done ("Smarter answers",
         # 2026-09-28): the answer claims an action and no action tool
         # returned ok in it (jarvis_claims.py). One plain line at the end, in

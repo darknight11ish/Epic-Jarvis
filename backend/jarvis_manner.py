@@ -156,6 +156,21 @@ TOUCHES = {
         "said": {True: "When you correct how I word things, I'll adjust and tell you once.",
                  False: "I won't change how I word things when you correct me."},
     },
+    # "Follow-through" (2026-12-12): the owner mentions something coming up -
+    # "my interview is Thursday" - and after that day Atlas asks once, at the
+    # end of its next answer, how it went. Gentle (one line, once), never a
+    # sensitive topic (health, money, legal or private matters are never
+    # noted), only from the owner's own words, and switching it off forgets
+    # whatever was waiting.
+    "follow_through": {
+        "default": True,
+        "title": "Ask how things went",
+        "detail": ("Mention something coming up, like an interview on Thursday, and "
+                   "afterwards Atlas asks once how it went. Never health, money or "
+                   "private matters. On by default."),
+        "said": {True: "When you mention something coming up, I'll ask once how it went.",
+                 False: "I won't ask how things went, and I've forgotten what I was waiting to ask."},
+    },
 }
 TOUCH_KEYS = tuple(TOUCHES)
 
@@ -335,6 +350,194 @@ def learn_correction(text) -> dict | None:
     got["undo"] = undo
     got["saved_before"] = saved_before
     return got
+
+
+# ---------------------------------------------------------------------------
+#   Follow-through (the owner's "All of the above", 2026-12-12)
+# ---------------------------------------------------------------------------
+#
+# "You mention 'interview Thursday', and on Friday it asks how it went." The
+# owner's OWN typed or spoken words are read for one plain, upcoming event and
+# a day ("my interview is Thursday", "I have an exam tomorrow"). It is kept in
+# follow_through.json beside manner.json - a short list, never memory, never
+# sent anywhere - and after that day ONE line is added under Atlas's next
+# answer ("By the way, how did your interview go?"). The item is then gone.
+#
+# Gentle by construction: one line, once, at most one per answer, and an item
+# that is a week past its day is dropped unasked. Never a sensitive topic: a
+# message that touches health, money, legal or private matters notes nothing,
+# because the owner did not ask to be asked about those. Never in a temporary
+# chat or a crisis turn (the caller checks). Switching it off forgets the list.
+
+#: The plain events worth asking about. Deliberately short: a word missing
+#: here only means Atlas does not ask, which is the safe way to be wrong.
+FOLLOW_EVENTS = ("interview", "exam", "test", "presentation", "demo", "pitch",
+                 "recital", "audition", "speech", "game", "match", "race",
+                 "tournament", "launch", "trip", "concert")
+
+#: A message with any of these notes nothing - health, money, legal and
+#: private matters are never raised unprompted.
+_FOLLOW_SENSITIVE = re.compile(
+    r"\b(?:doctor|dentist|hospital|surgery|operation|clinic|therap\w*|medical|"
+    r"scan|biopsy|blood|results?|diagnos\w*|pregnan\w*|appointment|health|"
+    r"vet|loan|debt|mortgage|bank|tax(?:es)?|bankrupt\w*|salary|pay ?rise|raise|"
+    r"court|lawyer|attorney|hearing|custody|divorce|police|trial|"
+    r"funeral|breakup|break-up|date|dating|counsel\w*|rehab)\b", re.I)
+
+_FOLLOW_DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday",
+                "saturday", "sunday")
+_FOLLOW_DAY = r"(today|tonight|tomorrow|(?:on |this |next )?(?:%s))" % "|".join(_FOLLOW_DAYS)
+_FOLLOW_EVENT = r"(%s)" % "|".join(FOLLOW_EVENTS)
+#: "my interview is (on) Thursday", "I have an interview Thursday", "the
+#: presentation's on Friday", "Thursday's interview". A bare "test tomorrow"
+#: is NOT enough: "I'll test it tomorrow" is a verb, not an event.
+_FOLLOW_PATTERNS = (
+    re.compile(r"\b(?:my|our|an?|the)\s+(?:\w+\s+)?" + _FOLLOW_EVENT +
+               r"s?(?:'s|\s+is|\s+'s)?\s+(?:on\s+|at\s+\S+\s+)?" + _FOLLOW_DAY + r"\b", re.I),
+    re.compile(r"\b" + _FOLLOW_DAY + r"(?:'s)\s+(?:\w+\s+)?" + _FOLLOW_EVENT + r"\b", re.I),
+)
+#: The message must be about the owner: "I", "my", "we", "our".
+_FOLLOW_OWNER = re.compile(r"\b(?:i|i'm|i've|i'll|my|we|we're|our)\b", re.I)
+
+FOLLOW_MAX_ITEMS = 5
+FOLLOW_STALE_DAYS = 7
+FOLLOW_ASK = "By the way, how did your {what} go?"
+
+
+def follow_path() -> Path:
+    return _config_dir() / "follow_through.json"
+
+
+def _follow_day(word: str, today) -> "object | None":
+    import datetime as _dt
+    w = word.lower().strip()
+    for lead in ("on ", "this ", "next "):
+        if w.startswith(lead):
+            nxt = lead == "next "
+            w = w[len(lead):]
+            break
+    else:
+        nxt = False
+    if w in ("today", "tonight"):
+        return today
+    if w == "tomorrow":
+        return today + _dt.timedelta(days=1)
+    if w in _FOLLOW_DAYS:
+        ahead = (_FOLLOW_DAYS.index(w) - today.weekday()) % 7
+        if nxt and ahead == 0:
+            ahead = 7
+        return today + _dt.timedelta(days=ahead)
+    return None
+
+
+def follow_up_of(text, today=None) -> dict | None:
+    """{"what": "interview", "due": "YYYY-MM-DD"} for one upcoming plain event
+    in the owner's own words, or None (no event, no day, not about the owner,
+    a sensitive topic, or a question). Pure: reads and writes nothing."""
+    import datetime as _dt
+    if not isinstance(text, str):
+        return None
+    t = " ".join(text.split())
+    if not t or len(t) > 400 or t.rstrip().endswith("?"):
+        return None
+    if _FOLLOW_SENSITIVE.search(t) or not _FOLLOW_OWNER.search(t):
+        return None
+    today = today or _dt.date.today()
+    for pat in _FOLLOW_PATTERNS:
+        m = pat.search(t)
+        if not m:
+            continue
+        groups = [g for g in m.groups() if g]
+        what = next((g.lower() for g in groups if g.lower() in FOLLOW_EVENTS), None)
+        day = next((g for g in groups if g.lower() not in FOLLOW_EVENTS), None)
+        if not what or not day:
+            continue
+        due = _follow_day(day, today)
+        if due is None:
+            continue
+        return {"what": what, "due": due.isoformat()}
+    return None
+
+
+def _read_follow() -> list:
+    try:
+        data = json.loads(follow_path().read_text(encoding="utf-8"))
+        items = data.get("items") if isinstance(data, dict) else None
+    except Exception:
+        return []
+    out = []
+    for it in items if isinstance(items, list) else []:
+        if (isinstance(it, dict) and it.get("what") in FOLLOW_EVENTS
+                and isinstance(it.get("due"), str)
+                and re.fullmatch(r"\d{4}-\d{2}-\d{2}", it["due"])):
+            out.append({"what": it["what"], "due": it["due"]})
+    return out[-FOLLOW_MAX_ITEMS:]
+
+
+def _write_follow(items: list) -> bool:
+    try:
+        p = follow_path()
+        if not items:
+            if p.exists():
+                p.unlink()
+            return True
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"items": items[-FOLLOW_MAX_ITEMS:]}), encoding="utf-8")
+        os.replace(tmp, p)
+        return True
+    except Exception:
+        return False
+
+
+def note_follow_up(text, today=None) -> dict | None:
+    """Keep the event the owner's own words mention, if any; the item kept, or
+    None (switch off, nothing to note, already kept, or the write failed).
+    The caller passes ONLY the owner's own words and never a temporary chat's
+    or a crisis turn's. Never raises."""
+    try:
+        if not touch_enabled("follow_through"):
+            return None
+        got = follow_up_of(text, today)
+        if got is None:
+            return None
+        items = [i for i in _read_follow() if i["what"] != got["what"]]
+        items.append(got)
+        return got if _write_follow(items) else None
+    except Exception:
+        return None
+
+
+def due_follow_up(today=None, *, take: bool = True) -> str | None:
+    """The one line to add under this answer - "By the way, how did your
+    interview go?" - for the oldest item whose day has passed, or None. With
+    `take` (the default) that item is removed, so it is asked ONCE; items a
+    week past their day are dropped unasked. Switch off: None. Never raises."""
+    import datetime as _dt
+    try:
+        if not touch_enabled("follow_through"):
+            return None
+        today = today or _dt.date.today()
+        items = _read_follow()
+        keep, line = [], None
+        for it in items:
+            due = _dt.date.fromisoformat(it["due"])
+            if (today - due).days > FOLLOW_STALE_DAYS:
+                continue
+            if line is None and due < today:
+                line = FOLLOW_ASK.format(what=it["what"])
+                continue
+            keep.append(it)
+        if take and (line is not None or len(keep) != len(items)):
+            _write_follow(keep)
+        return line
+    except Exception:
+        return None
+
+
+def forget_follow_ups() -> bool:
+    """Forget every waiting follow-up (the switch turned off)."""
+    return _write_follow([])
 
 
 MOMENT_PREFIX = "Read the moment, wording only."
@@ -1208,6 +1411,8 @@ def handle_set(body) -> tuple:
         ok, why = _merge_setting({name: value})
         if not ok:
             return 500, {"ok": False, "error": why}
+        if name == "follow_through" and not value:
+            forget_follow_ups()
         said.append(TOUCHES[name]["said"][value])
     # ---- personality switch ----
     if "personality" in body:

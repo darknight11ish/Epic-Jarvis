@@ -96,7 +96,7 @@ SETTINGS_HTML = REPO / "jarvis-desktop" / "src" / "settings.html"
 #: - the phone's own hands-free row is the Android lane's separate change.
 # 35 since 2026-12-03: "Hide Atlas from screen capture", one more bare toggle.
 # 36 since 2026-12-04: "Floating progress box", one more bare toggle.
-EXPECTED_ROWS = 40  # 40 with "Learn from my corrections" (mn-learn-corrections); 39 with "Offer to pick up where we left off" (mn-pick-up); 37 since "Match my style" (mn-match-style) joined, 38 with "Read the moment" (mn-read-moment), 2026-12-12
+EXPECTED_ROWS = 41  # 41 with "Ask how things went" (mn-follow-through); 40 with "Learn from my corrections" (mn-learn-corrections); 39 with "Offer to pick up where we left off" (mn-pick-up); 37 since "Match my style" (mn-match-style) joined, 38 with "Read the moment" (mn-read-moment), 2026-12-12
 
 #: The rows that are not settings switches, with the reason. These are in
 #: SETTINGS_ROWS (so the page and the table still agree) but carry
@@ -176,8 +176,8 @@ def t_the_count_is_what_it_is():
     # 2026-11-03: the setup row carries a label id too, so 25 bare + 8 with id.
     # 2026-11-04: hands-free mode's `hf-enabled` is one more BARE toggle
     # (`<label class="toggle">` with no id), so 26 bare + 8 with id.
-    check("32 of them are bare `<label class=\"toggle\">`, 8 carry a label id",
-          bare == 32 and len(page) - bare == 8,
+    check("33 of them are bare `<label class=\"toggle\">`, 8 carry a label id",
+          bare == 33 and len(page) - bare == 8,
           f"bare={bare}, with-id={len(page) - bare} - this is the trap that "
           f"produced the wrong '19'")
     check(f"all {EXPECTED_ROWS} desktop rows are described",
@@ -235,8 +235,9 @@ def t_setting_links_are_real():
     # setting, `match_style` ("turn off matching my style").
     # TWENTY-FIVE the same day: `mn-pick-up` with `pick_up`.
     # TWENTY-SIX the same day: `mn-learn-corrections` with `learn_corrections`.
-    check("twenty-six desktop rows are the same switch as a spoken setting",
-          len(linked) == 26, f"{linked} - if this grew, the row was given a setter")
+    # TWENTY-SEVEN the same day: `mn-follow-through` with `follow_through`.
+    check("twenty-seven desktop rows are the same switch as a spoken setting",
+          len(linked) == 27, f"{linked} - if this grew, the row was given a setter")
     # TWENTY-TWO SINCE 2026-11-04: `hf-enabled` (hands-free mode) joined the
     # linked rows with its own spoken setting, `handsfree`, so the switch can be
     # flipped by talking as well as by tapping.
@@ -316,13 +317,14 @@ def t_fallback_rows_are_the_known_eleven():
     words in the table are a FALLBACK. The list is a claim about the desktop
     JavaScript, so it is pinned here and explained."""
     want = ["sky-show", "voice-one-moment", "voice-heard-sound", "mn-humor",
-            "mn-match-style", "mn-read-moment", "mn-pick-up", "mn-learn-corrections", "coach-enabled", "sec-app-lock", "sec-private", "cv-face-switch",
+            "mn-match-style", "mn-read-moment", "mn-pick-up", "mn-learn-corrections", "mn-follow-through", "coach-enabled", "sec-app-lock", "sec-private", "cv-face-switch",
             "ws-enabled", "ws-ask", "hf-enabled"]
     got = sorted(r.dom_id for r in R.DESKTOP_ROWS if r.fallback)
     # TWELVE since 2026-12-12: mn-match-style's detail is the PC's own words.
     # THIRTEEN the same day: mn-read-moment's too. FOURTEEN with mn-pick-up.
     # FIFTEEN with mn-learn-corrections.
-    check("fifteen rows are marked as PC-worded, and they are the right fifteen",
+    # SIXTEEN with mn-follow-through.
+    check("sixteen rows are marked as PC-worded, and they are the right sixteen",
           got == sorted(want), f"{got}\nexpected {sorted(want)}")
     check("spd-accept is NOT one of them (its words are a local constant)",
           not R.setting_row("spd-accept").fallback)
@@ -422,8 +424,8 @@ def t_bool_settings_is_the_measured_thirteen():
     control is the Wi-Fi feature's own card, not a generated toggle row, while
     the chat phrases, the Live path and the phone contract are real.
     """
-    check("BOOL_SETTINGS holds its fifty spoken settings (vault_organizer and the three timeline sources joined 2026-12-11; match_style, read_moment, pick_up and learn_corrections 2026-12-12)",
-          len(R.BOOL_SETTINGS) == 50, str(len(R.BOOL_SETTINGS)))
+    check("BOOL_SETTINGS holds its fifty-one spoken settings (vault_organizer and the three timeline sources joined 2026-12-11; match_style, read_moment, pick_up, learn_corrections and follow_through 2026-12-12)",
+          len(R.BOOL_SETTINGS) == 51, str(len(R.BOOL_SETTINGS)))
 
 
 def main() -> int:

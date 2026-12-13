@@ -401,8 +401,13 @@ fn custom_change(raw: &serde_json::Value) -> Result<serde_json::Value, String> {
 /// The personal touches a page may switch (2026-12-12), each one boolean.
 /// The PC's table (`jarvis_manner.TOUCHES`) says what each MEANS; this only
 /// bounds which names and values a page may send.
-pub(crate) const TOUCHES: [&str; 4] =
-    ["match_style", "read_moment", "pick_up", "learn_corrections"];
+pub(crate) const TOUCHES: [&str; 5] = [
+    "match_style",
+    "read_moment",
+    "pick_up",
+    "learn_corrections",
+    "follow_through",
+];
 
 /// `{"match_style": true}` and the like: only known touch names, only
 /// booleans, at least one.

@@ -2220,7 +2220,7 @@ def t_the_card_sentence_is_only_where_a_card_really_is():
           FG.change_words(FG.row_by_id("manner")) == (
               'It has more than one switch: "humour", "matching my style", '
               '"reading the moment", "picking up where we left off", '
-              '"learning from my corrections". Say '
+              '"learning from my corrections", "asking how things went". Say '
               '"turn on <one of those>" for the one you mean; nothing changes '
               'until you name one.'),
           FG.change_words(FG.row_by_id("manner")))
