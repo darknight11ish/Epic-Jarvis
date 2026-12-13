@@ -275,6 +275,24 @@ def t_the_score_file_holds_numbers_only():
     check("a damaged line is skipped, not fatal", len(SC.history(p)) == 1)
 
 
+def t_the_score_file_is_trimmed_to_its_newest_rows():
+    p = _TMP / "trim" / "self-check.jsonl"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    for i in range(20):
+        SC.record({"overall": {"passed": i, "total": 20}}, f"run {i}", path=p, now=1790000000.0 + i)
+    before = p.read_text(encoding="utf-8")
+    SC._trim(p, keep=5, limit=10 ** 9)
+    check("a small file is left exactly as it was", p.read_text(encoding="utf-8") == before)
+    SC._trim(p, keep=5, limit=10)
+    rows = SC.history(p)
+    check("past the size limit only the newest rows stay",
+          [r["label"] for r in rows] == [f"run {i}" for i in range(15, 20)], [r["label"] for r in rows])
+    check("no half-written temporary file is left behind",
+          not (p.parent / (p.name + ".tmp")).exists())
+    check("the limit is generous: about two thousand runs, half a megabyte",
+          SC._KEEP_ROWS >= 1000 and SC._TRIM_AT >= 256 * 1024)
+
+
 def t_the_command_line_tool():
     tool = REPO / "tools" / "self_check.py"
     env = {k: v for k, v in os.environ.items() if k != "JARVIS_BACKEND"}

@@ -306,7 +306,13 @@ PER_TOOL_EXCEPT = {"browser_control": 600, "control_phone": 540,
                    # one free-text field would make the model hand-write a format
                    # it gets wrong. Paid only on a turn that opens the `documents`
                    # group, never on the sixteen measured above.
-                   "my_files": 605,
+                   # RAISED 605 -> 645 on 2026-12-12, by the same rule, for the
+                   # recording transcripts (`transcribe` and `transcripts`: one
+                   # recording into ONE new transcript file beside it after one card,
+                   # and how those are going; jarvis_transcripts.py). Measured 639:
+                   # two action names, one description line and a longer `path` hint.
+                   # Paid only on a turn that opens the `documents` group.
+                   "my_files": 645,
                    # set_reminder (2026-11-09, wave 13): the parameter text now
                    # carries the rule that fixed the owner's live bug - the
                    # whole sentence became the reminder's title - so it says the
