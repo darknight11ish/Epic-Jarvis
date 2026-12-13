@@ -638,6 +638,73 @@ STREAM_NOT_BUILT_REASON = ("Jarvis can't stream Live audio yet - the persistent 
 _STREAM_SINK = None
 
 
+#: "Live goes first" (the Atlas Live research plan's step 2, 2026-12-13): while
+#: a Live session is on, the PC's own background model work waits, so a Live
+#: turn never queues behind it. Only ONE model call runs at a time on this PC
+#: (OLLAMA_NUM_PARALLEL=1), so a background call that starts first makes the
+#: owner's next spoken question wait for it. Two kinds of background work ask
+#: the model by themselves today, and both wait:
+#:   * the learning pass, which runs after 45 seconds of quiet - a pause in a
+#:     Live conversation is exactly that. While Live is on, its own loop wakes
+#:     the learner every second, the same signal a new chat turn sends, so the
+#:     learner's quiet wait starts again and the pass runs after Live ends;
+#:   * the background job queue, ticked by the 30-minute heartbeat. A tick
+#:     that comes while Live is on is skipped; the next one runs it.
+#: OFF by default and a missing key is OFF, like every Live switch: nothing
+#: here has been measured on the owner's PC yet.
+GO_FIRST_SETTING = "go_first"
+
+
+def go_first_on() -> bool:
+    """`[live] go_first` - OFF unless it really says true."""
+    value = _live_cfg(GO_FIRST_SETTING, False)
+    if value is True:
+        return True
+    return isinstance(value, str) and value.strip().lower() in ("1", "true", "yes", "on")
+
+
+def background_waits(engine=None) -> bool:
+    """Should the PC's own background model work wait right now? True only
+    when `[live] go_first` is on AND a Live session is on (or paused). Never
+    raises: anything it cannot read means False, so a broken check can never
+    stop background work for good."""
+    try:
+        if not go_first_on():
+            return False
+        eng = engine if engine is not None else globals().get("ENGINE")
+        return bool(eng is not None and eng._on())
+    except Exception:
+        return False
+
+
+def _learner_objects() -> list:
+    """The HUD's learner, wherever the server runs from: `jarvis_hud` when
+    imported, `__main__` when started as a script. Only an object with the
+    learner's own wake signal (`_woken`, a threading.Event) counts."""
+    found = []
+    for name in ("jarvis_hud", "__main__"):
+        mod = sys.modules.get(name)
+        got = getattr(mod, "LEARNER", None) if mod is not None else None
+        woken = getattr(got, "_woken", None)
+        if got is not None and hasattr(woken, "set") and got not in found:
+            found.append(got)
+    return found
+
+
+def hold_learner(learners=None) -> int:
+    """Restart the learner's quiet wait, as a new chat turn would. Returns how
+    many learners were held. Wakes it ONLY - nothing is offered, read, kept or
+    dropped, and a pass already running is not stopped."""
+    held = 0
+    for got in (_learner_objects() if learners is None else learners):
+        try:
+            got._woken.set()
+            held += 1
+        except Exception:
+            continue
+    return held
+
+
 def stream_enabled() -> bool:
     """The `[live] stream` switch: OFF by default, and a missing key is OFF.
 
@@ -1930,6 +1997,11 @@ class Live:
                 self.last_tick = now
                 if loop:
                     self.last_loop_tick = now
+                    # Live goes first (`[live] go_first`): keep the learner
+                    # waiting while the session is on. Only on the loop's own
+                    # ticks, so a status read never does it.
+                    if background_waits(self):
+                        hold_learner()
                 # The starting sign ends when the speech engines' warm reports,
                 # or after START_MAX_S whatever happens - so "Starting..." is
                 # never a state the session can be stuck in.
