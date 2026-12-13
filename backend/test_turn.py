@@ -468,20 +468,20 @@ def t_the_window_says_when_it_opened_with_hey_atlas():
     with mock.patch.object(T, "_load", return_value=(s, "input_features")), \
             mock.patch.dict(sys.modules, {"jarvis_wakeword": fake_ww}), \
             mock.patch.object(S, "_wake_enabled", return_value=True):
-        code, out = T.handle(clip)
+        code, answer = T.handle(clip)
     check("wake heard in the opening seconds: the answer says so",
-          code == 200 and out.get("wake") == {"heard": True}, (code, out))
+          code == 200 and answer.get("wake") == {"heard": True}, (code, answer))
     check("...and only the opening 2.5 s were searched",
           abs(seen.get("seconds", 0) - T.WAKE_PEEK_SECONDS) < 0.01, seen)
     check("...and the turn answer itself is unchanged",
-          out.get("available") is True and out.get("complete") is False, out)
+          answer.get("available") is True and answer.get("complete") is False, answer)
 
     with mock.patch.object(T, "_load", return_value=(s, "input_features")), \
             mock.patch.dict(sys.modules, {"jarvis_wakeword": fake_ww}), \
             mock.patch.object(S, "_wake_enabled", return_value=False):
-        code, out = T.handle(clip)
+        code, answer = T.handle(clip)
     check("listening for the phrase is off: no wake field at all",
-          code == 200 and "wake" not in out, out)
+          code == 200 and "wake" not in answer, answer)
 
     no_model = types.SimpleNamespace(
         spot=lambda x, r: types.SimpleNamespace(ran=False, heard=False),
@@ -489,18 +489,18 @@ def t_the_window_says_when_it_opened_with_hey_atlas():
     with mock.patch.object(T, "_load", return_value=(s, "input_features")), \
             mock.patch.dict(sys.modules, {"jarvis_wakeword": no_model}), \
             mock.patch.object(S, "_wake_enabled", return_value=True):
-        code, out = T.handle(clip)
+        code, answer = T.handle(clip)
     check("no spotter could run: no wake field, so no cue is made up",
-          code == 200 and "wake" not in out, out)
+          code == 200 and "wake" not in answer, answer)
 
     def broken(x, r):
         raise RuntimeError("boom")
     with mock.patch.object(T, "_load", return_value=(s, "input_features")), \
             mock.patch.dict(sys.modules, {"jarvis_wakeword": types.SimpleNamespace(spot=broken, to_16k=fake_ww.to_16k)}), \
             mock.patch.object(S, "_wake_enabled", return_value=True):
-        code, out = T.handle(clip)
+        code, answer = T.handle(clip)
     check("a broken spotter costs the cue, never the turn answer",
-          code == 200 and "wake" not in out and out.get("available") is True, out)
+          code == 200 and "wake" not in answer and answer.get("available") is True, answer)
 
     import threading as _th
     gate = _th.Event()
@@ -513,11 +513,11 @@ def t_the_window_says_when_it_opened_with_hey_atlas():
             mock.patch.object(S, "_wake_enabled", return_value=True):
         import time as _t
         t0 = _t.monotonic()
-        code, out = T.handle(clip)
+        code, answer = T.handle(clip)
         took = _t.monotonic() - t0
     gate.set()
     check("a slow spotter is not waited for past WAKE_PEEK_WAIT",
-          "wake" not in out and took < T.WAKE_PEEK_WAIT + 1.0, (took, out))
+          "wake" not in answer and took < T.WAKE_PEEK_WAIT + 1.0, (took, answer))
 
 
 if __name__ == "__main__":
