@@ -1795,10 +1795,10 @@ def t_a_click_that_leads_to_webmail_is_outside_every_fence():
     with NoRealAction():
         p = B.plan("read", "s", [{"action": "read_page", "value": "0", "why": "x"}],
                    allowed_domains=["google.com"], read=lambda _s: page(
-                       url="https://www.google.com/"))
+                       url="https://news.google.com/"))
     fence = B._fence_for(p)
     check("CONTROL: an ordinary page in the fence is allowed",
-          fence("https://www.google.com/search?q=x"))
+          fence("https://news.google.com/topics?q=x"))
     check("a webmail page under an allowed domain is not", not fence(
         "https://mail.google.com/mail/u/0/"))
     words = B._outside_words("the page went to", "https://mail.google.com/mail/u/0/")
