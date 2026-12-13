@@ -611,6 +611,9 @@ fn main() {
             // "Reading a website you named" (2026-12-12): "ask" at once;
             // "app"/"file" one card plus Windows Hello on the PC, held.
             "set_browser_trust",
+            // "Remembering how to use an app" (2026-12-12): "offer"/"off" and
+            // a Forget at once; "auto" one card plus Windows Hello, held.
+            "set_app_notes",
             "set_tool_enabled",
             // Several tools ON with ONE card (2026-12-01).
             "set_tools_enabled_many",

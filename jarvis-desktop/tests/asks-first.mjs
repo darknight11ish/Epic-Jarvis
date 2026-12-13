@@ -70,6 +70,11 @@ import {
   notSwitchableView,
   vaultSwitchView,
   WAITING,
+  APP_NOTES_MODES,
+  APP_NOTES_NONE,
+  APP_NOTES_PC_ONLY,
+  appNotesView,
+  readAppNotes,
 } from "../src/asks-first.js";
 import * as K from "./uikit.mjs";
 
@@ -431,6 +436,39 @@ await check("the lights switch: ON held on a stale link, OFF never, waiting said
   assert.equal(lightsView(waiting, true).checked, true);
 });
 
+await check("app notes: offer and off never held, auto the PC only, Forget per note", async () => {
+  const pc = readAsksFirst(C.pc_shipped).appNotes;
+  assert.ok(pc, "the PC sends the app-notes block");
+  assert.deepEqual(pc.choices.map((c) => c.id), [...APP_NOTES_MODES]);
+  assert.equal(pc.mode, "offer", "offering one card per note is the shipped default");
+  const v = appNotesView(pc, true);
+  assert.equal(v.show, true);
+  assert.deepEqual(v.choices.map((c) => c.disabled), [false, false, false]);
+  assert.equal(v.choices.find((c) => c.checked).id, "offer");
+  assert.equal(v.empty, APP_NOTES_NONE, "no notes yet says so");
+  const stale = appNotesView(pc, false);
+  assert.deepEqual(stale.choices.map((c) => [c.id, c.disabled]),
+    [["offer", false], ["auto", true], ["off", false]], "only auto is held on a stale link");
+  const phone = appNotesView(readAsksFirst(C.phone_shipped).appNotes, true);
+  assert.ok(phone.lines.includes(APP_NOTES_PC_ONLY), "the phone is told auto is the PC's");
+  assert.equal(phone.choices.find((c) => c.id === "auto").disabled, true);
+  assert.equal(phone.choices.find((c) => c.id === "off").disabled, false,
+    "stricter choices work from the phone");
+  const waiting = appNotesView(readAppNotes({ ...C.pc_shipped.app_notes,
+    waiting: { mode: "auto", said: "Waiting for your approval." } }), true);
+  assert.ok(waiting.lines.includes("Waiting for your approval."));
+  assert.equal(waiting.choices.find((c) => c.id === "auto").disabled, true);
+  const listed = readAppNotes({ ...C.pc_shipped.app_notes, notes: [
+    { id: "n_1", app: "Spotify", text: "Search is the second tab.", how: "offered" },
+    { id: "../etc", app: "Bad", text: "an id that is not one", how: "auto" }] });
+  assert.deepEqual(listed.notes.map((n) => n.id), ["n_1"], "a note with a bad id is dropped");
+  assert.equal(appNotesView(listed, true).empty, "");
+  assert.equal(readAppNotes(null), null, "an older PC has no block");
+  assert.equal(appNotesView(null, true).show, false);
+  const html = read("src/settings.html");
+  assert.ok(html.includes('id="af-app-notes"'), "the page has the app-notes container");
+});
+
 /* ── Settings ─────────────────────────────────────────────────────────── */
 
 const { base, close } = await K.serve();
@@ -658,13 +696,13 @@ await check("CONTROL: Settings only; Rust refuses an action off the list; no app
   const sets = toml.split("[[set]]");
   const settingsSet = sets.find((s) => s.includes('identifier = "settings-surface"'));
   for (const p of ["allow-get-asks-first", "allow-set-asks-first", "allow-set-lights-without-card",
-    "allow-set-tool-enabled", "allow-set-browser-trust"]) {
+    "allow-set-tool-enabled", "allow-set-browser-trust", "allow-set-app-notes"]) {
     assert.ok(settingsSet.includes(`"${p}"`), p);
     assert.equal(sets.filter((s) => s.includes(`"${p}"`)).length, 1, `${p} in one set only`);
   }
   const build = read("src-tauri/build.rs");
   for (const c of ["get_asks_first", "set_asks_first", "set_lights_without_card",
-    "set_tool_enabled", "set_browser_trust"]) {
+    "set_tool_enabled", "set_browser_trust", "set_app_notes"]) {
     assert.ok(build.includes(`"${c}"`), c);
   }
   const rs = read("src-tauri/src/asks_first.rs");

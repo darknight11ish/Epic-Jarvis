@@ -91,6 +91,23 @@ export const BROWSER_PC_ONLY =
   "\"Always ask\" works from anywhere.";
 
 /**
+ * "Notes Atlas keeps about your apps" (2026-12-13): its own block with three
+ * choices, sent as {"action": APP_NOTES_ACTION, "mode"}, and a Forget on each
+ * saved note, sent as {"action": APP_NOTES_ACTION, "forget": id}. "offer" and
+ * "off" are at once from anywhere; "auto" is the PC only, one card plus
+ * Windows Hello. Forget is at once from anywhere.
+ */
+export const APP_NOTES_ACTION = "app_notes";
+export const APP_NOTES_MODES = Object.freeze(["offer", "auto", "off"]);
+export const APP_NOTES_PC_ONLY =
+  "Letting Atlas save app notes without a card can only be chosen on the PC " +
+  "(Settings, What asks first), with an approval card and Windows Hello. " +
+  "The other two choices work from anywhere.";
+export const APP_NOTES_NONE = "No app notes are saved yet.";
+export const APP_NOTES_FORGET_ASK = (app) =>
+  `Forget this note about ${app || "this app"}? This cannot be undone.`;
+
+/**
  * Every tool an app may switch ON - `jarvis_asks_first.TOOLS_SWITCHABLE`,
  * 75 at 2026-11-14 (74 at 2026-11-11, 67 at 2026-11-10; 60 at 2026-11-05: 48 at 2026-11-04, plus
  * the six on-demand GitHub tools that landed with the GitHub tools branch, the
@@ -448,6 +465,7 @@ export function readAsksFirst(answer) {
     tools: readTools(a.tools),
     lockdown: readLockdown(a.lockdown),
     browser: readBrowser(a.browser),
+    appNotes: readAppNotes(a.app_notes),
   };
 }
 
@@ -473,6 +491,53 @@ export function readBrowser(b) {
     last: last ? text(last.message) : "",
     canLoosen: b.can_loosen === true,
   };
+}
+
+/** `view.appNotes`, read. null from a PC older than 2026-12-13. */
+export function readAppNotes(n) {
+  if (!n || typeof n !== "object" || !APP_NOTES_MODES.includes(n.mode)
+      || !Array.isArray(n.choices)) return null;
+  const choices = n.choices
+    .filter((c) => c && typeof c === "object" && APP_NOTES_MODES.includes(c.id))
+    .map((c) => ({ id: c.id, label: text(c.label), pros: text(c.pros), cons: text(c.cons) }));
+  const notes = (Array.isArray(n.notes) ? n.notes : [])
+    .filter((x) => x && typeof x === "object" && /^[A-Za-z0-9_-]{1,64}$/.test(String(x.id)))
+    .map((x) => ({ id: String(x.id), app: text(x.app), text: text(x.text), how: text(x.how) }));
+  const w = n.waiting && typeof n.waiting === "object" ? n.waiting : null;
+  const last = n.last && typeof n.last === "object" ? n.last : null;
+  return {
+    mode: n.mode,
+    label: text(n.label),
+    detail: text(n.detail),
+    why: text(n.why),
+    choices,
+    notes,
+    waiting: w ? { mode: text(w.mode), said: text(w.said) } : null,
+    last: last ? text(last.message) : "",
+    canLoosen: n.can_loosen === true,
+  };
+}
+
+/**
+ * The app-notes block: {show, lines, choices: [{id, label, pros, cons,
+ * checked, disabled}], notes, empty}. "offer" and "off" are never held;
+ * "auto" needs the PC, a live link, and no card already waiting.
+ */
+export function appNotesView(n, live) {
+  if (!n) return { show: false, lines: [], choices: [], notes: [], empty: "" };
+  const lines = [];
+  if (n.why) lines.push(n.why.charAt(0).toUpperCase() + n.why.slice(1) + ".");
+  if (n.waiting) lines.push(n.waiting.said);
+  else if (n.last) lines.push(n.last);
+  if (!n.canLoosen) lines.push(APP_NOTES_PC_ONLY);
+  else if (!live && !n.waiting) lines.push(STALE);
+  const choices = n.choices.map((c) => ({
+    ...c,
+    checked: c.id === n.mode,
+    disabled: c.id === "auto" ? (!n.canLoosen || !live || Boolean(n.waiting)) : false,
+  }));
+  return { show: true, lines, choices, notes: n.notes,
+    empty: n.notes.length ? "" : APP_NOTES_NONE };
 }
 
 /**
