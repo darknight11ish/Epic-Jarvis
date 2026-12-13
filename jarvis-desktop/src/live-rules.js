@@ -37,7 +37,7 @@
  * Pure: no DOM, no Tauri - so node can run it (tests/jarvis-live.mjs).
  */
 
-export const TITLE = "Jarvis Live";
+export const TITLE = "Atlas Live";
 export const DOT = " · ";
 export const LINK_WORDS = "Paused: link lost - Live carries on when the link is back";
 /** The PC only (live.rs): Windows' lock screen could not be read, so Live
@@ -56,12 +56,12 @@ export const SEEN = Object.freeze({
   // Live is a button on the same card, so the sentence teaches only the
   // spoken phrase that ends Live by voice.
   end_hint: "To end, say \"Okay Atlas, that's all for now\".",
-  call_unknown: "Jarvis can't tell when you're on a call - use Mic off",
+  call_unknown: "Atlas can't tell when you're on a call - use Mic off",
   move: "Live is on your {device} - move it here?",
-  elsewhere: "Jarvis Live is on your {device}",
-  not_for_me: "(not for Jarvis)",
+  elsewhere: "Atlas Live is on your {device}",
+  not_for_me: "(not for Atlas)",
   trouble: "Heard you, but the words couldn't be made out - say it again",
-  busy_mic: "Jarvis Live is already listening - just talk",
+  busy_mic: "Atlas Live is already listening - just talk",
   temporary_on: "Incognito is on - this Live session will not be kept in History.",
 });
 

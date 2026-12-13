@@ -83,7 +83,7 @@ object MicWords {
      * @param voiceOffered `VoiceStatus.canPushToTalk` - false on a PC whose
      *   voice check is not trained, and on one with no transcription engine.
      * @param bargeIn this press will stop the reply that is still arriving:
-     *   "Stop speaking when I press the mic" is ON and Jarvis is speaking
+     *   "Stop speaking when I press the mic" is ON and Atlas is speaking
      *   ([com.jarvis.client.voice.MicBargeIn]). Then the button is enabled and
      *   [ANSWERING] is not shown, because "wait for it to finish" is no longer
      *   what the press does.

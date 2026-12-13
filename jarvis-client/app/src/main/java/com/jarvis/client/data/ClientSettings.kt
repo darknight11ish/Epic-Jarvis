@@ -130,7 +130,7 @@ class ClientSettings(context: Context) : HostSource {
      * I want it to interrupt its response and process the new thing I said. also
      * add this to the settings as a changeable Default"*.
      *
-     * On, a press of the microphone while Jarvis is speaking stops the reply at
+     * On, a press of the microphone while Atlas is speaking stops the reply at
      * once (the stop word's own [com.jarvis.client.voice.VoiceSession.stopSpeaking])
      * and starts listening for the next thing - the desktop's talk button
      * behaviour. Off is the old behaviour: the press waits for the reply to

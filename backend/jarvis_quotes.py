@@ -248,7 +248,7 @@ def today_line(now: Optional[float] = None) -> str:
 KIND = "quote"
 NOUN = "quote of the day"
 #: All a locked phone, or a toast while App lock is on, may show.
-LOCK_SCREEN = "Jarvis: a quote is ready."
+LOCK_SCREEN = "Atlas: a quote is ready."
 CARD_NOTE = (
     "Each time, Jarvis picks a quote from a list kept on your PC - real, "
     "public-domain quotations with the author, the work and the year. The same "

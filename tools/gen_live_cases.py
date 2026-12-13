@@ -37,7 +37,7 @@ and must be the SAME on both:
               ("- the red", "One you mean", "Prefer") is never offered: no
               buttons rather than wrong ones
   side_talk   an answer that is only the side-talk marker is never spoken
-              and shows as "(not for Jarvis)"; speech waits while an answer
+              and shows as "(not for Atlas)"; speech waits while an answer
               could still turn out to be the marker
   barge       interrupting in Live: another voice starting LOWERS Jarvis's
               volume; it stops only when the PC says it was the owner

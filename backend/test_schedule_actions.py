@@ -239,7 +239,7 @@ def t_a_file_is_confined_to_the_folders_and_the_extension_list() -> None:
     outside = Path(tempfile.gettempdir()) / "not-in-a-listed-folder.png"
     outside.write_bytes(b"x")
     got, sentence = refused(lambda: add(w, action={"kind": "open-file", "path": str(outside)}),
-                            "not in a folder Jarvis may look in")
+                            "not in a folder Atlas may look in")
     check("a file outside every listed folder is refused at save", got, sentence)
 
     # The extension is the boundary: "open a file" means "run whatever is
@@ -660,7 +660,7 @@ def t_a_folder_removed_from_settings_is_reported_too() -> None:
     finally:
         S._documents = shim
     check("a file no longer in any listed folder is reported on the row",
-          "not in a folder Jarvis may look in" in fired.get("action_problem", ""), fired)
+          "not in a folder Atlas may look in" in fired.get("action_problem", ""), fired)
 
 
 def t_a_damaged_action_fails_safe() -> None:

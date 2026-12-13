@@ -1406,7 +1406,7 @@ class MainActivity : FragmentActivity() {
                 JarvisRuntime.settings.setHapticLevel(lvl)
                 com.jarvis.client.ui.Haptics.play(com.jarvis.client.ui.HapticCue.APPROVED)
             },
-            // The owner's 2026-11-13 switch: while Jarvis is speaking, a press
+            // The owner's 2026-11-13 switch: while Atlas is speaking, a press
             // of the microphone stops the reply and starts listening. ON by
             // default, and this phone's alone - the words still go to the PC's
             // own voice route exactly as before.

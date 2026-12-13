@@ -10536,7 +10536,7 @@ object JarvisRuntime {
         if (_liveFlash.value.thinking) _liveFlash.value = LiveFlash()
     }
 
-    /** A Live answer that was side talk: "(not for Jarvis)" on the sign for a moment. */
+    /** A Live answer that was side talk: "(not for Atlas)" on the sign for a moment. */
     fun liveSideTalk() {
         _liveFlash.value = LiveFlash(sideTalk = true, until = SystemClock.elapsedRealtime() + LIVE_FLASH_MS)
     }

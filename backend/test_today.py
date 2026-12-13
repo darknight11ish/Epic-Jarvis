@@ -407,7 +407,7 @@ def t_active_next_steps():
     import jarvis_goals as G
     import jarvis_projects as P
     s, clock, events, cards = fresh()
-    S.register_kind(G.KIND, "goal check-in", "Jarvis: a goal check-in is due.",
+    S.register_kind(G.KIND, "goal check-in", "Atlas: a goal check-in is due.",
                     **G.KIND_OPTIONS)
     goals = G.Goals(path=TMP / "goals.db", clock=clock, scheduler=s)
     draft = goals.create("Learn to sail")

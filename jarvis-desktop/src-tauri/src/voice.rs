@@ -2219,7 +2219,7 @@ fn continue_without_echo_cancelling(
                     echo_cancelling: false,
                     microphone: default_microphone_name(),
                     note: Some(
-                        "Echo cancelling stopped working, so Jarvis is listening through the \
+                        "Echo cancelling stopped working, so Atlas is listening through the \
                          ordinary microphone now. \"Stop\" may not be heard while Jarvis talks."
                             .to_string(),
                     ),

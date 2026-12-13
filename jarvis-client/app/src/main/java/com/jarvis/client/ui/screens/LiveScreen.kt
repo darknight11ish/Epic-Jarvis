@@ -156,7 +156,7 @@ private fun LiveFacePane(face: LiveFace, modifier: Modifier = Modifier) {
  *   (docs/CRITTERS.md) - and it takes the larger share of the screen, with
  *   the sign, the captions and the buttons scrolling in what is left.
  * - This Live session's question and answer as captions (side talk shows
- *   "(not for Jarvis)"), and the tap buttons after a spoken question, which
+ *   "(not for Atlas)"), and the tap buttons after a spoken question, which
  *   send those words as TYPED ones - answered on screen, keeping Live open.
  * - THERE IS NO TYPING BOX (the owner, 2026-10-13: "if im in jarvis live i
  *   probably dont need the type to jarvis typed answers stay on screen").
@@ -457,7 +457,7 @@ fun LiveScreen(
             }
 
             // This session's question and answer, as captions. Side talk is
-            // never spoken, and shown as "(not for Jarvis)". Nothing from the
+            // never spoken, and shown as "(not for Atlas)". Nothing from the
             // chat before Live started (a new Live session is a new chat).
             if (on) {
                 Plate {

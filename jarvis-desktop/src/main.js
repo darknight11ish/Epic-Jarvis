@@ -1578,7 +1578,7 @@ async function continueChat(id, { moved = false } = {}) {
   state.thread = kept.slice();
   state.conversationId = id;
   state.lastTurnAt = Date.now();
-  openCard(moved ? "Jarvis Live" : "Continuing a chat");
+  openCard(moved ? "Atlas Live" : "Continuing a chat");
   await refreshThreadHidden();
   const lines = [moved ? MOVED_HERE : continuedLine(conv && conv.title)];
   if (!kept.length && !moved) lines.push(CONTINUED_NOTHING);
@@ -4899,7 +4899,7 @@ function finishStream(phase, statusText) {
   // said.
   const question = state.turnQuestion;
   state.turnQuestion = null;
-  // Jarvis Live's side talk: "(not for Jarvis)", not kept, never spoken.
+  // Jarvis Live's side talk: "(not for Atlas)", not kept, never spoken.
   const sideTalk = phase !== "error" && liveSideTalk();
   // A crisis turn (the PC's own flag): its question and its help answer stay
   // on screen as the current answer, but never join the thread or what the
@@ -7127,7 +7127,7 @@ onEvent(createReadAloudStop({
      answered with the marker only);
    - never speaks side talk: an answer that is only "[not for me]" leaves
      the answer on screen as it was (a crisis help panel included), shows
-     "(not for Jarvis)" on the sign for a moment, and is left out of the
+     "(not for Atlas)" on the sign for a moment, and is left out of the
      conversation - the PC does not keep it either;
    - after a spoken answer that ends with a question, shows tap buttons
      under the answer - each is sent as the owner's TYPED words (typed-turn
@@ -7180,7 +7180,7 @@ function liveExplained() {
 function paintLive() {
   if (!dom.liveStrip) return;
   const on = liveOnHere();
-  // One name, one state: the button is "Jarvis Live" and pressed while on.
+  // One name, one state: the button is "Atlas Live" and pressed while on.
   dom.liveToggle.setAttribute("aria-pressed", String(on));
   dom.liveToggle.title = on
     ? "Jarvis Live is on - click to end it"
@@ -7421,7 +7421,7 @@ function liveAnswerArrived() {
 }
 
 /** Called by `finishStream` before the answer is kept: side talk is never
- *  spoken, leaves what was on screen as it was, shows "(not for Jarvis)" on
+ *  spoken, leaves what was on screen as it was, shows "(not for Atlas)" on
  *  the sign, and is not kept in the conversation. */
 function liveSideTalk() {
   if (!state.liveTurn || !isSideTalk(state.buffer)) return false;
@@ -7984,7 +7984,7 @@ if (dom.liveToggle) {
 /** One fixed line, said on its own - not part of any answer, so none of an
  *  answer's queue or privacy rules apply to it, and it never stops one. */
 async function sayAside(line) {
-  // Never over an answer: a fixed line that arrives while Jarvis is speaking
+  // Never over an answer: a fixed line that arrives while Atlas is speaking
   // is DROPPED, not deferred - the rule the focus callout already follows
   // (`playFocusCallout`). Nothing is lost by dropping it: every caller also
   // puts the same words on screen (the timer's own toast, the Live strip,

@@ -299,14 +299,14 @@ object Schedule {
             "CI fails on owner/repo\" - add \"urgently\" to make it ring until you look. Setting one up " +
             "asks once with an approval card; when it happens, Atlas only tells you. If a watch stops " +
             "working, Atlas tells you once."
-    const val TELLME_LOCK_SCREEN = "Jarvis: something you asked to be told about happened."
+    const val TELLME_LOCK_SCREEN = "Atlas: something you asked to be told about happened."
 
     /**
      * A "tell me when" that cannot look (2026-09-28): all a notification says
      * while App lock or "Hide memory lists and chat history" is on, and all a
      * locked phone shows. The desktop's `TELLME_BROKEN_LOCK_SCREEN`.
      */
-    const val TELLME_BROKEN_LOCK_SCREEN = "Jarvis: a \"tell me when\" cannot look right now."
+    const val TELLME_BROKEN_LOCK_SCREEN = "Atlas: a \"tell me when\" cannot look right now."
 
     /**
      * "Remind me next time I talk about ..." (backend `jarvis_next_time.py`,
@@ -341,7 +341,7 @@ object Schedule {
      */
     const val QUOTE = "quote"
     const val QUOTE_TITLE = "Quote of the day"
-    const val QUOTE_LOCK_SCREEN = "Jarvis: a quote is ready."
+    const val QUOTE_LOCK_SCREEN = "Atlas: a quote is ready."
 
     /** A notification's title, by kind. The desktop's toast says the same. */
     fun title(kind: String): String = when (kind) {
@@ -357,14 +357,14 @@ object Schedule {
 
     /** What a locked screen may show, by kind, when the PC did not say. */
     fun lockScreen(kind: String): String = when (kind) {
-        "timer" -> "Jarvis: your timer is done."
-        "alarm" -> "Jarvis: alarm."
-        "reminder" -> "Jarvis: a reminder is due."
-        "todo" -> "Jarvis: a to-do item is due."
+        "timer" -> "Atlas: your timer is done."
+        "alarm" -> "Atlas: alarm."
+        "reminder" -> "Atlas: a reminder is due."
+        "todo" -> "Atlas: a to-do item is due."
         Briefing.KIND -> Briefing.LOCK_SCREEN
         TELLME -> TELLME_LOCK_SCREEN
         QUOTE -> QUOTE_LOCK_SCREEN
-        else -> "Jarvis: something is due."
+        else -> "Atlas: something is due."
     }
 
     /** The tag on a row, by kind. */

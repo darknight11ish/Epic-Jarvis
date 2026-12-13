@@ -252,9 +252,9 @@ if (!K) {
       assert.equal(seen[state].state, state, `${state} never reached the face`);
     }
     assert.equal(seen.unknown.state, "banked", "an unknown state was passed through");
-    assert.equal(seen.idle.label, "Jarvis is idle");
-    assert.equal(seen.error.label, "Jarvis has a problem");
-    assert.equal(seen.approval.label, "Jarvis is waiting for your decision");
+    assert.equal(seen.idle.label, "Atlas is idle");
+    assert.equal(seen.error.label, "Atlas has a problem");
+    assert.equal(seen.approval.label, "Atlas is waiting for your decision");
   });
 
   await check("not connected shows the hollow ring, not an error and not a doze", async () => {
@@ -262,7 +262,7 @@ if (!K) {
     await page.waitForTimeout(400);
     const s = await shown();
     assert.equal(s.offline, "true", "the frame was not told it is offline");
-    assert.equal(s.label, "Jarvis isn't connected");
+    assert.equal(s.label, "Atlas isn't connected");
     // The ring is the app's own (drawOfflineRing); this proves the flag that
     // turns it on arrived, which is all the bar is responsible for.
     assert.equal(s.state, "standby");

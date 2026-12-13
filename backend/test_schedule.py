@@ -425,7 +425,7 @@ def t_limits_say_why():
 #: A kind that repeats through the ONE card, like the morning briefing and
 #: "tell me when" (both registered by their own modules): the card path is
 #: tested on it, since plain alarms and reminders no longer have a card.
-S.register_kind("asktest", "test repeat", "Jarvis: a test repeat.", has_text=True,
+S.register_kind("asktest", "test repeat", "Atlas: a test repeat.", has_text=True,
                 repeatable=True)
 
 
@@ -1590,7 +1590,7 @@ def t_the_routes_answer():
               and out["todo"][0]["text"] == "post the letter" and out["available"] is True)
         code, out = S.handle_get(f"id={tid}")
         check("GET ?id=: one job", code == 200 and out["job"]["id"] == tid
-              and out["job"]["lock_screen"] == "Jarvis: your timer is done.")
+              and out["job"]["lock_screen"] == "Atlas: your timer is done.")
         check("GET ?id= for something gone: 404", S.handle_get("id=s0000000000")[0] == 404)
         check("act by id", S.handle_act({"id": tid, "do": "pause"})[0] == 200)
         check("a bad kind is 400", S.handle_add({"kind": "everything"})[0] == 400)
@@ -1599,9 +1599,9 @@ def t_the_routes_answer():
         check("the lock-screen words are the kind's, never the job's",
               {k.name: k.lock_screen for k in S.KINDS.values()
                if k.name in ("timer", "alarm", "reminder", "todo")} == {
-                  "timer": "Jarvis: your timer is done.", "alarm": "Jarvis: alarm.",
-                  "reminder": "Jarvis: a reminder is due.",
-                  "todo": "Jarvis: a to-do item is due."})
+                  "timer": "Atlas: your timer is done.", "alarm": "Atlas: alarm.",
+                  "reminder": "Atlas: a reminder is due.",
+                  "todo": "Atlas: a to-do item is due."})
     finally:
         S._SCHED = None
 
@@ -1609,7 +1609,7 @@ def t_the_routes_answer():
 def t_a_new_kind_plugs_in():
     use_tz("Europe/London")
     seen = []
-    S.register_kind("briefing", "morning briefing", "Jarvis: your briefing is ready.",
+    S.register_kind("briefing", "morning briefing", "Atlas: your briefing is ready.",
                     on_fire=lambda jid: seen.append(jid), owner_listed=True)
     try:
         w = World(local(2026, 9, 25, 6, 0), name="kind")
