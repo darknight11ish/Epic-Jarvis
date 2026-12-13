@@ -1,0 +1,1 @@
+- **Voice training on the desktop now records "Hey Atlas":** the first three rounds each end with one sentence that starts with the wake phrase your PC answers to, so the PC can learn how you say it, the same as the phone's training already did. Before, desktop training never recorded the wake phrase, so that check was never built from the desktop.
