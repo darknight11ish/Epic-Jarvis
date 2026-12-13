@@ -26,6 +26,7 @@ checks that the Linux branch stays switched off there.
 """
 from __future__ import annotations
 
+import ast
 import os
 import stat
 import sys
@@ -163,10 +164,19 @@ def main() -> int:
             print("NOT RUN  the Linux half: this is not Linux. It did NOT run, and it did NOT pass.")
             check("off Linux, the Linux lane branch stays switched off", L._linux_lanes() is False)
 
-        text = (HERE / "jarvis_model_lanes.py").read_text(encoding="utf-8")
-        check("the module never uses a shell", "shell=True" not in text)
-        progs = {line.split('["', 1)[1].split('"', 1)[0]
-                 for line in text.splitlines() if "_run([" in line}
+        tree = ast.parse((HERE / "jarvis_model_lanes.py").read_text(encoding="utf-8"))
+        calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call)]
+        shell = [n.lineno for n in calls for k in n.keywords
+                 if k.arg == "shell" and not (isinstance(k.value, ast.Constant)
+                                              and k.value.value is False)]
+        check("the module never uses a shell", shell == [], repr(shell))
+        progs = set()
+        for n in calls:
+            f = n.func
+            name = f.id if isinstance(f, ast.Name) else getattr(f, "attr", None)
+            if name == "_run" and n.args and isinstance(n.args[0], ast.List) \
+                    and n.args[0].elts and isinstance(n.args[0].elts[0], ast.Constant):
+                progs.add(n.args[0].elts[0].value)
         check("the only programs it runs are schtasks and systemctl",
               progs <= {"schtasks", "systemctl"} and "systemctl" in progs, repr(progs))
         base = REPO / "jarvis-backend" / "jarvis_model_lanes.py"
