@@ -5008,7 +5008,9 @@ function finishStream(phase, statusText) {
   state.voiceTurn = false;
   // No tool can start for this answer any more: no "One moment." after it.
   momentFlow.turnEnded();
-  if (wasVoiceTurn && !sideTalk && phase !== "error" && !speechMuted) {
+  // `answered`: an empty answer's buffer now holds only the "closed the
+  // stream" placeholder, which is for the screen and is never read aloud.
+  if (wasVoiceTurn && !sideTalk && phase !== "error" && !speechMuted && answered) {
     const remainder = state.buffer.slice(spokenUpTo).trim();
     if (remainder) enqueueSpeech(remainder);
   }
