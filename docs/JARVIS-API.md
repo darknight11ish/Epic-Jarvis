@@ -43270,3 +43270,16 @@ A new scheduler kind, `ai_job`, in `backend/jarvis_ai_jobs.py` (shipped whole, n
 - Also fixed: "every Monday at 8 remind me to take out the trash" (the time said first) is now a reminder instead of going to the model.
 - **Tests:** `backend/test_ai_jobs.py`. Not field-tested on a real PC or phone.
 
+## Calendar clash warnings (2026-12-12)
+
+`POST /api/calendar/add` and `POST /api/calendar/act` with `"do": "update"` now
+answer two more keys on success: `clashes`, a list of at most three other timed
+events on the Atlas calendar that overlap the saved one (each `{id, title, date,
+time, end_date, end_time}`, the first clashing occurrence of each, soonest first),
+and `clashes_more`, how many more were left out. When the list is not empty,
+`said` ends with one more sentence: `Heads up: it overlaps "<title>" on <day> at
+<HH:MM> to <HH:MM>.` The event is saved either way. All-day events never clash;
+an event with no end time counts as one minute long; a repeating event is checked
+over its next 31 days. Only the Atlas calendar is compared, never Google. Chat and
+Atlas Live add the same warning to "add ... to my calendar" and "move the ..."
+answers. Both apps already show `said` and hide it whole while titles are hidden.
