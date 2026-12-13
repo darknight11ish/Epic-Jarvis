@@ -27,7 +27,7 @@ import kotlinx.serialization.json.put
  *  * raise an approval card. Writing down your own training style is personal
  *    logging, like ticking a to-do, and the store is never learned from.
  *
- * Step 2 (section 243): the log. One entry is whatever the owner did - a
+ * Step 2 (section 244): the log. One entry is whatever the owner did - a
  * lift, bag rounds, a run, a note - with only the numbers they gave. Chat takes
  * the same entries by voice or text ("log 3 sets of 8 squats at 185"). Notes
  * are blanked while the private lists are hidden ([hideLog]).
@@ -394,7 +394,7 @@ object Workout {
     }
 
     // ------------------------------------------------------- progress ----
-    // Step 3 (section 244): history and bests per exercise, read from the log
+    // Step 3 (section 245): history and bests per exercise, read from the log
     // only. A best is a number the owner logged; nothing is estimated, scored
     // or compared with anyone, and a quiet week is never called a failure.
 

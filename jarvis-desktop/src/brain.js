@@ -11825,7 +11825,7 @@ function paintWorkout() {
   box.replaceChildren(...kids);
 }
 
-/* Step 2: the log (JARVIS-API.md section 243). Entries carry only the numbers
+/* Step 2: the log (JARVIS-API.md section 244). Entries carry only the numbers
    the owner gave; notes come back blank while the private lists are hidden.
    Adding and removing are held on a stale link, with no card. */
 
@@ -11962,7 +11962,7 @@ function workoutLogPart() {
   return out;
 }
 
-/* Step 3: progress (JARVIS-API.md section 244). Read only: bests and history
+/* Step 3: progress (JARVIS-API.md section 245). Read only: bests and history
    per exercise from the log. A best is a number the owner logged. */
 
 const wp = { view: null, error: "", loading: false, again: false, at: 0, open: new Set() };

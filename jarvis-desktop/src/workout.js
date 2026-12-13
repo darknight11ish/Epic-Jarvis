@@ -164,7 +164,7 @@ export function summaryLine(view) {
 }
 
 /* ==========================================================================
-   Step 2: the log (2026-12-12; JARVIS-API.md section 243). One entry is
+   Step 2: the log (2026-12-12; JARVIS-API.md section 244). One entry is
    whatever the owner did - a lift, bag rounds, a run, a note - with only the
    numbers they gave. Chat takes the same entries by voice or text
    ("log 3 sets of 8 squats at 185", "I did 20 push ups").
@@ -291,7 +291,7 @@ export function dayLabel(day, today) {
 }
 
 /* ==========================================================================
-   Step 3: progress (2026-12-12; JARVIS-API.md section 244). History and
+   Step 3: progress (2026-12-12; JARVIS-API.md section 245). History and
    bests per exercise, read from the log only. A best is a number the owner
    logged - nothing is estimated, scored or compared with anyone - and a quiet
    week is never called a failure.
