@@ -29,6 +29,7 @@ object CounterNotifier {
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(title)
                 .setContentText(DayCounters.LOCK_SCREEN)
+                .setLocalOnly(!JarvisRuntime.watchNotificationsAllowed())
                 .build()
             val notice = NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
