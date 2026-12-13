@@ -249,8 +249,8 @@
       "id": "undo-shelf",
       "feature": "undo",
       "title": "Undo a recent change",
-      "text": "Changes Atlas made for you can be undone from the Undo shelf, while they are still on it.",
-      "try": "Brain, Work, Undo shelf (on the phone: Jobs and approvals).",
+      "text": "When Atlas changes something for you, the answer shows an Undo button. Undo asks on one approval card before anything is put back.",
+      "try": "Under the answer that made the change, in the Jarvis bar or the phone's chat.",
       "words": [
         "undo",
         "oops",

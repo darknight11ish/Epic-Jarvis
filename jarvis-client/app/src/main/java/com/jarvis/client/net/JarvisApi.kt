@@ -529,9 +529,6 @@ class JarvisApi(
     suspend fun digest(): ApiResult<List<DigestItem>> =
         get("/api/digest", ListSerializer(DigestItem.serializer()), DIGEST_KEYS)
 
-    suspend fun undo(): ApiResult<List<UndoEntry>> =
-        get("/api/undo", ListSerializer(UndoEntry.serializer()), UNDO_KEYS)
-
     suspend fun jobs(): ApiResult<List<JobRecord>> =
         get("/api/jobs", ListSerializer(JobRecord.serializer()), JOB_KEYS)
 
@@ -1836,6 +1833,43 @@ class JarvisApi(
                         ApiResult.Failed(ApiError.BadToken)
                     } else {
                         ApiResult.Ok(InboxTidy.Reply(resp.code, obj))
+                    }
+                }
+            }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+        }
+
+    /**
+     * The Undo button under an answer ([UndoChange], 2026-12-13): a read of
+     * the receipts that answer named (`GET /api/receipts?ids=`), or ONE ask
+     * to put one back (`POST /api/receipts/<id>/undo`), which makes the PC
+     * raise its ONE `undo_action` approval card - this approves nothing. The
+     * path comes from [UndoChange.readPath] or [UndoChange.undoPath], and
+     * nothing outside `/api/receipts` is sent. The status and body come back
+     * whole: a 404 from a PC without the routes and the PC's own "no receipt
+     * with that id" read differently.
+     */
+    suspend fun receiptsCall(path: String, post: Boolean): ApiResult<UndoChange.Reply> =
+        withContext(Dispatchers.IO) {
+            if (!path.startsWith(UndoChange.LIST_PATH)) {
+                return@withContext ApiResult.Failed(ApiError.Malformed("not a receipts route"))
+            }
+            val target = url(path) ?: return@withContext ApiResult.Failed(noAddress())
+            val builder = Request.Builder().url(target)
+            if (post) {
+                builder.post("{}".toRequestBody("application/json".toMediaType()))
+            } else {
+                builder.get()
+            }
+            val req = builder.authed().build()
+            runCatching {
+                shortCall.newCall(req).execute().use { resp ->
+                    val text = resp.body?.string().orEmpty()
+                    val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }
+                        .getOrNull()
+                    if (resp.code == 401 || resp.code == 403) {
+                        ApiResult.Failed(ApiError.BadToken)
+                    } else {
+                        ApiResult.Ok(UndoChange.Reply(resp.code, obj))
                     }
                 }
             }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
@@ -3977,12 +4011,6 @@ class JarvisApi(
         postJson("/api/deny", SignedApproval.denyBody(id))
 
     /**
-     * The one state-changing thing a phone may drive, because it only ever
-     * moves toward a state the owner already had.
-     */
-    suspend fun revert(id: String): ApiResult<Unit> = postId("/api/undo/revert", id)
-
-    /**
      * Keeps or discards ONE proposed fact from `/api/memory/pending` (the
      * same route [probe] reads that section from). One integer id, one
      * decision - the extractor fills this queue on its own and there is no
@@ -4100,11 +4128,10 @@ class JarvisApi(
      * unsend after that, and a client that reported success anyway would be
      * telling exactly the lie this feature exists to avoid.
      *
-     * The handle comes from the undo shelf (`GET /api/undo`), the same list
-     * the desktop's Brain window takes it from: an entry with `category:
-     * "hold"` and `detail.handle` - see [UndoEntry.holdHandle]. No
+     * The handle used to come from the undo shelf (`GET /api/undo`), which
+     * was retired on 2026-12-13 because nothing on the PC filled it. No
      * `GET /api/holds` was invented for it (an earlier draft did, and it was
-     * rightly removed).
+     * rightly removed), so nothing on the phone offers this today.
      */
     suspend fun cancelHold(handle: String): ApiResult<Unit> =
         postJson("/api/holds/cancel", """{"handle":${quote(handle)}}""")
@@ -4965,7 +4992,6 @@ class JarvisApi(
          */
         val PENDING_KEYS = listOf("pending", "items")
         val DIGEST_KEYS = listOf("digest", "items", "entries")
-        val UNDO_KEYS = listOf("shelf", "undo", "items")
         val JOB_KEYS = listOf("jobs", "items")
 
         const val SOURCE_PUSH_TO_TALK = "push_to_talk"

@@ -985,9 +985,10 @@ fun BrainScreen(
                                         // what is known and points where a held message would
                                         // be, rather than naming a cause (docs/JARVIS-API.md,
                                         // the /api/status row).
-                                        "Atlas reports something held back. If it is a message " +
-                                            "waiting in its send window, the undo shelf under Jobs and approvals lists " +
-                                            "it and Stop sending is there.",
+                                        // The undo shelf this used to point to was retired on
+                                        // 2026-12-13 (nothing ever filled it), so it names no place.
+                                        "Atlas reports something held back, such as a message " +
+                                            "still waiting in its send window.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = chrome.warnInk,
                                     )

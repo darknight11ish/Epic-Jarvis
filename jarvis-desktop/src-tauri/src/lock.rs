@@ -2244,6 +2244,7 @@ mod capture_probe {
             include_str!("brain/sources.rs"),
             include_str!("brain/support.rs"),
             include_str!("brain/topics.rs"),
+            include_str!("brain/undo_change.rs"),
             include_str!("brain/used.rs"),
             include_str!("brain/widgets.rs"),
             include_str!("brain/youtube.rs"),

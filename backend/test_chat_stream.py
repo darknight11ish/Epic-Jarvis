@@ -703,9 +703,8 @@ def t_a_change_the_answer_made_is_named_for_its_undo_button():
     `jarvis_undo` in a whole body) - and only while it can still be undone."""
     import os
     import shutil
-    scratch = HERE / "_chat_stream_undo_tmp"
-    shutil.rmtree(scratch, ignore_errors=True)
-    scratch.mkdir(parents=True, exist_ok=True)
+    import tempfile
+    scratch = Path(tempfile.mkdtemp(prefix="chat_stream_undo_"))
     old_env = {k: os.environ.get(k) for k in ("JARVIS_RECEIPTS_DB", "OPENJARVIS_CONFIG_DIR")}
     os.environ["JARVIS_RECEIPTS_DB"] = str(scratch / "receipts.db")
     os.environ["OPENJARVIS_CONFIG_DIR"] = str(scratch)

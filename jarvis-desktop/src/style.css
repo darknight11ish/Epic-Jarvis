@@ -3405,6 +3405,34 @@ thead .st-cell {
   color: var(--text-faint);
 }
 
+/* The Undo button under an answer that changed something (undo-change.js):
+   one row per change the PC says can still be undone, and the PC's own
+   sentence once its approval card has been answered. */
+.undo-change {
+  margin: 8px 0 0;
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+
+.undo-change[hidden] {
+  display: none;
+}
+
+.undo-change-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.undo-change-text,
+.undo-change-note {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+
 .photo-proposal {
   display: flex;
   flex-direction: column;

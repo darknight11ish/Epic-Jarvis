@@ -811,59 +811,6 @@ data class AttentionResponse(
     )
 }
 
-// ----------------------------------------------------------------- undo ----
-
-@Serializable
-data class UndoEntry(
-    val id: String,
-    val label: String = "",
-    val what: String = "",
-    val reversible: Boolean = false,
-    /** Present when it cannot be undone. Listed anyway — see JARVIS-EXPLAINED §3. */
-    val reason: String? = null,
-    @SerialName("at_ms") val atMs: Long = 0,
-    /**
-     * The shelf's own category. `"hold"` is a message still inside its send
-     * window - it has not gone yet and can be stopped. Read the same way the
-     * desktop's Brain window reads it (`brain.js` renderUndo: `category ===
-     * "hold"` with `detail.handle`). Neither client has seen the backend's
-     * `jarvis_undo.py`, so this is the desktop's reading, not a confirmed
-     * shape - absent fields simply mean no Stop button.
-     */
-    val category: String? = null,
-    val detail: JsonObject? = null,
-    /*
-     * The desktop's names for the same row (brain.js renderUndo): `action` or
-     * `kind` for what happened, and `revertible`. jarvis_undo.py lives only
-     * on the owner's PC and neither app has seen it; the desktop's names
-     * match the config's own word ("non-revertible", jarvis-framework.toml),
-     * so they are at least as likely. Both sets are read, on both apps, and
-     * [title] / [canRevert] pick whichever the server sent. (The desktop
-     * also shows `target`; the phone deliberately shows no more than it did.)
-     */
-    val action: String? = null,
-    val kind: String? = null,
-    val revertible: Boolean? = null,
-) {
-    /** What happened, in whichever field the server used. */
-    val title: String
-        get() = label.ifBlank { what }.ifBlank { action.orEmpty() }.ifBlank { kind.orEmpty() }
-            .ifBlank { "(action)" }
-
-    /** Undoable, by either name. */
-    val canRevert: Boolean
-        get() = reversible || revertible == true
-
-    /** The handle `/api/holds/cancel` takes, when this entry is a live hold. */
-    val holdHandle: String?
-        get() = if (category == "hold") {
-            (detail?.get("handle") as? JsonPrimitive)?.takeIf { it.isString }?.content
-                ?.takeIf { it.isNotBlank() }
-        } else {
-            null
-        }
-}
-
 @Serializable
 data class JobRecord(
     val id: String,
@@ -881,7 +828,7 @@ data class JobRecord(
     /*
      * The desktop's names (brain.js renderJobs): `handler`, `caps`,
      * `tainted`. jarvis_jobs.py is only on the owner's PC, so both sets are
-     * read - see [UndoEntry]'s note. `tainted` is kept apart from `private`:
+     * read. `tainted` is kept apart from `private`:
      * the desktop says it means the job read private data and stays local,
      * which is not the same promise.
      */

@@ -117,7 +117,7 @@ class MenuVisibilityTest {
             "brain.tab.trust", "brain.tab.watch", "entry.help", "entry.settings", "safety.approvals",
             "safety.stale-link", "safety.crisis-help", "safety.stop-everything", "safety.live-stop",
             "entry.checks", "brain.now.budget", "brain.trust.rush-latch", "settings.devices",
-            "brain.work.undo", "brain.work.coming-up", "brain.memory.waiting",
+            "brain.work.coming-up", "brain.memory.waiting",
         )) {
             assertTrue("$id must be in NEVER_HIDE", id in never)
         }
