@@ -29,6 +29,7 @@ No pytest, no network, no model.
 """
 from __future__ import annotations
 
+import ast
 import json
 import os
 import sys
@@ -195,9 +196,25 @@ check("the tidy's half counts what the night proposed", T.playbook_half(123.0) =
 PB.night = lambda now: 1 / 0
 check("the tidy's half never stops the tidy", T.playbook_half(1.0) == 0)
 PB.night = real_night
-src = (REPO / "backend" / "jarvis_tidy.py").read_text(encoding="utf-8")
+# Structural, not by position (tools/check_position_pins.py): find run_night in
+# the module's ast and look for `out["playbook_notes"] = playbook_half(...)` in it.
+_tidy_tree = ast.parse((REPO / "backend" / "jarvis_tidy.py").read_text(encoding="utf-8"))
+_run_night = [n for n in ast.walk(_tidy_tree)
+              if isinstance(n, ast.FunctionDef) and n.name == "run_night"]
+
+
+def _stores_playbook_half(node) -> bool:
+    return (isinstance(node, ast.Assign) and len(node.targets) == 1
+            and isinstance(node.targets[0], ast.Subscript)
+            and isinstance(node.targets[0].value, ast.Name) and node.targets[0].value.id == "out"
+            and isinstance(node.targets[0].slice, ast.Constant)
+            and node.targets[0].slice.value == "playbook_notes"
+            and isinstance(node.value, ast.Call) and isinstance(node.value.func, ast.Name)
+            and node.value.func.id == "playbook_half")
+
+
 check("run_night calls the playbook half",
-      'out["playbook_notes"] = playbook_half(now)' in src.split("def run_night", 1)[1])
+      len(_run_night) == 1 and any(_stores_playbook_half(n) for n in ast.walk(_run_night[0])))
 
 # --- the chat door ------------------------------------------------------------
 import jarvis_quick as Q  # noqa: E402
