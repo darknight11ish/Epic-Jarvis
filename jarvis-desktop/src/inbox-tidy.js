@@ -32,9 +32,9 @@
 /** The strip's own words, both apps, word for word (the contract's `words`). */
 export const WORDS = Object.freeze({
   hidden: "Your inbox was tidied. You can undo it for a few minutes.",
-  locked: "Unlock Jarvis to undo this.",
-  missing: "Your PC's Jarvis cannot tidy your inbox yet - run apply-patches.ps1 on the PC.",
-  stale: "The connection to Jarvis is catching up, so nothing can be sent until it does.",
+  locked: "Unlock Atlas to undo this.",
+  missing: "Your PC's Atlas cannot tidy your inbox yet - run apply-patches.ps1 on the PC.",
+  stale: "The connection to Atlas is catching up, so nothing can be sent until it does.",
   title: "Inbox tidy",
   undo: "Undo",
   undo_left: "{minutes} min left to undo",

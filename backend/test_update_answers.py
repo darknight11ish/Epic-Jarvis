@@ -239,13 +239,13 @@ def t_the_question_reaches_the_fast_path():
         "did my update install",
         "is my update installed",
         "has the update applied",
-        "is Jarvis updated",
-        "has Jarvis updated",
-        "did Jarvis update",
-        "is Jarvis updated now",
-        "is Jarvis finished updating",
-        "has Jarvis finished updating",
-        "is Jarvis done updating",
+        "is Atlas updated",
+        "has Atlas updated",
+        "did Atlas update",
+        "is Atlas updated now",
+        "is Atlas finished updating",
+        "has Atlas finished updating",
+        "is Atlas done updating",
         "are both halves up to date",
         "are the two halves up to date",
         "do both halves match",
@@ -265,7 +265,7 @@ def t_the_question_reaches_the_fast_path():
 def t_the_release_questions_keep_their_own_intents():
     """The new grammar must not take a sentence another answer already owns."""
     for text, want in (
-        ("is Jarvis up to date", "update_ask"),
+        ("is Atlas up to date", "update_ask"),
         ("is there an update", "update_ask"),
         ("is there an update available", "update_ask"),
         ("any updates?", "update_ask"),
@@ -276,8 +276,8 @@ def t_the_release_questions_keep_their_own_intents():
         ("what changed in the update", "update_notes"),
         ("what's new in the update", "update_notes"),
         ("what is in the latest version", "update_notes"),
-        ("update Jarvis", "update_start"),
-        ("update, Jarvis", "update_start"),
+        ("update Atlas", "update_start"),
+        ("update, Atlas", "update_start"),
         ("start the update", "update_start"),
         ("install the update", "update_start"),
         ("update to the latest version", "update_start"),
@@ -291,7 +291,7 @@ def t_the_release_questions_keep_their_own_intents():
 def t_the_measured_near_misses_stay_away():
     for text in (
         "when is the next update",
-        "how do I update Jarvis",
+        "how do I update Atlas",
         "update my settings",
         "update my address in the email",
         "did the update break anything",
@@ -341,7 +341,7 @@ def t_the_measured_live_files_are_read():
     check("the installed version is read through jarvis_update.installed()",
           Q._read_installed(desktop())["version"] == LIVE_VERSION)
     check("... and a report with no version is 'cannot tell', never a guess",
-          Q._read_installed(desktop(None, "cannot tell: no installed Jarvis "
+          Q._read_installed(desktop(None, "cannot tell: no installed Atlas "
                                           "Desktop version is recorded on this PC"))
           ["version"] == "")
 
@@ -521,11 +521,11 @@ def t_each_failed_read_is_named():
           and "unknown format (someone-else/9)" in said, said)
 
     said = ask("has my update finished", good, logs,
-               installed=desktop(None, "cannot tell: no installed Jarvis "
+               installed=desktop(None, "cannot tell: no installed Atlas "
                                        "Desktop version is recorded on this PC")).reply
     check("no installed version: names the installed app's version",
           "the installed app's version could not be read" in said
-          and "No installed Jarvis Desktop version is recorded" in said, said)
+          and "No installed Atlas Desktop version is recorded" in said, said)
 
     said = ask("has my update finished", good, _TMP / "no-such-logs").reply
     check("no app log: names the app's own log",

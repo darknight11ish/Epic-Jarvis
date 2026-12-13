@@ -325,7 +325,7 @@ pub(crate) fn supervision_change_needs_hello(supervise: Option<bool>, backend: b
 }
 
 /// The one sentence the Windows Hello prompt shows for this change.
-const SUPERVISION_HELLO: &str = "Windows Hello: letting Jarvis start a program on this \
+const SUPERVISION_HELLO: &str = "Windows Hello: letting Atlas start a program on this \
      PC, or changing the program it may run, needs your confirmation.";
 
 /// Switches supervision on or off, and saves what to run.
@@ -508,7 +508,7 @@ pub async fn ensure_backend(app: &AppHandle) -> Result<String, String> {
     if !config.configured() {
         return Err(
             "Supervision is on but no backend command is configured. Set the program \
-             to the FULL path of python.exe (or a frozen Jarvis executable), and its \
+             to the FULL path of python.exe (or a frozen Atlas executable), and its \
              arguments to the path of jarvis_hud.py."
                 .to_string(),
         );
@@ -536,7 +536,7 @@ fn resolved_program(program: &str) -> Result<std::path::PathBuf, String> {
     if !path.is_absolute() {
         return Err(format!(
             "the backend program must be the FULL path to python.exe (or a frozen \
-             Jarvis executable), not `{trimmed}`. A bare name can be the Windows \
+             Atlas executable), not `{trimmed}`. A bare name can be the Windows \
              Store alias instead of the real program; set the full path in Settings."
         ));
     }
@@ -1300,7 +1300,7 @@ pub fn spawn_watchdog(app: AppHandle) {
                     // "Start". It names Jarvis, as every other screen does,
                     // not "the backend".
                     let msg = format!(
-                        "Jarvis {} {} times in {} minutes, so Jarvis Desktop stopped \
+                        "Atlas {} {} times in {} minutes, so Jarvis Desktop stopped \
                          restarting it. Why: the end of backend.log (Settings, More options, \
                          Open the log folder). To start it again: tray icon, Stop the \
                          backend if it is shown, then Start the backend.",
@@ -1310,7 +1310,7 @@ pub fn spawn_watchdog(app: AppHandle) {
                     );
                     logfile::log(&format!("[jarvis] watchdog: {msg}"));
                     #[cfg(windows)]
-                    winrt_toast::notify_quiet(&app, "Jarvis — backend", &msg);
+                    winrt_toast::notify_quiet(&app, "Atlas — backend", &msg);
                 }
                 continue;
             }

@@ -28,14 +28,14 @@ import kotlinx.serialization.json.contentOrNull
 object Reach {
     const val PATH = "/api/reach"
 
-    const val TITLE = "What Jarvis can reach"
+    const val TITLE = "What Atlas can reach"
     const val DETAIL =
-        "Every way Jarvis can reach something outside itself, and whether each one is " +
+        "Every way Atlas can reach something outside itself, and whether each one is " +
             "on right now. The PC writes this list from its own settings - the AI model does " +
             "not write it, so it cannot be talked into saying something else. Passwords, keys " +
             "and private links are never shown."
     const val MISSING =
-        "Your PC's Jarvis cannot list what it can reach yet - run apply-patches.ps1 on " +
+        "Your PC's Atlas cannot list what it can reach yet - run apply-patches.ps1 on " +
             "the PC."
     const val TOOLS_TITLE = "Tools the AI model is offered"
     const val TOOLS_NONE = "None: the AI model is offered no tools, so it can only write answers."

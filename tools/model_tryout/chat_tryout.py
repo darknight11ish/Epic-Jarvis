@@ -143,7 +143,7 @@ def wrapper_modelfile(tag: str, system: str, sampling: dict, source: str,
         raise ValueError("the SYSTEM block may not contain three quote marks")
     lines = [
         f"# Made by tools/model_tryout/chat_tryout.py on {datetime.date.today()} to TRY",
-        f"# {tag} the way jarvis-primary is set up. Jarvis does not use this model;",
+        f"# {tag} the way jarvis-primary is set up. Atlas does not use this model;",
         "# the tryout deletes it at the end unless it was run with --keep.",
         f"FROM {tag}",
         "",
@@ -264,7 +264,7 @@ def busy_from_nvidia_smi(samples: list) -> str:
     for i, vals in per_card.items():
         if vals and sum(vals) / len(vals) >= 30:
             return (f"graphics card {i + 1} is {round(sum(vals) / len(vals))}% busy right now "
-                    "(Jarvis answering, a game or a video). The tryout would be measured "
+                    "(Atlas answering, a game or a video). The tryout would be measured "
                     "against it and would slow it down. Try again when the PC is idle, or add "
                     "--even-if-busy.")
     return ""
@@ -490,7 +490,7 @@ def prepare(ol, tag: str, system: str, out_dir: Path, *, pull: bool, jarvis_samp
         return row
     caps = capabilities(show)
     if caps and "tools" not in caps:
-        row["skipped"] = f"Ollama says {tag} cannot use tools, and Jarvis needs them"
+        row["skipped"] = f"Ollama says {tag} cannot use tools, and Atlas needs them"
         return row
     row["can_think"] = "thinking" in caps
     limit = tag_context_limit(show)
@@ -499,14 +499,14 @@ def prepare(ol, tag: str, system: str, out_dir: Path, *, pull: bool, jarvis_samp
         row["notes"].append(f"made for at most {limit} tokens of conversation, so tried at {ctx}")
     samp = tag_sampling(show)
     if jarvis_sampling or not ("temperature" in samp and "top_p" in samp):
-        why = ("Jarvis's own values (--jarvis-sampling)" if jarvis_sampling else
-               f"Jarvis's own values - {tag}'s download sets none")
+        why = ("Atlas's own values (--jarvis-sampling)" if jarvis_sampling else
+               f"Atlas's own values - {tag}'s download sets none")
         samp = dict(JARVIS_SAMPLING)
         row["notes"].append("sampling: " + why)
     else:
         why = (f"from {tag}'s own Ollama download (`ollama show {tag}`), the closest "
                "thing to the maker's advice this PC can read - it may be the values for "
-               "the model's 'thinking' mode, which Jarvis switches off")
+               "the model's 'thinking' mode, which Atlas switches off")
         row["notes"].append(f"sampling from its own download: temperature "
                             f"{samp['temperature']}, top_p {samp['top_p']}")
     row["sampling"] = samp
@@ -588,7 +588,7 @@ def run(argv=None, *, ol=None, make_model=None, learner=run_learner, gpu_samples
     ap.add_argument("--pull", action="store_true", help="download models that are not here yet")
     ap.add_argument("--keep", action="store_true", help="keep the jarvis-cand-* models afterwards")
     ap.add_argument("--jarvis-sampling", action="store_true",
-                    help="give every model Jarvis's own temperature and top_p (0.7, 0.8)")
+                    help="give every model Atlas's own temperature and top_p (0.7, 0.8)")
     ap.add_argument("--even-if-busy", action="store_true")
     ap.add_argument("--speed-only", action="store_true",
                     help="only time jarvis-primary (about 2 minutes): for trying an engine "
@@ -641,7 +641,7 @@ def run(argv=None, *, ol=None, make_model=None, learner=run_learner, gpu_samples
     say(f"Trying {', '.join(tags) or 'no other model'} against {BASELINE}.")
     say(f"This takes about {lo // 60}h{lo % 60:02d} to {hi // 60}h{hi % 60:02d}"
         + (" plus the downloads" if a.pull else "")
-        + ". Jarvis answers slowly or not at all until it ends. "
+        + ". Atlas answers slowly or not at all until it ends. "
           "Press Ctrl+C to stop; it cleans up after itself either way.")
     say(f"Results go in {out_dir}")
     if wait:
@@ -686,7 +686,7 @@ def run(argv=None, *, ol=None, make_model=None, learner=run_learner, gpu_samples
             say(f"Loading {BASELINE} back onto the graphics card ...")
             ol.load(BASELINE)
         except Exception:
-            say(f"{BASELINE} could not be loaded back; Jarvis loads it on its next question.")
+            say(f"{BASELINE} could not be loaded back; Atlas loads it on its next question.")
     for r in rows:
         if r["model"] != BASELINE:
             r["verdict"] = list(verdict(rows[0], r))
@@ -695,7 +695,7 @@ def run(argv=None, *, ol=None, make_model=None, learner=run_learner, gpu_samples
     text = table(rows)
     if a.keep and made:
         text += "\n\nKept (--keep): " + ", ".join(made)
-    text += ("\n\nNothing was switched: Jarvis still uses jarvis-primary. Changing its model "
+    text += ("\n\nNothing was switched: Atlas still uses jarvis-primary. Changing its model "
              "stays your decision, made later with an approval card; the Modelfile-* files in "
              "this folder show exactly how each model was set up for the tryout.")
     (out_dir / "results.txt").write_text(text + "\n", encoding="utf-8")

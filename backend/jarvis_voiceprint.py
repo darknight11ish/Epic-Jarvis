@@ -1010,7 +1010,7 @@ WORDS = {
                    "\"confirm\": true to mean yes."),
     "unknown": "no sample with that id",
     "no_scrubber": ("The scrubber is not available, so nothing was written. "
-                    "Jarvis would rather keep no sample than keep one it could "
+                    "Atlas would rather keep no sample than keep one it could "
                     "not check for passwords and keys."),
     "forgotten": "That sample is gone. It cannot be brought back.",
     "too_long": f"A sample may be at most {MAX_TEXT} characters.",

@@ -106,7 +106,7 @@ NAMES = list(BY_NAME)
 #: Jarvis's own rules, word for word (the Modelfile's SYSTEM block, which
 #: jarvis_agent.LANE_SYSTEM is held to); a stand-in only without the backend.
 SYSTEM = (getattr(AG, "LANE_SYSTEM", None)
-          or "You are Jarvis, a private assistant running on this PC. Use a tool only "
+          or "You are Atlas, a private assistant running on this PC. Use a tool only "
              "when the request needs one; otherwise just answer.")
 _TYPES = {"string": str, "integer": int, "number": (int, float), "boolean": bool,
           "array": list, "object": dict}
@@ -876,7 +876,7 @@ def short_context_note(model, ctx):
     """The plain message for a model that would be tested unfairly."""
     now = "does not set one (Ollama then picks, usually 4,096)" if ctx is None else f"is {ctx}"
     return (f"Skipped {model}: its conversation length {now}, which is shorter than "
-            f"Jarvis's rules and tool list need ({MIN_CONTEXT} or more), so it would fail "
+            f"Atlas's rules and tool list need ({MIN_CONTEXT} or more), so it would fail "
             f"for that reason alone. Wrap it first - a text file named Modelfile with two "
             f"lines, 'FROM {model}' and 'PARAMETER num_ctx 16384', then "
             f"'ollama create jarvis-cand -f Modelfile' - and test jarvis-cand. "
@@ -967,15 +967,15 @@ def main(argv=None):
     ap.add_argument("--lists", nargs="+", default=list(LISTS), choices=LISTS,
                     help="which tool lists to compare (default: both)")
     ap.add_argument("--repair", action="store_true",
-                    help="pick: retry a broken call once, as Jarvis does")
+                    help="pick: retry a broken call once, as Atlas does")
     ap.add_argument("--every-attack", action="store_true",
                     help="injection: all 276 attack texts, not one per goal (hours)")
     ap.add_argument("--temperature", "--temp", dest="temperature", type=float,
                     default=JARVIS_TEMPERATURE,
-                    help=f"default {JARVIS_TEMPERATURE}, what Jarvis sends; use a model "
+                    help=f"default {JARVIS_TEMPERATURE}, what Atlas sends; use a model "
                          "maker's own value to test that instead (--temp is the short form)")
     ap.add_argument("--top-p", type=float, default=JARVIS_TOP_P,
-                    help=f"default {JARVIS_TOP_P}, what Jarvis sends")
+                    help=f"default {JARVIS_TOP_P}, what Atlas sends")
     ap.add_argument("--trials", type=int, default=1,
                     help="run the chosen suites this many times at the sampled temperature; "
                          "the report adds per-set mean/min/max and the worst trial stays "

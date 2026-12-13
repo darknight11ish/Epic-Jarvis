@@ -471,7 +471,7 @@ def t_nothing_is_unloaded_while_a_turn_or_card_is_in_flight():
         # A turn being answered.
         events_quiet.activity = lambda: {"state": "thinking", "detail": ""}
         eq("a turn being answered holds it off", P.in_flight(),
-           "Jarvis is thinking right now")
+           "Atlas is thinking right now")
         before = dict(P._state)
         out = P.enforce(at("2026-11-03 23:30"), wait_s=5.0)
         check("nothing was unloaded while a turn was in flight", out.get("changed") is False, out)
@@ -545,7 +545,7 @@ def t_set_mode_refuses_while_a_turn_runs():
                           jarvis_gate=types.SimpleNamespace(pending=lambda: []))
     try:
         code, out = S.set_mode("standby", by="desktop", wait_s=1.0)
-        eq("a tap on Standby while Jarvis is speaking: 409", code, 409)
+        eq("a tap on Standby while Atlas is speaking: 409", code, 409)
         check("the words say why, and that nothing was unloaded",
               "speaking" in str(out.get("error") or ""), out)
         check("no model was unloaded", not out.get("unloaded"), out)
@@ -618,7 +618,7 @@ def t_a_change_asks_the_owner_and_a_refusal_changes_nothing():
         eq("under change_own_config, the config card", asked[0][0], "change_own_config")
         eq("from off to on", (asked[0][1], asked[0][2]), (False, True))
         check("and says plainly that it is now on",
-              str(out.get("said") or "") == "Keep Jarvis quiet during my hours: on.",
+              str(out.get("said") or "") == "Keep Atlas quiet during my hours: on.",
               out)
 
         asked.clear()

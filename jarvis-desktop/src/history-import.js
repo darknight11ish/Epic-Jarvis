@@ -33,18 +33,18 @@ export const HISTORY_IMPORT = {
   stop: "Stop",
   stopping: "Stopping…",
   choosing: "Choose the export file…",
-  about: "Jarvis reads only what you wrote in those chats - never the other assistant's " +
+  about: "Atlas reads only what you wrote in those chats - never the other assistant's " +
     "replies - on this PC, with the AI model on this PC. Every possible fact waits under " +
     "“Waiting for you” for your yes, one at a time; nothing is saved by itself. " +
     "The chats are not added to your History. It can take hours for a big export, and " +
-    "Jarvis may answer more slowly while it runs.",
+    "Atlas may answer more slowly while it runs.",
   how: "How to get the file: in ChatGPT, Settings, Data controls, Export data - an email " +
     "brings a link to a .zip. In Claude, Settings, Privacy, Export data. For Gemini, " +
     "Google Takeout (takeout.google.com) with only “My Activity”, Gemini Apps, " +
     "chosen, and JSON as its format. In DeepSeek, Settings, Data, Export data. " +
     "Save the .zip on this PC, then choose it here. " +
     "Nothing is uploaded.",
-  missing: "Your PC's Jarvis cannot bring in old chats yet - run apply-patches.ps1 on the PC.",
+  missing: "Your PC's Atlas cannot bring in old chats yet - run apply-patches.ps1 on the PC.",
   unreadable: "Your PC answered, but not in a way this app can read.",
   notHere: "Old chats are brought in on the PC only: the export file is on the PC " +
     "(Brain, Memory).",

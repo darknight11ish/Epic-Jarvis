@@ -53,17 +53,17 @@ pub(crate) const CONFIRM_PATH: &str = "/api/memory/forget_range/confirm";
 /// A PC without `jarvis_forget_range.py` / `forget-range.patch`. The phone
 /// and forget-range.js say the same - all from the contract's `words.missing`.
 pub(crate) const FORGET_RANGE_MISSING: &str =
-    "Your PC's Jarvis cannot forget a time frame yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas cannot forget a time frame yet - run apply-patches.ps1 on the PC.";
 
 const STALE: &str =
-    "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+    "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
 /// Forget these, while the list's words are hidden: the owner must be able
 /// to read what goes before a card is raised for it.
 pub(crate) const STILL_HIDDEN: &str = "Your memory lists and chat history are hidden. Press \
      Show and confirm it is you with Windows Hello, then read the list before you forget it.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 /// The PC's own sentences for the two ways a second yes is not one, word for
@@ -120,7 +120,7 @@ fn kinds_query(kinds: Option<&[String]>) -> Result<String, String> {
         }
     }
     if out.is_empty() || kinds.iter().any(|x| x != "facts" && x != "chats") {
-        return Err("Choose what Jarvis learned, chats, or both.".to_string());
+        return Err("Choose what Atlas learned, chats, or both.".to_string());
     }
     Ok(out.join(","))
 }

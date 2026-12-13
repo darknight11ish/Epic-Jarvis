@@ -9,6 +9,7 @@ appearance.patch	appearance/35a1001.patch	35a1001e2028fb245b79606eae6e1e45a8df17
 appearance.patch	appearance/647c8ad.patch	647c8ade8ab9f1d3ecc2107ceb89880d912d0f3b	2026-09-14T22:30:27+00:00	The backend route, written against the real jarvis_hud.py
 approval-expiry.patch	approval-expiry/ba8799f.patch	ba8799f4c6df6486a22a93b38d079fa9a66ed520	2026-09-24T00:01:50+00:00	Approvals: a countdown on every card, rush and risk on the HUD, one row shape
 approval-notice.patch	approval-notice/2b3b275.patch	2b3b2758bec1413d04890ccb311be0d1a79582ec	2026-11-12T18:48:06-08:00	fix(union): make the 2026-11-11 rulings actually cohere - page rows, gate rows, patch stack, default list
+approval-notice.patch	approval-notice/9f0d947.patch	9f0d947abce618f050f494583b45f283dd60a852	2026-11-11T02:03:51-08:00	fix(approvals): the phone may approve tool switches, and the card names the tool
 approval-notice.patch	approval-notice/c08d768.patch	c08d768a1a62b1eec61c24d88727642d0c5d753c	2026-10-10T19:59:21-07:00	Approval cards read short: a summary, "Explain more", and a setting
 approval-notice.patch	approval-notice/647f117.patch	647f117105e85fdaacdfce9d4e1e077b97009e6b	2026-09-25T23:33:32+00:00	Approval cards: one plain card on every screen, "Open the card", voice says a card is waiting
 approval-notice.patch	approval-notice/d2db37e.patch	d2db37e80b413ab3f2e7911b410b644c3c2491cc	2026-09-15T17:29:34+00:00	Approval notifications you can act on, and fix the CRLF that broke all 20 patches
@@ -232,6 +233,7 @@ wellbeing.patch	wellbeing/09d4703.patch	09d4703e7193cd9340fdec32bd6f346ed9da22a6
 wiki.patch	wiki/2a25605.patch	2a25605de02b58dfbe278a6043a478ac81ed8819	2026-09-24T06:14:15+00:00	Gate notice words (AP-10): what the second card, wiki and big model do
 wiki.patch	wiki/9aaab08.patch	9aaab08a9cdea55259a23a50ee9b1b2e990921fd	2026-09-24T03:29:14+00:00	Wiki builder: jarvis_wiki.py, wiki.patch, and its tests
 youtube.patch	youtube/ae1ccd3.patch	ae1ccd343a068b515c7ea227b601bfdd04039fdc	2026-09-30T09:31:05+00:00	Phone: overnight tag suggestions and section marker; YouTube backend and Galaxy in progress
+rebuilt-patches/approval-notice.patch	rebuilt-patches/approval-notice/264484a.patch	264484aee5a411f26b2bb013e4fcbb9fa5096e32	2026-11-12T19:27:33-08:00	fix(union): make the gate base the state the patch stack really installs
 rebuilt-patches/approval-notice.patch	rebuilt-patches/approval-notice/647f117.patch	647f117105e85fdaacdfce9d4e1e077b97009e6b	2026-09-25T23:33:32+00:00	Approval cards: one plain card on every screen, "Open the card", voice says a card is waiting
 rebuilt-patches/approval-notice.patch	rebuilt-patches/approval-notice/8b24ce6.patch	8b24ce6dc1eb488435760b60236924c60f2b0a01	2026-09-16T06:44:39+00:00	apply-patches: stop refusing all 21 because six are already in the rebuild
 rebuilt-patches/bitemporal.patch	rebuilt-patches/bitemporal/8b24ce6.patch	8b24ce6dc1eb488435760b60236924c60f2b0a01	2026-09-16T06:44:39+00:00	apply-patches: stop refusing all 21 because six are already in the rebuild

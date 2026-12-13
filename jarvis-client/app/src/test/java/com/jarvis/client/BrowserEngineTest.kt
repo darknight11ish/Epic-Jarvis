@@ -153,7 +153,7 @@ class BrowserEngineTest {
         assertEquals("Could not turn it on: no", BrowserEngine.said(true, DesktopWrite.Outcome.Refused("no")))
         assertEquals("Not changed. no", BrowserEngine.said(false, DesktopWrite.Outcome.Refused("no")))
         assertEquals(
-            "The windowless browser is off. Jarvis uses the visible browser only.",
+            "The windowless browser is off. Atlas uses the visible browser only.",
             BrowserEngine.said(false, DesktopWrite.Outcome.Done(null)),
         )
         assertEquals("Turned off.", BrowserEngine.said(false, DesktopWrite.Outcome.Done("Turned off.")))

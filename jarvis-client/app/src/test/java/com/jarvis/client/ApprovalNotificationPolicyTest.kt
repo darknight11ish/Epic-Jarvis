@@ -91,7 +91,7 @@ class ApprovalNotificationPolicyTest {
     }
 
     @Test
-    fun `a card that cannot say what it would change is reviewed in Jarvis, never approved`() {
+    fun `a card that cannot say what it would change is reviewed in Atlas, never approved`() {
         // THE BLANK CHEQUE, 2026-11-18: the owner was shown a cloud
         // `change_own_config` card with no detail and a normal Approve. The
         // notification must not become the back door to the same yes: its words
@@ -148,7 +148,7 @@ class ApprovalNotificationPolicyTest {
     }
 
     @Test
-    fun `a write card opens Jarvis and runs the check the card alone would skip`() {
+    fun `a write card opens Atlas and runs the check the card alone would skip`() {
         val p = plan(writeCard())
         assertTrue("a write card opens the app", p.offers(Action.APPROVE_IN_APP))
         assertFalse("never approved by the notification tap alone", p.offers(Action.APPROVE_DIRECT))

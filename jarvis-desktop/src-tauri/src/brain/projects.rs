@@ -50,28 +50,28 @@ pub(crate) const PROJECTS_PATH: &str = "/api/projects";
 /// same (`Projects.MISSING`), and so does projects.js - all three from the
 /// contract file's `words.missing`.
 pub(crate) const PROJECTS_MISSING: &str =
-    "Your PC's Jarvis does not have Projects yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas does not have Projects yet - run apply-patches.ps1 on the PC.";
 
 const STALE: &str =
-    "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+    "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 /// A PC without the plan read (`GET /api/projects/<id>/plan`, added by the
 /// phone half in the same wave). The page says this plainly instead of drawing
 /// an empty plan and calling it the project's plan.
-pub(crate) const PLAN_MISSING: &str = "Your PC's Jarvis cannot show a project's plan yet - \
+pub(crate) const PLAN_MISSING: &str = "Your PC's Atlas cannot show a project's plan yet - \
                                        update it by running apply-patches.ps1 on the PC.";
 
 /// A PC without the one-click export door (`POST /api/projects/<id>/export`,
 /// this desktop half's own route).
-pub(crate) const EXPORT_MISSING: &str = "Your PC's Jarvis cannot write a project's hub note \
+pub(crate) const EXPORT_MISSING: &str = "Your PC's Atlas cannot write a project's hub note \
                                          yet - update it by running apply-patches.ps1 on the PC.";
 
 /// A PC without the work-item write routes (`POST .../work_items` and
 /// `POST .../work_items/<id>/status`, the phone half's).
-pub(crate) const PLAN_WRITE_MISSING: &str = "Your PC's Jarvis cannot change project plan items \
+pub(crate) const PLAN_WRITE_MISSING: &str = "Your PC's Atlas cannot change project plan items \
                                              yet - update it by running apply-patches.ps1 on the PC.";
 
 /// The work-item states the plan store has (backend jarvis_projects.WORK_STATUSES).

@@ -101,9 +101,9 @@ ACTION = "phone_notifications_read"
 PATH = "/api/notifications/phone"
 
 CARD_TEXT = "\n".join([
-    "Let Jarvis read notifications from apps you choose, on your phone.",
+    "Let Atlas read notifications from apps you choose, on your phone.",
     "",
-    "Right now Jarvis never sees a phone notification. Turning this on lets "
+    "Right now Atlas never sees a phone notification. Turning this on lets "
     "your phone save the notifications from apps YOU add to a list - "
     "nothing is read until you add at least one app, and the list starts "
     "empty.",
@@ -113,11 +113,11 @@ CARD_TEXT = "\n".join([
     "guarantee for every app's wording. Text messages (SMS) are never "
     "read, even if you try to add your Messages app.",
     "",
-    "Jarvis cannot always tell a banking app from any other. Known banking "
+    "Atlas cannot always tell a banking app from any other. Known banking "
     "and payment apps are blocked from the list on this phone; for "
     "anything else, please do not add a banking app.",
     "",
-    "Saved notifications stay on your phone. Jarvis only sees one when you "
+    "Saved notifications stay on your phone. Atlas only sees one when you "
     "ask about it in chat, and it never replies to one, dismisses one, or "
     "acts on one - and it is never saved as a remembered fact.",
     "",

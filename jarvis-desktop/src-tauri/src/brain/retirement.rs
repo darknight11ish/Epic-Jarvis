@@ -39,7 +39,7 @@ use crate::commands;
 
 /// A PC without `jarvis_retirement.py` / `retirement.patch`.
 pub(crate) const RETIREMENT_MISSING: &str =
-    "Your PC's Jarvis cannot work out a retirement what-if yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas cannot work out a retirement what-if yet - run apply-patches.ps1 on the PC.";
 
 /// The words the contract fixes for the hidden state (`words.hidden`).
 pub(crate) const HIDDEN: &str = "Retirement what-if hidden";
@@ -48,7 +48,7 @@ pub(crate) const HIDDEN: &str = "Retirement what-if hidden";
 const BUSY: &str = "Another what-if is still being worked out. Try again in a moment.";
 const TOO_SLOW: &str = "That took too long to work out, so it was stopped. Try again.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
 
 /// The PC stops a run at 30 seconds (contract R6); wait a little longer so its

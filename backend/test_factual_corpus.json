@@ -274,7 +274,7 @@
     {
       "id": "SS-7",
       "family": "settings-state",
-      "sentence": "what is the jarvis live timeout set to?",
+      "sentence": "what is the atlas live timeout set to?",
       "intent": "setting_explain",
       "args": {},
       "must_contain": [

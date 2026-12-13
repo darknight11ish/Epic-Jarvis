@@ -237,7 +237,7 @@ def heard_stop(*a, **k):
 def t_hear_short_stop_does_nothing_else():
     with Env():
         with mock.patch.object(W, "spot_stop", heard_stop), \
-                mock.patch.object(W, "spot", boom("the 'hey Jarvis' spotter")), \
+                mock.patch.object(W, "spot", boom("the 'hey Atlas' spotter")), \
                 mock.patch.object(V, "verify", boom("the owner check")), \
                 mock.patch.object(S, "_transcribe", boom("speech-to-text")):
             h = S.hear(tone(seconds=1.0), source="wake_word")
@@ -280,10 +280,10 @@ def t_hear_ignores_jarvis_saying_stop():
         with mock.patch.object(S, "_tts_engine", return_value=None):
             S.say("I will stop the timer now.")
         with mock.patch.object(W, "spot_stop", heard_stop), \
-                mock.patch.object(W, "spot", boom("the 'hey Jarvis' spotter")), \
+                mock.patch.object(W, "spot", boom("the 'hey Atlas' spotter")), \
                 mock.patch.object(S, "_transcribe", boom("speech-to-text")):
             h = S.hear(tone(), source="wake_word")
-        check("'stop' just after Jarvis said 'stop' itself: ignored, and said why",
+        check("'stop' just after Atlas said 'stop' itself: ignored, and said why",
               not h.stop and "itself" in h.reason, h)
         with S._SAYS_LOCK:
             S._RECENT_SAYS[:] = [(t - S.STOP_ECHO_SECONDS - 1, s, m)
@@ -321,7 +321,7 @@ def t_the_stop_echo_window_is_per_app():
             desk = S.hear(tone(), source="wake_word", mic="desktop")
             phone = S.hear(tone(), source="wake_word", mic="phone")
             unnamed = S.hear(tone(), source="wake_word")
-        check("Jarvis said 'stop' on the phone: the desktop's stop is still acted on",
+        check("Atlas said 'stop' on the phone: the desktop's stop is still acted on",
               desk.stop and not desk.stop_ignored, desk)
         check("... the phone's is ignored, with the reason as a field and in words",
               not phone.stop and phone.stop_ignored and "said the word \"stop\" itself" in
@@ -352,7 +352,7 @@ def t_hear_not_stop_goes_on_as_before():
         with mock.patch.object(W, "spot_stop", stop), mock.patch.object(W, "spot", spot), \
                 mock.patch.object(V, "verify", boom("the owner check")):
             h = S.hear(tone(), source="wake_word")
-        check("not 'stop': the stop word first, then the 'hey Jarvis' spotter as before",
+        check("not 'stop': the stop word first, then the 'hey Atlas' spotter as before",
               order == ["stop", "spot"] and not h.stop and not h.wake_heard, order)
 
 

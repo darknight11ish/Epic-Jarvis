@@ -118,7 +118,7 @@ class CalendarWidget : GlanceAppWidget() {
                 is ApiResult.Failed -> read = if (Calendar.missing(answer.error)) {
                     // A PC without the calendar at all: the feature is not
                     // there, which for the widget reads the same as off - tap
-                    // to open Jarvis and see why.
+                    // to open Atlas and see why.
                     off = true
                     WidgetStates.Read.CONTENT
                 } else {

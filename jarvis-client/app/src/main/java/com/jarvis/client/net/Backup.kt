@@ -142,7 +142,7 @@ object Backup {
             "Nothing has been written yet."
 
     /** The state could not be read at all. */
-    const val MISSING = "Your PC's Jarvis cannot make backups yet - run apply-patches.ps1 on " +
+    const val MISSING = "Your PC's Atlas cannot make backups yet - run apply-patches.ps1 on " +
         "the PC."
 
     /**
@@ -416,13 +416,13 @@ object Backup {
         return when (c.why) {
             "complete" -> "Atlas checked the newest backup just now: it is complete."
             "empty", "no_folder" -> NEVER_MADE
-            "missing" -> "Jarvis cannot find that backup file in the folder any more."
+            "missing" -> "Atlas cannot find that backup file in the folder any more."
             "too_small" -> "That backup file is smaller than a real backup can be, so it is " +
                 "not usable - make a new one on your PC."
-            "unreadable" -> "Jarvis could not read that backup file just now - another " +
+            "unreadable" -> "Atlas could not read that backup file just now - another " +
                 "program may be holding it."
-            "not_a_backup" -> "That file is not one of Jarvis's own backup files."
-            else -> "Jarvis could not check the newest backup."
+            "not_a_backup" -> "That file is not one of Atlas's own backup files."
+            else -> "Atlas could not check the newest backup."
         }
     }
 

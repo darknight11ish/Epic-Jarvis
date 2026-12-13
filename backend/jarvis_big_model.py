@@ -174,11 +174,11 @@ JOB_WHAT = {
              "to write the pages, or have no second card."),
     "deep_questions": ("Ask a question that deserves a careful answer. It is answered in "
                        "the background by the big model, and the answer stays for you to "
-                       "read until Jarvis stops or restarts."),
+                       "read until Atlas stops or restarts."),
 }
 
 UNVERIFIED = ("None of colibri's speed figures have been checked on this PC. The numbers "
-              "Jarvis records here, from your own jobs, are the first real ones.")
+              "Atlas records here, from your own jobs, are the first real ones.")
 
 _ID_OK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$")
 #: Characters cmd.exe gives a meaning to. Only matters on the coli.cmd route.
@@ -691,7 +691,7 @@ def _model_row(m: dict, total_gb: Optional[float], avail_gb: Optional[float]) ->
                            f"set by your disk\"), and your own plan says giant models on the "
                            f"SATA drive are too slow: keep it on the NVMe drive.")
         elif row["drive_type"] == "unknown":
-            row["note"] = (f"Jarvis could not tell what kind of drive {where} is. Your plan: "
+            row["note"] = (f"Atlas could not tell what kind of drive {where} is. Your plan: "
                            f"giant models on the NVMe drive only - on the SATA drive they are "
                            f"too slow.")
     if total_gb is not None and total_gb + 0.5 < need["total_gb"]:
@@ -710,7 +710,7 @@ def _model_row(m: dict, total_gb: Optional[float], avail_gb: Optional[float]) ->
     row["usable"] = True
     if avail_gb is None:
         row["can_start_now"] = True
-        row["why"] = ("Ready to use. Jarvis could not read how much memory is free, so it "
+        row["why"] = ("Ready to use. Atlas could not read how much memory is free, so it "
                       "will not check before starting.")
     elif avail_gb + 0.05 < start_gb:
         row["why"] = (f"Usable, but not right now: it needs {_gb(start_gb)} of free memory to "
@@ -878,7 +878,7 @@ def engine_command(model: dict, *, colibri: dict, python: Optional[list], port: 
     if not (1024 <= port <= 65535) or port in RESERVED_PORTS:
         raise ValueError(f"port {port} cannot be used for the big model")
     if not _ID_OK.match(str(model.get("id") or "")):
-        raise ValueError("the model id has characters Jarvis does not pass on")
+        raise ValueError("the model id has characters Atlas does not pass on")
     args = ["serve", "--model", str(model["dir"]), "--host", HOST, "--port", str(port),
             "--model-id", str(model["id"]), "--ctx", str(int(ctx)), "--gpu", gpu]
     if model.get("kind") == "giant":
@@ -1128,7 +1128,7 @@ class _Engine:
                               f"memory and {_gb(avail_gb)} is free right now. Close something "
                               f"big (a game, a browser with many tabs) and it tries again")
         if _port_taken(self.port):
-            return self._fail(f"another program is already using {HOST}:{self.port}; Jarvis "
+            return self._fail(f"another program is already using {HOST}:{self.port}; Atlas "
                               f"neither uses it nor stops it. Set another port under "
                               f"[big_model] in jarvis-framework.toml")
         uuid, cuda_why, ok = _cuda_plan()
@@ -1321,7 +1321,7 @@ def _reconcile(sw: dict) -> None:
 def shutdown() -> None:
     """Stops colibri if this module started it. At process exit."""
     try:
-        _ENGINE.stop("Jarvis is shutting down")
+        _ENGINE.stop("Atlas is shutting down")
     except Exception:
         pass
 
@@ -1329,7 +1329,7 @@ def shutdown() -> None:
 atexit.register(shutdown)
 
 
-def sleep(why: str = "Jarvis is on standby") -> dict:
+def sleep(why: str = "Atlas is on standby") -> dict:
     """Standby: stop colibri and free its memory (and, with cuda="on", the
     second card). {"stopped": bool, "sentence": str}. Never raises.
 
@@ -1712,7 +1712,7 @@ def describe_on(switch: str, det: dict, sw: Optional[dict] = None) -> str:
     lines = []
     if switch == "master":
         rows = [r for r in det.get("models") or [] if r["usable"]]
-        lines.append("Let Jarvis use a big model (slow) for background jobs?")
+        lines.append("Let Atlas use a big model (slow) for background jobs?")
         lines.append("")
         lines.append("Which models: " + "; ".join(
             f"{r['name']} ({r['kind']}), in {r['dir']}" for r in rows) + ".")
@@ -1746,7 +1746,7 @@ def describe_on(switch: str, det: dict, sw: Optional[dict] = None) -> str:
         "",
         f"What runs: colibri, started only when a background job needs it, and stopped "
         f"{_idle_minutes()} minutes after the last one. It listens on {HOST}:{_port()} - this "
-        f"PC only, not your network or the internet - and answers only Jarvis, which holds "
+        f"PC only, not your network or the internet - and answers only Atlas, which holds "
         f"its key ({_key_where()}).",
         f"Graphics card: {cuda_why}.",
         "It is used only for the wiki builder and deep questions - never for chat, voice or "

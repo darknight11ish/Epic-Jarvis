@@ -47,7 +47,7 @@ object CardSummary {
     const val LESS_LABEL = "Show less"
 
     const val MISSING =
-        "Your PC's Jarvis cannot keep this card setting yet - run apply-patches.ps1 on the PC."
+        "Your PC's Atlas cannot keep this card setting yet - run apply-patches.ps1 on the PC."
 
     /** This phone's own words for the two choices, used only when the PC sends none. */
     val LABELS = mapOf(

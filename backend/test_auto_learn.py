@@ -582,8 +582,8 @@ def t_only_conversation_and_remember_sources():
                    "extracted", "auto", ""):
         w = World()
         try:
-            w.say("I do not want Jarvis to send email without asking me first")
-            res = w.learn(["I do not want Jarvis to send email without asking me first"],
+            w.say("I do not want Atlas to send email without asking me first")
+            res = w.learn(["I do not want Atlas to send email without asking me first"],
                           source=source)
             check(f"source {source!r}: a card", carded(res), res)
             pid = list(res["cards"])[0]
@@ -1412,7 +1412,7 @@ def t_the_memory_audit_attack_cases_end_as_cards():
          [("I'm learning Kotlin this month", "typed")], ["The owner is learning Kotlin"],
          {"model": "kimi-k2:1t-cloud"}),
         ("a gate denial proposal", [("thanks", "typed")],
-         ["I do not want Jarvis to send email without asking me first"],
+         ["I do not want Atlas to send email without asking me first"],
          {"source": "gate_denial"}),
         ("an imported conversation", [("Summarise https://example.com/page for me", "typed")],
          ["The owner banks with Acme Offshore"], {"source": "import:claude"}),
@@ -1560,7 +1560,7 @@ def t_cards_carry_their_reason():
         card = w.card(guess["id"])
         check("a denial's proposal is marked as a guess on the row",
               card.get("guessed") is True
-              and "Jarvis's guess, not something you said" in card["auto_reason"], card)
+              and "Atlas's guess, not something you said" in card["auto_reason"], card)
     finally:
         w.done()
 
@@ -2668,10 +2668,10 @@ def t_the_third_switch_relaxes_only_the_owners_own_words():
                  "The owner has two dogs", "The owner reads science fiction",
                  "The owner plays the cello", "The owner collects stamps"]
         res = w.learn(facts, turns=["hello there"])
-        check(f"at most {A.REWORDED_MAX_PER_PASS} facts in Jarvis's own words in one pass",
+        check(f"at most {A.REWORDED_MAX_PER_PASS} facts in Atlas's own words in one pass",
               len(res["saved"]) == A.REWORDED_MAX_PER_PASS, res)
         check("... the rest stay cards, and the reason names the ceiling",
-              carded({"cards": res["cards"]}, "facts in Jarvis's own words in one pass")
+              carded({"cards": res["cards"]}, "facts in Atlas's own words in one pass")
               and "sensitive" not in " ".join(res["cards"].values()), res["cards"])
     finally:
         w.done()

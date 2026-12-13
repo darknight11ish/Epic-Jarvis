@@ -145,13 +145,13 @@ class CardWordsContractTest {
         assertNull(CardWords.waiting(emptyList()))
         val read = decodePendingRows(
             listOf(
-                row("old", "switch_model", "Jarvis wants to switch to a different AI model"),
-                row("new", "learning_auto_enable", "Jarvis wants to turn on automatic learning"),
+                row("old", "switch_model", "Atlas wants to switch to a different AI model"),
+                row("new", "learning_auto_enable", "Atlas wants to turn on automatic learning"),
             ),
         ).items
         val w = CardWords.waiting(read)!!
         assertEquals("new", w.id)
-        assertEquals("Jarvis wants to turn on automatic learning", w.title)
+        assertEquals("Atlas wants to turn on automatic learning", w.title)
         assertEquals("and 1 more waiting", w.more)
         assertEquals("", CardWords.waiting(read.take(1))!!.more)
         assertEquals("Open the card", CardWords.OPEN_CARD)

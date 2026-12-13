@@ -159,7 +159,7 @@ def check(key: str, value):
     """One value for one key, checked, or a `PrefsError`. The key must be one
     of the eight; nothing else in the settings file is this module's to move."""
     if key not in KEYS:
-        raise PrefsError("That is not a notification setting Jarvis knows.")
+        raise PrefsError("That is not a notification setting Atlas knows.")
     return check_bool(value) if key in SWITCHES else check_time(value)
 
 
@@ -215,7 +215,7 @@ def read() -> dict:
 def value_of(key: str):
     """One value, as `read()` would report it."""
     if key not in KEYS:
-        raise PrefsError("That is not a notification setting Jarvis knows.")
+        raise PrefsError("That is not a notification setting Atlas knows.")
     return read()[key]
 
 
@@ -303,7 +303,7 @@ def write(changes: dict, *, path: Optional[Path] = None) -> dict:
     before = read()
     p = path or _toml_path()
     if p is None or not Path(p).is_file():
-        raise PrefsError("Jarvis could not find your settings file "
+        raise PrefsError("Atlas could not find your settings file "
                          "(jarvis-framework.toml), so nothing was changed")
     p = Path(p)
     with _LOCK:

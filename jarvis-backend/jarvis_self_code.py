@@ -64,7 +64,7 @@ _STOP = frozenset("""
 a an the and or of for to in on at by with from your my our its his her their
 what which who whom whose when where why how does do did is are was were be been
 being have has had can could would should will shall may might must
-jarvis you your yours me i we us it this that these those
+atlas you your yours me i we us it this that these those
 code codes codebase source sources module modules file files part parts
 component components subsystem subsystems piece pieces thing things
 tell show give about please exactly actually really

@@ -78,12 +78,12 @@ const COMMIT_PATH: &str = "/api/backup/commit";
 /// What a backend without `jarvis_backup.py` / `backup.patch` is told. The
 /// phone says the same about its read-only status line.
 pub(crate) const BACKUP_MISSING: &str =
-    "Your PC's Jarvis cannot make backups yet - run apply-patches.ps1 on this PC.";
+    "Your PC's Atlas cannot make backups yet - run apply-patches.ps1 on this PC.";
 
 const STALE: &str =
-    "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+    "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 const READ_TIMEOUT: Duration = Duration::from_secs(15);
@@ -251,7 +251,7 @@ pub(crate) fn destination_problem(
     }
     if !writable {
         return Some(format!(
-            "Jarvis cannot write into {}. Pick another folder, or check that the disk is \
+            "Atlas cannot write into {}. Pick another folder, or check that the disk is \
              not full.",
             folder.display()
         ));
@@ -259,7 +259,7 @@ pub(crate) fn destination_problem(
     if let Some(settings) = settings_dir {
         if inside(folder, settings) {
             return Some(format!(
-                "{} is inside Jarvis's own data folder - the very thing being backed up. A \
+                "{} is inside Atlas's own data folder - the very thing being backed up. A \
                  backup kept inside what it is backing up is not a backup, so pick a folder \
                  outside it.",
                 folder.display()
@@ -269,7 +269,7 @@ pub(crate) fn destination_problem(
     for program in program_dirs {
         if inside(folder, program) {
             return Some(format!(
-                "{} is inside {}, where Jarvis's own program lives. A backup kept there is \
+                "{} is inside {}, where Atlas's own program lives. A backup kept there is \
                  lost with the program - pick a folder outside it.",
                 folder.display(),
                 program.display()

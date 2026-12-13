@@ -518,7 +518,7 @@ def t_prepare_writes_the_fixed_project_and_raises_no_card():
     check("... and the app name the model gave", "My Weather" in
           (tdir / "app/src/main/res/values/strings.xml").read_text(encoding="utf-8"))
     check("the card says the project was written first, so nothing appears "
-          "unannounced", text.startswith("Jarvis writes this task's Android project"),
+          "unannounced", text.startswith("Atlas writes this task's Android project"),
           text[:160])
     check("nothing ran", np.attempts == [], np.attempts)
     check("the MODULE raised no card: its own card state is empty",
@@ -540,7 +540,7 @@ def t_a_task_that_already_has_the_project_is_not_rewritten():
     check("not one byte was rewritten", _snapshot(tdir) == before,
           sorted(set(_snapshot(tdir)) ^ set(before)))
     check("... and the card does NOT claim a template write",
-          not text.startswith("Jarvis writes"), text[:120])
+          not text.startswith("Atlas writes"), text[:120])
 
 
 def t_a_native_screens_task_builds_what_it_has():

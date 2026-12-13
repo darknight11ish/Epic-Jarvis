@@ -136,7 +136,7 @@ def t_search_finds_words_inside_a_chat():
     try:
         out = w.log.search("mill road")
         ids = [c["id"] for c in out["conversations"]]
-        check("a phrase said only in Jarvis's answer, deep in a chat, is found",
+        check("a phrase said only in Atlas's answer, deep in a chat, is found",
               ids == ["conv-dentist-01"], ids)
         c = out["conversations"][0]
         check("the row carries the list's own fields",

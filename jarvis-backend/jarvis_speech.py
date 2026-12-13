@@ -1611,7 +1611,7 @@ def _strict_state(voice: dict) -> dict:
         # "only trust the talk button" - the owner's decision of
         # 2026-09-28): "" from an older jarvis_voice.py - not offered.
         "hands_free_screen": str(voice.get("hands_free_screen") or ""),
-        # The seventh (how far a Atlas Live turn is trusted under "only
+        # The seventh (how far an Atlas Live turn is trusted under "only
         # trust the talk button" - the owner's answer of 2026-09-28): "" from
         # an older jarvis_voice.py - not offered.
         "hands_free_live": str(voice.get("hands_free_live") or ""),
@@ -1982,7 +1982,7 @@ def status() -> dict:
 # --------------------------------------------------------------------------
 
 SOURCE_WAKE_WORD = "wake_word"
-#: A Atlas Live clip (jarvis_live.py): no "hey Jarvis" needed while that
+#: An Atlas Live clip (jarvis_live.py): no "hey Jarvis" needed while that
 #: device's session is on; refused, unchecked, otherwise.
 SOURCE_LIVE = "live"
 #: Talk-to-type on the PC (the owner's decision, 2026-09-27; docs/JARVIS-API.md
@@ -2106,16 +2106,16 @@ def _wake_confirm_state() -> dict:
             st = {"available": False, "why": f"it could not be asked ({type(exc).__name__})"}
     if st.get("available") and not _second_detector_phrase_ok():
         # The package is installed, but its ONE model is for another phrase:
-        # it could never agree, so it is not usable on this PC until the wake
-        # phrase is "hey_jarvis" (2026-11-25). Said here, and `_wake_confirm`
+        # it could never agree, so it is not usable on this PC (the old phrase
+        # was retired on 2026-12-13). Said here, and `_wake_confirm`
         # treats it as unavailable so a wake is never silently dropped.
         try:
             heard = str(jarvis_wakeword.phrase_title())
         except Exception:
             heard = "Hey Atlas"
         st = {"available": False,
-              "why": ("its own model only hears \"Hey Jarvis\", and this PC listens for "
-                      f"\"{heard}\" - set [voice] wake_phrase = \"hey_jarvis\" to use it")}
+              "why": ("its own model only hears the old wake phrase, and this PC listens for "
+                      f"\"{heard}\", so it cannot help here")}
     active = wanted and bool(st.get("available"))
     if active:
         note = ""
@@ -3628,7 +3628,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
             if confirm == "disagreed":
                 return Heard(False, source=source, seconds=seconds,
                              wake_score=spot.score,
-                             reason=("the second \"hey Jarvis\" detector did not hear it, "
+                             reason=("the second wake-word detector did not hear it, "
                                      f"so it was not taken as \"{_wake_words()}\""))
         steps["wake"] = (time.monotonic() - t) * 1000.0
 
@@ -4978,7 +4978,7 @@ def _self_test() -> int:
     check is skipped for this one clip ONLY because the clip is Jarvis's own
     synthetic voice, made here, never a recording. Prints what it heard and
     where it saved the WAV. Nothing is sent anywhere."""
-    sentence = "Hey Jarvis, what is the weather like tomorrow?"
+    sentence = "Hey Atlas, what is the weather like tomorrow?"
     print(f"1. Speaking: {sentence!r}")
     t = time.time()
     wav = say(sentence)

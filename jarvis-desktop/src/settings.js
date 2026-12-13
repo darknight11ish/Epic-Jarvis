@@ -2533,7 +2533,7 @@ document.addEventListener("visibilitychange", () => {
    1. **It asks first, and says what will happen.** Both halves in one press is
       a bigger thing than either half, so the press opens a question naming the
       backend folder, the fact that the backend step writes into the folder
-      Jarvis runs from, and the backup it keeps first. Cancel changes nothing.
+      Atlas runs from, and the backup it keeps first. Cancel changes nothing.
 
    2. **It cannot reorder anything.** There is ONE command here, `update_both`,
       and the order lives in Rust (`update.rs`): backend first, this app's own
@@ -3256,7 +3256,7 @@ document.addEventListener("click", (event) => {
 
    Turning a switch ON approves nothing: the backend raises ONE approval card
    and answers `pending: true`, and the switch stays off until the owner says
-   yes on that card, in the Jarvis bar, on the widget or on the phone. There
+   yes on that card, in the Atlas bar, on the widget or on the phone. There
    is no event for the card being decided, so this re-reads when the approval
    queue changes (the "approvals-changed" signal every window gets), when the
    window comes back into view, and gently every few seconds while a card is
@@ -3334,7 +3334,7 @@ const SC_POLL_FOR_MS = 10 * 60 * 1000;
    ---------------------------------------------------------------------------
    Two choices, and the line under them says where the model really is:
 
-     leave   - the default. Jarvis pins no card and says so. Immediate.
+     leave   - the default. Atlas pins no card and says so. Immediate.
      pin     - an explicit choice, so it raises ONE approval card
                (action `chat_card_pin`, tier "ask"); the setting is written
                on the PC only after the owner says yes there or on the phone.
@@ -3342,8 +3342,8 @@ const SC_POLL_FOR_MS = 10 * 60 * 1000;
    `status.chat_card` is the backend's own shape: `chosen` (the card id, or
    null), `chosen_name`, `where` (the measured sentence plus the card it was
    read from), `cards` (each card's own facts, and the owner's measured
-   lines), `suggestion` (Jarvis's own, labelled as a suggestion), and
-   `problem` (a sentence when the pin Jarvis remembers is not what Ollama is
+   lines), `suggestion` (Atlas's own, labelled as a suggestion), and
+   `problem` (a sentence when the pin Atlas remembers is not what Ollama is
    actually set to). A backend older than this sends no `chat_card` at all,
    and the whole subsection hides itself - it never invents a card. */
 const SC_CHAT_LEAVE = "leave";
@@ -4785,7 +4785,7 @@ loadBigModel();
    is immediate, is never held, and stops this PC's own listening too.
    Turning it ON approves nothing: the server raises ONE approval card, and
    the Rust holds the request while the event stream is stale. The switch
-   shows what Jarvis last said, never what was clicked.
+   shows what Atlas last said, never what was clicked.
 
    Re-read when the window comes back into view, when the approval queue
    changes while a voice card waits (there is no event for the decision), and
@@ -4959,11 +4959,11 @@ if (vc.wakeOff) vc.wakeOff.addEventListener("click", () => vcSetWake(false));
 if (vc.wakeOn) vc.wakeOn.addEventListener("click", () => vcSetWake(true));
 
 /* "Interrupting Atlas" - this PC's own setting (live-rules.js), read by the
-   Jarvis bar each time the listener hears something while Jarvis is
+   Atlas bar each time the listener hears something while Atlas is
    talking, in Atlas Live and out of it. ONE setting since 2026-09-28 (the
    owner's answer): it replaced "Interrupt Atlas while it talks" and
    "Interrupting Atlas in Live", and an older choice carries over. Not the
-   server's, so it works whatever Jarvis answered above; no card either way,
+   server's, so it works whatever Atlas answered above; no card either way,
    since it only changes when this PC listens. */
 const interruptBox = $("voice-interrupt");
 const interruptNote = $("voice-interrupt-note");
@@ -5032,7 +5032,7 @@ if (oneMoment) {
 }
 
 /* "Play a short sound when I finish speaking" - this PC's own too
-   (voice-flow.js), read by the Jarvis bar each time it would play the
+   (voice-flow.js), read by the Atlas bar each time it would play the
    "I heard you" sound. On by default (owner's decision, 2026-09-25). */
 const heardSound = $("voice-heard-sound");
 const heardSoundDetail = $("voice-heard-sound-detail");

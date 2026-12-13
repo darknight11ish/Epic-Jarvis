@@ -198,7 +198,7 @@ def t_the_default_is_the_behaviour_live_always_had():
 
 def t_asking_changes_it_and_the_engine_uses_the_new_number():
     fresh()
-    intent, out = say("make jarvis live wait three minutes")
+    intent, out = say("make atlas live wait three minutes")
     check("the owner's change sentence reaches the Live idle setting",
           intent is not None and intent.name == "live_idle_set"
           and intent.f.get("seconds") == 180,
@@ -221,10 +221,10 @@ def t_asking_changes_it_and_the_engine_uses_the_new_number():
     # Every way of saying it reaches the same key: the owner's own sentence, the
     # timeout by name, and the timeout with a length on the end.
     for phrase, want in (
-            ("set the jarvis live timeout to 45 seconds", 45),
+            ("set the atlas live timeout to 45 seconds", 45),
             ("change the live idle timeout to 5 minutes", 300),
-            ("jarvis live should wait two minutes before it turns off", 120),
-            ("change how long before jarvis live turns off when it hears "
+            ("atlas live should wait two minutes before it turns off", 120),
+            ("change how long before atlas live turns off when it hears "
              "nothing to ten minutes", 600),
             ("make live wait ninety seconds", 90)):
         fresh()
@@ -240,8 +240,8 @@ def t_asking_changes_it_and_the_engine_uses_the_new_number():
 # --------------------------------------------------------------------------
 
 def t_out_of_range_is_refused_and_changes_nothing():
-    for phrase in ("make jarvis live wait 5 seconds", "make jarvis live wait 2 hours",
-                   "set the jarvis live timeout to 11 minutes"):
+    for phrase in ("make atlas live wait 5 seconds", "make atlas live wait 2 hours",
+                   "set the atlas live timeout to 11 minutes"):
         fresh()
         before = file_bytes()
         intent, out = say(phrase)
@@ -275,7 +275,7 @@ def t_out_of_range_is_refused_and_changes_nothing():
 
 def t_the_spoken_reply_names_the_value_and_the_range():
     fresh()
-    _, out = say("make jarvis live wait three minutes before turning off")
+    _, out = say("make atlas live wait three minutes before turning off")
     reply = "" if out is None else out.reply
     check("the change is answered in the owner's own shape",
           reply.startswith("Okay") and "Atlas Live will now wait 3 minutes "
@@ -287,7 +287,7 @@ def t_the_spoken_reply_names_the_value_and_the_range():
     # The ASK answer: the current value and the range, and nothing written.
     fresh()
     before = file_bytes()
-    intent, out = say("how long before jarvis live turns off when it hears nothing")
+    intent, out = say("how long before atlas live turns off when it hears nothing")
     reply = "" if out is None else out.reply
     check("the question is the read, not a change",
           intent is not None and intent.name == "live_idle_ask", None if intent is None else intent)
@@ -295,8 +295,8 @@ def t_the_spoken_reply_names_the_value_and_the_range():
     check("...and the whole accepted range", "from 30 seconds to 10 minutes" in reply, reply)
     check("...and writes nothing at all", file_bytes() == before)
     # Asking twice must not write twice, and must say it is already that value.
-    _, out = say("make jarvis live wait three minutes")
-    _, again = say("make jarvis live wait three minutes")
+    _, out = say("make atlas live wait three minutes")
+    _, again = say("make atlas live wait three minutes")
     check("asking for the value already in force says 'already' and changes nothing",
           again is not None and "already waits 3 minutes" in again.reply
           and "Nothing was changed" in again.reply, None if again is None else again.reply)
@@ -367,7 +367,7 @@ def t_the_change_goes_through_the_same_path_and_the_row_owns_the_card():
 
     JL.change = recording_change
     try:
-        _, out = say("make jarvis live wait four minutes")
+        _, out = say("make atlas live wait four minutes")
     finally:
         JL.change = real_change
     check("the spoken sentence calls jarvis_limits.change itself, with the key "
@@ -439,18 +439,18 @@ def t_a_hand_edited_value_is_clamped_or_ignored():
 
 def t_the_grammar_is_narrow():
     fresh()
-    for phrase in ("how long before jarvis live turns off when it hears nothing",
-                   "how long does jarvis live wait before it turns off",
-                   "what is the jarvis live timeout",
-                   "how long does jarvis live wait when it hears nothing"):
+    for phrase in ("how long before atlas live turns off when it hears nothing",
+                   "how long does atlas live wait before it turns off",
+                   "what is the atlas live timeout",
+                   "how long does atlas live wait when it hears nothing"):
         got = Q.match(phrase)
         check(f"{phrase!r} is the READ", got is not None and got.name == "live_idle_ask",
               None if got is None else got.name)
-    for phrase in ("remind me in 3 minutes", "turn off jarvis live",
+    for phrase in ("remind me in 3 minutes", "turn off atlas live",
                    "what is the idle timeout", "change the idle timeout to 3 minutes",
-                   "stop jarvis live", "make the timer 3 minutes",
-                   "make jarvis live sing for three minutes",
-                   "make jarvis live wait a bit"):
+                   "stop atlas live", "make the timer 3 minutes",
+                   "make atlas live sing for three minutes",
+                   "make atlas live wait a bit"):
         got = Q.match(phrase)
         check(f"{phrase!r} is NOT the Live idle setting",
               got is None or got.name not in ("live_idle_ask", "live_idle_set"),
@@ -459,7 +459,7 @@ def t_the_grammar_is_narrow():
           quiet_line())
     check("the owner's own sentence is in the changeable list",
           "live idle" in " ".join(n for n, _ in R.changeable_settings()["switches"]).lower()
-          or "jarvis live waits" in R.changeable_settings()["words"].lower(),
+          or "atlas live waits" in R.changeable_settings()["words"].lower(),
           R.changeable_settings()["words"][:200])
     check("the backend's capability report names it, so a newer app can tell "
           "an older backend cannot",
@@ -486,7 +486,7 @@ def t_a_cardless_change_leaves_one_receipt_and_undo_puts_it_back():
 
     fresh()
     rows = len(RC.recent(200))
-    intent = Q.match("make jarvis live wait three minutes")
+    intent = Q.match("make atlas live wait three minutes")
     check("the sentence reaches the setting",
           intent is not None and intent.name == "live_idle_set",
           None if intent is None else intent.name)

@@ -339,12 +339,12 @@ def t_revocation_is_immediate_and_one_way():
 def t_jarvis_own_window_is_never_a_target():
     lease = L.create("click the settings button", "desktop",
                      allowed_windows=[(4242, 1337), (99, 88)], gate=yes)
-    for title in ("Jarvis", "Jarvis - Brain", "Jarvis Desktop Widget", "jarvis-desktop.exe"):
+    for title in ("Atlas", "Atlas - Brain", "Jarvis Desktop Widget", "jarvis-desktop.exe"):
         out = L.check_step(lease.lease_id,
                            {"action": "snapshot", "pid": 4242, "hwnd": 1337,
                             "window_title": title})
         check(f"a lease over the window titled {title!r} is refused, whoever asked",
-              out.get("verdict") == L.STEP_UP and "Jarvis's own" in out.get("reason", ""),
+              out.get("verdict") == L.STEP_UP and "Atlas's own" in out.get("reason", ""),
               out)
     out = L.check_step(lease.lease_id,
                        {"action": "snapshot", "pid": 99, "hwnd": 88,
@@ -356,13 +356,13 @@ def t_jarvis_own_window_is_never_a_target():
                    allowed_domains=["127.0.0.1", "localhost"], gate=yes)
     out = L.check_step(hud.lease_id,
                        {"action": "snapshot", "url": "http://127.0.0.1:8765/jarvis_hud.html"})
-    check("one of Jarvis's own pages is refused even on an allowed host",
-          out.get("verdict") == L.STEP_UP and "Jarvis's own" in out.get("reason", ""), out)
+    check("one of Atlas's own pages is refused even on an allowed host",
+          out.get("verdict") == L.STEP_UP and "Atlas's own" in out.get("reason", ""), out)
 
     phone = L.create("look at the phone", "android", gate=yes)
     out = L.check_step(phone.lease_id, {"action": "snapshot", "package": "com.jarvis.client"})
-    check("the phone's own Jarvis app is refused as a target",
-          out.get("verdict") == L.STEP_UP and "Jarvis's own" in out.get("reason", ""), out)
+    check("the phone's own Atlas app is refused as a target",
+          out.get("verdict") == L.STEP_UP and "Atlas's own" in out.get("reason", ""), out)
 
 
 def t_a_window_outside_the_lease_is_refused():

@@ -451,7 +451,7 @@ def t_a_first_question_keeps_the_rules_first():
     finally:
         AG._record_chain, AG._publish_step = real
     got = sent[0]["messages"] if sent else []
-    check("what goes to the model starts with the Jarvis rules, word for word",
+    check("what goes to the model starts with the Atlas rules, word for word",
           bool(got) and got[0] == {"role": "system", "content": AG.LANE_SYSTEM}, got[:1])
     check("then the recalled block with the pinned list, then the question",
           len(got) == 3 and got[1]["content"].split("---FACTS---\n", 1)[1].startswith(

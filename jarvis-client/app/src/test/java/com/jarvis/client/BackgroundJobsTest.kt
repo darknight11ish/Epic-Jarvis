@@ -358,7 +358,7 @@ class BackgroundJobsTest {
         // CardWords.fallbackTitle is the phone's existing wording for a card with
         // no title, so this reads like every other approval on this phone.
         assertTrue(line, line.contains("\"send email\""))
-        assertTrue(line, line.contains("Jarvis wants your OK"))
+        assertTrue(line, line.contains("Atlas wants your OK"))
         assertTrue(line, line.endsWith(Jobs.ONE_ANSWER))
         assertTrue(line, line.contains("this job only"))
         // A missing action is still a sentence, never "Allow once: " with nothing.

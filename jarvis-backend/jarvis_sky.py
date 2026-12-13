@@ -128,7 +128,7 @@ SHOW_DETAIL = ("The real sun and moon for your town - sunrise and sunset, and th
                "(full, waxing, waning) - worked out on your own devices. Nothing goes online "
                "for it. For the animal and robot faces; the others are not changed.")
 PLACE_LABEL = "Your town"
-PLACE_DETAIL = ("Type it here, or on the PC. Jarvis finds it in a list of towns it carries and "
+PLACE_DETAIL = ("Type it here, or on the PC. Atlas finds it in a list of towns it carries and "
                 "keeps only a rough position (about 11 km). Not found? Type the position "
                 "instead, like 39.7, -105.0.")
 PLACE_PHONE = ("Your town is typed in Settings, Animal options - here on this phone, or on the "
@@ -138,7 +138,7 @@ PLACE_NONE = ("No town yet, so there is no sun or moon to show. Type your town h
 FORGET_LABEL = "Forget my town"
 WEATHER_LABEL = "Weather behind the face"
 WEATHER_DETAIL = "Rain, snow or wind behind the face. Off by default."
-MISSING = ("Your PC's Jarvis cannot show the sun, moon or weather yet - run apply-patches.ps1 "
+MISSING = ("Your PC's Atlas cannot show the sun, moon or weather yet - run apply-patches.ps1 "
            "on the PC.")
 WAITING = "Waiting for your yes on the approval card."
 
@@ -146,7 +146,7 @@ CHOICES = (
     {"id": "off", "label": "Off (default)", "why": "No weather is drawn."},
     {"id": "home_assistant", "label": "My Home Assistant",
      "why": ("Reads the weather device your Home Assistant already has. Stays on your home "
-             "network. Needs Home Assistant set up for Jarvis on the PC.")},
+             "network. Needs Home Assistant set up for Atlas on the PC.")},
     {"id": "open_meteo", "label": "Open-Meteo (online)",
      "why": ("Free, no key. Sends your rough position (about 11 km) to api.open-meteo.com "
              "about every 20 minutes while a face is showing - nothing else. Turning it on "
@@ -471,7 +471,7 @@ def find_place(text) -> dict:
             if name.startswith(key + " "):
                 found.extend(idx["by"][name])
     if not found:
-        return {"ok": False, "error": (f"\"{town.strip()}\" is not in the list of towns Jarvis "
+        return {"ok": False, "error": (f"\"{town.strip()}\" is not in the list of towns Atlas "
                                        f"carries (towns of about 15,000 people or more in the "
                                        f"US, Canada, the UK, Ireland, Australia and New Zealand; "
                                        f"50,000 or more elsewhere). Try a bigger town nearby, or "
@@ -489,7 +489,7 @@ def find_place(text) -> dict:
     if quals:
         picked = [r for r in found if all(matches(r, q) for q in quals)]
         if not picked:
-            return {"ok": False, "error": (f"Jarvis knows {town.strip()}, but not in "
+            return {"ok": False, "error": (f"Atlas knows {town.strip()}, but not in "
                                            f"{rest.strip()}. Try the state or country's full "
                                            f"name, or type the position instead.")}
         found = picked
@@ -560,7 +560,7 @@ def parse_home(out: dict, lat: Optional[float], at: float) -> tuple:
     st = states[0]
     cond = HA_WEATHER.get(str(st.get("state") or ""))
     if cond is None:
-        return None, "your Home Assistant's weather device gave a condition Jarvis does not draw"
+        return None, "your Home Assistant's weather device gave a condition Atlas does not draw"
     attrs = {}
     try:
         a = json.loads(st.get("attributes") or "{}")
@@ -579,10 +579,10 @@ def parse_open_meteo(raw: bytes, lat: Optional[float], at: float) -> tuple:
     try:
         doc = json.loads(raw.decode("utf-8", "replace"))
     except ValueError:
-        return None, "Open-Meteo answered, but not with weather Jarvis can read"
+        return None, "Open-Meteo answered, but not with weather Atlas can read"
     cur = doc.get("current") if isinstance(doc, dict) else None
     if not isinstance(cur, dict):
-        return None, "Open-Meteo answered, but not with weather Jarvis can read"
+        return None, "Open-Meteo answered, but not with weather Atlas can read"
     code = _number(cur.get("weather_code"))
     cond = dict(WMO.get(int(code), {})) if code is not None else {}
     cc = _number(cur.get("cloud_cover"))
@@ -613,7 +613,7 @@ def _default_open_meteo_fetch(url: str) -> bytes:
     import jarvis_local_http as LH
     if urlsplit(url).hostname != OPEN_METEO_HOST or not url.startswith(OPEN_METEO_URL + "?"):
         raise ValueError("not the Open-Meteo address")
-    req = urllib.request.Request(url, headers={"User-Agent": "Jarvis (weather for the face)",
+    req = urllib.request.Request(url, headers={"User-Agent": "Atlas (weather for the face)",
                                                "Accept": "application/json"})
     with LH.public_urlopen(req, FETCH_TIMEOUT, _RefuseRedirect()) as resp:
         body = resp.read(MAX_BODY + 1)
@@ -671,13 +671,13 @@ def _home_ready() -> dict:
 
 #: Why the Home Assistant weather is not read, when the fix is a setting on
 #: the PC rather than time: the status line then does not promise a retry.
-HA_NOT_SET_UP = "Home Assistant is not set up for Jarvis on this PC"
-HA_ASKS = ("your settings ask for a yes, or a notice, each time Jarvis reads Home Assistant - "
+HA_NOT_SET_UP = "Home Assistant is not set up for Atlas on this PC"
+HA_ASKS = ("your settings ask for a yes, or a notice, each time Atlas reads Home Assistant - "
            "the scene reads it every 20 minutes, so it needs that read set to happen quietly "
            "(\"What asks first\", Home Assistant reading)")
 #: Why no weather is read while Lockdown is on (jarvis_asks_first.py): the
 #: scene reads it by itself, and Lockdown stops what runs by itself.
-LOCKDOWN_WHY = ("Lockdown is on, so Jarvis does not read the weather until you turn Lockdown "
+LOCKDOWN_WHY = ("Lockdown is on, so Atlas does not read the weather until you turn Lockdown "
                 "off (on the PC, Settings, What asks first)")
 _SETTING_REASONS = (HA_NOT_SET_UP, HA_ASKS, "Open-Meteo needs your town - type it in Settings first",
                     LOCKDOWN_WHY)
@@ -814,7 +814,7 @@ def weather_view(s: dict) -> dict:
     elif w["status"] and w["key"] == _cache_key(s):
         status = f"No weather drawn: {w['status'].rstrip('.')}."
         if w["status"] not in _SETTING_REASONS:
-            status += f" Jarvis tries again in about {RETRY_S // 60} minutes."
+            status += f" Atlas tries again in about {RETRY_S // 60} minutes."
     else:
         status = f"Reading the weather from {_source_words(src)}..."
     return {"source": src, "choices": [dict(c) for c in CHOICES], "now": now,
@@ -850,7 +850,7 @@ _P_STATE: dict = {"pending": {}, "withdrawn": set(), "last": {}, "latest": {}}
 def card(place: dict) -> str:
     pos = position_key(place).replace(",", ", ")
     return "\n".join([
-        "Let Jarvis get the weather for the scene behind the face from Open-Meteo?",
+        "Let Atlas get the weather for the scene behind the face from Open-Meteo?",
         "",
         f"Sends: your rough position, {pos} (rounded to about 11 km) - nothing else. No "
         "name, no account, no key.",

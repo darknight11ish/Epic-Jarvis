@@ -96,7 +96,7 @@ await check("the bar hands the face the same state every other surface gets", as
   // The one function that already decides both of these for every surface.
   const src = read("src/jarvis-link.js");
   assert.match(src, /export function faceSignal/);
-  assert.match(src, /offline/, "faceSignal no longer says whether Jarvis is reachable");
+  assert.match(src, /offline/, "faceSignal no longer says whether Atlas is reachable");
   // And it is actually called on a state change.
   assert.match(main, /onLink\(\(link\)\s*=>\s*\{[\s\S]{0,400}?paintBarFace\(link\)/,
     "the link's changes never reach the bar's face");
@@ -188,7 +188,7 @@ if (!K) {
     const s = await shown();
     assert.equal(s.driven, "ready", "the frame never marked itself as driven");
     assert.ok(s.css >= 28 && s.css <= 64, `the face is drawn at ${s.css} CSS px`);
-    assert.ok(/^Jarvis (is|isn't)/.test(String(s.label)), `the picture has no spoken label: ${s.label}`);
+    assert.ok(/^Atlas (is|isn't)/.test(String(s.label)), `the picture has no spoken label: ${s.label}`);
     assert.equal(errors.length, 0, `the frame logged errors: ${errors.join(" | ")}`);
   });
 
@@ -252,9 +252,9 @@ if (!K) {
       assert.equal(seen[state].state, state, `${state} never reached the face`);
     }
     assert.equal(seen.unknown.state, "banked", "an unknown state was passed through");
-    assert.equal(seen.idle.label, "Jarvis is idle");
-    assert.equal(seen.error.label, "Jarvis has a problem");
-    assert.equal(seen.approval.label, "Jarvis is waiting for your decision");
+    assert.equal(seen.idle.label, "Atlas is idle");
+    assert.equal(seen.error.label, "Atlas has a problem");
+    assert.equal(seen.approval.label, "Atlas is waiting for your decision");
   });
 
   await check("not connected shows the hollow ring, not an error and not a doze", async () => {
@@ -262,7 +262,7 @@ if (!K) {
     await page.waitForTimeout(400);
     const s = await shown();
     assert.equal(s.offline, "true", "the frame was not told it is offline");
-    assert.equal(s.label, "Jarvis isn't connected");
+    assert.equal(s.label, "Atlas isn't connected");
     // The ring is the app's own (drawOfflineRing); this proves the flag that
     // turns it on arrived, which is all the bar is responsible for.
     assert.equal(s.state, "standby");

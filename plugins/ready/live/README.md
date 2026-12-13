@@ -4,7 +4,7 @@ Atlas Live: a back-and-forth voice conversation the owner starts and stops, with
 
 **Drop-in.** Nothing about `jarvis_hud.py` changes to add this. Copy
 this folder into the backend's `jarvis_plugins\` folder (or run
-`scripts\add-plugin.ps1 -Name live`) and restart Jarvis.
+`scripts\add-plugin.ps1 -Name live`) and restart Atlas.
 
 - Module the loader calls: `jarvis_live.install()` (takes the core's Handler)
 - The patch this replaces: `backend/live.patch`

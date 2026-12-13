@@ -236,7 +236,7 @@ def t_2_a_folder_off_the_list_is_refused_in_one_sentence():
           said == RM.REFUSED, said)
     check("2. ... and it is one sentence that names what to do about it",
           said.count(".") == 1 and "\n" not in said
-          and "Folders Jarvis may look in" in said and "Settings" in said, said)
+          and "Folders Atlas may look in" in said and "Settings" in said, said)
     check("2. nothing was read from it: no text in the answer at all",
           "content" not in out, json.dumps(out)[:300])
 

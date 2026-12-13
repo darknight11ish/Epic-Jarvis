@@ -395,7 +395,7 @@ mod tests {
             "The key to the shed is under the mat.",
             "A token of appreciation and a bearer of good news.",
             "jarvis-desktop.log rotated at 4 MiB; backend.log is 812 bytes.",
-            "window 'Jarvis' opened at 1920x1080 on the RTX 2080 SUPER",
+            "window 'Atlas' opened at 1920x1080 on the RTX 2080 SUPER",
             "",
             "   leading and trailing spaces stay   ",
         ] {

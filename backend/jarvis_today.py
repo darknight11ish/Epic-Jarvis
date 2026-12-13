@@ -125,7 +125,7 @@ import jarvis_schedule as S
 KIND = "today"
 NOUN = "Today card"
 #: Never shown - a Today card rings no doorbell - but every kind has one.
-LOCK_SCREEN = "Jarvis: a card is on your Today page."
+LOCK_SCREEN = "Atlas: a card is on your Today page."
 
 #: A card is a few words, not a letter.
 MAX_TEXT = 80
@@ -156,7 +156,7 @@ REMOVED = "Removed “{text}” from your Today page."
 NO_SUCH = "There is no card “{text}” on your Today page."
 WHICH = ("There are {n} cards saying that on your Today page - delete the one you mean under "
          "Coming up.")
-MISSING = ("Your PC's Jarvis cannot do Today cards yet - run apply-patches.ps1 on the PC.")
+MISSING = ("Your PC's Atlas cannot do Today cards yet - run apply-patches.ps1 on the PC.")
 
 
 def _audit(event: str, detail: dict) -> None:
@@ -397,7 +397,7 @@ MAX_PROPOSAL_TEXT = 200
 CONTEXT_KEYS = ("context_bundle", "suggested_prompt", "snooze_count", "stuck_hint")
 
 #: Said when the board cannot be read at all (an older PC, a broken store).
-BOARD_FAILED = ("Your PC's Jarvis cannot read the Today board just now - run "
+BOARD_FAILED = ("Your PC's Atlas cannot read the Today board just now - run "
                 "apply-patches.ps1 on the PC.")
 
 # --------------------------------------------------------------------------
@@ -420,13 +420,13 @@ UNSPOKEN_TTL_DAYS = 3
 UNSPOKEN_LABEL = "Said-I'd-do suggestions"
 UNSPOKEN_DETAIL = ("When this is on, the Today page offers things YOU said you would do "
                    "(only your own words, never an incognito or crisis chat) that no reminder "
-                   "covers yet - as suggestions only. Jarvis never creates a reminder from one "
+                   "covers yet - as suggestions only. Atlas never creates a reminder from one "
                    "without your tap. Off unless you turn it on.")
 UNSPOKEN_ON_CARD = "\n".join([
     "Turn on said-I'd-do suggestions.",
     "",
-    "Jarvis will read your own words in recent kept chats (never an incognito chat and "
-    "never a crisis chat, and never what Jarvis or a tool said) and offer first-person "
+    "Atlas will read your own words in recent kept chats (never an incognito chat and "
+    "never a crisis chat, and never what Atlas or a tool said) and offer first-person "
     "promises like \"I'll send the report tomorrow\" on the Today page as suggestions.",
     "",
     "Nothing is created from a suggestion unless you tap it, and the tap only puts a "

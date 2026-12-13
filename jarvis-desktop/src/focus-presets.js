@@ -68,7 +68,7 @@ export const APPLY_WAITING =
   "The apply/lane patch is not on the PC yet. Until it lands, no preset can " +
   "be applied; nothing changes here.";
 export const CONTRACT_SHAPE_UPDATE =
-  "This PC's Jarvis sent the older preset contract shape. Update the backend " +
+  "This PC's Atlas sent the older preset contract shape. Update the backend " +
   "by running apply-patches.ps1, then open this again.";
 
 /**

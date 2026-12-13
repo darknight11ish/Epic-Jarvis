@@ -57,7 +57,7 @@ const check = async (name, fn) => {
 
 await check("the words are both apps' words, word for word", async () => {
   assert.equal(TEMPORARY_LINE,
-    "Incognito: Jarvis won't use or learn from your memory, and this chat isn't kept.");
+    "Incognito: Atlas won't use or learn from your memory, and this chat isn't kept.");
   assert.equal(REMEMBER_OFF, "Remember: is off in an incognito chat.");
   assert.equal(usedLine(1), "Used 1 memory");
   assert.equal(usedLine(2), "Used 2 memories");

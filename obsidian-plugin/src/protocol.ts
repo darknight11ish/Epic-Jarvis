@@ -55,11 +55,11 @@ export const ROUTES = {
 
 /** What the plugin says when the PC backend cannot be reached at all. */
 export const UNREACHABLE_MESSAGE =
-  "Could not reach the local Jarvis. Is the desktop Jarvis running on this PC?";
+  "Could not reach the local Atlas. Is the desktop Atlas running on this PC?";
 
 /** What the plugin says while a card waits: the card is never answered here. */
 export const WAITING_CARD_MESSAGE =
-  "A card is waiting on the PC. This plugin cannot approve cards: answer it in the Jarvis window on the PC.";
+  "A card is waiting on the PC. This plugin cannot approve cards: answer it in the Atlas window on the PC.";
 
 /** How long the panel keeps checking one waiting card before it stops (10 minutes). */
 export const POLL_MAX_ATTEMPTS = 240;
@@ -69,8 +69,8 @@ export const POLL_MAX_ATTEMPTS = 240;
  * the address and the token, so the panel never has to guess.
  */
 export const FIRST_RUN_STEPS: readonly string[] = [
-  "Open Settings -> Jarvis notes bridge.",
-  "Pick the Obsidian secret that holds your Jarvis token (preferred), or paste the token into the clearly-marked fallback field in a test vault.",
+  "Open Settings -> Atlas notes bridge.",
+  "Pick the Obsidian secret that holds your Atlas token (preferred), or paste the token into the clearly-marked fallback field in a test vault.",
   "Press Test connection. It should say Connected.",
 ];
 
@@ -149,7 +149,7 @@ export function requireToken(token: string): string {
   const value = (token ?? "").trim();
   if (!value) {
     throw new ProtocolError(
-      "No Jarvis token yet. Open Settings -> Jarvis notes bridge and either pick a SecretStorage secret or paste the token into the fallback field.",
+      "No Atlas token yet. Open Settings -> Atlas notes bridge and either pick a SecretStorage secret or paste the token into the fallback field.",
       "no-token",
     );
   }
@@ -167,7 +167,7 @@ export function firstRunChecklist(hasToken: boolean, status: StatusKind): FirstR
     return {
       heading: "First run",
       steps,
-      next: "Start at step 1: this panel needs a Jarvis token before Ask, Capture or any edit can work.",
+      next: "Start at step 1: this panel needs an Atlas token before Ask, Capture or any edit can work.",
     };
   }
   if (status === "connected") {
@@ -187,7 +187,7 @@ export function firstRunChecklist(hasToken: boolean, status: StatusKind): FirstR
       heading: "First run",
       steps,
       next:
-        "Step 3 failed because Jarvis refused the token: copy it again in full (about 43 characters), " +
+        "Step 3 failed because Atlas refused the token: copy it again in full (about 43 characters), " +
         "then press Test connection.",
     };
   }
@@ -205,14 +205,14 @@ export function firstRunChecklist(hasToken: boolean, status: StatusKind): FirstR
       heading: "First run",
       steps,
       next:
-        "Step 3 got an unexpected answer: open Settings -> Jarvis notes bridge and read the exact line " +
+        "Step 3 got an unexpected answer: open Settings -> Atlas notes bridge and read the exact line " +
         "under Test connection.",
     };
   }
   return {
     heading: "First run",
     steps,
-    next: "Jarvis is checking the connection now. Step 3 is the manual version of that check.",
+    next: "Atlas is checking the connection now. Step 3 is the manual version of that check.",
   };
 }
 
@@ -242,11 +242,11 @@ export function parseJsonBody(raw: RawAnswer): Record<string, unknown> {
     if (typeof fromGetter === "object" && !Array.isArray(fromGetter)) {
       return fromGetter as Record<string, unknown>;
     }
-    throw new ProtocolError("Jarvis answered something this plugin could not read.");
+    throw new ProtocolError("Atlas answered something this plugin could not read.");
   }
   const parsed = tryParseJson(typeof raw.text === "string" ? raw.text : "");
   if (parsed === null) {
-    throw new ProtocolError("Jarvis answered something this plugin could not read.");
+    throw new ProtocolError("Atlas answered something this plugin could not read.");
   }
   return parsed;
 }
@@ -284,42 +284,42 @@ export function httpErrorMessage(status: number, body: Record<string, unknown>):
   const said = text(data.message) || text(data.error) || text(data.why);
   if (status === 401) {
     return said
-      ? "Jarvis refused the token (HTTP 401): " + said
-      : "Jarvis refused the token (HTTP 401). Check the token in Settings -> Jarvis notes bridge.";
+      ? "Atlas refused the token (HTTP 401): " + said
+      : "Atlas refused the token (HTTP 401). Check the token in Settings -> Atlas notes bridge.";
   }
   if (status === 403) {
     // 403 is NOT the token here: on this backend it is the protected-note
     // refusal (backend/jarvis_notes_edit.py). Blaming the token would send the
     // owner to fix the one thing that is working.
     return said
-      ? "Jarvis refused the request (HTTP 403): " + said
-      : "Jarvis refused the request (HTTP 403). The backend did not send a reason.";
+      ? "Atlas refused the request (HTTP 403): " + said
+      : "Atlas refused the request (HTTP 403). The backend did not send a reason.";
   }
   if (status === 404) {
     return (
       said ||
-      "Jarvis does not have this route yet (HTTP 404). The notes edit routes arrive with the notes-editor backend deploy."
+      "Atlas does not have this route yet (HTTP 404). The notes edit routes arrive with the notes-editor backend deploy."
     );
   }
   if (status === 409) {
     return (
       said ||
-      "Jarvis refused it because the note changed since this plugin read it (HTTP 409). Nothing was written."
+      "Atlas refused it because the note changed since this plugin read it (HTTP 409). Nothing was written."
     );
   }
   if (status === 413) {
-    return said || "Jarvis refused it because the note is bigger than its size limit (HTTP 413). Nothing was written.";
+    return said || "Atlas refused it because the note is bigger than its size limit (HTTP 413). Nothing was written.";
   }
   if (status === 429) {
     return (
       said ||
-      "Jarvis is busy: too many changes are already waiting for a card (HTTP 429). Answer one in Jarvis first."
+      "Atlas is busy: too many changes are already waiting for a card (HTTP 429). Answer one in Atlas first."
     );
   }
   if (status === 503) {
-    return said || "Jarvis cannot reach your Obsidian vault right now (HTTP 503).";
+    return said || "Atlas cannot reach your Obsidian vault right now (HTTP 503).";
   }
-  return "Jarvis answered HTTP " + status + (said ? ": " + said : ".");
+  return "Atlas answered HTTP " + status + (said ? ": " + said : ".");
 }
 
 function baseOutcome(
@@ -363,8 +363,8 @@ export function interpretWriteReply(status: number, body: Record<string, unknown
       return baseOutcome(
         "waiting",
         message +
-          " Jarvis did not send a change id, so this panel cannot follow the card: " +
-          "answer it in Jarvis, then reopen this panel to see the outcome.",
+          " Atlas did not send a change id, so this panel cannot follow the card: " +
+          "answer it in Atlas, then reopen this panel to see the outcome.",
         status,
         data,
       );
@@ -387,7 +387,7 @@ export function interpretWriteReply(status: number, body: Record<string, unknown
   if (state === "failed") {
     return baseOutcome(
       "failed",
-      said || "Jarvis could not make the change. Nothing was written.",
+      said || "Atlas could not make the change. Nothing was written.",
       status,
       data,
     );
@@ -399,7 +399,7 @@ export function interpretWriteReply(status: number, body: Record<string, unknown
     if (state === "saved" || !state) {
       return baseOutcome(
         "saved",
-        said || "Jarvis says it saved the change. You can undo it in Jarvis.",
+        said || "Atlas says it saved the change. You can undo it in Atlas.",
         status,
         data,
       );
@@ -408,7 +408,7 @@ export function interpretWriteReply(status: number, body: Record<string, unknown
     // "saved": only the two documented success states above can say that.
     return baseOutcome(
       "error",
-      "Jarvis answered with the state \"" +
+      "Atlas answered with the state \"" +
         state +
         "\", which this plugin does not know, so it cannot say the change was saved.",
       status,
@@ -416,7 +416,7 @@ export function interpretWriteReply(status: number, body: Record<string, unknown
     );
   }
   if (status >= 200 && status < 300) {
-    return baseOutcome("error", said || text(data.error) || "Jarvis refused the change.", status, data);
+    return baseOutcome("error", said || text(data.error) || "Atlas refused the change.", status, data);
   }
   return baseOutcome("error", httpErrorMessage(status, data), status, data);
 }
@@ -436,7 +436,7 @@ export function interpretStatusReply(status: number, body: Record<string, unknow
     return baseOutcome("waiting", said || WAITING_CARD_MESSAGE, status, data);
   }
   if (state === "saved") {
-    return baseOutcome("saved", said || "Jarvis saved the change. You can undo it in Jarvis.", status, data);
+    return baseOutcome("saved", said || "Atlas saved the change. You can undo it in Atlas.", status, data);
   }
   if (state === "unchanged") {
     return baseOutcome("unchanged", said || "Nothing needed changing.", status, data);
@@ -450,7 +450,7 @@ export function interpretStatusReply(status: number, body: Record<string, unknow
     );
   }
   if (state === "failed") {
-    return baseOutcome("failed", said || "Jarvis could not make the change. Nothing was written.", status, data);
+    return baseOutcome("failed", said || "Atlas could not make the change. Nothing was written.", status, data);
   }
   if (state === "conflict") {
     return baseOutcome(
@@ -461,7 +461,7 @@ export function interpretStatusReply(status: number, body: Record<string, unknow
     );
   }
   if (status >= 200 && status < 300) {
-    return baseOutcome("error", "Jarvis answered without saying how the change ended.", status, data);
+    return baseOutcome("error", "Atlas answered without saying how the change ended.", status, data);
   }
   return baseOutcome("error", httpErrorMessage(status, data), status, data);
 }
@@ -486,7 +486,7 @@ export function interpretChatReply(status: number, body: Record<string, unknown>
         text(data.error) ||
         text(data.message) ||
         text(data.why) ||
-        "Jarvis refused to answer this question.",
+        "Atlas refused to answer this question.",
     };
   }
   const choices = Array.isArray(data.choices) ? data.choices : [];
@@ -497,7 +497,7 @@ export function interpretChatReply(status: number, body: Record<string, unknown>
     return {
       kind: "error",
       answer: "",
-      message: "Jarvis answered with an empty answer.",
+      message: "Atlas answered with an empty answer.",
     };
   }
   return { kind: "ok", answer, message: "" };
@@ -522,7 +522,7 @@ export function interpretReadReply(status: number, body: Record<string, unknown>
       path: text(data.path),
       sha256: "",
       text: "",
-      message: "Jarvis read the note but did not send its bytes hash, so a safe edit cannot be made.",
+      message: "Atlas read the note but did not send its bytes hash, so a safe edit cannot be made.",
     };
   }
   return {
@@ -571,7 +571,7 @@ export function interpretCaptureReply(status: number, body: Record<string, unkno
         kind: "waiting",
         message:
           message +
-          " Jarvis did not send a status id, so this dialog cannot follow it: answer the card in Jarvis, then check today's note.",
+          " Atlas did not send a status id, so this dialog cannot follow it: answer the card in Atlas, then check today's note.",
         jobId: "",
         httpStatus: status,
       };
@@ -594,7 +594,7 @@ export function interpretCaptureReply(status: number, body: Record<string, unkno
   if (state === "not_filed" || data.ok === false) {
     return {
       kind: "not_filed",
-      message: said || "Not captured: " + (text(data.error) || "Jarvis did not say why."),
+      message: said || "Not captured: " + (text(data.error) || "Atlas did not say why."),
       jobId: text(data.id),
       httpStatus: status,
     };
@@ -605,7 +605,7 @@ export function interpretCaptureReply(status: number, body: Record<string, unkno
   if (state === "failed" || state === "denied" || state === "timed_out" || state === "not_filed") {
     return {
       kind: "not_filed",
-      message: said || "Not captured: " + (text(data.error) || "Jarvis did not file it."),
+      message: said || "Not captured: " + (text(data.error) || "Atlas did not file it."),
       jobId: text(data.id),
       httpStatus: status,
     };
@@ -622,7 +622,7 @@ export function interpretCaptureReply(status: number, body: Record<string, unkno
           ? "Not captured: Jarvis reported the state \"" +
             state +
             "\", which this plugin does not know, so this is not counted as filed."
-          : "Not captured: Jarvis did not say the capture was filed."),
+          : "Not captured: Atlas did not say the capture was filed."),
       jobId: text(data.id),
       httpStatus: status,
     };
@@ -656,7 +656,7 @@ export function interpretTemplatesReply(status: number, body: Record<string, unk
       names: [],
       why: "",
       message:
-        "Jarvis answered but its template list was not a list, so this plugin will not guess the template names.",
+        "Atlas answered but its template list was not a list, so this plugin will not guess the template names.",
       httpStatus: status,
     };
   }
@@ -723,7 +723,7 @@ export function pollDelayMs(attempt: number): number {
 export function pollGaveUpMessage(): string {
   return (
     "Still waiting for the card on the PC. This plugin stopped checking after 10 minutes; " +
-    "answer or dismiss the card in Jarvis, then reopen the Jarvis panel to see the outcome."
+    "answer or dismiss the card in Atlas, then reopen the Atlas panel to see the outcome."
   );
 }
 

@@ -167,7 +167,7 @@ class SafeArchiveTests(unittest.TestCase):
         raw = self.build([("word/document.xml", payload)])
         raw = self.patch_central_sizes(raw, [1])       # the header now says one byte
         text = self.refused(raw)
-        self.assertIn("Jarvis will not open this file", text)
+        self.assertIn("Atlas will not open this file", text)
 
     def test_the_bytes_actually_read_are_capped_even_when_the_header_lies(self):
         # The declared size is 10 bytes; the stream yields 4,097. The guard must

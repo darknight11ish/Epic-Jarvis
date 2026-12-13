@@ -26,9 +26,9 @@ pub(crate) const ACTIONS: &[&str] = &["read", "set"];
 /// the phone's `Handoff.MODES`.
 pub(crate) const MODES: &[&str] = &["stop_early", "keep_offering"];
 
-pub(crate) const MISSING: &str = "This PC's Jarvis is missing this feature. In PowerShell on the \
-     PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis.";
-const STALE_HELD: &str = "The connection to Jarvis is catching up, so keeping the hand-off on \
+pub(crate) const MISSING: &str = "This PC's Atlas is missing this feature. In PowerShell on the \
+     PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Atlas.";
+const STALE_HELD: &str = "The connection to Atlas is catching up, so keeping the hand-off on \
      offer for the full 15 minutes is held until it does - try again in a moment.";
 const WRITE_TIMEOUT: Duration = Duration::from_secs(10);
 const PATH: &str = "/api/chatbot/handoff_mode";
@@ -106,10 +106,10 @@ pub(crate) const FRONT_ACTIONS: &[&str] = &["read", "set"];
 pub(crate) const FRONT_MODES: &[&str] = &["leave_in_place", "bring_to_front"];
 
 pub(crate) const FRONT_MISSING: &str =
-    "This PC's Jarvis is missing this feature. In PowerShell on \
-     the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis.";
+    "This PC's Atlas is missing this feature. In PowerShell on \
+     the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Atlas.";
 const FRONT_STALE_HELD: &str =
-    "The connection to Jarvis is catching up, so bringing the window to \
+    "The connection to Atlas is catching up, so bringing the window to \
      the front is held until it does - try again in a moment.";
 const FRONT_PATH: &str = "/api/chatbot/handoff_front";
 

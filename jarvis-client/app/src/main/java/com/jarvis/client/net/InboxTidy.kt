@@ -47,9 +47,9 @@ object InboxTidy {
     /** The strip's own words, both apps, word for word (the contract's `words`). */
     val WORDS: Map<String, String> = mapOf(
         "hidden" to "Your inbox was tidied. You can undo it for a few minutes.",
-        "locked" to "Unlock Jarvis to undo this.",
-        "missing" to "Your PC's Jarvis cannot tidy your inbox yet - run apply-patches.ps1 on the PC.",
-        "stale" to "The connection to Jarvis is catching up, so nothing can be sent until it does.",
+        "locked" to "Unlock Atlas to undo this.",
+        "missing" to "Your PC's Atlas cannot tidy your inbox yet - run apply-patches.ps1 on the PC.",
+        "stale" to "The connection to Atlas is catching up, so nothing can be sent until it does.",
         "title" to "Inbox tidy",
         "undo" to "Undo",
         "undo_left" to "{minutes} min left to undo",

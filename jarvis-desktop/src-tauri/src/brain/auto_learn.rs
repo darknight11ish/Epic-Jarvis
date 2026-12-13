@@ -59,7 +59,7 @@ use crate::commands;
 
 /// What the page says for a backend without automatic learning - the
 /// phone's words. A switch refused by such a backend says it as the error.
-pub(crate) const AUTO_MISSING: &str = "Your PC's Jarvis does not have automatic learning yet.";
+pub(crate) const AUTO_MISSING: &str = "Your PC's Atlas does not have automatic learning yet.";
 
 /// A page of the list: 30 unless asked, never more than 100.
 const DEFAULT_LIMIT: u32 = 30;
@@ -104,7 +104,7 @@ fn parsed(body: &str) -> Option<serde_json::Value> {
         .filter(|v| v.is_object())
 }
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
 
 /// [`brain_memory_auto_list`]'s reading of the answer.
@@ -379,7 +379,7 @@ pub(crate) fn fault_retry_answer(status: u16, body: &str) -> Result<serde_json::
     }
     if status == 404 {
         return Err(
-            "Your PC's Jarvis does not have the learning-fault check yet. \
+            "Your PC's Atlas does not have the learning-fault check yet. \
                     Run apply-patches.ps1 on the PC."
                 .to_string(),
         );
@@ -517,7 +517,7 @@ mod tests {
     #[test]
     fn the_list_is_passed_on_and_an_older_backend_says_so() {
         let body = r#"{"auto": true, "auto_sensitive": false,
-            "facts": [{"id": 12, "text": "Works on Jarvis.", "saved_at": 1790000300.5,
+            "facts": [{"id": 12, "text": "Works on Atlas.", "saved_at": 1790000300.5,
                        "provenance": "typed", "device": "desktop"}]}"#;
         let got = list_answer(200, body).unwrap();
         assert_eq!(got["facts"][0]["id"], 12);

@@ -1052,7 +1052,7 @@ def t_clear_card_and_approval():
         check("after the clear, every microphone's print is untrained",
               all(not p["trained"] for p in vst["prints"].values()), vst["prints"])
         import jarvis_wakeword as W
-        check("after the clear, the 'hey Jarvis' check is not trained",
+        check("after the clear, the 'hey Atlas' check is not trained",
               W.verifier_status()["trained"] is False, W.verifier_status())
         found, label = V.find_profile("")
         check("after the clear, there is no print to check against", found is None,

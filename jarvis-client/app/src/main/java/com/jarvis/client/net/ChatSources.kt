@@ -42,11 +42,11 @@ object ChatSources {
 
     /** A PC without the read route (a 404 or a 501). The desktop says the same. */
     const val MISSING =
-        "Your PC's Jarvis cannot show where this answer came from yet - run apply-patches.ps1 on " +
+        "Your PC's Atlas cannot show where this answer came from yet - run apply-patches.ps1 on " +
             "the PC to update it."
 
     /** Beside a quoted phrase the PC could not find in what it read this turn. */
-    const val QUOTE_WARNING_LABEL = "not found in what Jarvis read"
+    const val QUOTE_WARNING_LABEL = "not found in what Atlas read"
 
     /** The plain-English label for each kind `jarvis_sources.py` gives out. */
     private val KIND_LABEL = mapOf(

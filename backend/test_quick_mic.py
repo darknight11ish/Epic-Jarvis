@@ -317,10 +317,10 @@ def t_the_phone_wake_word_is_still_checked():
                 # This suite imports test_voice_strict, whose module-level pin
                 # (2026-11-25) keeps the phrase these fixtures are written for
                 # - "hey Jarvis" - so the clip's words stay in that phrase.
-                w.words = "Hey Jarvis, what time is it"
+                w.words = "Hey Atlas, what time is it"
                 h = S.hear(T._clip("owner", 2.5), source="wake_word",
                            mic="phone").as_dict()
-            check("the phone's 'hey Jarvis' clip is still checked",
+            check("the phone's 'hey Atlas' clip is still checked",
                   len(w.checks) >= 1 and h["ok"] and h["wake_heard"], h)
 
 

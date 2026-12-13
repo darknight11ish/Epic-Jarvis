@@ -1513,7 +1513,7 @@
           "settings": {
             "blocked": {
               "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-              "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+              "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
             },
             "changed": 1790000000.0,
             "choices": {
@@ -1951,7 +1951,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 1790000000.0,
           "choices": {
@@ -2091,7 +2091,7 @@
             "engine": "microWakeWord (pymicro-wakeword)",
             "note": "",
             "setting": "one",
-            "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "enabled": false,
           "pending": false,
@@ -2378,7 +2378,7 @@
           "settings": {
             "blocked": {
               "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-              "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+              "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
             },
             "changed": 0.0,
             "choices": {
@@ -2801,7 +2801,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -2941,7 +2941,7 @@
             "engine": "microWakeWord (pymicro-wakeword)",
             "note": "",
             "setting": "one",
-            "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "enabled": false,
           "pending": false,
@@ -3449,7 +3449,7 @@
           "settings": {
             "blocked": {
               "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-              "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+              "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
             },
             "changed": 0.0,
             "choices": {
@@ -3899,7 +3899,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -4039,7 +4039,7 @@
             "engine": "microWakeWord (pymicro-wakeword)",
             "note": "",
             "setting": "one",
-            "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "enabled": false,
           "pending": false,
@@ -4532,7 +4532,7 @@
           "settings": {
             "blocked": {
               "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-              "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+              "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
             },
             "changed": 1790000000.0,
             "choices": {
@@ -4962,7 +4962,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 1790000000.0,
           "choices": {
@@ -5102,7 +5102,7 @@
             "engine": "microWakeWord (pymicro-wakeword)",
             "note": "",
             "setting": "one",
-            "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "enabled": false,
           "pending": false,
@@ -5595,7 +5595,7 @@
           "settings": {
             "blocked": {
               "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-              "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+              "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
             },
             "changed": 1790000000.0,
             "choices": {
@@ -6025,7 +6025,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 1790000000.0,
           "choices": {
@@ -6165,7 +6165,7 @@
             "engine": "microWakeWord (pymicro-wakeword)",
             "note": "",
             "setting": "one",
-            "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "enabled": false,
           "pending": false,
@@ -6638,7 +6638,7 @@
           "settings": {
             "blocked": {
               "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-              "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+              "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
             },
             "changed": 1790000000.0,
             "choices": {
@@ -7068,7 +7068,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 1790000000.0,
           "choices": {
@@ -7208,7 +7208,7 @@
             "engine": "microWakeWord (pymicro-wakeword)",
             "note": "",
             "setting": "one",
-            "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "enabled": false,
           "pending": false,
@@ -7701,7 +7701,7 @@
           "settings": {
             "blocked": {
               "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-              "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+              "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
             },
             "changed": 1790000000.0,
             "choices": {
@@ -8131,7 +8131,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 1790000000.0,
           "choices": {
@@ -8271,7 +8271,7 @@
             "engine": "microWakeWord (pymicro-wakeword)",
             "note": "",
             "setting": "one",
-            "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "enabled": false,
           "pending": false,
@@ -8764,7 +8764,7 @@
           "settings": {
             "blocked": {
               "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-              "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+              "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
             },
             "changed": 1790000000.0,
             "choices": {
@@ -9194,7 +9194,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 1790000000.0,
           "choices": {
@@ -9334,7 +9334,7 @@
             "engine": "microWakeWord (pymicro-wakeword)",
             "note": "",
             "setting": "one",
-            "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "enabled": false,
           "pending": false,
@@ -9827,7 +9827,7 @@
           "settings": {
             "blocked": {
               "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-              "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+              "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
             },
             "changed": 1790000000.0,
             "choices": {
@@ -10257,7 +10257,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 1790000000.0,
           "choices": {
@@ -10397,7 +10397,7 @@
             "engine": "microWakeWord (pymicro-wakeword)",
             "note": "",
             "setting": "one",
-            "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "enabled": false,
           "pending": false,
@@ -10890,7 +10890,7 @@
           "settings": {
             "blocked": {
               "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-              "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+              "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
             },
             "changed": 1790000000.0,
             "choices": {
@@ -11320,7 +11320,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 1790000000.0,
           "choices": {
@@ -11460,7 +11460,7 @@
             "engine": "microWakeWord (pymicro-wakeword)",
             "note": "",
             "setting": "one",
-            "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "enabled": false,
           "pending": false,
@@ -11953,7 +11953,7 @@
           "settings": {
             "blocked": {
               "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-              "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+              "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
             },
             "changed": 1790000000.0,
             "choices": {
@@ -12383,7 +12383,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 1790000000.0,
           "choices": {
@@ -12523,7 +12523,7 @@
             "engine": "microWakeWord (pymicro-wakeword)",
             "note": "",
             "setting": "one",
-            "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "enabled": false,
           "pending": false,
@@ -12823,7 +12823,7 @@
           "settings": {
             "blocked": {
               "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-              "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+              "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
             },
             "changed": 1790000000.0,
             "choices": {
@@ -13261,7 +13261,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 1790000000.0,
           "choices": {
@@ -13401,7 +13401,7 @@
             "engine": "microWakeWord (pymicro-wakeword)",
             "note": "",
             "setting": "one",
-            "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "enabled": false,
           "pending": false,
@@ -13701,7 +13701,7 @@
           "settings": {
             "blocked": {
               "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-              "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+              "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
             },
             "changed": 0.0,
             "choices": {
@@ -14174,7 +14174,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -14314,7 +14314,7 @@
             "engine": "microWakeWord (pymicro-wakeword)",
             "note": "",
             "setting": "one",
-            "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "enabled": false,
           "pending": false,
@@ -14581,7 +14581,7 @@
           "settings": {
             "blocked": {
               "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-              "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+              "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
             },
             "changed": 0.0,
             "choices": {
@@ -15000,7 +15000,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -15140,7 +15140,7 @@
             "engine": "microWakeWord (pymicro-wakeword)",
             "note": "",
             "setting": "one",
-            "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "enabled": false,
           "pending": false,
@@ -15427,7 +15427,7 @@
           "settings": {
             "blocked": {
               "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-              "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+              "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
             },
             "changed": 0.0,
             "choices": {
@@ -15860,7 +15860,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -16000,7 +16000,7 @@
             "engine": "microWakeWord (pymicro-wakeword)",
             "note": "",
             "setting": "one",
-            "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "enabled": false,
           "pending": false,
@@ -16493,7 +16493,7 @@
           "settings": {
             "blocked": {
               "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-              "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+              "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
             },
             "changed": 1790000000.0,
             "choices": {
@@ -16923,7 +16923,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 1790000000.0,
           "choices": {
@@ -17063,7 +17063,7 @@
             "engine": "microWakeWord (pymicro-wakeword)",
             "note": "",
             "setting": "one",
-            "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "enabled": false,
           "pending": false,
@@ -17556,7 +17556,7 @@
           "settings": {
             "blocked": {
               "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-              "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+              "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
             },
             "changed": 1790000000.0,
             "choices": {
@@ -17986,7 +17986,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 1790000000.0,
           "choices": {
@@ -18126,7 +18126,7 @@
             "engine": "microWakeWord (pymicro-wakeword)",
             "note": "",
             "setting": "one",
-            "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "enabled": false,
           "pending": false,
@@ -18619,7 +18619,7 @@
           "settings": {
             "blocked": {
               "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-              "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+              "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
             },
             "changed": 1790000000.0,
             "choices": {
@@ -19049,7 +19049,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 1790000000.0,
           "choices": {
@@ -19189,7 +19189,7 @@
             "engine": "microWakeWord (pymicro-wakeword)",
             "note": "",
             "setting": "one",
-            "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "enabled": false,
           "pending": false,
@@ -19622,7 +19622,7 @@
           "settings": {
             "blocked": {
               "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-              "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+              "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
             },
             "changed": 1790000000.0,
             "choices": {
@@ -20052,7 +20052,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 1790000000.0,
           "choices": {
@@ -20192,7 +20192,7 @@
             "engine": "microWakeWord (pymicro-wakeword)",
             "note": "",
             "setting": "one",
-            "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "enabled": false,
           "pending": false,
@@ -20492,7 +20492,7 @@
           "settings": {
             "blocked": {
               "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-              "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+              "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
             },
             "changed": 0.0,
             "choices": {
@@ -20972,7 +20972,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -21112,7 +21112,7 @@
             "engine": "microWakeWord (pymicro-wakeword)",
             "note": "",
             "setting": "one",
-            "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "enabled": false,
           "pending": false,
@@ -21394,7 +21394,7 @@
           "settings": {
             "blocked": {
               "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-              "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+              "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
             },
             "changed": 0.0,
             "choices": {
@@ -21829,7 +21829,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -21969,7 +21969,7 @@
             "engine": "microWakeWord (pymicro-wakeword)",
             "note": "",
             "setting": "one",
-            "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "enabled": false,
           "pending": false,
@@ -22256,7 +22256,7 @@
           "settings": {
             "blocked": {
               "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-              "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+              "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
             },
             "changed": 0.0,
             "choices": {
@@ -22675,7 +22675,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -22815,7 +22815,7 @@
             "engine": "microWakeWord (pymicro-wakeword)",
             "note": "",
             "setting": "one",
-            "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "enabled": false,
           "pending": false,
@@ -23115,7 +23115,7 @@
           "settings": {
             "blocked": {
               "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-              "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+              "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
             },
             "changed": 0.0,
             "choices": {
@@ -23560,7 +23560,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -23700,7 +23700,7 @@
             "engine": "microWakeWord (pymicro-wakeword)",
             "note": "",
             "setting": "one",
-            "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "enabled": false,
           "pending": false,
@@ -24000,7 +24000,7 @@
           "settings": {
             "blocked": {
               "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-              "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+              "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
             },
             "changed": 0.0,
             "choices": {
@@ -24450,7 +24450,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -24590,7 +24590,7 @@
             "engine": "microWakeWord (pymicro-wakeword)",
             "note": "",
             "setting": "one",
-            "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "enabled": false,
           "pending": false,
@@ -25098,7 +25098,7 @@
           "settings": {
             "blocked": {
               "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-              "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+              "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
             },
             "changed": 0.0,
             "choices": {
@@ -25520,7 +25520,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 0.0,
           "choices": {
@@ -25660,7 +25660,7 @@
             "engine": "microWakeWord (pymicro-wakeword)",
             "note": "",
             "setting": "one",
-            "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "enabled": false,
           "pending": false,
@@ -25960,7 +25960,7 @@
           "settings": {
             "blocked": {
               "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-              "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+              "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
             },
             "changed": 1790000000.0,
             "choices": {
@@ -26398,7 +26398,7 @@
         "settings": {
           "blocked": {
             "voice_id_model": "the newer voice-ID model is not installed (looked for ~/.openjarvis/voice-models/speaker/resnet221.onnx); backend/README.md, \"Better voice\", has the one line that downloads it",
-            "wake_confirm": "the second \"hey Jarvis\" detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "wake_confirm": "the second wake-word detector (microWakeWord) is not installed on this PC, so it cannot be switched on: the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "changed": 1790000000.0,
           "choices": {
@@ -26538,7 +26538,7 @@
             "engine": "microWakeWord (pymicro-wakeword)",
             "note": "",
             "setting": "one",
-            "why": "the pymicro-wakeword package is not installed in the Python that runs Jarvis - backend/README.md, \"Better voice\", has the one line that installs it"
+            "why": "the pymicro-wakeword package is not installed in the Python that runs Atlas - backend/README.md, \"Better voice\", has the one line that installs it"
           },
           "enabled": false,
           "pending": false,
@@ -26571,7 +26571,7 @@
       "active_already": {
         "body": {
           "active": "grandpa",
-          "message": "Jarvis already speaks in \"Grandpa\".",
+          "message": "Atlas already speaks in \"Grandpa\".",
           "ok": true,
           "pending": false
         },
@@ -26580,7 +26580,7 @@
       "active_builtin": {
         "body": {
           "active": "builtin",
-          "message": "Jarvis speaks in its built-in voice.",
+          "message": "Atlas speaks in its built-in voice.",
           "ok": true,
           "pending": false
         },
@@ -27006,7 +27006,7 @@
       },
       "create_owner_voice": {
         "body": {
-          "error": "this recording sounds too much like YOUR voice (it scored 1.00 against your voice print; anything from 0.25 up is refused). Jarvis will not speak in your voice: its own speech through the speakers could then pass the check that makes sure it is you talking. Use a recording of someone else",
+          "error": "this recording sounds too much like YOUR voice (it scored 1.00 against your voice print; anything from 0.25 up is refused). Atlas will not speak in your voice: its own speech through the speakers could then pass the check that makes sure it is you talking. Use a recording of someone else",
           "ok": false,
           "refused": "owner_voice"
         },
@@ -27222,7 +27222,7 @@
             "speaking": false,
             "title": "Voice follows the face"
           },
-          "message": "Jarvis's voice now stays the same whatever the face.",
+          "message": "Atlas's voice now stays the same whatever the face.",
           "ok": true
         },
         "status": 200
@@ -27390,7 +27390,7 @@
             "speaking": false,
             "title": "Voice follows the face"
           },
-          "message": "Jarvis keeps your voice for the Red Panda. Each animal asks once for itself.",
+          "message": "Atlas keeps your voice for the Red Panda. Each animal asks once for itself.",
           "ok": true
         },
         "status": 200
@@ -27712,7 +27712,7 @@
             "speaking": true,
             "title": "Voice follows the face"
           },
-          "message": "Jarvis's voice now follows the face.",
+          "message": "Atlas's voice now follows the face.",
           "ok": true
         },
         "status": 200
@@ -27726,7 +27726,7 @@
       },
       "pack_v1_ashby": {
         "body": {
-          "message": "Jarvis's built-in voice is now Ashby (made for Jarvis).",
+          "message": "Atlas's built-in voice is now Ashby (made for Atlas).",
           "ok": true,
           "speaker": {
             "choice": "mix_ashby",
@@ -27734,12 +27734,12 @@
               {
                 "detail": "A warm British butler, calm and a little slower. Blended from two Kokoro voices; not modelled on anyone.",
                 "id": "mix_ashby",
-                "label": "Ashby (made for Jarvis)"
+                "label": "Ashby (made for Atlas)"
               },
               {
                 "detail": "A warm woman's voice that leans British. Blended from two Kokoro voices; not modelled on anyone.",
                 "id": "mix_clara",
-                "label": "Clara (made for Jarvis)"
+                "label": "Clara (made for Atlas)"
               },
               {
                 "id": "af_heart",
@@ -27787,7 +27787,7 @@
               }
             ],
             "default": "af_heart",
-            "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+            "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
             "make_line": "",
             "note": "",
             "pack": {
@@ -27796,7 +27796,7 @@
               "voices": 54
             },
             "saved": "mix_ashby",
-            "title": "Jarvis's built-in voice",
+            "title": "Atlas's built-in voice",
             "value": 53
           }
         },
@@ -27804,14 +27804,14 @@
       },
       "pack_v1_ashby_refused": {
         "body": {
-          "error": "Ashby sounds too close to your own voice, and a voice that sounds like you could pass Jarvis's own voice check. Jarvis will not use it, so the normal voice speaks.",
+          "error": "Ashby sounds too close to your own voice, and a voice that sounds like you could pass Atlas's own voice check. Atlas will not use it, so the normal voice speaks.",
           "ok": false
         },
         "status": 400
       },
       "pack_v1_heart": {
         "body": {
-          "message": "Jarvis's built-in voice is now American (female) - Heart.",
+          "message": "Atlas's built-in voice is now American (female) - Heart.",
           "ok": true,
           "speaker": {
             "choice": "af_heart",
@@ -27862,16 +27862,16 @@
               }
             ],
             "default": "af_heart",
-            "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+            "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
             "make_line": "Push-Location \"$env:USERPROFILE\\Documents\\Claude\\Open jarvis files\\Desktop program\"; py -3 .\\jarvis_kokoro.py --make-blends; Pop-Location",
-            "note": "Ashby and Clara, two voices made for Jarvis, are not made yet. To make them, run the one line under \"Make Ashby and Clara\" in the README.md file inside the backend folder of your Jarvis folder. Then restart Jarvis.",
+            "note": "Ashby and Clara, two voices made for Atlas, are not made yet. To make them, run the one line under \"Make Ashby and Clara\" in the README.md file inside the backend folder of your Jarvis folder. Then restart Atlas.",
             "pack": {
               "kind": "v1",
               "name": "Kokoro v1.0",
               "voices": 54
             },
             "saved": "af_heart",
-            "title": "Jarvis's built-in voice",
+            "title": "Atlas's built-in voice",
             "value": 3
           }
         },
@@ -27879,7 +27879,7 @@
       },
       "pack_v1_sample_refused": {
         "body": {
-          "error": "Ashby sounds too close to your own voice, and a voice that sounds like you could pass Jarvis's own voice check. Jarvis will not use it, so the normal voice speaks.",
+          "error": "Ashby sounds too close to your own voice, and a voice that sounds like you could pass Atlas's own voice check. Atlas will not use it, so the normal voice speaks.",
           "ok": false
         },
         "status": 400
@@ -27914,7 +27914,7 @@
       },
       "speaker_george": {
         "body": {
-          "message": "Jarvis's built-in voice is now British (male) - George.",
+          "message": "Atlas's built-in voice is now British (male) - George.",
           "ok": true,
           "speaker": {
             "choice": "bm_george",
@@ -27957,7 +27957,7 @@
               }
             ],
             "default": "af",
-            "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+            "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
             "make_line": "",
             "note": "",
             "pack": {
@@ -27966,7 +27966,7 @@
               "voices": 0
             },
             "saved": "bm_george",
-            "title": "Jarvis's built-in voice",
+            "title": "Atlas's built-in voice",
             "value": 9
           }
         },
@@ -27981,7 +27981,7 @@
       },
       "speed_faster": {
         "body": {
-          "message": "Jarvis now speaks faster.",
+          "message": "Atlas now speaks faster.",
           "ok": true,
           "speed": {
             "choice": "faster",
@@ -28002,7 +28002,7 @@
             "default": "normal",
             "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
             "note": "",
-            "title": "How fast Jarvis speaks",
+            "title": "How fast Atlas speaks",
             "value": 1.15
           }
         },
@@ -28010,7 +28010,7 @@
       },
       "speed_normal": {
         "body": {
-          "message": "Jarvis now speaks at its normal speed.",
+          "message": "Atlas now speaks at its normal speed.",
           "ok": true,
           "speed": {
             "choice": "normal",
@@ -28031,7 +28031,7 @@
             "default": "normal",
             "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
             "note": "",
-            "title": "How fast Jarvis speaks",
+            "title": "How fast Atlas speaks",
             "value": 1.0
           }
         },
@@ -28298,7 +28298,7 @@
             }
           ],
           "default": "af",
-          "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+          "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
           "make_line": "",
           "note": "While the Red Panda face is showing, its own voice speaks instead (\"Voice follows the face\" is on); this choice is used the rest of the time.",
           "pack": {
@@ -28307,7 +28307,7 @@
             "voices": 0
           },
           "saved": "bm_george",
-          "title": "Jarvis's built-in voice",
+          "title": "Atlas's built-in voice",
           "value": 9
         },
         "speaking_with": "kokoro",
@@ -28330,7 +28330,7 @@
           "default": "normal",
           "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
           "note": "",
-          "title": "How fast Jarvis speaks",
+          "title": "How fast Atlas speaks",
           "value": 1.0
         },
         "timings": [
@@ -28375,7 +28375,7 @@
           "pending": false,
           "state": "off",
           "state_why": "the better-voice switch is off",
-          "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Jarvis speaks in a custom voice and stops after 10 idle minutes"
+          "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Atlas speaks in a custom voice and stops after 10 idle minutes"
         },
         "engines": {
           "f5": {
@@ -28612,7 +28612,7 @@
             }
           ],
           "default": "af",
-          "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+          "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
           "make_line": "",
           "note": "",
           "pack": {
@@ -28621,7 +28621,7 @@
             "voices": 0
           },
           "saved": null,
-          "title": "Jarvis's built-in voice",
+          "title": "Atlas's built-in voice",
           "value": 0
         },
         "speaking_with": "kokoro",
@@ -28644,7 +28644,7 @@
           "default": "normal",
           "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
           "note": "",
-          "title": "How fast Jarvis speaks",
+          "title": "How fast Atlas speaks",
           "value": 1.0
         },
         "timings": [
@@ -28693,7 +28693,7 @@
           "pending": false,
           "state": "off",
           "state_why": "the F5-TTS model files are not on this PC yet (missing model_1250000.safetensors, vocos/config.yaml and vocos/pytorch_model.bin in ~/.openjarvis/voice-models/f5-tts); the README.md file inside the backend folder of your Jarvis folder, \"The better voice\", has the install",
-          "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Jarvis speaks in a custom voice and stops after 10 idle minutes"
+          "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Atlas speaks in a custom voice and stops after 10 idle minutes"
         },
         "engines": {
           "f5": {
@@ -28930,7 +28930,7 @@
             }
           ],
           "default": "af",
-          "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+          "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
           "make_line": "",
           "note": "",
           "pack": {
@@ -28939,7 +28939,7 @@
             "voices": 0
           },
           "saved": null,
-          "title": "Jarvis's built-in voice",
+          "title": "Atlas's built-in voice",
           "value": 0
         },
         "speaking_with": "kokoro",
@@ -28962,7 +28962,7 @@
           "default": "normal",
           "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
           "note": "",
-          "title": "How fast Jarvis speaks",
+          "title": "How fast Atlas speaks",
           "value": 1.0
         },
         "timings": [
@@ -29007,7 +29007,7 @@
           "pending": true,
           "state": "off",
           "state_why": "the better-voice switch is off",
-          "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Jarvis speaks in a custom voice and stops after 10 idle minutes"
+          "why": "F5-TTS on the NVIDIA GeForce RTX 2060: a better copy of the custom voice. It starts when Atlas speaks in a custom voice and stops after 10 idle minutes"
         },
         "engines": {
           "f5": {
@@ -29244,7 +29244,7 @@
             }
           ],
           "default": "af",
-          "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+          "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
           "make_line": "",
           "note": "",
           "pack": {
@@ -29253,7 +29253,7 @@
             "voices": 0
           },
           "saved": null,
-          "title": "Jarvis's built-in voice",
+          "title": "Atlas's built-in voice",
           "value": 0
         },
         "speaking_with": "kokoro",
@@ -29276,7 +29276,7 @@
           "default": "normal",
           "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
           "note": "",
-          "title": "How fast Jarvis speaks",
+          "title": "How fast Atlas speaks",
           "value": 1.0
         },
         "timings": [
@@ -29320,14 +29320,14 @@
           "need_mb_measured": false,
           "pending": false,
           "state": "off",
-          "state_why": "not running - it starts when Jarvis speaks in a custom voice",
+          "state_why": "not running - it starts when Atlas speaks in a custom voice",
           "why": "needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)"
         },
         "engines": {
           "f5": {
             "available": false,
             "where": "the second graphics card",
-            "why": "not running - it starts when Jarvis speaks in a custom voice"
+            "why": "not running - it starts when Atlas speaks in a custom voice"
           },
           "kokoro": {
             "available": true,
@@ -29499,7 +29499,7 @@
           "kind": "switch",
           "outcome": "switched",
           "voice": "grandpa",
-          "why": "Jarvis now speaks in \"Grandpa\"."
+          "why": "Atlas now speaks in \"Grandpa\"."
         },
         "limits": {
           "max_clip_bytes": 2900000,
@@ -29558,7 +29558,7 @@
             }
           ],
           "default": "af",
-          "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+          "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
           "make_line": "",
           "note": "",
           "pack": {
@@ -29567,7 +29567,7 @@
             "voices": 0
           },
           "saved": null,
-          "title": "Jarvis's built-in voice",
+          "title": "Atlas's built-in voice",
           "value": 0
         },
         "speaking_with": "kokoro",
@@ -29590,7 +29590,7 @@
           "default": "normal",
           "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
           "note": "",
-          "title": "How fast Jarvis speaks",
+          "title": "How fast Atlas speaks",
           "value": 1.0
         },
         "timings": [
@@ -29651,14 +29651,14 @@
           "need_mb_measured": false,
           "pending": false,
           "state": "off",
-          "state_why": "not running - it starts when Jarvis speaks in a custom voice",
+          "state_why": "not running - it starts when Atlas speaks in a custom voice",
           "why": "needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)"
         },
         "engines": {
           "f5": {
             "available": false,
             "where": "the second graphics card",
-            "why": "not running - it starts when Jarvis speaks in a custom voice"
+            "why": "not running - it starts when Atlas speaks in a custom voice"
           },
           "kokoro": {
             "available": true,
@@ -29883,16 +29883,16 @@
             }
           ],
           "default": "af",
-          "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+          "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
           "make_line": "",
-          "note": "Better voices are available: Kokoro v1.0 has more, better-rated voices and a real British accent (a 350 MB download). To get them, run the one line under \"Upgrade the voice pack to Kokoro v1.0\" in the README.md file inside the backend folder of your Jarvis folder. Then restart Jarvis. Your choice carries over. Ashby and Clara, two voices made for Jarvis, need the newer voice pack (Kokoro v1.0).",
+          "note": "Better voices are available: Kokoro v1.0 has more, better-rated voices and a real British accent (a 350 MB download). To get them, run the one line under \"Upgrade the voice pack to Kokoro v1.0\" in the README.md file inside the backend folder of your Jarvis folder. Then restart Atlas. Your choice carries over. Ashby and Clara, two voices made for Atlas, need the newer voice pack (Kokoro v1.0).",
           "pack": {
             "kind": "v019",
             "name": "Kokoro v0.19",
             "voices": 11
           },
           "saved": "bm_george",
-          "title": "Jarvis's built-in voice",
+          "title": "Atlas's built-in voice",
           "value": 9
         },
         "speaking_with": "kokoro",
@@ -29915,7 +29915,7 @@
           "default": "normal",
           "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
           "note": "",
-          "title": "How fast Jarvis speaks",
+          "title": "How fast Atlas speaks",
           "value": 1.0
         },
         "timings": [],
@@ -29946,14 +29946,14 @@
           "need_mb_measured": false,
           "pending": false,
           "state": "off",
-          "state_why": "Jarvis is speaking in its built-in voice",
+          "state_why": "Atlas is speaking in its built-in voice",
           "why": "needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)"
         },
         "engines": {
           "f5": {
             "available": false,
             "where": "the second graphics card",
-            "why": "Jarvis is speaking in its built-in voice"
+            "why": "Atlas is speaking in its built-in voice"
           },
           "kokoro": {
             "available": true,
@@ -30125,7 +30125,7 @@
           "kind": "switch",
           "outcome": "switched",
           "voice": "grandpa",
-          "why": "Jarvis now speaks in \"Grandpa\"."
+          "why": "Atlas now speaks in \"Grandpa\"."
         },
         "limits": {
           "max_clip_bytes": 2900000,
@@ -30189,7 +30189,7 @@
             }
           ],
           "default": "af",
-          "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+          "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
           "make_line": "",
           "note": "",
           "pack": {
@@ -30198,7 +30198,7 @@
             "voices": 0
           },
           "saved": null,
-          "title": "Jarvis's built-in voice",
+          "title": "Atlas's built-in voice",
           "value": 0
         },
         "speaking_with": "kokoro",
@@ -30221,7 +30221,7 @@
           "default": "normal",
           "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
           "note": "",
-          "title": "How fast Jarvis speaks",
+          "title": "How fast Atlas speaks",
           "value": 1.0
         },
         "timings": [
@@ -30275,14 +30275,14 @@
           "need_mb_measured": false,
           "pending": false,
           "state": "off",
-          "state_why": "not running - it starts when Jarvis speaks in a custom voice",
+          "state_why": "not running - it starts when Atlas speaks in a custom voice",
           "why": "needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)"
         },
         "engines": {
           "f5": {
             "available": false,
             "where": "the second graphics card",
-            "why": "not running - it starts when Jarvis speaks in a custom voice"
+            "why": "not running - it starts when Atlas speaks in a custom voice"
           },
           "kokoro": {
             "available": true,
@@ -30507,7 +30507,7 @@
             }
           ],
           "default": "af",
-          "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+          "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
           "make_line": "",
           "note": "",
           "pack": {
@@ -30516,7 +30516,7 @@
             "voices": 0
           },
           "saved": null,
-          "title": "Jarvis's built-in voice",
+          "title": "Atlas's built-in voice",
           "value": 0
         },
         "speaking_with": "kokoro",
@@ -30539,7 +30539,7 @@
           "default": "normal",
           "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
           "note": "",
-          "title": "How fast Jarvis speaks",
+          "title": "How fast Atlas speaks",
           "value": 1.0
         },
         "timings": [],
@@ -30817,7 +30817,7 @@
             }
           ],
           "default": "af",
-          "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+          "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
           "make_line": "",
           "note": "",
           "pack": {
@@ -30826,7 +30826,7 @@
             "voices": 0
           },
           "saved": "bm_george",
-          "title": "Jarvis's built-in voice",
+          "title": "Atlas's built-in voice",
           "value": 9
         },
         "speaking_with": "kokoro",
@@ -30849,7 +30849,7 @@
           "default": "normal",
           "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
           "note": "",
-          "title": "How fast Jarvis speaks",
+          "title": "How fast Atlas speaks",
           "value": 1.0
         },
         "timings": [
@@ -30893,14 +30893,14 @@
           "need_mb_measured": false,
           "pending": false,
           "state": "off",
-          "state_why": "not running - it starts when Jarvis speaks in a custom voice",
+          "state_why": "not running - it starts when Atlas speaks in a custom voice",
           "why": "needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)"
         },
         "engines": {
           "f5": {
             "available": false,
             "where": "the second graphics card",
-            "why": "not running - it starts when Jarvis speaks in a custom voice"
+            "why": "not running - it starts when Atlas speaks in a custom voice"
           },
           "kokoro": {
             "available": true,
@@ -31125,7 +31125,7 @@
             }
           ],
           "default": "af",
-          "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+          "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
           "make_line": "",
           "note": "",
           "pack": {
@@ -31134,7 +31134,7 @@
             "voices": 0
           },
           "saved": null,
-          "title": "Jarvis's built-in voice",
+          "title": "Atlas's built-in voice",
           "value": 0
         },
         "speaking_with": "kokoro",
@@ -31157,7 +31157,7 @@
           "default": "normal",
           "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
           "note": "",
-          "title": "How fast Jarvis speaks",
+          "title": "How fast Atlas speaks",
           "value": 1.0
         },
         "timings": [],
@@ -31430,7 +31430,7 @@
             }
           ],
           "default": "af",
-          "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+          "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
           "make_line": "",
           "note": "",
           "pack": {
@@ -31439,7 +31439,7 @@
             "voices": 0
           },
           "saved": "bm_george",
-          "title": "Jarvis's built-in voice",
+          "title": "Atlas's built-in voice",
           "value": 9
         },
         "speaking_with": "kokoro",
@@ -31462,7 +31462,7 @@
           "default": "normal",
           "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
           "note": "",
-          "title": "How fast Jarvis speaks",
+          "title": "How fast Atlas speaks",
           "value": 1.0
         },
         "timings": [
@@ -31506,14 +31506,14 @@
           "need_mb_measured": false,
           "pending": false,
           "state": "off",
-          "state_why": "not running - it starts when Jarvis speaks in a custom voice",
+          "state_why": "not running - it starts when Atlas speaks in a custom voice",
           "why": "needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)"
         },
         "engines": {
           "f5": {
             "available": false,
             "where": "the second graphics card",
-            "why": "not running - it starts when Jarvis speaks in a custom voice"
+            "why": "not running - it starts when Atlas speaks in a custom voice"
           },
           "kokoro": {
             "available": true,
@@ -31738,7 +31738,7 @@
             }
           ],
           "default": "af",
-          "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+          "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
           "make_line": "",
           "note": "",
           "pack": {
@@ -31747,7 +31747,7 @@
             "voices": 0
           },
           "saved": null,
-          "title": "Jarvis's built-in voice",
+          "title": "Atlas's built-in voice",
           "value": 0
         },
         "speaking_with": "kokoro",
@@ -31770,7 +31770,7 @@
           "default": "normal",
           "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
           "note": "",
-          "title": "How fast Jarvis speaks",
+          "title": "How fast Atlas speaks",
           "value": 1.0
         },
         "timings": [],
@@ -31801,14 +31801,14 @@
           "need_mb_measured": false,
           "pending": false,
           "state": "off",
-          "state_why": "not running - it starts when Jarvis speaks in a custom voice",
+          "state_why": "not running - it starts when Atlas speaks in a custom voice",
           "why": "needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)"
         },
         "engines": {
           "f5": {
             "available": false,
             "where": "the second graphics card",
-            "why": "not running - it starts when Jarvis speaks in a custom voice"
+            "why": "not running - it starts when Atlas speaks in a custom voice"
           },
           "kokoro": {
             "available": true,
@@ -32038,7 +32038,7 @@
             }
           ],
           "default": "af",
-          "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+          "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
           "make_line": "",
           "note": "",
           "pack": {
@@ -32047,7 +32047,7 @@
             "voices": 0
           },
           "saved": null,
-          "title": "Jarvis's built-in voice",
+          "title": "Atlas's built-in voice",
           "value": 0
         },
         "speaking_with": "kokoro",
@@ -32070,7 +32070,7 @@
           "default": "normal",
           "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
           "note": "",
-          "title": "How fast Jarvis speaks",
+          "title": "How fast Atlas speaks",
           "value": 1.0
         },
         "timings": [],
@@ -32101,14 +32101,14 @@
           "need_mb_measured": false,
           "pending": false,
           "state": "off",
-          "state_why": "not running - it starts when Jarvis speaks in a custom voice",
+          "state_why": "not running - it starts when Atlas speaks in a custom voice",
           "why": "needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)"
         },
         "engines": {
           "f5": {
             "available": false,
             "where": "the second graphics card",
-            "why": "not running - it starts when Jarvis speaks in a custom voice"
+            "why": "not running - it starts when Atlas speaks in a custom voice"
           },
           "kokoro": {
             "available": true,
@@ -32333,7 +32333,7 @@
             }
           ],
           "default": "af",
-          "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+          "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
           "make_line": "",
           "note": "While the Pygmy Owl face is showing, its own voice speaks instead (\"Voice follows the face\" is on); this choice is used the rest of the time.",
           "pack": {
@@ -32342,7 +32342,7 @@
             "voices": 0
           },
           "saved": null,
-          "title": "Jarvis's built-in voice",
+          "title": "Atlas's built-in voice",
           "value": 0
         },
         "speaking_with": "kokoro",
@@ -32365,7 +32365,7 @@
           "default": "normal",
           "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
           "note": "",
-          "title": "How fast Jarvis speaks",
+          "title": "How fast Atlas speaks",
           "value": 1.0
         },
         "timings": [],
@@ -32638,7 +32638,7 @@
             }
           ],
           "default": "af",
-          "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+          "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
           "make_line": "",
           "note": "While the Red Panda face is showing, its own voice speaks instead (\"Voice follows the face\" is on); this choice is used the rest of the time.",
           "pack": {
@@ -32647,7 +32647,7 @@
             "voices": 0
           },
           "saved": "bm_george",
-          "title": "Jarvis's built-in voice",
+          "title": "Atlas's built-in voice",
           "value": 9
         },
         "speaking_with": "kokoro",
@@ -32670,7 +32670,7 @@
           "default": "normal",
           "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
           "note": "",
-          "title": "How fast Jarvis speaks",
+          "title": "How fast Atlas speaks",
           "value": 1.0
         },
         "timings": [
@@ -32714,14 +32714,14 @@
           "need_mb_measured": false,
           "pending": false,
           "state": "off",
-          "state_why": "not running - it starts when Jarvis speaks in a custom voice",
+          "state_why": "not running - it starts when Atlas speaks in a custom voice",
           "why": "needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)"
         },
         "engines": {
           "f5": {
             "available": false,
             "where": "the second graphics card",
-            "why": "not running - it starts when Jarvis speaks in a custom voice"
+            "why": "not running - it starts when Atlas speaks in a custom voice"
           },
           "kokoro": {
             "available": true,
@@ -32951,7 +32951,7 @@
             }
           ],
           "default": "af",
-          "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+          "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
           "make_line": "",
           "note": "",
           "pack": {
@@ -32960,7 +32960,7 @@
             "voices": 0
           },
           "saved": null,
-          "title": "Jarvis's built-in voice",
+          "title": "Atlas's built-in voice",
           "value": 0
         },
         "speaking_with": "kokoro",
@@ -32983,7 +32983,7 @@
           "default": "normal",
           "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
           "note": "",
-          "title": "How fast Jarvis speaks",
+          "title": "How fast Atlas speaks",
           "value": 1.0
         },
         "timings": [],
@@ -33014,14 +33014,14 @@
           "need_mb_measured": false,
           "pending": false,
           "state": "off",
-          "state_why": "not running - it starts when Jarvis speaks in a custom voice",
+          "state_why": "not running - it starts when Atlas speaks in a custom voice",
           "why": "needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)"
         },
         "engines": {
           "f5": {
             "available": false,
             "where": "the second graphics card",
-            "why": "not running - it starts when Jarvis speaks in a custom voice"
+            "why": "not running - it starts when Atlas speaks in a custom voice"
           },
           "kokoro": {
             "available": true,
@@ -33193,7 +33193,7 @@
           "kind": "switch",
           "outcome": "switched",
           "voice": "grandpa",
-          "why": "Jarvis now speaks in \"Grandpa\"."
+          "why": "Atlas now speaks in \"Grandpa\"."
         },
         "limits": {
           "max_clip_bytes": 2900000,
@@ -33252,7 +33252,7 @@
             }
           ],
           "default": "af",
-          "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+          "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
           "make_line": "",
           "note": "",
           "pack": {
@@ -33261,7 +33261,7 @@
             "voices": 0
           },
           "saved": null,
-          "title": "Jarvis's built-in voice",
+          "title": "Atlas's built-in voice",
           "value": 0
         },
         "speaking_with": "kokoro",
@@ -33284,7 +33284,7 @@
           "default": "normal",
           "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
           "note": "",
-          "title": "How fast Jarvis speaks",
+          "title": "How fast Atlas speaks",
           "value": 1.0
         },
         "timings": [
@@ -33338,14 +33338,14 @@
           "need_mb_measured": false,
           "pending": false,
           "state": "off",
-          "state_why": "not running - it starts when Jarvis speaks in a custom voice",
+          "state_why": "not running - it starts when Atlas speaks in a custom voice",
           "why": "needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)"
         },
         "engines": {
           "f5": {
             "available": false,
             "where": "the second graphics card",
-            "why": "not running - it starts when Jarvis speaks in a custom voice"
+            "why": "not running - it starts when Atlas speaks in a custom voice"
           },
           "kokoro": {
             "available": true,
@@ -33576,7 +33576,7 @@
             }
           ],
           "default": "af",
-          "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+          "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
           "make_line": "",
           "note": "",
           "pack": {
@@ -33585,7 +33585,7 @@
             "voices": 0
           },
           "saved": null,
-          "title": "Jarvis's built-in voice",
+          "title": "Atlas's built-in voice",
           "value": 0
         },
         "speaking_with": "kokoro",
@@ -33608,7 +33608,7 @@
           "default": "normal",
           "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
           "note": "",
-          "title": "How fast Jarvis speaks",
+          "title": "How fast Atlas speaks",
           "value": 1.0
         },
         "timings": [
@@ -33662,14 +33662,14 @@
           "need_mb_measured": false,
           "pending": false,
           "state": "off",
-          "state_why": "not running - it starts when Jarvis speaks in a custom voice",
+          "state_why": "not running - it starts when Atlas speaks in a custom voice",
           "why": "needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)"
         },
         "engines": {
           "f5": {
             "available": false,
             "where": "the second graphics card",
-            "why": "not running - it starts when Jarvis speaks in a custom voice"
+            "why": "not running - it starts when Atlas speaks in a custom voice"
           },
           "kokoro": {
             "available": true,
@@ -33900,7 +33900,7 @@
             }
           ],
           "default": "af",
-          "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+          "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
           "make_line": "",
           "note": "",
           "pack": {
@@ -33909,7 +33909,7 @@
             "voices": 0
           },
           "saved": null,
-          "title": "Jarvis's built-in voice",
+          "title": "Atlas's built-in voice",
           "value": 0
         },
         "speaking_with": "kokoro",
@@ -33932,7 +33932,7 @@
           "default": "normal",
           "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
           "note": "",
-          "title": "How fast Jarvis speaks",
+          "title": "How fast Atlas speaks",
           "value": 1.0
         },
         "timings": [],
@@ -33973,14 +33973,14 @@
           "need_mb_measured": false,
           "pending": false,
           "state": "off",
-          "state_why": "not running - it starts when Jarvis speaks in a custom voice",
+          "state_why": "not running - it starts when Atlas speaks in a custom voice",
           "why": "needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)"
         },
         "engines": {
           "f5": {
             "available": false,
             "where": "the second graphics card",
-            "why": "not running - it starts when Jarvis speaks in a custom voice"
+            "why": "not running - it starts when Atlas speaks in a custom voice"
           },
           "kokoro": {
             "available": true,
@@ -34205,16 +34205,16 @@
             }
           ],
           "default": "af",
-          "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+          "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
           "make_line": "",
-          "note": "Better voices are available: Kokoro v1.0 has more, better-rated voices and a real British accent (a 350 MB download). To get them, run the one line under \"Upgrade the voice pack to Kokoro v1.0\" in the README.md file inside the backend folder of your Jarvis folder. Then restart Jarvis. Your choice carries over. Ashby and Clara, two voices made for Jarvis, need the newer voice pack (Kokoro v1.0).",
+          "note": "Better voices are available: Kokoro v1.0 has more, better-rated voices and a real British accent (a 350 MB download). To get them, run the one line under \"Upgrade the voice pack to Kokoro v1.0\" in the README.md file inside the backend folder of your Jarvis folder. Then restart Atlas. Your choice carries over. Ashby and Clara, two voices made for Atlas, need the newer voice pack (Kokoro v1.0).",
           "pack": {
             "kind": "v019",
             "name": "Kokoro v0.19",
             "voices": 11
           },
           "saved": null,
-          "title": "Jarvis's built-in voice",
+          "title": "Atlas's built-in voice",
           "value": 0
         },
         "speaking_with": "kokoro",
@@ -34237,7 +34237,7 @@
           "default": "normal",
           "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
           "note": "",
-          "title": "How fast Jarvis speaks",
+          "title": "How fast Atlas speaks",
           "value": 1.0
         },
         "timings": [],
@@ -34268,14 +34268,14 @@
           "need_mb_measured": false,
           "pending": false,
           "state": "off",
-          "state_why": "not running - it starts when Jarvis speaks in a custom voice",
+          "state_why": "not running - it starts when Atlas speaks in a custom voice",
           "why": "needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)"
         },
         "engines": {
           "f5": {
             "available": false,
             "where": "the second graphics card",
-            "why": "not running - it starts when Jarvis speaks in a custom voice"
+            "why": "not running - it starts when Atlas speaks in a custom voice"
           },
           "kokoro": {
             "available": true,
@@ -34516,16 +34516,16 @@
             }
           ],
           "default": "af_heart",
-          "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+          "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
           "make_line": "Push-Location \"$env:USERPROFILE\\Documents\\Claude\\Open jarvis files\\Desktop program\"; py -3 .\\jarvis_kokoro.py --make-blends; Pop-Location",
-          "note": "Ashby and Clara, two voices made for Jarvis, are not made yet. To make them, run the one line under \"Make Ashby and Clara\" in the README.md file inside the backend folder of your Jarvis folder. Then restart Jarvis.",
+          "note": "Ashby and Clara, two voices made for Atlas, are not made yet. To make them, run the one line under \"Make Ashby and Clara\" in the README.md file inside the backend folder of your Jarvis folder. Then restart Atlas.",
           "pack": {
             "kind": "v1",
             "name": "Kokoro v1.0",
             "voices": 54
           },
           "saved": null,
-          "title": "Jarvis's built-in voice",
+          "title": "Atlas's built-in voice",
           "value": 3
         },
         "speaking_with": "kokoro",
@@ -34548,7 +34548,7 @@
           "default": "normal",
           "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
           "note": "",
-          "title": "How fast Jarvis speaks",
+          "title": "How fast Atlas speaks",
           "value": 1.0
         },
         "timings": [],
@@ -34579,14 +34579,14 @@
           "need_mb_measured": false,
           "pending": false,
           "state": "off",
-          "state_why": "not running - it starts when Jarvis speaks in a custom voice",
+          "state_why": "not running - it starts when Atlas speaks in a custom voice",
           "why": "needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)"
         },
         "engines": {
           "f5": {
             "available": false,
             "where": "the second graphics card",
-            "why": "not running - it starts when Jarvis speaks in a custom voice"
+            "why": "not running - it starts when Atlas speaks in a custom voice"
           },
           "kokoro": {
             "available": true,
@@ -34784,12 +34784,12 @@
             {
               "detail": "A warm British butler, calm and a little slower. Blended from two Kokoro voices; not modelled on anyone.",
               "id": "mix_ashby",
-              "label": "Ashby (made for Jarvis)"
+              "label": "Ashby (made for Atlas)"
             },
             {
               "detail": "A warm woman's voice that leans British. Blended from two Kokoro voices; not modelled on anyone.",
               "id": "mix_clara",
-              "label": "Clara (made for Jarvis)"
+              "label": "Clara (made for Atlas)"
             },
             {
               "id": "af_heart",
@@ -34837,7 +34837,7 @@
             }
           ],
           "default": "af_heart",
-          "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+          "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
           "make_line": "",
           "note": "",
           "pack": {
@@ -34846,7 +34846,7 @@
             "voices": 54
           },
           "saved": "mix_ashby",
-          "title": "Jarvis's built-in voice",
+          "title": "Atlas's built-in voice",
           "value": 53
         },
         "speaking_with": "kokoro",
@@ -34869,7 +34869,7 @@
           "default": "normal",
           "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
           "note": "",
-          "title": "How fast Jarvis speaks",
+          "title": "How fast Atlas speaks",
           "value": 1.0
         },
         "timings": [],
@@ -34900,14 +34900,14 @@
           "need_mb_measured": false,
           "pending": false,
           "state": "off",
-          "state_why": "not running - it starts when Jarvis speaks in a custom voice",
+          "state_why": "not running - it starts when Atlas speaks in a custom voice",
           "why": "needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)"
         },
         "engines": {
           "f5": {
             "available": false,
             "where": "the second graphics card",
-            "why": "not running - it starts when Jarvis speaks in a custom voice"
+            "why": "not running - it starts when Atlas speaks in a custom voice"
           },
           "kokoro": {
             "available": true,
@@ -35105,7 +35105,7 @@
             {
               "detail": "A warm woman's voice that leans British. Blended from two Kokoro voices; not modelled on anyone.",
               "id": "mix_clara",
-              "label": "Clara (made for Jarvis)"
+              "label": "Clara (made for Atlas)"
             },
             {
               "id": "af_heart",
@@ -35153,16 +35153,16 @@
             }
           ],
           "default": "af_heart",
-          "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+          "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
           "make_line": "",
-          "note": "Ashby sounds too close to your own voice, and a voice that sounds like you could pass Jarvis's own voice check. Jarvis will not use it, so the normal voice speaks.",
+          "note": "Ashby sounds too close to your own voice, and a voice that sounds like you could pass Atlas's own voice check. Atlas will not use it, so the normal voice speaks.",
           "pack": {
             "kind": "v1",
             "name": "Kokoro v1.0",
             "voices": 54
           },
           "saved": null,
-          "title": "Jarvis's built-in voice",
+          "title": "Atlas's built-in voice",
           "value": 3
         },
         "speaking_with": "kokoro",
@@ -35185,7 +35185,7 @@
           "default": "normal",
           "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
           "note": "",
-          "title": "How fast Jarvis speaks",
+          "title": "How fast Atlas speaks",
           "value": 1.0
         },
         "timings": [],
@@ -35216,14 +35216,14 @@
           "need_mb_measured": false,
           "pending": false,
           "state": "off",
-          "state_why": "not running - it starts when Jarvis speaks in a custom voice",
+          "state_why": "not running - it starts when Atlas speaks in a custom voice",
           "why": "needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)"
         },
         "engines": {
           "f5": {
             "available": false,
             "where": "the second graphics card",
-            "why": "not running - it starts when Jarvis speaks in a custom voice"
+            "why": "not running - it starts when Atlas speaks in a custom voice"
           },
           "kokoro": {
             "available": true,
@@ -35421,12 +35421,12 @@
             {
               "detail": "A warm British butler, calm and a little slower. Blended from two Kokoro voices; not modelled on anyone.",
               "id": "mix_ashby",
-              "label": "Ashby (made for Jarvis)"
+              "label": "Ashby (made for Atlas)"
             },
             {
               "detail": "A warm woman's voice that leans British. Blended from two Kokoro voices; not modelled on anyone.",
               "id": "mix_clara",
-              "label": "Clara (made for Jarvis)"
+              "label": "Clara (made for Atlas)"
             },
             {
               "id": "af_heart",
@@ -35474,7 +35474,7 @@
             }
           ],
           "default": "af_heart",
-          "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+          "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
           "make_line": "",
           "note": "",
           "pack": {
@@ -35483,7 +35483,7 @@
             "voices": 54
           },
           "saved": null,
-          "title": "Jarvis's built-in voice",
+          "title": "Atlas's built-in voice",
           "value": 3
         },
         "speaking_with": "kokoro",
@@ -35506,7 +35506,7 @@
           "default": "normal",
           "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
           "note": "",
-          "title": "How fast Jarvis speaks",
+          "title": "How fast Atlas speaks",
           "value": 1.0
         },
         "timings": [],
@@ -35537,14 +35537,14 @@
           "need_mb_measured": false,
           "pending": false,
           "state": "off",
-          "state_why": "not running - it starts when Jarvis speaks in a custom voice",
+          "state_why": "not running - it starts when Atlas speaks in a custom voice",
           "why": "needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)"
         },
         "engines": {
           "f5": {
             "available": false,
             "where": "the second graphics card",
-            "why": "not running - it starts when Jarvis speaks in a custom voice"
+            "why": "not running - it starts when Atlas speaks in a custom voice"
           },
           "kokoro": {
             "available": true,
@@ -35785,16 +35785,16 @@
             }
           ],
           "default": "af_heart",
-          "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+          "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
           "make_line": "Push-Location \"$env:USERPROFILE\\Documents\\Claude\\Open jarvis files\\Desktop program\"; py -3 .\\jarvis_kokoro.py --make-blends; Pop-Location",
-          "note": "Ashby and Clara, two voices made for Jarvis, are not made yet. To make them, run the one line under \"Make Ashby and Clara\" in the README.md file inside the backend folder of your Jarvis folder. Then restart Jarvis.",
+          "note": "Ashby and Clara, two voices made for Atlas, are not made yet. To make them, run the one line under \"Make Ashby and Clara\" in the README.md file inside the backend folder of your Jarvis folder. Then restart Atlas.",
           "pack": {
             "kind": "v1",
             "name": "Kokoro v1.0",
             "voices": 54
           },
           "saved": "af_heart",
-          "title": "Jarvis's built-in voice",
+          "title": "Atlas's built-in voice",
           "value": 3
         },
         "speaking_with": "kokoro",
@@ -35817,7 +35817,7 @@
           "default": "normal",
           "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
           "note": "",
-          "title": "How fast Jarvis speaks",
+          "title": "How fast Atlas speaks",
           "value": 1.0
         },
         "timings": [],
@@ -36090,7 +36090,7 @@
             }
           ],
           "default": "af",
-          "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+          "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
           "make_line": "",
           "note": "",
           "pack": {
@@ -36099,7 +36099,7 @@
             "voices": 0
           },
           "saved": "bm_george",
-          "title": "Jarvis's built-in voice",
+          "title": "Atlas's built-in voice",
           "value": 9
         },
         "speaking_with": "kokoro",
@@ -36122,7 +36122,7 @@
           "default": "normal",
           "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
           "note": "",
-          "title": "How fast Jarvis speaks",
+          "title": "How fast Atlas speaks",
           "value": 1.0
         },
         "timings": [
@@ -36166,14 +36166,14 @@
           "need_mb_measured": false,
           "pending": false,
           "state": "off",
-          "state_why": "not running - it starts when Jarvis speaks in a custom voice",
+          "state_why": "not running - it starts when Atlas speaks in a custom voice",
           "why": "needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)"
         },
         "engines": {
           "f5": {
             "available": false,
             "where": "the second graphics card",
-            "why": "not running - it starts when Jarvis speaks in a custom voice"
+            "why": "not running - it starts when Atlas speaks in a custom voice"
           },
           "kokoro": {
             "available": true,
@@ -36345,7 +36345,7 @@
           "kind": "switch",
           "outcome": "switched",
           "voice": "grandpa",
-          "why": "Jarvis now speaks in \"Grandpa\"."
+          "why": "Atlas now speaks in \"Grandpa\"."
         },
         "limits": {
           "max_clip_bytes": 2900000,
@@ -36404,7 +36404,7 @@
             }
           ],
           "default": "af",
-          "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+          "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
           "make_line": "",
           "note": "",
           "pack": {
@@ -36413,7 +36413,7 @@
             "voices": 0
           },
           "saved": null,
-          "title": "Jarvis's built-in voice",
+          "title": "Atlas's built-in voice",
           "value": 0
         },
         "speaking_with": "zipvoice",
@@ -36436,7 +36436,7 @@
           "default": "normal",
           "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
           "note": "",
-          "title": "How fast Jarvis speaks",
+          "title": "How fast Atlas speaks",
           "value": 1.0
         },
         "timings": [
@@ -36732,7 +36732,7 @@
             }
           ],
           "default": "af",
-          "detail": "Which of the voices in Kokoro (the voice program Jarvis speaks with) Jarvis's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
+          "detail": "Which of the voices in Kokoro (the voice program Atlas speaks with) Atlas's built-in voice uses. It is never a voice you recorded; those are under Voices below. Hear it plays a short sample and does not change your choice.",
           "make_line": "",
           "note": "",
           "pack": {
@@ -36741,7 +36741,7 @@
             "voices": 0
           },
           "saved": null,
-          "title": "Jarvis's built-in voice",
+          "title": "Atlas's built-in voice",
           "value": 0
         },
         "speaking_with": "kokoro",
@@ -36764,7 +36764,7 @@
           "default": "normal",
           "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
           "note": "",
-          "title": "How fast Jarvis speaks",
+          "title": "How fast Atlas speaks",
           "value": 1.15
         },
         "timings": [

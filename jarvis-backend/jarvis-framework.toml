@@ -1688,7 +1688,7 @@ enabled = true
 # you wrote by hand.
 default_trust = "third_party"
 max_skill_md_kb = 64            # a skill padded past this is refused as evasion
-auto_write_after_complex_task = false   # Jarvis proposes; you approve each one
+auto_write_after_complex_task = false   # Atlas proposes; you approve each one
 
 # ------------------------------------------------------------------------
 # 12b. CONTENT RISK - what to do about text that arrived from outside

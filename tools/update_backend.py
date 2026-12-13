@@ -1431,7 +1431,7 @@ def preflight(repo, backend) -> None:
     if not (repo / PATCHER_REL).is_file():
         raise UpdateRefused(
             "no_patcher",
-            f"{repo} does not contain {PATCHER_REL}, so this is not the Jarvis "
+            f"{repo} does not contain {PATCHER_REL}, so this is not the Atlas "
             "program folder.")
     if not (repo / SUITES_REL).is_file():
         raise UpdateRefused("no_runner",
@@ -1441,7 +1441,7 @@ def preflight(repo, backend) -> None:
     if not (backend / "jarvis_hud.py").is_file():
         raise UpdateRefused(
             "no_backend",
-            f"{backend} does not contain jarvis_hud.py, so it is not the Jarvis "
+            f"{backend} does not contain jarvis_hud.py, so it is not the Atlas "
             "backend folder.")
 
 

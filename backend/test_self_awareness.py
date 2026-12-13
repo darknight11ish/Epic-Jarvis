@@ -158,7 +158,7 @@ def t_every_setting_can_be_changed_and_discussed():
                    if _intent(n) in CHANGE_SET]
         if not changed:
             problems.append(("number change", setting.key, name))
-        read = [n for n in ("how long does jarvis live wait before it turns off?",
+        read = [n for n in ("how long does atlas live wait before it turns off?",
                             "what is the live idle timeout set to?")
                 if _intent(n) in READ_SET]
         if not read:
@@ -302,7 +302,7 @@ def t_awareness_answers_read_locally():
           page_row is not None and page_row.intent == "desktop_row_info"
           and "morning briefing" in page_row.reply.lower(),
           None if page_row is None else (page_row.intent, page_row.reply[:160]))
-    named = _ran("what is saving facts in jarvis's own words set to?", sched)
+    named = _ran("what is saving facts in atlas's own words set to?", sched)
     check("a named setting reads its current value from the registry",
           named is not None and named.intent == "setting_named_read"
           and ("off" in named.reply.lower() or "on" in named.reply.lower()),

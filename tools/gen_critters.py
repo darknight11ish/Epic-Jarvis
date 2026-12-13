@@ -594,10 +594,10 @@ const out = { happening_s: C.HAPPENING_S, times, busy: {}, gesture_s: C.util.GES
 out.busy_att0 = {};
 for (const sp of Object.keys(C.species)) {
   out.busy[sp] = times.map(t => C.species[sp].busy('idle', t) ? '1' : '0').join('');
-  // ...and with the owner not using Jarvis (`attention` 0): about one in four.
+  // ...and with the owner not using Atlas (`attention` 0): about one in four.
   out.busy_att0[sp] = times.map(t => C.species[sp].busy('idle', t, undefined, { attention: 0 }) ? '1' : '0').join('');
   // Whether one of its own talking gestures plays (the host's check before
-  // it hands the pose Jarvis's phrase ends part way into an answer).
+  // it hands the pose Atlas's phrase ends part way into an answer).
   out.gesturing[sp] = times.map(t => C.species[sp].gesturing(t) ? '1' : '0').join('');
   // Never outside idle.
   for (const st of ['listening', 'thinking', 'speaking', 'approval', 'standby', 'error', 'banked'])

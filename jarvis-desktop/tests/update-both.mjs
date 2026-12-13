@@ -650,7 +650,7 @@ await check("the card says where each folder was read from, rather than implying
   const found = await page.locator("#ub-found").innerText();
   await page.close();
   assert.ok(found.includes(UB.where.backend), `did not name the backend folder: ${found}`);
-  assert.match(found, /read from the folder this app starts Jarvis from/, found);
+  assert.match(found, /read from the folder this app starts Atlas from/, found);
   assert.ok(found.includes("apply-patches.ps1"), `did not name the patch program: ${found}`);
 });
 

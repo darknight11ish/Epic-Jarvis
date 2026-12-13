@@ -202,10 +202,10 @@ await check("A: the refusal words are the PC's, in plain language", () => {
     "the no-microphone sentence does not say what to do");
   // A stale link and App lock keep the PC's own sentence, word for word:
   // live.rs already wrote them for a person.
-  const stale = "The connection to Jarvis is catching up, so Atlas Live is held "
+  const stale = "The connection to Atlas is catching up, so Atlas Live is held "
     + "until it does - try again in a moment.";
   assert.equal(words(stale), stale, "the PC's stale-link sentence was rewritten");
-  const locked = "Jarvis is locked (App lock). Open the Atlas bar and unlock it "
+  const locked = "Atlas is locked (App lock). Open the Atlas bar and unlock it "
     + "with Windows Hello, then start Atlas Live.";
   assert.equal(words(locked), locked, "the PC's App-lock sentence was rewritten");
   // Never an empty box, and never a claim that Live started.

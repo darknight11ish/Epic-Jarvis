@@ -119,7 +119,7 @@ function paint() {
   }
   const model = state.model;
   if (!model) {
-    card.append(el("p", "note", "Asking Jarvis…"));
+    card.append(el("p", "note", "Asking Atlas…"));
     box.replaceChildren(card);
     return;
   }

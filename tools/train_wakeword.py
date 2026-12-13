@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Trains the CANDIDATE "hey Jarvis" detector with livekit-wakeword, on the
+"""Trains the CANDIDATE wake-word detector with livekit-wakeword, on the
 owner's PC, for the bake-off (backend/jarvis_bakeoff.py) to measure.
 
     <its own Python> tools/train_wakeword.py [--work DIR] [--check]
@@ -68,7 +68,7 @@ MIN_VRAM_GB = 5
 
 #: livekit-wakeword's own production settings (configs/prod.yaml at the
 #: pinned commit), with the phrase, its look-alikes and the paths changed.
-#: The look-alikes are what a "hey Jarvis" detector must NOT wake for:
+#: The look-alikes are what a wake-word detector must NOT wake for:
 #: sound-alike names and phrases, and the bare name in a sentence.
 CONFIG = f"""\
 model_name: {MODEL_NAME}
@@ -174,7 +174,7 @@ def checks(work: Path) -> list:
             free, _total = torch.cuda.mem_get_info()
             if free < MIN_VRAM_GB * 1024 ** 3:
                 bad.append(f"Only {free / 1024 ** 3:.1f} GB of the graphics card's memory is "
-                           f"free; training needs about {MIN_VRAM_GB} GB. Put Jarvis on "
+                           f"free; training needs about {MIN_VRAM_GB} GB. Put Atlas on "
                            f"Standby first (it unloads the chat model), then run this again.")
     except Exception:
         bad.append("PyTorch is not installed in this Python.")
@@ -216,7 +216,7 @@ def main(argv=None) -> int:
     work = config_dir() / "wake-training"
     if "--work" in argv:
         work = Path(argv[argv.index("--work") + 1])
-    print("Training the new \"hey Jarvis\" detector (livekit-wakeword) for the bake-off.")
+    print("Training the new wake-word detector (livekit-wakeword) for the bake-off.")
     print(f"Work folder: {work}")
     bad = checks(work)
     if bad:
@@ -234,7 +234,7 @@ def main(argv=None) -> int:
     if run(cli + ["setup", "--config", str(cfg)], work) != 0:
         print("The download step failed; the message above says why.")
         return 1
-    print("Step 2 of 2: training (hours, on the graphics card; Jarvis stays on Standby).")
+    print("Step 2 of 2: training (hours, on the graphics card; Atlas stays on Standby).")
     t = time.time()
     if run(cli + ["run", str(cfg)], work) != 0:
         print("Training failed; the message above says why.")
@@ -246,7 +246,7 @@ def main(argv=None) -> int:
         return 1
     why = verify_onnx(onnx)
     if why:
-        print(f"The trained model cannot run on Jarvis's front end: {why}.")
+        print(f"The trained model cannot run on Atlas's front end: {why}.")
         return 1
     try:
         ev = json.loads(evaluation.read_text(encoding="utf-8"))
@@ -272,7 +272,7 @@ def main(argv=None) -> int:
                                            encoding="utf-8")
     print(f"Done. The new detector is {dest / CANDIDATE_FILE}")
     print(f"  SHA-256 {sha}")
-    print("Nothing was switched on. Take Jarvis off Standby, then run the bake-off line.")
+    print("Nothing was switched on. Take Atlas off Standby, then run the bake-off line.")
     return 0
 
 

@@ -96,7 +96,7 @@ STACK_LABELS: Dict[str, str] = {
 #: The one sentence every answer starts with. It is the whole honesty of this
 #: module: a check, not a run.
 NOT_RUN = (
-    "Jarvis can check which code-protection tools are installed on this PC, but "
+    "Atlas can check which code-protection tools are installed on this PC, but "
     "it does not run obfuscation or hardening in this build. The only program it "
     "starts is a tool's own --version, to read its version; no approval card is "
     "raised, and no files are changed."
@@ -188,7 +188,7 @@ def format_tool_guidance(tool_name: Optional[str] = None) -> str:
         info = check_tool(str(tool_name).strip()[:40])
         if not info["stack"]:
             return (
-                f"Jarvis does not know a code-protection tool called "
+                f"Atlas does not know a code-protection tool called "
                 f"'{info['name']}'. Nothing was run."
             )
         status = "installed" if info["available"] else "not installed"
@@ -198,12 +198,12 @@ def format_tool_guidance(tool_name: Optional[str] = None) -> str:
         ]
         if info["available"]:
             lines.append(
-                "Jarvis starts it once with its own --version to read the version "
+                "Atlas starts it once with its own --version to read the version "
                 "above; it cannot obfuscate or harden code with it in this build."
             )
         else:
             lines.append(
-                f"To install it yourself, run: `{info['install_hint']}`. Jarvis "
+                f"To install it yourself, run: `{info['install_hint']}`. Atlas "
                 "does not install it, and does not run obfuscation or hardening "
                 "with it in this build."
             )
@@ -222,7 +222,7 @@ def format_tool_guidance(tool_name: Optional[str] = None) -> str:
     )
     lines.append("")
     lines.append(
-        f"Languages this check covers: {languages}. Jarvis cannot obfuscate or "
+        f"Languages this check covers: {languages}. Atlas cannot obfuscate or "
         "harden any of them in this build."
     )
     return "\n".join(lines)

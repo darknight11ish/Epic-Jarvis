@@ -35,7 +35,7 @@ const IS_TAURI = Boolean(TAURI && TAURI.core && TAURI.core.invoke);
 /** The words this page adds. The phone's Tutorials.kt has the same ones. */
 export const LABELS = {
   heading: "Tutorials",
-  introOffer: "New here? Start with what Jarvis is",
+  introOffer: "New here? Start with what Atlas is",
   faqHeading: "Questions and answers",
   next: "Next",
   back: "Back",
@@ -62,8 +62,8 @@ export const LABELS = {
   noPoint: "Nothing on this screen to point at for this step.",
   // "What's new in Jarvis" (Task-50, Wave 12): the generated recent-changes
   // module's own bullets, with the one door to the card that can install.
-  whatsNew: "What's new in Jarvis",
-  whatsNewVersion: "This PC runs Jarvis",
+  whatsNew: "What's new in Atlas",
+  whatsNewVersion: "This PC runs Atlas",
   openUpdates: "Open Settings → Updates",
   updatesOpened: "Opened.",
   // Said only when the PC has no sentence of its own to send (an older
@@ -71,7 +71,7 @@ export const LABELS = {
   whatsNewEmpty:
     "The newest changes are not written down beside the program on this PC, " +
     "so there is nothing to list here.",
-  whatsNewUnavailable: "This PC's Jarvis does not have the changes list yet.",
+  whatsNewUnavailable: "This PC's Atlas does not have the changes list yet.",
 };
 
 /**
@@ -118,8 +118,8 @@ export const CONTROL_POINTS = {
 
   // Other windows - pointed at by naming the window, which is all that is
   // honest from here.
-  "prompt-field": { file: "index.html", id: "prompt-field", label: "The Jarvis bar's own prompt field" },
-  "approval-card": { file: "index.html", id: "approval", label: "The approval card in the Jarvis bar" },
+  "prompt-field": { file: "index.html", id: "prompt-field", label: "The Atlas bar's own prompt field" },
+  "approval-card": { file: "index.html", id: "approval", label: "The approval card in the Atlas bar" },
   "hotkeys": { file: "settings.html", id: "hotkey-rows", label: "Settings → Hotkeys" },
   "asks-first": { file: "settings.html", id: "asks-first", label: "Settings → What asks first" },
   "faces": { file: "faces.html", id: "face-n", label: "The Faces window" },
@@ -159,7 +159,7 @@ export const TRY_ACTIONS = {
   "switch-model": "the model actually changed, confirmed by the PC's own answer",
   "measure-hardware": "a hardware measurement finished and was reported",
   "open-crash-notes": "the crash-notes list really drew a note",
-  "finish-set-up": "the Set up Jarvis card was finished",
+  "finish-set-up": "the Set up Atlas card was finished",
   "spending-summary": "a spending summary was really read back",
   "ask-home-status": "Home Assistant answered a status question",
   "open-memory": "the Memory tab was really opened",

@@ -225,7 +225,7 @@ def _links(args: dict) -> dict:
             return _refused(str(said), 403)
         blocked = guard.blocked_path if guard is not None else None
     except Exception:  # noqa: BLE001 - fail closed: no guard answer, no map
-        return _refused("the Protected from Jarvis list could not be read, so no notes were mapped.", 503)
+        return _refused("the Protected from Atlas list could not be read, so no notes were mapped.", 503)
     try:
         limit = max(1, min(int(args.get("limit") or 10), 25))
     except (TypeError, ValueError):
@@ -288,7 +288,7 @@ def _tags(args: dict) -> dict:
             return _refused(str(said), 403)
         blocked = guard.blocked_path if guard is not None else None
     except Exception:  # noqa: BLE001 - fail closed
-        return _refused("the Protected from Jarvis list could not be read, so no tags were suggested.", 503)
+        return _refused("the Protected from Atlas list could not be read, so no tags were suggested.", 503)
     try:
         limit = max(1, min(int(args.get("limit") or 5), 10))
     except (TypeError, ValueError):

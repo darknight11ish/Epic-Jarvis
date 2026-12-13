@@ -421,7 +421,7 @@ def t_default_ends_the_hand_off_at_about_a_minute_and_names_the_window():
           code == 410 and out["ended"] == "idle", (code, out))
     off = HO.offer()
     stuck = off.get("stuck")
-    check("and the PC's own line names the window Jarvis is stuck on",
+    check("and the PC's own line names the window Atlas is stuck on",
           isinstance(stuck, dict) and "Gemini" in stuck["title"]
           and "captcha" in stuck["text"] and "this PC" in stuck["title"], off)
     check("... and says the hand-off to the phone has ended",

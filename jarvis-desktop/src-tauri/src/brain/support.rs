@@ -38,9 +38,9 @@ use crate::commands;
 /// A PC whose backend has no support chats. The phone says the same
 /// (`Support.MISSING`).
 pub(crate) const SUPPORT_MISSING: &str =
-    "Your PC's Jarvis cannot chat with customer support yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas cannot chat with customer support yet - run apply-patches.ps1 on the PC.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
 
 /// The PC's own limits (`jarvis_support.py`); the PC checks them again.
@@ -151,7 +151,7 @@ pub(crate) fn start_body(
     }
     let goal = goal.trim();
     if goal.is_empty() {
-        return Err("Say what Jarvis should get done.".to_string());
+        return Err("Say what Atlas should get done.".to_string());
     }
     if goal.chars().count() > MAX_GOAL_CHARS {
         return Err(format!(
@@ -231,7 +231,7 @@ pub(crate) fn answer_body(
                 .collect::<Vec<_>>()
                 .join(" ");
             if t.is_empty() {
-                return Err("Type what Jarvis should send.".to_string());
+                return Err("Type what Atlas should send.".to_string());
             }
             if t.chars().count() > MAX_SAY_CHARS {
                 return Err(format!("At most {MAX_SAY_CHARS} characters."));

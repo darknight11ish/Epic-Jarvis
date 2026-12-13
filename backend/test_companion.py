@@ -296,7 +296,7 @@ def t_no_answer_claims_what_is_not_built():
         check(f"the {name} answer says the visual half is NOT BUILT",
               "not built" in low, text[:120])
 
-    check("the overview names no drawn avatar", "no window of jarvis draws" in answers["overview"].lower())
+    check("the overview names no drawn avatar", "no window of atlas draws" in answers["overview"].lower())
     check("the guidance answer says nothing is highlighted",
           "nothing is highlighted" in answers["guidance"].lower())
     check("the askbar answer says there is no box",

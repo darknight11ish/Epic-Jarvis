@@ -28,7 +28,7 @@ object StopEverything {
     const val SPEECH = "Stopped speaking."
 
     /** The PC sent no words of its own. The desktop's `STOP_PC_SILENT`. */
-    const val PC_SILENT = "Jarvis stopped what it was doing."
+    const val PC_SILENT = "Atlas stopped what it was doing."
 
     /** The PC could not be asked; the plain reason follows. The desktop's `STOP_NOT_REACHED`. */
     const val NOT_REACHED = "Nothing else could be stopped."

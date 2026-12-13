@@ -389,7 +389,7 @@ fn configured_candidate(configured: Option<&str>) -> Option<Candidate> {
     };
     Some(Candidate {
         lookup: Lookup::Known(path),
-        source: "the Python this app starts Jarvis with",
+        source: "the Python this app starts Atlas with",
     })
 }
 

@@ -101,7 +101,7 @@ object PhoneNotifications {
     fun stateLine(on: Boolean?): String = when (on) {
         true -> "Your phone may read notifications from apps you choose (none, until you " +
             "add one below) and offer them to Atlas only when you ask."
-        false -> "Jarvis never sees a phone notification."
+        false -> "Atlas never sees a phone notification."
         null -> "Couldn't tell whether your phone may read notifications."
     }
 

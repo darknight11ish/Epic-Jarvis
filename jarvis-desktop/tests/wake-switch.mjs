@@ -59,7 +59,7 @@ await check("wake word on: \"Turn the wake word off\" is offered, and pressing i
   await page.close();
   assert.deepEqual(after.changes, [{ enabled: false }], "not exactly one OFF request");
   assert.equal(after.status, K.VOICE.answers.wake_off.message);
-  assert.equal(after.wakeState, "off", "the page did not re-read what Jarvis says");
+  assert.equal(after.wakeState, "off", "the page did not re-read what Atlas says");
   assert.match(after.wake, /^Off\./);
   assert.equal(after.offShown, false);
   assert.equal(after.onShown, true);
@@ -77,7 +77,7 @@ await check("wake word off: \"Turn on\" raises a card and turns nothing on", asy
   await page.close();
   assert.deepEqual(after.changes, [{ enabled: true }]);
   assert.match(after.status, /^Waiting for your approval\. Approve it in the Atlas bar, on the widget, or on your phone's Home screen/);
-  assert.equal(after.wakeState, "waiting", "the switch shows what was clicked, not what Jarvis says");
+  assert.equal(after.wakeState, "waiting", "the switch shows what was clicked, not what Atlas says");
   assert.equal(after.onShown, false, "a second card could be asked for while one waits");
   assert.equal(after.offShown, false);
 });
@@ -92,7 +92,7 @@ await check("a card already waiting: nothing to press, only where to approve it"
 });
 
 await check("ON refused (the stale-link hold): the reason in words, and nothing changes", async () => {
-  const held = "The connection to Jarvis is catching up, so \"hey Jarvis\" cannot be turned on until it does. Turning it off still works.";
+  const held = "The connection to Atlas is catching up, so \"hey Jarvis\" cannot be turned on until it does. Turning it off still works.";
   const page = await open({ status: C.phone_trained, setFails: held });
   await page.locator("#voice-wake-on").click();
   await page.waitForTimeout(300);

@@ -33,7 +33,7 @@ internal fun StepsSection() {
     val chrome = LocalChrome.current
     val steps by JarvisRuntime.steps.collectAsState()
     Section(
-        "What Jarvis is doing",
+        "What Atlas is doing",
         trailing = {
             if (steps.isNotEmpty()) Quiet("Clear", onClick = { JarvisRuntime.clearSteps() })
         },

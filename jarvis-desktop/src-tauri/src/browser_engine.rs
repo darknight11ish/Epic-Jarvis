@@ -31,9 +31,9 @@ pub(crate) const ACTIONS: &[&str] = &["read", "on", "off", "mode"];
 /// backend/jarvis_browser_engine.py.
 pub(crate) const MODES: &[&str] = &["auto", "visible", "headless"];
 
-pub(crate) const MISSING: &str = "This PC's Jarvis is missing this feature. In PowerShell on the \
-     PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis.";
-const STALE_HELD: &str = "The connection to Jarvis is catching up, so turning on the windowless \
+pub(crate) const MISSING: &str = "This PC's Atlas is missing this feature. In PowerShell on the \
+     PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Atlas.";
+const STALE_HELD: &str = "The connection to Atlas is catching up, so turning on the windowless \
      browser is held until it does - try again in a moment.";
 const WRITE_TIMEOUT: Duration = Duration::from_secs(10);
 const PATH: &str = "/api/browser/engine";

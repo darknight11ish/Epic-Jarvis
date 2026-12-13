@@ -38,7 +38,7 @@ object CardWords {
     val BUTTONS = listOf("Deny", "Approve")
 
     /** The title of a row that names no action at all. */
-    const val NO_ACTION = "Jarvis is asking for your approval"
+    const val NO_ACTION = "Atlas is asking for your approval"
 
     /**
      * What an EXPIRED card says - the FACT, and the one sentence both apps
@@ -132,7 +132,7 @@ object CardWords {
             .joinToString(" ")
             .take(60)
             .trim()
-        return if (words.isEmpty()) NO_ACTION else "Jarvis wants your OK for \"$words\""
+        return if (words.isEmpty()) NO_ACTION else "Atlas wants your OK for \"$words\""
     }
 
     /**

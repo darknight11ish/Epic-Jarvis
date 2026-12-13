@@ -64,11 +64,11 @@ SUFFIXES = (".zip", ".json")
 #: exports run to a few hundred megabytes for years of chats).
 MAX_BYTES = 8 * 1024 * 1024 * 1024
 
-ABOUT = ("Jarvis reads only what you wrote in those chats - never the other "
+ABOUT = ("Atlas reads only what you wrote in those chats - never the other "
          "assistant's replies - on this PC, with the AI model on this PC. Every "
          "possible fact waits under “Waiting for you” for your yes, one at a "
          "time; nothing is saved by itself. The chats are not added to your History. "
-         "It can take hours for a big export, and Jarvis may answer more slowly "
+         "It can take hours for a big export, and Atlas may answer more slowly "
          "while it runs.")
 
 PC_ONLY = ("Old chats are brought in on the PC only: the export file is on the PC "
@@ -118,7 +118,7 @@ def words(st: dict) -> str:
                 f"read so far, {_plural(st['waiting'], 'possible fact', 'possible facts')} "
                 f"waiting for your yes.")
     if state == "stopping":
-        return (f"Stopping after the chat Jarvis is reading now… {_counts(st)}.")
+        return (f"Stopping after the chat Atlas is reading now… {_counts(st)}.")
     if outcome == "done":
         return f"Done: {_counts(st)}.{again}"
     if outcome == "queue_full":
@@ -134,10 +134,10 @@ def words(st: dict) -> str:
                 "Google Takeout set to JSON, not HTML).")
     if outcome == "not_export":
         return ("Nothing was brought in: that file is not a ChatGPT, Claude, Gemini or DeepSeek "
-                "export Jarvis can read. Choose the .zip file they sent you.")
+                "export Atlas can read. Choose the .zip file they sent you.")
     if outcome == "no_model":
-        return (f"Paused, because Jarvis's AI model on this PC did not answer: {_counts(st)}. "
-                f"The chat it was reading is not marked as read. Once Jarvis answers "
+        return (f"Paused, because Atlas's AI model on this PC did not answer: {_counts(st)}. "
+                f"The chat it was reading is not marked as read. Once Atlas answers "
                 f"again, press the button again with the same file to carry on.")
     why = st.get("why") or "something went wrong while reading the file"
     if not st.get("read"):
@@ -203,7 +203,7 @@ def _run(path: Path, importer) -> None:
         stopped = summary.get("stopped") or "done"
         if code == 2 or stopped == "refused":
             outcome = "failed"
-            why = "Jarvis's learning model is not on this PC, so nothing was sent to it"
+            why = "Atlas's learning model is not on this PC, so nothing was sent to it"
         elif stopped in ("done", "queue_full", "cancelled", "empty", "no_model"):
             outcome = stopped
         else:
@@ -265,16 +265,16 @@ def start(body, *, here: bool, importer=None, spawn=None) -> tuple:
         import jarvis_extract as X  # the owner's learning queue
     except Exception:
         return 503, {"available": False,
-                     "error": "Bringing in old chats needs Jarvis's learning on this PC. "
+                     "error": "Bringing in old chats needs Atlas's learning on this PC. "
                               "Run apply-patches.ps1 on the PC."}
     if not importer.local_model_ok(X):
         return 409, {"ok": False,
-                     "error": "Nothing was brought in: Jarvis's learning model is not on "
+                     "error": "Nothing was brought in: Atlas's learning model is not on "
                               "this PC (OLLAMA_URL points somewhere else), and your chats "
                               "would have been sent there."}
     with _LOCK:
         if _STATE["state"] in ("running", "stopping"):
-            return 409, {"ok": False, "error": "Jarvis is already bringing in chats. "
+            return 409, {"ok": False, "error": "Atlas is already bringing in chats. "
                                                "Stop it first, or let it finish."}
         _STATE.clear()
         _STATE.update(_fresh())

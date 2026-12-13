@@ -206,7 +206,7 @@ await check("Write it sends exactly {code} to finish_phone_backup, and shows the
       prepared: { at: AT, expires_at: UNTIL },
       answers: [{
         ok: true, name: "jarvis-backup-20261024-031500.jbak", at: AT + 60,
-        counts: {}, size: 4096, folder: "Jarvis Backups", keep: 5,
+        counts: {}, size: 4096, folder: "Atlas Backups", keep: 5,
         recovery_code: CODE, message: "Backed up.",
       }],
     });

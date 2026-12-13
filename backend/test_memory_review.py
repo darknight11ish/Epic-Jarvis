@@ -326,7 +326,7 @@ def t_b17_the_models_are_kept_in_jarvis_own_folder():
     old_env = os.environ.pop("FASTEMBED_CACHE_PATH", None)
     try:
         want = str(Path(_fw.CONFIG_DIR) / "models")
-        check("B17: the meaning model and the re-ranker live in Jarvis's own folder, "
+        check("B17: the meaning model and the re-ranker live in Atlas's own folder, "
               "not the temp folder", M.model_cache_dir() == want,
               (M.model_cache_dir(), want))
         for label, model, models in (
@@ -467,7 +467,7 @@ def t_b15_a_forgotten_fact_never_comes_back_in_the_past():
     check("B15 (F-1): a forgotten fact is not brought back by \"what did I use to do?\"",
           not any("therapist" in t for t in got), got)
     old = texts(P.recall(st, "What did I tell you in June about Tuesdays?", k=5, now=NOW))
-    check("B15: nor by a question about what Jarvis was told then",
+    check("B15: nor by a question about what Atlas was told then",
           not any("therapist" in t for t in old), old)
     row = st.get(fid)
     check("B15: the row is kept (Forget never deletes) and marked forgotten",

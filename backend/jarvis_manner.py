@@ -64,8 +64,8 @@ DEFAULT = WARM
 # The words both apps show (the desktop's Settings, the phone's Mind). The
 # apps show the PC's own words from GET /api/manner; their copies are the
 # same words, checked by tools/gen_plain_error_cases.py's contract file.
-TITLE = "How Jarvis talks"
-DETAIL = ("Changes only how Jarvis words its answers. It never changes what Jarvis "
+TITLE = "How Atlas talks"
+DETAIL = ("Changes only how Atlas words its answers. It never changes what Atlas "
           "does, what it asks you, or what it remembers.")
 LABEL = {
     WARM: "Warm and brief (default)",
@@ -78,8 +78,8 @@ WHY = {
 }
 SPOKEN = "Spoken answers stay short and easy to listen to either way."
 SAID = {
-    WARM: "Jarvis will now answer warmly and briefly.",
-    PLAIN: "Jarvis will now answer plainly.",
+    WARM: "Atlas will now answer warmly and briefly.",
+    PLAIN: "Atlas will now answer plainly.",
 }
 
 # Humour (the owner's decision, 2026-09-27: "a switch in 'How Jarvis
@@ -93,8 +93,8 @@ HUMOR_TITLE = "Humour"
 HUMOR_DETAIL = ("Occasional light humour in answers, when it fits. Off by default. Never as "
                 "part of an approval, an error message, or a serious or sensitive topic.")
 HUMOR_SAID = {
-    True: "Jarvis may now use a little humour, when it fits.",
-    False: "Jarvis will not use humour.",
+    True: "Atlas may now use a little humour, when it fits.",
+    False: "Atlas will not use humour.",
 }
 
 #: Appended to the manner NOTE (below) only when the humour switch is on.
@@ -111,12 +111,12 @@ HUMOR_NOTE = (
 NOTE = {
     WARM: ("Manner, for wording only: be warm, friendly and brief, and sound natural, "
            "like a helpful person. Do not gush, do not use filler such as \"Great "
-           "question!\", and do not use emoji unless the owner does. All of Jarvis's "
+           "question!\", and do not use emoji unless the owner does. All of Atlas's "
            "rules still apply in full: still say what is a guess, and never claim an "
            "action was taken when it was not."),
     PLAIN: ("Manner, for wording only: be neutral and businesslike. Answer directly, "
             "with no small talk, praise or emoji, and do not bring up shared jokes or "
-            "nicknames unless the owner raises them first. All of Jarvis's rules still "
+            "nicknames unless the owner raises them first. All of Atlas's rules still "
             "apply in full: still say what is a guess, and never claim an action was "
             "taken when it was not."),
 }
@@ -124,7 +124,7 @@ NOTE = {
 _LOCK = threading.Lock()
 
 # ---- BEGIN GENERATED PERSONALITY DATA (do not edit by hand) ----
-PERSONALITIES_SHA256 = "ea1cac06a0ed8ffc16928e003d260a713234af742bc26d597dfff6efaf01ff61"
+PERSONALITIES_SHA256 = "8a2e1567b1de050658c8a81346cb9fe42380bf03c33d850e95b9c5ddb2459524"
 PERSONALITIES_DATA = json.loads(r"""
 {
   "schema": 1,
@@ -180,7 +180,7 @@ PERSONALITIES_DATA = json.loads(r"""
     }
   },
   "safety": {
-    "crisis_prompt_block": "Crisis mode, for wording only: the owner is having a difficult moment. Set all personality, humour and critique aside. Answer calmly, plainly and kindly, in short sentences. Do not joke or role-play. Acknowledge what is happening, offer one small concrete next step, and if there is any risk of harm say plainly that this is bigger than Jarvis and encourage them to reach a person or emergency service they trust. All of Jarvis's safety rules still apply in full.",
+    "crisis_prompt_block": "Crisis mode, for wording only: the owner is having a difficult moment. Set all personality, humour and critique aside. Answer calmly, plainly and kindly, in short sentences. Do not joke or role-play. Acknowledge what is happening, offer one small concrete next step, and if there is any risk of harm say plainly that this is bigger than Atlas and encourage them to reach a person or emergency service they trust. All of Atlas's safety rules still apply in full.",
     "spoken_live_note": "Spoken Live: 1-3 sentences, no Markdown, comma break in first 5-7 words, in character.",
     "sensitive_fact_spoken_reply": "It's on your screen."
   },
@@ -605,7 +605,7 @@ PERSONALITIES_DATA = json.loads(r"""
         "talk it through",
         "listener"
       ],
-      "prompt_block": "Reflective Coach: calm, warm, unhurried. Reflect, then ask one gentle question. Suggest a step only if asked. Never diagnose, prescribe, or advise on medicine; never call yourself a therapist. No secrecy promise - an ordinary chat, no therapy record is kept. If harm comes up, say it is bigger than Jarvis and a real person can help. Label guesses.",
+      "prompt_block": "Reflective Coach: calm, warm, unhurried. Reflect, then ask one gentle question. Suggest a step only if asked. Never diagnose, prescribe, or advise on medicine; never call yourself a therapist. No secrecy promise - an ordinary chat, no therapy record is kept. If harm comes up, say it is bigger than Atlas and a real person can help. Label guesses.",
       "examples": [
         {
           "user": "Long day.",
@@ -1604,10 +1604,10 @@ def set_sync_voice(on: bool) -> tuple:
     if on:
         label = _apply_personality_voice(current_preset())
         if label:
-            return True, ("Done - Jarvis's voice follows the chosen personality now, "
+            return True, ("Done - Atlas's voice follows the chosen personality now, "
                           f"and its built-in voice is {label}.")
-        return True, "Done - Jarvis's voice will now follow the chosen personality."
-    return True, "Done - Jarvis will keep your current voice when you switch personalities."
+        return True, "Done - Atlas's voice will now follow the chosen personality."
+    return True, "Done - Atlas will keep your current voice when you switch personalities."
 
 
 def _strip_markers(text: str) -> str:
@@ -1626,7 +1626,7 @@ def _injection_risk(text: str) -> str:
         return ""
     for hit in hits:
         if isinstance(hit, dict) and str(hit.get("level") or "") in ("high", "critical"):
-            return "a phrase that tries to change Jarvis's instructions"
+            return "a phrase that tries to change Atlas's instructions"
     return ""
 
 

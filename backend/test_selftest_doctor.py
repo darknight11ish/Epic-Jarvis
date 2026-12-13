@@ -115,7 +115,7 @@ def t_nothing_loaded_is_skipped():
     rows = run(f)
     check("no model loaded: the graphics-card check is skipped, not failed",
           statuses(rows)[-1] == ST.SKIP and ST.FAIL not in statuses(rows), f"{rows}")
-    check("and it says how to check it", "Ask Jarvis" in rows[-1][2])
+    check("and it says how to check it", "Ask Atlas" in rows[-1][2])
 
 
 def t_spill_is_caught():

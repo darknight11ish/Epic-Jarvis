@@ -176,16 +176,16 @@ CHANGES = (
     (f"restrict {PATH}", "add", PATH),
     # "stop Jarvis reading X" is a RESTRICTION request (the owner's own list
     # groups it with "restrict"), not a removal.
-    (f"stop Jarvis reading {PATH}", "add", PATH),
-    ("don't let Jarvis touch the folder with my medical scans", "add", ""),
+    (f"stop Atlas reading {PATH}", "add", PATH),
+    ("don't let Atlas touch the folder with my medical scans", "add", ""),
     (f"unrestrict {PATH}", "remove", PATH),
-    ("let Jarvis read that folder again", "remove", ""),
+    ("let Atlas read that folder again", "remove", ""),
     ("protect my taxes folder", "add", ""),
 )
 READS = (
     ("what folders are restricted?", ""),
     ("which files are blocked?", ""),
-    (f"is Jarvis blocked from {PATH}?", PATH),
+    (f"is Atlas blocked from {PATH}?", PATH),
 )
 
 
@@ -321,8 +321,8 @@ def t_restrict_and_unrestrict_run_the_real_route():
     # so it also works on a default install where the model tool is not in
     # `[tools].enabled`.
     reset_store()
-    for text in ("don't let Jarvis touch the folder with my medical scans",
-                 "let Jarvis read that folder again",
+    for text in ("don't let Atlas touch the folder with my medical scans",
+                 "let Atlas read that folder again",
                  "protect my taxes folder"):
         res, calls = say(text)
         check(f"{text!r} asks for the whole path, with no card",
@@ -350,15 +350,15 @@ def t_the_list_answers_from_real_state_with_no_card():
           calls == [] and res is not None and PATH.lower() in str(res.reply).lower()
           and "Blocked - no access" in str(res.reply), (calls, res))
 
-    res, calls = say(f"is Jarvis blocked from {PATH}?")
-    check("'is Jarvis blocked from <path>?' answers YES from the store",
+    res, calls = say(f"is Atlas blocked from {PATH}?")
+    check("'is Atlas blocked from <path>?' answers YES from the store",
           calls == [] and res is not None
           and str(res.reply).startswith("Yes") and PATH.lower() in str(res.reply).lower(),
           (calls, res))
 
     other = WORK / "Photos2"
     other.mkdir(exist_ok=True)
-    res, calls = say(f"is Jarvis blocked from {other}?")
+    res, calls = say(f"is Atlas blocked from {other}?")
     check("... and NO for a folder that is not on the list",
           calls == [] and res is not None and str(res.reply).startswith("No"),
           (calls, res))

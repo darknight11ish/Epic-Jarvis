@@ -55,8 +55,8 @@ const el = {
 const ON_SAID = "On. The Calendar card is drawn in the HUD, and the phone's Calendar screen works.";
 const OFF_SAID = "Off. Nothing was deleted - every event is still on this PC - and no app draws it until you turn it back on.";
 /** What the switch's own button reads, and the state it reports. */
-const TURN_ON = "Turn the Jarvis Calendar on";
-const TURN_OFF = "Turn the Jarvis Calendar off";
+const TURN_ON = "Turn the Atlas Calendar on";
+const TURN_OFF = "Turn the Atlas Calendar off";
 
 let view = null;
 let busy = false;
@@ -140,7 +140,7 @@ async function flip() {
     if (!answer || answer.ok !== true) throw new Error("the PC did not confirm the change");
     ok = true;
     const said = String(answer.said || (want
-      ? "The Jarvis Calendar is on." : "The Jarvis Calendar is off."));
+      ? "The Atlas Calendar is on." : "The Atlas Calendar is off."));
     say(el.status, said, "ok");
     announce(said);
   } catch (error) {

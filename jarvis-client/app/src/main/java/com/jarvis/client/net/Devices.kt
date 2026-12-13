@@ -247,9 +247,9 @@ object Devices {
     /** "Remove Pixel 9? ..." - asked in place before anything is sent. */
     fun removeQuestion(device: Device): String =
         if (device.thisDevice) {
-            "Remove this phone? This phone will stop reaching Jarvis at once and go back to the pairing screen."
+            "Remove this phone? This phone will stop reaching Atlas at once and go back to the pairing screen."
         } else {
-            "Remove ${device.displayName}? It stops reaching Jarvis at once. To use it again, pair it again with " +
+            "Remove ${device.displayName}? It stops reaching Atlas at once. To use it again, pair it again with " +
                 "the QR code."
         }
 
@@ -392,7 +392,7 @@ object Devices {
         "This forgets the desktop on this phone and clears its pairing token now. " +
             "If the PC can be reached, this device is also removed from its list. " +
             "You will need to pair again with the PC's token (or QR code). " +
-            "Your PC's own settings are kept - the voice Jarvis speaks in, its speed and " +
+            "Your PC's own settings are kept - the voice Atlas speaks in, its speed and " +
             "any animal's voice stay exactly as you chose them."
 
     /** What [removeSaid] plus the local half said, once the token is gone. */
@@ -423,7 +423,7 @@ object Devices {
     const val LABEL_BUTTON = "Name this device..."
 
     const val LABEL_PROMPT =
-        "What should Jarvis call this device? Leave it empty to go back to the name it gave itself."
+        "What should Atlas call this device? Leave it empty to go back to the name it gave itself."
 
     const val LABEL_BAD =
         "Use a shorter label, with letters, numbers, spaces and - _ . ' ( ) only. Leave it empty to go back " +

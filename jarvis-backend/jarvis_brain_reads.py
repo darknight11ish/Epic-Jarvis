@@ -163,7 +163,7 @@ PATHS = (SEARCH_PATH, FACT_HISTORY_PATH, CONVERSATION_FACTS_PATH, PC_HELP_PATH,
          GUARDIAN_DIFF_PATH, SELECTION_PATH, PEOPLE_DOSSIER_PATH,
          RECENT_CHANGES_PATH)
 
-UPDATE = ("This PC's Jarvis is missing part of this feature. Run apply-patches.ps1 on the PC "
+UPDATE = ("This PC's Atlas is missing part of this feature. Run apply-patches.ps1 on the PC "
           "to update it.")
 
 #: The dossier's own refusals, in the shape `jarvis_people_crm` answers with
@@ -387,7 +387,7 @@ def _snapshot_page(query: str, read_rows, read_usage) -> tuple:
     except Exception:
         usage = {}
     if not total:
-        words = "No saved versions yet: Jarvis has not overwritten a file it keeps a copy of."
+        words = "No saved versions yet: Atlas has not overwritten a file it keeps a copy of."
     else:
         words = (f"Showing the {len(page)} most recent of {total} saved version(s). "
                  "Only this PC's own guardian store is read.")
@@ -766,7 +766,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body=None) -> str:
             or handler_cls.__dict__.get("_jarvis_brain_reads_on")):
         return ("  brain      Search old chats, fact history, a chat's facts, PC help, "
                 "the file guardian's history, its one gated restore, the "
-                "highlighted text, a person's dossier and what's new in Jarvis "
+                "highlighted text, a person's dossier and what's new in Atlas "
                 "(already on)" + widgets + styles)
     get0 = handler_cls.do_GET
     post0 = getattr(handler_cls, "do_POST", None)

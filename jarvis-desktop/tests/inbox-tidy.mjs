@@ -257,10 +257,10 @@ await check("watchQuickly reads again a few times, then stops", async () => {
 
 /* ── an approval card that lists the owner's mail ─────────────────────── */
 
-await check("a tidy's card is email-shaped: verbatim, approved only in the Jarvis bar", async () => {
+await check("a tidy's card is email-shaped: verbatim, approved only in the Atlas bar", async () => {
   assert.equal(isEmailCard({ action: "tidy_inbox" }), true);
   assert.equal(emailDetail({ action: "tidy_inbox" }), TIDY_DETAIL);
-  assert.match(TIDY_DETAIL, /Jarvis bar/);
+  assert.match(TIDY_DETAIL, /Atlas bar/);
   const rs = read("src-tauri/src/email_sending.rs");
   assert.match(rs, /TIDY_INBOX_ACTION: &str = "tidy_inbox"/);
   assert.match(rs, /action == Some\(TIDY_INBOX_ACTION\)/);
@@ -270,7 +270,7 @@ await check("a tidy's card is email-shaped: verbatim, approved only in the Jarvi
 
 /* ── CONTROL: what the source promises ────────────────────────────────── */
 
-await check("CONTROL: the two commands are the Jarvis bar's alone, and Undo cannot start a tidy", async () => {
+await check("CONTROL: the two commands are the Atlas bar's alone, and Undo cannot start a tidy", async () => {
   const surfaces = read("src-tauri/permissions/surfaces.toml");
   const i = surfaces.indexOf('identifier = "inbox-tidy"');
   assert.ok(i > 0, "a permission set for it");

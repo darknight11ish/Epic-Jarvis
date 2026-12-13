@@ -276,7 +276,7 @@ def main(argv=None) -> int:
     parser.add_argument("--dest", action="append", default=None, metavar="FOLDER",
                         help="a snapshot folder to check; repeatable. "
                              "(default: the tool's own ~/jarvis-data-snapshots "
-                             "and the folder chosen in Jarvis)")
+                             "and the folder chosen in Atlas)")
     parser.add_argument("--self-test", action="store_true",
                         help="prove the attribute reader on a real temporary "
                              "folder, then exit (never skipped; off Windows it "

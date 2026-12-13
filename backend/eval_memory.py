@@ -958,7 +958,7 @@ def _common_cut_line(res: dict) -> str:
 def markdown(res: dict) -> str:
     sem = res["semantic"] and res["vector_search"]
     lines = [
-        "# Jarvis memory self-test",
+        "# Atlas memory self-test",
         "",
         f"Run {res['ran_at']} on {res['machine']}. Embedder: **{res['embedder']}** - "
         + ("meaning AND words." if sem else
@@ -1111,7 +1111,7 @@ def markdown(res: dict) -> str:
     if sa_rows:
         lines += [
             "",
-            "**\"Said again\" as a tie-breaker** (milestone 12, off in Jarvis until this "
+            "**\"Said again\" as a tie-breaker** (milestone 12, off in Atlas until this "
             "helps on the PC): the entity-layer line, without -> with facts that tie "
             "exactly put in \"said again\" order. Made-up repeats: "
             + ", ".join(f"{g} x{n}" for g, n in SAID_AGAIN.items())
@@ -1453,7 +1453,7 @@ def run_locomo(words_only: bool, scratch: Path, fixture: Path = LOCOMO,
 def locomo_markdown(res: dict) -> str:
     sem = res["semantic"] and res["vector_search"]
     lines = [
-        "# Jarvis memory self-test - LoCoMo multi-hop questions",
+        "# Atlas memory self-test - LoCoMo multi-hop questions",
         "",
         f"Run {res['ran_at']} on {res['machine']}. Embedder: **{res['embedder']}** - "
         + ("meaning search is ON." if sem else

@@ -206,7 +206,7 @@ const WATCH_EVERY: Duration = Duration::from_millis(700);
 /// The plain words the drawer shows when App lock would ask before anything
 /// private here may be read or changed.
 const LOCKED_WORDS: &str =
-    "Jarvis is locked. Open the Atlas bar and unlock it, then open clipboard history again.";
+    "Atlas is locked. Open the Atlas bar and unlock it, then open clipboard history again.";
 
 // ---------------------------------------------------------------------------
 //   The ring
@@ -2182,7 +2182,7 @@ mod tests {
     fn a_password_manager_window_is_refused_by_title_or_process_name() {
         let mut ring = on();
         for (app, title) in [
-            ("Bitwarden.exe", "Jarvis"),
+            ("Bitwarden.exe", "Atlas"),
             ("chrome.exe", "Sign in - Bitwarden"),
             ("1Password.exe", ""),
             ("Keeper", "Windows Security"),

@@ -405,7 +405,7 @@ def t_the_contract_route_reports_all_three_outcomes():
     code, body = M.handle_get(
         M.CONTRACT_PATH, f"model={model}",
         ask_ollama=lambda url, name: {"capabilities": ["completion", "telepathy"]})
-    check("a capability Jarvis has never heard of is the unknown outcome",
+    check("a capability Atlas has never heard of is the unknown outcome",
           code == 200 and body.get("verdict") == "unknown_capabilities",
           f"{code} {body}")
     check("... and the unknown name is named", body.get("unknown") == ["telepathy"],
@@ -424,7 +424,7 @@ def t_the_contract_route_reports_all_three_outcomes():
           code == 200 and body.get("verdict") == "missing_expected", f"{code} {body}")
     check("... and the missing name is named", body.get("missing") == ["vision"],
           str(body.get("missing")))
-    check("... and the plain sentence says Jarvis would under-use the model",
+    check("... and the plain sentence says Atlas would under-use the model",
           "under-use" in str(body.get("note")), str(body.get("note")))
 
 

@@ -408,7 +408,7 @@ class PrivateAloudTest {
     }
 
     @Test
-    fun `the phone's setting covers every voice answer - mic, hey Jarvis and Live`() {
+    fun `the phone's setting covers every voice answer - mic, hey Atlas and Live`() {
         val facts = header("plain", injected = 3, sensitive = 0)
         // A "hey Jarvis" or Atlas Live turn carries talkButton = false. Since
         // the owner's decision of 2026-11-07 that is no longer a blocker: on an

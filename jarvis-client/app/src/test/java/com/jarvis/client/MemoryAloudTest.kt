@@ -40,7 +40,7 @@ class MemoryAloudTest {
     }
 
     @Test
-    fun `on says it covers the mic, hey Jarvis and Atlas Live`() {
+    fun `on says it covers the mic, hey Atlas and Atlas Live`() {
         val on = MemoryAloud.describe(on = true)
         assertTrue(on, "\"Hey Atlas\"" in on)
         assertTrue(on, "Atlas Live" in on)

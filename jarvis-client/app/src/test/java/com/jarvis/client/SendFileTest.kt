@@ -250,7 +250,7 @@ class SendFileTest {
             ),
         )
         assertEquals(SendFile.NOT_PIECES, (old as SendFile.Chunk.Broken).said)
-        assertTrue("the sentence tells the owner what to do", SendFile.NOT_PIECES.contains("Update Jarvis"))
+        assertTrue("the sentence tells the owner what to do", SendFile.NOT_PIECES.contains("Update Atlas"))
     }
 
     @Test

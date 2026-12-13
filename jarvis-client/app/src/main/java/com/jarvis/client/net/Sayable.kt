@@ -35,7 +35,7 @@ package com.jarvis.client.net
 object Sayable {
     /** The words above the list. */
     const val TITLE: String = "Things you can say"
-    const val DETAIL: String = "Real sentences Jarvis already answers without the AI model. " +
+    const val DETAIL: String = "Real sentences Atlas already answers without the AI model. " +
         "Tap one to put it in the box - it does not send."
 
     /** The line closing the list, pointing at Settings -> Shortcuts on the PC,
@@ -45,7 +45,7 @@ object Sayable {
      *  "on the PC" is part of the sentence on purpose (phone field test B4,
      *  2026-10-29): the phone reads this same line from "what can you do?",
      *  and it cannot right-click a PC tray icon. */
-    const val FOOTER: String = "More: right-click the Jarvis icon by the clock on the PC."
+    const val FOOTER: String = "More: right-click the Atlas icon by the clock on the PC."
 
     /** The list itself, in the order it is shown - jarvis_sayable.SENTENCES, word
      *  for word (backend/test_sayable.py proves every one really works). */
@@ -72,7 +72,7 @@ object Sayable {
 
     /** The Help/FAQ answer - jarvis_sayable.HELP_TITLE / HELP_BODY. */
     const val HELP_TITLE: String = "What can I say?"
-    val HELP_BODY: String = "Jarvis answers some sentences straight away, without the AI " +
+    val HELP_BODY: String = "Atlas answers some sentences straight away, without the AI " +
         "model - so they work even when the model is slow, unloaded or asleep. A few real " +
         "ones: " + SENTENCES.joinToString(" ") + " Type \"what can you do?\" any time to see " +
         "this list again. Anything else goes to the AI model as before."

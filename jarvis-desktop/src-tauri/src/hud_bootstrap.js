@@ -1117,7 +1117,7 @@
         function () {
           if (over) return;
           if (!headed) {
-            fail(new TypeError("the Jarvis server sent no answer"));
+            fail(new TypeError("the Atlas server sent no answer"));
             return;
           }
           // The reply can arrive before the channel's last frames: give
@@ -1248,7 +1248,7 @@
         return jsonReply(403, {
           ok: false,
           error:
-            "an approval is answered through Jarvis's own approval command, not " +
+            "an approval is answered through Atlas's own approval command, not " +
             "by this page - nothing was sent",
         });
       }
@@ -2780,7 +2780,7 @@
         hudMicNote(
           "Could not " +
             (command === "hide_quickbar" ? "hide" : "open") +
-            " the Jarvis bar: " +
+            " the Atlas bar: " +
             String((err && err.message) || err) +
             (command === "hide_quickbar"
               ? ". Press Escape in it, or close it with its X."
@@ -2917,7 +2917,7 @@
         hudMicNote(
           "Could not open Atlas settings: " +
             String((err && err.message) || err) +
-            ". Open them from the Jarvis tray icon."
+            ". Open them from the Atlas tray icon."
         );
       });
   }
@@ -3230,7 +3230,7 @@
       var nav = queued[i];
       if (!applyNav(nav.area, nav.anchor)) {
         hudNavNote(
-          'Jarvis asked to open "' + String(nav.area || "") +
+          'Atlas asked to open "' + String(nav.area || "") +
             '", but this HUD page cannot switch to it. Nothing was opened.'
         );
       }
@@ -3251,7 +3251,7 @@
     }
     if (!applyNav(area, payload.anchor || "")) {
       hudNavNote(
-        'Jarvis asked to open "' + area +
+        'Atlas asked to open "' + area +
           '", but this HUD page cannot switch to it. Nothing was opened.'
       );
     }

@@ -39,7 +39,7 @@ pub(crate) const PICTURE_PATH: &str = "/api/form-review/picture";
 /// backend's own 1.5 MiB cap is not one the PC sent.
 const MAX_JPEG_CHARS: usize = 4 * 1024 * 1024;
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read.";
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read.";
 
 /// An id the backend could have made: short, plain letters, digits, `-`, `_`.
 /// Anything else is never put in a URL.
@@ -83,7 +83,7 @@ pub(crate) fn picture_answer(status: u16, body: &str) -> Result<serde_json::Valu
     // Not `backend_refusal(status, body)`: it may quote the body, and this
     // route's bodies are never worth quoting.
     Err(format!(
-        "Jarvis could not give the picture (HTTP {status})."
+        "Atlas could not give the picture (HTTP {status})."
     ))
 }
 
@@ -99,7 +99,7 @@ fn hidden(app: &AppHandle) -> bool {
 #[tauri::command]
 pub async fn form_review_picture(app: AppHandle, id: String) -> Result<serde_json::Value, String> {
     if !valid_id(&id) {
-        return Err("That is not a picture Jarvis could have made.".to_string());
+        return Err("That is not a picture Atlas could have made.".to_string());
     }
     if locked(&app) {
         return Ok(serde_json::json!({ "ok": false, "locked": true }));

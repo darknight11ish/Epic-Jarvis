@@ -1,4 +1,4 @@
-"""jarvis_open.py - "open Notion", "open settings", "open Jarvis settings":
+"""jarvis_open.py - "open Notion", "open settings", "open Atlas settings":
 opening a program or a Windows panel from the owner's own words.
 
 NEW MODULE, shipped whole (no patch of its own). jarvis_quick.py (already
@@ -35,7 +35,7 @@ in so many words.
   * "open settings", "open my settings" -> JARVIS's own Settings window, at
     the TOP (no section). This is the owner's decision, not an accident of
     wording, and the answer says so.
-  * "open Jarvis settings" and the other explicit Jarvis words, or one of the
+  * "open Atlas settings" and the other explicit Jarvis words, or one of the
     registry's own section names ("open web search", "open voice settings"),
     -> the same window. Those section names are matched FIRST, by
     jarvis_quick.py's own `_settings_open`, so every phrase that already
@@ -49,7 +49,7 @@ in so many words.
     sound, camera, backup, ...) still opens the WINDOWS page by name and
     says, in the same answer, how to ask for the one inside Jarvis ("open
     Jarvis settings, sound"). That note was kept truthful through the flip:
-    it used to send the owner to "open Jarvis settings" for the bare word,
+    it used to send the owner to "open Atlas settings" for the bare word,
     which is now the very thing he said.
   * Words that name neither -> Jarvis does NOT guess. They are treated as an
     app name, and the PC resolves that honestly or says it is not there.
@@ -134,7 +134,7 @@ class Opened:
 #: (the owner's decision of 2026-10-10): which one it opened, and the one
 #: phrase that reaches Windows' instead. Both readings stay one sentence away,
 #: so nothing is guessed and nothing is hidden.
-_JARVIS_NOTE = ('That is Jarvis\'s own settings window. Say "open Windows '
+_JARVIS_NOTE = ('That is Atlas\'s own settings window. Say "open Windows '
                 'settings" for Windows\' own.')
 
 #: The words that mean WINDOWS Settings since the flip - matched as the whole
@@ -227,15 +227,15 @@ PANELS = {
 #: is matched BEFORE this file is ever asked - jarvis_quick.py's
 #: `_settings_open` runs first and hands it to jarvis_settings_registry.py.
 JARVIS_SETTINGS = (
-    "jarvis settings",
-    "jarvis's settings",
-    "my jarvis settings",
-    "the jarvis settings",
-    "jarvis setup",
-    "jarvis's setup",
-    "jarvis preferences",
-    "jarvis's preferences",
-    "settings for jarvis",
+    "atlas settings",
+    "atlas's settings",
+    "my atlas settings",
+    "the atlas settings",
+    "atlas setup",
+    "atlas's setup",
+    "atlas preferences",
+    "atlas's preferences",
+    "settings for atlas",
 )
 
 #: A shell target that is neither an app nor a panel: File Explorer and the
@@ -307,7 +307,7 @@ _AMBIGUOUS_SECTIONS = ("security", "notifications", "storage",
 # --------------------------------------------------------------------------
 
 _LEAD = re.compile(
-    r"^(?:please\s+)?(?:(?:jarvis|atlas)[\s,]+)?(?:can\s+you\s+|could\s+you\s+|would\s+you\s+)?"
+    r"^(?:please\s+)?(?:(?:atlas)[\s,]+)?(?:can\s+you\s+|could\s+you\s+|would\s+you\s+)?"
     r"(?:open|launch|start|run|fire\s+up|bring\s+up|pull\s+up)\s+(?:the\s+|my\s+|a\s+|an\s+)?(.+?)$"
 )
 
@@ -319,7 +319,7 @@ _CALLED = re.compile(r"^(?:app|application|program|tool)\s+"
 
 _TAIL = re.compile(
     r"(?:\s*,\s*)?(?:\s+(?:please|thanks|thank\s+you|for\s+me|now|"
-    r"up|(?:jarvis|atlas)|real\s+quick|quickly))+$"
+    r"up|(?:atlas)|real\s+quick|quickly))+$"
 )
 
 #: "the settings app/screen/window/page" and "the x program/app" are the
@@ -515,7 +515,7 @@ def _applied(what: str) -> Opened:
 _BRAIN_PLACES = {
     "brain": "brain",
     "second brain": "brain",
-    "jarvis brain": "brain",
+    "atlas brain": "brain",
     "memory": "brain",
     "memory map": "brain",
     "memory graph": "brain",
@@ -547,7 +547,7 @@ def _settings_section_words(key: str) -> Optional[str]:
     """The section words in "settings, <section>" / "jarvis settings, <section>".
 
     The owner's own shape for a section jump (2026-10-31): "open settings,
-    sound" and "open Jarvis settings, web search". The words after the comma
+    sound" and "open Atlas settings, web search". The words after the comma
     are handed to the SAME registry lookup every other section phrase uses
     (`_section_for`), so a section that does not exist gets an honest sentence
     rather than an app called "settings, sound".
@@ -555,7 +555,7 @@ def _settings_section_words(key: str) -> Optional[str]:
     None when the sentence is not this shape at all. `""` never comes back: a
     bare "open settings" is the whole window and is matched before this.
     """
-    for lead in ("jarvis settings", "settings"):
+    for lead in ("atlas settings", "settings"):
         if not key.startswith(lead):
             continue
         rest = key[len(lead):]
@@ -663,7 +663,7 @@ def _resolve_unprotected(name: str, is_jarvis: bool = False) -> object:
             return Opened("brain", "brain", True, bare, _NOTES_NOTE)
         key = bare
 
-    # "open settings, <section>" / "open Jarvis settings, <section>" (2026-10-31):
+    # "open settings, <section>" / "open Atlas settings, <section>" (2026-10-31):
     # the owner naming a section by hand. The words after the comma go through
     # the same registry lookup as every other section phrase; a section that
     # does not exist is answered honestly instead of becoming an app called
@@ -674,7 +674,7 @@ def _resolve_unprotected(name: str, is_jarvis: bool = False) -> object:
         if section is None:
             return Opened(
                 "answer", "", False,
-                f'There is no Jarvis Settings section called "{section_words}", so '
+                f'There is no Atlas Settings section called "{section_words}", so '
                 f'nothing was opened. Say "open settings" to open it at the top.')
         return Opened("jarvis", section, True, section_words)
 
@@ -736,15 +736,15 @@ def _other_reading(key: str) -> str:
     """The sentence that names the OTHER reading of an ambiguous word.
 
     "open sound" opens WINDOWS' sound page; this says so and says how to get
-    the one inside Jarvis - which is the section jump "open Jarvis settings,
+    the one inside Jarvis - which is the section jump "open Atlas settings,
     sound", not the bare "open settings" that used to be meant here before
     the owner's flip of 2026-10-10. "open security" and every other word with
     two places says the same thing about its own two. No question mark and no
     button: the request was answered, not refused - the note is so the owner
     learns the other door rather than having to guess at it.
     """
-    return (f'That is Windows\' own {key} page. Say "open Jarvis settings, {key}" '
-            f'for the one inside Jarvis.')
+    return (f'That is Windows\' own {key} page. Say "open Atlas settings, {key}" '
+            f'for the one inside Atlas.')
 
 
 def words(opened: Opened, *, this_pc: bool = True, can_open: bool = True) -> str:
@@ -803,8 +803,8 @@ def words(opened: Opened, *, this_pc: bool = True, can_open: bool = True) -> str
         # is not repeated back at the owner ("Opening settings in Jarvis
         # settings" would say the same thing twice).
         if opened.said and opened.said != "settings" and not opened.said.startswith("jarvis"):
-            return f"Opening {opened.said} in Jarvis settings on this PC."
-        return "Opening Jarvis settings on this PC."
+            return f"Opening {opened.said} in Atlas settings on this PC."
+        return "Opening Atlas settings on this PC."
     if not this_pc or not can_open:
         # The phone, or a PC where opening programs from chat is not built.
         if not this_pc and opened.kind == "app":
@@ -885,7 +885,7 @@ def _panel_name(opened: Opened) -> str:
 #: sentence, its own shape, exactly like OpenPlace.ON_PC's for a setting that
 #: lives only on the PC.
 ON_PC = ("Opening programs and Windows panels happens on your PC, not on this "
-         "phone. Ask Jarvis on your PC.")
+         "phone. Ask Atlas on your PC.")
 
 #: Added to `ON_PC` for a program named from the phone (2026-12-08): the phone
 #: has a way of its own, so the answer says so instead of ending at "ask the PC".

@@ -43,7 +43,7 @@ object AnswerMenuAsk {
     )
 
     /** "hey atlas" or "atlas" (or the old "jarvis"), with an optional comma after it, at the start. */
-    private val WAKE = Regex("""^(hey\s+(atlas|jarvis)|atlas|jarvis)\s*[,:;-]?\s*""")
+    private val WAKE = Regex("""^(hey\s+(atlas)|atlas)\s*[,:;-]?\s*""")
 
     private val WHITESPACE = Regex("""\s+""")
 

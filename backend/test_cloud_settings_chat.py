@@ -323,7 +323,7 @@ def t_the_older_doors_keep_their_own_sentences():
         # shape. Both must reach the catalogue lane, never this settings lane:
         # a definition/capability question about the feature is not a read of
         # the switch's state.
-        ("does jarvis escalate to the cloud?", "capability_answer"),
+        ("does atlas escalate to the cloud?", "capability_answer"),
         ("what is cloud escalation?", "feature_explain"),
     )
     for sentence, name in cases:

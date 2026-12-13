@@ -68,7 +68,7 @@ object ApprovalNotificationPolicy {
         /** Small read-only card: the tap itself may send the decision. */
         APPROVE_DIRECT,
 
-        /** Everything else: open Jarvis on this card and run its own gate. */
+        /** Everything else: open Atlas on this card and run its own gate. */
         APPROVE_IN_APP,
 
         /** The words do not fit, are redacted, or cannot be approved here: open the card. */

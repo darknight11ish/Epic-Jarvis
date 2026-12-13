@@ -184,7 +184,7 @@ def test_the_closed_family_needs_reminder_context():
     for text in ("can you remind me even if the app is closed?",
                  "does it ring if the PC is off?",
                  "do notifications show when the computer is off?",
-                 "will my timers still run when Jarvis is off?"):
+                 "will my timers still run when Atlas is off?"):
         r, sched = ask(text)
         check(f"a real closed question still answers: {text!r}",
               r is not None and r.intent == "reminder_closed",

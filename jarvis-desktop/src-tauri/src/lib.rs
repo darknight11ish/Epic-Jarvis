@@ -1021,7 +1021,7 @@ pub fn run() {
             // wants a window on screen.
             #[cfg(windows)]
             if let Some(request) = winrt_toast::open_request_from_argv(&_argv) {
-                logfile::log("[jarvis] a notification click asked for Jarvis");
+                logfile::log("[jarvis] a notification click asked for Atlas");
                 winrt_toast::open_from_toast(app, &request);
                 return;
             }

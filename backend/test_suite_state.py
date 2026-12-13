@@ -159,7 +159,7 @@ def t_a_ci_run_leaves_home_alone():
                 r_direct = _run([HERE / suite], _env(home, JARVIS_BACKEND=str(staged)))
                 before = _jarvis_files(home)
                 check(f"CONTROL (Ruling 8.5): {suite} run on its own writes NOTHING "
-                      f"of Jarvis's into HOME", before == [], before)
+                      f"of Atlas's into HOME", before == [], before)
                 where_direct = _redirected(r_direct)
                 check("... and the guard says it moved the audit log to a temporary folder",
                       where_direct is not None and where_direct.is_dir()
@@ -179,7 +179,7 @@ def t_a_ci_run_leaves_home_alone():
                 # Only Jarvis's own folder counts: onnxruntime (which the voice
                 # suites load) keeps a cache in ~/.cache whatever anyone does.
                 left = [p for p in _written(home) if not p.startswith(".cache")]
-                check(f"and {suite} writes nothing of Jarvis's into HOME", left == [], left)
+                check(f"and {suite} writes nothing of Atlas's into HOME", left == [], left)
             finally:
                 shutil.rmtree(home, ignore_errors=True)
     finally:

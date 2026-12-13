@@ -54,9 +54,9 @@ use crate::commands::{
 };
 
 /// `jarvis_not_running`: nothing listens at the address (connection refused).
-pub(crate) const NOT_RUNNING_SAYS: &str = "Jarvis isn't running on your PC.";
-pub(crate) const NOT_RUNNING_FIX: &str = "The PC is on, but Jarvis is not started. On the PC, \
-     open Jarvis Desktop's Settings, then More options, and press Start under \"Starting Jarvis \
+pub(crate) const NOT_RUNNING_SAYS: &str = "Atlas isn't running on your PC.";
+pub(crate) const NOT_RUNNING_FIX: &str = "The PC is on, but Atlas is not started. On the PC, \
+     open Jarvis Desktop's Settings, then More options, and press Start under \"Starting Atlas \
      for you\" (it needs \"Let Jarvis Desktop start and stop Jarvis\" on). Or start it in \
      PowerShell, the way you set it up. Then try again.";
 /// `pc_unreachable`: no answer while CONNECTING. The destination never
@@ -69,7 +69,7 @@ pub(crate) const PC_UNREACHABLE_FIX: &str = "It may be asleep or switched off, o
      NordVPN Meshnet may be off at one end. Wake the PC, check the private network on both, \
      then try again.";
 /// `timeout`: connected, then no answer in time.
-pub(crate) const TIMEOUT_SAYS: &str = "Jarvis took too long to answer.";
+pub(crate) const TIMEOUT_SAYS: &str = "Atlas took too long to answer.";
 pub(crate) const TIMEOUT_FIX: &str =
     "Try again in a moment. If it keeps happening, restart Ollama on the PC.";
 /// `connection_dropped`: the request broke on the way.
@@ -157,12 +157,12 @@ const WRITE_TIMEOUT: Duration = Duration::from_secs(20);
 
 /// What a backend without jarvis_manner.py is told. The phone says the same.
 pub(crate) const MANNER_MISSING: &str =
-    "Your PC's Jarvis does not have this setting yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas does not have this setting yet - run apply-patches.ps1 on the PC.";
 
 const STALE: &str =
-    "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+    "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 fn missing(code: u16, body: &str) -> bool {
@@ -555,7 +555,7 @@ pub async fn hud_switch_personality(
 const THINKING_PATH: &str = "/api/thinking";
 const THINKING_LEVELS: [&str; 4] = ["off", "quick", "deep", "auto"];
 pub(crate) const THINKING_MISSING: &str =
-    "Your PC's Jarvis does not have thinking controls yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas does not have thinking controls yet - run apply-patches.ps1 on the PC.";
 
 /// Per-model thinking levels (Section 5.5): `GET /api/thinking`.
 #[tauri::command]
@@ -744,7 +744,7 @@ mod tests {
         // The words that must never be used for a timeout: the PC not running.
         assert!(
             !unreachable_words(true, true).contains(NOT_RUNNING_SAYS),
-            "a connect timeout claims Jarvis is not running - the exact finding"
+            "a connect timeout claims Atlas is not running - the exact finding"
         );
         assert!(
             unreachable_words(true, true).contains("asleep"),

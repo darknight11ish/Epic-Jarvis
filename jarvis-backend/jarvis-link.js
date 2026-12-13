@@ -252,7 +252,7 @@ export function normaliseApproval(row) {
           // builds the ordinal, so nothing here counts anything. A raise that
           // arrived without one (a bare `true`, or an object with no `text`)
           // still gets a sentence: an empty chip reads as nothing at all.
-          text: String(raised.text || "Tier raised — something Jarvis read tried to rush you"),
+          text: String(raised.text || "Tier raised — something Atlas read tried to rush you"),
           // The attacker's words. Shown in quotation marks, inline, because
           // showing them is the entire point.
           quote: String(raised.quote || ""),
@@ -558,16 +558,16 @@ export function linkWords(state = link) {
         // stream.rs now starts its reasons with a plain sentence that names
         // the product ("Atlas is not running at ..."); an older or raw reason
         // gets the words around it.
-        text: /^(?:Atlas|Jarvis)\b/.test(first)
+        text: /^(?:Atlas|Atlas)\b/.test(first)
           ? `Offline — ${first}. Approving is blocked until it reconnects.`
-          : `Offline — Jarvis is not answering: ${first}. Approving is blocked until it reconnects.`,
+          : `Offline — Atlas is not answering: ${first}. Approving is blocked until it reconnects.`,
         canAct: false,
       };
     }
     return {
       tone: "warn",
       short: "Connecting…",
-      text: "Connecting to Jarvis… Approving is blocked until it connects.",
+      text: "Connecting to Atlas… Approving is blocked until it connects.",
       canAct: false,
     };
   }

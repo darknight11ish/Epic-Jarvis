@@ -81,7 +81,7 @@ object Limits {
      */
     private val TIME_SHAPE = Regex("^([01]?\\d|2[0-3]):([0-5]\\d)$")
 
-    const val TITLE = "Limits and how often Jarvis does things"
+    const val TITLE = "Limits and how often Atlas does things"
     const val DETAIL =
         "How much Atlas does at once, how long you can undo, and how long it waits before it " +
             "reads something of yours. These are the PC's own settings, in the PC's own words."

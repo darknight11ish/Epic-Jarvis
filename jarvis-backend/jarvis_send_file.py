@@ -165,7 +165,7 @@ _GIB = 1024 * 1024 * 1024
 #: Words with no number in them, so they cannot drift from a constant.
 GONE_WORDS = "That file is not on this PC any more, so there is nothing to send."
 CHANGED_WORDS = ("That file changed since the card was approved, so nothing was sent. "
-                 "Ask Jarvis again.")
+                 "Ask Atlas again.")
 NO_SEARCH_WORDS = ("No file in your listed folders matches {query!r}. Nothing was sent.")
 BAD_NUMBERS_WORDS = ("Give 'offset' and 'length' as whole numbers of bytes - offset 0 "
                      "or more, length at least 1. Nothing was sent.")
@@ -287,7 +287,7 @@ def empty_file_words(name: str) -> str:
 def unknown_id_words() -> str:
     """What an unknown, expired or already-completed id answers."""
     return (f"That file is not waiting for your phone any more - the {ttl_label()} "
-            "window has passed, or the transfer has already finished. Ask Jarvis "
+            "window has passed, or the transfer has already finished. Ask Atlas "
             "again.")
 
 
@@ -496,7 +496,7 @@ def search(query, *, roots=None, limit: int = SEARCH_LIMIT) -> dict:
         raise ValueError("say which file to look for, in a few words")
     roots = _folders() if roots is None else list(roots)
     if not roots:
-        raise ValueError("There are no folders on your \"Folders Jarvis may look in\" "
+        raise ValueError("There are no folders on your \"Folders Atlas may look in\" "
                          "list yet, so there is nothing to search. Add one in Settings.")
     found, scanned = [], 0
     for item in _walks(roots):
@@ -650,7 +650,7 @@ def prepare(args: dict):
         got = _allowed(str(raw_path))
         if got is None:
             raise ValueError("That file is not in a folder on your "
-                             "\"Folders Jarvis may look in\" list, so it cannot be sent.")
+                             "\"Folders Atlas may look in\" list, so it cannot be sent.")
         real, root = got
         probe = {"path": real, "folder": str(root),
                  "name": os.path.basename(real), "size": os.path.getsize(real),

@@ -251,7 +251,7 @@ def t_every_row_explains_with_a_real_value():
 def t_the_number_explains_with_its_range():
     """`live_idle_seconds` explains, with its value AND the range it accepts."""
     row = R.NUMBER_SETTINGS[0]
-    found = R.find_explain_setting("the jarvis live timeout")
+    found = R.find_explain_setting("the atlas live timeout")
     check("the number setting is reached by its own name",
           found is not None and found.get("kind") == "number"
           and found.get("key") == row.key, found)
@@ -574,7 +574,7 @@ def t_an_unreadable_value_is_the_fixed_sentence_and_never_a_default():
         try:
             LV.quiet_seconds = lambda: 300
             words = R.explain_setting_words(
-                R.find_explain_setting("the jarvis live timeout") or {})
+                R.find_explain_setting("the atlas live timeout") or {})
             check("a patched number shows the patched value in the row's own words",
                   row.words(300) in words, (row.words(300), words))
             check("...and does NOT show the row's default instead",
@@ -582,7 +582,7 @@ def t_an_unreadable_value_is_the_fixed_sentence_and_never_a_default():
                   (row.words(row.default), words))
             LV.quiet_seconds = lambda: None
             words = R.explain_setting_words(
-                R.find_explain_setting("the jarvis live timeout") or {})
+                R.find_explain_setting("the atlas live timeout") or {})
             check("a number reader that answers nothing is not a value",
                   R.UNREADABLE_VALUE_WORDS in words
                   or row.words(row.default) not in words, words)
@@ -605,7 +605,7 @@ def t_a_missing_module_is_the_fixed_sentence_not_an_exception():
     cases = [
         ("bool", "prompt coach", "jarvis_feature_guide"),
         ("choice", "the personality", "jarvis_manner"),
-        ("number", "the jarvis live timeout", "jarvis_live"),
+        ("number", "the atlas live timeout", "jarvis_live"),
         ("animal", "listening nods", "jarvis_animal"),
         ("sky", "the sun and moon", "jarvis_sky"),
         ("weather", "the weather source", "jarvis_sky"),

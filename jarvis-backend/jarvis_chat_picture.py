@@ -69,7 +69,7 @@ MAX_PICTURES = 3
 #: backend/test_chat_picture.py checks both apps say exactly this.
 OWNER_LINE = "Secrets in pictures you attach are covered with black boxes before Atlas looks."
 
-NOT_INSTALLED = "the part of Jarvis that checks pictures is not installed"
+NOT_INSTALLED = "the part of Atlas that checks pictures is not installed"
 NOT_A_DATA_PICTURE = "it is not a picture this PC can open (only pictures sent inside the message are used)"
 TOO_MANY = "more pictures were attached than can be checked at once"
 FAILED = "the check could not be finished"
@@ -125,7 +125,7 @@ def note_line(covered_places: int, checked: int) -> str:
     if covered_places:
         return (f"covered {covered_places} private-looking "
                 f"{_plural(covered_places, 'place', 'places')} in your "
-                f"{_plural(checked, 'picture', 'pictures')} with black before Jarvis looked")
+                f"{_plural(checked, 'picture', 'pictures')} with black before Atlas looked")
     if checked:
         return (f"checked your {_plural(checked, 'picture', 'pictures')} for keys, passwords and "
                 "card numbers: nothing needed hiding")

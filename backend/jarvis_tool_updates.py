@@ -189,26 +189,26 @@ ACTION = "check_tool_updates"
 # ---------------------------------------------------------------------------
 
 TITLE = "Check for tool updates"
-DETAIL = ("Jarvis can look up whether the Python packages, the Rust building blocks and any "
+DETAIL = ("Atlas can look up whether the Python packages, the Rust building blocks and any "
           "pinned GitHub-hosted tool it is built from have a newer version out. It only "
           "reports - it never installs or changes anything itself; it shows the exact command "
-          "to run yourself. The first time you run this, Jarvis asks once, because it means "
+          "to run yourself. The first time you run this, Atlas asks once, because it means "
           "reaching the websites that publish them (PyPI for Python, crates.io for Rust, and "
           "GitHub) over the internet; after that one yes it never asks again.")
-MISSING = "Your PC's Jarvis cannot check for tool updates yet - run apply-patches.ps1 on this PC."
+MISSING = "Your PC's Atlas cannot check for tool updates yet - run apply-patches.ps1 on this PC."
 BUTTON_LABEL = "Check for tool updates"
 WAITING = "Waiting for your yes on the approval card."
 
 CARD = "\n".join([
-    "Let Jarvis check for tool updates?",
+    "Let Atlas check for tool updates?",
     "",
-    "Jarvis will ask three services, on the open internet, which version of each tool it is "
+    "Atlas will ask three services, on the open internet, which version of each tool it is "
     "built from is newest: PyPI (pypi.org) for its Python packages, crates.io for the Rust "
-    "building blocks in Jarvis Desktop, and GitHub (api.github.com) for any pinned tool "
+    "building blocks in Atlas Desktop, and GitHub (api.github.com) for any pinned tool "
     "installed from there. Only a tool or package's NAME and the version number it is pinned "
     "to are ever sent - never a file path, a folder name, or anything about you.",
     "",
-    "This only reports. Jarvis never installs, upgrades or changes a file by itself - it "
+    "This only reports. Atlas never installs, upgrades or changes a file by itself - it "
     "shows you the exact command to run yourself, and stops there.",
     "",
     "This is the only time you are asked: once you say yes, later checks (the same button) "
@@ -221,7 +221,7 @@ CARD = "\n".join([
 
 #: How the last card went, in words the apps show.
 LAST_WORDS = {
-    "approved": "You said yes. Jarvis is checking now, and will not ask again.",
+    "approved": "You said yes. Atlas is checking now, and will not ask again.",
     "denied": "The card was turned down, so nothing was checked.",
     "timed_out": "Nobody answered the card in time, so nothing was checked.",
     "refused": "Your PC's settings do not let this be approved, so nothing was checked.",
@@ -250,7 +250,7 @@ class GithubTool:
 GITHUB_TOOLS: tuple = ()
 
 GITHUB_TOOLS_NOTE = ("No hand-installed tool pinned to one fixed GitHub release is checked "
-                      "yet. Everything (es.exe) is not actually used by Jarvis today; colibri "
+                      "yet. Everything (es.exe) is not actually used by Atlas today; colibri "
                       "always installs \"the newest release\", so there is no pinned version "
                       "to compare; livekit-wakeword is pinned to a commit, not a release, which "
                       "this check cannot honestly compare against \"the latest release\". See "
@@ -898,7 +898,7 @@ def _github_group(github_fetch: Optional[Callable], tools: tuple = GITHUB_TOOLS)
 
 def _summary(outdated: int, checked: int, unreachable: int) -> str:
     if checked == 0 and unreachable == 0:
-        return "Jarvis has nothing to check yet."
+        return "Atlas has nothing to check yet."
     parts = []
     if checked:
         s = "s" if checked != 1 else ""
@@ -1040,7 +1040,7 @@ def _run_in_background(run: Callable[[], dict]) -> None:
 def _decide(pid: str, gate: Callable, tier_of: Callable, write: Callable[[], None],
            run: Callable[[], dict]) -> None:
     detail = {"text": CARD, "what": "check online for newer versions of "
-                                    "the tools Jarvis is built from",
+                                    "the tools Atlas is built from",
               # True: approving it is what lets Jarvis ask PyPI, crates.io and
               # GitHub over the internet.
               "leaves_this_pc": True}
@@ -1250,9 +1250,9 @@ _VER_RE = re.compile(r"^[0-9][0-9A-Za-z.!+_-]{0,39}$")
 _MODEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$")
 
 MODELS_CARD = "\n".join([
-    "Let Jarvis check which of your Ollama models have a newer version?",
+    "Let Atlas check which of your Ollama models have a newer version?",
     "",
-    "Jarvis will ask Ollama's public model library (registry.ollama.ai) for the newest "
+    "Atlas will ask Ollama's public model library (registry.ollama.ai) for the newest "
     "fingerprint of each model you have installed. Only the model's NAME is sent - never a "
     "file path, a chat, or anything about you.",
     "",
@@ -1431,7 +1431,7 @@ def _card_for(item: dict) -> tuple:
             f"{item['target']}?",
             "", f"Released {item.get('released') or 'on an unknown date'}; "
                 f"{item.get('bump', 'unknown')} change. {adv_words}",
-            "It is installed with pip into the Python Jarvis runs in. Restart Jarvis "
+            "It is installed with pip into the Python Atlas runs in. Restart Atlas "
             "afterwards to use it.",
             "", "If you did not just ask for this, say no."])
         return ("modify_own_code", {"text": text, "what": f"update {item['name']}",

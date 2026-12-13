@@ -36,10 +36,10 @@ object EmailSending {
     // The desktop's words (email-sending.js).
     const val TITLE = "Sending email"
     const val NOTE =
-        "Jarvis can send an email from your own account, but only after you have read all of it " +
+        "Atlas can send an email from your own account, but only after you have read all of it " +
             "on an approval card and said yes - one card per email, and there is no \"always allow\". " +
             "It uses the same account as reading email, set up on the PC."
-    const val MISSING = "Your PC's Jarvis cannot send email yet - run apply-patches.ps1 on the PC."
+    const val MISSING = "Your PC's Atlas cannot send email yet - run apply-patches.ps1 on the PC."
 
     data class View(val ready: Boolean, val said: String, val state: String)
 

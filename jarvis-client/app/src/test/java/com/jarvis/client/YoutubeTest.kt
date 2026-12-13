@@ -280,7 +280,7 @@ class YoutubeTest {
         val gone = Youtube.startedSaid(Quiz.Reply(404, null))
         assertEquals(Youtube.MISSING, gone.said)
         val busy = Youtube.startedSaid(Quiz.Reply(503, null))
-        assertEquals("Not started. Your PC's Jarvis cannot do this right now.", busy.said)
+        assertEquals("Not started. Your PC's Atlas cannot do this right now.", busy.said)
         val odd = Youtube.startedSaid(Quiz.Reply(500, obj("""{"ok":false}""")))
         assertEquals("Not started. Your PC answered 500.", odd.said)
         for (o in listOf(gone, busy, odd)) assertFalse(o.said.contains("youtube.com"))

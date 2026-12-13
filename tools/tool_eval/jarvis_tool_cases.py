@@ -107,7 +107,7 @@ HELD_OUT = [
     ("jot in my logseq that the car passed its MOT", "append_logseq_journal", {"text": str}),
     ("new joplin page called Ideas: a bird feeder cam", "create_joplin_note", {"title": str, "body": str}),
     ("who wrote Pride and Prejudice", None, {}),
-    ("good night Jarvis", None, {}),
+    ("good night Atlas", None, {}),
 ]
 
 

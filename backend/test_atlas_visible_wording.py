@@ -5,7 +5,8 @@
 What is guarded here is the part that is finished: every plain-words string in
 `jarvis_github.py` and `jarvis_connect_account.py`, and the phone's calendar
 widget name. Module and file names, the repository name, the Windows credential
-target and the git author name are IDENTIFIERS and stay (the same rule as
+target are IDENTIFIERS and stay (the git author name, which GitHub shows, says
+Atlas since 2026-12-13) (the same rule as
 CLAUDE.md: nobody renames a `jarvis_*.py` module chasing this). Menu titles and
 the feature directory are NOT guarded yet - they are generated and the phone's
 screens quote them, so they move in their own change.
@@ -89,7 +90,7 @@ try:
     sys.path.insert(0, str(HERE))
     sys.path.append(str(HERE / "rebuilt"))
     import jarvis_github as G
-    check("the git author name stays an identifier", G.COMMIT_NAME == "Jarvis", G.COMMIT_NAME)
+    check("the git author name a person sees on GitHub is Atlas (2026-12-13)", G.COMMIT_NAME == "Atlas", G.COMMIT_NAME)
 except Exception as exc:                         # noqa: BLE001
     import_ok = False
     check("jarvis_github imports", False, exc)

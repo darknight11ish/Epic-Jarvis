@@ -350,7 +350,7 @@ fn reach_error(base: &str, e: &reqwest::Error) -> String {
     if e.is_connect() {
         format!("could not reach the Atlas server at {base}")
     } else if e.is_timeout() {
-        "the Jarvis server did not answer in time".to_string()
+        "the Atlas server did not answer in time".to_string()
     } else {
         format!("the request failed: {e}")
     }
@@ -383,7 +383,7 @@ pub async fn hud_get(app: AppHandle, path: String) -> Result<HudReply, String> {
     while let Some(chunk) = response.chunk().await.map_err(|e| reach_error(&base, &e))? {
         bytes.extend_from_slice(&chunk);
         if bytes.len() > MAX_GET_BODY_BYTES {
-            return Err("the Jarvis server sent a reply too large for the HUD".to_string());
+            return Err("the Atlas server sent a reply too large for the HUD".to_string());
         }
     }
     let mut body = String::from_utf8_lossy(&bytes).into_owned();
@@ -449,7 +449,7 @@ pub async fn hud_ui_command_answer(
     serde_json::from_str::<serde_json::Value>(&text)
         .ok()
         .filter(|value| value.is_object())
-        .ok_or_else(|| "Jarvis answered, but not in a way this app can read.".to_string())
+        .ok_or_else(|| "Atlas answered, but not in a way this app can read.".to_string())
 }
 
 /// The HUD's chat stream in flight: its own slot, so the HUD and the Jarvis

@@ -205,7 +205,7 @@ const FAKE = {
   last_outcomes: [{ setting: "manner", label: "How it talks", effect: "instant",
     state: "changed", message: "changed." }],
   card_wait_s: 300,
-  storage: "setup.json in the Jarvis settings folder",
+  storage: "setup.json in the Atlas settings folder",
 };
 const READING = Q.normaliseReading(FAKE);
 const STYLE = READING.questions[0];
@@ -437,7 +437,7 @@ const STEPS = Q.normaliseReading({
     { id: "notify", title: "Notifications" },
   ],
   questions: [
-    { id: "talk_style", title: "How should Jarvis talk?", help: "Words only.", multi: false,
+    { id: "talk_style", title: "How should Atlas talk?", help: "Words only.", multi: false,
       section: "talk", version: 1,
       options: [{ id: "warm", label: "Warm" }, { id: "plain", label: "Plain" }] },
     { id: "personality", title: "Which personality?", help: "", multi: false,
@@ -449,7 +449,7 @@ const STEPS = Q.normaliseReading({
     { id: "lights_without_card", title: "Lights without a card?", help: "", multi: false,
       section: "read", version: 2,
       options: [{ id: "on", label: "On" }, { id: "off", label: "Off" }] },
-    { id: "learning", title: "How should Jarvis learn?", help: "", multi: false,
+    { id: "learning", title: "How should Atlas learn?", help: "", multi: false,
       section: "learning", version: 1,
       options: [{ id: "learn", label: "Learn" }, { id: "learn_off", label: "Off" }] },
     { id: "reworded_memories", title: "Save a reworded fact?", help: "", multi: false,
@@ -1246,9 +1246,9 @@ await check("the wiring is real: the card, the command, its permissions and the 
   );
   assert.match(screen, /item\(key = "setup-questionnaire"\)/);
   assert.match(repoRead("jarvis-client/app/src/main/java/com/jarvis/client/ui/SettingsJump.kt"),
-    /Entry\("(?:First-time setup|Personalize Jarvis)", "setup-questionnaire"\)/);
+    /Entry\("(?:First-time setup|Personalize Atlas)", "setup-questionnaire"\)/);
   assert.match(repoRead("jarvis-client/app/src/main/java/com/jarvis/client/ui/SettingsSearch.kt"),
-    /key = "setup-questionnaire", title = "(?:First-time setup|Personalize Jarvis)"/);
+    /key = "setup-questionnaire", title = "(?:First-time setup|Personalize Atlas)"/);
   const api = repoRead("jarvis-client/app/src/main/java/com/jarvis/client/net/JarvisApi.kt");
   assert.match(api, /probe\(SetupQuestionnaire\.PATH\)/);
   assert.match(api, /postObject\(SetupQuestionnaire\.PLAN_PATH/);

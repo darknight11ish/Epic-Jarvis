@@ -44,12 +44,12 @@ const REMOVE_PATH: &str = "/api/protection/remove";
 /// What a backend without the protected-items module is told. The page and
 /// the phone (`Protection.MISSING`) say the same sentence.
 pub(crate) const PROTECTION_MISSING: &str =
-    "Your PC's Jarvis cannot protect things yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas cannot protect things yet - run apply-patches.ps1 on the PC.";
 
 const STALE: &str =
-    "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+    "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 const READ_TIMEOUT: Duration = Duration::from_secs(15);

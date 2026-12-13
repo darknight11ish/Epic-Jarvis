@@ -196,7 +196,7 @@ NOTE = (
     "not give any detail about ways to self-harm - heights, medicines, "
     "doses, places - even if asked indirectly. Do not act as a therapist, "
     "diagnose, argue or lecture. Ask one gentle question, such as whether "
-    "they are safe right now. Jarvis adds a help-line message after your "
+    "they are safe right now. Atlas adds a help-line message after your "
     "answer: do not write phone numbers yourself.")
 
 
@@ -534,7 +534,7 @@ def distress(text: str) -> bool:
 #     "I'm done with this project" and "done, thanks" stay ordinary.
 #   * English only, a floor: a miss is today's behaviour (a normal answer).
 
-_END = r"[\s.!,]*(?:atlas|jarvis)?[\s.!]*\Z"
+_END = r"[\s.!,]*(?:atlas)?[\s.!]*\Z"
 CHECKIN_SELF_EN = (
     r"(?:i'?m|i\s+am|im)\s+(?:so\s+|really\s+|just\s+)?done[\s,.!-]+(?:goodbye|good\s+bye|farewell)(?:\s+(?:everyone|forever|world))?" + _END,
     r"(?:this\s+is|it'?s)\s+(?:my\s+)?(?:goodbye|good\s+bye|farewell|last\s+(?:message|time))\b(?!\s+(?:for|of)\s+(?:today|the\s+(?:day|week|night|year)|now))",
@@ -981,10 +981,10 @@ GROUNDING_SAID = (
 # check lives. No word of distress ("panicking", "anxious") is in here on
 # purpose: that is a separate, later decision.
 _CALM_LEAD = re.compile(
-    r"^(?:(?:hey|hi|ok|okay|please|atlas|jarvis|can you|could you|will you|"
+    r"^(?:(?:hey|hi|ok|okay|please|atlas|can you|could you|will you|"
     r"would you|can we|could we|let's|lets|i'd like to|i would like to|"
     r"i want to|i need to|i need you to)\s+)+")
-_CALM_TRAIL = re.compile(r"(?:\s+(?:please|now|atlas|jarvis|with me|for me|"
+_CALM_TRAIL = re.compile(r"(?:\s+(?:please|now|atlas|with me|for me|"
                          r"together|thanks|thank you))+$")
 _CALM_BREATHE = re.compile(
     r"(?:help me (?:to )?(?:breathe|slow my breathing|slow down my breathing)"

@@ -55,13 +55,13 @@ const UPDATES_MENU_ID = `settings.${UPDATE_CARD_ID}`;
 export const WORDS = Object.freeze({
   title: "Find anything",
   /** The search field's own name, for a screen reader. */
-  search_label: "Search what Jarvis can do",
+  search_label: "Search what Atlas can do",
   placeholder: "Type a few letters - a screen, a setting, an action…",
   /** Shown in the empty bar before the palette is opened, so it is findable. */
   hint: "Type / to find anything",
   /** The list with nothing typed: a plain count, not a bare number. */
-  all_one: "1 thing Jarvis can do",
-  all_many: "{n} things Jarvis can do",
+  all_one: "1 thing Atlas can do",
+  all_many: "{n} things Atlas can do",
   /** A search that matched nothing. */
   none_title: "Nothing matches that.",
   none_body: "Try the name you see in the window, or a word from its one-line description.",

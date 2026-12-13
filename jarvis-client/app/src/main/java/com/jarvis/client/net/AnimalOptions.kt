@@ -40,15 +40,15 @@ object AnimalOptions {
     const val PATH = "/api/animal"
 
     const val TITLE = "Animal options"
-    const val INTRO = "Everything about the animal and robot faces, in one place. You can also ask Jarvis, " +
+    const val INTRO = "Everything about the animal and robot faces, in one place. You can also ask Atlas, " +
         "like \"keep the animal still\" or \"turn off the weather\"."
     const val SHARED_TITLE = "Shared with your phone"
-    const val SHARED_NOTE = "Kept on your PC: a change here, on your phone or by asking Jarvis changes both. " +
+    const val SHARED_NOTE = "Kept on your PC: a change here, on your phone or by asking Atlas changes both. " +
         "No approval card - these only change how the animal moves."
     const val SERIOUS_NOTE = "\"Keep the animal still\" and serious moments (an approval, an error, a crisis " +
         "answer) switch the behaviours off; calm motion makes them smaller."
     const val COMING = "Coming in the next update: saved now, and the animal starts doing it then."
-    const val MISSING = "Your PC's Jarvis cannot share the animal options yet - run apply-patches.ps1 on the PC."
+    const val MISSING = "Your PC's Atlas cannot share the animal options yet - run apply-patches.ps1 on the PC."
 
     /** This phone's own words for the parts only it has. */
     const val DESKTOP_SHARED = "Shared with your desktop"
@@ -81,7 +81,7 @@ object AnimalOptions {
         ),
         Switch(
             "nods", "Listening nods",
-            "Small nods in your pauses while you talk, and gestures that land at the ends of Jarvis's " +
+            "Small nods in your pauses while you talk, and gestures that land at the ends of Atlas's " +
                 "sentences.",
             default = true, built = true,
         ),
@@ -93,7 +93,7 @@ object AnimalOptions {
         ),
         Switch(
             "acks", "Small acknowledgements",
-            "A small nod when Jarvis saves a fact (not while App lock or \"Hide memory lists\" is on), and " +
+            "A small nod when Atlas saves a fact (not while App lock or \"Hide memory lists\" is on), and " +
                 "a glow when a long answer is ready.",
             default = true, built = true,
         ),

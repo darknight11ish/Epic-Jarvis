@@ -115,8 +115,8 @@ export function startHealthBeat(probe, { doc = document, waitMs = HEALTH_BEAT_MS
  * yet - which is not a claim that the PC is down, so it is not drawn either.
  */
 export function hostWords(connected) {
-  if (connected === true) return "The PC is answering - Jarvis' own model server is not.";
-  if (connected === false) return "Jarvis is not answering either.";
+  if (connected === true) return "The PC is answering - Atlas' own model server is not.";
+  if (connected === false) return "Atlas is not answering either.";
   return "";
 }
 

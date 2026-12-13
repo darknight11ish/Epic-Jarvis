@@ -34,7 +34,7 @@
   Also left off ON PURPOSE (2026-09-27), although the app's own rule
   (OwnNetwork.kt, the backend's) counts them as the owner's own networks:
   `.local`, `.lan`, `.home.arpa` and other home-network names. Two reasons.
-  (1) Jarvis on the PC listens only on its Tailscale/Meshnet address and on
+  (1) Atlas on the PC listens only on its Tailscale/Meshnet address and on
   the PC itself - Jarvis Desktop refuses to save any other listening address
   (validate_bind_address, commands.rs) - so, set up the documented way, a
   home-network name, which points at the PC's Wi-Fi address, reaches

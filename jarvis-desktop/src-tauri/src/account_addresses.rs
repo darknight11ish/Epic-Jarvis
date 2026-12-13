@@ -64,13 +64,13 @@ pub(crate) const FIELDS: [&str; 8] = [
 ];
 
 /// What a PC without `jarvis_accounts.py` is told to do about it.
-pub(crate) const ADDRESSES_MISSING: &str = "Your PC's Jarvis does not have the account \
+pub(crate) const ADDRESSES_MISSING: &str = "Your PC's Atlas does not have the account \
      addresses yet - run apply-patches.ps1 on the PC.";
 
-const STALE: &str = "The connection to Jarvis is catching up, so nothing can be sent until \
+const STALE: &str = "The connection to Atlas is catching up, so nothing can be sent until \
                      it does.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 const READ_TIMEOUT: Duration = Duration::from_secs(15);

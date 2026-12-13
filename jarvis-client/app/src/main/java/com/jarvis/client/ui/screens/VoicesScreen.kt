@@ -168,10 +168,10 @@ fun VoicesScreen(
     }
 
     Column(modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding()) {
-        TopBar("Jarvis's voice", onBack = {
+        TopBar("Atlas's voice", onBack = {
             stopFlag.set(true)
             onBack()
-        }, subtitle = "Which voice Jarvis speaks in")
+        }, subtitle = "Which voice Atlas speaks in")
 
         Column(
             Modifier

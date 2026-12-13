@@ -323,7 +323,7 @@ const TEMP_CRITICAL = 87;
 let healthBusy = false;
 
 /* ==========================================================================
-   The model lane's row - the ONE action, and what Jarvis did by itself
+   The model lane's row - the ONE action, and what Atlas did by itself
 
    TWO owner decisions, on one read of one route.
 
@@ -491,7 +491,7 @@ if (typeof ResizeObserver !== "undefined") {
    off target, with Pause / Resume, Lock on and Stop - ONE thing per tap, no
    card. Resume and Lock on wait while the link is stale (Rust refuses them
    too); Pause and Stop do not. Never what was in front: the PC sends only
-   booleans and counts, and says the distraction out loud through the Jarvis
+   booleans and counts, and says the distraction out loud through the Atlas
    bar (focus.rs play_callout), not here.
    ========================================================================== */
 
@@ -676,10 +676,10 @@ async function tickHabitFromStrip(id, button) {
 }
 
 /* ==========================================================================
-   "Jarvis is working on your screen, 0:42 - Stop" (screen-work.js)
+   "Atlas is working on your screen, 0:42 - Stop" (screen-work.js)
 
    Asked of the PC every two seconds, and only while the event stream says
-   Jarvis is working - an idle Jarvis costs no requests. Rust answers from
+   Atlas is working - an idle Atlas costs no requests. Rust answers from
    GET /api/task's running list (screen_work.rs), so the line shows only
    while a screen-control plan really runs. When the stream stops saying
    "working" the PC is asked once more, and a failed last ask hides the line
@@ -760,7 +760,7 @@ async function screenStop() {
     await invokeStrict("stop_everything");
     // The notification says what was stopped; this says it was sent.
     flash("Stop sent.", "ok",
-      "Stop everything sent. Jarvis stops before its next step; steps already done stay done. A notification says what was stopped.");
+      "Stop everything sent. Atlas stops before its next step; steps already done stay done. A notification says what was stopped.");
   } catch (error) {
     flash(String((error && error.message) || error), "bad");
   } finally {
@@ -1296,9 +1296,9 @@ function approvalDetail(approval) {
  * Deny stays here, as on the phone's widget: refusing never needs the lock.
  * Rust holds the same rule in `decide_approval`, so this is the courtesy and
  * that is the gate. */
-const LOCKED_TITLE = "Jarvis is waiting for your approval";
-const LOCKED_DETAIL = "App lock is on, so what this is for is shown in the Jarvis bar, not here.";
-const LOCKED_APPROVE = "Approve in the Jarvis bar";
+const LOCKED_TITLE = "Atlas is waiting for your approval";
+const LOCKED_DETAIL = "App lock is on, so what this is for is shown in the Atlas bar, not here.";
+const LOCKED_APPROVE = "Approve in the Atlas bar";
 
 /** Feasibility I110, "Slower Approve on risky cards": this widget clamps its
  * detail to two lines on purpose ("the full diff belongs in the spotlight,
@@ -1319,7 +1319,7 @@ const LOCKED_APPROVE = "Approve in the Jarvis bar";
  * the locked one, because it is the same sentence: approve it in the bar. */
 const SPOTLIGHT_APPROVE_TITLE =
   "This cannot be undone, leaves this PC, or was pushed up by outside text - " +
-  "read it in full and approve it in the Jarvis bar.";
+  "read it in full and approve it in the Atlas bar.";
 
 /** The one line shown about a card while App lock is on. */
 function lockedTitle(approval) {
@@ -1359,7 +1359,7 @@ async function readAppLock() {
  *  function keeps its old name; `open_approval_in_quickbar` does too - the
  *  command name is what `permissions/surfaces.toml` grants.) */
 async function approveInBar() {
-  flash("Opening the Jarvis bar - approve it there.");
+  flash("Opening the Atlas bar - approve it there.");
   try {
     await invokeStrict("open_approval_in_quickbar");
   } catch (error) {
@@ -1416,8 +1416,8 @@ function openApproval(approval) {
     : email ? emailDetail(approval) : approvalDetail(approval);
   dom.btnApprYes.textContent = locked || needsFull ? LOCKED_APPROVE : email ? EMAIL_APPROVE : "Approve";
   dom.btnApprYes.title = locked
-    ? "App lock is on: opens the Jarvis bar, which asks Windows Hello, to approve there"
-    : email ? "Opens the Jarvis bar on this email, to read all of it and approve there"
+    ? "App lock is on: opens the Atlas bar, which asks Windows Hello, to approve there"
+    : email ? "Opens the Atlas bar on this email, to read all of it and approve there"
     : needsFull ? SPOTLIGHT_APPROVE_TITLE : "";
   // A note changes the plan, so it waits for the unlocked Jarvis bar too.
   const noteRow = dom.apprNoteInput.closest(".appr-note-row");
@@ -1479,7 +1479,7 @@ function renderOptions(approval) {
   dom.btnApprYes.hidden = multiple;
   dom.apprOptionsWhy.hidden = !multiple;
   dom.apprOptionsWhy.textContent = multiple
-    ? `Jarvis offered ${options.length} ways to do this. The desktop can't yet tell it which one you picked, so approving is off here. Deny still works.`
+    ? `Atlas offered ${options.length} ways to do this. The desktop can't yet tell it which one you picked, so approving is off here. Deny still works.`
     : "";
   if (!multiple) return;
   for (const option of options) {
@@ -1596,7 +1596,7 @@ function paintApprovalClock() {
   if (!approval) return;
   const parts = [riskLine(approval.risk)];
   if (approval.cutOff) {
-    parts.push("Cut off before it reached this card, so it cannot be approved here - deny it and ask Jarvis for a shorter plan.");
+    parts.push("Cut off before it reached this card, so it cannot be approved here - deny it and ask Atlas for a shorter plan.");
   }
   const clock = expiryWords(approval.expiresAt);
   if (clock) parts.push(clock);
@@ -1878,7 +1878,7 @@ async function sendNote() {
     dom.apprNoteInput.value = "";
     // task-control.patch keeps the note WITH the card; it does not re-plan
     // on its own. The model reads it together with the owner's answer.
-    flash("Note kept with this card.", "ok", "Nothing was approved or denied, and the card is unchanged. Jarvis reads your note together with your answer - to have it plan differently, deny the card.");
+    flash("Note kept with this card.", "ok", "Nothing was approved or denied, and the card is unchanged. Atlas reads your note together with your answer - to have it plan differently, deny the card.");
   } catch (error) {
     flash(String((error && error.message) || error), "bad");
   } finally {
@@ -1941,19 +1941,19 @@ async function sendTaskAction(kind) {
     if (kind === "pause") {
       await pauseTask();
       flash("Pause requested — sent.", "ok",
-        "Jarvis was asked to pause. This button will only say Resume once " +
-          "Jarvis itself reports it has actually paused.");
+        "Atlas was asked to pause. This button will only say Resume once " +
+          "Atlas itself reports it has actually paused.");
     } else if (kind === "resume") {
       await resumeTask();
       // Resume only ASKS (task-control.patch): the server raises an
       // approval card listing the steps left, and nothing runs until that
       // card is approved. Saying "resumed" here would be untrue.
       flash("Resume asks first — see the card.", "ok",
-        "Resume sent. Nothing runs yet: Jarvis shows an approval card listing the steps that are left, and continues only if you approve it.");
+        "Resume sent. Nothing runs yet: Atlas shows an approval card listing the steps that are left, and continues only if you approve it.");
     } else {
       await stopTask();
       flash("Stop sent.", "ok",
-        "Stop sent. Jarvis stops before its next step; steps already done stay done. The buttons change when Jarvis reports it has stopped.");
+        "Stop sent. Atlas stops before its next step; steps already done stay done. The buttons change when Jarvis reports it has stopped.");
     }
   } catch (error) {
     flash(String((error && error.message) || error), "bad");
@@ -1980,9 +1980,9 @@ async function sendTaskNote() {
     await injectTaskNote(note);
     dom.taskNoteInput.value = "";
     flash(
-      "Sent — applies to what Jarvis does next.",
+      "Sent — applies to what Atlas does next.",
       "ok",
-      "Jarvis reads it when the current step finishes. It changes no step " +
+      "Atlas reads it when the current step finishes. It changes no step " +
         "you already approved."
     );
   } catch (error) {

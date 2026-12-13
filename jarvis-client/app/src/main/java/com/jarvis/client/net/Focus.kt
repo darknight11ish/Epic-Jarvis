@@ -33,14 +33,14 @@ object Focus {
 
     const val TITLE = "Focus session"
     const val DETAIL =
-        "A timer plus Quiet. On the PC, Jarvis watches which app or site is in front " +
+        "A timer plus Quiet. On the PC, Atlas watches which app or site is in front " +
             "and says so when you drift - out loud, on the PC only. It keeps counts, never " +
             "what it saw, and nothing leaves the PC. Off unless you start it."
     const val PHONE_NOTE =
         "Watching what is in front happens on the PC only; this phone shows the " +
             "countdown and the counts."
     const val MISSING =
-        "Your PC's Jarvis does not have focus sessions yet - run apply-patches.ps1 on the PC."
+        "Your PC's Atlas does not have focus sessions yet - run apply-patches.ps1 on the PC."
 
     const val DEFAULT_MINUTES = 25
     const val MIN_MINUTES = 1

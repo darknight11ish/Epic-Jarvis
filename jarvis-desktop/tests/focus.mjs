@@ -107,7 +107,7 @@ await check("every real answer reads: countdown, tone, buttons, report card", as
   assert.ok(!HELD_WHEN_STALE.has("pause") && !HELD_WHEN_STALE.has("stop"));
 });
 
-await check("CONTROL: Rust holds what makes Jarvis watch, fetches the line as sound from this PC only", async () => {
+await check("CONTROL: Rust holds what makes Atlas watch, fetches the line as sound from this PC only", async () => {
   const rs = read("src-tauri/src/brain/focus.rs");
   const fn = (name) => {
     const f = rs.slice(rs.indexOf(`pub async fn ${name}(`));
@@ -314,7 +314,7 @@ await check("widget, stale link: Resume and Lock on wait, Stop does not", async 
   assert.deepEqual(states, [["Resume", true], ["Lock on", true], ["Stop", false]]);
 });
 
-await check("Jarvis bar: a line that arrives just after Stop everything is not played", async () => {
+await check("Atlas bar: a line that arrives just after Stop everything is not played", async () => {
   const page = await K.open(browser, base, "index.html", {});
   await page.evaluate(() => {
     window.__audios = [];

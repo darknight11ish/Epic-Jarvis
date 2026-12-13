@@ -41,13 +41,13 @@ pub(crate) const RECENT_CHANGES_PATH: &str = "/api/recent-changes";
 const TUTORIALS_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// What a backend without `jarvis_tutorials.py` is told to do about it.
-pub(crate) const TUTORIALS_UPDATE: &str = "This PC's Jarvis does not have the tutorials yet. \
+pub(crate) const TUTORIALS_UPDATE: &str = "This PC's Atlas does not have the tutorials yet. \
      Update the backend by running apply-patches.ps1, then open this again.";
 
 /// What a backend without `/api/recent-changes` is told - the same thing to do,
 /// and said in this pane's own words so it cannot send the owner looking for a
 /// tutorial that is already there.
-pub(crate) const RECENT_CHANGES_UPDATE: &str = "This PC's Jarvis does not have the changes \
+pub(crate) const RECENT_CHANGES_UPDATE: &str = "This PC's Atlas does not have the changes \
      list yet. Update the backend by running apply-patches.ps1, then open this again.";
 
 /// The states the route accepts - the backend's own `STATES`, plus
@@ -63,7 +63,7 @@ pub(crate) fn tutorials_answer(status: u16, body: &str, want: &str) -> Result<Va
             .ok()
             .filter(|v| v.get(want).is_some())
             .ok_or_else(|| {
-                "Jarvis answered, but not in a way this app can read. \
+                "Atlas answered, but not in a way this app can read. \
                  Update the backend by running apply-patches.ps1."
                     .to_string()
             });

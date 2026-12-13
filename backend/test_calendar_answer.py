@@ -131,8 +131,8 @@ OWNER_SAID_2 = "set up a calendar bridge for me"
 #:     request in other words - and changes nothing.
 #:
 #: These two are that third shape, measured on the merged tree.
-SETUP_SAID = "sync my calendar with jarvis"
-SETUP_SAID_2 = "give jarvis access to my calendar"
+SETUP_SAID = "sync my calendar with atlas"
+SETUP_SAID_2 = "give atlas access to my calendar"
 
 #: The model's answer in the screenshot, which this fix exists to replace. Only
 #: the false claims are quoted - "bridge" itself is in the honest answer too
@@ -188,9 +188,9 @@ def t_close_phrasings():
     #: Sentences THIS answer owns - the card's grammar declines them, so the
     #: setup steps are the only answer. Measured, not guessed.
     ours = (
-        "sync my calendar with jarvis",
-        "import my ics file into jarvis",
-        "give jarvis access to my calendar",
+        "sync my calendar with atlas",
+        "import my ics file into atlas",
+        "give atlas access to my calendar",
         "calendar setup",
     )
     for s in ours:
@@ -221,7 +221,7 @@ def t_close_phrasings():
         "set up my calendar please",
         "set up a calendar bridge for me",
         "link my outlook calendar",
-        "hook up my calendar to jarvis",
+        "hook up my calendar to atlas",
         "how do I connect my calendar",
         "how do I set up a calendar connection",
         "connect a calendar",
@@ -276,7 +276,7 @@ def t_one_owner_per_sentence():
         ("connect my gmail", "connect_account", "card", "gmail"),
         # -- this answer: the setup shapes the card does not claim --
         ("calendar setup", "calendar_setup", None, None),
-        ("sync my calendar with jarvis", "calendar_setup", None, None),
+        ("sync my calendar with atlas", "calendar_setup", None, None),
         # -- the Google answer: reads and event changes, asked only last --
         # Since 2026-10-31 (pass 11) a calendar READ is answered by the LOCAL
         # Jarvis Calendar (`local_calendar_read`) before this fall-through, so

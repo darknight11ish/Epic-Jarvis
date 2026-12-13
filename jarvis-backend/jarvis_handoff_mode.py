@@ -78,11 +78,11 @@ LOOSER = KEEP_OFFERING
 #: (tools/gen_handoff_cases.py carries them into both apps' contract file).
 WORDS = {
     "title": "When the phone does not answer",
-    "detail": ("When Jarvis is stuck on a captcha or a sign-in page, your phone can show a live "
-               "picture of that one window. This chooses how long Jarvis keeps offering it."),
+    "detail": ("When Atlas is stuck on a captcha or a sign-in page, your phone can show a live "
+               "picture of that one window. This chooses how long Atlas keeps offering it."),
     "stop_early": "Stop early",
     "stop_early_detail": ("After about a minute with nobody looking, the hand-off ends and the "
-                          "PC says which window Jarvis is stuck on, so you can solve it there."),
+                          "PC says which window Atlas is stuck on, so you can solve it there."),
     "keep_offering": "Keep offering it",
     "keep_offering_detail": ("The live picture stays on offer for the full 15 minutes, so you can "
                              "pick your phone up late. That is more time for that window to be "
@@ -239,17 +239,17 @@ def card_text() -> str:
         "Keep offering the live picture of a browser window to your phone for the full 15 "
         "minutes?",
         "",
-        "Jarvis pauses at a captcha or a sign-in page and your phone can show a live picture of "
+        "Atlas pauses at a captcha or a sign-in page and your phone can show a live picture of "
         "that one window, so you can solve it from your phone. Right now, if nobody looks at the "
-        "picture for about a minute, the hand-off ends and the PC says which window Jarvis is "
+        "picture for about a minute, the hand-off ends and the PC says which window Atlas is "
         "stuck on.",
         "",
         "With this on, the picture stays on offer for the full 15 minutes instead - useful if you "
         "pick your phone up late, and more time for a window showing your own account details to "
         "be seen.",
         "",
-        "Your taps and typing still go to that one window only, and only while Jarvis is paused "
-        "there. The picture is still never saved. Jarvis never solves a captcha for you, and the "
+        "Your taps and typing still go to that one window only, and only while Atlas is paused "
+        "there. The picture is still never saved. Atlas never solves a captcha for you, and the "
         "PC also says which window it is stuck on either way.",
         "",
         "You can go back to \"Stop early\" at any time, from either app, and that is instant.",

@@ -258,7 +258,7 @@ def t_3_an_unlisted_folder_is_refused_in_one_sentence():
     check("3. the refusal is ONE plain sentence",
           said == RM.REFUSED and said.count(".") == 1 and "\n" not in said, said)
     check("3. the refusal names what to do about it",
-          "Folders Jarvis may look in" in said and "Settings" in said, said)
+          "Folders Atlas may look in" in said and "Settings" in said, said)
     check("3. nothing was listed from a refused folder",
           "map" not in out and "files" not in out, json.dumps(out)[:300])
 

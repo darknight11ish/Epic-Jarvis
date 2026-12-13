@@ -39,7 +39,7 @@ internal fun FloatingAvatarSection(
     onOpenBubbleSettings: () -> Unit,
 ) {
     val chrome = LocalChrome.current
-    Section("Floating Jarvis") {
+    Section("Floating Atlas") {
         Plate {
             Text(
                 "A small Atlas avatar that stays on your screen while you use other " +

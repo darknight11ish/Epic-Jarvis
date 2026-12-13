@@ -118,7 +118,7 @@ on this one (docs/JARVIS-API.md, "The stricter voice check", has the JSON):
     {"mode": "live_end", "value": "live_end_app_lock"|"live_end_windows_lock"}
     {"mode": "talk_to_type", "value": "off"|"on"}   (since 2026-09-28)
     {"mode": "wake_confirm", "value": "one"|"both"}  ("Better voice", 2026-09-28:
-        "both" - a second "hey Jarvis" detector must agree - is the stricter
+        "both" - a second wake-word detector must agree - is the stricter
         value, at once; "one" is the card. docs/JARVIS-API.md section 80)
     {"mode": "voice_id_model", "value": "titanet"|"resnet221"}  (the same day:
         "resnet221", the unmeasured newer model, is the card; "titanet" at once)
@@ -1652,7 +1652,7 @@ _SETTING_WORDS = {
     # "Better voice" (the owner's group, 2026-09-28): with both detectors on,
     # going back to the first one alone lets Jarvis wake more easily.
     ("wake_confirm", "one"): (
-        "Go back to ONE \"hey Jarvis\" detector?\n\n"
+        "Go back to ONE wake-word detector?\n\n"
         "Now two different detectors must both hear \"hey Jarvis\" before Atlas "
         "wakes. With one, Atlas wakes more easily - on the phrase, and more often by "
         "mistake on something that only sounds like it. Your voice is still checked "
@@ -1679,7 +1679,7 @@ _SETTING_WORDS = {
 
 #: What each loosening card is about, for the card's `what` line.
 _SETTING_WHAT = {"talk_to_type": "turn on talk-to-type on this PC",
-                 "wake_confirm": "go back to one \"hey Jarvis\" detector",
+                 "wake_confirm": "go back to one wake-word detector",
                  "voice_id_model": "use the newer, unmeasured voice-ID model"}
 
 

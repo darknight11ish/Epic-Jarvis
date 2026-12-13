@@ -148,7 +148,7 @@ await check("ON is held while the link is stale, in plain words", async () => {
 await check("a PC without the route says so and leaves no dead control", async () => {
   const page = await open({
     invokeFails: {
-      big_coder: "Your PC's Jarvis does not have the big coding model yet.",
+      big_coder: "Your PC's Atlas does not have the big coding model yet.",
     },
     bigCoder: { on: false, running: false },
   });

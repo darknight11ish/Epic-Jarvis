@@ -1707,7 +1707,7 @@ object JarvisRuntime {
         // a timer or reminder changes, when the saved widgets change here,
         // when a slot is given another widget, or when App lock or "Hide
         // memory lists" changes (so the words hide, and the buttons turn into
-        // "open Jarvis", at once - not up to 30 minutes later). Never on a
+        // "open Atlas", at once - not up to 30 minutes later). Never on a
         // clock of its own beyond the launcher's half-hourly update.
         boardJob?.cancel()
         boardJob = scope.launch {
@@ -11225,7 +11225,7 @@ object JarvisRuntime {
         }
     }
 
-    private const val LIVE_MISSING = "This PC's Jarvis does not have Atlas Live yet. Run " +
+    private const val LIVE_MISSING = "This PC's Atlas does not have Atlas Live yet. Run " +
         "scripts\\apply-patches.ps1 on the PC to add it."
 
     /**

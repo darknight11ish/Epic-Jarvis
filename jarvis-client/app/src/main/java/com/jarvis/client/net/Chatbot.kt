@@ -55,12 +55,12 @@ object Chatbot {
 
     const val TITLE = "Talk to a chatbot for me"
     const val DETAIL =
-        "Jarvis asks an AI chatbot about something for you, and writes its own " +
+        "Atlas asks an AI chatbot about something for you, and writes its own " +
             "follow-up questions on this PC, within limits you set. One approval card " +
-            "covers the whole conversation. While it does this, Jarvis knows only your " +
+            "covers the whole conversation. While it does this, Atlas knows only your " +
             "goal - not your memory, email, calendar, notes or files."
     const val CHATBOT_LABEL = "Chatbot"
-    const val GOAL_LABEL = "What should Jarvis find out?"
+    const val GOAL_LABEL = "What should Atlas find out?"
     const val GOAL_NOTE = "These words will be sent to the chatbot exactly as you type them."
     const val MESSAGES_LABEL = "Most messages"
     const val MINUTES_LABEL = "Most minutes"
@@ -76,40 +76,40 @@ object Chatbot {
     const val OUTSIDE_NOTE =
         "The chatbot's words are outside text: shown here, never learned from, " +
             "never read aloud."
-    const val SUMMARY_TITLE = "What Jarvis found"
+    const val SUMMARY_TITLE = "What Atlas found"
     const val SUMMARY_NOTE = "Written on this PC from the chatbot's words, so it is outside text too."
     const val HISTORY_KEPT = "Kept in your encrypted chat history on the PC."
     const val HISTORY_NOT_KEPT = "Not kept in your chat history: {why}"
     const val HISTORY_OPEN = "Open in History"
     const val HISTORY_OPEN_TITLE = "Read it, or delete it, in History."
-    const val CLAIM_SOURCED = "it gave a source (not checked by Jarvis)"
+    const val CLAIM_SOURCED = "it gave a source (not checked by Atlas)"
     const val CLAIM_UNSOURCED = "no source given"
     const val OPEN_TITLE = "Still open"
     const val QUESTION_TITLE = "The chatbot asked about you"
     const val QUESTION_NOTE =
-        "Jarvis never answers questions about you. It is shown here for you to " +
+        "Atlas never answers questions about you. It is shown here for you to " +
             "decide."
     const val NONE_BUILT =
         "No chatbot can be reached from this PC yet. The line beside each one " +
             "says what is missing. Start waits until one can."
     const val SIGN_IN_PC =
         "Signing in to the chatbot's account happens on the PC only, in the " +
-            "browser window Jarvis uses."
+            "browser window Atlas uses."
     const val MISSING =
-        "Your PC's Jarvis cannot talk to chatbots yet - run apply-patches.ps1 on " +
+        "Your PC's Atlas cannot talk to chatbots yet - run apply-patches.ps1 on " +
             "the PC."
     const val GONE =
-        "That conversation is no longer in memory: Jarvis on the PC restarted. If chat history " +
+        "That conversation is no longer in memory: Atlas on the PC restarted. If chat history " +
             "is on, a conversation that finished is in History."
     const val HIDDEN = "The goal and the conversation are hidden until you confirm it is you."
     const val VERSION = "Version"
     const val NOTIFY_RUNNING = "Talking to {name}, {used} of {max}"
     const val NOTIFY_WAITING = "Waiting for your yes to talk to {name}"
     const val NOTIFY_PAUSED = "Paused: talking to {name}, {used} of {max}"
-    const val NOTIFY_LOCKED = "Jarvis is talking to a chatbot for you."
+    const val NOTIFY_LOCKED = "Atlas is talking to a chatbot for you."
     const val COMPARE_TOGGLE = "Ask several and compare"
     const val COMPARE_DETAIL =
-        "Jarvis asks two or more chatbots the same goal, one after another, each in its own " +
+        "Atlas asks two or more chatbots the same goal, one after another, each in its own " +
             "conversation under the same limits. One approval card lists every chatbot it will ask. " +
             "At the end, one summary shows where they agree, where they disagree, and the sources " +
             "each gave."
@@ -120,7 +120,7 @@ object Chatbot {
     const val COMPARE_SUMMARY_NOTE = "Written on this PC from the chatbots' words, so it is outside text too."
     const val AGREE_TITLE = "They agree"
     const val DISAGREE_TITLE = "They disagree"
-    const val SOURCES_TITLE = "Sources each gave (not checked by Jarvis)"
+    const val SOURCES_TITLE = "Sources each gave (not checked by Atlas)"
     const val DROPPED_TITLE = "Dropped out"
     const val CONVERSATIONS_TITLE = "Each conversation"
     const val COMPARE_TOO_FEW = "Pick at least {min} chatbots to compare."
@@ -128,7 +128,7 @@ object Chatbot {
     const val COMPARE_NOT_ENOUGH =
         "Fewer than two chatbots can be reached from this PC, so there is nothing to compare yet."
     const val COMPARE_GONE =
-        "That comparison is no longer in memory: Jarvis on the PC restarted. If chat history " +
+        "That comparison is no longer in memory: Atlas on the PC restarted. If chat history " +
             "is on, a comparison that finished is in History."
     const val NOTIFY_COMPARE_RUNNING = "Comparing {count} chatbots: asking {name}, {at} of {count}"
     const val NOTIFY_COMPARE_WAITING = "Waiting for your yes to ask {count} chatbots"
@@ -144,12 +144,12 @@ object Chatbot {
         "About {left} of {limit} left this month for {company} (prices are estimates you can " +
             "correct on the PC)."
     const val MONEY_PC_ONLY =
-        "Each service with a key needs a monthly money limit before Jarvis uses it. You can " +
+        "Each service with a key needs a monthly money limit before Atlas uses it. You can " +
             "raise one here with your fingerprint or PIN; lowering one, removing one and " +
             "correcting a price change at once, with no card. The amounts are estimates."
     /** Under an answer the money limit's answer-length cap cut short (the PC's `cut_off`). */
     const val CUT_OFF =
-        "Jarvis asked for a short answer so it stays within your limit; the rest was cut off."
+        "Atlas asked for a short answer so it stays within your limit; the rest was cut off."
 
     /** Every sentence above by the PC's own key, for ChatbotTest. */
     val WORDS: Map<String, String> = mapOf(
@@ -621,7 +621,7 @@ object Chatbot {
             }
             return "${bot.name} is not built yet."
         }
-        if (goal.isBlank()) return "Say what Jarvis should find out."
+        if (goal.isBlank()) return "Say what Atlas should find out."
         if (goal.trim().length > MAX_GOAL_CHARS) return "The goal is longer than 1000 characters."
         if (limitOf(messages, v.tier.turnsMax) == null) {
             return "Most messages: 1 to ${v.tier.turnsMax} in this version."

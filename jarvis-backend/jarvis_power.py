@@ -366,7 +366,7 @@ def in_flight(include_tasks: bool = True,
         # `include_activity=False` is for a request made BY a chat turn, whose
         # own busy mark is not a reason to refuse it (jarvis_bench).
         if include_activity and state in _BUSY_ACTIVITY:
-            return f"Jarvis is {state} right now"
+            return f"Atlas is {state} right now"
     except Exception:
         pass
     try:

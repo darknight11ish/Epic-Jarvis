@@ -818,7 +818,7 @@ class SettingsSearchTest {
     @Test
     fun `normalise folds the way the desktop folds`() {
         assertEquals("wi fi", SettingsSearch.normalise("Wi-Fi"))
-        assertEquals("jarvis s voice", SettingsSearch.normalise("Jarvis's voice"))
+        assertEquals("jarvis s voice", SettingsSearch.normalise("Atlas's voice"))
         assertEquals("cafe", SettingsSearch.normalise("café"))
         assertEquals("a b", SettingsSearch.normalise("  A   B  "))
         assertEquals("", SettingsSearch.normalise("---"))

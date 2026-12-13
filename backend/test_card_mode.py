@@ -119,7 +119,7 @@ def t_the_choice_is_derived_and_never_stored():
         SC.request_change("learning", False)
         SC._write_switch("master", True)
         written = json.loads(p.read_text(encoding="utf-8"))
-        check("nothing Jarvis writes ever saves a \"mode\"", "mode" not in written, sorted(written))
+        check("nothing Atlas writes ever saves a \"mode\"", "mode" not in written, sorted(written))
         check("the file still holds the switches themselves",
               set(written) >= {"master", "combined", "features"}, sorted(written))
 

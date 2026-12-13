@@ -50,15 +50,15 @@ use crate::commands;
 
 /// A PC without the briefing. The phone says the same (`Briefing.MISSING`).
 pub(crate) const BRIEFING_MISSING: &str =
-    "Your PC's Jarvis does not have the morning briefing yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas does not have the morning briefing yet - run apply-patches.ps1 on the PC.";
 
 /// A PC whose briefing has no senders setting. The phone says the same
 /// (`Briefing.SENDERS_MISSING`).
 pub(crate) const SENDERS_MISSING: &str =
-    "Your PC's Jarvis does not have this setting yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas does not have this setting yet - run apply-patches.ps1 on the PC.";
 
 /// All a toast ever says (jarvis_briefing.LOCK_SCREEN).
-pub(crate) const LOCK_SCREEN: &str = "Jarvis: your morning briefing is ready.";
+pub(crate) const LOCK_SCREEN: &str = "Atlas: your morning briefing is ready.";
 
 /// The toast's title - both apps' words.
 pub(crate) const TOAST_TITLE: &str = "Morning briefing";
@@ -67,7 +67,7 @@ pub(crate) const TOAST_TITLE: &str = "Morning briefing";
 /// them 25 seconds together (jarvis_briefing.READ_DEADLINE).
 const NOW_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(45);
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
 
 /// The repeats a briefing can be set up with - the scheduler's own rules.

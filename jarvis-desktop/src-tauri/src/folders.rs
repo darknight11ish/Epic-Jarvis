@@ -56,19 +56,19 @@ pub(crate) const PREPARE_PATH: &str = "/api/files/prepare";
 /// What a backend without `jarvis_documents.py` / `documents.patch` is told.
 /// The phone says the same (`Folders.MISSING`), and so does folders.js.
 pub(crate) const FOLDERS_MISSING: &str =
-    "Your PC's Jarvis cannot look in folders yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas cannot look in folders yet - run apply-patches.ps1 on the PC.";
 
 /// What a backend without `/api/files/prepare` is told when the button asks.
 /// The route arrives with the send-to-phone module (2026-11-14), so a PC that
 /// has the folders list and not this is simply behind on its backend.
-pub(crate) const SEND_FILE_MISSING: &str = "Your PC's Jarvis cannot send a file to your phone \
+pub(crate) const SEND_FILE_MISSING: &str = "Your PC's Atlas cannot send a file to your phone \
                                             yet - update the backend by running \
                                             apply-patches.ps1 on the PC, then try again.";
 
 const STALE: &str =
-    "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+    "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 const READ_TIMEOUT: Duration = Duration::from_secs(15);
@@ -541,7 +541,7 @@ pub(crate) mod picker {
         match what {
             What::Folder => {
                 dialog
-                    .SetTitle(w!("Choose a folder Jarvis may look in"))
+                    .SetTitle(w!("Choose a folder Atlas may look in"))
                     .map_err(fail)?;
                 dialog
                     .SetOptions(options | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST)
@@ -549,7 +549,7 @@ pub(crate) mod picker {
             }
             What::ProtectFolder => {
                 dialog
-                    .SetTitle(w!("Choose a folder Jarvis must leave alone"))
+                    .SetTitle(w!("Choose a folder Atlas must leave alone"))
                     .map_err(fail)?;
                 dialog
                     .SetOptions(options | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST)
@@ -557,7 +557,7 @@ pub(crate) mod picker {
             }
             What::ProtectFile => {
                 dialog
-                    .SetTitle(w!("Choose a file Jarvis must leave alone"))
+                    .SetTitle(w!("Choose a file Atlas must leave alone"))
                     .map_err(fail)?;
                 dialog
                     .SetOptions(

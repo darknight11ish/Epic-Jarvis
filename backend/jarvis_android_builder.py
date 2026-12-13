@@ -269,7 +269,7 @@ def _fill(text: str, **values) -> str:
 #: The project's own files. Written with LF endings, like every text file this
 #: repository produces, so the bytes are the same on Windows and on CI.
 _SETTINGS_GRADLE = '''\
-// Written by Jarvis. Do not edit: the app's own files are the web page in
+// Written by Atlas. Do not edit: the app's own files are the web page in
 // app/src/main/assets/, and the model never writes this file
 // (docs/APP-BUILDER-DESIGN.md, milestone F).
 pluginManagement {
@@ -333,7 +333,7 @@ zipStorePath=wrapper/dists
 _APP_BUILD_GRADLE = '''\
 // One app, no dependencies, no permissions: the whole app is the WebView and
 // the owner's page in ../assets. Adding a dependency here is a code change to
-// Jarvis, not something a model may write.
+// Atlas, not something a model may write.
 plugins {
     id("com.android.application")
 }
@@ -370,8 +370,8 @@ android {
 _MANIFEST = '''\
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Jarvis made this. There is NO permission line on purpose: the app cannot
-  reach the internet, cannot read your files and cannot call Jarvis's own
+  Atlas made this. There is NO permission line on purpose: the app cannot
+  reach the internet, cannot read your files and cannot call Atlas's own
   routes. The only thing it can do is draw the page in assets/.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -419,7 +419,7 @@ import android.webkit.WebViewClient
  *     no internet permission, so nothing outside the phone was reachable
  *     anyway; this makes the inside honest too.
  *
- * Written by Jarvis. The owner's own words and pixels are in
+ * Written by Atlas. The owner's own words and pixels are in
  * `src/main/assets/index.html`, `app.css` and `app.js`.
  */
 class MainActivity : Activity() {
@@ -711,7 +711,7 @@ class MainActivity : Activity() {
 _THEMES = '''\
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The window's colours come from colors.xml, which is one of the two
-     values Jarvis is allowed to be given. No library theme: an app with no
+     values Atlas is allowed to be given. No library theme: an app with no
      dependencies has no AppCompat to inherit from. -->
 <resources>
     <style name="JarvisAppTheme" parent="android:Theme.Material.NoActionBar">
@@ -739,7 +739,7 @@ _DEFAULT_INDEX = '''\
 <body>
 <main>
   <h1>__JARVIS_TITLE__</h1>
-  <p id="says">Made by Jarvis, on this PC.</p>
+  <p id="says">Made by Atlas, on this PC.</p>
   <button id="tap" type="button">Say hello</button>
 </main>
 <script src="app.js"></script>
@@ -1529,7 +1529,7 @@ def plan_build(name: str, task: str) -> CommandPlan:
         plan.refused = NOT_TEMPLATE
         return plan
     if not WINDOWS:
-        plan.refused = "Jarvis builds Android apps on Windows only, where the Android SDK " \
+        plan.refused = "Atlas builds Android apps on Windows only, where the Android SDK " \
                        "and the phone's cable are"
         return plan
     have = toolchain()
@@ -1720,7 +1720,7 @@ def plan_install(name: str, task: str) -> CommandPlan:
         f"  file:    {apk}  ({apk.stat().st_size // 1024} KB)\n\n"
         "This is a SIDELOAD: it replaces the copy already installed, if any, and it never "
         "goes near the Play Store. It needs the phone on this PC's cable with USB "
-        "debugging allowed. Jarvis runs no other adb command, so it cannot read anything "
+        "debugging allowed. Atlas runs no other adb command, so it cannot read anything "
         "on your phone or uninstall anything.\n\n"
         "If the phone says the app could not be installed, the build is probably signed "
         "for a different copy already on it - uninstall that copy yourself and ask again."

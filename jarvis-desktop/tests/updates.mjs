@@ -343,7 +343,7 @@ await check("a backend behind the desktop reads as a MISMATCH that finishes auto
       backend: "0.2.484",
       state: "backend-older",
       words: "MISMATCH: the backend 0.2.484, but this HUD expects 0.2.486. The update " +
-        "runs both halves - Jarvis finishes the backend half automatically after a " +
+        "runs both halves - Atlas finishes the backend half automatically after a " +
         "desktop-only update, so this usually clears on its own. If it does not, Finish " +
         "the backend update - Settings, then Updates, and press Update everything there " +
         "(that one press updates both halves).",
@@ -388,7 +388,7 @@ await check("the card's three version states each say the truth, and never each 
   const behind = await readSync({
     desktop: "0.2.486", backend: "0.2.484", state: "backend-older",
     words: "MISMATCH: the backend 0.2.484, but this HUD expects 0.2.486. The update " +
-      "runs both halves - Jarvis finishes the backend half automatically after a " +
+      "runs both halves - Atlas finishes the backend half automatically after a " +
       "desktop-only update. Finish the backend update by pressing Update everything " +
       "in Settings, then Updates.",
   });
@@ -487,7 +487,7 @@ await check("\"not set up yet\" follows the build's key in Updates, and the FAQ 
   const answer = DESKTOP_FAQ.find((q) => q.id === "updates-itself");
   assert.ok(answer, "desktop-help.js no longer holds the update FAQ answer");
   assert.match(answer.a, /never installs one on its own/i,
-    `the FAQ no longer says Jarvis never installs by itself: "${answer.a}"`);
+    `the FAQ no longer says Atlas never installs by itself: "${answer.a}"`);
   assert.match(answer.a, /Updates card/,
     "the FAQ no longer sends the owner to the Updates card for whether this copy can check");
   assert.doesNotMatch(answer.a, /not set up yet/i,

@@ -90,7 +90,7 @@ pub(crate) fn url_problem(url: &str) -> String {
         return "That web address has a backslash in it.".to_string();
     }
     if commands::validate_external_url(url).is_err() {
-        return "That web address is not one Jarvis will open.".to_string();
+        return "That web address is not one Atlas will open.".to_string();
     }
     // `https://github.com@evil.example/` has a host of `evil.example`; the part
     // before the `@` is userinfo and every resolver ignores it.
@@ -126,7 +126,7 @@ pub(crate) fn path_problem(path: &str) -> String {
         .map(str::to_ascii_lowercase)
         .unwrap_or_default();
     if !OPENABLE_EXTENSIONS.contains(&extension.as_str()) {
-        return "Jarvis can open pictures, PDFs, text and Office files. It will not start a \
+        return "Atlas can open pictures, PDFs, text and Office files. It will not start a \
                 program from a file."
             .to_string();
     }

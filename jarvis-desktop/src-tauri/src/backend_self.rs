@@ -179,7 +179,7 @@ pub fn words(desktop: &str, backend: Option<&str>, state: SyncState) -> String {
         SyncState::InSync => format!("Jarvis Desktop {desktop} and the {named} - IN SYNC."),
         SyncState::BackendOlder => format!(
             "MISMATCH: the {named}, but this HUD expects {desktop}. The update runs both \
-             halves - Jarvis finishes the backend half automatically after a desktop-only \
+             halves - Atlas finishes the backend half automatically after a desktop-only \
              update, so this usually clears on its own. If it does not, Finish the backend \
              update - Settings, then Updates, and press Update everything there (that one \
              press updates both halves)."

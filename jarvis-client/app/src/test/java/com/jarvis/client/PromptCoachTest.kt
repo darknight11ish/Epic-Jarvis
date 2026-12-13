@@ -260,7 +260,7 @@ class PromptCoachTest {
         assertEquals(emptyList<String>(), t.style)
         assertEquals("", t.checked)
         assertTrue(t.advice.contains("does not know"))
-        assertEquals(PromptCoach.UNKNOWN_TITLE, "Jarvis does not know this AI yet")
+        assertEquals(PromptCoach.UNKNOWN_TITLE, "Atlas does not know this AI yet")
         assertEquals(PromptCoach.TARGET_TITLE, "The AI this is going to")
     }
 

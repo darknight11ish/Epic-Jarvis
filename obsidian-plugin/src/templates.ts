@@ -69,9 +69,9 @@ export function mergeTemplateChoices(
 
 /** The short parenthesised source marker used in the dropdown. */
 export function templateSourceLabel(source: TemplateSource): string {
-  if (source === "both") return "vault + Jarvis";
+  if (source === "both") return "vault + Atlas";
   if (source === "vault") return "vault";
-  return "Jarvis only - text not readable here";
+  return "Atlas only - text not readable here";
 }
 
 /** The full dropdown label for one choice. */

@@ -659,7 +659,7 @@ pub fn decide_denied_detached(app: &AppHandle, id: &str) {
 }
 
 /// Why a toast's button did nothing when the link never came back.
-const LINK_NEVER_CAME: &str = "Jarvis's live link did not come back within 45 seconds";
+const LINK_NEVER_CAME: &str = "Atlas's live link did not come back within 45 seconds";
 
 /// What the toast says when a notification Deny could not be sent: that it
 /// was NOT denied, why, and where the card still is. The reason is this
@@ -668,9 +668,9 @@ const LINK_NEVER_CAME: &str = "Jarvis's live link did not come back within 45 se
 pub fn deny_not_sent_words(why: &str) -> String {
     let why = why.trim().trim_end_matches('.');
     if why.is_empty() {
-        return "Not denied. The card is still waiting in the Jarvis bar.".to_string();
+        return "Not denied. The card is still waiting in the Atlas bar.".to_string();
     }
-    format!("Not denied: {why}. The card is still waiting in the Jarvis bar.")
+    format!("Not denied: {why}. The card is still waiting in the Atlas bar.")
 }
 
 /// Waits for the event stream to be live, up to [`STARTUP_DENY_WAIT`]:
@@ -1175,7 +1175,7 @@ pub fn open_at_startup(app: &AppHandle) {
     let Some(request) = open_request_from_argv(&argv) else {
         return;
     };
-    crate::logfile::log("[jarvis] a notification click started Jarvis");
+    crate::logfile::log("[jarvis] a notification click started Atlas");
     open_from_toast(app, &request);
 }
 
@@ -1240,7 +1240,7 @@ mod tests {
         let said = deny_not_sent_words("the event stream is stale.");
         assert_eq!(
             said,
-            "Not denied: the event stream is stale. The card is still waiting in the Jarvis bar."
+            "Not denied: the event stream is stale. The card is still waiting in the Atlas bar."
         );
         assert!(deny_not_sent_words("  ").starts_with("Not denied."));
         assert!(deny_not_sent_words(LINK_NEVER_CAME).contains("45 seconds."));
@@ -1329,7 +1329,7 @@ mod tests {
     fn a_timer_that_went_off_offers_snooze_and_stop() {
         let xml = fired_xml(
             "Timer done",
-            "Jarvis: your timer is done.",
+            "Atlas: your timer is done.",
             "s0123456789",
             "Snooze 10 minutes",
             None,
@@ -1456,7 +1456,7 @@ mod tests {
         // the gesture the body click cannot carry - see the module doc) and
         // Deny. Neither approves anything.
         for silent in [false, true] {
-            let xml = approval_toast_xml("Jarvis wants to search the web", "Why.", "a1", silent);
+            let xml = approval_toast_xml("Atlas wants to search the web", "Why.", "a1", silent);
             assert!(xml.contains(r#"<action content="Deny""#));
             assert!(xml.contains(&format!(r#"<action content="{OPEN_LABEL}""#)));
             assert_eq!(xml.matches("<action ").count(), 2);
@@ -1480,7 +1480,7 @@ mod tests {
         // test, so it says why they must not.
         for silent in [false, true] {
             let xml = approval_toast_xml(
-                "Jarvis wants to raise a chatbot's monthly spending limit",
+                "Atlas wants to raise a chatbot's monthly spending limit",
                 "Why.",
                 "a1",
                 silent,
@@ -1515,9 +1515,9 @@ mod tests {
         // App lock's toast is the title only: no card words, and no
         // where-to-approve line either, because that case deliberately says
         // nothing else.
-        let xml = approval_toast_xml("Jarvis wants to send an email", "", "a1", false);
+        let xml = approval_toast_xml("Atlas wants to send an email", "", "a1", false);
         assert_eq!(xml.matches("<text>").count(), 1);
-        assert!(xml.contains("<text>Jarvis wants to send an email</text>"));
+        assert!(xml.contains("<text>Atlas wants to send an email</text>"));
         assert!(!xml.contains(APPROVE_WHERE_TOAST));
     }
 
@@ -1538,12 +1538,12 @@ mod tests {
         //      even when the ordering is right.
         // Break either one and this test goes red - see the PR body for the
         // deliberately-broken run.
-        let long_body = "Jarvis wants to turn on automatic learning. This changes \
-                         how Jarvis remembers things across every conversation, and \
+        let long_body = "Atlas wants to turn on automatic learning. This changes \
+                         how Atlas remembers things across every conversation, and \
                          it takes effect immediately. Nothing has happened yet: your \
                          approval is what makes it happen.";
         let xml = approval_toast_xml(
-            "Jarvis wants to turn on automatic learning",
+            "Atlas wants to turn on automatic learning",
             long_body,
             "a1",
             false,
@@ -1640,7 +1640,7 @@ mod tests {
     fn the_approval_toast_s_open_action_opens_the_card_and_never_approves() {
         let id = "07653f169571";
         let xml = approval_toast_xml(
-            "Jarvis wants to forget what it learned and delete chats from the days you chose",
+            "Atlas wants to forget what it learned and delete chats from the days you chose",
             "forgets the facts and deletes the chats listed on the card.",
             id,
             false,
@@ -1685,7 +1685,7 @@ mod tests {
     /// not a request this module can read back).
     #[test]
     fn an_id_less_approval_still_gets_a_working_open_and_a_body_marker() {
-        let xml = approval_toast_xml("Jarvis wants to restart", "", "", false);
+        let xml = approval_toast_xml("Atlas wants to restart", "", "", false);
         assert!(
             xml.contains(&format!(
                 r#"<toast activationType="foreground" launch="{OPEN_TOAST_PREFIX}">"#
@@ -1788,7 +1788,7 @@ mod tests {
                 .to_string()
         };
         // An approval names its card...
-        let approval = approval_toast_xml("Jarvis wants to restart", "Why.", "07653f169571", false);
+        let approval = approval_toast_xml("Atlas wants to restart", "Why.", "07653f169571", false);
         let marker = launch_of(&approval);
         assert_eq!(
             open_request_from_argv(std::slice::from_ref(&marker)),
@@ -1800,7 +1800,7 @@ mod tests {
             quiet_xml("Alarm", "Missed at 07:00."),
             alarm_xml("Alarm", "Wake up", Some(("s0123456789", "Snooze"))),
             fired_xml("Timer done", "Done.", "s0123456789", "Snooze", None),
-            approval_toast_xml("Jarvis wants to restart", "", "", false),
+            approval_toast_xml("Atlas wants to restart", "", "", false),
         ] {
             let marker = launch_of(&xml);
             assert_eq!(
@@ -1869,7 +1869,7 @@ mod tests {
         let callback = &lib[start..start + fallback];
         assert!(
             callback.contains("winrt_toast::open_request_from_argv(&_argv)"),
-            "a body click that reaches a running Jarvis is folded into an \
+            "a body click that reaches a running Atlas is folded into an \
              ordinary second launch:\n{callback}"
         );
         assert!(
@@ -1880,7 +1880,7 @@ mod tests {
         // The cold-start case: a click that started the app.
         assert!(
             lib.contains("winrt_toast::open_at_startup(&handle)"),
-            "a body click that STARTS Jarvis opens the window and does nothing \
+            "a body click that STARTS Atlas opens the window and does nothing \
              about what was clicked"
         );
         // ...and `open_at_startup` really does the work rather than logging.

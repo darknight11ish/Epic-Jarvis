@@ -52,10 +52,10 @@ object SetupQuestionnaire {
     const val PLAN_PATH = "/api/setup/plan"
 
     // This screen's own words. Every question, choice and section title is the PC's.
-    const val HEADING = "Personalize Jarvis"
-    const val TITLE = "Personalize Jarvis"
+    const val HEADING = "Personalize Atlas"
+    const val TITLE = "Personalize Atlas"
     const val KICKER =
-        "Questions about how you want Jarvis to behave, in short sections. Every answer " +
+        "Questions about how you want Atlas to behave, in short sections. Every answer " +
             "changes settings that already exist; nothing here is a new kind of rule."
     const val HELP =
         "Pick the answers that sound like you, then read what would change. " +
@@ -65,7 +65,7 @@ object SetupQuestionnaire {
         "This screen only shows what your answers would change. The changes are " +
             "made on the PC, in the same card there; nothing is applied from here."
     const val UPDATE_WORDS =
-        "This PC's Jarvis does not have the setup questionnaire yet. Update the " +
+        "This PC's Atlas does not have the setup questionnaire yet. Update the " +
             "backend by running apply-patches.ps1 on the PC, then open this again."
     const val MISSING = UPDATE_WORDS
     const val NOTHING_CHANGED =

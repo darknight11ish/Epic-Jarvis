@@ -161,7 +161,7 @@ LEASE_GATE_NAME = "grant_task_lease"
 #:   jarvis_hud.py                       the HUD page it serves (hud.html)
 #:   jarvis_android_control.JARVIS_PACKAGE_PREFIX  ("com.jarvis.")
 _OWN_WINDOW_MARKERS = (
-    "jarvis-desktop", "jarvis desktop", "jarvis_desktop",
+    "jarvis-desktop", "jarvis desktop", "jarvis_desktop", "atlas desktop",
     "quickbar", "quick bar",
     "jarvis_hud", "hud.html",
     "com.jarvis.",
@@ -178,7 +178,11 @@ _OWN_WINDOW_MARKERS = (
 #: Deliberately over-broad: a window the owner has titled "Jarvis - Wikipedia"
 #: is refused too. A refusal costs one card; the other direction is a lease
 #: over Jarvis's own controls.
-_OWN_WINDOW_PREFIXES = ("jarvis",)
+#:
+#: Since 2026-12-13 the shell's windows are titled "Atlas ..." (the product's
+#: name), so "atlas" is refused too; "jarvis" stays for a desktop built before
+#: that, whose windows still carry the old name.
+_OWN_WINDOW_PREFIXES = ("atlas", "jarvis")
 
 # --------------------------------------------------------------------------
 #   The words a step is judged by
@@ -452,8 +456,8 @@ def _target_reason(lease: TaskLease, step: dict, el: dict) -> str:
     is refused as that rather than as an unlisted host."""
     hit = own_window_reason(*_target_texts(step, el))
     if hit:
-        return (f"this target is Jarvis's own (matched {hit!r}), and a lease "
-                f"never covers Jarvis itself")
+        return (f"this target is Atlas's own (matched {hit!r}), and a lease "
+                f"never covers Atlas itself")
 
     if lease.surface == "browser":
         url = _norm(step.get("url") or el.get("url"))
@@ -708,7 +712,7 @@ def create(goal: str,
 
     # ---- the person is asked BEFORE anything is recorded ----
     detail = {
-        "what": ("open a task lease: a bounded set of steps Jarvis may take "
+        "what": ("open a task lease: a bounded set of steps Atlas may take "
                  "without a card for each one"),
         "goal": goal[:300],
         "surface": surface,

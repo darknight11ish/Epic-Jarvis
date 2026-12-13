@@ -51,9 +51,9 @@ pub(crate) const CHECK_PATH: &str = "/api/tool_updates/check";
 /// What a backend without `jarvis_tool_updates.py` / `tool-updates.patch`
 /// is told.
 pub(crate) const TOOL_UPDATES_MISSING: &str =
-    "Your PC's Jarvis cannot check for tool updates yet - run apply-patches.ps1 on this PC.";
+    "Your PC's Atlas cannot check for tool updates yet - run apply-patches.ps1 on this PC.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 const READ_TIMEOUT: Duration = Duration::from_secs(15);
@@ -62,7 +62,7 @@ const READ_TIMEOUT: Duration = Duration::from_secs(15);
 const CHECK_TIMEOUT: Duration = Duration::from_secs(15);
 
 const STALE: &str =
-    "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+    "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
 /// [`get_tool_updates`] reads and changes nothing, so it is never held.
 /// [`check_tool_updates`] IS held: it can raise a fresh approval card.

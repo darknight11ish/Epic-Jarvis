@@ -123,7 +123,7 @@ class CardDetailTest {
 
     /** The escalation card's stored detail: the SAME text plus two keys (so it survived). */
     private fun escalateDetail(): String =
-        "{\"text\": \"Jarvis may send a hard question to OpenAI without asking you first.\", " +
+        "{\"text\": \"Atlas may send a hard question to OpenAI without asking you first.\", " +
             "\"costs_money\": \"cloud\", \"pid\": \"openai\"}"
 
     // --------------------------------------------- the detail survives ----

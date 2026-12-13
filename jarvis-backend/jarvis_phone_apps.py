@@ -185,8 +185,8 @@ def view() -> dict:
     out = {"ok": True, "available": True, "apps": rows, "count": len(rows),
            "empty": not rows, "note": "", "why": ""}
     if not rows:
-        out["note"] = ("No apps are allowed yet, so Jarvis cannot open any app on "
-                       "your phone. Add one here, or ask Jarvis in chat.")
+        out["note"] = ("No apps are allowed yet, so Atlas cannot open any app on "
+                       "your phone. Add one here, or ask Atlas in chat.")
     elif ignored:
         out["note"] = (f"{ignored} line(s) under [phone_apps] are not a plain name "
                        f"and a plain package name, so they are ignored.")
@@ -238,7 +238,7 @@ def check_package(value) -> str:
                 f"{package!r} is not an Android package name (it looks like "
                 f"com.company.app). Nothing was changed.") from None
     if package.startswith("com.jarvis."):
-        raise PhoneAppsError("Jarvis's own app cannot be on this list: a tap in it "
+        raise PhoneAppsError("Atlas's own app cannot be on this list: a tap in it "
                              "could reach its own Approve button. Nothing was changed.")
     if not _PACKAGE.match(package):
         raise PhoneAppsError(f"{package!r} is not an Android package name (it looks "
@@ -419,7 +419,7 @@ def write(action: str, name: str, package: str, *,
         name, package = check_remove(name, before_table)
     p = path or _STATE.get("path") or _toml_path()
     if p is None or not Path(p).is_file():
-        raise PhoneAppsError("Jarvis could not find your settings file on this PC, "
+        raise PhoneAppsError("Atlas could not find your settings file on this PC, "
                              "so nothing was changed.")
     p = Path(p)
     with _LOCK:
@@ -476,11 +476,11 @@ def card_text(action: str, name: str, package: str) -> str:
     """The owner's own words to approve. Built HERE, never by the model, and
     it names both the friendly name and the exact package id."""
     if action == "add":
-        return (f'Let Jarvis open "{name}" ({package}) on your phone?\n\n'
+        return (f'Let Atlas open "{name}" ({package}) on your phone?\n\n'
                 f'This adds ONE line to the [phone_apps] list in your settings '
                 f'file on this PC: "{name}" = "{package}". Nothing else changes, '
                 f'and nothing is written until you approve.')
-    return (f'Stop Jarvis opening "{name}" ({package}) on your phone?\n\n'
+    return (f'Stop Atlas opening "{name}" ({package}) on your phone?\n\n'
             f'This removes that ONE line from the [phone_apps] list in your '
             f'settings file on this PC. Nothing else changes, and nothing is '
             f'written until you approve.')
@@ -547,12 +547,12 @@ def change(body, *, peer=None, local=None) -> tuple:
     try:
         if tier_of(ACTION) != "ask":
             return 503, {"ok": False, "changed": False,
-                         "error": "Your PC's Jarvis cannot ask you about a settings "
+                         "error": "Your PC's Atlas cannot ask you about a settings "
                                   "change yet, so nothing was changed."}
         v = gate(ACTION, detail, prompt)
     except Exception:
         return 503, {"ok": False, "changed": False,
-                     "error": "Jarvis could not put that card to you just now, so "
+                     "error": "Atlas could not put that card to you just now, so "
                               "nothing was changed."}
     if not _person_said_yes(v):
         outcome = getattr(v, "outcome", None)

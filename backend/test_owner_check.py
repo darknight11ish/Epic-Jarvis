@@ -1928,7 +1928,7 @@ def _money_raise_row(rid="money1"):
     `_tool_enable_row` does) and the card's own words in `detail`."""
     import test_approval_contract as AC
     rev, reach, why = AC._risk_table()[MONEY_RAISE]
-    asked = ("Let Jarvis spend up to $15.00 a month on DeepSeek, instead of "
+    asked = ("Let Atlas spend up to $15.00 a month on DeepSeek, instead of "
              "$5.00?")
     return {"id": rid, "action": MONEY_RAISE, "tier": "ask",
             "created": time.time() - 5, "expires_in": 150,

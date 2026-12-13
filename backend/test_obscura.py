@@ -147,7 +147,7 @@ def t_environment():
             "OBSCURA_ALLOW_PRIVATE_NETWORK": "1", "OBSCURA_MCP_TOKEN": "z" * 40,
             "OBSCURA_TIMEZONE": "Asia/Tokyo", "OBSCURA_GEOLOCATION": "1,2"}
     env = OB.child_env(base)
-    check("no token, key or proxy variable of Jarvis's or the machine's reaches it",
+    check("no token, key or proxy variable of Atlas's or the machine's reaches it",
           not any(k in env for k in ("HUD_TOKEN", "OPENAI_API_KEY", "JARVIS_TOKEN", "HTTPS_PROXY",
                                      "HTTP_PROXY", "OBSCURA_PROXY", "OBSCURA_MCP_TOKEN")), sorted(env))
     check("the private-address guard is held ON in words, whatever the machine set",
@@ -201,7 +201,7 @@ def t_start_call_stop():
         check("asking again starts no second program",
               len([e for e in events(log) if e.get("start")]) == 1)
         env_names = starts[0]["env"]
-        check("what the program was started with holds no Jarvis secret",
+        check("what the program was started with holds no Atlas secret",
               not any(n.upper() in ("HUD_TOKEN", "JARVIS_TOKEN", "HTTPS_PROXY", "OBSCURA_PROXY")
                       for n in env_names))
         proc = d.proc
@@ -323,7 +323,7 @@ def t_install_state():
     check("a checked file is fine", OB.problem() == "" and OB.status()["version"] == "0.1.0")
     exe.write_bytes(b"MZ-pretend-program-v2-swapped")
     check("a file changed since it was checked is refused",
-          OB.problem() == "changed" and "not the one Jarvis checked" in OB.WHY["changed"])
+          OB.problem() == "changed" and "not the one Atlas checked" in OB.WHY["changed"])
     real = OB.PINNED_DIGEST
     try:
         OB.PINNED_DIGEST = OB.digest_of(exe)
@@ -362,7 +362,7 @@ def t_install_line():
                                           + OB.RELEASE_TAG + "/"))
     check("the release is a version tag, never 'latest'",
           _re.fullmatch(r"v\d+\.\d+\.\d+", OB.RELEASE_TAG) is not None and "latest" not in line.lower())
-    check("it unpacks into the folder Jarvis really looks in", f"$d = '{OB.install_dir()}'" in line)
+    check("it unpacks into the folder Atlas really looks in", f"$d = '{OB.install_dir()}'" in line)
     check("... whatever the settings folder is", str(fresh()) in OB.install_line())
     line = OB.install_line()
     head = line.split("Write-Host", 1)[0]
@@ -636,7 +636,7 @@ def t_the_script_tool_takes_only_jarvis_own_argument():
         check("... before the program was even started", not d.alive() and not events(log))
         got = d.call("browser_extract", OB.FIXED_ARGS["browser_extract"])
         doc = json.loads(got["text"])
-        check("with exactly Jarvis's own argument it is called", "text" in doc and "hidden" in doc and d.alive())
+        check("with exactly Atlas's own argument it is called", "text" in doc and "hidden" in doc and d.alive())
         sel = OB.FIXED_ARGS["browser_extract"]["schema"]["hidden[]"]
         check("its selectors are a fixed list of plain CSS: letters, digits and [ ] = \" - : , * only - no "
               "@attribute form, no script, no page or model word",

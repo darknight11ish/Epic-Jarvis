@@ -154,7 +154,7 @@ PHONE_LACKS = {
     },
     "settings.voicestudio": {
         "name": "VoiceStudio",
-        "why": ("The second voice program runs on this PC, beside Jarvis's own models, and is "
+        "why": ("The second voice program runs on this PC, beside Atlas's own models, and is "
                 "started by a PowerShell script here. The phone has no switch for it, and a phone "
                 "that could start a program on the PC would be a new power (ARCHITECTURE "
                 "section 8)."),
@@ -162,7 +162,7 @@ PHONE_LACKS = {
         "must_contain": '"voicestudio",',
     },
     "settings.first-run": {
-        "name": "Set up Jarvis",
+        "name": "Set up Atlas",
         "why": ("The first-run card is the page a new owner meets on the PC; the phone's first "
                 "screen IS pairing instead (ARCHITECTURE section 8)."),
         "where": "jarvis-client/app/src/main/java/com/jarvis/client/ui/OpenPlace.kt",
@@ -172,7 +172,7 @@ PHONE_LACKS = {
         "name": "Searchable recordings and videos",
         "why": ("The card holds the PC's transcript index, its disclosure and the one Delete; "
                 "the phone has no Settings card for it yet. Its chat path and the spoken switch "
-                "do work, and the phone answers \"only in Jarvis on your PC\" (ARCHITECTURE "
+                "do work, and the phone answers \"only in Atlas on your PC\" (ARCHITECTURE "
                 "section 8 records the follow-up)."),
         "where": "jarvis-client/app/src/main/java/com/jarvis/client/ui/OpenPlace.kt",
         "must_contain": '"media-index",',
@@ -190,7 +190,7 @@ PHONE_LACKS = {
         "must_contain": '"skills-menu",',
     },
     "settings.start-jarvis": {
-        "name": "Starting Jarvis for you",
+        "name": "Starting Atlas for you",
         "why": ("The backend runs on the PC, next to the desktop app; a phone cannot start or "
                 "stop it (ARCHITECTURE section 8)."),
         "where": "jarvis-client/app/src/main/java/com/jarvis/client/ui/OpenPlace.kt",
@@ -215,7 +215,7 @@ PHONE_LACKS = {
     "settings.todo-carryover": {
         "name": "To-do list carry-over",
         "why": ("The card is the desktop's own place for the choice. The phone HAS the same "
-                "two choices - it draws them INSIDE its \"Limits and how often Jarvis does "
+                "two choices - it draws them INSIDE its \"Limits and how often Atlas does "
                 "things\" row (SettingsScreen.kt's TodoCarryoverSection under LimitsSection, "
                 "TodoCarryoverPlate.kt), read and written through the same PC route - but it "
                 "has no Settings card of its own, so there is no phone place to hide or to "
@@ -289,7 +289,7 @@ PHONE_LACKS = {
         "must_contain": "val PC_ONLY: Set<String> = setOf(",
     },
     "brain.memory.known": {
-        "name": "What Jarvis knows about you",
+        "name": "What Atlas knows about you",
         "why": ("The list of every fact, forgotten ones included, is deep memory editing, "
                 "which stays on the desktop (ARCHITECTURE section 8). The phone's own "
                 "\"Saved automatically\" list is `brain.memory.auto`."),

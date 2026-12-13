@@ -24,15 +24,15 @@
  */
 
 export const WORDS = Object.freeze({
-  alt: "The form as Jarvis filled it in",
+  alt: "The form as Atlas filled it in",
   enlarge: "Enlarge the picture of the form",
   close: "Close",
-  heading: "The form as Jarvis filled it in",
+  heading: "The form as Atlas filled it in",
   hint: "Click the picture to see it bigger.",
   gone: "The picture of the form is gone. The card may have timed out. Read the details below before you approve.",
   loading: "Loading the picture of the form...",
   failed:
-    "Jarvis could not load the picture of the form. Read the details below before you approve.",
+    "Atlas could not load the picture of the form. Read the details below before you approve.",
   hidden:
     'The picture shows your name, phone and email, so it is hidden while "Hide memory lists and chat history" is on. ' +
     "Turn that off in Settings, under Security, to see it, or read the details below before you approve.",

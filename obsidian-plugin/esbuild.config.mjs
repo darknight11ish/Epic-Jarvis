@@ -36,7 +36,7 @@ const args = [
   "--external:@lezer/*",
   "--outfile=main.js",
   "--log-level=info",
-  "--banner:js=/* Jarvis notes bridge - generated bundle. Source: obsidian-plugin/src/ */",
+  "--banner:js=/* Atlas notes bridge - generated bundle. Source: obsidian-plugin/src/ */",
 ];
 
 if (watch) args.push("--watch");
@@ -46,7 +46,7 @@ const result = spawnSync(process.execPath, [esbuildBin, ...args], {
 });
 
 if (result.error) {
-  console.error("Jarvis notes bridge: could not start esbuild:", result.error.message);
+  console.error("Atlas notes bridge: could not start esbuild:", result.error.message);
   process.exit(1);
 }
 process.exit(result.status === null ? 1 : result.status);

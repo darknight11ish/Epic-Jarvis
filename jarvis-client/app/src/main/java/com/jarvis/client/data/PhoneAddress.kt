@@ -63,7 +63,7 @@ object PhoneAddress {
      * is the address as saved.
      */
     const val MESSAGE =
-        "Jarvis's address {address} is on your own network, but this phone can only reach " +
+        "Atlas's address {address} is on your own network, but this phone can only reach " +
             "your PC by its Tailscale name (ending in .ts.net) or its NordVPN Meshnet name " +
             "(ending in .nord), not by a number or a home-network name: type the name the " +
             "Tailscale or NordVPN app shows for your PC."

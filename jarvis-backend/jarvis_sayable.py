@@ -64,7 +64,7 @@ from __future__ import annotations
 
 #: The words both apps show above the list.
 TITLE = "Things you can say"
-DETAIL = ("Real sentences Jarvis already answers without the AI model. Tap one to put it in "
+DETAIL = ("Real sentences Atlas already answers without the AI model. Tap one to put it in "
           "the box - it does not send.")
 
 #: The line closing the list (the ease-of-use audit's do-first table row 4
@@ -77,7 +77,7 @@ DETAIL = ("Real sentences Jarvis already answers without the AI model. Tap one t
 #: has no tray icon to right-click - so the line names where the action lives
 #: instead of offering an impossible one. The desktop reading is still true:
 #: it IS the PC, and both apps carry these words as a contract constant.
-FOOTER = "More: right-click the Jarvis icon by the clock on the PC."
+FOOTER = "More: right-click the Atlas icon by the clock on the PC."
 
 #: The list itself - see the module docstring for what each one does and how
 #: it was checked. Order matters: it is the order both apps show, and the
@@ -109,7 +109,7 @@ assert len(WALKTHROUGH_EXAMPLES) == 3
 
 #: The Help/FAQ answer (both apps show this same paragraph).
 HELP_TITLE = "What can I say?"
-HELP_BODY = ("Jarvis answers some sentences straight away, without the AI model - so they work "
+HELP_BODY = ("Atlas answers some sentences straight away, without the AI model - so they work "
              "even when the model is slow, unloaded or asleep. A few real ones: "
              + " ".join(SENTENCES) + " Type \"what can you do?\" any time to see this list again. "
              "Anything else goes to the AI model as before.")

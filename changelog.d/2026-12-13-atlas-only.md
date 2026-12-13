@@ -1,0 +1,1 @@
+- **Atlas only, everywhere you read, say or type it:** chat commands, setting names and Atlas Live now answer to "Atlas" only, every message says Atlas, and the wake word is "Hey Atlas" only. A PC still set to the old wake phrase is read as "Hey Atlas" with no change needed on the PC.

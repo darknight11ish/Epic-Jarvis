@@ -46,15 +46,15 @@ object PeopleDossier {
     const val HIDDEN = "Hidden while App lock or \"Hide memory lists and chat history\" is on."
 
     /** A PC whose backend predates the route (404/501). */
-    const val MISSING = "Your PC's Jarvis does not have the person dossier yet. " +
+    const val MISSING = "Your PC's Atlas does not have the person dossier yet. " +
         "Run apply-patches.ps1 on the PC."
 
     /** The PC answered, but not in a shape this app can read. */
-    const val UNREADABLE = "Jarvis answered, but not in a way this app can read. " +
+    const val UNREADABLE = "Atlas answered, but not in a way this app can read. " +
         "Update the backend by running apply-patches.ps1."
 
     /** The PC was allowed to answer and has no saved facts at all. */
-    const val NOTHING = "Jarvis has no saved facts about them."
+    const val NOTHING = "Atlas has no saved facts about them."
 
     /** One person's read. */
     sealed class Read {

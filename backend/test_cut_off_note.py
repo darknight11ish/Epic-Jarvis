@@ -166,7 +166,7 @@ def t_the_note_goes_just_before_the_newest_question():
 
 def t_never_first():
     msgs, passed = turn([cut("no, the other one", provenance="typed")])
-    check("first question: the Jarvis rules first, word for word, then the note",
+    check("first question: the Atlas rules first, word for word, then the note",
           msgs == [BLOCK, note(SAID)] + passed, json.dumps(msgs)[:400])
     msgs, passed = turn([cut("no, the other one")])
     check("spoken too: the rules, the spoken note, the cut-off note, the question",

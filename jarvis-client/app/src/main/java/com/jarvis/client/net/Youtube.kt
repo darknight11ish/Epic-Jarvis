@@ -35,17 +35,17 @@ object Youtube {
     // ---- The shared words (section 14 "Shared words"), word for word; YoutubeTest
     // ---- holds them to contract/youtube-cases.json, which the desktop reads too.
     const val TITLE = "Quiz me on a YouTube video"
-    const val INTRO = "Paste a YouTube link and Jarvis reads the video's captions (the words shown as subtitles), " +
+    const val INTRO = "Paste a YouTube link and Atlas reads the video's captions (the words shown as subtitles), " +
         "then quizzes you on them. It asks with a card first, every time."
     const val TERMS = "This breaks YouTube's terms and may be blocked. Only the caption text is fetched - " +
         "never the video or its sound. The link tells YouTube which video you are studying."
-    const val OUTSIDE = "The captions are treated as outside text: Jarvis never learns facts from them. " +
+    const val OUTSIDE = "The captions are treated as outside text: Atlas never learns facts from them. " +
         "Your answers are marked by the model on this PC."
     const val PLACEHOLDER = "Paste a YouTube video link"
     const val START = "Read the captions and write questions"
     const val CANCEL = "Cancel"
     const val LABEL = "From YouTube captions"
-    const val MISSING = "Your PC's Jarvis does not have YouTube quizzes yet - run apply-patches.ps1 on the PC."
+    const val MISSING = "Your PC's Atlas does not have YouTube quizzes yet - run apply-patches.ps1 on the PC."
 
     // ---- This phone's own words (not in the contract's list). ----
     const val STARTING = "Asking…"
@@ -196,7 +196,7 @@ object Youtube {
         if (own != null) return own
         return when (reply.code) {
             404, 501 -> MISSING
-            503 -> "$lead Your PC's Jarvis cannot do this right now."
+            503 -> "$lead Your PC's Atlas cannot do this right now."
             else -> "$lead Your PC answered ${reply.code}."
         }
     }

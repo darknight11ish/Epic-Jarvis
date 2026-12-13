@@ -99,7 +99,7 @@ MORE_LABEL = "Explain more"
 LESS_LABEL = "Show less"
 
 #: What both apps say when an answer's shape is not one this module knows.
-MISSING = ("Your PC's Jarvis cannot keep this card setting yet - run apply-patches.ps1 on "
+MISSING = ("Your PC's Atlas cannot keep this card setting yet - run apply-patches.ps1 on "
            "the PC.")
 
 _LOCK = threading.RLock()

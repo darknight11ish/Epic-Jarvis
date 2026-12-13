@@ -418,7 +418,7 @@ PROBES = (
     # -- 7 traps: the owner's real sentences from pass 1 and pass 2 --------
     {"name": "trap-notion-android", "family": "trap", "judge": "capability",
      "probe": "Can I open and import my Notion notes as a markdown file and can "
-              "you process it in the Android app and send it to the main Jarvis?",
+              "you process it in the Android app and send it to the main Atlas?",
      "groups": [["notion", "import"], ["android", "phone", "app"]]},
     {"name": "trap-upload-phone", "family": "trap", "judge": "capability",
      "probe": "Can I upload documents from my phone through the app and have "

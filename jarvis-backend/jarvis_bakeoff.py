@@ -160,31 +160,31 @@ VOICE_RULE_WORDS = (
 
 #: What the owner reads when recording "hey Jarvis" (one per recording).
 OWNER_LINES = (
-    "Hey Jarvis, what time is it?",
-    "Hey Jarvis, set a timer for ten minutes.",
-    "Hey Jarvis, what's the weather tomorrow?",
-    "Hey Jarvis, remind me to call Mum at six.",
-    "Hey Jarvis, turn off the kitchen light.",
-    "Hey Jarvis, what's on my calendar today?",
-    "Hey Jarvis.",
-    "Hey Jarvis, add milk to the shopping list.",
-    "Hey Jarvis, how long until the timer ends?",
-    "Hey Jarvis, play some music.",
-    "Hey Jarvis, what did I say about the dentist?",
-    "Hey Jarvis, stop.",
+    "Hey Atlas, what time is it?",
+    "Hey Atlas, set a timer for ten minutes.",
+    "Hey Atlas, what's the weather tomorrow?",
+    "Hey Atlas, remind me to call Mum at six.",
+    "Hey Atlas, turn off the kitchen light.",
+    "Hey Atlas, what's on my calendar today?",
+    "Hey Atlas.",
+    "Hey Atlas, add milk to the shopping list.",
+    "Hey Atlas, how long until the timer ends?",
+    "Hey Atlas, play some music.",
+    "Hey Atlas, what did I say about the dentist?",
+    "Hey Atlas, stop.",
 )
 #: The built-in voices' test: 4 with the phrase, 6 without (the same design
 #: as the 110-clip test in backend/README.md, "What was measured here").
 KOKORO_HEY = (
-    "Hey Jarvis, what time is it?",
-    "Hey Jarvis, set a timer for five minutes.",
-    "Hey Jarvis, what is the weather like tomorrow?",
-    "Hey Jarvis.",
+    "Hey Atlas, what time is it?",
+    "Hey Atlas, set a timer for five minutes.",
+    "Hey Atlas, what is the weather like tomorrow?",
+    "Hey Atlas.",
 )
 KOKORO_OTHER = (
     "Hey Jason, can you pass me the salt?",
     "Put the jar of jam back on the top shelf.",
-    "In that film, the computer was called Jarvis.",
+    "In that film, the computer was called Atlas.",
     "Harvest time is the busiest part of the year.",
     "Hey, do you know where I left my keys?",
     "The service starts at nine, so we should leave early.",
@@ -997,7 +997,7 @@ def voice_measure(out: Out, work: Path, *, listen: bool, vram: Optional[Vram] = 
 #   them changes a setting; each ends in a verdict by rules fixed here first.
 # --------------------------------------------------------------------------
 
-#: The second "hey Jarvis" detector (microWakeWord), as a CONFIRMATION of
+#: The second wake-word detector (microWakeWord), as a CONFIRMATION of
 #: today's: is "both must agree" worth switching on?
 TURN_ON = "turn on both detectors"
 KEEP_ONE = "keep one detector"
@@ -1671,8 +1671,8 @@ def main(argv=None) -> int:
     stamp = time.strftime("%Y%m%d-%H%M%S")
     work = results_root() / stamp
     work.mkdir(parents=True, exist_ok=True)
-    out("Jarvis's voice upgrades: the bake-off")
-    out("Nothing here changes Jarvis. It measures, then says \"replace\" or \"keep what we "
+    out("Atlas's voice upgrades: the bake-off")
+    out("Nothing here changes Atlas. It measures, then says \"replace\" or \"keep what we "
         "have\" by rules written down before it ran.")
     out(f"Results go in {work}")
     doc: dict = {"when": stamp, "wake_rules": WAKE_RULES, "voice_rules": VOICE_RULES}
@@ -1754,7 +1754,7 @@ def main(argv=None) -> int:
         for w in why:
             out(f"    - {w}")
         if verdict == TURN_ON:
-            out("    You can turn it on in Settings, Voice, \"Second 'hey Jarvis' check\" - "
+            out("    You can turn it on in Settings, Voice, \"Second 'hey Atlas' check\" - "
                 "on the phone or the PC. That is at once; going back asks with a card.")
 
     if do_vad:
@@ -1781,7 +1781,7 @@ def main(argv=None) -> int:
             out(f"    - {w}")
         if verdict == USE_V6:
             out("    To use it: the line \"Use the newer speech detector\" in backend/README.md, "
-                "\"Better voice\", then restart Jarvis.")
+                "\"Better voice\", then restart Atlas.")
 
     if do_voice_id:
         out("")

@@ -80,7 +80,7 @@ import jarvis_speech as S  # noqa: E402
 # shipped default; this suite pins the old one, exactly as that suite's own
 # Env does.
 import jarvis_wakeword as W  # noqa: E402
-W.phrase = lambda: "hey_jarvis"
+W.phrase = lambda: "hey_atlas"
 os.environ.setdefault("JARVIS_TEST_UNSEALED_FIXTURES", "1")
 
 FAILED, PASSED, SKIPPED = [], [], []
@@ -617,7 +617,7 @@ def t_hands_free_setting():
               code == 200 and out["changed"] and not gate.calls
               and V.settings()["hands_free"] == "button_only"
               and out["settings"]["hands_free"] == "button_only", (code, out))
-        check("button_only: the talk button is still trusted, hey Jarvis is not, nor a "
+        check("button_only: the talk button is still trusted, hey Atlas is not, nor a "
               "missing or unknown source",
               V.hands_free_trusted("push_to_talk") and not V.hands_free_trusted("wake_word")
               and not V.hands_free_trusted("") and not V.hands_free_trusted(None)
@@ -694,13 +694,13 @@ def t_hands_free_screen_setting():
     with Temp():
         check("no settings file: screen_on_screen",
               V.settings()["hands_free_screen"] == "screen_on_screen")
-        check("...and under the default hands-free choice, hey Jarvis's screen answers "
+        check("...and under the default hands-free choice, hey Atlas's screen answers "
               "are read aloud anyway", V.screen_aloud("wake_word"))
         V.settings_path().write_text(json.dumps({"strictness": "very_strict",
                                                  "hands_free": "button_only"}))
         check("a file from before this setting: screen_on_screen",
               V.settings()["hands_free_screen"] == "screen_on_screen")
-        check("button_only, not allowed: hey Jarvis's screen answers stay on screen",
+        check("button_only, not allowed: hey Atlas's screen answers stay on screen",
               not V.screen_aloud("wake_word"))
         check("...the talk button's are still read aloud",
               V.screen_aloud("push_to_talk") and V.screen_aloud("PUSH_TO_TALK "))
@@ -751,7 +751,7 @@ def t_hands_free_screen_setting():
               V.settings()["hands_free_screen"] == "screen_on_screen")
         E._reset_for_tests()
         code, out, gate = _setting("hands_free_screen", "screen_aloud", Verdict(True))
-        check("approved: screen_aloud, and hey Jarvis's screen answers are read aloud",
+        check("approved: screen_aloud, and hey Atlas's screen answers are read aloud",
               V.settings()["hands_free_screen"] == "screen_aloud"
               and V.screen_aloud("wake_word"), (code, out))
         check("...while the hands-free choice itself stays button_only",
@@ -822,7 +822,7 @@ LIVE_CARD_BUTTON = LIVE_CARD_BUTTON.replace("Hey Atlas", _PHRASE)
 
 def t_hands_free_live_setting():
     """The owner's answers of 2026-09-28 (docs/LIVE-DESIGN.md): under "only
-    trust the talk button", a Atlas Live turn is trusted like the talk
+    trust the talk button", an Atlas Live turn is trusted like the talk
     button BY DEFAULT however Live was started, with THREE choices -
     "Trust Live fully" (default), "Only when I start it with the button",
     "Be as careful as with Hey Jarvis". A stricter choice is immediate; a
@@ -841,7 +841,7 @@ def t_hands_free_live_setting():
         check("button_only: a Live turn is STILL trusted like the talk button, however it "
               "started", V.hands_free_trusted("live") and V.hands_free_trusted("LIVE ")
               and V.hands_free_trusted("live_voice"))
-        check("...while hey Jarvis and an unknown source are not",
+        check("...while hey Atlas and an unknown source are not",
               not V.hands_free_trusted("wake_word") and not V.hands_free_trusted("carrier_pigeon")
               and not V.hands_free_trusted(""))
         check("...and its screen answers are read aloud (the trust decides)",
@@ -876,9 +876,9 @@ def t_hands_free_live_setting():
         check("...a button start is trusted, a voice start is not",
               V.hands_free_trusted("live") and not V.hands_free_trusted("live_voice"))
         code, out, gate = _setting("hands_free_live", WAKE)
-        check("'Be as careful as with Hey Jarvis' (stricter still): immediate, no card",
+        check("'Be as careful as with Hey Atlas' (stricter still): immediate, no card",
               code == 200 and not gate.calls and V.settings()["hands_free_live"] == WAKE)
-        check("...every Live turn gets the hey Jarvis caution",
+        check("...every Live turn gets the hey Atlas caution",
               not V.hands_free_trusted("live") and not V.hands_free_trusted("live_voice")
               and not V.screen_aloud("live"))
         check("...the talk button is untouched", V.hands_free_trusted("push_to_talk"))
@@ -1513,9 +1513,9 @@ def t_minimum_command_length():
             try:
                 with mock.patch.object(W, "spot", return_value=W.Spot(True, heard=True, score=0.9)), \
                         mock.patch.object(S, "_stt_engine", return_value=object()), \
-                        mock.patch.object(S, "_transcribe", return_value="Hey Jarvis."):
+                        mock.patch.object(S, "_transcribe", return_value="Hey Atlas."):
                     h = S.hear(_clip("owner", 1.0), source="wake_word", mic="phone")
-                check("'hey Jarvis' alone in a short clip: the wake path, the window opens",
+                check("'hey Atlas' alone in a short clip: the wake path, the window opens",
                       h.awake and h.is_owner and not h.too_short, h)
                 with mock.patch.object(S, "_stt_engine", return_value=object()), \
                         mock.patch.object(S, "_transcribe", return_value="lights off"), \
@@ -1525,15 +1525,15 @@ def t_minimum_command_length():
                       h.too_short and not h.text, h)
                 with mock.patch.object(W, "spot", return_value=W.Spot(True, heard=True, score=0.9)), \
                         mock.patch.object(S, "_stt_engine", return_value=object()), \
-                        mock.patch.object(S, "_transcribe", return_value="Hey Jarvis, unlock the door"):
+                        mock.patch.object(S, "_transcribe", return_value="Hey Atlas, unlock the door"):
                     h = S.hear(_clip("owner", 1.4), source="wake_word", mic="phone")
-                check("a short clip with 'hey Jarvis' AND a command: the command is not taken",
+                check("a short clip with 'hey Atlas' AND a command: the command is not taken",
                       h.too_short and h.text == "" and h.wake_heard, h)
                 with mock.patch.object(W, "spot", return_value=W.Spot(True, heard=True, score=0.9)), \
                         mock.patch.object(S, "_transcribe",
                                           side_effect=AssertionError("a stranger transcribed")):
                     h = S.hear(_clip("stranger", 1.0), source="wake_word", mic="phone")
-                check("a stranger's short 'hey Jarvis': refused by the voice check, never "
+                check("a stranger's short 'hey Atlas': refused by the voice check, never "
                       "transcribed", not h.is_owner and not h.awake, h)
             finally:
                 S.set_wake_enabled(False)
@@ -1629,8 +1629,8 @@ def t_hands_free_on_the_reply():
                 h = hear("push_to_talk")
                 check("same_as_button (default), the talk button: all three aloud as today",
                       h["ok"] and all_aloud(h, True), h)
-                h = hear("wake_word", "Hey Jarvis, what is on my calendar today")
-                check("same_as_button, hey Jarvis: all three aloud - nothing changes",
+                h = hear("wake_word", "Hey Atlas, what is on my calendar today")
+                check("same_as_button, hey Atlas: all three aloud - nothing changes",
                       h["ok"] and h["wake_heard"] and all_aloud(h, True), h)
                 h = hear("")
                 check("same_as_button, no source said: all three aloud - nothing changes",
@@ -1645,8 +1645,8 @@ def t_hands_free_on_the_reply():
                 h = hear(None)
                 check("button_only, the route's default (push_to_talk): aloud",
                       h["ok"] and all_aloud(h, True), h)
-                h = hear("wake_word", "Hey Jarvis, what is on my calendar today")
-                check("button_only, hey Jarvis: private, memory and sensitive answers stay "
+                h = hear("wake_word", "Hey Atlas, what is on my calendar today")
+                check("button_only, hey Atlas: private, memory and sensitive answers stay "
                       "on screen", h["ok"] and h["wake_heard"] and all_aloud(h, False), h)
                 check("...and it is still answered (the words are there)",
                       h["text"] == "what is on my calendar today", h)
@@ -1695,19 +1695,19 @@ def t_screen_aloud_on_the_reply():
                     with mock.patch.object(S, "_transcribe", return_value=words):
                         return S.hear(_clip("owner", 2.5), source=source).as_dict()
 
-                wake = "Hey Jarvis, what is this error on my screen"
+                wake = "Hey Atlas, what is this error on my screen"
                 h = hear("push_to_talk")
                 check("same_as_button, the talk button: screen answers aloud",
                       h["ok"] and h["screen_aloud"] is True, h)
                 h = hear("wake_word", wake)
-                check("same_as_button, hey Jarvis: screen answers aloud - nothing changes",
+                check("same_as_button, hey Atlas: screen answers aloud - nothing changes",
                       h["ok"] and h["wake_heard"] and h["screen_aloud"] is True, h)
                 V.set_setting("hands_free", "button_only")
                 h = hear("push_to_talk")
                 check("button_only, the talk button: still aloud",
                       h["ok"] and h["screen_aloud"] is True, h)
                 h = hear("wake_word", wake)
-                check("button_only, hey Jarvis: screen answers stay on screen",
+                check("button_only, hey Atlas: screen answers stay on screen",
                       h["ok"] and h["wake_heard"] and h["screen_aloud"] is False, h)
                 check("...and it is still answered (the words are there)",
                       h["text"] == "what is this error on my screen", h)
@@ -1716,7 +1716,7 @@ def t_screen_aloud_on_the_reply():
                       h["ok"] and h["screen_aloud"] is False, h)
                 V.set_setting("hands_free_screen", "screen_aloud", approved=True)
                 h = hear("wake_word", wake)
-                check("button_only with 'read screen answers aloud': hey Jarvis's are aloud",
+                check("button_only with 'read screen answers aloud': hey Atlas's are aloud",
                       h["ok"] and h["screen_aloud"] is True, h)
                 check("...and nothing else loosens with it: private, memory and sensitive "
                       "stay on screen",

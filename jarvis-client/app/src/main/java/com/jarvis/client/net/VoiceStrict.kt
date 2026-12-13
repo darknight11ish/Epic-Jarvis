@@ -75,7 +75,7 @@ object VoiceStrict {
     val LIVE_ORDER: List<String> = listOf(LIVE_TRUST_FULLY, LIVE_BUTTON_START_ONLY, LIVE_LIKE_WAKE)
     /**
      * "Better voice" (the owner's group, 2026-09-28; docs/JARVIS-API.md
-     * section 80). A second "hey Jarvis" detector on the PC that must agree
+     * section 80). A second wake-word detector on the PC that must agree
      * with the first: ONE (the default, today's behaviour) or BOTH (the
      * stricter choice, at once; going back to one asks first). It runs on the
      * PC, on every "hey Jarvis" clip - this phone's included.

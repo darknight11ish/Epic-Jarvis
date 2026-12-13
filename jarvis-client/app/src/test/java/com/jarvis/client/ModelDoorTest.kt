@@ -82,7 +82,7 @@ class ModelDoorTest {
         )
         assertTrue(
             "the Model door has no spoken name",
-            door.contains("contentDescription = \"Jarvis model\""),
+            door.contains("contentDescription = \"Atlas model\""),
         )
         // Navigation only - no write appears in the door's own body.
         listOf("/api/", "postCard", "installModel", "switchModel", "rollbackModel").forEach {

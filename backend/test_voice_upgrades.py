@@ -249,7 +249,7 @@ def t_the_speed_choices_come_from_the_pc():
     check("normal by default, and speed() is 1.0", view["choice"] == "normal"
           and V.speed() == 1.0 and not view["note"], view)
     check("the title and the detail say what it does, and that it never asks",
-          view["title"] == "How fast Jarvis speaks" and "never asks" in view["detail"])
+          view["title"] == "How fast Atlas speaks" and "never asks" in view["detail"])
     check("GET /api/voice/voices carries it", V.status()["speed"] == V.speed_view())
     check("Slower is slower and Faster is faster",
           V.SPEED_VALUE["slower"] < 1.0 < V.SPEED_VALUE["faster"])
@@ -263,7 +263,7 @@ def t_setting_it_asks_nothing_and_says_so():
     check("it is kept, and speed() follows it",
           V._read_state()["speed"] == "faster" and V.speed() == V.SPEED_VALUE["faster"])
     check("the answer says it in words and carries the new view",
-          out["message"] == "Jarvis now speaks faster." and out["speed"]["choice"] == "faster")
+          out["message"] == "Atlas now speaks faster." and out["speed"]["choice"] == "faster")
     check("both apps are told to read again (a `voices` event, no words)",
           EVENTS == [{"what": "speed", "outcome": "set"}], EVENTS)
     check("the audit line has the choice only", AUDIT == [("voices.speed", {"speed": "faster"})],
@@ -352,7 +352,7 @@ def t_the_speaker_choices_come_from_the_pc():
                if PACK in ("", "v019") else bool(view["choices"][0]["label"])),
           view["choices"][0])
     check("the title and the detail say what it is",
-          view["title"] == "Jarvis's built-in voice" and "Kokoro (the voice program Jarvis speaks with)" in view["detail"])
+          view["title"] == "Atlas's built-in voice" and "Kokoro (the voice program Atlas speaks with)" in view["detail"])
     check("GET /api/voice/voices carries it", V.status()["speaker"] == V.speaker_view())
     # The detail points at the "Voices" list, which both apps draw BELOW this
     # choice - it said "above" (play tester, 2026-09-27). Read from the two
@@ -378,7 +378,7 @@ def t_setting_the_speaker_asks_nothing_and_says_so():
           and V.speaker() == V.K.sid_of(V.pack_kind(), "bm_george")
           and V.speaker_name() == "bm_george")
     check("the answer names the voice and carries the new view",
-          out["message"] == "Jarvis's built-in voice is now British (male) - George."
+          out["message"] == "Atlas's built-in voice is now British (male) - George."
           and out["speaker"]["choice"] == "bm_george")
     check("both apps are told to read again (a `voices` event, no words)",
           EVENTS == [{"what": "speaker", "outcome": "set"}], EVENTS)
@@ -1125,8 +1125,8 @@ def t_one_file_one_hash_both_apps():
         check(f"the phone's {name} is the pinned file", p.is_file() and sha(p) == info["sha256"])
         check(f"{name}: publisher and licence recorded",
               info["publisher"] and "CC BY-NC-SA" in info["licence"])
-    check("the phone carries both heads, and its spotter hears the atlas one",
-          W.PHONE_PHRASES == ("hey_atlas", "hey_jarvis"), W.PHONE_PHRASES)
+    check("the phone hears the atlas head only (2026-12-13: the old name is not accepted)",
+          W.PHONE_PHRASES == ("hey_atlas",), W.PHONE_PHRASES)
 
     info = W.KNOWN_FILES["hey_atlas.onnx"]
     here = REPO / "backend" / "wakeword" / "hey_atlas.onnx"
@@ -1154,11 +1154,11 @@ def t_one_file_one_hash_both_apps():
 
 def _wake_dir(with_candidate=True, commit=None, bad_hash=False, manifest=True):
     d = Path(tempfile.mkdtemp(prefix="wake-", dir=TMP))
-    for n in ("melspectrogram.onnx", "embedding_model.onnx", "hey_jarvis_v0.1.onnx"):
+    for n in ("melspectrogram.onnx", "embedding_model.onnx", "hey_atlas.onnx"):
         shutil.copyfile(ASSETS / n, d / n)
     if with_candidate:
         # Today's own head stands in for a trained candidate: the right shape.
-        shutil.copyfile(ASSETS / "hey_jarvis_v0.1.onnx", d / W.CANDIDATE_FILE)
+        shutil.copyfile(ASSETS / "hey_atlas.onnx", d / W.CANDIDATE_FILE)
         if manifest:
             (d / W.CANDIDATE_MANIFEST).write_text(json.dumps({
                 "version": 1, "sha256": "0" * 64 if bad_hash else sha(d / W.CANDIDATE_FILE),
@@ -1200,13 +1200,13 @@ def t_the_candidate_fails_closed():
         except ValueError as exc:
             check("a model of the wrong shape is refused, in words", "needs [1, 16, 96]" in str(exc),
                   str(exc))
-        # Today's head for this bake-off is the hey_jarvis one (`_wake_dir`
+        # Today's head for this bake-off is the hey_atlas one (`_wake_dir`
         # copies it), so pin the phrase: since 2026-11-25 the shipped default
         # is `hey_atlas`, and this check is about spot() using today's model,
         # not about which phrase the machine's config holds.
-        with mock.patch.object(W, "phrase", return_value="hey_jarvis"):
+        with mock.patch.object(W, "phrase", return_value="hey_atlas"):
             check("spot() never uses the candidate: today's model is the one loaded",
-                  W.model_paths()["wake"].endswith("hey_jarvis_v0.1.onnx"))
+                  W.model_paths()["wake"].endswith("hey_atlas.onnx"))
     finally:
         W.model_dir = orig
         W.reload()
@@ -1219,11 +1219,11 @@ def t_both_heads_score_the_same_windows():
     orig = W.model_dir
     try:
         d = _wake_dir()
-        # The stand-in candidate IS today's hey_jarvis head (`_wake_dir`), so
+        # The stand-in candidate IS today's hey_atlas head (`_wake_dir`), so
         # the phrase is pinned: since 2026-11-25 the shipped default is
         # `hey_atlas`, and a test that read it would compare two different
         # heads and fail for the right reason on the wrong premise.
-        with mock.patch.object(W, "phrase", return_value="hey_jarvis"):
+        with mock.patch.object(W, "phrase", return_value="hey_atlas"):
             W.reload()
             cur = W._load()
             cand = W.load_head(d / W.CANDIDATE_FILE)
@@ -1395,7 +1395,7 @@ def t_nothing_leaves_the_pc():
           urls == {"http://127.0.0.1:11434/api/ps"}, urls)
     check("through jarvis_local_http (no proxy), never urllib's own urlopen",
           "H.urlopen(" in src and "urllib.request.urlopen" not in src and "socket" not in src)
-    check("it changes no setting: it never writes Jarvis's state or config",
+    check("it changes no setting: it never writes Atlas's state or config",
           "_write_state" not in src and "set_speed" not in src and ".toml" not in src)
 
 

@@ -617,7 +617,7 @@ afterEach(async () => {
     }
     await fake.close();
   }
-  assert.deepEqual(problems, [], "the fake Jarvis recorded protocol violations");
+  assert.deepEqual(problems, [], "the fake Atlas recorded protocol violations");
 });
 
 /* ---------------------------------------------------------------------- */
@@ -625,7 +625,7 @@ afterEach(async () => {
 /* ---------------------------------------------------------------------- */
 
 describe("first run, before the notes-editor backend deploy", () => {
-  test("the default backend is this PC's Jarvis on the documented loopback port", () => {
+  test("the default backend is this PC's Atlas on the documented loopback port", () => {
     assert.equal(DEFAULT_BACKEND, "http://127.0.0.1:4719");
     assert.equal(isLoopbackUrl(DEFAULT_BACKEND), true);
     assert.equal(isLoopbackUrl("http://localhost:4719"), true);
@@ -649,7 +649,7 @@ describe("first run, before the notes-editor backend deploy", () => {
       (error) => {
         assert.ok(error instanceof ProtocolError, "expected a ProtocolError");
         assert.equal(error.kind, "no-token");
-        assert.match(error.message, /Settings -> Jarvis notes bridge/);
+        assert.match(error.message, /Settings -> Atlas notes bridge/);
         return true;
       },
     );
@@ -803,11 +803,11 @@ describe("first run, before the notes-editor backend deploy", () => {
         return error.message;
       }
     })();
-    assert.match(noTokenError, /No Jarvis token yet/);
-    assert.match(noTokenError, /Settings -> Jarvis notes bridge/);
+    assert.match(noTokenError, /No Atlas token yet/);
+    assert.match(noTokenError, /Settings -> Atlas notes bridge/);
     assert.match(firstRunChecklist(false, "no-token").next, /step 1/);
     assert.ok(
-      FIRST_RUN_STEPS[0].includes("Settings -> Jarvis notes bridge"),
+      FIRST_RUN_STEPS[0].includes("Settings -> Atlas notes bridge"),
       "step 1 must send the owner to the same setting the token error names",
     );
 
@@ -1100,7 +1100,7 @@ describe("the shape of every request", () => {
 /* 5. Answers the plugin must refuse rather than believe                   */
 /* ---------------------------------------------------------------------- */
 
-describe("answers that are not a Jarvis answer", () => {
+describe("answers that are not an Atlas answer", () => {
   test("a body that is not JSON is an unreadable-answer error, not an empty success", async () => {
     const fake = await startFakeJarvis({ mode: "badJson" });
     const error = await send(fake, templatesRequest()).then(
@@ -1129,7 +1129,7 @@ describe("answers that are not a Jarvis answer", () => {
     assert.ok(!listed.message.includes(wrongToken), "an error sentence must never contain the token itself");
 
     // A 401 with no sentence of its own still points at the setting that holds it.
-    assert.match(httpErrorMessage(401, { ok: false }), /Settings -> Jarvis notes bridge/);
+    assert.match(httpErrorMessage(401, { ok: false }), /Settings -> Atlas notes bridge/);
   });
 });
 
@@ -1232,8 +1232,8 @@ describe("a write answer that is not a plain save", () => {
     const cases = [
       {
         status: 403,
-        body: { ok: false, error: "this note is protected from Jarvis" },
-        keeps: "this note is protected from Jarvis",
+        body: { ok: false, error: "this note is protected from Atlas" },
+        keeps: "this note is protected from Atlas",
       },
       {
         status: 413,
@@ -1303,7 +1303,7 @@ describe("a status poll that cannot report a save", () => {
     // difference between "you said no" and "Jarvis broke".
     const cases = [
       { state: "denied", message: "You said no, so nothing was changed." },
-      { state: "failed", message: "Jarvis could not write a.md: the file is read-only." },
+      { state: "failed", message: "Atlas could not write a.md: the file is read-only." },
       { state: "conflict", message: "The note changed while the card waited, so nothing was written." },
     ];
     for (const item of cases) {
@@ -1347,7 +1347,7 @@ describe("a status poll that cannot report a save", () => {
     assert.equal(status, 200);
     const outcome = interpretStatusReply(status, body);
     assert.equal(outcome.kind, "error");
-    assert.equal(outcome.message, "Jarvis answered without saying how the change ended.");
+    assert.equal(outcome.message, "Atlas answered without saying how the change ended.");
   });
 
   test("losing the server between the write and the status check rejects instead of inventing an answer", async () => {

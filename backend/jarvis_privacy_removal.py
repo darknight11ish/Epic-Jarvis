@@ -518,7 +518,7 @@ def _read_json(path: Path) -> tuple:
     except ValueError:
         return None, "it is not readable JSON"
     if not isinstance(doc, dict):
-        return None, "it is not the shape Jarvis writes"
+        return None, "it is not the shape Atlas writes"
     return doc, ""
 
 

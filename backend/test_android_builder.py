@@ -633,7 +633,7 @@ def t_the_install_command_is_exactly_install_r():
         check("the card says it is a SIDELOAD and never the Play Store",
               "SIDELOAD" in says and "Play Store" in says)
         check("... names the file and its size", str(apk) in says and "KB" in says)
-        check("... and says Jarvis runs no other adb command",
+        check("... and says Atlas runs no other adb command",
               "no other adb command" in says)
 
 

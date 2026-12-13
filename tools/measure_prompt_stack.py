@@ -755,7 +755,7 @@ def _fmt(value):
 def print_table(out, src: Source, backend: Path, rows, context: int, context_from: str,
                 sums: dict) -> None:
     width, where_width = 58, 50
-    out.write("Jarvis prompt stack - ESTIMATES ONLY, from the shipped code\n")
+    out.write("Atlas prompt stack - ESTIMATES ONLY, from the shipped code\n")
     out.write(f"Read from : {backend}\n")
     if src.mode == "import":
         out.write("How       : imported jarvis_agent, and asked the shipped functions\n")
@@ -861,7 +861,7 @@ def to_json(src: Source, backend: Path, rows, context: int, context_from: str, s
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
-        description="Measure Jarvis's per-turn prompt stack, from the shipped code.")
+        description="Measure Atlas's per-turn prompt stack, from the shipped code.")
     parser.add_argument("--backend", default=str(DEFAULT_BACKEND),
                         help="the backend folder to read (default: this repository's backend/)")
     parser.add_argument("--json", action="store_true", help="print the same numbers for a machine")

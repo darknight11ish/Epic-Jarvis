@@ -384,7 +384,7 @@ def exchange_code(code: str, verifier: str, redirect_uri: str, *,
 
 
 class _CallbackHandler(BaseHTTPRequestHandler):
-    server_version = "Jarvis"
+    server_version = "Atlas"
     sys_version = ""
 
     def log_message(self, fmt, *args):     # noqa: A003 - a query holds the code

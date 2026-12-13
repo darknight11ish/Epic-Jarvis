@@ -105,19 +105,19 @@ MAX_KEPT = 64
 REASONS = {
     "": "It may ask now.",
     "silenced": "You said no to this recently, so it waits before asking again.",
-    "conversation": "You are talking to Jarvis, so it waits until you have finished.",
+    "conversation": "You are talking to Atlas, so it waits until you have finished.",
     "too_many": "Other offers are already waiting for an answer.",
     "waiting": "This one is already waiting for your answer.",
-    "unreadable": "Jarvis could not read its own record of your answers, so it does "
+    "unreadable": "Atlas could not read its own record of your answers, so it does "
                   "not offer anything until that file can be read.",
-    "asks_for_more": "An offer Jarvis makes on its own never asks for more access, a new "
+    "asks_for_more": "An offer Atlas makes on its own never asks for more access, a new "
                      "connection, a key, a password, a way to pay, an identity document, or "
                      "to turn on a setting that shows or trusts more.",
-    "not_declared": "This kind of offer is not on Jarvis's list of offers it may make, so "
+    "not_declared": "This kind of offer is not on Atlas's list of offers it may make, so "
                     "it is not made.",
-    "quiet": "Jarvis is in Quiet or Standby, so it keeps this for when it is Active "
+    "quiet": "Atlas is in Quiet or Standby, so it keeps this for when it is Active "
              "again.",
-    "mode_unknown": "Jarvis could not tell whether it is in Quiet mode, so it keeps "
+    "mode_unknown": "Atlas could not tell whether it is in Quiet mode, so it keeps "
                     "this for later.",
 }
 
@@ -140,7 +140,7 @@ def power_mode() -> str:
 #: check is on that declaration - offers are made by code, so their kind is
 #: known exactly, where a word filter on their text would be a guess.
 NEVER_ASKS = {
-    "more_access": "more access to your things than Jarvis has now",
+    "more_access": "more access to your things than Atlas has now",
     "new_connection": "a new connection to an account, a device or a service",
     "key": "a key for a service",
     "password": "a password, a PIN or a passcode",
@@ -156,11 +156,11 @@ MAY_ASK = {
     # tidy on starts ONE look a day that only raises review cards
     # (jarvis_tidy.py) - nothing is shown or trusted more, and no fact
     # changes without a yes on that card.
-    "start_a_card_only_check": ("to start a daily look over what Jarvis knows that only "
+    "start_a_card_only_check": ("to start a daily look over what Atlas knows that only "
                                 "asks you about facts, one review card each - nothing "
                                 "changes unless you say yes on that card"),
     # jarvis_tidy.py's own cards: "Still true?" and "Which is true now?".
-    "review_a_fact": ("to check one fact Jarvis already keeps - it changes only if you "
+    "review_a_fact": ("to check one fact Atlas already keeps - it changes only if you "
                       "say yes on that card"),
     "record_a_wish": "to record that you want something - nothing runs, and nothing is "
                      "shown or trusted more",

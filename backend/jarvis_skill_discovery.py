@@ -469,13 +469,13 @@ def _skill_md(name: str, chain, turns: int, days: int, descs: dict) -> str:
     lines = [
         "---",
         f"name: {name}",
-        f"description: A routine Jarvis has run in {turns} separate conversations "
+        f"description: A routine Atlas has run in {turns} separate conversations "
         f"- {readable}. Use it when the owner asks for this routine.",
         "---",
         "",
         f"# Routine - {readable}",
         "",
-        f"Jarvis used these tools in this order in {turns} separate "
+        f"Atlas used these tools in this order in {turns} separate "
         f"conversations in {days} days. When the owner asks for this routine, "
         f"use them in the same order:",
         "",
@@ -535,15 +535,15 @@ def describe(p: Plan) -> str:
     steps = "\n".join(f"{i}. `{t}`" for i, t in enumerate(p.chain, 1))
     return (
         f"**Save a routine as a skill?**\n\n"
-        f"Jarvis has run these tools in this order in {p.turns} separate "
+        f"Atlas has run these tools in this order in {p.turns} separate "
         f"conversations in the last {p.window_days} days:\n\n{steps}\n\n"
-        f"If you say yes, Jarvis writes this one new file, and nothing else:\n\n"
+        f"If you say yes, Atlas writes this one new file, and nothing else:\n\n"
         f"`{p.path}`\n\n```\n{p.skill_md}```\n\n"
-        f"The skill does nothing on its own. It is a note Jarvis reads when "
+        f"The skill does nothing on its own. It is a note Atlas reads when "
         f"you ask for this routine, and every step in it still asks at its own "
         f"tier. It was written from a count of tool names only - none of your "
         f"messages were copied into it.\n\n"
-        f"If you say no: nothing is written, and Jarvis will not offer this "
+        f"If you say no: nothing is written, and Atlas will not offer this "
         f"routine again. You can still ask for these steps yourself, as now."
     )
 

@@ -54,10 +54,10 @@ const SETTING_PATH: &str = "/api/prompt/coach/setting";
 /// What a backend without `jarvis_prompt_coach.py` is told. The phone says
 /// the same, and so does this app's own copy of it
 /// (`prompt-coach-settings.js`, `MISSING`), byte for byte.
-pub(crate) const PROMPT_COACH_MISSING: &str = "Your PC's Jarvis cannot show the prompt \
+pub(crate) const PROMPT_COACH_MISSING: &str = "Your PC's Atlas cannot show the prompt \
      coach yet - run apply-patches.ps1 on the PC.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 const READ_TIMEOUT: Duration = Duration::from_secs(15);
@@ -317,7 +317,7 @@ mod tests {
         }
         assert_eq!(
             PROMPT_COACH_MISSING,
-            "Your PC's Jarvis cannot show the prompt coach yet - run apply-patches.ps1 on the PC."
+            "Your PC's Atlas cannot show the prompt coach yet - run apply-patches.ps1 on the PC."
         );
     }
 

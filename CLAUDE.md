@@ -168,6 +168,17 @@ half is proven by tests (the asset, the constant, the copy), not by a device
 field test.
 
 
+**Since 2026-12-13, Atlas only - the old name is not accepted** (the owner:
+"jarvis shouldn't be accepted. it needs to be changed to atlas fully"). Commands,
+setting names, Live words and the wake word answer to "Atlas" alone; `hey_jarvis`
+is gone from `PHRASE_MODELS`/`PC_PHRASES`/`PHONE_PHRASES`, and a PC whose file
+still says `wake_phrase = "hey_jarvis"` is read as `hey_atlas` (`RETIRED_PHRASES`)
+rather than edited. Where the paragraphs above say a PC on `hey_jarvis` keeps
+waking on "Hey Jarvis", that is the dated record, no longer the behaviour. Names
+that must not move still say Jarvis: modules, credential entries, task names,
+folders, the installer name, `X-Jarvis-*` headers and the `.patch` files
+(`decisions.d/2026-12-13-atlas-only-the-old-name-is-not-accepted.md`).
+
 ## The five rules that are not negotiable
 
 1. Anything touching email, files, credentials or stored memory stays on the

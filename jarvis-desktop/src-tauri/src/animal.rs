@@ -38,13 +38,13 @@ pub(crate) const ANIMAL_PATH: &str = "/api/animal";
 
 /// What a backend without `jarvis_animal.py` is told. The phone says the
 /// same (`AnimalOptions.MISSING`), and so does the PC.
-pub(crate) const ANIMAL_MISSING: &str = "Your PC's Jarvis cannot share the animal options yet - \
+pub(crate) const ANIMAL_MISSING: &str = "Your PC's Atlas cannot share the animal options yet - \
      run apply-patches.ps1 on the PC.";
 
 const STALE: &str =
-    "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+    "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 /// The switches the PC knows (jarvis_animal.SWITCHES). Anything else is

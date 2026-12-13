@@ -189,7 +189,7 @@ object SettingsSearch {
             source = listOf("net/Handsfree.kt") + SCREEN,
         ),
         Row(
-            key = "manner", title = "How Jarvis talks",
+            key = "manner", title = "How Atlas talks",
             label = "Manner; plain answers; humour; thinking levels; deep thinking; " +
                 "anti-slop filter; em-dashes; gentle tips; tips; hints",
             // Every quote must be the app's own words in a file the row names
@@ -197,7 +197,7 @@ object SettingsSearch {
             // filter" and "Allow em-dashes (—)", and the label above carries
             // the lowercase spellings the search index needs.
             quotes = listOf(
-                "How Jarvis talks", "Anti-Slop filter", "Allow em-dashes", "em-dashes",
+                "How Atlas talks", "Anti-Slop filter", "Allow em-dashes", "em-dashes",
                 "Gentle tips",
             ),
             source = JUMP + listOf(
@@ -242,12 +242,12 @@ object SettingsSearch {
             // SetupQuestionnaire's own constants, so the quotes are looked for
             // there. Neither the kicker nor the number of questions is typed
             // here: the count is the PC's (`view.questions.size`).
-            key = "setup-questionnaire", title = "Personalize Jarvis",
+            key = "setup-questionnaire", title = "Personalize Atlas",
             label = "Personalize Atlas; customization quiz; setup quiz; " +
                 "setup questionnaire; first-time setup; how Atlas behaves; " +
                 "starting out; recommended setup; what would change",
             quotes = listOf(
-                "Questions about how you want Jarvis to behave, in short sections.",
+                "Questions about how you want Atlas to behave, in short sections.",
                 "This screen only shows what your answers would change.",
             ),
             source = JUMP + listOf("net/SetupQuestionnaire.kt"),
@@ -259,9 +259,9 @@ object SettingsSearch {
             source = JUMP + listOf(PLATES + "AsksFirstPlate.kt"),
         ),
         Row(
-            key = "reach", title = "What Jarvis can reach",
+            key = "reach", title = "What Atlas can reach",
             label = "Home Assistant; calendar; email; notes; tools; what Atlas may read",
-            quotes = listOf("What Jarvis can reach"),
+            quotes = listOf("What Atlas can reach"),
             source = listOf(PLATES + "ReachPlate.kt"),
         ),
         // "App control" (the owner's decision of 2026-10-19: "enable
@@ -305,7 +305,7 @@ object SettingsSearch {
             // owner's decision of 2026-10-09). Its heading and both choice lines
             // are net/HandoffFront.kt's own constants, so the quote is looked
             // for there, like the browser heading.
-            key = "handoff-front", title = "When a captcha stops Jarvis",
+            key = "handoff-front", title = "When a captcha stops Atlas",
             // Both choice lines are `HandoffFront.LEAVE_IN_PLACE_LABEL` and
             // `BRING_TO_FRONT_LABEL` word for word, so the words the box answers
             // to are the words the two buttons carry ("Leave it where it is" -
@@ -313,7 +313,7 @@ object SettingsSearch {
             // screen has ever printed).
             label = "A captcha or a sign-in page blocking a window; leave it where it is; " +
                 "bring it to the front",
-            quotes = listOf("When a captcha stops Jarvis"),
+            quotes = listOf("When a captcha stops Atlas"),
             source = JUMP + listOf("net/HandoffFront.kt"),
         ),
         Row(
@@ -330,13 +330,13 @@ object SettingsSearch {
             // same row's label and quotes - `net/Upload.kt` and
             // `net/NotionImport.kt` print them, so the index quotes the app's
             // own words rather than inventing a second copy.
-            key = "folders", title = "Folders Jarvis may look in",
+            key = "folders", title = "Folders Atlas may look in",
             label = "Which folders Atlas may read; Obsidian; Logseq; Joplin; Notion; " +
                 "send a document from your phone; send a photo from your phone; a photo as " +
                 "a file; phone uploads; upload a file; " +
                 "bring in a Notion export; the .zip Notion made; From my phone",
             quotes = listOf(
-                "Folders Jarvis may look in",
+                "Folders Atlas may look in",
                 "Send a document",
                 "Send a document or a photo",
                 "Bring in a Notion export",
@@ -355,10 +355,10 @@ object SettingsSearch {
             source = JUMP + listOf(PLATES + "SendFilePlate.kt"),
         ),
         Row(
-            key = "protection", title = "Protected from Jarvis",
+            key = "protection", title = "Protected from Atlas",
             label = "What Atlas may not touch; blocked; read-only; protected folders, files " +
                 "and programs; remove protection",
-            quotes = listOf("Protected from Jarvis"),
+            quotes = listOf("Protected from Atlas"),
             source = JUMP + listOf(PLATES + "ProtectedPlate.kt"),
         ),
         Row(
@@ -458,7 +458,7 @@ object SettingsSearch {
             // "Notifications from Jarvis" (the owner's decision of 2026-10-09):
             // one line and one button into Android's own per-app notification
             // screen, which is where this phone's per-kind switches really are.
-            key = "jarvis-notify", title = "Notifications from Jarvis",
+            key = "jarvis-notify", title = "Notifications from Atlas",
             label = "Android's own notification switches; alarms; reminders; approvals; " +
                 "which kinds this phone shows",
             quotes = listOf(
@@ -533,9 +533,9 @@ object SettingsSearch {
             source = JUMP + SCREEN + listOf(PLATES + "MenuVisibilityPlate.kt"),
         ),
         Row(
-            key = "floating-avatar", title = "Floating Jarvis",
+            key = "floating-avatar", title = "Floating Atlas",
             label = "Floating face; bubble mode; draw over other apps; overlay",
-            quotes = listOf("Floating Jarvis"),
+            quotes = listOf("Floating Atlas"),
             source = JUMP + listOf(PLATES + "FloatingAvatarPlate.kt"),
         ),
         // "Picture-in-picture" (2026-10-30, docs/PIP-DESIGN.md): the small
@@ -609,7 +609,7 @@ object SettingsSearch {
         Row(
             // The PC's own limit table, on the phone (LimitsPlate.kt; the
             // owner's decision of 2026-10-08).
-            key = "limits", title = "Limits and how often Jarvis does things",
+            key = "limits", title = "Limits and how often Atlas does things",
             label = "How much Atlas does at once; how long you can undo; how long it waits " +
                 "before it reads something of yours; changing something here may take " +
                 "effect at once or ask you on the PC first",
@@ -657,7 +657,7 @@ object SettingsSearch {
             // Settings row for a plate that has none. "what is on my day" says
             // the same thing to a reader and collides with nothing.
             key = "calendar", title = Calendar.TITLE,
-            label = "Jarvis Calendar; the calendar; my calendar; events; appointments; " +
+            label = "Atlas Calendar; the calendar; my calendar; events; appointments; " +
                 "month view; the month grid; what is on my day; turn the calendar off; " +
                 "turn the calendar on; calendar widget; home-screen calendar",
             quotes = listOf(

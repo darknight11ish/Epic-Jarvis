@@ -282,7 +282,7 @@ mod imp {
             unsafe { RegSetValueExW(key.0, name.as_ptr(), 0, REG_SZ, data.as_ptr().cast(), bytes) };
         if rc != ERROR_SUCCESS {
             return Err(format!(
-                "could not add Jarvis to the Windows startup list (error {rc})"
+                "could not add Atlas to the Windows startup list (error {rc})"
             ));
         }
         Ok(())
@@ -296,7 +296,7 @@ mod imp {
         // and then toggled it off here too.
         if rc != ERROR_SUCCESS && rc != ERROR_FILE_NOT_FOUND {
             return Err(format!(
-                "could not remove Jarvis from the Windows startup list (error {rc})"
+                "could not remove Atlas from the Windows startup list (error {rc})"
             ));
         }
         Ok(())
@@ -347,7 +347,7 @@ mod imp {
         };
         if rc != ERROR_SUCCESS {
             return Err(format!(
-                "Jarvis was added to the Windows startup list, but Task Manager \
+                "Atlas was added to the Windows startup list, but Task Manager \
                  still has it switched off (error {rc}). Turn it on in Task \
                  Manager's Startup tab."
             ));

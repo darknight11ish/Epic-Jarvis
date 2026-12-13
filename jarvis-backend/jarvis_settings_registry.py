@@ -210,8 +210,8 @@ SECTIONS: tuple = (
     # own heading and jump link now say Atlas, and the owner may call it that.
     # The Jarvis words stay because in-chat wording still says Jarvis until
     # that later pass, and `test_self_portrait` pins the FIRST alias.
-    Section("first-run", ("set up jarvis", "first run setup", "the setup page",
-                          "getting started with jarvis", "set up atlas"),
+    Section("first-run", ("set up atlas", "first run setup", "the setup page",
+                          "getting started with atlas"),
             app="desktop"),
     # "Phone settings backup" (2026-11-13, the copy-over wave; PR #1233): the
     # phone's own Settings row that seals THIS phone's settings into a
@@ -240,11 +240,11 @@ SECTIONS: tuple = (
     # personalize jarvis" and "open the setup quiz" reach the same card with no
     # new intent and no new place.
     Section("setup-questionnaire", ("first time setup", "the setup questionnaire",
-                                    "the setup questions", "how jarvis behaves",
-                                    "personalize jarvis", "customization quiz",
+                                    "the setup questions", "how atlas behaves",
+                                    "personalize atlas", "customization quiz",
                                     "setup quiz", "retake setup quiz"),
             app="both"),
-    Section("connection", ("connection", "the connection settings", "where jarvis is running")),
+    Section("connection", ("connection", "the connection settings", "where atlas is running")),
     # Paired devices (docs/PAIRING-DESIGN.md section 7.2): a card on both apps
     # (settings.html id="devices"; the phone's item(key = "devices")).
     Section("devices", ("devices", "paired devices", "my devices", "my paired devices")),
@@ -256,7 +256,7 @@ SECTIONS: tuple = (
     # desktop-help.js) and the card is gone, so there is no `faq` section left
     # for "open the faq" to name. The questions BOTH apps answer were never
     # this card - the backend serves those at GET /api/faq, exactly as before.
-    Section("appearance-card", ("appearance", "the theme", "how jarvis looks", "the face")),
+    Section("appearance-card", ("appearance", "the theme", "how atlas looks", "the face")),
     # "Approval cards" (the owner's request of 2026-10-09): how much of an
     # approval card is shown at first - "Start short" with an "Explain more"
     # control, or "Always show everything".
@@ -285,8 +285,8 @@ SECTIONS: tuple = (
     # SETTINGS_ITEM_INDEX), whose button opens it.
     Section("animal-options", ("animal options", "the animal's options", "animal settings",
                                "the animal's settings", "the animal settings")),
-    Section("voice", ("voice", "voice settings", "my voice", "how jarvis listens")),
-    Section("manner", ("how jarvis talks", "manner", "warm and brief", "plain mode")),
+    Section("voice", ("voice", "voice settings", "my voice", "how atlas listens")),
+    Section("manner", ("how atlas talks", "manner", "warm and brief", "plain mode")),
     # "A new conversation starts after" (the audit of 2026-10-08): how long a
     # conversation can sit idle before the next message starts a new one - the
     # one timing the owner could not change anywhere. It is a CLIENT-SIDE
@@ -309,7 +309,7 @@ SECTIONS: tuple = (
     # from the SAME two routes the Brain and the typed sentence use.
     Section("learning", ("learning", "the learning switches", "background learning",
                          "automatic learning", "learn automatically",
-                         "what jarvis learns")),
+                         "what atlas learns")),
     # "Wi-Fi reconnect" (2026-11-08, the owner's ask: a feature that defaults on,
     # changeable in Settings or chat, that every 2 hours while this PC has no
     # internet asks Windows to reconnect to a saved password-protected Wi-Fi
@@ -329,8 +329,8 @@ SECTIONS: tuple = (
     # give it a checkbox exists.
     Section("voicestudio", ("voicestudio", "voice studio", "the second voice program",
                             "a second voice program"), app="desktop"),
-    Section("voices", ("jarvis's voice", "jarvis's voices", "custom voices",
-                       "how jarvis sounds")),
+    Section("voices", ("atlas's voice", "atlas's voices", "custom voices",
+                       "how atlas sounds")),
     Section("web-search", ("web search", "search settings", "the search provider")),
     Section("account-secrets", ("accounts", "account secrets", "credentials"), app="desktop"),
     # "Chatbot API keys" (docs/ACCOUNT-KEYS-DESIGN.md steps 1-2, 2026-10-06):
@@ -369,8 +369,8 @@ SECTIONS: tuple = (
     # becomes `app="both"` in the same one-word way the focus-presets row above
     # says if the phone ever lands its own selector.
     Section("startup-preset", ("startup preset", "the startup preset",
-                               "the preset jarvis starts with",
-                               "which preset jarvis starts with",
+                               "the preset atlas starts with",
+                               "which preset atlas starts with",
                                "the start-up preset"), app="desktop"),
     # "Your second graphics card" (corrected 2026-10-10, the parity audit): the
     # phone has SecondCardPlate.kt - all four rows, `MenuPlaces.INSIDE` - under
@@ -385,7 +385,7 @@ SECTIONS: tuple = (
     # `jarvis_menus.py`. The phone can switch it on and off like the desktop;
     # `colibri` itself runs on the PC.
     Section("big-model", ("the big model", "big model settings"), app="both"),
-    Section("folders", ("folders jarvis may look in", "folders", "the notion export")),
+    Section("folders", ("folders atlas may look in", "folders", "the notion export")),
     Section("backup", ("backups", "backup settings")),
     # "Updates" (corrected 2026-10-10, the parity audit): the phone HAS its own
     # update card - net/UpdateCheck.kt, platform/UpdateChecker.kt and the
@@ -396,8 +396,7 @@ SECTIONS: tuple = (
     Section("updates", ("updates", "app updates"), app="both"),
     Section("tool-updates", ("tool updates", "check for tool updates"), app="desktop"),
     Section("more-options", ("more options", "startup and logs"), app="desktop"),
-    Section("start-jarvis", ("starting jarvis for you", "start jarvis automatically",
-                              "starting atlas for you", "start atlas automatically"),
+    Section("start-jarvis", ("starting atlas for you", "start atlas automatically"),
             app="desktop"),
     Section("asks-first", ("what asks first", "asks first settings")),
     Section("prompt-coach", ("prompt coach settings", "the prompt coach page")),
@@ -407,7 +406,7 @@ SECTIONS: tuple = (
     # one card that exists today and the phone is told nothing it cannot do.
     Section("handsfree", ("hands-free mode", "hands free mode", "hands-free settings",
                           "the hands-free page"), app="desktop"),
-    Section("reach", ("what jarvis can reach", "what jarvis can access")),
+    Section("reach", ("what atlas can reach", "what atlas can access")),
     # The skills menu (2026-11-02, JARVIS-API section 178): the PC's Settings
     # card that lists the skills Jarvis may follow, installs one from a folder
     # or a .zip, imports what is in %USERPROFILE%\.hermes\skills, turns one
@@ -444,15 +443,15 @@ SECTIONS: tuple = (
     # app="both", carrying both sets of words.
     Section("limits", ("limits", "the limits", "limits and frequencies",
                        "limits and frequency",
-                       "limits and how often jarvis does things",
-                       "how often jarvis does things"),
+                       "limits and how often atlas does things",
+                       "how often atlas does things"),
             app="both"),
     Section("email-sending", ("sending email", "email sending settings")),
     # "About Jarvis" (corrected 2026-10-10, the parity audit): the phone HAS
     # this card - FaqScreen.kt's `AboutCard()` at the end of Help, reached by
     # "open about" (OpenPlace.kt) - so it is on both apps, and
     # `jarvis_menus.py`'s `settings.about` is both for the same reason.
-    Section("about", ("about jarvis", "about"), app="both"),
+    Section("about", ("about atlas", "about"), app="both"),
     # "Hang and crash notes": inside "More options" on the desktop (its own
     # <section id="crash-notes">). The phone has no such list - its own
     # crash screen only appears after a crash - so OpenPlace.PC_ONLY says so.
@@ -481,8 +480,8 @@ SECTIONS: tuple = (
     # approval card - it has no Settings card for this row, so the app field
     # is "phone", never "both".
     Section("files", ("file from your pc", "files from your pc",
-                      "a file from my pc", "the file jarvis sent",
-                      "downloads from jarvis"),
+                      "a file from my pc", "the file atlas sent",
+                      "downloads from atlas"),
             app="phone"),
     # "Screen refresh rate" (2026-10-09): the rate the PANEL is asked to run at
     # while Jarvis is on screen (jarvis-client's SettingsScreen.kt item
@@ -512,7 +511,7 @@ SECTIONS: tuple = (
     # section of its own - the PC's control is a row of Appearance, which has
     # its own section and id. `app` here says which app draws this SECTION, so
     # "both" would claim a desktop card that does not exist.
-    Section("floating-avatar", ("floating jarvis", "the floating face",
+    Section("floating-avatar", ("floating atlas", "the floating face",
                                 "the floating avatar", "the bubble"),
             app="phone"),
     # "Picture-in-picture" (2026-10-30, docs/PIP-DESIGN.md; the owner's settled
@@ -545,8 +544,7 @@ SECTIONS: tuple = (
     # The headless browser, Obscura (2026-09-29): its own card on the desktop
     # and its own Settings row on the phone - the switch, which browser Jarvis
     # uses, and the install line.
-    Section("browser-engine", ("headless browser settings", "which browser jarvis uses",
-                               "which browser atlas uses",
+    Section("browser-engine", ("headless browser settings", "which browser atlas uses",
                                "browser settings", "the browser settings")),
     # "Pictures" (the owner's decision of 2026-09-27; pictures.patch,
     # JARVIS-API section 129): "Making pictures", which program on this PC draws
@@ -572,7 +570,7 @@ SECTIONS: tuple = (
     # fed by the same words from the PC - the same shape as the row above, and
     # deliberately its own id: this is a different question (does the window
     # come forward) from that one (how long the phone may watch it).
-    Section("handoff-front", ("when a captcha stops jarvis", "the captcha window",
+    Section("handoff-front", ("when a captcha stops atlas", "the captcha window",
                               "does the browser window come to the front",
                               "bring the window to the front", "leave it where it is")),
     # "Show or hide menus" (2026-09-30): a card on the desktop and Settings row on the phone.
@@ -587,7 +585,7 @@ SECTIONS: tuple = (
     # card and nothing for a spoken "adjust" to call - the same treatment the
     # floating face and "Interrupt Atlas while it talks" get.
     Section("hud-window", ("the big hud window", "big hud window", "the hud window",
-                           "hud window", "the big jarvis window", "big jarvis window"),
+                           "hud window", "the big atlas window", "big atlas window"),
             app="desktop"),
     # Spending (2026-09-30): the phone draws this plate itself (BrainScreen.kt
     # `item(key = "spending")`, menu `settings.spending`, which
@@ -675,7 +673,7 @@ SECTIONS: tuple = (
     # section by looking for those words in settings.html - which now carries
     # the "Jarvis Calendar" card's own title and sentence - so this row records
     # in_desktop_settings true in contract/feature-controls.json.
-    Section("calendar", ("the calendar", "jarvis calendar", "my calendar",
+    Section("calendar", ("the calendar", "atlas calendar", "my calendar",
                          "appointments"),
             app="both", openable=False),
     # "Protected from Jarvis" (2026-10-31, the owner's request): the list
@@ -686,8 +684,8 @@ SECTIONS: tuple = (
     # phone id, so one Section names both. Opening it is pure navigation
     # on both apps; adding is the PC's pickers or a chat request with ONE
     # card, and removing asks ONE card whichever app asks.
-    Section("protection", ("protected from jarvis", "the protected list",
-                           "protected items", "what jarvis may not touch"),
+    Section("protection", ("protected from atlas", "the protected list",
+                           "protected items", "what atlas may not touch"),
             app="both"),
     # "Limits and how often Jarvis does things" (2026-10-08): the limits and
 )
@@ -768,7 +766,7 @@ def _say(code: int, out: dict, *, on_ok: Optional[str] = None) -> Outcome:
 
 
 def _missing(name: str) -> Outcome:
-    return Outcome(False, f"Your PC's Jarvis does not have {name} yet - run "
+    return Outcome(False, f"Your PC's Atlas does not have {name} yet - run "
                           "apply-patches.ps1 on the PC.")
 
 
@@ -926,11 +924,11 @@ def set_jarvis_calendar(on: bool, *, peer=None, local=None) -> Outcome:
     try:
         import jarvis_local_calendar as LC
     except Exception:
-        return _missing("the Jarvis calendar")
+        return _missing("the Atlas calendar")
     try:
         code, out = LC.handle_settings({"on": bool(on)})
     except Exception as exc:                # noqa: BLE001 - said, never swallowed
-        return Outcome(False, "The Jarvis calendar's setting could not be saved "
+        return Outcome(False, "The Atlas calendar's setting could not be saved "
                               f"({type(exc).__name__}).")
     return _say(code, out or {})
 
@@ -1253,7 +1251,7 @@ def _set_notify(key: str, on: bool, *, peer=None, local=None) -> Outcome:
         return _missing(_NOTIFY_PLAIN.get(key, "that notification setting"))
     limit_key = _NOTIFY_LIMIT[key]
     code, out = LIM.change({"key": limit_key, "value": bool(on)}, peer=peer, local=local)
-    return _say(code, out, on_ok=("Done." if on else "Done - Jarvis stays quiet about that."))
+    return _say(code, out, on_ok=("Done." if on else "Done - Atlas stays quiet about that."))
 
 
 def set_pc_alarm_sounds(on: bool, *, peer=None, local=None) -> Outcome:
@@ -1839,12 +1837,12 @@ def set_manner(manner: str, *, peer=None, local=None) -> Outcome:
     try:
         import jarvis_manner as MN
     except Exception:
-        return _missing("\"how jarvis talks\"")
+        return _missing("\"how atlas talks\"")
     code, out = MN.handle_set({"manner": manner})
     if code != 200 or not out.get("ok"):
-        return Outcome(False, "Jarvis could not change that setting just now.")
+        return Outcome(False, "Atlas could not change that setting just now.")
     word = "plainly" if manner == "plain" else "warmly and briefly"
-    return Outcome(True, f"Done - Jarvis now answers {word}.")
+    return Outcome(True, f"Done - Atlas now answers {word}.")
 
 
 # The typed answer's layout (jarvis_answer_style.py, 2026-11-25): the same
@@ -2037,7 +2035,7 @@ SETTINGS_ROWS: tuple = (
         'Match Windows light or dark mode',
         (
         'Daylight when Windows is light, your dark theme when it is dark.\n'
-        'A switch waits until Jarvis is idle, never mid-approval.\n'),
+        'A switch waits until Atlas is idle, never mid-approval.\n'),
         1,
         "appearance-card",
         "desktop",
@@ -2051,9 +2049,9 @@ SETTINGS_ROWS: tuple = (
         "floating-detail",
         'Floating face',
         (
-        "A small window, always on top, that shows only Jarvis's face -\n"
+        "A small window, always on top, that shows only Atlas's face -\n"
         'no text box. Drag it anywhere. Say "open a chat", or press\n'
-        'Alt+Space, to bring up the real Jarvis bar. Alt+Shift+F shows\n'
+        'Alt+Space, to bring up the real Atlas bar. Alt+Shift+F shows\n'
         'or hides this face (see Shortcuts below to change either key).\n'),
         2,
         "appearance-card",
@@ -2290,9 +2288,9 @@ SETTINGS_ROWS: tuple = (
         'Show the "Open the Atlas bar" button',
         (
         "On: the button sits beside the big window's own chat box, and\n"
-        'opens the Jarvis bar ready to type. Off: the button is not drawn\n'
+        'opens the Atlas bar ready to type. Off: the button is not drawn\n'
         'there. The chat box, its Send and the microphone button are\n'
-        'unchanged, and Alt+Space still opens the Jarvis bar.\n'),
+        'unchanged, and Alt+Space still opens the Atlas bar.\n'),
         18,
         "hud-window",
         "desktop",
@@ -2786,9 +2784,9 @@ BOOL_SETTINGS: tuple = (
     # phone post to. Its section is "learning": it is one of the learning
     # switches and it belongs in that card, not a new one.
     BoolSetting("learn_paraphrase",
-               ("saving facts in Jarvis's own words",
-                "saving facts even when Jarvis had to reword them",
-                "facts in Jarvis's own words", "reworded facts"),
+               ("saving facts in Atlas's own words",
+                "saving facts even when Atlas had to reword them",
+                "facts in Atlas's own words", "reworded facts"),
                "learning", set_learn_paraphrase),
     BoolSetting("lights_without_card",
                ("lights without asking", "lights, plugs and fans without a card",
@@ -2848,7 +2846,7 @@ BOOL_SETTINGS: tuple = (
     # behind it is a dead control. The typed switch is real now, and the
     # contract records the desktop/phone halves as planned, honestly.
     BoolSetting("jarvis_calendar",
-               ("local calendar", "the local calendar", "jarvis local calendar",
+               ("local calendar", "the local calendar", "atlas local calendar",
                 "my local calendar"),
                None, set_jarvis_calendar),
     BoolSetting("ask_before_every_search",
@@ -2950,8 +2948,8 @@ BOOL_SETTINGS: tuple = (
     # quiz is still unfinished. One row beside the other five PC-notification
     # switches, and cardless either way like them (`loosening="none"`).
     BoolSetting("pc_setup_notification",
-               ("the personalize jarvis reminder", "personalize jarvis reminder",
-                "the personalize jarvis notification",
+               ("the personalize atlas reminder", "personalize atlas reminder",
+                "the personalize atlas notification",
                 "the setup reminder", "the setup notification"),
                "notifications", set_pc_setup_notification),
     BoolSetting("pc_quiet_hours",
@@ -3347,10 +3345,10 @@ NOT_BY_ASKING: dict = {
     "voice-heard-sound": ("the i heard you sound", "i heard you sound",
                           "the short sound when i finish speaking",
                           "the listening sound"),
-    "hud-open-bar-show": ("the open the jarvis bar button", "the jarvis bar button"),
-    "supervise": ("let jarvis desktop start and stop jarvis", "desktop supervision",
+    "hud-open-bar-show": ("the open the atlas bar button", "the atlas bar button"),
+    "supervise": ("let atlas desktop start and stop atlas", "desktop supervision",
                   "supervision"),
-    "autostart": ("autostart", "auto start", "start jarvis when windows starts",
+    "autostart": ("autostart", "auto start", "start atlas when windows starts",
                   "start with windows", "run at startup", "start at login"),
     # NOT "face-auto": it is reachable by the per-device sentence, so its
     # refusal would be false. It has its own `device` kind - see the block above.
@@ -3628,8 +3626,7 @@ APP_SETTINGS: tuple = (
                pc_row="voice-heard-sound",
                noun='the "I heard you" sound'),
     AppSetting("open_bar_button", "The Open the Atlas bar button", (APP_PC,),
-               ("the open the atlas bar button", "the atlas bar button",
-                "the open the jarvis bar button", "the jarvis bar button"),
+               ("the open the atlas bar button", "the atlas bar button"),
                pc_row="hud-open-bar-show",
                noun="the Open the Atlas bar button"),
     AppSetting("theme", "Theme", (APP_PC, APP_PHONE),
@@ -4041,7 +4038,7 @@ def face_words() -> str:
         # Cannot read is NOT "nothing chosen": on a PC that has not applied
         # appearance.patch the face may still be stored by the clients, and
         # the honest answer is the write path's (run apply-patches.ps1).
-        return ("This PC's Jarvis cannot read the face yet - run "
+        return ("This PC's Atlas cannot read the face yet - run "
                 "apply-patches.ps1. I cannot say which face is stored.")
     if now == "no face chosen":
         return ("No face has been chosen, so each app draws its own default. "
@@ -4111,7 +4108,7 @@ def set_face(value: str, *, peer=None, local=None) -> Outcome:
     if fn is None:
         # Honesty path: the repo ships patches, and this PC may not have run
         # this one. Words, never a traceback and never a silent success.
-        return Outcome(False, "This PC's Jarvis cannot change the face by "
+        return Outcome(False, "This PC's Atlas cannot change the face by "
                               "asking yet - run apply-patches.ps1. Nothing was "
                               "changed.")
     code, out = fn(str(value))
@@ -4446,15 +4443,15 @@ NUMBER_SETTINGS: tuple = (
     # to three minutes", "make it three minutes") it is the CHANGE shape.
     NumberSetting(
         "live_idle_seconds",
-        ("how long jarvis live waits before it turns off",
-         "how long jarvis live waits when it hears nothing",
-         "how long before jarvis live turns off when it hears nothing",
-         "how long before jarvis live turns off",
-         "how long jarvis live waits",
-         "how long jarvis live keeps listening",
-         "how long jarvis live listens",
-         "the jarvis live timeout",
-         "the jarvis live quiet timeout",
+        ("how long atlas live waits before it turns off",
+         "how long atlas live waits when it hears nothing",
+         "how long before atlas live turns off when it hears nothing",
+         "how long before atlas live turns off",
+         "how long atlas live waits",
+         "how long atlas live keeps listening",
+         "how long atlas live listens",
+         "the atlas live timeout",
+         "the atlas live quiet timeout",
          "the live idle timeout",
          "the live quiet timeout",
          "the live timeout"),
@@ -4543,12 +4540,12 @@ CHOICE_SETTINGS: tuple = (
         "voice_strictness",
         # No name here starts with "voice"/"the voice": the universal control
         # `voice` (speed, built-in voice) claims those words first.
-        ("how strict the voice check is", "how strictly jarvis checks my voice",
+        ("how strict the voice check is", "how strictly atlas checks my voice",
          "the strictness of my voice check"),
         "voice", {"very strict": "very_strict", "strict": "very_strict",
                   "balanced": "balanced"},
         set_voice_strictness,
-        "how strictly Jarvis checks your voice (very strict, or balanced; balanced asks one card)"),
+        "how strictly Atlas checks your voice (very strict, or balanced; balanced asks one card)"),
     ChoiceSetting(
         "voice_private_answers",
         ("private answers by voice", "reading private answers aloud",
@@ -4559,7 +4556,7 @@ CHOICE_SETTINGS: tuple = (
         "whether private answers are read aloud on a voice check alone (aloud asks one card)"),
     ChoiceSetting(
         "voice_memory_answers",
-        ("what jarvis remembers aloud", "remembered facts aloud",
+        ("what atlas remembers aloud", "remembered facts aloud",
          "memory answers by voice"),
         "voice", {"on screen": "memory_on_screen", "only on screen": "memory_on_screen",
                   "aloud": "memory_aloud", "read aloud": "memory_aloud"},
@@ -4591,8 +4588,8 @@ CHOICE_SETTINGS: tuple = (
         "whether what is on your screen may be read aloud after a hands-free voice (aloud asks one card)"),
     ChoiceSetting(
         "hands_free_live_start",
-        ("how jarvis live starts by voice", "hands-free live", "starting live by voice"),
-        "voice", {"like hey jarvis": "live_like_hey_jarvis",
+        ("how atlas live starts by voice", "hands-free live", "starting live by voice"),
+        "voice", {"like hey atlas": "live_like_hey_jarvis",
                   "like the wake word": "live_like_hey_jarvis",
                   "button start only": "live_button_start_only",
                   "button only": "live_button_start_only",
@@ -4601,7 +4598,7 @@ CHOICE_SETTINGS: tuple = (
         "how much a voice-started Live is trusted (looser choices ask one card)"),
     ChoiceSetting(
         "live_end_rule",
-        ("when jarvis live ends", "when live ends", "ending jarvis live"),
+        ("when atlas live ends", "when live ends", "ending atlas live"),
         "voice", {"when app lock asks": "live_end_app_lock",
                   "app lock": "live_end_app_lock",
                   "when windows locks": "live_end_windows_lock",
@@ -4623,10 +4620,10 @@ CHOICE_SETTINGS: tuple = (
         "which model tells your voice from others (the newer, unmeasured one asks one card)"),
     ChoiceSetting(
         "voice_speed",
-        ("the voice speed", "how fast jarvis speaks", "jarvis's speed",
+        ("the voice speed", "how fast atlas speaks", "atlas's speed",
          "the speed of the voice"),
         "voice", _voice_speed_choices, set_voice_speed,
-        "how fast Jarvis speaks (slower, normal, faster)"),
+        "how fast Atlas speaks (slower, normal, faster)"),
     ChoiceSetting(
         "voice_speaker",
         # THE OWNER'S OWN WORDS (2026-10-28): "change your voice to Ashby" is
@@ -4636,29 +4633,29 @@ CHOICE_SETTINGS: tuple = (
         # answer from this list too. All of them end at the SAME cardless,
         # PC-wide setter the Settings picker calls - no new route, no tier, no
         # card (see set_voice_speaker's own note).
-        ("the built-in voice", "which voice jarvis uses", "jarvis's built-in voice",
-         "the voice jarvis speaks with", "the voice",
-         "your voice", "his voice", "jarvis's voice"),
+        ("the built-in voice", "which voice atlas uses", "atlas's built-in voice",
+         "the voice atlas speaks with", "the voice",
+         "your voice", "his voice", "atlas's voice"),
         "voices", _voice_speaker_choices, set_voice_speaker,
-        "which built-in voice Jarvis speaks with"),
+        "which built-in voice Atlas speaks with"),
     ChoiceSetting(
         "personality",
-        ("the personality", "the persona", "jarvis's personality",
+        ("the personality", "the persona", "atlas's personality",
          "the character", "which personality"),
         "manner", _personality_choices, set_personality,
-        "which of the ten personalities Jarvis speaks in (no card)"),
+        "which of the ten personalities Atlas speaks in (no card)"),
     ChoiceSetting(
         "focus_preset",
-        ("the focus preset", "jarvis's preset", "the model preset",
-         "which preset jarvis uses"),
+        ("the focus preset", "atlas's preset", "the model preset",
+         "which preset atlas uses"),
         "focus-presets", _preset_choices, set_focus_preset,
-        "which focus preset Jarvis runs (each apply raises its one card)"),
+        "which focus preset Atlas runs (each apply raises its one card)"),
     ChoiceSetting(
         "face",
-        ("the face", "your face", "jarvis's face", "jarvis face",
-         "which face jarvis wears", "the face jarvis wears"),
+        ("the face", "your face", "atlas's face", "atlas face",
+         "which face atlas wears", "the face atlas wears"),
         "appearance-card", _face_choices, set_face,
-        "which face Jarvis wears (the visual spec's own face names, no card)",
+        "which face Atlas wears (the visual spec's own face names, no card)",
         when_empty=("This PC has no list of faces yet - the file "
                     "jarvis-visual-spec.json is not in the backend folder, so "
                     "I cannot name a face. Nothing was changed.")),
@@ -4850,13 +4847,13 @@ CONTROL_FIELDS: dict = {
 #: the same setter, so nothing about the change itself differs. "the voice" and
 #: "jarvis's voice" stay here for the sentences that name no field.
 CONTROL_NAMES = {
-    "voice": ("the voice", "jarvis's voice", "jarvis voice", "voice"),
+    "voice": ("the voice", "atlas's voice", "atlas voice", "voice"),
     "captcha hand off": ("the captcha hand-off", "the captcha handoff",
                          "the hand-off", "the handoff", "the captcha",
                          "captcha hand-off", "captcha handoff", "hand-off", "handoff"),
     "focus preset": ("the focus preset", "focus preset", "the model preset"),
-    "face": ("which face jarvis wears", "the face jarvis wears", "your face",
-             "jarvis's face", "jarvis face", "the face", "face"),
+    "face": ("which face atlas wears", "the face atlas wears", "your face",
+             "atlas's face", "atlas face", "the face", "face"),
 }
 
 
@@ -5755,7 +5752,7 @@ DEVICE_AUTO_NAMES = (
 WEATHER_SOURCE_NAMES = (
     "the weather source",
     "weather source",
-    "which weather source jarvis uses",
+    "which weather source atlas uses",
     "the weather behind the face",
     "weather behind the face",
     "the weather",
@@ -6103,11 +6100,9 @@ SECTION_PLAIN = {
 #: old phrase, so "the hey atlas switch" was answered "no such setting". The
 #: Jarvis names stay: an existing PC is never re-pointed.
 _WAKE_WORD_NAMES = (
-    "the wake word", "wake word", "the wake word switch", "the hey jarvis switch",
-    "hey jarvis", "listening for hey jarvis", "waking jarvis by voice",
-    "waking jarvis with my voice",
-    "the hey atlas switch", "hey atlas", "listening for hey atlas",
-    "waking atlas by voice", "waking atlas with my voice",
+    "the wake word", "wake word", "the wake word switch", "the hey atlas switch",
+    "hey atlas", "listening for hey atlas", "waking atlas by voice",
+    "waking atlas with my voice",
 )
 
 
@@ -6133,13 +6128,13 @@ def set_wake_word(on: bool, *, peer=None, local=None) -> Outcome:
     try:
         import jarvis_speech as SP
     except Exception:
-        return _missing('the wake word ("hey Jarvis")')
+        return _missing('the wake word ("hey Atlas")')
     try:
         got = SP.set_wake_enabled(bool(on))
     except Exception:
-        return Outcome(False, "Jarvis could not change the wake word just now.")
+        return Outcome(False, "Atlas could not change the wake word just now.")
     if not isinstance(got, dict):
-        return Outcome(False, "Jarvis could not change the wake word just now.")
+        return Outcome(False, "Atlas could not change the wake word just now.")
     said = str(got.get("message") or got.get("error") or "").strip()
     pending = bool(got.get("pending"))
     if got.get("ok") and pending:
@@ -6154,7 +6149,7 @@ def set_wake_word(on: bool, *, peer=None, local=None) -> Outcome:
 #: Which browser Jarvis uses - `jarvis_browser_engine.MODES`, three choices.
 _BROWSER_MODE_NAMES = (
     "the browser mode", "browser mode", "the browser engine mode",
-    "which browser jarvis uses", "the browser jarvis uses", "the default browser",
+    "which browser atlas uses", "the browser atlas uses", "the default browser",
 )
 
 #: The three in plain words, for a refusal that lists them. The ids come from
@@ -6209,7 +6204,7 @@ def set_browser_mode(value: str, *, peer=None, local=None) -> Outcome:
     try:
         code, out = BE.handle_post({"mode": str(value)})
     except Exception:
-        return Outcome(False, "Jarvis could not change which browser it uses just now.")
+        return Outcome(False, "Atlas could not change which browser it uses just now.")
     out = out if isinstance(out, dict) else {}
     if code >= 400 or out.get("ok") is False:
         return Outcome(False, str(out.get("error") or "That did not work."))
@@ -6223,7 +6218,7 @@ def set_browser_mode(value: str, *, peer=None, local=None) -> Outcome:
         # run" -> "the windowless browser when it can run"), so the sentence
         # reads as one sentence and the module's own words are unchanged.
         said_title = title[:1].lower() + title[1:]
-        return Outcome(True, f"Done - which browser Jarvis uses is now {said_title}. "
+        return Outcome(True, f"Done - which browser Atlas uses is now {said_title}. "
                              "That is a PC setting, so both apps follow it, and "
                              "it needed no card.")
     return _say(code, out)
@@ -6232,9 +6227,9 @@ def set_browser_mode(value: str, *, peer=None, local=None) -> Outcome:
 def browser_mode_bad_words(words: str = "") -> str:
     """The honest answer when the mode named is not one of the three."""
     asked = " ".join(str(words or "").split())[:60]
-    lead = (f'"{asked}" is not one of the browsers Jarvis can use.' if asked
-            else "That is not one of the browsers Jarvis can use.")
-    return (f"{lead} Which browser Jarvis uses can be {_BROWSER_MODE_PLAIN[0]}, "
+    lead = (f'"{asked}" is not one of the browsers Atlas can use.' if asked
+            else "That is not one of the browsers Atlas can use.")
+    return (f"{lead} Which browser Atlas uses can be {_BROWSER_MODE_PLAIN[0]}, "
             f"the {_BROWSER_MODE_PLAIN[1]} browser, or the "
             f"{_BROWSER_MODE_PLAIN[3]} one - say for example \"set the browser "
             f"to headless\".")
@@ -6280,13 +6275,13 @@ _OTHER_REACHABLE: tuple = (
     ("how much of an approval card is shown", "approval cards", 1,
      "jarvis_card_summary"),
     # jarvis_arbiter.py, reached from jarvis_quick.py
-    ("how many times a day Jarvis may speak up, and when the brief arrives",
-     "when Jarvis speaks up", 2, "jarvis_arbiter"),
+    ("how many times a day Atlas may speak up, and when the brief arrives",
+     "when Atlas speaks up", 2, "jarvis_arbiter"),
     # jarvis_manner.py, reached from jarvis_quick.py. The phrase needs its
     # "from now on" prefix: _TO_PLAIN is only consulted after _FROM_NOW_ON, so
     # a bare "be plainer" reaches the model instead. Verified, not assumed.
-    ("how Jarvis talks: warm and brief, or plain (say \"from now on, be "
-     "plainer\")", "how Jarvis talks", 1, "jarvis_manner"),
+    ("how Atlas talks: warm and brief, or plain (say \"from now on, be "
+     "plainer\")", "how Atlas talks", 1, "jarvis_manner"),
     # jarvis_menus.HIDEABLE, reached from jarvis_quick.py. ONE setting, not 86:
     # HIDEABLE lists the menus it can be applied to, and the setting is
     # "show/hide a menu" with the menu as its parameter.
@@ -6307,7 +6302,7 @@ _OTHER_REACHABLE: tuple = (
     # Which browser Jarvis uses: automatic, the visible browser, or the
     # windowless one (jarvis_browser_engine.MODES, POST /api/browser/engine
     # with {"mode": ...}). A local behaviour choice, at once, no card.
-    ("which browser Jarvis uses: automatic, visible or windowless", "the browser",
+    ("which browser Atlas uses: automatic, visible or windowless", "the browser",
      1, "jarvis_browser_engine"),
 )
 

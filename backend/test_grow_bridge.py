@@ -66,7 +66,7 @@ SAFETY = {
     "never diagnose": "never diagnose, prescribe, or advise on medicine",
     "never call yourself a therapist": "never call yourself a therapist",
     "crisis goes to a real person": "a real person can help",
-    "harm is bigger than Jarvis": "bigger than Jarvis",
+    "harm is bigger than Atlas": "bigger than Atlas",
     "no therapy record": "no therapy record",
 }
 
@@ -130,10 +130,10 @@ def t_the_crisis_sentence_is_intact():
     """The single most important sentence in the manner: harm goes to a real
     person, and the preset never pretends to be one."""
     block = reflect()["prompt_block"]
-    check("it says plainly that harm is bigger than Jarvis",
-          "If harm comes up, say it is bigger than Jarvis" in block, block)
+    check("it says plainly that harm is bigger than Atlas",
+          "If harm comes up, say it is bigger than Atlas" in block, block)
     check("... and that a real person can help", "a real person can help" in block, block)
-    check("... and that Jarvis is not a therapist",
+    check("... and that Atlas is not a therapist",
           "never call yourself a therapist" in block, block)
     hint = reflect()["post_history_hint"].lower()
     for word in CRISIS_WORDS:
@@ -155,8 +155,9 @@ def t_the_block_budget_is_untouched():
           own <= 750, f"{own} chars")
     check("... and within 750 with the longest word on every dial",
           dial <= 750, f"{dial} chars")
+    # 347, not 348: the block names Atlas, one letter shorter than Jarvis (2026-12-13).
     check("... and the block itself was not lengthened to carry GROW",
-          len(preset["prompt_block"]) == 348, f"{len(preset['prompt_block'])} chars")
+          len(preset["prompt_block"]) == 347, f"{len(preset['prompt_block'])} chars")
 
 
 def t_both_shipped_copies_and_the_contract_agree():

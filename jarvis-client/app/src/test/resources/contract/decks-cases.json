@@ -362,7 +362,7 @@
    "no_answer": "There is no answer to compare with, so it is marked Again."
   },
   "key_label_model": "Answer key written by the model",
-  "spanish_notice": "Jarvis cannot recognise a crisis message written in Spanish. If you are in danger, call or text 988, or 911."
+  "spanish_notice": "Atlas cannot recognise a crisis message written in Spanish. If you are in danger, call or text 988, or 911."
  },
  "ratings": [
   "again",
@@ -571,7 +571,7 @@
     "key_source": "model",
     "level": "B1",
     "mode": "spanish",
-    "notice": "Jarvis cannot recognise a crisis message written in Spanish. If you are in danger, call or text 988, or 911.",
+    "notice": "Atlas cannot recognise a crisis message written in Spanish. If you are in danger, call or text 988, or 911.",
     "questions": [
      {
       "kind": "blank",
@@ -618,7 +618,7 @@
   "exercise_complete": "Finish the sentence",
   "exercise_mixed": "Mixed",
   "exercise_translate": "Translate",
-  "guess_label": "Jarvis's guess",
+  "guess_label": "Atlas's guess",
   "keep_back_placeholder": "Type the answer in your own words",
   "keep_button": "Keep these questions",
   "keep_cancel": "Cancel",
@@ -644,7 +644,7 @@
   "passage_from_text": "From the text",
   "pause": "Pause",
   "per_deck_note": "New cards a day is shared by every deck, so the decks can show more cards ready than the total above.",
-  "quiz_intro": "Paste some text and Jarvis writes a few questions about it. Your answers are marked by the model on this PC. Nothing is saved unless you choose Keep, nothing is learned, and nothing leaves this PC.",
+  "quiz_intro": "Paste some text and Atlas writes a few questions about it. Your answers are marked by the model on this PC. Nothing is saved unless you choose Keep, nothing is learned, and nothing leaves this PC.",
   "radar_heading": "Cards fading",
   "rating_again": "Didn't remember",
   "rating_easy": "Easy",
@@ -658,7 +658,7 @@
   "save": "Save",
   "section_title": "My study decks",
   "show_answer": "Show answer",
-  "spanish_intro": "Type your answers in Spanish. Paste some Spanish text of your own and the questions come from it, or leave the box empty and Jarvis writes the sentences. Nothing is saved unless you choose Keep, nothing is learned, and nothing leaves this PC.",
+  "spanish_intro": "Type your answers in Spanish. Paste some Spanish text of your own and the questions come from it, or leave the box empty and Atlas writes the sentences. Nothing is saved unless you choose Keep, nothing is learned, and nothing leaves this PC.",
   "spanish_placeholder": "Paste Spanish text (optional)",
   "start_button": "Write questions",
   "stop": "Stop",

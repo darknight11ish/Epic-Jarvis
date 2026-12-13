@@ -1068,7 +1068,7 @@ fun BrainScreen(
                         Probed(
                             "Findings",
                             brain.initiative,
-                            "What Jarvis noticed on its own",
+                            "What Atlas noticed on its own",
                             brain.initiativeRead,
                             retry,
                             emptyNote = remember(brain.initiative) { initiativeNote(brain.initiative) },

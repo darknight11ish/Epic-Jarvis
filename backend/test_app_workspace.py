@@ -137,11 +137,11 @@ def main():
         W.discard("notes", empty_id)
 
         # --- apps in Projects: who wrote a task, and what the card says ----
-        made = W.start_task("notes", "From Jarvis")
+        made = W.start_task("notes", "From Atlas")
         tj = made["task"]
-        check("a task started with no source is Jarvis's", made["source"] == "jarvis" and
+        check("a task started with no source is Atlas's", made["source"] == "jarvis" and
               W.list_tasks("notes")[0]["source"] == "jarvis")
-        W.apply_change("notes", tj, [("write", "j.txt", "by jarvis\n")], "Jarvis wrote it")
+        W.apply_change("notes", tj, [("write", "j.txt", "by jarvis\n")], "Atlas wrote it")
         card = W.describe(W.plan_merge("notes", tj))
         check("a Jarvis-written change's card has no pasted line",
               W.PASTED_LINE not in card and W.plan_merge("notes", tj).source == "jarvis")
@@ -186,7 +186,7 @@ def main():
         # --- git attributes must not hide a change from the card -----------
         # (audit 2026-09-29: with `* -diff` in main, git printed "Binary files
         # differ" for every later change, so the card showed no content.)
-        check("Jarvis's own note is protected whatever the letter case (Windows)",
+        check("Atlas's own note is protected whatever the letter case (Windows)",
               refused(W.apply_change, "notes", W.start_task("notes", "Case")["task"],
                       [("write", ".Jarvis-App.json", "{}")], "case"))
         for tt in [x["task"] for x in W.list_tasks("notes")]:
@@ -212,7 +212,7 @@ def main():
         info = W.main_info("notes")
         check("main_info: a short commit, the subject, a time, a count of versions",
               len(info["head"]) == 7 and info["head"] == W.main_head("notes")[:7] and
-              info["subject"].startswith("Jarvis: ") and isinstance(info["at"], float) and
+              info["subject"].startswith("Atlas: ") and isinstance(info["at"], float) and
               info["versions"] >= 3, repr(info))
         check("main_info of an app that is not there is refused",
               refused(W.main_info, "ghost"))

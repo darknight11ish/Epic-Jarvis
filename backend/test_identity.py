@@ -100,7 +100,7 @@ PHRASINGS = (
     "are you lonely",
     "what model do you use",
     "what AI is this",
-    "hey Jarvis, who are you",
+    "hey Atlas, who are you",
 )
 
 NEAR_MISSES = (

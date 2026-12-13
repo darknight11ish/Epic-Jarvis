@@ -296,7 +296,7 @@ def t_a_model_answer_can_never_toggle_it():
     # AFTER the fact; none may reach the switch's setter.
     for sentence in ("I have turned off read aloud for you.",
                      "Read replies out loud is now off, as you asked.",
-                     "Jarvis stopped reading your replies out loud."):
+                     "Atlas stopped reading your replies out loud."):
         got = _match(sentence)
         check(f"a model sentence {sentence!r} is not the switch command",
               got != "read_aloud_set", got)

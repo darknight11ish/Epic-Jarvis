@@ -176,7 +176,7 @@ const CHECK_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(12);
 /// version, in the first line the desktop half emits, and in the chat line an
 /// approved update starts with.
 pub const INSTALL_CLOSES_AND_RESTARTS: &str =
-    "Jarvis closes while this installs, and starts again by itself when it is \
+    "Atlas closes while this installs, and starts again by itself when it is \
      done. Save anything you are working on first.";
 
 /// What a check found. Serialised straight into the Settings window.
@@ -840,7 +840,7 @@ async fn update_both_from_tray(app: AppHandle, version: &str) {
             commands::notify(
                 &app,
                 "Atlas updated",
-                "Both halves are updated. Restart Jarvis to run the new version.",
+                "Both halves are updated. Restart Atlas to run the new version.",
             );
         }
         Ok(outcome) => {
@@ -855,7 +855,7 @@ async fn update_both_from_tray(app: AppHandle, version: &str) {
                 .map(|step| step.step.as_str())
                 .collect();
             let needs_restart = if outcome.restart_needed {
-                " Jarvis needs a restart before the backend is back; Settings, then \
+                " Atlas needs a restart before the backend is back; Settings, then \
                  Updates, has the Restart button."
             } else {
                 ""
@@ -1029,7 +1029,7 @@ async fn prepare_desktop_half(
         // No record means no honest ending: the desktop half would vanish with
         // nothing left behind to read. Refusing is the smaller failure.
         return Err(
-            "Jarvis could not find the folder where its update record has to go, so it \
+            "Atlas could not find the folder where its update record has to go, so it \
              did not start the installer. Nothing was changed."
                 .to_string(),
         );
@@ -1162,14 +1162,14 @@ fn write_desktop_record(
     };
     write_pending(record, &pending).map_err(|err| {
         format!(
-            "Jarvis could not write its update record ({err}), so it did not start the \
+            "Atlas could not write its update record ({err}), so it did not start the \
              installer. Nothing was changed."
         )
     })?;
     if read_pending(record) != Some(pending) {
         clear_pending(record);
         return Err(
-            "Jarvis wrote its update record but could not read it back, so it did not \
+            "Atlas wrote its update record but could not read it back, so it did not \
              start the installer. Nothing was changed."
                 .to_string(),
         );
@@ -1466,7 +1466,7 @@ pub fn ending_words(
             running,
             backend,
         } => format!(
-            "The Windows installer for {target} was started, but Jarvis came back as \
+            "The Windows installer for {target} was started, but Atlas came back as \
              {running} (it was {from} when the installer started), so the desktop half \
              has not taken effect - it may have been cancelled, or it may still be \
              running.{} {halves}",
@@ -1478,7 +1478,7 @@ pub fn ending_words(
             running,
             backend,
         } => format!(
-            "Jarvis is running {running}; an installer for {target} was started from \
+            "Atlas is running {running}; an installer for {target} was started from \
              {from}. This launch cannot say which version the installer left, so check \
              Settings, then Updates.{} {halves}",
             backend_missing_sentence(backend)
@@ -1562,7 +1562,7 @@ fn before_installer_runs(app: &AppHandle, path: &Path) {
             BeforeInstaller::MarkLaunched => mark_launched(path),
         }
     }
-    let words = "Installing Jarvis Desktop now. Jarvis is closing, and the next start says \
+    let words = "Installing Jarvis Desktop now. Atlas is closing, and the next start says \
                  whether the desktop half finished.";
     crate::logfile::log(&format!("[jarvis] {words}"));
     announce_step(app, &Step::running(STEP_DESKTOP, words));
@@ -2210,7 +2210,7 @@ pub async fn update_both(app: AppHandle, mode: String) -> Result<BothOutcome, St
     let desktop_step = match install_now(&app, ready).await {
         Ok(target) => Step::ok(
             STEP_DESKTOP,
-            format!("Jarvis Desktop {target} is installed. Restart Jarvis to run it."),
+            format!("Jarvis Desktop {target} is installed. Restart Atlas to run it."),
         ),
         Err(err) => Step::failed(
             STEP_DESKTOP,
@@ -2859,7 +2859,7 @@ pub async fn run_approved_update(app: AppHandle) {
             say_in_hud(
                 &app,
                 "ok",
-                "Both halves are updated. Restarting Jarvis now.",
+                "Both halves are updated. Restarting Atlas now.",
             );
             // Let the line reach the page before the process goes; the restart
             // is what the card promised, and the new executable only runs
@@ -2878,7 +2878,7 @@ pub async fn run_approved_update(app: AppHandle) {
                 .map(|s| s.step.as_str())
                 .collect();
             let needs_restart = if outcome.restart_needed {
-                " Jarvis needs a restart before the backend is back; Settings, then \
+                " Atlas needs a restart before the backend is back; Settings, then \
                  Updates, has the Restart button."
             } else {
                 ""
@@ -3814,7 +3814,7 @@ mod tests {
             "files and version are updated",
             "VERSION file reads 0.2.488",
             "full check did not finish",
-            "Restart Jarvis",
+            "Restart Atlas",
             "will read IN SYNC",
             "_jarvis-logs",
         ] {

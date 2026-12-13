@@ -49,7 +49,7 @@ const check = async (name, fn) => {
 
 const NOW = Math.floor(Date.now() / 1000);
 const LIST = [
-  { id: 12, text: "Is building Jarvis, a local assistant.", saved_at: NOW - 300,
+  { id: 12, text: "Is building Atlas, a local assistant.", saved_at: NOW - 300,
     provenance: "typed", device: "desktop" },
   { id: 11, text: "We call the printer 'the beast'", saved_at: NOW - 7200,
     provenance: "voice", device: "phone" },

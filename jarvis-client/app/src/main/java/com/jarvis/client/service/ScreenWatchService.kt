@@ -496,7 +496,7 @@ class ScreenWatchService : Service() {
             manager.createNotificationChannel(
                 NotificationChannel(
                     CHANNEL_ID,
-                    "Jarvis is watching",
+                    "Atlas is watching",
                     // Low: a status line for as long as the screen is shared, never a sound.
                     NotificationManager.IMPORTANCE_LOW,
                 ).apply {

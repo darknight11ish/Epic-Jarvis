@@ -1020,7 +1020,7 @@ def audit_fixes_are_in():
     # a value for it (before 2026-11-03 nothing called find_number_setting_words
     # from jarvis_agent at all).
     number = REG.find_number_setting_words(
-        "how long jarvis live waits before it turns off")
+        "how long atlas live waits before it turns off")
     check("the ONE number setting is named by its own words",
           number is not None and number.key == "live_idle_seconds")
     import jarvis_agent as AGENT

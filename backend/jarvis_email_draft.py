@@ -167,12 +167,12 @@ TIMEOUT = 30.0
 SMTP_POLICY = _SMTP.clone(cte_type="7bit")
 
 #: What saying no costs. Always on the card.
-IF_REFUSED = "nothing is saved, and Jarvis tells you it was not saved."
+IF_REFUSED = "nothing is saved, and Atlas tells you it was not saved."
 
 #: What the result says when a save may or may not have gone through.
 MAYBE_SAVED = ("The mail server stopped answering after the draft was handed over, so "
-              "Jarvis cannot tell whether it was saved. Check your Drafts folder before "
-              "asking again - Jarvis never retries, so it cannot go twice by itself.")
+              "Atlas cannot tell whether it was saved. Check your Drafts folder before "
+              "asking again - Atlas never retries, so it cannot go twice by itself.")
 
 #: The mailbox names tried, in order, ONLY when no server-flagged \\Drafts
 #: mailbox is found (see _find_drafts_mailbox). Plain ASCII, most common
@@ -235,7 +235,7 @@ def settings() -> Settings:
                  f"Manager either - saving a draft uses the same account as reading "
                  f"email, and there is none")
     if not valid_address(sender):
-        return s(f"{USER_ENV} is not an email address, so Jarvis cannot tell which "
+        return s(f"{USER_ENV} is not an email address, so Atlas cannot tell which "
                  f"address the draft is from")
     if not has_password:
         return s(f"{PASSWORD_ENV} is not set, and nothing is saved in Windows "
@@ -453,7 +453,7 @@ def plan(to=None, cc=None, subject: str = "", body: str = "",
         cats = ", ".join(classed.get("categories") or []) or "sensitive information"
         if tier == 1:
             return refused(
-                f"this draft contains {cats}, which never goes out from Jarvis - "
+                f"this draft contains {cats}, which never goes out from Atlas - "
                 "card numbers, government ids, stored passwords, API keys and "
                 "pairing tokens are refused even when you ask. Nothing is saved.")
         return refused(
@@ -486,7 +486,7 @@ def describe(p: Plan) -> str:
     WHOLE draft - never a summary - then where it is saved and what saying
     no costs. Never sent: the card says so, twice."""
     if not p.ready:
-        return (f"Jarvis would like to save an email draft, but {p.problem}. "
+        return (f"Atlas would like to save an email draft, but {p.problem}. "
                 f"Nothing would be saved.")
     lines = [
         "Save this email draft to your Drafts folder? It is only saved if you approve, "
@@ -508,7 +508,7 @@ def describe(p: Plan) -> str:
         "",
         "No attachments.",
         f"It is saved to your Drafts folder on {p.host}, port {p.port}, encrypted "
-        f"(IMAP over SSL/TLS). Jarvis logs in there as {p.sender}; your password goes "
+        f"(IMAP over SSL/TLS). Atlas logs in there as {p.sender}; your password goes "
         f"to that server and nowhere else.",
         "It stays in your Drafts folder until you open it, change it if you like, and "
         "send it yourself - or delete it.",
@@ -596,7 +596,7 @@ def view(*, tools_enabled: Optional[Callable[[], set]] = None,
         said = f"Set up ({route}), but {tier_why}."
     elif not on:
         state = "tool_off"
-        said = (f"Set up ({route}). Jarvis does not offer to save drafts until "
+        said = (f"Set up ({route}). Atlas does not offer to save drafts until "
                 f"\"{TOOL}\" is added to [tools].enabled in jarvis-framework.toml "
                 f"on the PC.")
     else:
@@ -717,7 +717,7 @@ def _default_append(p: Plan, data: bytes, password: str, phase: list) -> dict:
         mailbox = _find_drafts_mailbox(conn)
         if not mailbox:
             raise DraftsFolderNotFound(
-                "Jarvis could not find a Drafts folder on this mail server")
+                "Atlas could not find a Drafts folder on this mail server")
         phase[0] = "append"
         typ, resp = conn.append(mailbox, "(\\Draft)", imaplib.Time2Internaldate(time.time()),
                                 data)

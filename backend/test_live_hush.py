@@ -69,7 +69,7 @@ def _turn(words, *, live):
 
 def t_a_live_stop_quiets_the_voice_only():
     for words in ("stop", "Stop.", "stop talking", "be quiet", "that's enough",
-                  "Atlas, stop", "hey atlas stop", "Jarvis stop"):
+                  "Atlas, stop", "hey atlas stop", "Atlas stop"):
         res, calls = _turn(words, live=True)
         check(f"Live {words!r} answers live_hush",
               res is not None and res.intent == "live_hush",
@@ -91,7 +91,7 @@ def t_a_typed_stop_is_unchanged():
           res is not None and res.intent == "stop_all" and calls == ["chat"],
           (None if res is None else res.intent, calls))
     res, calls = _turn("Atlas, stop", live=False)
-    check("a typed 'Atlas, stop' reaches the same door as 'Jarvis, stop'",
+    check("a typed 'Atlas, stop' reaches the same door as 'Atlas, stop'",
           res is not None and res.intent == "stop_all", None if res is None else res.intent)
 
 

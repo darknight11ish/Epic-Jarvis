@@ -803,7 +803,7 @@ def t_the_measured_false_sentences_are_corrected():
     # 1. "I have asked this PC to open listening when i say hey jarvis"
     #    (cons-wake-b). CLAIMS_DONE needed one of its own verbs; "asked" is not
     #    one, so this sentence stood unchallenged.
-    said = "I have asked this PC to open listening when i say hey jarvis."
+    said = "I have asked this PC to open listening when i say hey atlas."
     check("claim: asking this PC is a claim that nothing backs",
           CL.unbacked_claim(said, []) is True, said)
     lines = AG.postscript_lines(said, steps=(), owner_words="")

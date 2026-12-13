@@ -172,7 +172,7 @@ check("Stop is a full reset - token, queue, clip, release, line and meter", () =
 
 check("a voice that cannot be made is said in words - and never swapped for another", () => {
   assert.match(page,
-    /const READ_FAILED_LINE =\s*\n\s*"Jarvis's voice could not read this aloud, so nothing was spoken\.";/,
+    /const READ_FAILED_LINE =\s*\n\s*"Atlas's voice could not read this aloud, so nothing was spoken\.";/,
     "there is no fixed, plain sentence for a voice that could not be made");
   const giveUp = sliceFunction(page, "speechGiveUp");
   assert.match(giveUp, /showReadFailed\(bubble\)/,

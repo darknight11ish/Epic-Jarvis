@@ -104,7 +104,7 @@ export function describeOpenBar(on) {
    step, and the same DOM ids are in the document in every mode.
 
    WHERE IT IS KEPT, AND WHY THE SAME PLACE AS THE OPEN-BAR SWITCH ABOVE. It is
-   a per-computer cosmetic choice with no effect on what Jarvis does, so it
+   a per-computer cosmetic choice with no effect on what Atlas does, so it
    lives in the HUD window origin's `localStorage` under the key below -
    exactly the mechanism the "Open the Atlas bar" button setting already uses,
    and the same reason: one key, read by the Settings window that changes it and
@@ -142,7 +142,7 @@ export const HUD_LAYOUT_INFO = {
     label: "Command Cockpit",
     blurb:
       "Three-column tactical deck: navigation and the brain switcher on the "
-      + "left, the Jarvis core and conversation in the middle, and Bento "
+      + "left, the Atlas core and conversation in the middle, and Bento "
       + "inspector cards on the right.",
     glyph: "\u229e",
   },

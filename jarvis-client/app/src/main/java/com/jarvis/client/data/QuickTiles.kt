@@ -194,7 +194,7 @@ object QuickTiles {
         /** Ask Android to unlock the phone first, then do it (App lock on, phone locked). */
         data object UnlockThenRun : Decision
 
-        /** Open Jarvis on the briefing: App lock, if on, asks first. */
+        /** Open Atlas on the briefing: App lock, if on, asks first. */
         data object OpenBriefing : Decision
 
         /** No action chosen for this slot: open Settings at this section. */
@@ -240,7 +240,7 @@ object QuickTiles {
     /**
      * A HOME-SCREEN WIDGET button only, never a tile (the owner, 2026-09-28:
      * "under App lock, the widgets' buttons open the locked app first ...
-     * they do not act on their own"). True when this button must open Jarvis
+     * they do not act on their own"). True when this button must open Atlas
      * - which asks for the unlock - instead of doing anything: App lock is
      * on (or cannot be read: [appLock] null fails closed). Stop everything is
      * the one exception, as everywhere else here: it only makes Jarvis do

@@ -5,7 +5,7 @@
      for the same reason too, not Glance's spinner (owner's report,
      2026-10-27; see app/proguard-rules.pro). updatePeriodMillis is the
      launcher's half-hour floor: the widget also redraws whenever the link, a
-     timer or reminder, or the saved widgets change while Jarvis is running. -->
+     timer or reminder, or the saved widgets change while Atlas is running. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:initialLayout="@layout/widget_initial"
     android:previewLayout="@layout/widget_initial"

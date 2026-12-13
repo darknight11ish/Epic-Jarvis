@@ -179,10 +179,10 @@ def t_each_detail_shape_answers_from_the_rows_own_fields():
 
 
 def t_can_x_do_y_answers_only_from_xs_own_text():
-    yes = FG.can_do("galaxy", "a map of what Jarvis knows")
+    yes = FG.can_do("galaxy", "a map of what Atlas knows")
     check("a capability in the row is answered with the row's own words",
           yes.get("kind") == "feature"
-          and "map of what Jarvis knows" in words_of(yes)
+          and "map of what Atlas knows" in words_of(yes)
           and "not listed" not in words_of(yes), words_of(yes)[:320])
     no = FG.can_do("galaxy", "send an email")
     check("a capability NOT in the row says so plainly and gives its limits",
@@ -220,7 +220,7 @@ def t_every_alias_and_the_new_rows_are_detail_answerable():
     check(f"every source alias ({sum(len(r.get('aliases') or ()) for r in SOURCE)}) "
           "resolves in detail to its own row", not bad, bad[:8])
     for title, fid in (("File from your PC", "file-from-pc"),
-                       ("Protected from Jarvis", "protected-items"),
+                       ("Protected from Atlas", "protected-items"),
                        ("Create and customize your notes", "notes-editor")):
         row = next((r for r in SOURCE if r["title"] == title), None)
         check(f"the newer row {title!r} exists in the catalogue", row is not None,

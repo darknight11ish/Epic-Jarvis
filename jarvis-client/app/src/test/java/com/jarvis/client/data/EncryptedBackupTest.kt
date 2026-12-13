@@ -243,7 +243,7 @@ class EncryptedBackupTest {
     }
 
     @Test
-    fun `a file that is not a Jarvis backup is refused before any key work`() {
+    fun `a file that is not an Atlas backup is refused before any key work`() {
         val sealed = seal(snapshotJson())
         sealed[0] = 'X'.code.toByte()
         try {

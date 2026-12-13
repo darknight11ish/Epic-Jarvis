@@ -40,11 +40,11 @@ pub(crate) const PATH: &str = "/api/big-coder";
 
 /// A PC whose backend predates the big coding model's route (the same sentence
 /// shape the settings page uses for other missing modules).
-pub(crate) const MISSING: &str = "Your PC's Jarvis does not have the big coding model yet. \
-     On the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1. Then restart Jarvis.";
+pub(crate) const MISSING: &str = "Your PC's Atlas does not have the big coding model yet. \
+     On the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1. Then restart Atlas.";
 
 /// Turning it ON raises a card, so it waits for a live link (rule 4).
-const STALE_HELD: &str = "The connection to Jarvis is catching up, so turning the big coding \
+const STALE_HELD: &str = "The connection to Atlas is catching up, so turning the big coding \
      model on is held until it does - try again in a moment.";
 
 /// OFF is one write with no card; ten seconds is plenty.

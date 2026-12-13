@@ -200,7 +200,7 @@ await check("§4.1 the Memory tab's three-button hierarchy, and Keep's one rule 
 });
 
 await check("§5.1/§5.2 the page's own plain words and the density rules", () => {
-  assert.ok(HUD.includes(">Ask Jarvis a question to see speed stats<"),
+  assert.ok(HUD.includes(">Ask Atlas a question to see speed stats<"),
     "the idle telemetry still shows a row of em dashes");
   assert.doesNotMatch(HUD, />No turns yet this session</,
     "the old developer-facing telemetry line is still there");

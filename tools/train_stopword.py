@@ -55,7 +55,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 sys.path.insert(0, str(REPO / "backend"))
 
-POS = ["Stop.", "Stop!", "Stop.", "Stop!", "Jarvis, stop.", "Okay, stop.", "Stop it.", "Stop, stop."]
+POS = ["Stop.", "Stop!", "Stop.", "Stop!", "Atlas, stop.", "Okay, stop.", "Stop it.", "Stop, stop."]
 # Words and phrases that sound close to "stop" or contain its sounds.
 CONFUSE = ["Top.", "Shop.", "Stuff.", "Step.", "Spot.", "Stock.", "Stomp.", "Stoop.", "Store.",
            "Stuck.", "Star.", "Stone.", "Scott.", "Hot pot.", "Drop it.", "Stay.", "Stuffed.",

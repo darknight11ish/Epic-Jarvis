@@ -28,7 +28,7 @@ object LookGate {
 
     /** The outcome of one gesture. */
     sealed class Outcome {
-        /** The owner's setting is off: just open Jarvis, as always. */
+        /** The owner's setting is off: just open Atlas, as always. */
         object Off : Outcome()
 
         /** Not looked at, with the plain sentence saying why. */

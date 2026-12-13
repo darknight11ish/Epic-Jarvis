@@ -258,7 +258,7 @@ export class JarvisClient {
     };
     for (let attempt = 1; attempt <= POLL_MAX_ATTEMPTS; attempt++) {
       if (shouldContinue && !shouldContinue()) {
-        return { ...last, message: "Stopped checking because the Jarvis panel closed. The write may still have happened." };
+        return { ...last, message: "Stopped checking because the Atlas panel closed. The write may still have happened." };
       }
       await sleep(pollDelayMs(attempt));
       const { status, body } = await this.send("GET", ROUTES.change, { id: jobId });

@@ -538,7 +538,7 @@ pub fn bound_ending_words(bound: &RunBound, read_back: &VersionReadBack) -> Stri
         words.push_str(&format!(
             " The backend's files and version are updated: its VERSION file reads {}, the \
              version Jarvis Desktop {} runs. The full check did not finish within the \
-             bound, so the two halves are not claimed to match yet. Restart Jarvis and it \
+             bound, so the two halves are not claimed to match yet. Restart Atlas and it \
              will read IN SYNC.",
             read_back.after.as_deref().unwrap_or(""),
             read_back.desktop.trim()
@@ -640,12 +640,12 @@ pub fn backend_folder(
         return (Some(typed.to_string()), Some("set on this card"));
     }
     if let Some(dir) = folder_of_hud(args) {
-        return (Some(dir), Some("the folder this app starts Jarvis from"));
+        return (Some(dir), Some("the folder this app starts Atlas from"));
     }
     if let Some(dir) = cwd.map(str::trim).filter(|c| !c.is_empty()) {
         return (
             Some(dir.to_string()),
-            Some("the working folder this app starts Jarvis in"),
+            Some("the working folder this app starts Atlas in"),
         );
     }
     if let Some(dir) = env.map(str::trim).filter(|e| !e.is_empty()) {
@@ -711,7 +711,7 @@ pub fn refuse(
     };
     if !script_is_file {
         return Some(format!(
-            "{repo} has no scripts\\apply-patches.ps1 in it, so it is not the Jarvis \
+            "{repo} has no scripts\\apply-patches.ps1 in it, so it is not the Atlas \
              program folder. Nothing was changed."
         ));
     }
@@ -719,7 +719,7 @@ pub fn refuse(
         return Some(
             "This app does not know where your backend folder is, so it cannot update the \
              backend. It is the folder holding jarvis_hud.py - the one this app starts \
-             Jarvis from. Set it above, or run scripts\\install-backend.ps1 on this PC \
+             Atlas from. Set it above, or run scripts\\install-backend.ps1 on this PC \
              once. Nothing was changed."
                 .to_string(),
         );
@@ -1259,7 +1259,7 @@ pub fn deploy_refusal(managed: bool, tool_is_file: bool, python: bool) -> Option
         return Some(format!(
             "This backend is updated by {TOOL_REL}, and the Jarvis program folder does \
              not have that file. To get it, {NEWEST_CODE_WORDS}. Then press Update \
-             again. Nothing was changed, and Jarvis was not stopped."
+             again. Nothing was changed, and Atlas was not stopped."
         ));
     }
     if !python {
@@ -1268,7 +1268,7 @@ pub fn deploy_refusal(managed: bool, tool_is_file: bool, python: bool) -> Option
              Python on this PC. In Settings, find \"Let Jarvis Desktop start and stop \
              Jarvis\", press \"Find it for me\" and then Save, or install Python from \
              python.org and tick \"Add python.exe to PATH\". Then press Update again. \
-             Nothing was changed, and Jarvis was not stopped."
+             Nothing was changed, and Atlas was not stopped."
                 .to_string(),
         );
     }
@@ -1544,7 +1544,7 @@ pub fn backend_failure_words(half_updated: bool) -> String {
         said.push_str(
             " The patch program says some of your backend files WERE changed before it \
              went wrong, so the backend may be half updated - read the log and follow \
-             what it says to do before starting Jarvis.",
+             what it says to do before starting Atlas.",
         );
     }
     said
@@ -2932,7 +2932,7 @@ mod tests {
             "VERSION file reads 0.2.488",
             "Jarvis Desktop 0.2.488",
             "The full check did not finish within the bound",
-            "Restart Jarvis",
+            "Restart Atlas",
             "will read IN SYNC",
         ] {
             assert!(
@@ -2974,7 +2974,7 @@ mod tests {
             "files and version are updated",
             "IN SYNC",
             "now match",
-            "Restart Jarvis",
+            "Restart Atlas",
         ] {
             assert!(!words.contains(forbidden), "{forbidden:?} in {words}");
         }
@@ -3161,7 +3161,7 @@ mod tests {
         for (tool, python) in [(false, true), (true, false), (false, false)] {
             let why = deploy_refusal(true, tool, python).expect("a refusal");
             assert!(
-                why.contains("Nothing was changed, and Jarvis was not stopped."),
+                why.contains("Nothing was changed, and Atlas was not stopped."),
                 "{why}"
             );
         }
@@ -3173,10 +3173,10 @@ mod tests {
             .expect("run never asks whether this folder can be updated");
         let stops = production
             .find("crate::sidecar::stop_owned(app")
-            .expect("run no longer stops Jarvis");
+            .expect("run no longer stops Atlas");
         assert!(
             asked < stops,
-            "Jarvis is stopped before the refusal is asked"
+            "Atlas is stopped before the refusal is asked"
         );
     }
 

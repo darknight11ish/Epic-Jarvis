@@ -42,10 +42,10 @@ use crate::commands;
 
 /// A PC whose backend has no Quiz yet. The phone says the same words.
 pub(crate) const QUIZ_MISSING: &str =
-    "Your PC's Jarvis does not have Quiz yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas does not have Quiz yet - run apply-patches.ps1 on the PC.";
 
 /// The backend's own answer, when there is no such route at all.
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
 
 /// The quiz is not open any more (finished, stopped, restarted or timed out).

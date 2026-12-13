@@ -283,7 +283,7 @@ def t_how_many_per_version():
     d3.allow_test_adapters = False
     t = CMP.plan(["fake_a", "fake_b"], GOAL, deps=d3)
     check("a test-only chatbot is refused outside the tests",
-          "only for Jarvis's own tests" in t.problem, t.problem)
+          "only for Atlas's own tests" in t.problem, t.problem)
     CB.register_adapter(CB.AdapterInfo("fake_x", "Unbuilt bot", "x.example", CB.FakeChatbot,
                                        built=False))
     u = CMP.plan(["fake_a", "fake_x"], GOAL, deps=d)
@@ -667,7 +667,7 @@ def t_the_summary():
           srcs.get("Test chatbot A") == ["https://example.org/snake-plants"]
           and srcs.get("Test chatbot B") == ["https://example.net/guide",
                                              "university extension services"], srcs)
-    check("... every source marked not checked by Jarvis",
+    check("... every source marked not checked by Atlas",
           s["sources_checked"] is False and all(x["checked"] is False for x in s["sources"]))
     check("the summary is outside text, never read aloud",
           s["outside_text"] is True and s["read_aloud"] is False and s["source"] == CB.SOURCE)

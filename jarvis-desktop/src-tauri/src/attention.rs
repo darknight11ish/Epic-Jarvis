@@ -177,7 +177,7 @@ pub async fn set_attention_limits(
         .await
         .map_err(|e| {
             if e.contains("HTTP 404") {
-                "Your PC's Jarvis does not have this setting yet - run \
+                "Your PC's Atlas does not have this setting yet - run \
                  apply-patches.ps1 on the PC."
                     .to_string()
             } else {

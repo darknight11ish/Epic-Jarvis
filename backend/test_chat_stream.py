@@ -691,7 +691,7 @@ def t_the_patch_applies_after_speed_record():
     check("the fixed-JSON Content-Type is gone from the agent branch",
           'self.send_header("Content-Type", "application/json")' not in out)
     check("no message tells the owner to run a program this setup never installs",
-          'f"Start it with `uv run jarvis serve`' not in out)
+          'f"Start it with `uv run atlas serve`' not in out)
     check("a turn that did not finish is not recorded as a speed sample",
           'and not _turn.get("client_gone")' in out)
     check("the old unconditional tools=True is gone", "_speed.finish(lane, tools=True)" not in out)

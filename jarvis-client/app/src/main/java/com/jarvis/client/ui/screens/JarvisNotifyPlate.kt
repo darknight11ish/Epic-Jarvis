@@ -41,7 +41,7 @@ import com.jarvis.client.ui.theme.LocalChrome
 @Composable
 internal fun NotificationsFromJarvisSection(onOpen: () -> Unit) {
     val chrome = LocalChrome.current
-    Section("Notifications from Jarvis") {
+    Section("Notifications from Atlas") {
         Plate {
             Text(
                 // The kinds named here are the app's real Android channels,

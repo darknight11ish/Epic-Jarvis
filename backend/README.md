@@ -1302,7 +1302,7 @@ The patch does four things:
    `taint_active()` returns true when it cannot read its own database.
 3. **The `prompt` fallback is gone.** It was the wider of the two leaks —
    prose rather than a dict of keys. The notification is now a doorbell: what
-   is waiting, its id, and "open Jarvis to read it". Same rule the SSE
+   is waiting, its id, and "open Atlas to read it". Same rule the SSE
    approval event already follows.
 4. **Nothing is pushed anywhere unless the owner set a destination** (above):
    no default server, and the guard needs both settings.
@@ -2849,7 +2849,7 @@ prints the field *names* and nothing else:
 ```
 Jarvis wants to: send_email
 fields: args, tool
-(id 41) - open Jarvis to read it
+(id 41) - open Atlas to read it
 ```
 
 That is safe, and it is useless. Nobody can decide anything from it, so the
@@ -8256,7 +8256,7 @@ yet check for the better voice before it starts.
 # Voice upgrades: the bake-off (2026-09-26) — `jarvis_bakeoff.py`, Pocket TTS, a newer "hey Jarvis", and the speaking speed
 
 **What it is, in plain words.** You chose two voice upgrades: a newer
-"hey Jarvis" detector (the part that listens for the wake word) and a fast
+wake-word detector (the part that listens for the wake word) and a fast
 voice-copying voice. Both are **built but switched off**. A new program,
 `jarvis_bakeoff.py`, measures each one against what Jarvis uses today, on
 your PC, and prints **"replace"** or **"keep what we have"**. The rules it
@@ -8321,7 +8321,7 @@ refusals, reset, the deeper pitch, the "One moment." key and Try it.
 
 | | today | the candidate | where it comes from |
 |---|---|---|---|
-| "hey Jarvis" detector | openWakeWord's `hey_jarvis_v0.1` | a "hey Jarvis" model you train once with **livekit-wakeword** | livekit-wakeword (Apache-2.0), pinned to commit `95448a7559c453fcd87645bd67b247ffb45f85b0`; its two front-end files are byte-for-byte the ones Jarvis already ships (same SHA-256, checked) |
+| wake-word detector | openWakeWord's `hey_jarvis_v0.1` | a "hey Jarvis" model you train once with **livekit-wakeword** | livekit-wakeword (Apache-2.0), pinned to commit `95448a7559c453fcd87645bd67b247ffb45f85b0`; its two front-end files are byte-for-byte the ones Jarvis already ships (same SHA-256, checked) |
 | voice copying, on the processor | ZipVoice | **Pocket TTS** (Kyutai, about 100 million numbers) | sherpa-onnx's package `sherpa-onnx-pocket-tts-int8-2026-01-26`, SHA-256 `2F3B88823CBBB9BF0B2477EC8AE7B3FEC417B3A87B6BB5F256DBA66F2AD967CB` (measured from the real download); each of its 7 files is pinned in `jarvis_voices.POCKET_FILES` and checked before it is loaded - a changed file is refused, never used "anyway" |
 
 Licences: livekit-wakeword is Apache-2.0; the model you train from it is
@@ -8358,7 +8358,7 @@ installed. Nothing is switched on by this:
 $ProgressPreference = 'SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; $base = if ($env:OPENJARVIS_CONFIG_DIR) { $env:OPENJARVIS_CONFIG_DIR } elseif ($env:JARVIS_CONFIG_DIR) { $env:JARVIS_CONFIG_DIR } else { "$env:USERPROFILE\.openjarvis" }; $m = Join-Path $base 'voice-models'; New-Item -ItemType Directory -Force -Path $m | Out-Null; $f = Join-Path $env:TEMP 'jarvis-pocket-tts.tar.bz2'; Write-Host 'Downloading Pocket TTS (98 MB)...'; Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/sherpa-onnx-pocket-tts-int8-2026-01-26.tar.bz2' -OutFile $f; if ((Get-FileHash $f -Algorithm SHA256).Hash -ne '2F3B88823CBBB9BF0B2477EC8AE7B3FEC417B3A87B6BB5F256DBA66F2AD967CB') { Remove-Item $f; Write-Host 'That is not the expected file, so nothing was installed. Run this line again.' -ForegroundColor Red } else { tar -xjf $f -C $m; Remove-Item $f; $d = Join-Path $m 'pocket-tts'; if (Test-Path $d) { Rename-Item $d ('pocket-tts-old-' + (Get-Date -Format 'yyyyMMdd-HHmmss')) }; Rename-Item (Join-Path $m 'sherpa-onnx-pocket-tts-int8-2026-01-26') 'pocket-tts'; Write-Host "OK - Pocket TTS is in $d. Nothing is switched on; the bake-off measures it." -ForegroundColor Green }
 ```
 
-**2. Train the new "hey Jarvis" detector** - optional, and big: about
+**2. Train the new wake-word detector** - optional, and big: about
 18 GB of downloads and several hours on the graphics card. **Put Jarvis on
 Standby first** (it frees the graphics card; chat is off while it trains).
 Run it from this repository's folder. It makes a separate Python for the
@@ -10491,7 +10491,7 @@ asleep. It holds only what Jarvis can already read on this PC:
   settings ask for a yes each time, the briefing leaves the calendar out and
   says why - it does not wake you with a card at 7 in the morning;
 - today's alarms, reminders and timers still to come, and your to-do list;
-- how many approval cards are waiting (a number - open Jarvis to answer them);
+- how many approval cards are waiting (a number - open Atlas to answer them);
 - only if email is set up the same way (`JARVIS_IMAP_HOST`, `email_check`
   in `[tools].enabled`): **how many** unread emails, **and who the newest
   five are from** (your choice, 2026-09-25) - for example "3 unread
@@ -17693,7 +17693,7 @@ this group on 2026-09-28 from the research audit
    Jarvis keeps using v4 until the bake-off below says v6 is no worse, and
    you then change one line. There is no switch in the apps: nobody can
    judge a speech detector by looking at it, so the measurement decides.
-2. **A second "hey Jarvis" detector** (microWakeWord). With the new
+2. **A second wake-word detector** (microWakeWord). With the new
    setting **Second "hey Jarvis" check -> Two detectors must agree** (both
    apps, Settings -> Voice), Jarvis wakes only when BOTH detectors hear "hey
    Jarvis" within a second of each other. They are built differently, so
@@ -17728,7 +17728,7 @@ Paste each line into PowerShell, one at a time. Change the backend path if
 yours is elsewhere. Steps 1-3 download things; nothing is used until you
 choose it.
 
-**1. Install the second "hey Jarvis" detector** (pymicro-wakeword 2.5.0
+**1. Install the second wake-word detector** (pymicro-wakeword 2.5.0
 and pymicro-features 2.0.2, Apache-2.0, about 2 MB, checked against their
 SHA-256 by pip itself):
 
@@ -17760,7 +17760,7 @@ restart Jarvis:
 powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"
 ```
 
-**5. Measure the second "hey Jarvis" detector.** It asks how many of your
+**5. Measure the second wake-word detector.** It asks how many of your
 own "hey Jarvis" sentences to record (the rules need 10; none is kept) and
 how many minutes of the room to listen to (the rules need 60 - talk and
 have the television on, but do not say "hey Jarvis"). Then it tries 110
@@ -17860,7 +17860,7 @@ voices - no real person.** Computer-made voices behave unlike real people
 (section "The stricter voice check" found the same), so these numbers say
 the parts work, not which is better for you. Your PC's measurements decide.
 
-- **Two "hey Jarvis" detectors** (110 sentences, 44 with "hey Jarvis"):
+- **Two wake-word detectors** (110 sentences, 44 with "hey Jarvis"):
 
   | | "hey Jarvis" heard | woke on the other 66 |
   |---|---|---|
@@ -18894,7 +18894,7 @@ with a **Hear it** button, and a line says a better pack is available.
 One line, 350 MB. Paste it into PowerShell (any folder), then restart Jarvis:
 
 ```powershell
-$ProgressPreference = 'SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; $base = if ($env:OPENJARVIS_CONFIG_DIR) { $env:OPENJARVIS_CONFIG_DIR } elseif ($env:JARVIS_CONFIG_DIR) { $env:JARVIS_CONFIG_DIR } else { "$env:USERPROFILE\.openjarvis" }; $m = Join-Path $base 'voice-models'; New-Item -ItemType Directory -Force -Path $m | Out-Null; $f = Join-Path $env:TEMP 'jarvis-tts-v1.tar.bz2'; Write-Host 'Downloading the new voices (350 MB)...'; Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_0.tar.bz2' -OutFile $f; if ((Get-FileHash $f -Algorithm SHA256).Hash -ne 'C5F7E2D2CAF082BC1D20FB70334A61D99D20B484500AAD32E7CF84C128EA3298') { Remove-Item $f; Write-Host 'That is not the expected file, so nothing was installed. Run this line again.' -ForegroundColor Red } else { tar -xjf $f -C $m; $ok = ($LASTEXITCODE -eq 0); Remove-Item $f; if (-not $ok -or -not (Test-Path (Join-Path (Join-Path $m 'kokoro-multi-lang-v1_0') 'voices.bin'))) { Write-Host 'The unpack did not finish (is the disk full?), so nothing was installed and your old voices are untouched. Run this line again.' -ForegroundColor Red } else { $d = Join-Path $m 'tts'; if (Test-Path $d) { Rename-Item $d ('tts-old-' + (Get-Date -Format 'yyyyMMdd-HHmmss')) }; Rename-Item (Join-Path $m 'kokoro-multi-lang-v1_0') 'tts'; Write-Host "OK - the new voices are in $d. Restart Jarvis to hear them." -ForegroundColor Green } }
+$ProgressPreference = 'SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; $base = if ($env:OPENJARVIS_CONFIG_DIR) { $env:OPENJARVIS_CONFIG_DIR } elseif ($env:JARVIS_CONFIG_DIR) { $env:JARVIS_CONFIG_DIR } else { "$env:USERPROFILE\.openjarvis" }; $m = Join-Path $base 'voice-models'; New-Item -ItemType Directory -Force -Path $m | Out-Null; $f = Join-Path $env:TEMP 'jarvis-tts-v1.tar.bz2'; Write-Host 'Downloading the new voices (350 MB)...'; Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_0.tar.bz2' -OutFile $f; if ((Get-FileHash $f -Algorithm SHA256).Hash -ne 'C5F7E2D2CAF082BC1D20FB70334A61D99D20B484500AAD32E7CF84C128EA3298') { Remove-Item $f; Write-Host 'That is not the expected file, so nothing was installed. Run this line again.' -ForegroundColor Red } else { tar -xjf $f -C $m; $ok = ($LASTEXITCODE -eq 0); Remove-Item $f; if (-not $ok -or -not (Test-Path (Join-Path (Join-Path $m 'kokoro-multi-lang-v1_0') 'voices.bin'))) { Write-Host 'The unpack did not finish (is the disk full?), so nothing was installed and your old voices are untouched. Run this line again.' -ForegroundColor Red } else { $d = Join-Path $m 'tts'; if (Test-Path $d) { Rename-Item $d ('tts-old-' + (Get-Date -Format 'yyyyMMdd-HHmmss')) }; Rename-Item (Join-Path $m 'kokoro-multi-lang-v1_0') 'tts'; Write-Host "OK - the new voices are in $d. Restart Atlas to hear them." -ForegroundColor Green } }
 ```
 
 What it does, in order:

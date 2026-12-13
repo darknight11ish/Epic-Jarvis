@@ -1369,7 +1369,7 @@ def run(sources: list[tuple[str, Path]], *, say=print, on_step=None,
                     _save_progress(done)
                     step(SUMMARY)
                     say(f"\n  Stopped: the AI model on this PC did not answer, so this "
-                        f"chat was not read. Nothing is lost - start Jarvis's model "
+                        f"chat was not read. Nothing is lost - start Atlas's model "
                         f"(Ollama), then run this again to carry on from here.")
                     return 0
                 done.add(conv_id)

@@ -70,7 +70,7 @@ class QuickLinkWidget : GlanceAppWidget() {
         // from a Glance worker, a Keystore or preferences failure here is an
         // uncaught exception in the update coroutine, not a screen this app
         // controls. And the same ceiling: a startup that never finishes is
-        // "Open Jarvis", not an open-ended suspension.
+        // "Open Atlas", not an open-ended suspension.
         val ready = WidgetRuntime.start(context) && JarvisRuntime.isInitialized
         val paired = ready && JarvisRuntime.isPaired()
         val link = if (ready) JarvisRuntime.link.value else LinkState.OFFLINE

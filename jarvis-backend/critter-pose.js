@@ -846,7 +846,7 @@
   const PAUSE = Object.freeze({
     ON: 0.10, OFF: 0.05, TALK_MIN: 0.6,
     NOD_QUIET: 0.3, NOD_GAP: 3.0,         // the owner's pauses: a nod at most every 3 s
-    PHRASE_QUIET: 0.05, PHRASE_GAP: 2.0,  // Jarvis's phrase ends: a gesture at most every 2 s
+    PHRASE_QUIET: 0.05, PHRASE_GAP: 2.0,  // Atlas's phrase ends: a gesture at most every 2 s
   });
   function pauseStep(rec, dt, level, quietMin, gapMin) {
     const r = rec || { talk: 0, quiet: 0, ago: NEVER, n: 0 };

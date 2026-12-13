@@ -62,7 +62,7 @@ class PhoneNotificationListenerService : NotificationListenerService() {
         val notification = sbn ?: return
         if (!JarvisRuntime.phoneNotificationsAllowed()) return
         val pkg = notification.packageName ?: return
-        if (pkg == packageName) return // never Jarvis's own notifications
+        if (pkg == packageName) return // never Atlas's own notifications
         val posted = notification.notification ?: return
         // Android itself marks a notification secret: never read, never kept.
         if (NotificationGate.isSecret(posted.visibility)) return

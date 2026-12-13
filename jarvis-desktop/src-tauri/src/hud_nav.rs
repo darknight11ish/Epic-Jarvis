@@ -177,12 +177,12 @@ fn brain_place(anchor: Option<&str>) -> &'static str {
 pub fn unknown_words(area: &str) -> String {
     let area = area.trim();
     if area.is_empty() {
-        return "Jarvis asked the desktop to open a screen, but the request did not say \
+        return "Atlas asked the desktop to open a screen, but the request did not say \
                 which one. Nothing was opened."
             .to_string();
     }
     format!(
-        "Jarvis asked to open \"{area}\", but the desktop has no \"{area}\". \
+        "Atlas asked to open \"{area}\", but the desktop has no \"{area}\". \
          Nothing was opened."
     )
 }
@@ -447,7 +447,7 @@ mod tests {
     fn the_unknown_sentence_names_what_was_asked_and_says_nothing_opened() {
         assert_eq!(
             unknown_words("dashboard"),
-            "Jarvis asked to open \"dashboard\", but the desktop has no \"dashboard\". \
+            "Atlas asked to open \"dashboard\", but the desktop has no \"dashboard\". \
              Nothing was opened."
         );
         assert!(unknown_words("").contains("did not say which one"));

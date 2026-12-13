@@ -78,7 +78,7 @@ WORDS = {
     "overnight": "Overnight tidying",
     # The overnight tidy is built since 2026-09-28 (backend/jarvis_tidy.py):
     # review cards only, once a day, while this switch is on.
-    "overnight_on": "on - once a day Jarvis may ask about facts that look out of date (review cards only)",
+    "overnight_on": "on - once a day Atlas may ask about facts that look out of date (review cards only)",
     "overnight_off": "off",
     # I8
     "reranker": "Answer ordering (re-ranker)",
@@ -90,7 +90,7 @@ WORDS = {
     "repeats": "Repeated cards dropped",
     # I9
     "reason_prefix": "Not saved automatically: ",
-    "older_news_start": "It sounds older than what Jarvis knows",
+    "older_news_start": "It sounds older than what Atlas knows",
     # I11: a fact no longer in use, today / on a past date.
     "no_longer_used": "no longer used",
     "true_then": "true then",

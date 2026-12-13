@@ -288,7 +288,7 @@ await check("the floating face's window passes the voice and the microphone into
   assert.ok(again.est > 0.4, `reloaded at ${again.est}`);
 });
 
-await check("every window that shows a face relays to it, and only the Jarvis bar sends", () => {
+await check("every window that shows a face relays to it, and only the Atlas bar sends", () => {
   assert.match(read("src/widget.js"), /relayFaceVoice\(dom\.faceFrame, listen\)/);
   assert.match(read("src/floating.js"), /relayFaceVoice\(frame, listen\)/);
   assert.match(read("src/jarvis_hud.html"), /import\("\.\/face-voice\.js"\)[\s\S]{0,120}relayFaceVoice\(frame,/);
@@ -406,7 +406,7 @@ await check("the browser plays a clip with the chunk exactly as without it (no e
   assert.ok(typeof got.dWith === "number" && got.dWith > 1, `duration ${got.dWith}`);
 });
 
-await check("the Jarvis bar sends lip-sync for a spoken answer", async () => {
+await check("the Atlas bar sends lip-sync for a spoken answer", async () => {
   const delta = (text) => JSON.stringify({ choices: [{ delta: { content: text } }] });
   const page = await K.open(browser, base, "index.html", {
     heard: K.HEARD_OWNER, chatReplies: [[delta("Hello there. ")]],

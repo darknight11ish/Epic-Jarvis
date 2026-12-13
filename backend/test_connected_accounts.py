@@ -473,7 +473,7 @@ def t_account_from_words():
     check("case and spacing do not matter",
           A.account_from_words("  CONNECT   My   GitHub ") == "github")
     check("a sentence naming nothing on the list returns None",
-          A.account_from_words("what accounts are connected to jarvis") is None)
+          A.account_from_words("what accounts are connected to atlas") is None)
     check("whole words only: 'githubby' is not GitHub",
           A.account_from_words("githubby") is None)
     for bad in ("", None, 42, {"x": 1}):
@@ -940,7 +940,7 @@ def t_handle_get():
           isinstance(A.view(), dict) and "fields" in A.view()
           and "families" not in A.view(), sorted(A.view()))
     check("the view names the title the plates use",
-          out["title"] == "The accounts Jarvis can use")
+          out["title"] == "The accounts Atlas can use")
 
     with swapped({
         "jarvis_framework": framework_module({}),

@@ -232,7 +232,7 @@ def render(items: list) -> str:
         "def answer(limit: int = 3) -> str:\n"
         '    """What changed in the last update: the version, then the real bullets."""\n'
         "    got = version()\n"
-        "    lead = (f\"This PC runs Jarvis {got}.\" if got\n"
+        "    lead = (f\"This PC runs Atlas {got}.\" if got\n"
         '            else "The version is not written down beside the program on this PC.")\n'
         "    items = bullets(limit)\n"
         "    if not items:\n"

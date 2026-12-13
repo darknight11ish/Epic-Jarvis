@@ -182,10 +182,10 @@ async fn read_current_model(app: &AppHandle, client: &reqwest::Client) -> Result
         .headers(jarvis_headers(app)?)
         .send()
         .await
-        .map_err(|e| format!("the Jarvis server did not answer ({e})"))?;
+        .map_err(|e| format!("the Atlas server did not answer ({e})"))?;
     if !response.status().is_success() {
         return Err(format!(
-            "the Jarvis server would not say which model is loaded (HTTP {})",
+            "the Atlas server would not say which model is loaded (HTTP {})",
             response.status().as_u16()
         ));
     }
@@ -193,7 +193,7 @@ async fn read_current_model(app: &AppHandle, client: &reqwest::Client) -> Result
         .json()
         .await
         .map_err(|e| format!("the model list was not readable ({e})"))?;
-    current_model(&body).ok_or_else(|| "the Jarvis server did not name a model".to_string())
+    current_model(&body).ok_or_else(|| "the Atlas server did not name a model".to_string())
 }
 
 async fn read_show(client: &reqwest::Client, model: &str) -> Result<serde_json::Value, String> {

@@ -87,7 +87,7 @@ class JarvisVoiceInteractionSession(
         firstSeen = null
         val withScreen = (showFlags and SHOW_WITH_ASSIST) != 0
         if (!LookGate.readingOn()) {
-            // As before this feature: open Jarvis and end at once.
+            // As before this feature: open Atlas and end at once.
             openJarvis(withLook = false)
             finish()
             return
@@ -144,7 +144,7 @@ class JarvisVoiceInteractionSession(
             is LookGate.Outcome.Looked -> ScreenLook.hold(
                 app = outcome.app,
                 words = outcome.words.text,
-                shown = false, // Jarvis shows the chip once it is open and unlocked
+                shown = false, // Atlas shows the chip once it is open and unlocked
             )
         }
         openJarvis(withLook = outcome !is LookGate.Outcome.Off)

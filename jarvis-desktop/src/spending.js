@@ -32,10 +32,10 @@
 export const WORDS = Object.freeze({
   TITLE: "Spending",
   DETAIL:
-    "Drop a bank export (CSV or Excel) into a folder Jarvis may look in, then ask in chat, for example \"how much did I spend on food last month?\". Jarvis adds the numbers up with plain code and shows a small table on screen. The table is never read aloud, never remembered and never sent anywhere. Account and card numbers in the file are hidden.",
+    "Drop a bank export (CSV or Excel) into a folder Atlas may look in, then ask in chat, for example \"how much did I spend on food last month?\". Atlas adds the numbers up with plain code and shows a small table on screen. The table is never read aloud, never remembered and never sent anywhere. Account and card numbers in the file are hidden.",
   PC_ONLY: "Set up on the PC: Settings, Spending. The columns of a new bank file are checked there, once.",
   NEEDS_SETUP_ON_PC:
-    "Open Jarvis on the PC to check the columns of this bank file (Settings, Spending). It takes a minute and is remembered.",
+    "Open Atlas on the PC to check the columns of this bank file (Settings, Spending). It takes a minute and is remembered.",
   EMPTY_PROFILES: "No bank layouts saved yet.",
   STARTER_NOTE: "These are starter categories. Change the words to suit the shops you use.",
   HIDDEN_COLUMNS_NOTE: "A column that looks like an account or card number is not shown, and cannot be used.",

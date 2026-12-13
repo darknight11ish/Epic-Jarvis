@@ -380,7 +380,7 @@ def _settings_specs():
                            f"what is {c.names[0]} set to?", normalize=normalize))
     for n in R.NUMBER_SETTINGS:
         specs.append(_spec(f"settings/number/{n.key}", "settings-state",
-                           "what is the jarvis live timeout set to?"))
+                           "what is the atlas live timeout set to?"))
     return specs
 
 

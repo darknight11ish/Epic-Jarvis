@@ -137,10 +137,10 @@ class FormReviewTest {
     @Test
     fun `the could-not-load words are the agreed sentence`() {
         assertEquals(
-            "Jarvis could not load the picture of the form. Read the details below before you approve.",
+            "Atlas could not load the picture of the form. Read the details below before you approve.",
             FormReview.COULD_NOT_LOAD,
         )
-        assertEquals("The form as Jarvis filled it in", FormReview.PICTURE_DESCRIPTION)
+        assertEquals("The form as Atlas filled it in", FormReview.PICTURE_DESCRIPTION)
     }
 
     // ---- decoding ----

@@ -150,7 +150,7 @@ SERVICES: tuple = (
         host="127.0.0.1",
         port=8888,
         container_port=8080,
-        provides="web search on this PC (Jarvis's default search provider)",
+        provides="web search on this PC (Atlas's default search provider)",
         compose="docker/searxng/docker-compose.yml",
     ),
 )
@@ -160,7 +160,7 @@ _BY_KEY = {s.key: s for s in SERVICES}
 #: What each service is called in both apps, word for word.
 WORDS = {
     "title": "Docker",
-    "detail": ("Jarvis can start and stop the containers it uses on this PC. "
+    "detail": ("Atlas can start and stop the containers it uses on this PC. "
                "They answer on this PC only, never the home network and never "
                "the internet."),
     "started": "Started {name}.",
@@ -169,18 +169,18 @@ WORDS = {
     "already_stopped": "{name} is already stopped.",
     "waiting": ("Waiting for your approval. {name} stays as it is until you "
                 "approve the card."),
-    "no_docker": ("Docker is not answering on this PC, so Jarvis cannot see or "
+    "no_docker": ("Docker is not answering on this PC, so Atlas cannot see or "
                   "start its containers. Start Docker Desktop and try again."),
     "not_ours": ("There is a container called \"{container}\" on this PC that "
-                 "Jarvis did not create, so Jarvis will not touch it."),
+                 "Atlas did not create, so Atlas will not touch it."),
     "would_download": ("Starting {name} would have to download its image "
-                       "({image}) from the internet first. Jarvis never "
+                       "({image}) from the internet first. Atlas never "
                        "downloads an image on its own, so nothing was started."),
-    "created_elsewhere": ("{name} is not on this PC yet. Jarvis does not create "
+    "created_elsewhere": ("{name} is not on this PC yet. Atlas does not create "
                           "containers on its own - start it once by hand from "
                           "{compose}."),
     "bad_config": ("The container called \"{container}\" on this PC is not "
-                   "configured the way Jarvis's list says, so Jarvis will not "
+                   "configured the way Atlas's list says, so Atlas will not "
                    "touch it: {problems}"),
     "stopped_by_owner": "You stopped {name} while the card waited, so approving it changes nothing.",
 }
@@ -350,7 +350,7 @@ def _problems(spec: Service, doc: dict) -> list:
                            f"{(b or {}).get('HostIp') or 'every interface'}, "
                            f"not just this PC")
     if seen == 0:
-        out.append("it publishes no port at all, so Jarvis could not reach it")
+        out.append("it publishes no port at all, so Atlas could not reach it")
 
     return out
 
@@ -427,7 +427,7 @@ def card_text(spec: Service) -> str:
         f"{spec.key.capitalize()} is the {spec.provides}. It is not running at the moment.",
         "",
         f"Starting it runs the container \"{spec.container}\" from the image "
-        f"{spec.image}, which is already on this PC. Jarvis never downloads an "
+        f"{spec.image}, which is already on this PC. Atlas never downloads an "
         f"image on its own, so nothing is fetched from the internet by this.",
         "",
         f"It answers on {spec.host}:{spec.port} - this PC only, not the home "
@@ -546,7 +546,7 @@ def request(body: dict, *, gate: Optional[Callable] = None,
     spec = _BY_KEY.get(key)
     if spec is None:
         return 400, {"ok": False,
-                     "error": "Jarvis does not manage a service called that. "
+                     "error": "Atlas does not manage a service called that. "
                               "It manages: " + ", ".join(sorted(_BY_KEY)) + "."}
     if action not in ("start", "stop"):
         return 400, {"ok": False, "error": "Choose \"start\" or \"stop\"."}

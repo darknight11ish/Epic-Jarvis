@@ -111,7 +111,7 @@ def main():
     try:
         S.set_current(S.PHONE)
         phone_brain = Q.answer_turn(_body("open the second brain"), sched=sched)
-        phone_settings = Q.answer_turn(_body("open jarvis settings"), sched=sched)
+        phone_settings = Q.answer_turn(_body("open atlas settings"), sched=sched)
         S.set_current(S.DESKTOP)
         desk_brain = Q.answer_turn(_body("open the second brain"), sched=sched)
         S.set_current(S.UNKNOWN)
@@ -124,7 +124,7 @@ def main():
     check("quick: the phone answer opens nothing on the PC", 
           phone_brain is not None and not getattr(phone_brain, "open_brain", None),
           f"open_brain={getattr(phone_brain, 'open_brain', None)!r}")
-    check("quick: 'open jarvis settings' from the phone names the phone's Settings",
+    check("quick: 'open atlas settings' from the phone names the phone's Settings",
           phone_settings is not None and "Settings on Home" in phone_settings.reply,
           f"got {getattr(phone_settings, 'reply', None)!r}")
     check("quick: from the desktop the Brain opens as it always did",
@@ -143,12 +143,12 @@ def main():
     # with no header, or from the desktop, the old path is untouched.
     try:
         S.set_current(S.PHONE)
-        hud_phone = Q.answer_turn(_body("can i edit the hud in the jarvis app"), sched=sched)
+        hud_phone = Q.answer_turn(_body("can i edit the hud in the atlas app"), sched=sched)
         hud_phone_layout = Q.answer_turn(_body("hud layout"), sched=sched)
         S.set_current(S.DESKTOP)
-        hud_desktop = Q.answer_turn(_body("can i edit the hud in the jarvis app"), sched=sched)
+        hud_desktop = Q.answer_turn(_body("can i edit the hud in the atlas app"), sched=sched)
         S.set_current(S.UNKNOWN)
-        hud_unknown = Q.answer_turn(_body("can i edit the hud in the jarvis app"), sched=sched)
+        hud_unknown = Q.answer_turn(_body("can i edit the hud in the atlas app"), sched=sched)
     finally:
         S.reset()
     check("hud: from the phone, editing the HUD is answered with the PC's real doors",

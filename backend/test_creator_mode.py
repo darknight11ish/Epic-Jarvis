@@ -336,7 +336,7 @@ def t_a_plugin_with_no_code_file_of_its_own_names_the_module_it_would_run():
     check("it reuses the pack manager's code-refusal sentence",
           said == PACKS.CODE_REFUSED.format(
               where="its plugin.json, which names the module 'jarvis_quiet' "
-                    "that would run inside Jarvis at start-up"),
+                    "that would run inside Atlas at start-up"),
           repr(said)[:600])
     check("and names the module its manifest names", "'jarvis_quiet'" in said,
           repr(said)[:400])

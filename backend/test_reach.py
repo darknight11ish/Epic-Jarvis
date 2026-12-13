@@ -181,7 +181,7 @@ def t_rows_and_order():
 def t_chatbot_row():
     """Chatbot conversations (jarvis_chatbot.py + jarvis_chatbot_gemini.py):
     never "on" while no route exists; says plainly why when not set up."""
-    note = "Jarvis's Gemini window has never been signed in."
+    note = "Atlas's Gemini window has never been signed in."
 
     def bot(ready, routed=False):
         return {"routed": routed, "chatbots": [{"id": "gemini_web", "name": "Gemini",
@@ -208,7 +208,7 @@ def t_chatbot_row():
         {"id": "gemini_web", "name": "Gemini", "host": "gemini.google.com", "built": True,
          "ready": False, "note": note},
         {"id": "chatgpt_web", "name": "ChatGPT", "host": "chatgpt.com", "built": True,
-         "ready": False, "note": "Jarvis's ChatGPT window has never been signed in."}]}
+         "ready": False, "note": "Atlas's ChatGPT window has never been signed in."}]}
     r = row(R.view(ctx(chatbot=two)), "chatbot")
     check("chatbot: several websites, none signed in: each is signed in on its own, and "
           "one site's words do not speak for all", r["state"] == "not_set_up"
@@ -638,10 +638,10 @@ class _Sched:
 
 
 def t_the_quick_answer():
-    said = ("What can you reach?", "what can Jarvis access", "Jarvis, what do you have access to right now?",
+    said = ("What can you reach?", "what can Atlas access", "Atlas, what do you have access to right now?",
             "what are you connected to", "which services can you access", "show me what you can reach",
-            "what has Jarvis got access to", "what can you access right now",
-            "what can you reach outside this pc", "list what jarvis has access to")
+            "what has Atlas got access to", "what can you access right now",
+            "what can you reach outside this pc", "list what atlas has access to")
     for s in said:
         i = Q.match(s)
         check(f"{s!r} is answered without the model", i is not None and i.name == "reach_list")

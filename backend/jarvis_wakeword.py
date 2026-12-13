@@ -41,11 +41,11 @@ The model file ships beside this module (`backend/wakeword/hey_atlas.onnx`,
 215,964 bytes, SHA-256 0DBE0AA5...), so the phrase it is trained for needs no
 download. **`hey_atlas` is the shipped default since 2026-11-25** (the owner's
 ruling that the product is Atlas): a fresh install, and a config with no
-`wake_phrase` line, listens for it. `hey_jarvis` is NOT removed: a PC that still
-has `hey_jarvis_v0.1.onnx` and `wake_phrase = "hey_jarvis"` keeps waking exactly
-as before, so an update cannot break a working PC - the installer never rewrites
-`jarvis-framework.toml`, and moving a PC between the two phrases is that one
-line (decisions.d/2026-11-25-the-shipped-wake-phrase-is-hey-atlas.md). **The phone hears it too (2026-11-25):**
+`wake_phrase` line, listens for it. **Since 2026-12-13 it is the only phrase**
+(the owner's ruling: "jarvis shouldn't be accepted. it needs to be changed to
+atlas fully"). A PC whose settings file still says `wake_phrase = "hey_jarvis"`
+is not rewritten; `phrase()` reads it as `hey_atlas` (`RETIRED_PHRASES`), so it
+wakes on the product's own name with no edit on the PC. **The phone hears it too (2026-11-25):**
 `jarvis-client/app/src/main/assets/wakeword/hey_atlas.onnx` is the same bytes,
 `OrtWakeModels.WAKE_FILE` names it, and the phone's own spotter runs the same
 front end on it, so both surfaces carry the same file and the same hash -
@@ -54,14 +54,9 @@ phone's copy of openWakeWord's `hey_jarvis_v0.1.onnx` stays in the APK although
 no phone code loads it: it is this repository's only real copy of those bytes and
 the two wake-word suites build a fake PC model folder from it.
 
-THE OLD SPOKEN NAME IS A ONE-WAY ALIAS (2026-11-26). A PC configured
-`hey_atlas` also accepts a transcript that says "Hey Jarvis" - what the owner
-used to say stays a way to wake this product, with no expiry and no switch.
-It is one way only: a PC configured `hey_jarvis` runs the old acoustic model,
-so a transcript saying "Atlas" cannot be what it heard and is refused. An
-unknown phrase still accepts no name at all. Only this transcript check is
-widened; what any surface SAYS is still the PC's own configured phrase
-(`status()["title"]`, `phrase_title()`, and the sentences built from them).
+THE OLD SPOKEN NAME IS NOT ACCEPTED (2026-12-13). The one-way alias of
+2026-11-26 that let "Hey Jarvis" wake a `hey_atlas` PC is gone: only "Atlas"
+counts in the transcript check, and an unknown phrase still accepts no name.
 
 The pre-trained openWakeWord files are CC BY-NC-SA 4.0 (non-commercial,
 share-alike, attribution) - allowed by rule 5, recorded in
@@ -183,31 +178,25 @@ MODEL_FILES = {
     "melspectrogram": "melspectrogram.onnx",
     "embedding": "embedding_model.onnx",
 }
-#: `wake_phrase` in [voice] -> the model file for it. Two phrases, and the
-#: front end above is the same file for both. `hey_jarvis` stays first-class:
-#: a PC that has only `hey_jarvis_v0.1.onnx` and the old phrase set keeps
-#: waking exactly as before.
+#: `wake_phrase` in [voice] -> the model file for it. ONE phrase since the
+#: owner's ruling of 2026-12-13 ("jarvis shouldn't be accepted. it needs to be
+#: changed to atlas fully"): the old "hey_jarvis" head is no longer a phrase
+#: this build listens for. A settings file that still names it is read as
+#: "hey_atlas" (`RETIRED_PHRASES`), so no PC is left without a wake word.
 PHRASE_MODELS = {
     "hey_atlas": "hey_atlas.onnx",
-    "hey_jarvis": "hey_jarvis_v0.1.onnx",
 }
 #: What the phrase is called on screen ("Hey Atlas").
-PHRASE_TITLES = {"hey_atlas": "Hey Atlas", "hey_jarvis": "Hey Jarvis"}
-#: The phrases this PC can run. Both heads are on both surfaces since
-#: 2026-11-25 - the PC downloads both and the phone's APK carries both - so
-#: this is no longer a PC-only list.
-PC_PHRASES = ("hey_atlas", "hey_jarvis")
-#: The phrases whose model the phone's APK also carries (2026-11-25): BOTH.
-#: `OrtWakeModels.WAKE_FILE` names the atlas head, so that is the one the
-#: phone's spotter actually scores; openWakeWord's jarvis head is carried for
-#: the repository's own suites and for nothing the phone runs.
-#: docs/ARCHITECTURE.md section 8 records it, and test_voice_upgrades.py
-#: asserts every pinned file is in the phone's assets with the pinned hash.
-PHONE_PHRASES = ("hey_atlas", "hey_jarvis")
+PHRASE_TITLES = {"hey_atlas": "Hey Atlas"}
+#: The phrases this PC can run.
+PC_PHRASES = ("hey_atlas",)
+#: The phrases whose model the phone's APK carries and scores. The APK still
+#: carries openWakeWord's old jarvis file for the repository's own suites
+#: (`KNOWN_FILES` pins it), but nothing listens for it.
+PHONE_PHRASES = ("hey_atlas",)
 #: The phrase the shipped framework template sets, and the fallback for a
-#: config with no `wake_phrase` line. `hey_atlas` since 2026-11-25: the model
-#: ships, so a fresh PC wakes on the product's own name. `hey_jarvis` is still
-#: a first-class phrase (`PHRASE_MODELS`, `PC_PHRASES`) - no PC is re-pointed.
+#: config with no `wake_phrase` line. `hey_atlas` since 2026-11-25, and the
+#: only phrase since 2026-12-13.
 DEFAULT_PHRASE = "hey_atlas"
 
 #: Every wake-word file Jarvis ships, with its SHA-256, publisher, version
@@ -251,7 +240,7 @@ KNOWN_FILES = {
 }
 
 # --------------------------------------------------------------------------
-#   The candidate: a newer "hey Jarvis" detector (livekit-wakeword)
+#   The candidate: a newer wake-word detector (livekit-wakeword)
 # --------------------------------------------------------------------------
 #
 # livekit-wakeword (github.com/livekit/livekit-wakeword, Apache-2.0, v0.2,
@@ -372,12 +361,22 @@ def model_dir() -> Path:
     return Path(str(_cfg("wake_model_dir", "") or (_config_dir() / "voice-models" / "wakeword")))
 
 
+#: Phrases this build no longer listens for, and the phrase it uses instead.
+#: The owner's ruling of 2026-12-13: "jarvis shouldn't be accepted. it needs to
+#: be changed to atlas fully". A PC whose settings file still says
+#: `wake_phrase = "hey_jarvis"` is NOT rewritten (nobody edits the owner's PC
+#: from here); it is simply read as "hey_atlas", so it wakes on the product's
+#: own name with the Atlas model and never on the old one.
+RETIRED_PHRASES = {"hey_jarvis": "hey_atlas"}
+
+
 def phrase() -> str:
-    return str(_cfg("wake_phrase", DEFAULT_PHRASE) or DEFAULT_PHRASE).strip().lower()
+    p = str(_cfg("wake_phrase", DEFAULT_PHRASE) or DEFAULT_PHRASE).strip().lower()
+    return RETIRED_PHRASES.get(p, p)
 
 
 def phrase_title() -> str:
-    """"Hey Atlas" / "Hey Jarvis" - the phrase as a person writes it, for the
+    """"Hey Atlas" - the phrase as a person writes it, for the
     sentences this module hands back. An unknown phrase is quoted as it is."""
     p = phrase()
     return PHRASE_TITLES.get(p, p)
@@ -1037,19 +1036,12 @@ def build_verifier(clips, sample_rate: int = SAMPLE_RATE, mic: str = "") -> dict
 
 import re  # noqa: E402
 
-#: How speech-to-text writes the name after "hey"/"hi"/"okay". The check is
-#: per PHRASE: the words have to agree with the model that fired, so a PC
-#: configured for one name does not wake on the other's word.
-_NAME = re.compile(r"^(j[ae]r?v[iu]s|jarvis's|jervis)$")
+#: How speech-to-text writes the name after "hey"/"hi"/"okay". Only "Atlas"
+#: counts (the owner's ruling of 2026-12-13): the old name is not accepted,
+#: in any spelling.
 _NAME_ATLAS = re.compile(r"^(atlas|atlas's|atlass)$")
-#: The names each configured phrase accepts. A tuple, because one phrase
-#: accepts more than one: `hey_atlas` takes "atlas" AND the old spoken name,
-#: "jarvis" - a ONE-WAY LEGACY ALIAS (2026-11-26, the owner's ruling). One way
-#: on purpose: a PC configured `hey_jarvis` has the old acoustic model loaded,
-#: so a transcript saying "Atlas" is not something it can have heard, and
-#: accepting it would claim a hearing the PC does not have. There is no expiry
-#: and no switch - the old name stays accepted for the product's name.
-_NAMES = {"hey_jarvis": (_NAME,), "hey_atlas": (_NAME_ATLAS, _NAME)}
+#: The names each configured phrase accepts.
+_NAMES = {"hey_atlas": (_NAME_ATLAS,)}
 #: A phrase this build does not know matches nothing (an unknown phrase must
 #: never wake on some other phrase's word).
 _NO_NAME = re.compile(r"(?!)")
@@ -1071,10 +1063,9 @@ def split_wake(text: str) -> tuple:
     or come straight after "hey"/"hi"/"okay". The phone's clip includes a
     little audio from before the phrase, so the second rule matters.
 
-    WHICH name counts is `[voice] wake_phrase` (2026-11-25): "atlas" for
-    "hey_atlas", "jarvis" for "hey_jarvis" - and `hey_atlas` also accepts
-    "jarvis", the one-way legacy alias (2026-11-26, `_NAMES`). A phrase this
-    build does not know accepts neither, so a typo in the config cannot wake
+    WHICH name counts is `[voice] wake_phrase`: "atlas" for "hey_atlas", the
+    only phrase since 2026-12-13 (the old name is refused). A phrase this
+    build does not know accepts no name, so a typo in the config cannot wake
     on the wrong word."""
     text = text or ""
     names = _names()

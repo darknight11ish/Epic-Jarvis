@@ -192,7 +192,7 @@ PRESETS = (
 
 WORDS = {
     "title": "Forget a time frame",
-    "under": ("Choose some days. Jarvis lists what it learned and your chats from then - "
+    "under": ("Choose some days. Atlas lists what it learned and your chats from then - "
               "untick anything you want to keep, then tap Forget these. Nothing is removed "
               "until you approve the card, and for 10 minutes one tap on Undo puts it all "
               "back."),
@@ -201,10 +201,10 @@ WORDS = {
     "date_hint": "A date like 2026-09-01",
     "custom": "Choose the dates",
     "kinds": "What to look for",
-    "kind_facts": "What Jarvis learned",
+    "kind_facts": "What Atlas learned",
     "kind_chats": "Chats",
     "show": "Show the list",
-    "facts_head": "What Jarvis learned then",
+    "facts_head": "What Atlas learned then",
     "chats_head": "Chats from then",
     "forget": "Forget these",
     "none_ticked": "Tick at least one thing to forget.",
@@ -227,12 +227,12 @@ WORDS = {
                    "fact."),
     "pinned": "Always kept in mind",
     "between_us": "Between us",
-    "asked": "You asked Jarvis to forget {said}. Check the list below.",
-    "stale": "The connection to Jarvis is catching up, so nothing can be sent until it does.",
-    "missing": "Your PC's Jarvis cannot forget a time frame yet - run apply-patches.ps1 on "
+    "asked": "You asked Atlas to forget {said}. Check the list below.",
+    "stale": "The connection to Atlas is catching up, so nothing can be sent until it does.",
+    "missing": "Your PC's Atlas cannot forget a time frame yet - run apply-patches.ps1 on "
                "the PC.",
     "bad_date": "Type the dates like 2026-09-01.",
-    "locked": "Unlock Jarvis to see this list.",
+    "locked": "Unlock Atlas to see this list.",
 }
 
 MISSING = WORDS["missing"]
@@ -721,9 +721,9 @@ def _card_lines(frame: Frame, facts: list, chats: list, pinned_kept_count: int,
     steps, largest first: everything, then the chats' count only, then both
     counts only."""
     nf, nc = len(facts), len(chats)
-    lines = [f"Forget what Jarvis learned and delete your chats from {frame.said}?"
+    lines = [f"Forget what Atlas learned and delete your chats from {frame.said}?"
              if facts and chats else
-             f"Forget what Jarvis learned from {frame.said}?" if facts else
+             f"Forget what Atlas learned from {frame.said}?" if facts else
              f"Delete your chats from {frame.said}?", ""]
     if nf or nc:
         # The count and the dates, word for word the sentence the checked list
@@ -736,7 +736,7 @@ def _card_lines(frame: Frame, facts: list, chats: list, pinned_kept_count: int,
     if pinned_kept_count:
         lines += [f"{_pinned_words(pinned_kept_count)}. {PINNED_WHY}", ""]
     if facts:
-        lines.append(f"Jarvis will forget {'this fact' if nf == 1 else f'these {nf} facts'}"
+        lines.append(f"Atlas will forget {'this fact' if nf == 1 else f'these {nf} facts'}"
                      " - it stops using them, and they stay in the history as forgotten"
                      + (":" if show_facts else
                         ". Their words are " + LIST_ON_SCREEN))
@@ -745,7 +745,7 @@ def _card_lines(frame: Frame, facts: list, chats: list, pinned_kept_count: int,
                 lines.append(f"{i}. \"{f['text']}\" - {f['label'][:1].lower() + f['label'][1:]}")
         lines.append("")
     if chats:
-        lines.append(f"Jarvis will delete {'this chat' if nc == 1 else f'these {nc} chats'}"
+        lines.append(f"Atlas will delete {'this chat' if nc == 1 else f'these {nc} chats'}"
                      " from this PC"
                      + (":" if show_chats else
                         f" - {_count(sum(int(c['turns']) for c in chats), 'message')} in all. "
@@ -829,7 +829,7 @@ def _would_be_cut(text: str) -> bool:
 #: plain sentence instead of being shown a card the HUD cannot approve.
 TOO_LONG = ("That is too much to put on one approval card, so nothing was asked and nothing "
             "was removed. Try again, or choose a shorter time frame.")
-TOO_LONG_UNCHECKED = ("Jarvis could not check that this fits on one approval card, so nothing "
+TOO_LONG_UNCHECKED = ("Atlas could not check that this fits on one approval card, so nothing "
                       "was asked and nothing was removed. Try again.")
 
 
@@ -1595,7 +1595,7 @@ def _time_of(t: str, now: float) -> Optional[tuple]:
     if m:
         n = int(m.group(1)) if m.group(1).isdigit() else _N_WORDS[m.group(1)]
         if not 1 <= n <= 366:
-            raise _Ask("That is more days than Jarvis looks back in one go. Choose the days in "
+            raise _Ask("That is more days than Atlas looks back in one go. Choose the days in "
                        f"Brain, under {WORDS['title']}.")
         return span(today - timedelta(days=n - 1), today)
     m = re.fullmatch(r"(last\s+)?(" + "|".join(_WEEKDAYS) + r")", t)
@@ -1815,7 +1815,7 @@ def quick_answer(got: dict, now: Optional[float] = None, *, mem=None, chats=None
         try:
             p = preview(frame, kinds, mem=mem, chats=chats)
         except Exception:
-            return ("I could not read what Jarvis learned or said then, so I cannot say how "
+            return ("I could not read what Atlas learned or said then, so I cannot say how "
                     f"long it would take. Choose the days in Brain, under {WORDS['title']}.",
                     False)
         text = f"For {frame.said}: {p['estimate']['text']}"
@@ -1831,7 +1831,7 @@ def quick_answer(got: dict, now: Optional[float] = None, *, mem=None, chats=None
     try:
         p = preview(frame, kinds, mem=mem, chats=chats)
     except Exception:
-        return ("I could not read what Jarvis learned or said then. Choose the days in Brain, "
+        return ("I could not read what Atlas learned or said then. Choose the days in Brain, "
                 f"under {WORDS['title']}."), False
     lead = ""
     if got.get("erase"):
@@ -1845,8 +1845,8 @@ def quick_answer(got: dict, now: Optional[float] = None, *, mem=None, chats=None
                            f"{_count(kept, 'chat')} from then "
                            f"{'is' if kept == 1 else 'are'} pinned, and a pinned chat is "
                            f"always kept."), False
-        what = {("facts",): "Jarvis learned nothing", ("chats",): "there are no chats",
-                KINDS: "Jarvis learned nothing and there are no chats"}[tuple(kinds)]
+        what = {("facts",): "Atlas learned nothing", ("chats",): "there are no chats",
+                KINDS: "Atlas learned nothing and there are no chats"}[tuple(kinds)]
         return lead + f"There is nothing to forget: {what} from {frame.said}.", False
     with _LOCK:
         _STATE["asked"] = {"id": uuid.uuid4().hex[:12], "from": frame.frm, "to": frame.to,

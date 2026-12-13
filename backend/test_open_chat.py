@@ -96,12 +96,12 @@ PHRASINGS = (
     "bring up a chat",
     "bring up the chat",
     "bring up the chat window",
-    "open the Jarvis bar",
-    "open Jarvis bar",
-    "show me the Jarvis bar",
-    "show the Jarvis bar",
-    "bring up the Jarvis bar",
-    "hey Jarvis, open a chat",
+    "open the Atlas bar",
+    "open Atlas bar",
+    "show me the Atlas bar",
+    "show the Atlas bar",
+    "bring up the Atlas bar",
+    "hey Atlas, open a chat",
 )
 
 NEAR_MISSES = (

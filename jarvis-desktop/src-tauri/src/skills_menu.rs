@@ -74,18 +74,18 @@ const CREATOR_INSTALL_PATH: &str = "/api/creator/install";
 /// What a backend without `jarvis_skill_menu.py` is told. The same sentence the
 /// Settings card shows, so the window and the page cannot drift.
 pub(crate) const SKILLS_MENU_MISSING: &str =
-    "Your PC's Jarvis cannot show the skills menu yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas cannot show the skills menu yet - run apply-patches.ps1 on the PC.";
 
 /// What a PC without `jarvis_creator.py` is told, in the same words the card
 /// shows. Creator mode is part of the same Settings card, so the answer names
 /// the same one command.
 pub(crate) const CREATOR_MISSING: &str =
-    "Your PC's Jarvis cannot show Creator mode yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas cannot show Creator mode yet - run apply-patches.ps1 on the PC.";
 
 const STALE: &str =
-    "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+    "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 const READ_TIMEOUT: Duration = Duration::from_secs(20);

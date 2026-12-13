@@ -1234,7 +1234,7 @@ if (-not $SkipPatches -and -not (Test-Path -LiteralPath $apply)) {
 }
 
 # --- 3. nothing may be using the backend while it is patched -------------------
-Step 3 $Total 'Closing Jarvis'
+Step 3 $Total 'Closing Atlas'
 
 $app = Get-DesktopApp
 $running = @(Get-RunningBackend $BackendPath)
@@ -1451,7 +1451,7 @@ if ($SkipDesktop) {
 }
 
 # --- 6. start it again, and check it -------------------------------------------
-Step 6 $Total 'Starting Jarvis and checking it'
+Step 6 $Total 'Starting Atlas and checking it'
 
 if ($Print) {
     if ($script:AppWasRunning -or $installed) { Info "would start the desktop app again" }

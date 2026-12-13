@@ -600,7 +600,7 @@ def t_every_action_a_suite_names_has_a_live_tier_line():
           "tables)",
           not missing,
           "the live gate has no line and no table entry for these, so the running "
-          "Jarvis answers them as an unknown action - rename the suite's name, or "
+          "Atlas answers them as an unknown action - rename the suite's name, or "
           "put the action back in the backend's jarvis_gate.py:\n        "
           + "\n        ".join(f"{n}  (named at {', '.join(w[:3])})"
                               for n, w in sorted(missing.items())))

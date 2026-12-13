@@ -149,7 +149,7 @@ def _thinking_on(level=JT.QUICK, when=JT.ALWAYS):
         raise RuntimeError(f"could not set the thinking level for this suite: {out}")
     code, out = JT.set_when(when)
     if code != 200:
-        raise RuntimeError(f"could not set when Jarvis thinks for this suite: {out}")
+        raise RuntimeError(f"could not set when Atlas thinks for this suite: {out}")
 
 
 def _thinking_off_again():

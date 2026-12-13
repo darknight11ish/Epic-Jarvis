@@ -52,15 +52,15 @@ use crate::commands;
 /// A PC whose backend has no Goals yet. The phone says the same words,
 /// once it has this feature too.
 pub(crate) const GOALS_MISSING: &str =
-    "Your PC's Jarvis does not have Goals yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas does not have Goals yet - run apply-patches.ps1 on the PC.";
 
 /// A change refused because the PC has no such route. Nothing changed.
-pub(crate) const GOALS_TOO_OLD: &str = "Not changed: your PC's Jarvis does not have Goals yet.";
+pub(crate) const GOALS_TOO_OLD: &str = "Not changed: your PC's Atlas does not have Goals yet.";
 
 /// The goal is not on the list any more (a 404 that says so).
 pub(crate) const NO_SUCH_GOAL: &str = "That is not on the list any more.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
 
 /// A goal id as the PC makes them: "g" and ten hex digits (jarvis_goals.py,

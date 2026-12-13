@@ -135,8 +135,8 @@ object ModelLane {
      * simply no button to offer.
      */
     const val MISSING =
-        "This PC's Jarvis is missing this feature. In PowerShell on the PC, in the Jarvis " +
-            "folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis."
+        "This PC's Atlas is missing this feature. In PowerShell on the PC, in the Atlas " +
+            "folder, run: .\\scripts\\apply-patches.ps1 . Then restart Atlas."
 
     /**
      * Whether the button is offered at all. Only the PC saying a press would

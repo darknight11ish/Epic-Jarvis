@@ -107,7 +107,7 @@ def t_the_three_questions_answer():
         ("is there an update", "update_ask"),
         ("is there an update available", "update_ask"),
         ("any updates?", "update_ask"),
-        ("is Jarvis up to date", "update_ask"),
+        ("is Atlas up to date", "update_ask"),
         ("do I need an update", "update_ask"),
         ("what version am I on", "update_ask"),
         ("check for updates", "update_ask"),
@@ -115,8 +115,8 @@ def t_the_three_questions_answer():
         ("what's new in the update", "update_notes"),
         ("what is in the latest version", "update_notes"),
         ("what does the update change", "update_notes"),
-        ("update Jarvis", "update_start"),
-        ("update, Jarvis", "update_start"),
+        ("update Atlas", "update_start"),
+        ("update, Atlas", "update_start"),
         ("update", "update_start"),
         ("start the update", "update_start"),
         ("install the update", "update_start"),
@@ -172,7 +172,7 @@ def t_the_near_misses_are_not_update_commands():
     for text in (
         "what's new",
         "what's new with you",
-        "how do I update Jarvis",
+        "how do I update Atlas",
         "when is the next update",
         "update my settings",
         "update my address in the email",
@@ -365,11 +365,11 @@ def t_the_card_says_exactly_what_will_happen():
     detail, prompt = seen["detail"], seen["prompt"]
     check("the card's exact line names the backend first, the version and the restart",
           "backend first" in detail["text"]
-          and "Jarvis Desktop 0.2.320" in detail["text"]
+          and "Atlas Desktop 0.2.320" in detail["text"]
           and "app restarts" in detail["text"], json.dumps(detail))
     check("the card says it leaves this PC (the download)",
           detail.get("leaves_this_pc") is True, json.dumps(detail))
-    for phrase in ("Jarvis wants to update itself",
+    for phrase in ("Atlas wants to update itself",
                    "test suites",
                    "checks its signature",
                    "then the app restarts",

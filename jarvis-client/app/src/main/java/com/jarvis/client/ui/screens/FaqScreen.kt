@@ -104,7 +104,7 @@ private val FAQS = listOf(
             "leaves the phone until it hears it. Then what you say next goes " +
             "to your desktop, which checks it is your voice before it writes " +
             "down a word. Two exceptions, both only while you are talking " +
-            "with Jarvis: with \"Interrupt Atlas while it talks\" on, about " +
+            "with Atlas: with \"Interrupt Atlas while it talks\" on, about " +
             "two seconds of anything said over Atlas's answer go to your " +
             "desktop, which only checks whether it was you (it never writes " +
             "those down); and when Atlas ends an answer with a question, " +
@@ -242,12 +242,12 @@ private val FAQS = listOf(
             "using one that phones home.",
     ),
     Faq(
-        "It says \"Your PC isn't answering\" or \"Jarvis isn't running on your PC\". Now what?",
+        "It says \"Your PC isn't answering\" or \"Atlas isn't running on your PC\". Now what?",
         "\"Your PC isn't answering\" means nothing answered at all: the PC may be " +
             "asleep or switched off, or your private network (Tailscale, or " +
             "NordVPN's Meshnet) may be off at one end. Wake the PC first, then " +
             "check the private network is running on both the phone and the PC. " +
-            "\"Jarvis isn't running on your PC\" means the PC answered but nothing " +
+            "\"Atlas isn't running on your PC\" means the PC answered but nothing " +
             "was listening for the phone: Atlas is not started (on the PC, start " +
             "it the way you set it up, or in Atlas Desktop's Settings, More " +
             "options, Start), or it is running but listens on the PC only - " +
@@ -310,9 +310,9 @@ private val FAQS = listOf(
         // The one answer the "run apply-patches.ps1" messages point to
         // (ease-of-use audit 2026-09-27, #8e). The desktop's own FAQ says the
         // same - in the Brain's "Tutorials and the FAQ" since 2026-10-08.
-        "How do I update Jarvis?",
-        "Most of it in one command. In PowerShell, in your copy of the Jarvis " +
-            "files, run scripts/update-jarvis.ps1: it stops Jarvis, gets the " +
+        "How do I update Atlas?",
+        "Most of it in one command. In PowerShell, in your copy of the Atlas " +
+            "files, run scripts/update-jarvis.ps1: it stops Atlas, gets the " +
             "newest files, patches the backend, updates the desktop app, starts " +
             "Atlas again and runs the live check. It prints the whole plan first " +
             "with -Print and keeps a log in _jarvis-logs in your backend folder. " +

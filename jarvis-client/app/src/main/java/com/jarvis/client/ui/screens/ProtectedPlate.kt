@@ -73,7 +73,7 @@ internal fun ProtectedSection(canAct: Boolean) {
         if (said != null && !said.removing) reads += 1
     }
 
-    Section("Protected from Jarvis", trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
+    Section("Protected from Atlas", trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
         Plate {
             Text(
                 "What Atlas may not touch. Each entry is a folder, a file or a program, " +

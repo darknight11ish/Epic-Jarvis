@@ -36,7 +36,7 @@ object InternalLaunch {
     const val EXTRA_PROOF = "com.jarvis.client.extra.INTERNAL_PROOF"
 
     /**
-     * The approval notification's Approve, the one that must open Jarvis and
+     * The approval notification's Approve, the one that must open Atlas and
      * run the card's own check (2026-11-02).
      *
      * It is a separate action from [com.jarvis.client.service.ApprovalNotifier

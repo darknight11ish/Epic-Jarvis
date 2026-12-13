@@ -225,7 +225,7 @@ internal object BrainSections {
         ),
         Section(
             key = "knows",
-            title = "What Jarvis knows about you",
+            title = "What Atlas knows about you",
             hint = "",
             plates = listOf(
                 Plate("memory-counts", guard = "brain.memory.learning"),
@@ -260,7 +260,7 @@ internal object BrainSections {
         ),
         Section(
             key = "doing",
-            title = "What Jarvis is doing",
+            title = "What Atlas is doing",
             hint = "",
             // NOT attention: the interruption budget may never be inside a
             // heading that can be shut (see [ALWAYS_DRAWN]).
@@ -328,7 +328,7 @@ internal object BrainSections {
         ),
         Section(
             key = "pc",
-            title = "Jarvis on your PC",
+            title = "Atlas on your PC",
             hint = "",
             plates = listOf(
                 Plate("models", guard = "brain.model.models"),

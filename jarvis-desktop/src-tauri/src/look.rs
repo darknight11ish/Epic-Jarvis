@@ -110,23 +110,23 @@ pub(crate) const STARTS: &[&str] = &["button", "tray", "hotkey", "voice"];
 /// A session is on on this PC, as far as this app knows (the tray's row).
 static ON_HERE: AtomicBool = AtomicBool::new(false);
 
-pub(crate) const MISSING: &str = "This PC's Jarvis is missing this feature. In PowerShell on \
-     the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis.";
-pub(crate) const PICTURE_MISSING: &str = "This PC's Jarvis is missing this feature. In PowerShell \
-     on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis.";
-const STALE_HELD: &str = "Reconnecting to Jarvis. Looking at the screen waits until the \
+pub(crate) const MISSING: &str = "This PC's Atlas is missing this feature. In PowerShell on \
+     the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Atlas.";
+pub(crate) const PICTURE_MISSING: &str = "This PC's Atlas is missing this feature. In PowerShell \
+     on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Atlas.";
+const STALE_HELD: &str = "Reconnecting to Atlas. Looking at the screen waits until the \
      connection is back - try again in a moment.";
-pub(crate) const APP_LOCK_HELD: &str = "Jarvis is locked (App lock). Open the Atlas bar and \
-     unlock it with Windows Hello, then ask Jarvis to look.";
-pub(crate) const NOT_THIS_PC: &str = "Jarvis only looks at the screen of the PC it runs on, and \
-     this app is set to a Jarvis on another machine. Change the address in Settings, Connection, \
+pub(crate) const APP_LOCK_HELD: &str = "Atlas is locked (App lock). Open the Atlas bar and \
+     unlock it with Windows Hello, then ask Atlas to look.";
+pub(crate) const NOT_THIS_PC: &str = "Atlas only looks at the screen of the PC it runs on, and \
+     this app is set to an Atlas on another machine. Change the address in Settings, Connection, \
      if this PC is the one to look at.";
 /// The Jarvis bar's line when a look could not be taken and the PC gave no
 /// reason of its own.
-const NO_LOOK: &str = "Jarvis could not look at your screen just now.";
+const NO_LOOK: &str = "Atlas could not look at your screen just now.";
 /// The plain words when a look WAS taken but nothing could be attached and the
 /// PC gave no reason of its own.
-const NO_PICTURE: &str = "Jarvis looked at your screen, but could not attach a picture of it. \
+const NO_PICTURE: &str = "Atlas looked at your screen, but could not attach a picture of it. \
      Your question can still be asked without one.";
 
 /// How often this app tells the PC "I am still here" while a session is on
@@ -366,7 +366,7 @@ pub(crate) fn answer(status: u16, body: &str) -> Result<serde_json::Value, Strin
     let parsed = serde_json::from_str::<serde_json::Value>(body).ok();
     if (200..300).contains(&status) {
         return parsed
-            .ok_or_else(|| "Jarvis answered, but not in a way this app can read.".to_string());
+            .ok_or_else(|| "Atlas answered, but not in a way this app can read.".to_string());
     }
     if status == 404 || status == 501 {
         return Err(MISSING.to_string());
@@ -613,18 +613,18 @@ pub fn look_from_hotkey(app: &AppHandle) {
 
 async fn look_then_bar(app: &AppHandle) {
     if !crate::voice::is_loopback_base(&commands::jarvis_base(app)) {
-        commands::notify(app, "Jarvis", NOT_THIS_PC);
+        commands::notify(app, "Atlas", NOT_THIS_PC);
         return;
     }
     if let Some(why) = held(app) {
-        commands::notify(app, "Jarvis", why);
+        commands::notify(app, "Atlas", why);
         return;
     }
     let started = std::time::Instant::now();
     let out = match post(app, "/api/screen", attach_body(false), ATTACH_TIMEOUT).await {
         Ok(out) => out,
         Err(why) => {
-            commands::notify_guarded(app, "Jarvis", &why, None);
+            commands::notify_guarded(app, "Atlas", &why, None);
             return;
         }
     };
@@ -634,7 +634,7 @@ async fn look_then_bar(app: &AppHandle) {
     // The bar comes up only now: a window of Jarvis's own in front is what a
     // look would have seen.
     if let Err(err) = crate::windows::show_quickbar(app) {
-        eprintln!("[look] unable to show the Jarvis bar: {err}");
+        eprintln!("[look] unable to show the Atlas bar: {err}");
     }
     crate::emit_quickbar(
         app,
@@ -1033,10 +1033,10 @@ mod tests {
         assert_eq!(
             answer(
                 403,
-                r#"{"error":"Jarvis can only look at the screen of the PC it runs on."}"#
+                r#"{"error":"Atlas can only look at the screen of the PC it runs on."}"#
             )
             .unwrap_err(),
-            "Jarvis can only look at the screen of the PC it runs on."
+            "Atlas can only look at the screen of the PC it runs on."
         );
         // Never the raw body when the PC gave no sentence.
         let raw = answer(500, "Traceback (most recent call last)").unwrap_err();

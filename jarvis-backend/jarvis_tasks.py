@@ -164,7 +164,7 @@ ACTION_STATES = ("awaiting_review", "executing", "succeeded", "failed",
 #: this wording matters: it is the only thing standing between a crash and a
 #: silent second send.
 UNKNOWN_WORDS = ("The PC restarted while this was going out. Check the other "
-                 "side before doing it again - Jarvis will not repeat it.")
+                 "side before doing it again - Atlas will not repeat it.")
 
 
 class Refused(ValueError):

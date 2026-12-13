@@ -287,7 +287,7 @@ def t_a_whole_run_with_a_stand_in_ollama():
     check("... and a model not wholly on the card gets a plain note",
           any("88%" in n for n in rows["jarvis-cand-good-8b"]["notes"]))
     chats = [c for c in ol.calls if c[0] == "chat" and c[1] == "jarvis-cand-good-8b"]
-    check("the timed requests carry Jarvis's tool list, as a real turn does",
+    check("the timed requests carry Atlas's tool list, as a real turn does",
           sum(1 for c in chats if c[2]) == 3, chats)
     thinks = [c[3] for c in ol.calls if c[0] == "chat" and c[1] == "jarvis-primary"]
     check("thinking is switched off only for a model that can think",
@@ -303,7 +303,7 @@ def t_a_whole_run_with_a_stand_in_ollama():
     check("... and the tool test used that sampling too",
           rows["jarvis-cand-good-8b"]["tools_sampling"]["temperature"] == 0.3)
     crashy = ol.modelfiles["jarvis-cand-crashy-3b"]
-    check("a tag with no sampling gets Jarvis's own values, and says so",
+    check("a tag with no sampling gets Atlas's own values, and says so",
           "PARAMETER temperature 0.7" in crashy and "sets none" in crashy, crashy)
     check("a model made for less than 16384 tokens is tried at its own limit, and noted",
           "PARAMETER num_ctx 8192" in crashy

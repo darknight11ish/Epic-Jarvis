@@ -78,7 +78,7 @@ import jarvis_schedule as S
 
 KIND = "nexttime"
 NOUN = "reminder for next time"
-LOCK_SCREEN = "Jarvis: a reminder for next time."
+LOCK_SCREEN = "Atlas: a reminder for next time."
 
 #: OpenClaw's numbers (standing-intents.ts), kept.
 MAX_FIRES = 3
@@ -107,7 +107,7 @@ _WORD = re.compile(r"[a-z0-9]+(?:'[a-z]+)?")
 LIST_TITLE = "Reminder for next time"
 NOT_YET = "Waits for you to talk about it."
 BROUGHT_UP = "Brought up {n} of {max} times."
-SET_WORDS = ("Set: the next time you talk about “{about}”, Jarvis will remind you: "
+SET_WORDS = ("Set: the next time you talk about “{about}”, Atlas will remind you: "
              "“{text}”. At most {max} times, for {days} days - delete it under "
              "Coming up to stop it.")
 ALREADY = "That reminder for next time is already set."
@@ -227,7 +227,7 @@ def add(about: str, text: str, *, sched=None, source: str = "quick") -> dict:
         raise ValueError(LONG_SUBJECT)
     text = _clean(text)
     if not text:
-        raise ValueError("a reminder needs some words: what should Jarvis remind you of?")
+        raise ValueError("a reminder needs some words: what should Atlas remind you of?")
     waiting = sched.listed_of(KIND)
     for j in waiting:
         if j["extra"].get("words") == need and j["text"].lower() == text.lower():

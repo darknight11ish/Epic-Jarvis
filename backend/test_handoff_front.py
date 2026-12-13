@@ -329,7 +329,7 @@ def t_the_last_card_in_plain_words():
              "The card was turned down, so the window still stays where it is."),
             (V("approved"), "on",
              "You approved the card, so the window comes to the front when a captcha stops "
-             "Jarvis.")):
+             "Atlas.")):
         w = World(verdict)
         w.req(HF.BRING_TO_FRONT)
         w.run_card()
@@ -390,7 +390,7 @@ def t_the_card_says_what_it_changes():
     check("the card says the default and how to go back",
           "left exactly where it is" in text and "Leave it where it is" in text
           and "instant" in text)
-    check("the card says Jarvis still never solves the captcha",
+    check("the card says Atlas still never solves the captcha",
           "never solves" in text)
     check("the card says what happens if the owner says no",
           "If you say no" in text and "stays where it is" in text)

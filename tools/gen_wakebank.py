@@ -70,7 +70,7 @@ OUT = HERE.parent / "backend" / "jarvis_wakebank.py"
 
 #: What each phrase's other voices say, in the order the banks are written.
 PHRASES = {
-    "hey_jarvis": ("Hey Jarvis, what is the time?", "Hey Jarvis."),
+    "hey_jarvis": ("Hey Atlas, what is the time?", "Hey Atlas."),
     "hey_atlas": ("Hey Atlas, what is the time?", "Hey Atlas."),
 }
 #: The variable names each bank is written under. `hey_jarvis` keeps the

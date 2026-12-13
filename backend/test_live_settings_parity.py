@@ -429,7 +429,7 @@ def t_the_one_number_setting_changes_the_same_way_in_both_doors():
         return
     row = R.NUMBER_SETTINGS[0]
     COVERED_KEYS.add(f"limit:{row.key}")
-    phrase = "make jarvis live wait 3 minutes"
+    phrase = "make atlas live wait 3 minutes"
     got = Q.match(phrase)
     check(f"{phrase!r} reaches {row.key}",
           got is not None and got.name == "live_idle_set", got)
@@ -622,16 +622,16 @@ def t_spoken_lead_ins_reach_the_same_intent_as_typed():
     """Wake words, polite lead-ins and spoken punctuation hit the fast path."""
     pairs = (
         ("turn on anti-slop",
-         "hey jarvis, could you please go ahead and turn on anti-slop"),
-        ("turn off the kitchen light", "hey jarvis, please turn off the kitchen light"),
+         "hey atlas, could you please go ahead and turn on anti-slop"),
+        ("turn off the kitchen light", "hey atlas, please turn off the kitchen light"),
         ("turn on the browser control tool",
-         "Jarvis; could you go ahead and turn on the browser control tool please"),
-        ("set the hand-off to patient", "hey jarvis, can you set the hand-off to patient"),
-        ("make jarvis live wait 3 minutes",
-         "um, jarvis, make jarvis live wait 3 minutes please"),
-        ("stop asking before my calendar", "hey jarvis, stop asking before my calendar"),
+         "Atlas; could you go ahead and turn on the browser control tool please"),
+        ("set the hand-off to patient", "hey atlas, can you set the hand-off to patient"),
+        ("make atlas live wait 3 minutes",
+         "um, atlas, make atlas live wait 3 minutes please"),
+        ("stop asking before my calendar", "hey atlas, stop asking before my calendar"),
         ("turn on the timer tool", "uh, turn on the timer tool"),
-        ("what can i change", "hey jarvis, what can i change"),
+        ("what can i change", "hey atlas, what can i change"),
     )
     for typed_text, spoken in pairs:
         a, b = Q.match(typed_text), Q.match(spoken)
@@ -650,7 +650,7 @@ def t_the_typed_sentences_still_resolve_exactly_as_before():
         ("stop asking before my calendar", "settings_asks_first"),
         ("let the ai model read my calendar", "settings_tool"),
         ("what can i change", "changeable_overview"),
-        ("make jarvis live wait 3 minutes", "live_idle_set"),
+        ("make atlas live wait 3 minutes", "live_idle_set"),
     )
     for typed_text, want in pinned:
         got = Q.match(typed_text)

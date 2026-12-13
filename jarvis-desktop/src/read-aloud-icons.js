@@ -84,5 +84,5 @@ export function saveReadAloudIcons(on, storage = globalThis.localStorage) {
 export function describeReadAloudIcons(on) {
   return on
     ? "On: each finished answer that may be read aloud gets a small speaker, and clicking it reads that answer out loud. An answer that has to stay on screen gets none."
-    : "Off: no speakers beside answers. Jarvis still reads answers aloud as it does today - this switch only adds the speakers.";
+    : "Off: no speakers beside answers. Atlas still reads answers aloud as it does today - this switch only adds the speakers.";
 }

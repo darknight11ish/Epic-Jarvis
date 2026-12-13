@@ -460,7 +460,7 @@ async fn connect_once(app: &AppHandle, base: &str) -> Result<String, String> {
                 )
             } else {
                 format!(
-                    "Could not connect to Jarvis. Technical detail: the event \
+                    "Could not connect to Atlas. Technical detail: the event \
                      stream could not be opened: {e}"
                 )
             }
@@ -481,22 +481,22 @@ async fn connect_once(app: &AppHandle, base: &str) -> Result<String, String> {
                     "{words} Technical detail: the server refused the event stream \
                      (HTTP 401)."
                 ),
-                None => "Jarvis refused this app's token. Open Settings, then \
+                None => "Atlas refused this app's token. Open Settings, then \
                          Connection, and paste the token again. Technical detail: the \
                          server refused the event stream (HTTP 401, bad or missing token)."
                     .to_string(),
             },
-            403 => "Jarvis refused this app. Technical detail: the server refused \
+            403 => "Atlas refused this app. Technical detail: the server refused \
                     the event stream as cross-origin. The desktop client sends \
                     X-Jarvis-Client: hud, so this means JARVIS_HUD_ORIGINS does \
                     not cover this client."
                 .to_string(),
             code if body.is_empty() => format!(
-                "Jarvis answered with an error. Technical detail: the event \
+                "Atlas answered with an error. Technical detail: the event \
                  stream answered HTTP {code}."
             ),
             code => format!(
-                "Jarvis answered with an error. Technical detail: the event \
+                "Atlas answered with an error. Technical detail: the event \
                  stream answered HTTP {code}: {body}"
             ),
         });
@@ -562,7 +562,7 @@ async fn connect_once(app: &AppHandle, base: &str) -> Result<String, String> {
         let chunk = match step {
             ReadStep::Silence => {
                 return Err(format!(
-                    "Jarvis went quiet: nothing heard for {} seconds. \
+                    "Atlas went quiet: nothing heard for {} seconds. \
                      Technical detail: no keepalive for {}s, so the event \
                      stream is treated as dead.",
                     SILENCE_TIMEOUT.as_secs(),
@@ -591,7 +591,7 @@ async fn connect_once(app: &AppHandle, base: &str) -> Result<String, String> {
             }
             ReadStep::Chunk(Err(e)) => {
                 return Err(format!(
-                    "The connection to Jarvis dropped. Technical detail: the \
+                    "The connection to Atlas dropped. Technical detail: the \
                      event stream broke: {e}"
                 ))
             }
@@ -998,7 +998,7 @@ async fn toast_handoff(app: AppHandle, data: serde_json::Value) {
     let (title, body) = if locked {
         (
             "A website needs you".to_string(),
-            "A website Jarvis is using needs you. Unlock to see which.".to_string(),
+            "A website Atlas is using needs you. Unlock to see which.".to_string(),
         )
     } else {
         let site = data["site"].as_str().unwrap_or("A website");
@@ -1007,7 +1007,7 @@ async fn toast_handoff(app: AppHandle, data: serde_json::Value) {
             .unwrap_or("a captcha or sign-in page");
         (
             format!("{site} needs you"),
-            format!("Jarvis paused: {reason_words}. Solve it on your PC or tap to solve it on your phone."),
+            format!("Atlas paused: {reason_words}. Solve it on your PC or tap to solve it on your phone."),
         )
     };
     crate::commands::notify(&app, &title, &body);
@@ -1633,9 +1633,9 @@ pub(crate) fn fallback_title(action: &str) -> String {
     let words: String = words.chars().take(60).collect();
     let words = words.trim();
     if words.is_empty() {
-        "Jarvis is asking for your approval".to_string()
+        "Atlas is asking for your approval".to_string()
     } else {
-        format!("Jarvis wants your OK for \"{words}\"")
+        format!("Atlas wants your OK for \"{words}\"")
     }
 }
 
@@ -1952,10 +1952,10 @@ mod tests {
     #[test]
     fn under_app_lock_a_toast_is_the_title_only() {
         let row = serde_json::json!({ "id": "x", "action": "send_email",
-            "notice": { "title": "Jarvis wants to send an email", "body": "There is no unsend." } });
+            "notice": { "title": "Atlas wants to send an email", "body": "There is no unsend." } });
         assert_eq!(
             toast_words(&row, true),
-            ("Jarvis wants to send an email".to_string(), String::new())
+            ("Atlas wants to send an email".to_string(), String::new())
         );
         assert_eq!(toast_words(&row, false).1, "There is no unsend.");
     }

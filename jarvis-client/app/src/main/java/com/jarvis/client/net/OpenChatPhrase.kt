@@ -62,7 +62,7 @@ object OpenChatPhrase {
     // Either name: the product is Atlas, and a PC on the old wake phrase hears
     // "Jarvis".
     private val LEAD =
-        Regex("^(?:(?:hey|hi|ok|okay)\\s+(?:atlas|jarvis)\\b[\\s,]*|(?:atlas|jarvis)\\b[\\s,]*)+")
+        Regex("^(?:(?:hey|hi|ok|okay)\\s+(?:atlas)\\b[\\s,]*|(?:atlas)\\b[\\s,]*)+")
 
     /**
      * True when [text] - the words the desktop already transcribed and

@@ -137,7 +137,7 @@ internal fun WakeWordSwitchesCard(
                     "A card to turn it on is waiting. ${com.jarvis.client.net.Approvals.WHERE} " +
                         "Nothing listens until you do."
                 state == WakeWord.OFF ->
-                    "Off. Nothing can wake Jarvis by speaking a phrase; the talk button still works."
+                    "Off. Nothing can wake Atlas by speaking a phrase; the talk button still works."
                 else ->
                     "The desktop has not answered, so this is not known. It is not being " +
                         "reported as off, because \"off\" and \"could not ask\" are not the " +

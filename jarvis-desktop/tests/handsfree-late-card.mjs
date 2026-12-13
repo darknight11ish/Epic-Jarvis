@@ -81,7 +81,7 @@ globalThis.__TAURI__ = {
           // The bridge's own sentence when the 20 s call gives up while the
           // card's 15-minute gate is still open (plain_errors.rs).
           throw new Error(
-            "Jarvis took too long to answer. Try again in a moment. " +
+            "Atlas took too long to answer. Try again in a moment. " +
               "If it keeps happening, restart Ollama on the PC.",
           );
         }

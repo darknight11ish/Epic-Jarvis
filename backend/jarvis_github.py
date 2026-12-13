@@ -626,7 +626,7 @@ OPEN_MARKER_NAME = "jarvis-open-pr.json"
 #: variables for that one command - never in argv, never in any file - so a
 #: commit can be made on a PC whose git has no user.name set, and the commit
 #: plainly says an assistant made it.
-COMMIT_NAME = "Jarvis"
+COMMIT_NAME = "Atlas"
 COMMIT_EMAIL = "jarvis@localhost"
 
 #: Arguments that would mean something OTHER than "write this file's text".

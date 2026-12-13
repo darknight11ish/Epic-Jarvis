@@ -166,7 +166,7 @@ body {
 /* A band label is a heading in the jump list, not a place you can go: its own
    text is never a link, and the links under it belong to the place rows below.
    The "Everyday" and "Rare" labels went on 2026-10-27 with the page bands; the
-   one this still draws is "What Jarvis does", the read-only group. */
+   one this still draws is "What Atlas does", the read-only group. */
 .settings-jump-label {
   font-size: var(--text-xs);
   font-weight: 600;
@@ -331,7 +331,7 @@ body {
 /* Ease-of-use audit #18: the pairing key shown in groups of 4, purely for
    reading it back - the real value (settings.js `dom.pairingToken.value`)
    never has spaces added, so nothing that ever reads that field back gets a
-   different string than Jarvis issued. */
+   different string than Atlas issued. */
 .pairing-token-display {
   display: inline-block;
   padding: 7px 9px;
@@ -1224,7 +1224,7 @@ select:focus-visible {
 }
 
 /* --------------------------------------------------------------------------
-   Set up Jarvis (the owner's approved option 8A, 2026-10-06). Built from the
+   Set up Atlas (the owner's approved option 8A, 2026-10-06). Built from the
    page's own pieces - `.note`, `.toggle`, `.row`, `.status` - so there is no
    second switch style and no colour literal: only the spacing between the
    rows is new. A row that cannot be read says so in its own `.status` line

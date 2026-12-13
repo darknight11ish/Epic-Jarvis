@@ -218,7 +218,7 @@ body {
 }
 
 /* Connected but stale, or still connecting: amber, not red. Nothing can be
-   approved in either, but neither is "Jarvis is down". The words carry the
+   approved in either, but neither is "Atlas is down". The words carry the
    difference too (jarvis-link.js linkWords), so it is never hue alone. */
 .widget-offline[data-tone="warn"] {
   border-left-color: var(--warn);
@@ -306,7 +306,7 @@ body {
 }
 
 /* "Jarvis is working on your screen" (screen-work.js): the same shape as the
-   focus countdown, edged in the warn colour - Jarvis is moving the mouse and
+   focus countdown, edged in the warn colour - Atlas is moving the mouse and
    typing right now, which is worth noticing - with the words carrying it
    too, never hue alone. */
 .screen-strip {
@@ -876,7 +876,7 @@ body {
 }
 
 /* The PC is answering and its own model is not (2026-10-13). Amber, the same
-   family as the stale row above and never the red of "Jarvis is down": the PC
+   family as the stale row above and never the red of "Atlas is down": the PC
    is fine, only answers are. It wraps instead of clipping - the sentence is
    the whole point of the row, and the widget's own frame is measured from this
    content, so nothing here is a fixed height. It carries no button: this is
@@ -919,7 +919,7 @@ body {
    that decide whether an action runs, and theme.css's own rule is that
    "nothing that protects or warns the owner is set below" `--text-sm`
    (10-11px here was the audit's own example - docs/DEEP-AUDITS-2026-10-05.md
-   §5, item 8). The Jarvis bar's `.approval-button` already sits on the same
+   §5, item 8). The Atlas bar's `.approval-button` already sits on the same
    floor (style.css:1851), so this also makes the two surfaces agree. */
 .btn {
   flex: 1;

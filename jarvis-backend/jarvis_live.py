@@ -939,7 +939,7 @@ def was_side_talk(text, now: Optional[float] = None) -> bool:
 
 START_PHRASES = frozenset({
     "let's talk", "lets talk", "let us talk", "go live", "start live",
-    "start jarvis live", "start a live conversation",
+    "start atlas live", "start a live conversation",
 })
 #: Not here, on purpose (the review of 2026-09-28): a bare "that's it",
 #: "I'm done", "we're done" or "all done" - everyday confirmations ("Right,
@@ -954,7 +954,7 @@ END_PHRASES = frozenset({
     "we're done for now", "we are done for now",
     "i'm done with live", "we're done with live", "that's it for live",
     "bye", "goodbye", "good bye", "bye bye", "bye for now", "bye then",
-    "stop live", "end live", "stop jarvis live", "end jarvis live", "exit live",
+    "stop live", "end live", "stop atlas live", "end atlas live", "exit live",
     "end the conversation", "end this conversation",
 })
 _NUMBER_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "ten": 10,
@@ -969,11 +969,11 @@ _HOLD_RX = re.compile(
     r"^give me (?P<n>\d{1,2}|"
     + "|".join(sorted(_NUMBER_WORDS, key=len, reverse=True))
     + r") minutes?$")
-# "jarvis" is still accepted beside "atlas": a PC left on the old wake phrase
-# hears it, and the owner may keep saying it.
-_LEAD = re.compile(r"^(?:(?:hey|hi|ok|okay|alright|all right|so|well|um|uh|please|atlas|jarvis|"
+# Only "atlas" is taken as the name said around a request (the owner's ruling of
+# 2026-12-13: the old name is not accepted any more).
+_LEAD = re.compile(r"^(?:(?:hey|hi|ok|okay|alright|all right|so|well|um|uh|please|atlas|"
                    r"thanks|thank you|cheers|great|perfect|right|no(?! more))\b[\s,]*)+")
-_TRAIL = re.compile(r"(?:[\s,]+(?:please|thanks|thank you|atlas|jarvis|then))+$")
+_TRAIL = re.compile(r"(?:[\s,]+(?:please|thanks|thank you|atlas|then))+$")
 
 
 def normalise(text) -> str:

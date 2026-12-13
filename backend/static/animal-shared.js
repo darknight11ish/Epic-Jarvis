@@ -43,11 +43,11 @@ export const SWITCHES = [
   { id: "still", label: "Keep the animal still", default: false, built: true,
     detail: "It only breathes and blinks - no looking around, gestures or little idle events. For the animal and robot faces; the others are not changed." },
   { id: "nods", label: "Listening nods", default: true, built: true,
-    detail: "Small nods in your pauses while you talk, and gestures that land at the ends of Jarvis's sentences." },
+    detail: "Small nods in your pauses while you talk, and gestures that land at the ends of Atlas's sentences." },
   { id: "focus_buddy", label: "Focus buddy", default: true, built: true,
     detail: "In a focus session the animal works quietly beside you and stretches at the end. It never sees your screen and never scolds." },
   { id: "acks", label: "Small acknowledgements", default: true, built: true,
-    detail: "A small nod when Jarvis saves a fact (not while App lock or \"Hide memory lists\" is on), and a glow when a long answer is ready." },
+    detail: "A small nod when Atlas saves a fact (not while App lock or \"Hide memory lists\" is on), and a glow when a long answer is ready." },
   { id: "petting", label: "Petting", default: true, built: true,
     detail: "Stroke the animal and it leans in. On the PC: on the Widget's face, or press and hold, then stroke, in the Faces window (the floating face and the HUD let clicks through). On the phone it is a long press on the face, which does not open the Brain." },
   { id: "cute_moments", label: "Cute idle moments", default: true, built: true,
@@ -59,12 +59,12 @@ export const SWITCHES = [
 /** The words around them, the PC's (jarvis_animal.py). */
 export const WORDS = {
   title: "Animal options",
-  intro: "Everything about the animal and robot faces, in one place. You can also ask Jarvis, like \"keep the animal still\" or \"turn off the weather\".",
+  intro: "Everything about the animal and robot faces, in one place. You can also ask Atlas, like \"keep the animal still\" or \"turn off the weather\".",
   shared_title: "Shared with your phone",
-  shared_note: "Kept on your PC: a change here, on your phone or by asking Jarvis changes both. No approval card - these only change how the animal moves.",
+  shared_note: "Kept on your PC: a change here, on your phone or by asking Atlas changes both. No approval card - these only change how the animal moves.",
   serious_note: "\"Keep the animal still\" and serious moments (an approval, an error, a crisis answer) switch the behaviours off; calm motion makes them smaller.",
   coming: "Coming in the next update: saved now, and the animal starts doing it then.",
-  missing: "Your PC's Jarvis cannot share the animal options yet - run apply-patches.ps1 on the PC.",
+  missing: "Your PC's Atlas cannot share the animal options yet - run apply-patches.ps1 on the PC.",
 };
 
 export const DEFAULTS = Object.freeze(Object.fromEntries(SWITCHES.map((s) => [s.id, s.default])));

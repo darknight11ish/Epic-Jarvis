@@ -295,7 +295,7 @@ pub(crate) fn moment_refusal(status: u16, body: &str) -> String {
         .filter(|w| !w.trim().is_empty());
     match (status, why) {
         (_, Some(why)) => why,
-        (404, None) => "This PC's Jarvis has no \"One moment.\" clip yet.".to_string(),
+        (404, None) => "This PC's Atlas has no \"One moment.\" clip yet.".to_string(),
         (code, None) => format!("the PC answered HTTP {code} for the \"One moment.\" clip"),
     }
 }

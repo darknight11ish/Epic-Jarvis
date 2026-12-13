@@ -136,7 +136,7 @@ def t_search_is_the_allow_list_only():
           not got["ok"] and got["matches"] == [], got)
     why = raises(prepare, {"path": str(SECRET)})
     check("prepare(path=outside) refuses with the allow-list sentence",
-          "Folders Jarvis may look in" in why, why)
+          "Folders Atlas may look in" in why, why)
 
 
 def t_protection_hook_is_asked_when_present():
@@ -147,8 +147,8 @@ def t_protection_hook_is_asked_when_present():
     def path_refusal(path, *, write=False, what=""):
         try:
             if os.path.normcase(str(path)) == blocked:
-                return ("invoice.pdf is on your Protected from Jarvis list as Blocked - "
-                        "no access, so Jarvis will not read it.")
+                return ("invoice.pdf is on your Protected from Atlas list as Blocked - "
+                        "no access, so Atlas will not read it.")
         except Exception:                                   # noqa: BLE001
             pass
         return ""
@@ -163,7 +163,7 @@ def t_protection_hook_is_asked_when_present():
               not got["ok"] and got["matches"] == [], got)
         why = raises(prepare, {"path": str(INVOICE)})
         check("prepare refuses a blocked file with the protection sentence",
-              "Protected from Jarvis" in why, why)
+              "Protected from Atlas" in why, why)
     finally:
         if saved is not None:
             sys.modules["jarvis_protection"] = saved

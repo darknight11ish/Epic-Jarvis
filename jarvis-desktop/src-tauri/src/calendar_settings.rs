@@ -45,7 +45,7 @@ const STATUS_PATH: &str = "/api/calendar?days=1";
 
 /// A PC whose backend predates the calendar (the same words the phone's plate
 /// shows when its route 404s).
-pub(crate) const MISSING: &str = "This PC's Jarvis does not have the calendar yet. \
+pub(crate) const MISSING: &str = "This PC's Atlas does not have the calendar yet. \
      Update the backend by running apply-patches.ps1, then open this again.";
 
 /// One small write: ten seconds is plenty.
@@ -227,8 +227,8 @@ mod tests {
     #[test]
     fn a_switch_answer_keeps_the_pcs_words_and_the_value() {
         assert_eq!(
-            answer(&json!({"ok": true, "on": true, "said": "The Jarvis Calendar is on."})),
-            json!({"ok": true, "on": true, "said": "The Jarvis Calendar is on."})
+            answer(&json!({"ok": true, "on": true, "said": "The Atlas Calendar is on."})),
+            json!({"ok": true, "on": true, "said": "The Atlas Calendar is on."})
         );
         // Nothing else is copied through: the answer is the switch.
         let out = answer(&json!({"ok": true, "on": false, "events": [{"title": "x"}]}));

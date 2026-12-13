@@ -189,7 +189,7 @@ await check("answers about the screen: kept on screen unless the reply said scre
   }
   // The rule itself.
   assert.equal(mayReadAloud({ ...quiet, screenRead: true, screenAloud: true }), true, "the talk button, or allowed");
-  assert.equal(mayReadAloud({ ...quiet, screenRead: true, screenAloud: false }), false, "hey Jarvis, strict");
+  assert.equal(mayReadAloud({ ...quiet, screenRead: true, screenAloud: false }), false, "hey Atlas, strict");
   assert.equal(mayReadAloud({ ...quiet, screenRead: true }), false, "not said (an older PC): on screen");
   assert.equal(mayReadAloud({ ...quiet, screenRead: true, screenAloud: false, privateAloud: true }), false,
     "nothing after it lets it through, not even voice check is enough");

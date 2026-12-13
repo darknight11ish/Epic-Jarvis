@@ -273,6 +273,12 @@ def versions(key: str, path: Path) -> list:
         if text not in seen:
             order.append(text)
         seen[text] = (sha, date, subject)  # keeps overwriting: ends on the oldest
+    # Listed by the date each text was first published, newest first - the
+    # order backend/test_patch_history.py checks. That is the same as the order
+    # of newest appearance unless a later commit put an OLDER text back (it
+    # happened to approval-notice.patch); then the dates win, so the index
+    # still reads newest first. Python's sort is stable, so ties keep order.
+    order.sort(key=lambda t: seen[t][1], reverse=True)
     return [(*seen[t], t) for t in order]
 
 

@@ -421,15 +421,15 @@ await check("the floating face: no approval pose on a stale link, then standby w
   const ringOff = await frame.evaluate(RING);
   await page.close();
 
-  assert.deepEqual(live, { st: "approval", off: false, label: "Jarvis is waiting for your decision" });
+  assert.deepEqual(live, { st: "approval", off: false, label: "Atlas is waiting for your decision" });
   assert.notEqual(stale.st, "approval", "an approval face on a stale link");
   assert.equal(stale.off, false, "the ring came before the grace was up");
-  assert.equal(staleStatus, "Jarvis is speaking", "the live region says what the face shows");
-  assert.deepEqual(offline, { st: "standby", off: true, label: "Jarvis isn't connected" });
-  assert.equal(offlineStatus, "Jarvis isn't connected");
+  assert.equal(staleStatus, "Atlas is speaking", "the live region says what the face shows");
+  assert.deepEqual(offline, { st: "standby", off: true, label: "Atlas isn't connected" });
+  assert.equal(offlineStatus, "Atlas isn't connected");
   assert.ok(ringOn.ring > ringOn.outside + 20, `no ring: ${JSON.stringify(ringOn)}`);
-  assert.deepEqual(back, { st: "idle", off: false, label: "Jarvis is idle" });
-  assert.equal(backStatus, "Jarvis is idle");
+  assert.deepEqual(back, { st: "idle", off: false, label: "Atlas is idle" });
+  assert.equal(backStatus, "Atlas is idle");
   assert.ok(ringOff.ring < ringOff.outside + 8, `the ring stayed: ${JSON.stringify(ringOff)}`);
 });
 

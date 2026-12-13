@@ -24,7 +24,7 @@ class MemorySharedTest {
     fun theWordsAreBothAppsWordForWord() {
         assertEquals("Between us", MemoryShared.TITLE)
         assertEquals(
-            "Shared jokes and nicknames. Jarvis may bring one up when it fits - never in Plain manner.",
+            "Shared jokes and nicknames. Atlas may bring one up when it fits - never in Plain manner.",
             MemoryShared.UNDER,
         )
         assertEquals("Between us", MemoryShared.SHARE)
@@ -46,7 +46,7 @@ class MemorySharedTest {
         }
         assertTrue(flat.contains("export const SHARE_LABEL = \"Between us\";"))
         assertTrue(flat.contains("export const UNSHARE_LABEL = \"Not between us\";"))
-        assertTrue(flat.contains("\"Your PC's Jarvis does not have the \\\"Between us\\\" list yet.\""))
+        assertTrue(flat.contains("\"Your PC's Atlas does not have the \\\"Between us\\\" list yet.\""))
     }
 
     @Test

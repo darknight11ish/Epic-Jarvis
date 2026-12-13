@@ -28,10 +28,10 @@ use crate::commands;
 
 /// What the page says for a PC whose backend cannot show this yet.
 pub(crate) const SOURCES_MISSING: &str =
-    "Your PC's Jarvis cannot show where this answer came from yet - run apply-patches.ps1 on the \
+    "Your PC's Atlas cannot show where this answer came from yet - run apply-patches.ps1 on the \
      PC to update it.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
 
 /// The query string for one turn - `turn_id=<id>` - or an error when the id

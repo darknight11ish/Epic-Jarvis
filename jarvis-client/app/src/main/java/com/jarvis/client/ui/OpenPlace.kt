@@ -456,7 +456,7 @@ object OpenPlace {
      */
     private val PHONE_MISSING: Map<String, String> = mapOf(
         "plugins" to
-            "Plugins are turned on and off by asking Jarvis in chat. There is no Plugins screen in this app yet.",
+            "Plugins are turned on and off by asking Atlas in chat. There is no Plugins screen in this app yet.",
     )
 
     /**

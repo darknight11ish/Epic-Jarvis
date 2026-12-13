@@ -229,7 +229,7 @@ SETUPS = (
                   "A second, better model waiting with room for a very long chat"),
         ),
         what=("For short questions, a bit of writing, checking things and one-off "
-              "tasks - the ordinary use of Jarvis, where waiting is the annoying part."),
+              "tasks - the ordinary use of Atlas, where waiting is the annoying part."),
         cost=("Both models sit loaded at once, one per card, and that measured only "
               "-1.9% off the main model's speed while the other card worked. The "
               "everyday model's own conversation is capped at about 15,600 tokens of "
@@ -263,7 +263,7 @@ SETUPS = (
                   "Answers quick questions about the code, fast"),
         ),
         what=("For building an Android app, or any other coding work: writing code, "
-              "reading a file, fixing an error, or a long job where Jarvis has to keep "
+              "reading a file, fixing an error, or a long job where Atlas has to keep "
               "a lot of the project in view at once."),
         cost=("The card that writes the code is the slower one - 44.9 tokens a second "
               "against 64.0 on the other card - and qwen3.5:9b fills 9.17 of its 12 GB "
@@ -668,7 +668,7 @@ def readiness(setup: Setup, names=ASK) -> dict:
         names = installed()
     if names is None:
         return {"state": "unknown", "have": [], "need": list(models),
-                "words": ("Jarvis could not ask Ollama which models are downloaded, so "
+                "words": ("Atlas could not ask Ollama which models are downloaded, so "
                           "it cannot tell whether this setup needs one. Check that "
                           "Ollama is running, then open this again - nothing is "
                           "downloaded and nothing is changed either way.")}
@@ -788,15 +788,15 @@ def step(setup: Setup, names: Optional[set] = None, current: Optional[str] = Non
     have = has_model(names, m.model)
     if names is None:
         return {"kind": "unknown", "title": "Which model is running could not be read",
-                "detail": ("Jarvis could not ask Ollama which model is running, so it "
+                "detail": ("Atlas could not ask Ollama which model is running, so it "
                            "cannot say whether anything needs to change."),
                 "route": None, "body": None, "done": None,
-                "words": ("Nothing to do yet: Jarvis could not reach Ollama. Check that "
+                "words": ("Nothing to do yet: Atlas could not reach Ollama. Check that "
                           "Ollama is running, then open this again.")}
     if not have:
         return {"kind": "missing", "title": f"Download {m.model} first",
                 "detail": (f"{m.model} is not downloaded on this PC. The download card "
-                           f"is the usual one (Brain, Models) - Jarvis does not download "
+                           f"is the usual one (Brain, Models) - Atlas does not download "
                            f"a model from this screen."),
                 "route": None, "body": None, "done": False,
                 "words": (f"{m.model} is not downloaded yet, so this setup cannot be "
@@ -805,7 +805,7 @@ def step(setup: Setup, names: Optional[set] = None, current: Optional[str] = Non
     if current and _same(current, m.model):
         return {"kind": "none", "title": f"{m.model} is already the everyday model",
                 "detail": "Nothing to change.", "route": None, "body": None, "done": True,
-                "words": (f"{m.model} is already the model Jarvis uses, so this setup is "
+                "words": (f"{m.model} is already the model Atlas uses, so this setup is "
                           f"ready - nothing needs changing.")}
     return {"kind": "switch", "title": f"Switch everyday chat to {m.model}",
             "detail": ("Raises the usual model-switch card. The model you use now stays "
@@ -897,7 +897,7 @@ def status(now: Optional[float] = None) -> dict:
         return _status()
     except Exception as exc:
         return {"available": True, "setups": [], "recommended": None,
-                "found": f"Jarvis could not work out the work setups "
+                "found": f"Atlas could not work out the work setups "
                          f"({type(exc).__name__}).", "error": type(exc).__name__}
 
 
@@ -918,7 +918,7 @@ def _status() -> dict:
         "current_model": current,
         "ollama_seen": names is not None,
         "known_models": sorted(names) if names is not None else None,
-        "how_to": ("Say what you are about to work on and Jarvis will offer the setup "
+        "how_to": ("Say what you are about to work on and Atlas will offer the setup "
                    "for it - or pick one here before you start. Choosing only remembers "
                    "the choice; switching a model is its own card, as always."),
         "switch_path": SWITCH_PATH,

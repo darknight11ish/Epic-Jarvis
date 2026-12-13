@@ -1582,7 +1582,7 @@ pub(crate) fn wake_audio_refusal(base: &str) -> Option<String> {
         return None;
     }
     Some(format!(
-        "\"Hey Atlas\" listening only works with the Jarvis server on this PC. \
+        "\"Hey Atlas\" listening only works with the Atlas server on this PC. \
          It is set to {base}, and every sentence said in the room would be sent \
          there before the wake word was heard."
     ))
@@ -1700,7 +1700,7 @@ pub(crate) fn live_audio_refusal(base: &str) -> Option<String> {
         return None;
     }
     Some(format!(
-        "Atlas Live on this PC only works with the Jarvis server on this PC. It is \
+        "Atlas Live on this PC only works with the Atlas server on this PC. It is \
          set to {base}, and every sentence said in the room would be sent there."
     ))
 }
@@ -1909,7 +1909,7 @@ pub(crate) enum WakeReadiness {
 pub(crate) fn wake_readiness(status: &serde_json::Value) -> WakeReadiness {
     let Some(wake) = status.get("wake").filter(|w| w.is_object()) else {
         return WakeReadiness::Cannot(
-            "The Jarvis server on this PC is too old for \"hey Atlas\". Run \
+            "The Atlas server on this PC is too old for \"hey Atlas\". Run \
              scripts\\apply-patches.ps1 to update it."
                 .to_string(),
         );
@@ -1950,7 +1950,7 @@ async fn ensure_wake_ready(app: &AppHandle) -> Result<bool, String> {
         if e.is_connect() {
             format!("could not reach the Atlas server at {base}")
         } else {
-            format!("could not ask the Jarvis server about the wake word: {e}")
+            format!("could not ask the Atlas server about the wake word: {e}")
         }
     };
     let status: serde_json::Value = client
@@ -1979,7 +1979,7 @@ async fn ensure_wake_ready(app: &AppHandle) -> Result<bool, String> {
             if app.state::<crate::stream::StreamState>().link().stale {
                 return Err(
                     "\"Hey Atlas\" is off, and turning it on needs your approval. The \
-                     connection to Jarvis is catching up, so that is held until it does - \
+                     connection to Atlas is catching up, so that is held until it does - \
                      try again in a moment."
                         .to_string(),
                 );
@@ -1999,7 +1999,7 @@ async fn ensure_wake_ready(app: &AppHandle) -> Result<bool, String> {
             }
             if reply.get("pending").and_then(|b| b.as_bool()) == Some(true) {
                 return Err(
-                    "\"Hey Atlas\" is off. Jarvis has asked for your approval to turn it \
+                    "\"Hey Atlas\" is off. Atlas has asked for your approval to turn it \
                      on - approve the card in the Atlas bar, on the widget, or on your \
                      phone's Home screen, then turn this on again."
                         .to_string(),
@@ -2178,7 +2178,7 @@ fn continue_without_echo_cancelling(
                     echo_cancelling: false,
                     microphone: default_microphone_name(),
                     note: Some(
-                        "Echo cancelling stopped working, so Jarvis is listening through the \
+                        "Echo cancelling stopped working, so Atlas is listening through the \
                          ordinary microphone now. \"Stop\" may not be heard while Atlas talks."
                             .to_string(),
                     ),
@@ -2818,12 +2818,12 @@ pub(crate) fn stop_listening_because(app: &AppHandle, why: String) {
 /// What a backend without `/api/voice/status` (or too old to send the nested
 /// shape) is told to do about it. The page shows this sentence, never a
 /// status code or a body.
-pub(crate) const VOICE_UPDATE: &str = "This PC's Jarvis does not report its voice settings yet. \
+pub(crate) const VOICE_UPDATE: &str = "This PC's Atlas does not report its voice settings yet. \
      Update the backend by running apply-patches.ps1, then open this again.";
 
 /// The phone's own words (VoiceTraining.stateLine) for a voice module that
 /// did not load: `{"available": false}`.
-pub(crate) const VOICE_NOT_RUNNING: &str = "The voice part of Jarvis is not running on your PC.";
+pub(crate) const VOICE_NOT_RUNNING: &str = "The voice part of Atlas is not running on your PC.";
 
 /// [`get_voice_status`]'s reading of the server's answer, on its own so it
 /// can be tested against `tests/fixtures/voice-status-cases.json` (the real
@@ -2872,7 +2872,7 @@ pub(crate) fn wake_change_answer(status: u16, body: &str) -> Result<serde_json::
         return serde_json::from_str::<serde_json::Value>(body)
             .ok()
             .filter(|v| v.is_object())
-            .ok_or_else(|| "Jarvis answered, but not in a way this app can read.".to_string());
+            .ok_or_else(|| "Atlas answered, but not in a way this app can read.".to_string());
     }
     if status == 404 {
         return Err(VOICE_UPDATE.to_string());
@@ -2881,7 +2881,7 @@ pub(crate) fn wake_change_answer(status: u16, body: &str) -> Result<serde_json::
 }
 
 /// The words for turning ON while the event stream is stale.
-pub(crate) const WAKE_ON_HELD: &str = "The connection to Jarvis is catching up, so \"hey Atlas\" \
+pub(crate) const WAKE_ON_HELD: &str = "The connection to Atlas is catching up, so \"hey Atlas\" \
      cannot be turned on until it does. Turning it off still works.";
 
 /// What the PC's voice settings are: `GET /api/voice/status`
@@ -3090,7 +3090,7 @@ mod wake_tests {
         ] {
             let why = wake_audio_refusal(no).expect(no);
             assert!(
-                why.contains("only works with the Jarvis server on this PC"),
+                why.contains("only works with the Atlas server on this PC"),
                 "{why}"
             );
         }

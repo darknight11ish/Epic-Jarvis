@@ -77,7 +77,7 @@ python-dateutil==2.9.0.post0           # notes: reading a date the owner says ou
 #                FLAC files on this PC (`py -3 jarvis_voice.py --build-cohort
 #                <folder>`, rebuilt jarvis_voice.py). Nothing else reads FLAC;
 #                backend\README.md "The stricter voice check" has the line.
-#   pymicro-wakeword  the second "hey Jarvis" detector (jarvis_microwake.py),
+#   pymicro-wakeword  the second wake-word detector (jarvis_microwake.py),
 #                used only when you choose "both detectors must agree" in
 #                Settings, Voice (off by default). Apache-2.0; brings
 #                pymicro-features (Apache-2.0) and a TensorFlow Lite library

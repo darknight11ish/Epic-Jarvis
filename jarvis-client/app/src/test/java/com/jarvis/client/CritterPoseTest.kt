@@ -1140,7 +1140,7 @@ class CritterPoseTest {
     }
 
     @Test
-    fun `Jarvis's phrase ends are found in the short quiet between fast sentences, not in a consonant`() {
+    fun `Atlas's phrase ends are found in the short quiet between fast sentences, not in a consonant`() {
         // Voice-speed check (2026-09-28): at the normal pace and faster two
         // sentences back to back leave about 0.1 s of quiet in the level;
         // PHRASE_QUIET was 0.15 s and found none of them.
@@ -1502,7 +1502,7 @@ class CritterPoseTest {
     }
 
     @Test
-    fun `with the owner not using Jarvis about one idle happening in four is left, and attention 1 changes nothing`() {
+    fun `with the owner not using Atlas about one idle happening in four is left, and attention 1 changes nothing`() {
         val faces = mapOf<String, (Float, CritterPose.Opts?) -> Boolean>(
             "redpanda" to { t, o -> CritterPose.busy(FaceState.IDLE, t, null, o) },
             "pygmyowl" to { t, o -> OwlPose.busy(FaceState.IDLE, t, null, o) },

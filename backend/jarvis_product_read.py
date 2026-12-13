@@ -72,7 +72,7 @@ VERSION = 1
 #: error: the read path never fetches a page itself.
 CAPTURE_MESSAGE = (
     "Reading a product page needs the owner's own browser session: sign in, "
-    "open the product page, and hand Jarvis the page HTML it can capture from "
+    "open the product page, and hand Atlas the page HTML it can capture from "
     "that window. This module does not fetch pages, so there is nothing to "
     "read yet."
 )

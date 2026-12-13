@@ -90,10 +90,10 @@
 +    except Exception:
 +        _words = " ".join("".join(c if c.isascii() and c.isalnum() else " "
 +                                  for c in str(item.get("action") or "")).split())[:60].strip()
-+        title = (f'Jarvis wants your OK for "{_words}"' if _words
-+                 else "Jarvis is asking for your approval")
++        title = (f'Atlas wants your OK for "{_words}"' if _words
++                 else "Atlas is asking for your approval")
 +    if tool_name:
-+        title = f'Jarvis wants to offer "{tool_name}" to the AI model'
++        title = f'Atlas wants to offer "{tool_name}" to the AI model'
 +
 +    # Heavy means "interrupt them". Any one of three things earns it: it cannot
 +    # be undone, it leaves the machine, or outside text pushed the tier up.

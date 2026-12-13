@@ -300,7 +300,7 @@ def t_the_file_is_the_fallback():
     # being asked is whether the ADDRESS made the row "set up".
     ctx = REACH.Ctx(enabled={"email_check", "home_read"})
     rows = {r["id"]: r for r in REACH.view(ctx)["rows"]}
-    check("... and \"What Jarvis can reach\" shows both as on, at that host",
+    check("... and \"What Atlas can reach\" shows both as on, at that host",
           rows["email_read"]["state"] != "not_set_up"
           and "imap.gmail.com" in rows["email_read"]["where"]
           and rows["home_read"]["state"] != "not_set_up"

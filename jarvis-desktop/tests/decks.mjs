@@ -377,7 +377,7 @@ await check("a new deck is named after the quiz, cut to 60 characters", async ()
 await check("a refusal shows the PC's own message word for word", async () => {
   assert.equal(D.refusalWords({ ok: false, error: "duplicate_card", message: "Question 2 is already in that deck." }),
     "Question 2 is already in that deck.");
-  assert.equal(D.refusalWords({ ok: false, error: "x" }), "Jarvis could not do that.");
+  assert.equal(D.refusalWords({ ok: false, error: "x" }), "Atlas could not do that.");
   assert.equal(D.isRefusal({ ok: false }), true);
   assert.equal(D.isRefusal({ ok: true }), false);
 });
@@ -399,7 +399,7 @@ await check("a Spanish quiz is read with its level, key source and the PC's noti
   assert.equal(Q.readQuiz({ id: "q", mode: "klingon", questions: [] }).mode, "");
 });
 
-await check("a mark shows the key line, the label from the PC, and Jarvis's guess only for a model mark on an unverified quiz", async () => {
+await check("a mark shows the key line, the label from the PC, and Atlas's guess only for a model mark on an unverified quiz", async () => {
   const q = Q.readQuiz(FIX.samples.spanish_quiz.quiz);
   const code = q.questions[0].mark;
   assert.equal(code.markedBy, "code");

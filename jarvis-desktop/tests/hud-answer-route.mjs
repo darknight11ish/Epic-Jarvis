@@ -114,13 +114,16 @@ check("the page has the recogniser, and it is the one this suite runs", () => {
     "  WAS   this   answer   RIGHT?  ",
     "was this answer right.",
     "was that right?!",
-    "hey jarvis, was this answer right?",
-    "Hey Jarvis was that right",
-    "jarvis, was the last answer right?",
-    "jarvis was the previous answer right",
+    "hey atlas, was this answer right?",
+    "Hey Atlas was that right",
+    "atlas, was the last answer right?",
+    "atlas was the previous answer right",
   ]) {
     assert.equal(mark(typed), true, `a normal way of typing the ask is not recognised: ${typed}`);
   }
+  // Atlas only since 2026-12-13: the old name is not a way to say it.
+  assert.equal(mark("hey jarvis, was this answer right?"), false,
+    "the retired name still opens the mark");
 });
 
 check("the allow-list stays tight: a real question is never hijacked", () => {
@@ -147,7 +150,7 @@ check("the words are normalised, and the match is the WHOLE sentence", () => {
   assert.match(HELPER_SOURCE, /\.toLowerCase\(\)/, "the helper does not lower-case the words");
   assert.match(HELPER_SOURCE, /replace\(\/\\s\+\/g, " "\)/, "the helper does not collapse internal whitespace");
   assert.match(HELPER_SOURCE, /replace\(\/\[\?!\.\]\+\$\/, ""\)/, "the helper does not strip trailing ? ! .");
-  assert.match(HELPER_SOURCE, /\(\?:hey\\s\+jarvis\|jarvis\)/, "the helper has no leading hey jarvis / jarvis form");
+  assert.match(HELPER_SOURCE, /\(\?:hey\\s\+atlas\|atlas\)/, "the helper has no leading hey atlas / atlas form");
   assert.match(HELPER_SOURCE, /\^\(\?:.*\)\$/, "the helper is not anchored to the whole sentence");
 });
 

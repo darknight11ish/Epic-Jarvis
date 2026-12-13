@@ -54,7 +54,7 @@ class VoiceNowTest {
           "timings": [],
           "sentences": [],
           ${if (choice == null) "" else """
-          "speaker": {"choice": "$choice", "note": "", "title": "Jarvis's built-in voice",
+          "speaker": {"choice": "$choice", "note": "", "title": "Atlas's built-in voice",
                       "detail": "", "make_line": "",
                       "choices": [
                         {"id": "af_bella", "label": "American (female) - Bella"},

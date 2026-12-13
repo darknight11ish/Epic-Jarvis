@@ -339,7 +339,7 @@ await check("quickbar: #obs files to Obsidian when it is set up", async () => {
 });
 
 await check("quickbar: an unreadable note list paints no help line, and typing still works", async () => {
-  const page = await K.open(browser, base, "index.html", { noteTargets: { error: "could not reach the Jarvis server" } });
+  const page = await K.open(browser, base, "index.html", { noteTargets: { error: "could not reach the Atlas server" } });
   await page.fill("#prompt", "#log call Mum");
   const chip = await page.locator("#note-chip-label").innerText();
   const gone = await page.evaluate(() => ({

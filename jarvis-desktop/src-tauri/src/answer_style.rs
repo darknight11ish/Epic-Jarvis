@@ -33,12 +33,12 @@ pub(crate) const ANSWER_STYLE_PATH: &str = "/api/answer-style";
 /// carries the same sentence as its own fallback, so a PC that answers nothing
 /// at all still says something true.
 pub(crate) const ANSWER_STYLE_MISSING: &str =
-    "Your PC's Jarvis has no answer-layout setting yet - \
+    "Your PC's Atlas has no answer-layout setting yet - \
                                               run apply-patches.ps1 on the PC.";
 
 /// A 2xx whose body this app cannot read. Never drawn as a chosen style: a
 /// state that cannot be read is not the same as one that is.
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 const READ_TIMEOUT: Duration = Duration::from_secs(15);

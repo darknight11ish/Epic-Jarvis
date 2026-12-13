@@ -691,7 +691,7 @@ SHIPPED = (
     # The overnight tidy (2026-09-28): "Still true?" and "Which is true
     # now?" review cards only, a kind of job on the one scheduler, no patch
     "jarvis_tidy.py",
-    # "Better voice" (2026-09-28): the second "hey Jarvis" detector
+    # "Better voice" (2026-09-28): the second wake-word detector
     # (microWakeWord); jarvis_speech.py and jarvis_voice.py call it
     "jarvis_microwake.py",
     # Today cards (2026-09-28): the owner's own words shown on the Today
@@ -956,7 +956,7 @@ SHIPPED = (
     # "Show or hide menus" (2026-09-30): the list of menus, the groups, the
     # never-hideable list and the words; jarvis_quick.py calls it (no patch, no route).
     "jarvis_menus.py",
-    # "open Notion", "open settings", "open Jarvis settings" (2026-10-10, the
+    # "open Notion", "open settings", "open Atlas settings" (2026-10-10, the
     # owner's request): which app, Windows panel or Jarvis Settings section the
     # owner's own words name. jarvis_quick.py calls it. No patch, no route, NO
     # card and no model tool - the same shape as jarvis_media.py.

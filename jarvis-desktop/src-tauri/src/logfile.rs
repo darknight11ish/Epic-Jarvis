@@ -267,7 +267,7 @@ pub fn backend_log_tail() -> Result<String, String> {
         .ok_or_else(|| "The log folder is not set up yet.".to_string())?
         .join("backend.log");
     let mut file = File::open(&path).map_err(|_| {
-        "There is no backend log yet - Jarvis has not run from this app.".to_string()
+        "There is no backend log yet - Atlas has not run from this app.".to_string()
     })?;
     let len = file.metadata().map(|m| m.len()).unwrap_or(0);
     let from = len.saturating_sub(BACKEND_TAIL_BYTES);

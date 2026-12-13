@@ -100,7 +100,7 @@ check("the wake words are a separate fixed set, never training material", () => 
   // shipped default is the phrase the shipped model hears.
   assert.equal(VT.DEFAULT_WAKE_PHRASE, "Hey Atlas");
   assert.equal(VT.phraseTitle("hey_atlas"), "Hey Atlas");
-  assert.equal(VT.phraseTitle("hey_jarvis"), "Hey Jarvis");
+  assert.equal(VT.phraseTitle("hey_jarvis"), "Hey Atlas");
   assert.equal(VT.phraseTitle("Hey Atlas"), "Hey Atlas");
   for (const p of [...VT.READ_PHRASES, ...VT.FREE_SPEECH]) {
     assert.doesNotMatch(p.text.toLowerCase(), /hey (jarvis|atlas)/);
@@ -118,9 +118,9 @@ check("desktop training records the wake phrase this PC answers to (field test 2
   assert.deepEqual(wake.map((i) => i.id), ["wake-1", "wake-2", "wake-3"]);
   // A PC left on the old phrase is trained on the phrase it really answers to.
   const old = JSON.parse(JSON.stringify(S.strong_ready));
-  old.wake = { ...(old.wake || {}), phrase: "hey_jarvis", title: "Hey Jarvis" };
+  old.wake = { ...(old.wake || {}), phrase: "hey_jarvis", title: "Hey Atlas" };
   const oldWake = VT.trainingPlan(old).rounds.flatMap((r) => r.items).filter((i) => i.kind === "wake");
-  assert.ok(oldWake.every((i) => i.text.startsWith("Hey Jarvis, ")));
+  assert.ok(oldWake.every((i) => i.text.startsWith("Hey Atlas, ")));
   assert.equal(VT.wakeItem(S.strong_ready, 3), null);
 });
 
@@ -201,7 +201,7 @@ check("the left-out recordings map onto the new material, are topped up to 3, an
   const last = S.trained_outliers.gate.training.last;
   assert.deepEqual(last.outliers, [{ clip: 2, round: 2 }, { clip: 5, round: 2 }]);
   assert.equal(VT.outlierLine(last),
-    "Jarvis left out 2 recordings because they did not sound like the rest: round 2, recording 2 and round 2, recording 5. Record them again so it knows your voice in those conditions too.");
+    "Atlas left out 2 recordings because they did not sound like the rest: round 2, recording 2 and round 2, recording 5. Record them again so it knows your voice in those conditions too.");
   const plan = VT.outlierPlan(S.trained_outliers, last.outliers);
   assert.equal(plan.add, true);
   assert.equal(plan.again, true);

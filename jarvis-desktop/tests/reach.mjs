@@ -194,4 +194,4 @@ if (fails.length) {
   console.log(`\n${fails.length} failed: ${fails.join(", ")}`);
   process.exit(1);
 }
-console.log("\nWhat Jarvis can reach: the PC's words, every row, a read only");
+console.log("\nWhat Atlas can reach: the PC's words, every row, a read only");

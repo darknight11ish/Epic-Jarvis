@@ -139,7 +139,7 @@ export function createReadAloudStop(io) {
 
 /** What a PC without the module is told. */
 export const MISSING =
-  "Your PC's Jarvis has no read-aloud switch yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Atlas has no read-aloud switch yet - run apply-patches.ps1 on the PC.";
 
 /** The line under the switch. It says the two things a reader has to be able
  *  to trust: a typed question is silent, and a private answer is never read. */
@@ -174,7 +174,7 @@ export function readReadAloud(reply) {
              words: String(reply.words || "") };
   }
   return { known: false, enabled: DEFAULT_ON, available: true,
-           why: "Jarvis answered, but not in a way this app can read. " +
+           why: "Atlas answered, but not in a way this app can read. " +
                 "Update the backend by running apply-patches.ps1.",
            words: "" };
 }

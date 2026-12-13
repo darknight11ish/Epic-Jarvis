@@ -401,7 +401,7 @@ import jarvis_child_env  # noqa: E402
 base = {"PATH": "/usr/bin", C.ICS_URL_ENV: LINK}
 check("the variable's name is a secret's name (jarvis_child_env's rule)",
       jarvis_child_env._looks_secret(C.ICS_URL_ENV))
-check("a program Jarvis starts does not inherit the link",
+check("a program Atlas starts does not inherit the link",
       C.ICS_URL_ENV not in jarvis_child_env.inherited(base, names=[C.ICS_URL_ENV])
       and "PATH" in jarvis_child_env.inherited(base))
 

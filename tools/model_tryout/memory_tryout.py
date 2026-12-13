@@ -92,7 +92,7 @@ EMBED_RULE = (
 RERANK_RULE = (
     f"A re-ranker helps if, on the hardest test, it adds at least {RERANK_GAIN:g} point of "
     f"recall@5 or {RERANK_MRR_GAIN} of MRR over the same search without it, brings back no "
-    f"more old versions, and re-ranks within {RERANK_BUDGET_MS:g} ms (95 in 100) - Jarvis "
+    f"more old versions, and re-ranks within {RERANK_BUDGET_MS:g} ms (95 in 100) - Atlas "
     f"does not wait longer than that.")
 
 
@@ -203,7 +203,7 @@ def embed_verdict(base: dict, cand: dict) -> tuple:
     return "worth trying", (f"recall@5 {cand['recall5']}% against {base['recall5']}% "
                             f"({gain:+g} points) at distance floor {cand.get('distance')}; "
                             "switching means setting JARVIS_MEMORY_EMBED_MODEL and "
-                            f"JARVIS_MEMORY_MAX_DISTANCE={cand.get('distance')}, and Jarvis "
+                            f"JARVIS_MEMORY_MAX_DISTANCE={cand.get('distance')}, and Atlas "
                             "then embeds every saved fact again")
 
 
@@ -218,7 +218,7 @@ def rerank_verdict(r: dict) -> tuple:
     if r["old_versions"] > r["old_without"]:
         why.append(f"more old versions ({r['old_versions']} against {r['old_without']})")
     if (r.get("p95_ms") or 0) > RERANK_BUDGET_MS:
-        why.append(f"too slow: {r['p95_ms']} ms, and Jarvis waits at most "
+        why.append(f"too slow: {r['p95_ms']} ms, and Atlas waits at most "
                    f"{RERANK_BUDGET_MS:g}")
     if why:
         return "does not help", "; ".join(why)
@@ -400,7 +400,7 @@ def main(argv=None, *, run=subprocess.run, engine=None, out_root=None, say=print
         gone = [m for m in missing if m in GONE_MEANING_MODELS]
         if gone:
             say("That includes " + ", ".join(gone) + ": " + GONE_MEANING_MODELS[gone[0]]
-                + ". Jarvis now runs fastembed 0.8.0's own model list directly on ONNX "
+                + ". Atlas now runs fastembed 0.8.0's own model list directly on ONNX "
                 "Runtime, and those two are not in it - so no tryout of them is possible.")
     n = 1 + len([m for m in embedders[1:] if m in emb_have]) + \
         len([m for m in rerankers[1:] if m in rr_have])
@@ -408,14 +408,14 @@ def main(argv=None, *, run=subprocess.run, engine=None, out_root=None, say=print
         f"download once). Results go in {out}")
     ok, why = load_model(engine, EMBED_DEFAULT)
     if not ok:
-        say(f"\nThe meaning model Jarvis uses cannot be loaded on this PC, so there is "
+        say(f"\nThe meaning model Atlas uses cannot be loaded on this PC, so there is "
             f"nothing to compare against: {why}")
         return 2
     base_rr = RERANK_DEFAULT if RERANK_DEFAULT in rr_have else None
     if base_rr:
         ok, why = load_model(engine, RERANK_DEFAULT, rerank=True)
         if not ok:
-            say(f"\nThe re-ranker Jarvis uses cannot be loaded on this PC, so the first run "
+            say(f"\nThe re-ranker Atlas uses cannot be loaded on this PC, so the first run "
                 f"measures the meaning model without it: {why}")
             base_rr = None
     base_res = run_eval(out / "embed-bge-small", a.sizes, EMBED_DEFAULT, base_rr, run)
@@ -493,7 +493,7 @@ def main(argv=None, *, run=subprocess.run, engine=None, out_root=None, say=print
     for m, r, _res in rr_rows:
         if r.get("ok"):
             lines.append(scoreboard_row(date, f"Tryout: re-ranker {m} (on)", r["scoreboard"]))
-    lines += ["", "Nothing was switched: Jarvis still uses bge-small-en-v1.5, and the "
+    lines += ["", "Nothing was switched: Atlas still uses bge-small-en-v1.5, and the "
               "re-ranker setting is as it was. Changing either is your decision; "
               "tools/model_tryout/README.md has the lines."]
     text = "\n".join(lines)

@@ -26,10 +26,10 @@ pub(crate) const REACH_PATH: &str = "/api/reach";
 
 /// What a backend without `jarvis_reach.py` is told to do about it. The
 /// phone says the same (`Reach.MISSING`), and so does the PC.
-pub(crate) const REACH_MISSING: &str = "Your PC's Jarvis cannot list what it can reach yet - \
+pub(crate) const REACH_MISSING: &str = "Your PC's Atlas cannot list what it can reach yet - \
      run apply-patches.ps1 on the PC.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 const READ_TIMEOUT: Duration = Duration::from_secs(15);

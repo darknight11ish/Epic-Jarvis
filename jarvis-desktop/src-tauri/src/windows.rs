@@ -2418,7 +2418,7 @@ mod tests {
             "updates#more",
             "../updates",
             "rare",
-            "Personalize Jarvis",
+            "Personalize Atlas",
             "personalize_jarvis",
             "personalize",
             "setup-questionnaire",

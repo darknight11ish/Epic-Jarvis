@@ -203,8 +203,8 @@ def t_root_ca_is_a_real_ca():
     check("root CA has a SubjectKeyIdentifier",
           len(extension(root, x509.SubjectKeyIdentifier).digest) > 0)
     cn = root.subject.get_attributes_for_oid(x509.oid.NameOID.COMMON_NAME)[0].value
-    check("root CA CN is 'Jarvis Local Mesh Root CA'",
-          cn == "Jarvis Local Mesh Root CA", cn)
+    check("root CA CN is 'Atlas Local Mesh Root CA'",
+          cn == "Atlas Local Mesh Root CA", cn)
     check("root CA is self-signed (issuer is its own subject)",
           root.issuer == root.subject)
     days = validity_days(root)

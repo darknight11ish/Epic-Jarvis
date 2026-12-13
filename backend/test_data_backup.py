@@ -754,7 +754,7 @@ def t_the_weekly_task_has_no_window_and_needs_no_administrator():
     script = r"C:\somewhere with a space\jarvis_data_backup.py"
     text = jdb.task_script(exe, script)
     check("the task is named in plain words",
-          jdb.TASK_NAME == "Jarvis Personal Data Backup", jdb.TASK_NAME)
+          jdb.TASK_NAME == "Atlas Personal Data Backup", jdb.TASK_NAME)
     check("it is registered weekly", "-Weekly" in text and jdb.TASK_DAY in text, text)
     check("at a fixed time, so Windows can show a next run time",
           jdb.TASK_AT in text, text)
@@ -1038,7 +1038,7 @@ def t_an_unwritable_folder_fails_loudly():
                 OPENJARVIS_CONFIG_DIR=str(config), JARVIS_CONFIG_DIR=None,
                 JARVIS_DATA_BACKUP_STATE_DIR=str(state)):
             why = _raised(lambda: jdb.destination(None, src))
-            check("a folder Jarvis cannot write into is refused, naming the folder",
+            check("a folder Atlas cannot write into is refused, naming the folder",
                   isinstance(why, jdb.Refused) and str(chosen) in str(why)
                   and "cannot write" in str(why), str(why))
             code = jdb.main(["backup", "--source", str(src)])

@@ -62,7 +62,7 @@ def t_the_list_is_real_and_only_reads():
           jarvis_screen.SCREEN_TOOL == "read_screen" and "read_screen" in G.RECORDED_READS)
     check("... and it is not a tool the model can call (nothing on the screen starts a look)",
           "read_screen" not in jarvis_agent.TOOLS)
-    # read_camera: the read a Atlas Live camera question records (the
+    # read_camera: the read an Atlas Live camera question records (the
     # owner's answer of 2026-09-28, docs/LIVE-DESIGN.md) - not a model tool
     # either, and on the step event's list so it reaches the apps by name.
     import jarvis_live
@@ -161,17 +161,17 @@ def t_the_table_says_what_the_owner_said():
     # (`screen_aloud`), and the setting touches only the screen.
     rows = {c["name"]: c for c in table["cases"]}
     strict = {
-        "hey Jarvis under 'Only trust the talk button': the screen was read, stays on screen":
+        "hey Atlas under 'Only trust the talk button': the screen was read, stays on screen":
             False,
-        "hey Jarvis under 'Only trust the talk button', screen answers allowed aloud: read aloud":
+        "hey Atlas under 'Only trust the talk button', screen answers allowed aloud: read aloud":
             True,
-        "hey Jarvis, screen answers allowed aloud, but a sensitive saved fact": False,
-        "hey Jarvis, screen answers allowed aloud, but the PC marked the question private": False,
-        "hey Jarvis, screen answers allowed aloud, then email_check": False,
-        "hey Jarvis, screen answers allowed aloud, stream dropped": False,
-        "hey Jarvis under 'Only trust the talk button': web_search then the screen was read":
+        "hey Atlas, screen answers allowed aloud, but a sensitive saved fact": False,
+        "hey Atlas, screen answers allowed aloud, but the PC marked the question private": False,
+        "hey Atlas, screen answers allowed aloud, then email_check": False,
+        "hey Atlas, screen answers allowed aloud, stream dropped": False,
+        "hey Atlas under 'Only trust the talk button': web_search then the screen was read":
             False,
-        "hey Jarvis under 'Only trust the talk button': web_search only (the screen setting "
+        "hey Atlas under 'Only trust the talk button': web_search only (the screen setting "
         "does not touch it)": True,
         "screen_aloud false comes before 'voice check is enough' (a reply no PC sends)": False,
         "an older PC's reply with no screen_aloud field: the screen was read, on screen": False,

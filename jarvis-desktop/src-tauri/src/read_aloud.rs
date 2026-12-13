@@ -37,12 +37,12 @@ pub(crate) const READ_ALOUD_PATH: &str = "/api/read-aloud";
 /// What a backend without `jarvis_read_aloud.py` is told. The Settings page
 /// carries the same sentence as its own fallback, so a PC that answers nothing
 /// at all still says something true.
-pub(crate) const READ_ALOUD_MISSING: &str = "Your PC's Jarvis has no read-aloud switch yet - \
+pub(crate) const READ_ALOUD_MISSING: &str = "Your PC's Atlas has no read-aloud switch yet - \
                                              run apply-patches.ps1 on the PC.";
 
 /// A 2xx whose body this app cannot read. Never drawn as "off": a state that
 /// cannot be read is not the same as a switch that is turned off.
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 const READ_TIMEOUT: Duration = Duration::from_secs(15);

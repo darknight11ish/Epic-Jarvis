@@ -281,7 +281,7 @@ const { createEngine, COSMOS_DEFAULT_LOOK } = await import("../src/galaxy-cosmos
  * ---------------------------------------------------------------------- */
 
 function graphOf() {
-  const nodes = [{ id: "core", label: "Jarvis", group: "core", weight: 9 }];
+  const nodes = [{ id: "core", label: "Atlas", group: "core", weight: 9 }];
   for (let i = 0; i < 4; i++) {
     nodes.push({ id: `brain-${i}`, label: `Brain ${i}`, group: "brain", weight: 5 });
   }

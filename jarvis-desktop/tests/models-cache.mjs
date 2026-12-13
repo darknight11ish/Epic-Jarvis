@@ -123,7 +123,7 @@ const SIZE = { width: 1180, height: 900 };
 
 const FAILED_MODELS = {
   available: false,
-  error: "could not reach the Jarvis server at http://127.0.0.1:4719",
+  error: "could not reach the Atlas server at http://127.0.0.1:4719",
   read: "failed",
 };
 
@@ -264,6 +264,6 @@ close();
 console.log(
   fails.length
     ? `\n${fails.length} failed: ${fails.join(", ")}`
-    : "\nThe Model pane tells the truth about what it knows, even with Jarvis off"
+    : "\nThe Model pane tells the truth about what it knows, even with Atlas off"
 );
 process.exit(fails.length ? 1 : 0);

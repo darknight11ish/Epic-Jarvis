@@ -543,9 +543,9 @@ Slice B, built on the backend (2026-09-30); the apps build from this. The owner'
 
 **Shared words (both apps, word for word; the PC also sends them in `GET /api/youtube`).**
 * Block title: `Quiz me on a YouTube video`
-* Intro: `Paste a YouTube link and Jarvis reads the video's captions (the words shown as subtitles), then quizzes you on them. It asks with a card first, every time.`
+* Intro: `Paste a YouTube link and Atlas reads the video's captions (the words shown as subtitles), then quizzes you on them. It asks with a card first, every time.`
 * The terms line (shown under the link field, always visible, not behind a tap): `This breaks YouTube's terms and may be blocked. Only the caption text is fetched - never the video or its sound. The link tells YouTube which video you are studying.`
-* Outside line (during and after the quiz): `The captions are treated as outside text: Jarvis never learns facts from them. Your answers are marked by the model on this PC.`
+* Outside line (during and after the quiz): `The captions are treated as outside text: Atlas never learns facts from them. Your answers are marked by the model on this PC.`
 * Link field placeholder: `Paste a YouTube video link`
 * Start button: `Read the captions and write questions`
 * Cancel: `Cancel`

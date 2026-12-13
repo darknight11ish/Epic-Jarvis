@@ -236,7 +236,7 @@ export function renderWiki(container, plate, ui) {
   }
   if (v.folder && plate.onOpen) {
     foot.append(button("Open the wiki folder", () => plate.onOpen(), {
-      title: "Opens Jarvis Wiki in Explorer. Only when Jarvis runs on this PC.",
+      title: "Opens Jarvis Wiki in Explorer. Only when Atlas runs on this PC.",
     }));
   }
   container.append(foot);

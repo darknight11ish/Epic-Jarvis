@@ -228,7 +228,7 @@ def t_a_dated_correction_ends_the_old_fact_on_that_date():
     with Clock(day("2026-03-01")):
         new = st.add("Owner moved to York in January 2026", source="test", supersedes=old)
     row = st.get(old)
-    check("the old fact stopped being true when the words say (January), and Jarvis "
+    check("the old fact stopped being true when the words say (January), and Atlas "
           "learned it on the day it was told (March)",
           iso(row["valid_to"]) == "2026-01-01" and iso(row["retired_at"]) == "2026-03-01"
           and row["retired_by"] == new, row)
@@ -270,7 +270,7 @@ def t_older_news_never_replaces_newer_news():
     with Clock(day("2026-08-01")):
         corr = st2.add("Owner got allotment plot 9 in January 2026", source="test",
                        supersedes=told)
-    check("the old fact's date is only when Jarvis was told: an ordinary correction",
+    check("the old fact's date is only when Atlas was told: an ordinary correction",
           st2.get(told)["valid_to"] is not None and st2.last_older_news is False
           and corr in [f["id"] for f in st2.current_facts()])
 

@@ -53,7 +53,7 @@ def main(argv=None) -> int:
                     help="the folder holding jarvis_obscura.py (default: this repository's backend "
                          "folder)")
     ap.add_argument("--config", default="",
-                    help="Jarvis's settings folder (default: the one Jarvis uses, ~/.openjarvis)")
+                    help="Atlas's settings folder (default: the one Atlas uses, ~/.openjarvis)")
     args = ap.parse_args(argv)
     backend = Path(args.backend).expanduser() if args.backend else ROOT / "backend"
     if not (backend / "jarvis_obscura.py").is_file():
@@ -65,7 +65,7 @@ def main(argv=None) -> int:
     sys.path.insert(0, str(backend))
     import jarvis_obscura as OB
     print(f"Using {backend / 'jarvis_obscura.py'}")
-    print(f"Jarvis will start it as:  {' '.join(OB.command())}")
+    print(f"Atlas will start it as:  {' '.join(OB.command())}")
     print(f"Its settings folder:      {OB.install_dir()}")
     print()
     return OB.check(accept_new=args.accept_new)

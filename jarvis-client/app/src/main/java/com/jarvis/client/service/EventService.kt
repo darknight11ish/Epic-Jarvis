@@ -394,7 +394,7 @@ class EventService : Service() {
      * phone's current privacy state. Both can have changed since the
      * notification was posted (the card's risk row is re-read; App lock may
      * have been turned on). Either makes this direct path refuse and say to
-     * open Jarvis - fail closed, never a blind approve.
+     * open Atlas - fail closed, never a blind approve.
      */
     private fun approveFromNotification(id: String?) {
         if (id == null) return

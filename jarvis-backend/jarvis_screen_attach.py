@@ -84,7 +84,7 @@ NOT_MADE = ("The picture of your screen could not be prepared, so it was not att
             "Nothing from it was sent. Your question can still be asked without it.")
 BLOCKED = ("That window does not allow a picture of itself to be taken, so nothing was "
            "attached. Your question can still be asked without it.")
-LOOK_FAILED = ("Jarvis could not finish looking at your screen just now, so nothing was read "
+LOOK_FAILED = ("Atlas could not finish looking at your screen just now, so nothing was read "
                "and nothing was attached. Try again.")
 
 #: The most pixels a picture of a screen may claim (a 4K screen is 8.3 M; the

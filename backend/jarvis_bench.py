@@ -206,8 +206,8 @@ CONTROLS = {
 ANSWER_STREAMING = ("Atlas is answering. Measuring now would time the queue, "
                     "not the model.")
 ALREADY_RUNNING = "a benchmark is already running; it takes a minute or two"
-STANDBY = ("Jarvis is on standby, which keeps the graphics card free; "
-           "measuring would load a model onto it. Wake Jarvis first")
+STANDBY = ("Atlas is on standby, which keeps the graphics card free; "
+           "measuring would load a model onto it. Wake Atlas first")
 TASK_RUNNING = ("a task is running; it uses the model, so the benchmark would "
                 "time the queue instead of the model")
 LANE_DOWN = "the {lane} lane is not running; start it first"
@@ -1498,7 +1498,7 @@ def _answer_hold() -> dict:
         return out
     if on:
         out["sentence"] = ANSWER_STREAMING
-        out["busy_reason"] = (f"Jarvis is {mark['state']} right now"
+        out["busy_reason"] = (f"Atlas is {mark['state']} right now"
                               if mark["state"] else "a chat turn is in flight")
         return out
     try:
@@ -1511,7 +1511,7 @@ def _answer_hold() -> dict:
     out["busy_reason"] = str(held)
     low = str(held).lower()
     out["sentence"] = (ANSWER_STREAMING if any(w in low for w in _ACTIVITY_BUSY)
-                       else f"Jarvis is busy ({held}). Measuring now would "
+                       else f"Atlas is busy ({held}). Measuring now would "
                             "time the queue, not the model.")
     return out
 
@@ -2629,7 +2629,7 @@ CODING_TASKS = (
      "prompt": ("Write a Python function called count_vowels(text) that "
                 "returns how many vowels (aeiou, either case) are in text. "
                 "Reply with only the code in one ```python block."),
-     "tests": (("count_vowels('Jarvis')", 2), ("count_vowels('xyz')", 0),
+     "tests": (("count_vowels('Atlas')", 2), ("count_vowels('xyz')", 0),
                ("count_vowels('AEIOU')", 5))},
     {"id": "factorial",
      "prompt": ("Write a Python function called factorial(n) that returns n "

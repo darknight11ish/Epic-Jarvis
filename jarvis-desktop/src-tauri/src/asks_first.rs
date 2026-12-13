@@ -294,7 +294,7 @@ pub(crate) const TOOLS_NO_SWITCH: [(&str, &str); 5] = [
     ),
     (
         "cloud_escalation",
-        "This one is not a switch of its own: it rides with \"Change one of Jarvis's own settings\", \
+        "This one is not a switch of its own: it rides with \"Change one of Atlas's own settings\", \
          and while that tool is offered the AI is offered this too. Its card is the Presets menu's \
          Cloud row switch, so nothing was changed here.",
     ),
@@ -302,7 +302,7 @@ pub(crate) const TOOLS_NO_SWITCH: [(&str, &str); 5] = [
 
 /// What a backend without `jarvis_asks_first.py` is told. The phone says
 /// the same (`AsksFirst.MISSING`), and so does the PC.
-pub(crate) const ASKS_FIRST_MISSING: &str = "Your PC's Jarvis cannot show what asks first yet - \
+pub(crate) const ASKS_FIRST_MISSING: &str = "Your PC's Atlas cannot show what asks first yet - \
      run apply-patches.ps1 on the PC.";
 
 /// An action off the list - `jarvis_asks_first.NOT_ON_LIST`, word for word.
@@ -319,9 +319,9 @@ pub(crate) const TOOLS_NOT_ON_LIST: &str =
     "This PC does not know a tool by that name, so nothing was changed.";
 
 const STALE: &str =
-    "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+    "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 const READ_TIMEOUT: Duration = Duration::from_secs(15);

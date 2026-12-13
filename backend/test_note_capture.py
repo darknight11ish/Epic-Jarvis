@@ -506,7 +506,7 @@ def t_a_spoken_sentence_is_never_a_note_name():
         check("a name that joins a second instruction is refused",
               "is a whole sentence" in NC.plan(
                   "joplin", "Buy milk and eggs on the way home").reason_empty)
-        check("a name that thanks Jarvis for a job is not the point; a command is",
+        check("a name that thanks Atlas for a job is not the point; a command is",
               "is an instruction" in NC.plan(
                   "joplin", "Pin the gym schedule").reason_empty)
         check("... including one that opens with 'remember'",

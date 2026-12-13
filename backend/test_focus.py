@@ -131,7 +131,7 @@ GMAIL = dict(DOCS, title="Inbox - Gmail", host="mail.google.com")
 CHROME_TYPING = dict(DOCS, host="")           # the address box can't be read
 SLACK = {"exe": r"C:\Users\me\AppData\Local\slack\slack.exe", "title": "Slack",
          "cls": "Chrome_WidgetWin_1"}
-JARVIS = {"exe": r"C:\Program Files\Jarvis Desktop\jarvis-desktop.exe", "title": "Jarvis",
+JARVIS = {"exe": r"C:\Program Files\Jarvis Desktop\jarvis-desktop.exe", "title": "Atlas",
           "cls": "Tauri Window"}
 JARVIS_WIDGET = {"exe": r"C:\x\other.exe", "title": "Jarvis Desktop Widget", "cls": "x"}
 DESKTOP = {"exe": r"C:\Windows\explorer.exe", "title": "Program Manager", "cls": "Progman"}
@@ -230,7 +230,7 @@ def t_the_deferred_lock():
           and st["minutes"] == 30 and st["left_s"] == 1800, st)
     w.at(JARVIS, ticks=10)
     w.at(JARVIS_WIDGET, ticks=5)
-    check("Jarvis's own windows are home base: they never settle",
+    check("Atlas's own windows are home base: they never settle",
           w.e.status()["deferred"] and not w.said)
     w.at(DESKTOP, ticks=5)
     w.at(LOCKSCREEN, ticks=5)
@@ -316,7 +316,7 @@ def t_drifts_and_the_lines():
           all("{name}" in x for p in (F.WARM_NAMED, F.PLAIN_NAMED) for t in p for x in t)
           and not any("{" in x for p in (F.WARM_NAMELESS, F.PLAIN_NAMELESS)
                       for t in p for x in t))
-    check("no line says \"stop\" (the stop word) - so Jarvis never stops itself",
+    check("no line says \"stop\" (the stop word) - so Atlas never stops itself",
           not any(re.search(r"\bstop\b", x, re.I) for p in (F.WARM_NAMED, F.WARM_NAMELESS,
                   F.PLAIN_NAMED, F.PLAIN_NAMELESS) for t in p for x in t))
 
@@ -485,8 +485,8 @@ def t_lock_on_this():
     check("... it is now on target", w.e.status()["on_target"] is True)
     w.front = JARVIS
     code, out = w.e.act("lock")
-    check("from Jarvis's own window (a button, or typing to it) it waits for the owner "
-          "to land instead - it never locks on Jarvis", out["said"] == F.REARM_LINE
+    check("from Atlas's own window (a button, or typing to it) it waits for the owner "
+          "to land instead - it never locks on Atlas", out["said"] == F.REARM_LINE
           and w.e.status()["deferred"], out)
     w.at(WORK, ticks=2)
     check("... and locks where they land", w.e.status()["lock"] == "app"
@@ -608,7 +608,7 @@ def t_quiet_and_back():
     P.set_mode("active", why="startup")
     w = World(power=True)
     code, out = w.start(20)
-    check("started while Active: Jarvis goes Quiet, recorded as the focus session's",
+    check("started while Active: Atlas goes Quiet, recorded as the focus session's",
           P.current() == "quiet" and P.status()["why"] == F.WHY
           and "Quiet until it ends" in out["said"], (P.status(), out))
     w.lock_on_work()
@@ -882,7 +882,7 @@ def t_the_fast_path():
     now = w.clock.t
     starts = {
         "focus for 30 minutes": (30, ""),
-        "Jarvis, focus for 30 minutes on the Essay please": (30, "the Essay"),
+        "Atlas, focus for 30 minutes on the Essay please": (30, "the Essay"),
         "start a focus session": (None, ""),
         "let's focus for an hour": (60, ""),
         "a 45 minute focus session": (45, ""),
@@ -914,7 +914,7 @@ def t_the_fast_path():
     short = {"pause": "focus_pause", "resume": "focus_resume", "snooze": "focus_snooze",
              "snooze for 10 minutes": "focus_snooze", "give me fifteen seconds": "focus_snooze",
              "I need a minute": "focus_relief", "give me a minute": "focus_relief",
-             "no Jarvis, I need to do something important": "focus_relief",
+             "no Atlas, I need to do something important": "focus_relief",
              "I'm doing research": "focus_research",
              "it's okay, I'm doing research": "focus_research",
              "this is research": "focus_research", "lock on this": "focus_lock",

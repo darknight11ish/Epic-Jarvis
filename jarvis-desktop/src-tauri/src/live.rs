@@ -133,11 +133,11 @@ static WAS_STARTING: AtomicBool = AtomicBool::new(false);
 /// it is not ended as if the owner had ended it (the 2026-09-28 audit, #1).
 static TALK_TYPE_WAIT: AtomicBool = AtomicBool::new(false);
 
-pub(crate) const LIVE_MISSING: &str = "This PC's Jarvis does not have Atlas Live yet. Run \
+pub(crate) const LIVE_MISSING: &str = "This PC's Atlas does not have Atlas Live yet. Run \
      scripts\\apply-patches.ps1 on the PC to add it.";
-const STALE_HELD: &str = "The connection to Jarvis is catching up, so Atlas Live is held \
+const STALE_HELD: &str = "The connection to Atlas is catching up, so Atlas Live is held \
      until it does - try again in a moment.";
-pub(crate) const APP_LOCK_HELD: &str = "Jarvis is locked (App lock). Open the Atlas bar \
+pub(crate) const APP_LOCK_HELD: &str = "Atlas is locked (App lock). Open the Atlas bar \
      and unlock it with Windows Hello, then start Atlas Live.";
 /// The talk button while Live has the microphone (live-rules.js
 /// `SEEN.busy_mic`, the same words on the phone).
@@ -326,7 +326,7 @@ pub(crate) fn answer(status: u16, body: &str) -> Result<serde_json::Value, Strin
     let parsed = serde_json::from_str::<serde_json::Value>(body).ok();
     if (200..300).contains(&status) {
         return parsed
-            .ok_or_else(|| "Jarvis answered, but not in a way this app can read.".to_string());
+            .ok_or_else(|| "Atlas answered, but not in a way this app can read.".to_string());
     }
     if status == 404 || status == 501 {
         return Err(LIVE_MISSING.to_string());
@@ -1089,7 +1089,7 @@ mod tests {
         assert_eq!(mic_step(false, true), MicStep::WaitForTalkType);
         assert_eq!(mic_step(false, false), MicStep::Open);
         assert!(WAIT_TALK_TYPE.contains("Talk-to-type"));
-        assert!(!WAIT_TALK_TYPE.contains("hey Jarvis"));
+        assert!(!WAIT_TALK_TYPE.contains("hey Atlas"));
     }
 
     #[test]

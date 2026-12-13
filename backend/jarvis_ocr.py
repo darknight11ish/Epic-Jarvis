@@ -112,14 +112,14 @@ NOT_WINDOWS = "Reading the words in a picture needs Windows' own text recognitio
 NO_POWERSHELL = "Windows PowerShell was not found on this PC, so the words in a picture cannot be read."
 NO_LANGUAGE = ("Windows has no text recognition for your language installed. In Settings -> Time & "
                "language -> Language & region, add your language again with its optional "
-               "features (they include Optical character recognition), then restart Jarvis.")
+               "features (they include Optical character recognition), then restart Atlas.")
 #: Said by whichever reader could not read it. It does NOT name the reader:
 #: Windows' name here would be a lie the moment RapidOCR is the one that
 #: answered (and the reverse), and the app has no way to tell which is in use
 #: from this sentence alone - POST /api/second-card says that separately.
 TOO_BIG = "The picture is too big to read the words in."
-FAILED = "Jarvis could not read the words in the picture."
-TOO_SLOW = "Jarvis took too long to read the words in the picture."
+FAILED = "Atlas could not read the words in the picture."
+TOO_SLOW = "Atlas took too long to read the words in the picture."
 
 #: Said when the chosen reader is RapidOCR and it is not installed here. The
 #: one line that puts it there, and where the switch is.

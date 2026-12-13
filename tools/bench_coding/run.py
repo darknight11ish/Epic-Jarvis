@@ -648,7 +648,7 @@ def self_test() -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Jarvis coding & hybrid routing benchmark (measurement only)",
+        description="Atlas coding & hybrid routing benchmark (measurement only)",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=__doc__,
     )
@@ -714,7 +714,7 @@ def main(argv: list[str] | None = None) -> int:
         "gaps": [],
         "exit": 2,
     }
-    print(f"Jarvis coding & hybrid benchmark {stamp}")
+    print(f"Atlas coding & hybrid benchmark {stamp}")
     print(f"  results: {results_path}")
 
     try:

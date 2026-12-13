@@ -83,10 +83,10 @@ await check("Match Windows reads Windows' own setting, not prefers-color-scheme"
 /* ── The link, in one set of words ──────────────────────────────────────── */
 
 await check("linkWords: offline, connecting, stale and linked", async () => {
-  const off = link.linkWords({ connected: false, stale: true, error: "Jarvis is not running at http://127.0.0.1:4719. Start it." });
+  const off = link.linkWords({ connected: false, stale: true, error: "Atlas is not running at http://127.0.0.1:4719. Start it." });
   assert.equal(off.tone, "bad");
   assert.equal(off.canAct, false);
-  assert.match(off.text, /^Offline — Jarvis is not running at http:\/\/127\.0\.0\.1:4719\. Approving is blocked/);
+  assert.match(off.text, /^Offline — Atlas is not running at http:\/\/127\.0\.0\.1:4719\. Approving is blocked/);
   const raw = link.linkWords({ connected: false, stale: true, error: "connection refused. Is it up?" });
   assert.match(raw.text, /not answering: connection refused\./);
   const cold = link.linkWords({ connected: false, stale: true, error: null });

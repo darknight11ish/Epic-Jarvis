@@ -231,7 +231,7 @@ def t_the_first_question_keeps_the_rules():
 
     q = {"role": "user", "content": "where does Mario live"}
     out = AG.keep_rules_first(place([q], dict(r)))
-    check("a first question that recalled facts starts with the Jarvis rules",
+    check("a first question that recalled facts starts with the Atlas rules",
           out == [rules, r, q], [m.get("content", "")[:30] for m in out])
 
     history = [{"role": "user", "content": "where does Mario live"},

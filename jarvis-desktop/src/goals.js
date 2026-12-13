@@ -53,7 +53,7 @@ export const GOALS_DETAIL =
 
 /** A PC without the scheduler patch behind Goals (jarvis_goals.py). */
 export const GOALS_MISSING =
-  "Your PC's Jarvis does not have Goals yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Atlas does not have Goals yet - run apply-patches.ps1 on the PC.";
 
 export const EMPTY_GOALS = "No goals yet. Say what you want to get done, below.";
 

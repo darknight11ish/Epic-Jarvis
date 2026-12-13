@@ -71,7 +71,7 @@ def report(image: bytes, out_png: Path, *, ocr=None, say=print) -> int:
     """Check one picture and write the cleaned copy. 0 when it worked."""
     import jarvis_ocr
     import jarvis_picture
-    say("Text reader: " + ("inside Jarvis (pywinrt)" if jarvis_ocr.winrt_usable()
+    say("Text reader: " + ("inside Atlas (pywinrt)" if jarvis_ocr.winrt_usable()
                             else "PowerShell (the pywinrt packages are not installed or would not load)"))
     t0 = time.time()
     res = jarvis_picture.clean(image, ocr=ocr or jarvis_ocr.read_text, want_png=True)

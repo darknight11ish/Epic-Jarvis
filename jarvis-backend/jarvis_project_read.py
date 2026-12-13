@@ -179,21 +179,21 @@ NEED_FOLDER = ("Say which folder on your list - or which project - the file is i
 NEED_FILE = ("Say which file to read: its path inside the folder, for example app/server.py.")
 WHOLE_PATH = ("That is a whole path, not a path inside the folder. Give the file's place "
               "inside the folder - for example app/server.py.")
-CLIMBS_OUT = ("That path climbs out of the folder with \"..\", so it is refused: Jarvis reads "
+CLIMBS_OUT = ("That path climbs out of the folder with \"..\", so it is refused: Atlas reads "
               "only files inside the folder you listed.")
-NOT_ALLOWED = ("Jarvis may read only files inside the folders on the owner's list (Settings, "
-               "Folders Jarvis may look in), and never keys, saved passwords, browser data, "
+NOT_ALLOWED = ("Atlas may read only files inside the folders on the owner's list (Settings, "
+               "Folders Atlas may look in), and never keys, saved passwords, browser data, "
                "hidden folders or an item on the \"Protected from Jarvis\" list.")
 GONE = "That folder is not on this PC any more, so there is nothing to read."
 IS_FOLDER = "That is a folder, not a file, so there are no words in it to read."
 NO_FILE = "There is no file at {file} in that folder."
-SKIPPED = ("That file is not one Jarvis reads from this folder: the folder's own .gitignore "
+SKIPPED = ("That file is not one Atlas reads from this folder: the folder's own .gitignore "
            "skips it, or it sits in a build, vendor or dependency folder - the same rule the "
            "project map follows. Nothing was read.")
 BINARY = ("That is a binary file - a picture, a program or an archive - not text, so there are "
           "no words in it to read.")
 CREDENTIAL = ("That is a credential file (its name says it holds a key, a password or a "
-              "token), so Jarvis will not read it even inside a folder you listed.")
+              "token), so Atlas will not read it even inside a folder you listed.")
 BAD_RANGE = ("A line range needs two whole numbers of 1 or more: start_line, the first line "
              "to show, and lines, how many lines to show (at most {cap:,}) - so nothing was "
              "read.")
@@ -623,7 +623,7 @@ def read_folder(folder, rel, *, roots=None, clock=None,
     if match is None:
         if stopped:
             return {"ok": False, "available": True,
-                    "error": f"Jarvis could not reach that file: the folder is too big to "
+                    "error": f"Atlas could not reach that file: the folder is too big to "
                              f"look through in one pass ({stopped}), so nothing was read. "
                              f"Ask about a folder nearer the file."}
         return {"ok": False, "available": True, "error": SKIPPED}

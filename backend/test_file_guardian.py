@@ -630,7 +630,7 @@ def t_a_path_outside_the_allowed_folders_is_refused():
     check("... and no card was raised for it", cards.cards == [])
 
     check("with no allowed folder at all, every path is refused (fail closed)",
-          refused(snapshot(str(stranger), roots=[]), "no folder is on Jarvis's list"))
+          refused(snapshot(str(stranger), roots=[]), "no folder is on Atlas's list"))
 
 
 def t_a_folder_or_a_missing_file_is_refused():
@@ -760,7 +760,7 @@ def t_the_allowed_folders_come_from_the_owners_lists():
     try:
         D._save([{"path": str(ALLOWED), "added": 1.0}])
         roots = [os.path.realpath(r) for r in G.allowed_roots()]
-        check("a folder on the owner's \"Folders Jarvis may look in\" list is allowed",
+        check("a folder on the owner's \"Folders Atlas may look in\" list is allowed",
               os.path.realpath(str(ALLOWED)) in roots, roots)
         listed = write("listed.txt", b"a file in a listed folder\n")
         check("... and a file in it can be snapshotted with no extra argument",
@@ -1160,7 +1160,7 @@ def t_the_vault_helper_is_scoped_to_the_configured_vault():
                 os.environ[N.OBSIDIAN_VAULT_ENV] = saved
     check("with NO vault configured the helper fails closed (no folder is on the list)",
           no_vault.get("ok") is False
-          and "no folder is on jarvis's list" in str(no_vault.get("error")).lower(),
+          and "no folder is on atlas's list" in str(no_vault.get("error")).lower(),
           no_vault)
 
     real_module = sys.modules.get("jarvis_file_guardian")

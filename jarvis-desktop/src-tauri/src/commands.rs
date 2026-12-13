@@ -802,7 +802,7 @@ pub fn get_api_settings(app: AppHandle) -> serde_json::Value {
 #[tauri::command]
 pub fn reveal_pairing_token(app: AppHandle) -> Result<String, String> {
     jarvis_token_for(&app).ok_or_else(|| {
-        "there is no token yet - start Jarvis once and it makes one for itself".to_string()
+        "there is no token yet - start Atlas once and it makes one for itself".to_string()
     })
 }
 
@@ -867,7 +867,7 @@ pub(crate) fn validate_bind_address(addr: &str) -> Result<(), String> {
         return Err(
             "refusing to bind every network interface (0.0.0.0) — set this \
              computer's own Tailscale or NordVPN Meshnet address instead, so \
-             Jarvis is reachable from your private network and nowhere else"
+             Atlas is reachable from your private network and nowhere else"
                 .to_string(),
         );
     }
@@ -995,7 +995,7 @@ pub(crate) fn connection_change_needs_hello(base: bool, token: bool) -> bool {
 }
 
 /// The one sentence the Windows Hello prompt shows for this change.
-const CONNECTION_HELLO: &str = "Windows Hello: changing the Jarvis server address or      token needs your confirmation, because every request with the token goes to that      address.";
+const CONNECTION_HELLO: &str = "Windows Hello: changing the Atlas server address or      token needs your confirmation, because every request with the token goes to that      address.";
 
 #[tauri::command]
 pub async fn set_api_settings(
@@ -1107,7 +1107,7 @@ pub async fn set_api_settings(
         crate::voice::stop_listening_because(
             &app,
             format!(
-                "The Jarvis server address changed to {base_after}, so listening for \
+                "The Atlas server address changed to {base_after}, so listening for \
                  \"hey Atlas\" stopped. Turn it on again to listen with the new address."
             ),
         );
@@ -1216,7 +1216,7 @@ fn validate_base(base: &str) -> Result<(), String> {
 /// the `message` in own-network-cases.json. The phone's `OwnNetwork.MESSAGE`
 /// (`phone_message` there) shares its first half and names only the .ts.net
 /// and .nord names, the only ones the phone can connect to.
-pub(crate) const OWN_NETWORK_MESSAGE: &str = "Jarvis's address {address} is not on your own \
+pub(crate) const OWN_NETWORK_MESSAGE: &str = "Atlas's address {address} is not on your own \
      networks, so this app will not send your pairing key there: use this PC (localhost), your \
      home network (an address like 192.168.x.x or 10.x.x.x, or a name ending in .local), \
      Tailscale (a name ending in .ts.net) or NordVPN Meshnet (a name ending in .nord).";
@@ -1759,7 +1759,7 @@ pub async fn check_server_health(app: AppHandle) -> Result<HealthReport, String>
         probe(
             &client,
             "jarvis",
-            "Jarvis Core",
+            "Atlas Core",
             format!("{base}/api/status"),
             headers.clone(),
         ),
@@ -2064,12 +2064,12 @@ pub(crate) fn summarise_health(services: &[ServiceStatus]) -> (usize, usize, Str
         // words and no count: the PC is fine while the thing that answers is
         // not, and "all services online" is exactly the sentence that hid it.
         Some(row) if core_answered && row.model_online == Some(false) => {
-            "Jarvis is reachable, the model server is not answering.".to_string()
+            "Atlas is reachable, the model server is not answering.".to_string()
         }
         // An older backend answered without the field. It never said the model
         // was fine, so this must not be summarised as fine.
         Some(row) if core_answered && row.model_online.is_none() => {
-            "Jarvis is reachable; the model server's state is unknown (this PC's \
+            "Atlas is reachable; the model server's state is unknown (this PC's \
              backend does not report it)."
                 .to_string()
         }
@@ -2077,7 +2077,7 @@ pub(crate) fn summarise_health(services: &[ServiceStatus]) -> (usize, usize, Str
         // or this report has no model row to judge.
         _ if offline.is_empty() => {
             if core_answered && model.is_some() {
-                "Jarvis is reachable and the model server is answering.".to_string()
+                "Atlas is reachable and the model server is answering.".to_string()
             } else {
                 "Every service this check asked answered.".to_string()
             }
@@ -2327,13 +2327,13 @@ pub(crate) fn chat_attachment_problem(att: &ChatAttachment) -> Option<String> {
             );
         }
         return Some(
-            "Jarvis can read PDF, Word, Excel, PowerPoint, Markdown, text and CSV files in a chat, and that one is not a kind Jarvis reads."
+            "Atlas can read PDF, Word, Excel, PowerPoint, Markdown, text and CSV files in a chat, and that one is not a kind Atlas reads."
                 .into(),
         );
     }
     if att.size == 0 || att.size > CHAT_ATTACH_MAX_BYTES {
         return Some(format!(
-            "That file is {}. Files up to {} can be attached; for bigger ones, put it in a folder Jarvis may look in.",
+            "That file is {}. Files up to {} can be attached; for bigger ones, put it in a folder Atlas may look in.",
             attach_size_words(att.size),
             attach_size_words(CHAT_ATTACH_MAX_BYTES)
         ));
@@ -3264,7 +3264,7 @@ async fn pump_chat(
         == Some("open_chat")
     {
         if let Err(err) = crate::windows::show_quickbar(app) {
-            eprintln!("[jarvis] \"open a chat\": the Jarvis bar could not be shown: {err}");
+            eprintln!("[jarvis] \"open a chat\": the Atlas bar could not be shown: {err}");
         } else {
             crate::emit_quickbar(app, crate::events::FOCUS_INPUT, ());
         }
@@ -3437,7 +3437,7 @@ async fn answer_approval(
         .filter(|o| !o.is_empty())
     {
         return Err(format!(
-            "this Jarvis cannot approve one option out of several yet, so \
+            "this Atlas cannot approve one option out of several yet, so \
              nothing was sent - option {option:?} was not chosen. Deny works \
              normally; approving needs a server route that can carry the choice."
         ));
@@ -3495,7 +3495,7 @@ async fn answer_approval(
         return Err(
             "this request was cut off before it reached the card, so no one has seen \
              all of what would run - approving it is refused. Deny still works; ask \
-             Jarvis for a shorter version of the same thing."
+             Atlas for a shorter version of the same thing."
                 .to_string(),
         );
     }
@@ -3841,7 +3841,7 @@ pub const STOP_SPEECH: &str = "Stopped speaking.";
 /// PC said about what it stopped.
 pub const STOP_LOCKED_BODY: &str = "Stopped speaking. Open Jarvis to see what else was stopped.";
 /// The PC answered without a sentence of its own (`StopEverything.PC_SILENT`).
-pub const STOP_PC_SILENT: &str = "Jarvis stopped what it was doing.";
+pub const STOP_PC_SILENT: &str = "Atlas stopped what it was doing.";
 /// The PC could not be asked (`StopEverything.NOT_REACHED`); why follows.
 pub const STOP_NOT_REACHED: &str = "Nothing else could be stopped.";
 
@@ -3861,7 +3861,7 @@ pub fn stop_everything_words(result: Result<serde_json::Value, String>) -> Strin
         }
         Err(e) if e.contains("has no `/api/stop_all` route") => {
             format!(
-                "{STOP_SPEECH} This PC's Jarvis cannot stop anything else yet - run \
+                "{STOP_SPEECH} This PC's Atlas cannot stop anything else yet - run \
                  apply-patches.ps1 on the PC (stop-all.patch). The Stop button on a running \
                  task still works."
             )
@@ -3919,7 +3919,7 @@ fn refuse_widget_note_when_locked(
 pub async fn set_power_mode(app: &AppHandle, mode: &str) -> Result<String, String> {
     if mode == "active" && app.state::<crate::stream::StreamState>().link().stale {
         return Err(
-            "the event stream is stale, so waking Jarvis is held until it \
+            "the event stream is stale, so waking Atlas is held until it \
                     reconnects - going quieter still works"
                 .to_string(),
         );
@@ -4576,7 +4576,7 @@ fn waiting_cut_off(app: &AppHandle, id: &str) -> bool {
 /// failure to open is only logged: the refusal is what the caller needs.
 fn show_approval_in_quickbar(app: &AppHandle) {
     if let Err(err) = windows::show_quickbar(app) {
-        eprintln!("[jarvis] could not open the Jarvis bar for an approval: {err}");
+        eprintln!("[jarvis] could not open the Atlas bar for an approval: {err}");
         return;
     }
     crate::emit_quickbar(app, crate::events::SHOW_APPROVAL, ());
@@ -4604,7 +4604,7 @@ pub(crate) fn note_target(target: &str) -> Result<&'static str, String> {
         // "vault" meant Joplin until 2026-09-24; it is Obsidian's word.
         "obsidian" | "obs" | "daily" | "vault" => Ok("obsidian"),
         other => Err(format!(
-            "\"{other}\" is not a note app Jarvis knows - Logseq, Joplin or Obsidian"
+            "\"{other}\" is not a note app Atlas knows - Logseq, Joplin or Obsidian"
         )),
     }
 }
@@ -4645,7 +4645,7 @@ pub(crate) fn note_targets_answer(status: u16, body: &str) -> Result<serde_json:
     if status == 404 || (200..300).contains(&status) {
         // A backend from before this: a bare GET was "no note with that id".
         return Err(
-            "this PC's Jarvis does not say which note apps are set up yet - \
+            "this PC's Atlas does not say which note apps are set up yet - \
                     copy the new backend files in (run apply-patches.ps1)"
                 .to_string(),
         );
@@ -4753,7 +4753,7 @@ pub(crate) const SECOND_CARD_PATH: &str = "/api/second-card";
 /// What a backend without `jarvis_second_card.py` is told to do about it.
 /// The page shows this sentence; it never sees a status code or a body.
 pub(crate) const SECOND_CARD_UPDATE: &str =
-    "This PC's Jarvis does not have the second graphics card part yet. \
+    "This PC's Atlas does not have the second graphics card part yet. \
      Update the backend by running apply-patches.ps1, then open this again.";
 
 /// A transport failure in plain words. Never the request, never a header:
@@ -4787,7 +4787,7 @@ fn second_card_refusal(code: u16, body: &str) -> String {
             }
             s
         }
-        _ => format!("Jarvis refused the request (HTTP {code})."),
+        _ => format!("Atlas refused the request (HTTP {code})."),
     }
 }
 
@@ -4836,7 +4836,7 @@ pub(crate) fn second_card_answer(status: u16, body: &str) -> Result<serde_json::
                     && v.get("features").is_some_and(|f| f.is_array())
             })
             .ok_or_else(|| {
-                "Jarvis answered, but not in a way this app can read. \
+                "Atlas answered, but not in a way this app can read. \
                  Update the backend by running apply-patches.ps1."
                     .to_string()
             });
@@ -4860,7 +4860,7 @@ pub(crate) fn second_card_change_answer(
         return serde_json::from_str::<serde_json::Value>(body)
             .ok()
             .filter(|v| v.is_object())
-            .ok_or_else(|| "Jarvis answered, but not in a way this app can read.".to_string());
+            .ok_or_else(|| "Atlas answered, but not in a way this app can read.".to_string());
     }
     if second_card_missing(status, body) {
         return Err(SECOND_CARD_UPDATE.to_string());
@@ -4923,7 +4923,7 @@ pub async fn set_second_card(
     let feature = second_card_feature(&feature)?;
     if enabled && app.state::<crate::stream::StreamState>().link().stale {
         return Err(
-            "The connection to Jarvis is catching up, so nothing can be turned on until \
+            "The connection to Atlas is catching up, so nothing can be turned on until \
              it does. Turning things off still works."
                 .to_string(),
         );
@@ -4973,7 +4973,7 @@ pub async fn set_third_card(
     };
     if assign.is_some() && app.state::<crate::stream::StreamState>().link().stale {
         return Err(
-            "The connection to Jarvis is catching up, so nothing can be moved until it \
+            "The connection to Atlas is catching up, so nothing can be moved until it \
              does. Moving it back off still works."
                 .to_string(),
         );
@@ -5046,7 +5046,7 @@ pub async fn set_chat_card(
     }
     if !leaving && app.state::<crate::stream::StreamState>().link().stale {
         return Err(
-            "The connection to Jarvis is catching up, so a card cannot be pinned until \
+            "The connection to Atlas is catching up, so a card cannot be pinned until \
              it does. Going back to leaving it to Ollama still works."
                 .to_string(),
         );
@@ -5103,7 +5103,7 @@ pub async fn set_second_card_suggest(
     let signal = second_card_suggest_signal(&signal)?;
     if app.state::<crate::stream::StreamState>().link().stale {
         return Err(
-            "The connection to Jarvis is catching up, so nothing can be sent until it does."
+            "The connection to Atlas is catching up, so nothing can be sent until it does."
                 .to_string(),
         );
     }
@@ -5150,7 +5150,7 @@ pub(crate) fn capabilities_answer(status: u16, body: &str) -> Result<serde_json:
     if !(200..300).contains(&status) {
         if status == 404 {
             return Err(
-                "Something answered at that address, but it is not a Jarvis server that \
+                "Something answered at that address, but it is not an Atlas server that \
                  reports what it supports."
                     .to_string(),
             );
@@ -5160,7 +5160,7 @@ pub(crate) fn capabilities_answer(status: u16, body: &str) -> Result<serde_json:
     let version = serde_json::from_str::<serde_json::Value>(body)
         .ok()
         .filter(|v| v.is_object())
-        .ok_or_else(|| "Jarvis answered, but not in a way this app can read.".to_string())?;
+        .ok_or_else(|| "Atlas answered, but not in a way this app can read.".to_string())?;
     let mut on = Vec::new();
     let mut off = Vec::new();
     if let Some(caps) = version.get("capabilities").and_then(|c| c.as_object()) {
@@ -5186,7 +5186,7 @@ pub(crate) fn capabilities_answer(status: u16, body: &str) -> Result<serde_json:
 /// PC's backend has no such thing (JARVIS-API.md section 18.1). The phone
 /// says the same (`TemporaryChat.UNAVAILABLE`).
 pub(crate) const TEMPORARY_UNAVAILABLE: &str = "Incognito isn't available on this PC's \
-     version of Jarvis, so nothing was sent. Run apply-patches.ps1 on the PC to update it.";
+     version of Atlas, so nothing was sent. Run apply-patches.ps1 on the PC to update it.";
 
 /// Whether `GET /api/version`'s answer says the running server has a
 /// temporary chat: `capabilities.temporary_chat` present, read the way the
@@ -5298,7 +5298,7 @@ pub async fn temporary_chat_available(app: AppHandle) -> Result<bool, String> {
 /// The mode's name in the bar is "Incognito" (owner, 2026-10-27); the
 /// command and the capability it checks are unchanged.
 pub(crate) const PRIVATE_UNAVAILABLE: &str = "Incognito isn't available on this PC's \
-     version of Jarvis, so nothing was sent. Run apply-patches.ps1 on the PC to update it.";
+     version of Atlas, so nothing was sent. Run apply-patches.ps1 on the PC to update it.";
 
 /// Whether `GET /api/version`'s answer says the running server has a private
 /// chat: `capabilities.private_chat` present, read the strict way the
@@ -5513,7 +5513,7 @@ mod capabilities_tests {
         assert_eq!(bare["off"], json!([]));
         assert!(capabilities_answer(200, "<html>").is_err());
         let gone = capabilities_answer(404, "").unwrap_err();
-        assert!(gone.contains("not a Jarvis server"), "{gone}");
+        assert!(gone.contains("not an Atlas server"), "{gone}");
         let refused = capabilities_answer(401, r#"{"error": "token required"}"#).unwrap_err();
         assert_eq!(refused, "Token required");
     }
@@ -5782,7 +5782,7 @@ pub async fn wiki_open_folder(app: AppHandle) -> Result<(), String> {
     require_base_allowed(&app)?;
     if !base_is_loopback(&jarvis_base(&app)) {
         return Err(
-            "the wiki folder is on the PC Jarvis runs on, not this one - open it there".to_string(),
+            "the wiki folder is on the PC Atlas runs on, not this one - open it there".to_string(),
         );
     }
     let (status, body) = wiki_get(&app, "/api/wiki").await?;
@@ -5839,14 +5839,14 @@ pub(crate) fn wiki_answer(
     }
     if status == 404 && path == "/api/wiki/ingest" && parsed.is_some() {
         return Err(
-            "Jarvis no longer knows this job - it may have restarted. Nothing \
+            "Atlas no longer knows this job - it may have restarted. Nothing \
                     is written without an approval card; look in the wiki folder to see."
                 .to_string(),
         );
     }
     if status == 404 {
         return Err(
-            "this PC's Jarvis has no wiki builder yet - copy the new backend \
+            "this PC's Atlas has no wiki builder yet - copy the new backend \
                     files in (run apply-patches.ps1)"
                 .to_string(),
         );
@@ -6001,7 +6001,7 @@ const NOTES_TIMEOUT: Duration = Duration::from_secs(20);
 
 /// What a backend without the notes-editor routes is told to do about it.
 pub(crate) const NOTES_NOT_INSTALLED: &str =
-    "this PC's Jarvis has no notes editor yet - copy the new backend \
+    "this PC's Atlas has no notes editor yet - copy the new backend \
      files in (run apply-patches.ps1)";
 
 /// Every `.md` or `.txt` note in the Obsidian vault, newest first:
@@ -6439,7 +6439,7 @@ pub(crate) const BIG_MODEL_SWITCHES: [&str; 3] = ["master", "wiki", "deep_questi
 /// What a backend without `jarvis_big_model.py` (or without the patch at all)
 /// is told to do about it. The page shows this sentence; it never sees a
 /// status code or a body.
-pub(crate) const BIG_MODEL_UPDATE: &str = "This PC's Jarvis does not have the big model part yet. \
+pub(crate) const BIG_MODEL_UPDATE: &str = "This PC's Atlas does not have the big model part yet. \
      Update the backend by running apply-patches.ps1, then open this again.";
 
 /// [`get_big_model`]'s reading of the server's answer, on its own so it can
@@ -6463,7 +6463,7 @@ pub(crate) fn big_model_answer(status: u16, body: &str) -> Result<serde_json::Va
                     && v.get("switches").is_some_and(|s| s.is_array())
             })
             .ok_or_else(|| {
-                "Jarvis answered, but not in a way this app can read. \
+                "Atlas answered, but not in a way this app can read. \
                  Update the backend by running apply-patches.ps1."
                     .to_string()
             });
@@ -6487,7 +6487,7 @@ pub(crate) fn big_model_change_answer(
         return serde_json::from_str::<serde_json::Value>(body)
             .ok()
             .filter(|v| v.is_object())
-            .ok_or_else(|| "Jarvis answered, but not in a way this app can read.".to_string());
+            .ok_or_else(|| "Atlas answered, but not in a way this app can read.".to_string());
     }
     if second_card_missing(status, body) {
         return Err(BIG_MODEL_UPDATE.to_string());
@@ -6517,7 +6517,7 @@ pub(crate) fn deep_answer(status: u16, body: &str) -> Result<serde_json::Value, 
                     && v.get("jobs").is_some_and(|j| j.is_array())
             })
             .ok_or_else(|| {
-                "Jarvis answered, but not in a way this app can read. \
+                "Atlas answered, but not in a way this app can read. \
                  Update the backend by running apply-patches.ps1."
                     .to_string()
             });
@@ -6547,7 +6547,7 @@ pub(crate) fn deep_ask_answer(status: u16, body: &str) -> Result<serde_json::Val
         return Err(BIG_MODEL_UPDATE.to_string());
     }
     if (200..300).contains(&status) {
-        return Err("Jarvis answered, but not in a way this app can read.".to_string());
+        return Err("Atlas answered, but not in a way this app can read.".to_string());
     }
     Err(second_card_refusal(status, body))
 }
@@ -6628,7 +6628,7 @@ pub async fn set_big_model(
     let switch = big_model_switch(&switch)?;
     if enabled && app.state::<crate::stream::StreamState>().link().stale {
         return Err(
-            "The connection to Jarvis is catching up, so nothing can be turned on until \
+            "The connection to Atlas is catching up, so nothing can be turned on until \
              it does. Turning things off still works."
                 .to_string(),
         );
@@ -6708,7 +6708,7 @@ pub(crate) fn redact_deep(mut answer: serde_json::Value) -> serde_json::Value {
 pub async fn ask_deep(app: AppHandle, question: String) -> Result<serde_json::Value, String> {
     if app.state::<crate::stream::StreamState>().link().stale {
         return Err(
-            "The connection to Jarvis is catching up, so nothing can be asked until it does."
+            "The connection to Atlas is catching up, so nothing can be asked until it does."
                 .to_string(),
         );
     }
@@ -7219,7 +7219,7 @@ pub fn open_external_url(url: String) -> Result<(), String> {
 /// exactly why it is the right call here and `cmd /C start` is not.
 pub(crate) fn open_document(path: &str) -> Result<(), String> {
     if path.is_empty() || path.chars().any(|c| c.is_control() || c == '"') {
-        return Err("that is not a file path Jarvis will hand to Windows".to_string());
+        return Err("that is not a file path Atlas will hand to Windows".to_string());
     }
     if !std::path::Path::new(path).is_absolute() {
         return Err("a file to open needs its whole path".to_string());
@@ -7383,7 +7383,7 @@ pub fn get_autostart() -> serde_json::Value {
         "enabled": crate::autostart::is_enabled(),
         "supported": cfg!(windows),
         "launchedAtLogin": crate::autostart::launched_at_login(),
-        "note": "Jarvis will be running after a restart. It does not promise to \
+        "note": "Atlas will be running after a restart. It does not promise to \
                  be first: the Alt+Space hotkey is still claimed on a \
                  first-come basis and other startup programs are racing for it.",
     })
@@ -7456,13 +7456,13 @@ mod health_tests {
     #[test]
     fn a_cloud_lane_that_is_not_set_up_is_not_an_outage() {
         let (online, total, summary) = summarise_health(&[
-            svc("jarvis", "Jarvis Core", true, false),
+            svc("jarvis", "Atlas Core", true, false),
             model_row(Some(true)),
             svc("cloud_lane", "Cloud model", false, true),
         ]);
         assert_eq!((online, total), (2, 2));
         assert!(
-            summary.starts_with("Jarvis is reachable and the model server is answering."),
+            summary.starts_with("Atlas is reachable and the model server is answering."),
             "{summary}"
         );
         assert!(!summary.contains("offline"), "{summary}");
@@ -7473,7 +7473,7 @@ mod health_tests {
     #[test]
     fn a_cloud_lane_that_answers_is_counted() {
         let (online, total, _) = summarise_health(&[
-            svc("jarvis", "Jarvis Core", true, false),
+            svc("jarvis", "Atlas Core", true, false),
             model_row(Some(true)),
             svc("cloud_lane", "Cloud model", true, true),
         ]);
@@ -7486,13 +7486,13 @@ mod health_tests {
     #[test]
     fn a_model_server_that_is_down_is_an_outage_in_plain_words() {
         let (online, total, summary) = summarise_health(&[
-            svc("jarvis", "Jarvis Core", true, false),
+            svc("jarvis", "Atlas Core", true, false),
             model_row(Some(false)),
             svc("cloud_lane", "Cloud model", false, true),
         ]);
         assert_eq!((online, total), (1, 2));
         assert!(
-            summary.contains("Jarvis is reachable, the model server is not answering."),
+            summary.contains("Atlas is reachable, the model server is not answering."),
             "{summary}"
         );
         assert!(!summary.contains("services online"), "{summary}");
@@ -7504,7 +7504,7 @@ mod health_tests {
     #[test]
     fn an_unreported_model_is_unknown_and_never_fine() {
         let (online, total, summary) = summarise_health(&[
-            svc("jarvis", "Jarvis Core", true, false),
+            svc("jarvis", "Atlas Core", true, false),
             model_row(None),
             svc("cloud_lane", "Cloud model", false, true),
         ]);
@@ -7522,7 +7522,7 @@ mod health_tests {
     fn no_summary_claims_all_services_online() {
         for state in [Some(true), Some(false), None] {
             let (_, _, summary) = summarise_health(&[
-                svc("jarvis", "Jarvis Core", true, false),
+                svc("jarvis", "Atlas Core", true, false),
                 model_row(state),
                 svc("cloud_lane", "Cloud model", false, true),
             ]);
@@ -8667,7 +8667,7 @@ mod chat_attachment_tests {
             over.contains("Files up to 2.5 MB can be attached"),
             "{over}"
         );
-        assert!(over.contains("folder Jarvis may look in"), "{over}");
+        assert!(over.contains("folder Atlas may look in"), "{over}");
         // A zero-byte file, and bytes the page said it could not read.
         assert!(chat_attachment_problem(&file("empty.pdf", 0)).is_some());
         let mut blank = file("notes.txt", 10);
@@ -8792,7 +8792,7 @@ mod stop_everything_tests {
         assert!(!down.contains("127.0.0.1"), "{down}");
         let refused = stop_everything_words(Err("jarvis's address is refused".to_string()));
         assert!(
-            refused.ends_with("Nothing else could be stopped. Jarvis's address is refused."),
+            refused.ends_with("Nothing else could be stopped. Atlas's address is refused."),
             "{refused}"
         );
     }
@@ -8923,7 +8923,7 @@ mod own_network_tests {
         let said = own_network_message("http://me:hunter2@evil.com:4719");
         assert!(!said.contains("hunter2"), "{said}");
         assert!(
-            said.starts_with("Jarvis's address is not on your own networks"),
+            said.starts_with("Atlas's address is not on your own networks"),
             "{said}"
         );
     }

@@ -158,7 +158,7 @@ await check("progress is hidden when idle, even if a stale detail string is stil
   });
   const hidden = await page.locator("#widget-progress").isHidden();
   await page.close();
-  assert.ok(hidden, "an idle Jarvis has nothing in progress to narrate");
+  assert.ok(hidden, "an idle Atlas has nothing in progress to narrate");
 });
 
 await check("CONTROL: no activity_detail at all renders exactly as before", async () => {

@@ -426,7 +426,7 @@ def t_the_request_uses_the_lane_key_not_the_pairing_token():
     api = FakeApi()
     auth = _auth(src, api)
     local = auth({"Content-Type": "application/json"})
-    check("a local request still carries Jarvis's own pairing token",
+    check("a local request still carries Atlas's own pairing token",
           local.get("Authorization") == f"Bearer {PAIRING_TOKEN}", local)
     # What a resolved cloud lane leaves behind, a moment earlier in the request.
     _completions(src, api)
@@ -487,7 +487,7 @@ def t_a_local_turn_is_completely_unchanged_by_that():
           sent.url == "http://127.0.0.1:11434/v1/chat/completions", sent.url)
     check("... keeps the local model's own name on the bytes",
           sent.body.get("model") == LOCAL, sent.body)
-    check("... and still carries Jarvis's pairing token",
+    check("... and still carries Atlas's pairing token",
           sent.headers.get("Authorization") == f"Bearer {PAIRING_TOKEN}", sent.headers)
     check("... and nothing was written to do_POST's parsed request",
           outer.get("model") == LOCAL, outer)
@@ -571,9 +571,9 @@ def t_the_error_message_names_the_right_service():
     check("... so the cloud 503's wording is chat-stream's, and nothing in the HUD "
           "still tells the owner to act on JARVIS_URL alone",
           "The cloud model is not set up on this PC" in stream
-          and (not src or "Jarvis is not answering on" not in src),
+          and (not src or "Atlas is not answering on" not in src),
           "expected chat-stream.patch to carry the cloud half, and the old "
-          "`Jarvis is not answering on {JARVIS_URL}` sentence to be gone")
+          "`Atlas is not answering on {JARVIS_URL}` sentence to be gone")
 
 
 if __name__ == "__main__":

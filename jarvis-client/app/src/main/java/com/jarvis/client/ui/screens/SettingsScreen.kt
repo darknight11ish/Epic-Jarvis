@@ -616,7 +616,7 @@ fun SettingsScreen(
                                 Gap(8)
                             }
                             voices?.let {
-                                Secondary("Jarvis's voice", modifier = Modifier.fillMaxWidth(), onClick = it)
+                                Secondary("Atlas's voice", modifier = Modifier.fillMaxWidth(), onClick = it)
                             }
                             // Not "paired": a row the owner hid is not the same as no desktop.
                             if (onTrainVoice == null && onVoiceCheck == null && onVoices == null) {

@@ -138,7 +138,7 @@ class PicturesTest {
         "estimate" to obj("draw_seconds" to 275.0, "chat_away_seconds" to 335.0, "minutes" to 6),
         "confirm" to obj("free_card" to true),
         "error" to ("Drawing needs the 12 GB card, and your everyday chat is using it. " +
-            "If you agree, Jarvis sets the everyday chat aside for a few minutes, draws " +
+            "If you agree, Atlas sets the everyday chat aside for a few minutes, draws " +
             "the picture, then loads the chat back the way it was - the conversation and " +
             "its settings are kept. Nothing else changes. This takes about 6 minutes, and " +
             "the chat comes back on its own afterwards."),
@@ -176,7 +176,7 @@ class PicturesTest {
             "ok" to true, "available" to true, "enabled" to true,
             "folder" to "C:\\Pictures\\Atlas", "count" to 0, "bytes" to 0,
             "size_words" to "0 B",
-            "words" to ("Jarvis has no picture-making program set up yet, so it "
+            "words" to ("Atlas has no picture-making program set up yet, so it "
                 + "cannot draw one. Install ComfyUI or stable-diffusion.cpp's "
                 + "server, then choose which one you installed in Settings, under Pictures."),
             "keep" to "kept",
@@ -185,7 +185,7 @@ class PicturesTest {
         )
         val r = Pictures.readReply(200, notSetUp)
         assertTrue(r.canAsk)  // the switch is on; the PROGRAM is what is missing
-        assertTrue(r.words.startsWith("Jarvis has no picture-making program"))
+        assertTrue(r.words.startsWith("Atlas has no picture-making program"))
         assertTrue(r.words.endsWith("under Pictures."))
         // A refusal comes back as its own sentence, as sent.
         val refused = obj("ok" to false, "error" to "Atlas is set to use ComfyUI, but it is not answering. Start it on this PC, then ask again.")
@@ -366,7 +366,7 @@ class PicturesTest {
 
     @Test
     fun aSecondDrawIsThePcsOwnSentenceAndIsNotRetried() {
-        val still = "Jarvis is still drawing the last picture. Wait for that one to finish, then ask again."
+        val still = "Atlas is still drawing the last picture. Wait for that one to finish, then ask again."
         val answer = Pictures.readMake(
             409,
             obj("ok" to false, "available" to true, "needs" to "drawing", "error" to still),
@@ -437,11 +437,11 @@ class PicturesTest {
         val notSetUp = Pictures.readMake(
             503,
             obj("ok" to false, "available" to false,
-                "error" to "Jarvis has no picture-making program set up yet."),
+                "error" to "Atlas has no picture-making program set up yet."),
         )
         assertTrue(notSetUp is PicturesAnswer.Refused)
         assertEquals(
-            "Jarvis has no picture-making program set up yet.",
+            "Atlas has no picture-making program set up yet.",
             (notSetUp as PicturesAnswer.Refused).said,
         )
         val off = Pictures.readMake(

@@ -177,7 +177,7 @@ for text, kind in (("update my tools", "all"), ("can you update your tools?", "a
     i = Q.match(text)
     check(f"chat: {text!r} -> tool_updates_apply/{kind}",
           i is not None and i.name == "tool_updates_apply" and i.f["kind"] == kind)
-check("chat: 'update jarvis' keeps its own path", Q.match("update jarvis").name == "update_start")
+check("chat: 'update atlas' keeps its own path", Q.match("update atlas").name == "update_start")
 check("chat: 'check for tool updates' keeps its own path",
       Q.match("check for tool updates").name == "tool_updates_run")
 TU._reset_for_tests()

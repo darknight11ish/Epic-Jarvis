@@ -143,7 +143,7 @@ def t_wake_confirm_setting():
                   V.settings()["wake_confirm"] == "one"
                   and E.state()["last"]["outcome"] == "setting_changed", E.state().get("last"))
             check("the card says what it is, plainly",
-                  detail["what"] == "go back to one \"hey Jarvis\" detector"
+                  detail["what"] == "go back to one wake-word detector"
                   and "Your voice is still checked" in prompt and "If you say no" in prompt,
                   detail)
             # Withdrawn: back to both while the card to go to one waits.
@@ -253,7 +253,7 @@ def _wake_setup():
     return small
 
 
-def _hear_wake(first_heard=True, confirm=None, confirm_boom=False):
+def _hear_wake(first_heard=True, confirm=None, confirm_boom=False, phrase_ok=True):
     """hear() on a wake-word clip with a fake first detector (heard at 1.0 s)
     and a fake second one. Returns (Heard, calls to the second detector,
     whether the voice check ran)."""
@@ -284,7 +284,12 @@ def _hear_wake(first_heard=True, confirm=None, confirm_boom=False):
             mock.patch.object(S, "_stt_engine", return_value=object()), \
             mock.patch.object(S, "_note_for_history", lambda *a, **k: None), \
             mock.patch.object(S, "_flow", lambda *a, **k: None), \
-            mock.patch.object(S, "_transcribe", return_value="hey Jarvis what time is it"):
+            mock.patch.object(S, "_transcribe", return_value="hey Atlas what time is it"), \
+            mock.patch.object(S, "_second_detector_phrase_ok", return_value=phrase_ok):
+        # Since 2026-12-13 no phrase a PC can be set to is one the second
+        # detector hears (its only model is the old name's), so these cases
+        # pin `phrase_ok` to test the gate itself; the real answer on a PC is
+        # checked below with phrase_ok left to the module.
         h = S.hear(_clip("owner", 2.5), source="wake_word", mic="desktop")
     return h, calls, bool(verified)
 
@@ -299,21 +304,23 @@ def t_hear_and_gate():
         h, calls, verified = _hear_wake(confirm="disagreed")
         check("'both', the second did not hear it: refused BEFORE the voice check, no words",
               calls == [1.0] and not verified and not h.is_owner and h.text == ""
-              and "second \"hey Jarvis\" detector did not hear it" in h.reason, h)
+              and "second wake-word detector did not hear it" in h.reason, h)
         h, calls, verified = _hear_wake(confirm="agreed")
         check("'both', both heard it: on to the voice check and the words, as before",
               calls == [1.0] and verified and h.is_owner and h.text == "what time is it", h)
         h, calls, verified = _hear_wake(first_heard=False, confirm_boom=True)
         # 2026-11-25: the refusal now names the phrase the way a person writes
-        # it (jarvis_wakeword.PHRASE_TITLES: "Hey Jarvis"), not the lower-case
+        # it (jarvis_wakeword.PHRASE_TITLES: "Hey Atlas"), not the lower-case
         # id, so the quoted title is capitalised here.
         check("the first did not hear it: refused, and the second is never asked "
               "(it can only say no, never make a wake)",
               not calls and not verified and not h.is_owner
-              and "no \"Hey Jarvis\"" in h.reason, h)
+              and "no \"Hey Atlas\"" in h.reason, h)
         h, calls, verified = _hear_wake(confirm="unavailable")
         check("'both' but the second cannot run: the first decides alone, as before",
               calls == [1.0] and verified and h.is_owner, h)
+        check("on the only phrase a PC can be set to, the second detector cannot hear it",
+              S._second_detector_phrase_ok() is False)
         with mock.patch.object(S, "jarvis_microwake", None):
             st = S._wake_confirm_state()
             check("...and the status says so, plainly",
@@ -581,7 +588,7 @@ def t_real_files():
         p = vad / S.VAD_FILES[v]["file"]
         if p.is_file():
             check(f"Silero {v}: the pinned file", S._file_sha256(p) == S.VAD_FILES[v]["sha256"])
-            check(f"Silero {v}: sherpa-onnx loads it with Jarvis's own settings",
+            check(f"Silero {v}: sherpa-onnx loads it with Atlas's own settings",
                   S.vad_config_for(str(p)) is not None)
     if not M.status()["available"]:
         skip("the real second detector", M.status()["why"])
@@ -593,7 +600,7 @@ def t_real_files():
     with mock.patch.object(S, "_models_dir", lambda: Path(root)):
         S.reload_engines()
         eng = S._tts_engine()
-        a = eng.generate("Hey Jarvis, what time is it?", sid=0, speed=1.0)
+        a = eng.generate("Hey Atlas, what time is it?", sid=0, speed=1.0)
         b = eng.generate("Put the jar of jam back on the top shelf.", sid=0, speed=1.0)
     ha = M.spot(np.asarray(a.samples, np.float32), a.sample_rate)
     hb = M.spot(np.asarray(b.samples, np.float32), b.sample_rate)

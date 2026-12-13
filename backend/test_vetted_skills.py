@@ -147,7 +147,7 @@ def t_every_declared_tool_is_one_of_jarvis_s_own():
         check(f"{d.name} declares at least one tool it needs", bool(declared),
               repr(sorted(extra)))
         for tool in declared:
-            check(f"{d.name}: {tool!r} is a real Jarvis tool", tool in real,
+            check(f"{d.name}: {tool!r} is a real Atlas tool", tool in real,
                   f"not in jarvis_agent.TOOLS ({len(real)} names)")
 
 
@@ -184,7 +184,7 @@ def t_no_skill_asks_this_pc_to_install_anything():
             hit = re.search(pat, text, re.I)
             check(f"{d.name}: no {pat.strip(chr(92)+'b')}", hit is None,
                   repr(hit.group(0) if hit else ""))
-        check(f"{d.name}: it says Jarvis does not install packages",
+        check(f"{d.name}: it says Atlas does not install packages",
               "does not install" in text, "the sentence is missing")
 
 

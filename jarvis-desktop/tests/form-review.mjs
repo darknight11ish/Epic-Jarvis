@@ -122,7 +122,7 @@ await check("the picture shows small, with its plain alt text, and enlarges on a
   assert.equal(thumb.tag, "button");
   assert.equal(thumb.attrs["aria-label"], WORDS.enlarge);
   const img = imgOf(t.box);
-  assert.equal(img.alt, "The form as Jarvis filled it in");
+  assert.equal(img.alt, "The form as Atlas filled it in");
   assert.equal(img.src, `data:image/jpeg;base64,${JPEG}`);
   thumb.click();
   const overlay = t.box.children[3];
@@ -168,7 +168,7 @@ await check("the picture is dropped when the card goes, and a late answer is dro
 
 await check("a picture that cannot be loaded says one plain sentence", async () => {
   assert.equal(WORDS.failed,
-    "Jarvis could not load the picture of the form. Read the details below before you approve.");
+    "Atlas could not load the picture of the form. Read the details below before you approve.");
   for (const fn of [
     async () => { throw new Error("offline"); },
     async () => ({ ok: true, jpeg: "" }),
@@ -241,7 +241,7 @@ await check("neither the id nor the picture is logged or stored", async () => {
   assert.ok(!/console\./.test(main.slice(at, at + 400)));
 });
 
-await check("CONTROL: only the Jarvis bar's full card loads it - not the widget, toasts or the HUD page", () => {
+await check("CONTROL: only the Atlas bar's full card loads it - not the widget, toasts or the HUD page", () => {
   for (const f of ["src/widget.js", "src/widget.html", "src/widget-board.js", "src/jarvis_hud.html",
     "src-tauri/src/hud_bootstrap.js", "src/brain.js", "src/floating.js"]) {
     assert.ok(!/form[-_]review|approval-picture/.test(read(f)), f);

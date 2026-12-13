@@ -242,7 +242,7 @@ if (!K) {
     const idle = await opts(page);
     await done();
     assert.equal(on.focus, 1);
-    assert.ok(!("focusEnd" in busy), "no stretch while Jarvis is busy");
+    assert.ok(!("focusEnd" in busy), "no stretch while Atlas is busy");
     assert.ok(idle.focusEnd >= 0 && idle.focusEnd < 1, `the stretch, once idle: ${idle.focusEnd}`);
   });
 
@@ -550,7 +550,7 @@ if (!K) {
     assert.equal(busy, true);
   });
 
-  await check("attention: as it was for five minutes, then the happenings thin out; a pointer on the face or using Jarvis brings them back", async () => {
+  await check("attention: as it was for five minutes, then the happenings thin out; a pointer on the face or using Atlas brings them back", async () => {
     const { page, done } = await open();
     await post(page, { type: "jarvis-hud-face", state: "idle" });
     await page.waitForTimeout(500);

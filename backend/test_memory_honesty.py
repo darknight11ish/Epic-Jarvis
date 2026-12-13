@@ -535,7 +535,7 @@ def t_the_sleep_card_tells_the_truth():
     js = BRAIN_JS.read_text(encoding="utf-8")
     kt = (KT / "ui" / "screens" / "BrainScreen.kt").read_text(encoding="utf-8")
     for where, src in (("brain.js", js), ("BrainScreen.kt", kt)):
-        check(f"{where} does not claim Jarvis will tidy memory overnight",
+        check(f"{where} does not claim Atlas will tidy memory overnight",
               not re.search(r"will tidy its memory|tidy its memory overnight\?|"
                             r"retire facts newer ones replaced", src, re.I))
 
@@ -665,7 +665,7 @@ def _guessed_rows():
     """
     patch = (HERE / "memory-intake.patch").read_text(encoding="utf-8")
     cols = re.search(r'"SELECT (id,text,[\w,]+)"', patch).group(1).split(",")
-    rows = [dict(zip(cols, [4, "Jarvis's GUESS, marked as a guess: ...", None, None, None,
+    rows = [dict(zip(cols, [4, "Atlas's GUESS, marked as a guess: ...", None, None, None,
                             0.9, "gate_denial", time.time()]))]
     return cols, I.annotate(rows)
 

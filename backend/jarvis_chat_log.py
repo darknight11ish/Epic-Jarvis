@@ -201,7 +201,7 @@ CHATBOT_MAX_ROWS = 600
 #: chat audit"). One column, `conversations.kind`:
 #:   chat     an ordinary chat, typed or spoken (every row kept before this
 #:            column existed, except support records, is one)
-#:   live     a Atlas Live session (its first message came with `live: true`)
+#:   live     an Atlas Live session (its first message came with `live: true`)
 #:   support  a customer-support chat's record (record_support)
 #:   chatbot  a conversation Jarvis had with another AI chatbot for the owner
 #:   compare  "Ask several and compare": every chatbot's conversation, and the
@@ -299,7 +299,7 @@ _CHECK_AAD = b"check"
 CARD_TEXT = "\n".join([
     "Turn chat history back on?",
     "",
-    "Jarvis will keep your chats, including voice, on this PC, encrypted. "
+    "Atlas will keep your chats, including voice, on this PC, encrypted. "
     "Nothing leaves this PC.",
     "",
     "If you say no: chat history stays off.",
@@ -710,9 +710,9 @@ CONTINUE_WHY = {
     "support": "A customer-support record can't be continued: it is the company's words "
                "and what was sent in your name, kept as your record.",
     "chatbot": "A chat with another AI can't be continued here: its replies are outside "
-               "text, not a conversation with Jarvis.",
+               "text, not a conversation with Atlas.",
     "compare": "A comparison can't be continued here: its replies are outside text, not a "
-               "conversation with Jarvis.",
+               "conversation with Atlas.",
 }
 
 
@@ -1439,7 +1439,7 @@ class ChatLog:
                     raise KeyUnavailable(
                         "the key in Credential Manager does not open the chat history "
                         "kept on this PC (it was replaced or deleted), so nothing new is "
-                        "kept. To start again with an empty history, stop Jarvis and "
+                        "kept. To start again with an empty history, stop Atlas and "
                         f"delete {self.db_path}")
         self._aead = aead
         return aead

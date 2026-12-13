@@ -347,7 +347,7 @@ await check("every dot's name is reachable in the running window, through the bo
   // A real type-and-read round trip over the names that are easiest to get
   // wrong: one with a space, a short one, one with no kind at all, one that is
   // only an alias, and a generated one.
-  for (const name of ["Priya", "Lisbon", "Miso", "Initech", "Marta", "Jarvis app", "Blue bike", "Okafor", "Name 1", "Name 31"]) {
+  for (const name of ["Priya", "Lisbon", "Miso", "Initech", "Marta", "Atlas app", "Blue bike", "Okafor", "Name 1", "Name 31"]) {
     await page.fill("#graph-search", name);
     await page.waitForTimeout(140);
     const line = await page.locator("#graph-find").innerText();

@@ -981,7 +981,7 @@ def report_plan(plan: RefreshPlan, *, done: bool = False,
     if done:
         lines.append(f"    WRITTEN    the file was refreshed; backup kept at "
                      f"{backup}")
-        lines.append("    next       restart Jarvis, then run the deploy's dry "
+        lines.append("    next       restart Atlas, then run the deploy's dry "
                      "run: its cross-file")
         lines.append("               guard must pass for this file, and the "
                      "deploy is still what")

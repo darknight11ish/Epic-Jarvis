@@ -277,12 +277,12 @@ def reminder_card() -> Optional[dict]:
     return {
         "kind": "sleep_time_offer",
         "title": "Overnight memory tidying",
-        "body": ("Once a day, Jarvis can look over what it knows and ask you about "
+        "body": ("Once a day, Atlas can look over what it knows and ask you about "
                  "facts that may be out of date: one it was told would end on a date "
                  "that has passed (\"Still true?\"), or two that may not both be true "
                  "(\"Which is true now?\"). It asks with ordinary review cards - at "
                  "most five a night - using the AI model on this PC only. Nothing in "
-                 "memory changes by itself: Jarvis never changes or retires a stored "
+                 "memory changes by itself: Atlas never changes or retires a stored "
                  "fact without your yes on that one fact."),
         "actions": ["enable", "not now", "stop asking"],
         "implemented": True,

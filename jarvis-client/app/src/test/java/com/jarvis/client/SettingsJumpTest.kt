@@ -163,7 +163,7 @@ class SettingsJumpTest {
     }
 
     @Test
-    fun `no jump list is left, the line under the search box names Brain, and Voice holds the hey Jarvis switches`() {
+    fun `no jump list is left, the line under the search box names Brain, and Voice holds the hey Atlas switches`() {
         val src = repoFile(dir + "SettingsScreen.kt").readText()
         val real = rows("SettingsScreen.kt")
         assertEquals("the line comes second, under the search box", SettingsJump.LIST_KEY, real[1])

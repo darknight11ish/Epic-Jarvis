@@ -187,7 +187,7 @@ await check("CONTROL: with nothing playing, a timer and a Live line are still sp
 
 /* ── 3. A voice that cannot be made is said, not swallowed ──────────────── */
 
-const FAILED_LINE = "Jarvis's voice could not read this aloud, so nothing was spoken.";
+const FAILED_LINE = "Atlas's voice could not read this aloud, so nothing was spoken.";
 
 /** The PC answers speak_reply with nothing: the voice could not be made. A
  *  resolved empty string, not a rejection - `if (!dataUri) continue;` is

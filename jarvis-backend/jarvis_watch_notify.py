@@ -71,14 +71,14 @@ ACTION = "watch_notifications_enable"
 PATH = "/api/notifications/watch"
 
 CARD_TEXT = "\n".join([
-    "Show Jarvis's notifications on a paired smartwatch.",
+    "Show Atlas's notifications on a paired smartwatch.",
     "",
     "Right now every notification - approval cards, timers, reminders, "
     "\"tell me when\" alerts - stays on your phone. Turning this on lets "
     "your phone's own notification bridging copy them to a compatible "
     "watch too, the same as any other app that has not opted out.",
     "",
-    "Jarvis does not build or need a watch app for this - it is your "
+    "Atlas does not build or need a watch app for this - it is your "
     "phone's own feature. Nothing changes on this PC.",
     "",
     "You can turn it off again at any time, from either app, and that is "

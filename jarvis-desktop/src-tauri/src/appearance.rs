@@ -271,7 +271,7 @@ async fn from_server(app: &AppHandle) -> Result<Appearance, String> {
         .await
         .map_err(|e| {
             if e.is_connect() {
-                format!("Jarvis is not answering at {base}")
+                format!("Atlas is not answering at {base}")
             } else {
                 format!("{ROUTE}: {e}")
             }
@@ -479,7 +479,7 @@ pub async fn set_appearance(app: AppHandle, appearance: Appearance) -> Result<Lo
             code => format!("Saved on this machine. {ROUTE} answered HTTP {code}."),
         }),
         Err(err) if err.is_connect() => Some(format!(
-            "Saved on this machine. Jarvis is not answering at {base}, so the phone \
+            "Saved on this machine. Atlas is not answering at {base}, so the phone \
              will not see it yet."
         )),
         Err(err) => Some(format!("Saved on this machine. {ROUTE}: {err}")),
@@ -511,7 +511,7 @@ pub fn with_face(doc: &Appearance, face: &str) -> Result<Appearance, String> {
         return Err("A face needs a name.".into());
     }
     if !crate::spec::has_face(face) {
-        return Err(format!("{face} is not one of Jarvis's faces."));
+        return Err(format!("{face} is not one of Atlas's faces."));
     }
     let mut next = doc.clone();
     next.face = Some(face.to_string());

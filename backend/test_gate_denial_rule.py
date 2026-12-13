@@ -195,7 +195,7 @@ _INVENTED_REASON = re.compile(r"\bI just\b|\byou said\b|\bbecause\b|\bsince\b",
 #: What the old sentence claimed, word for word. A test that only listed
 #: forbidden phrases could be satisfied by any wording at all; this pins the
 #: one claim that must never come back.
-_OLD_CLAIM = ("Remember this: I do not want Jarvis to delete file without "
+_OLD_CLAIM = ("Remember this: I do not want Atlas to delete file without "
               "asking me first. I just said no when it asked.")
 
 

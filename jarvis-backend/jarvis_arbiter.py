@@ -349,7 +349,7 @@ def _set_number(key: str, value, *, low: int, high: int,
                                 f"{low} and {high}")
     p = path or _toml_path()
     if p is None or not Path(p).is_file():
-        raise SettingsFileError("Jarvis could not find your settings file "
+        raise SettingsFileError("Atlas could not find your settings file "
                                 "(jarvis-framework.toml), so nothing was changed")
     p = Path(p)
     with _LOCK:
@@ -495,32 +495,32 @@ def _tier(action: str) -> str:
 def _raise_budget_card(old: int, new: int) -> tuple:
     """The card for raising the budget, and the yes. (None, said) when it went
     through; ((status, body), "") when it did not."""
-    prompt = (f"Let Jarvis speak up to {new} times a day, instead of {old}? "
+    prompt = (f"Let Atlas speak up to {new} times a day, instead of {old}? "
               f"That is more interruptions, not fewer.")
     detail = {"text": prompt,
-              "what": "let Jarvis interrupt you more often",
+              "what": "let Atlas interrupt you more often",
               "was": old, "now": new,
               "leaves_this_pc": False}
     gate = _dep("gate", _gate)
     tier_of = _dep("tier_of", _tier)
     try:
         if tier_of(RAISE_ACTION) != "ask":
-            return (503, {"ok": False, "error": "Your PC's Jarvis cannot ask you about "
+            return (503, {"ok": False, "error": "Your PC's Atlas cannot ask you about "
                                                 "that yet, so nothing was changed."}), ""
         v = gate(RAISE_ACTION, detail, prompt)
     except Exception:
-        return (503, {"ok": False, "error": "Jarvis could not put that to you just now, "
+        return (503, {"ok": False, "error": "Atlas could not put that to you just now, "
                                             "so nothing was changed."}), ""
     if not _person_said_yes(v):
         outcome = getattr(v, "outcome", None)
-        words = {"denied": "You said no, so Jarvis still speaks up to "
+        words = {"denied": "You said no, so Atlas still speaks up to "
                            f"{old} times a day.",
-                 "timed_out": "The card was not answered in time, so Jarvis still "
+                 "timed_out": "The card was not answered in time, so Atlas still "
                               f"speaks up to {old} times a day."}
         return (409, {"ok": False, "error": words.get(
-            outcome, "That was not approved, so Jarvis still speaks up to "
+            outcome, "That was not approved, so Atlas still speaks up to "
                      f"{old} times a day.")}), ""
-    return None, f"Jarvis may now speak up to {new} times a day."
+    return None, f"Atlas may now speak up to {new} times a day."
 
 
 def change(body, *, peer=None, local=None) -> tuple:
@@ -567,9 +567,9 @@ def change(body, *, peer=None, local=None) -> tuple:
     except SettingsFileError as exc:
         return 400, {"ok": False, "error": str(exc)}
     if not said:
-        said = ("Jarvis will not speak up on its own today."
+        said = ("Atlas will not speak up on its own today."
                 if int(out["to"]) == 0 else
-                f"Jarvis may speak up to {int(out['to'])} times a day.")
+                f"Atlas may speak up to {int(out['to'])} times a day.")
     return 200, {"ok": True, "changed": out.get("changed", True),
                  "loosening": raised, "approved": raised,
                  "from": out.get("from"), "to": out.get("to"), "said": said}
@@ -736,7 +736,7 @@ def _projects_brief(now: Optional[float] = None) -> dict:
                           f"({type(exc).__name__})")
         return empty
     if not isinstance(brief, dict):
-        empty["error"] = "the project store answered in a shape Jarvis does not read"
+        empty["error"] = "the project store answered in a shape Atlas does not read"
         return empty
     return brief
 

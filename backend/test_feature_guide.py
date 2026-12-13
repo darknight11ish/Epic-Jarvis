@@ -312,7 +312,7 @@ def t_cloud_sync_is_answered_not_padded():
               and ".jbak" in out["words"], out.get("words"))
     out = FG.explain("read my google drive")
     check("...and it says how to read an already-synced folder, locally only",
-          "Folders Jarvis may look in" in out["words"]
+          "Folders Atlas may look in" in out["words"]
           and "never log in" in out["words"] and "local model" in out["words"], out)
     out = FG.state("is cloud sync on")
     check("the on/off question about cloud sync gets the same honest note",
@@ -415,7 +415,7 @@ def t_the_fixed_phrases_answer_the_right_intent():
         "how do I train you to write like me": "feature_explain",
         "how do I teach you to write like me": "feature_explain",
         "is write like me on": "feature_state",
-        "Jarvis, what is the turbo feature": "feature_unknown",
+        "Atlas, what is the turbo feature": "feature_unknown",
         "is the prompt coach on": "feature_state",
         "is the prompt coach on right now": "feature_state",
         "is the prompt coach enabled": "feature_state",
@@ -509,12 +509,12 @@ def t_the_phrase_gate_requires_an_exact_name_or_jarvis_context():
               f"got {got.name if got else 'the model'}")
     # ...and explicit Jarvis context still allows the honest unknown answer,
     # while a general question addressed to Jarvis does NOT get one.
-    got = match("Jarvis, what is the turbo feature")
+    got = match("Atlas, what is the turbo feature")
     check("...and explicit context still says an unknown feature is unknown",
           got is not None and got.name == "feature_unknown",
           got.name if got else "the model")
-    got = match("Jarvis, what is quantum physics")
-    check("...but a general question addressed to Jarvis stays the model's",
+    got = match("Atlas, what is quantum physics")
+    check("...but a general question addressed to Atlas stays the model's",
           got is None or got.name not in FEATURE_INTENTS,
           got.name if got else "the model")
 
@@ -531,7 +531,7 @@ def t_answering_works_without_a_model_and_says_the_facts():
     check("the groups answer names all 9 groups and the real count",
           out is not None and f"{len(SOURCE)} features" in out.reply
           and all(g["group"] in out.reply for g in FG.groups()), out.reply[:200] if out else None)
-    got = match("Jarvis, what is the turbo feature")
+    got = match("Atlas, what is the turbo feature")
     out = say(got)
     check("an unknown feature is said plainly, with the groups to pick from",
           out is not None and "turbo" in out.reply
@@ -1425,8 +1425,8 @@ def t_the_new_questions_do_not_swallow_other_questions():
              "how do I change my wifi password", "how does the weather work",
              "is my oven on", "what is a focus session in psychology",
              "how do I turn on dark mode in chrome",
-             "Jarvis, how do I use a chainsaw", "Jarvis, where is my passport",
-             "Jarvis, can I change my password")
+             "Atlas, how do I use a chainsaw", "Atlas, where is my passport",
+             "Atlas, can I change my password")
     for phrase in other:
         got = match(phrase)
         check(f"'{phrase}' is not answered as a feature",
@@ -1440,9 +1440,9 @@ def t_the_new_questions_do_not_swallow_other_questions():
     check("...while 'where is the prompt coach' IS the feature's own answer",
           got is not None and got.name == "feature_explain",
           got.name if got else None)
-    for phrase in ("Jarvis, where is the turbo feature",
-                   "Jarvis, how do I use the turbo feature",
-                   "Jarvis, can I change the turbo feature"):
+    for phrase in ("Atlas, where is the turbo feature",
+                   "Atlas, how do I use the turbo feature",
+                   "Atlas, can I change the turbo feature"):
         got = match(phrase)
         check(f"'{phrase}' says the feature is unknown, never a guess",
               got is not None and got.name == "feature_unknown",
@@ -1458,19 +1458,19 @@ def t_what_can_you_do_still_answers():
     out = say(got)
     check("...and it names the catalogue's groups and points at the whole list",
           out is not None and "features in" in out.reply
-          and "groups" in out.reply and "Everything Jarvis can do" in out.reply,
+          and "groups" in out.reply and "Everything Atlas can do" in out.reply,
           out.reply[:160] if out else None)
     # THE OWNER'S OWN SCREENSHOT QUESTION (2026-10-26). "what are you capable
     # of?" is the same fixed answer, and the sayable list keeps its own wordings.
     for phrase in ("what are you capable of", "what are you capable of?",
                    "what are you able to do", "what are my capabilities",
-                   "what is jarvis capable of"):
+                   "what is atlas capable of"):
         got = match(phrase)
         check(f"the owner's own wording answers with no model: {phrase!r}",
               got is not None and got.name == "sayable_help",
               got.name if got else "the model")
-    got = match("what can jarvis do")
-    check("'what can jarvis do' is the same group overview",
+    got = match("what can atlas do")
+    check("'what can atlas do' is the same group overview",
           got is not None and got.name == "feature_overview",
           got.name if got else "the model")
     for phrase in ("what are you capable of", "what are you able to do"):
@@ -1490,7 +1490,7 @@ def t_the_presets_question_reaches_the_guide():
     names as exact aliases on the rows that really own them.
     """
     for phrase, want in (
-            ("where do i change the jarvis presets", "focus-presets"),
+            ("where do i change the atlas presets", "focus-presets"),
             ("where do i change presets", "focus-presets"),
             ("tell me about presets", "focus-presets"),
             ("where do i change personality presets", "manner"),
@@ -1501,20 +1501,20 @@ def t_the_presets_question_reaches_the_guide():
               got is not None and got.name == "feature_explain"
               and got.f.get("id") == want,
               (got.name if got else None, got.f if got else None))
-    out = say(match("where do i change the jarvis presets"))
+    out = say(match("where do i change the atlas presets"))
     check("...and the answer names the real place, never 'system settings'",
           out is not None and "Settings, Focus presets" in out.reply
           and "system settings" not in out.reply.lower(),
           out.reply[:160] if out else None)
     out = say(match("where do i change personality presets"))
-    check("...and the personality presets answer is Settings, How Jarvis talks",
-          out is not None and "Settings, How Jarvis talks" in out.reply,
+    check("...and the personality presets answer is Settings, How Atlas talks",
+          out is not None and "Settings, How Atlas talks" in out.reply,
           out.reply[:160] if out else None)
     # The aliases are the row's own words: the catalogue carries them, exactly
     # as it carries every other row's, and the generator refuses a short one.
     by_id = {row["id"]: row for row in SOURCE}
     check("the two preset rows really carry those names",
-          by_id["focus-presets"].get("aliases") == ["presets", "jarvis presets"]
+          by_id["focus-presets"].get("aliases") == ["presets", "atlas presets"]
           and by_id["manner"].get("aliases") == ["personalities", "personality presets",
                                                  "my personalities"],
           (by_id["focus-presets"].get("aliases"), by_id["manner"].get("aliases")))
@@ -1675,8 +1675,8 @@ BOTH_PHONE_WRITE_SENTENCES = {
     # toggle inside Appearance, and the phone's own card turns its own bubble on.
     # Each app keeps its own, so the shared-document sentence above would be
     # wrong for it.
-    "phone-floating": ("Its setting is in Settings, Floating Jarvis. On the phone, "
-                       "Settings, Floating Jarvis turns that phone's own bubble on "
+    "phone-floating": ("Its setting is in Settings, Floating Atlas. On the phone, "
+                       "Settings, Floating Atlas turns that phone's own bubble on "
                        "or off; the PC keeps its own floating face, in Appearance."),
 }
 #: The both-apps row that is TYPED on the PC since this branch, and the exact
@@ -2052,8 +2052,8 @@ def t_a_settings_path_is_a_place_not_a_sentence():
           FG._where_place({"where": 'Settings, Appearance, then Open Faces on the PC. '
                                     'On the phone, Appearance.'}))
     check("...and a row that opens with prose yields nothing",
-          FG._where_place({"where": "Scroll the Jarvis bar. Settings has it."}) == "",
-          FG._where_place({"where": "Scroll the Jarvis bar. Settings has it."}))
+          FG._where_place({"where": "Scroll the Atlas bar. Settings has it."}) == "",
+          FG._where_place({"where": "Scroll the Atlas bar. Settings has it."}))
     for fid, want in (("chat-thread", "Settings, A new conversation starts after"),
                       ("connection", "Settings, Connection"),
                       ("appearance", "Settings, Appearance"),
@@ -2062,7 +2062,7 @@ def t_a_settings_path_is_a_place_not_a_sentence():
                       # the registry's lowercase spoken alias ("Settings, how
                       # jarvis talks") while the `Where:` line under it said
                       # "Settings, How Jarvis talks" (finding 8).
-                      ("manner", "Settings, How Jarvis talks")):
+                      ("manner", "Settings, How Atlas talks")):
         got = FG.settings_path_words(FG.row_by_id(fid))
         check(f"{fid}'s Settings place is a real path", got == want, got)
     bad = []
@@ -2261,15 +2261,15 @@ def t_the_settings_place_is_written_like_the_control():
     check("...and each prints the Where line's own words", not mismatch,
           mismatch[:8])
     words = FG.explain_words(FG.row_by_id("manner"))
-    check("...so 'how jarvis talks' is not printed as a place any more",
-          "Settings: Settings, How Jarvis talks." in words
-          and "Settings: Settings, how jarvis talks." not in words, words[:400])
+    check("...so 'how atlas talks' is not printed as a place any more",
+          "Settings: Settings, How Atlas talks." in words
+          and "Settings: Settings, how atlas talks." not in words, words[:400])
     check("...the Where line says the same thing",
-          "Where: Settings, How Jarvis talks." in words, words[:400])
+          "Where: Settings, How Atlas talks." in words, words[:400])
     # Display only: the registry's own name is still the lowercase matching
     # alias, and the contract's section names are untouched.
     check("...and the registry's spoken name is unchanged",
-          FG._section_words(FG.row_by_id("manner")) == "how jarvis talks",
+          FG._section_words(FG.row_by_id("manner")) == "how atlas talks",
           FG._section_words(FG.row_by_id("manner")))
 
 
@@ -2285,8 +2285,8 @@ def t_how_do_i_change_asks_the_same_question_as_where_do_i_change():
     """
     pairs = (("how do i change the presets", "where do i change presets",
               "focus-presets"),
-             ("how do i change the jarvis presets",
-              "where do i change the jarvis presets", "focus-presets"),
+             ("how do i change the atlas presets",
+              "where do i change the atlas presets", "focus-presets"),
              ("how do i change the personality presets",
               "where do i change the personality presets", "manner"),
              ("how do i change my personalities",
@@ -2304,7 +2304,7 @@ def t_how_do_i_change_asks_the_same_question_as_where_do_i_change():
           out.reply[:200] if out else None)
     for phrase in ("how do i change my password",
                    "how do i change my wifi password",
-                   "Jarvis, how do i change my password",
+                   "Atlas, how do i change my password",
                    "how do i change my password in chrome",
                    "how do i change the layout presets"):
         got = match(phrase)

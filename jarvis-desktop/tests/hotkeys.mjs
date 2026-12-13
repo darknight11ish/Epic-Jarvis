@@ -260,7 +260,7 @@ await check("a refused binding says so, and does not say working", async () => {
   assert.doesNotMatch(summon.state, /working/i);
 });
 
-await check("a row Jarvis itself blanked does not blame another app for it (Opus 5.5 re-check, 2026-09-27)", async () => {
+await check("a row Atlas itself blanked does not blame another app for it (Opus 5.5 re-check, 2026-09-27)", async () => {
   // hotkeys.rs's own `apply()` blanks a default that lost a clash to
   // another action's saved key - `toggle_floating`'s real shipped case,
   // since the owner long ago moved Quick note onto that same combination.

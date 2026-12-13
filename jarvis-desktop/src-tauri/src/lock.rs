@@ -1858,7 +1858,7 @@ mod capture_tests {
         assert!(
             !SNAPSHOT_LABELS.contains(&crate::live::BADGE_LABEL)
                 && !SNAPSHOT_LABELS.contains(&crate::look::BADGE_LABEL),
-            "a badge that says Jarvis is watching must stay in a capture"
+            "a badge that says Atlas is watching must stay in a capture"
         );
     }
 }
@@ -1951,7 +1951,7 @@ mod capture_probe {
         // we care about.
         RegisterClassW(&class);
 
-        let title = wide("Jarvis capture probe");
+        let title = wide("Atlas capture probe");
         let hwnd = CreateWindowExW(
             WS_EX_TOOLWINDOW,
             CLASS.as_ptr(),

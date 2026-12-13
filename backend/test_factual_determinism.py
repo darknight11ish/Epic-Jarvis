@@ -582,7 +582,7 @@ def t_every_settings_row_answers_a_state_question():
     bad_numbers = []
     for n in R.NUMBER_SETTINGS:
         ok = False
-        for name in (n.names[0], "the jarvis live timeout", "the live idle timeout"):
+        for name in (n.names[0], "the atlas live timeout", "the live idle timeout"):
             phrase = f"what is {name} set to?"
             intent_name, res = _state_answer(phrase)
             if not _check_state_words(n.key, intent_name, res, name):

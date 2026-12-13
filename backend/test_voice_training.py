@@ -99,7 +99,7 @@ def t_phrases_are_balanced_varied_and_separate_from_wake_words():
     # checked against them.
     check("the wake words are a SEPARATE fixed set", wake == ["hey Atlas"], wake)
     check("...and no training prompt is only the wake words",
-          all("hey jarvis" not in p["text"].lower()
+          all("hey atlas" not in p["text"].lower()
               and "hey atlas" not in p["text"].lower() for p in read + free),
           read + free)
     check("the plan says its limits and that the wake words are separate",

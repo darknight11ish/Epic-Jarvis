@@ -100,7 +100,7 @@ def verify_model_files(checkpoint, vocoder_dir) -> None:
 
 
 def _args(argv):
-    ap = argparse.ArgumentParser(description="Jarvis's better voice (F5-TTS). Started by "
+    ap = argparse.ArgumentParser(description="Atlas's better voice (F5-TTS). Started by "
                                              "jarvis_voices.py; not meant to be run by hand.")
     ap.add_argument("--checkpoint", required=True)
     ap.add_argument("--vocoder", required=True)

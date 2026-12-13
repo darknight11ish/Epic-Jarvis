@@ -1988,14 +1988,14 @@ function advisorFailure(error, action) {
   const message = typeof error === "string" ? error : (error && error.message) || "";
   if (message === LATE_READ || message === LATE_ACTION) {
     if (action === Advisor.ACTION_BENCHMARK) {
-      return "Jarvis has not answered yet. The benchmark may still be running on the PC — " +
+      return "Atlas has not answered yet. The benchmark may still be running on the PC — " +
         "look again in a minute before measuring it twice.";
     }
     if (action === Advisor.ACTION_OPINION) {
-      return "Jarvis has not answered yet, so whether it read your note is not known. " +
+      return "Atlas has not answered yet, so whether it read your note is not known. " +
         "Try again in a moment.";
     }
-    return "Jarvis has not answered yet. Nothing has changed — try again in a moment.";
+    return "Atlas has not answered yet. Nothing has changed — try again in a moment.";
   }
   return Advisor.advisorFailureWords(error);
 }
@@ -2033,7 +2033,7 @@ function installedNow() {
 function benchmarkWhyNot(ref) {
   const installed = installedNow();
   if (!installed.known) {
-    return "Jarvis cannot say which models are installed right now, so there is nothing it could measure.";
+    return "Atlas cannot say which models are installed right now, so there is nothing it could measure.";
   }
   if (!Advisor.isInstalled(ref, installed.refs)) return Advisor.NOT_INSTALLED;
   return "";
@@ -2134,7 +2134,7 @@ async function sendOpinion() {
     advisor.revised = true;
     advisor.presetAsk = null;
     advisor.presetError = "";
-    announce("Jarvis revised its recommendation. Nothing has changed yet.");
+    announce("Atlas revised its recommendation. Nothing has changed yet.");
   }
   if (state.view === "faculties") renderModels();
 }
@@ -2213,7 +2213,7 @@ function advisorCandidateRow(candidate) {
       el(
         "span",
         "row-meta",
-        "Jarvis cannot tell whether this is already installed right now, so Download is the only thing it can offer."
+        "Atlas cannot tell whether this is already installed right now, so Download is the only thing it can offer."
       )
     );
   }
@@ -2536,7 +2536,7 @@ function advisorPanel() {
       el(
         "p",
         "banner models-offline",
-        `Jarvis isn't answering right now, so this is the last answer it gave: ${stored.why || "the read failed"}.`
+        `Atlas isn't answering right now, so this is the last answer it gave: ${stored.why || "the read failed"}.`
       )
     );
   }
@@ -2902,11 +2902,11 @@ function renderResources() {
     }
   }
   if (!plate.lanes.some((lane) => lane.state === "loaded")) {
-    add("Loaded now", "Nothing is loaded into Jarvis right now.");
+    add("Loaded now", "Nothing is loaded into Atlas right now.");
   }
   for (const line of plate.gpus) add("Card", line);
-  for (const line of plate.share) add("Jarvis's models", line);
-  add("Jarvis itself", plate.jarvis);
+  for (const line of plate.share) add("Atlas's models", line);
+  add("Atlas itself", plate.jarvis);
   if (plate.readAt) add("Read at", `${plate.readAt} (this read)`);
   if (dl.childElementCount) dom.resources.append(dl);
   for (const warning of plate.warnings) {
@@ -3019,11 +3019,11 @@ function renderCompute() {
       }
     }
     for (const line of truth.gpus) add("Card", line);
-    for (const line of truth.share) add("Jarvis's models", line);
-    add("Jarvis itself", truth.jarvis);
+    for (const line of truth.share) add("Atlas's models", line);
+    add("Atlas itself", truth.jarvis);
     add("Read at", truth.readAt ? `${truth.readAt} (this read)` : "");
   } else if (truth.available) {
-    add("Loaded now", "Nothing is loaded into Jarvis right now.");
+    add("Loaded now", "Nothing is loaded into Atlas right now.");
     for (const line of truth.gpus) add("Card", line);
     add("Read at", truth.readAt ? `${truth.readAt} (this read)` : "");
   }
@@ -3301,7 +3301,7 @@ function renderMemory() {
 }
 
 /* ==========================================================================
-   Memory — what Jarvis has learned, and every way to change it
+   Memory — what Atlas has learned, and every way to change it
 
    Every write here is one fact and one decision. There is no select-all, no
    "keep the rest", no bulk anything, and that is not an omission: the server
@@ -3347,7 +3347,7 @@ let sleepOfferDismissed = false;
 
 /** What turning the overnight tidy on and off says (2026-09-28): the
  *  phone's MemoryWords.OVERNIGHT_ON_SAID / OVERNIGHT_OFF_SAID, word for word. */
-const OVERNIGHT_ON_SAID = "Overnight tidying is on. Once a day Jarvis may ask about facts that "
+const OVERNIGHT_ON_SAID = "Overnight tidying is on. Once a day Atlas may ask about facts that "
   + "look out of date, with review cards. Nothing changes without your yes.";
 const OVERNIGHT_OFF_SAID = "Overnight tidying is off. No more cards from it.";
 
@@ -3612,7 +3612,7 @@ function renderLearning() {
               render("memory");
             }
           }, { title: "Never offer this again. (The choice is saved in sleep_time.json "
-                     + "in Jarvis's config folder; deleting that file brings the offer back.)",
+                     + "in Atlas's config folder; deleting that file brings the offer back.)",
                live: true }),
         ],
       })
@@ -3701,7 +3701,7 @@ function renderLearning() {
         // `known_at` - which this screen would then have labelled "what
         // Jarvis believed on" the typed date. Refused instead.
         if (!out || typeof out.known_at !== "number") {
-          toast("Jarvis answered without using that date, so nothing is shown "
+          toast("Atlas answered without using that date, so nothing is shown "
             + "rather than today's facts under the wrong heading.", "bad");
           return;
         }
@@ -7864,7 +7864,7 @@ function renderHistory() {
    `paraphrase_last`, in the PC's plain words when it refused), and for
    "Learn automatically" the PC's sentence when its settings file was
    damaged (`why`). The third switch (2026-11-02, "Save facts even when
-   Jarvis had to reword them") is the same shape again and is drawn here
+   Atlas had to reword them") is the same shape again and is drawn here
    beside the other two, on both apps.
    "Saved automatically" lists what was saved without a card, newest first,
    with Forget on each (brain_memory_forget, one fact, after a confirm) and
@@ -8496,10 +8496,10 @@ function renderAuto() {
 /* ==========================================================================
    "Always keep in mind" (the owner's decision, 2026-09-24; memory-profile.js)
 
-   A short list of facts the owner pins, which Jarvis reads with every
+   A short list of facts the owner pins, which Atlas reads with every
    question, word for word. Its own section, with how many of the list's
    1,200 characters are used and an Unpin on each; a Pin / Unpin on every
-   fact still in use in "Saved automatically" and "What Jarvis knows about
+   fact still in use in "Saved automatically" and "What Atlas knows about
    you". One fact per call (brain_memory_pin), no card - the owner's own
    tap, like Forget - held on a stale link in Rust and greyed here. No
    event: the list is read again after every memory write, and when the
@@ -8637,10 +8637,10 @@ if (IS_TAURI && TAURI.event && TAURI.event.listen) {
    "Between us" (the owner's decision, 2026-09-27; memory-shared.js)
 
    Facts the owner tagged as a shared joke or nickname - a label on an
-   ordinary fact, meta.kind = "shared" - which Jarvis may bring up when it
+   ordinary fact, meta.kind = "shared" - which Atlas may bring up when it
    fits, in Warm manner only (never Plain). Its own section, with a "Between
    us" toggle on every fact still in use in "Saved automatically" and "What
-   Jarvis knows about you". One fact per call (brain_memory_share), no card
+   Atlas knows about you". One fact per call (brain_memory_share), no card
    - the owner's own tap, like Pin - held on a stale link in Rust and greyed
    here. No event: the list is read again after every memory write, and
    when the Memory tab is shown.
@@ -9253,7 +9253,7 @@ if (dom.focusStart) {
    it runs: each chatbot's line, Pause / Resume / Stop for the whole
    comparison, each conversation under its chatbot's name, and at the end
    ONE summary - where they agree and disagree (who said what), the sources
-   each gave (not checked by Jarvis), who dropped out and why - kept on
+   each gave (not checked by Atlas), who dropped out and why - kept on
    screen in the outside-text style, never read aloud.
    ========================================================================== */
 
@@ -9426,7 +9426,7 @@ function chatbotTurn(t, name) {
   const item = el("div", `chatbot-turn${t.outside ? " chatbot-outside" : ""}`);
   item.dataset.who = t.who;
   const head = el("div", "chatbot-turn-head");
-  head.append(el("span", "chatbot-who", t.who === "jarvis" ? `Jarvis, message ${t.n}` : name));
+  head.append(el("span", "chatbot-who", t.who === "jarvis" ? `Atlas, message ${t.n}` : name));
   if (t.outside) head.append(el("span", "history-mark history-mark-taint", "outside text"));
   item.append(head);
   item.append(el("p", "chatbot-text", t.text));
@@ -9942,7 +9942,7 @@ if (dom.chatbotStart) {
    JARVIS-API.md section 65; support.js, brain/support.rs).
 
    The form (the company - Groupon, or another company's help page typed by
-   the owner - its terms risk, the goal, the details Jarvis may give as
+   the owner - its terms risk, the goal, the details Atlas may give as
    name-and-value rows, and the limits) asks the PC for ONE approval card;
    nothing is sent before a yes. Then the chat: its state in the PC's words
    (waiting for the owner to open the chat in the window, the queue, the
@@ -10394,7 +10394,7 @@ if (dom.supportStart) {
    Read through its own command (brain/schedule.rs), not brain_read: while
    the private lists are hidden Rust takes the words out. Every change is
    ONE job (Pause / Resume / Delete / Done) or one new to-do item, held on a
-   stale link, with no card - none of them can make Jarvis do more. There is
+   stale link, with no card - none of them can make Atlas do more. There is
    no "delete all". The `schedule` event (ids and the kind only) reads the
    list again; a running timer counts down here once a second from what the
    PC last said.
@@ -11186,7 +11186,7 @@ function renderComingUp() {
 /* "Photo to reminder" (photo-reminder.js; JARVIS-API.md section 83): a
    picture file, shrunk here to a screen capture's limits, goes to the PC,
    which reads its words and PROPOSES a reminder. Nothing is set up until
-   "Add a Jarvis reminder" (ONE photo_add_reminder, held on a stale link).
+   "Add an Atlas reminder" (ONE photo_add_reminder, held on a stale link).
    The picture and its words live only in this page's memory, and go when
    the proposal is closed. */
 let photoView = null;
@@ -12341,7 +12341,7 @@ async function startQuiz() {
   }
   const quiz = readQuiz(out.quiz);
   if (!quiz) {
-    qz.error = "Jarvis answered, but not with a quiz this app can read.";
+    qz.error = "Atlas answered, but not with a quiz this app can read.";
     paintQuiz();
     return;
   }
@@ -12393,7 +12393,7 @@ async function checkAnswer(question, box) {
     if (liveBox) liveBox.value = "";
     qz.answers.delete(question.n);
     qz.crisis = quizReadCrisis(out);
-    if (!qz.crisis) qz.error = "Jarvis answered, but not with words this app can read.";
+    if (!qz.crisis) qz.error = "Atlas answered, but not with words this app can read.";
     const open = readQuiz(out.quiz);
     if (open) takeQuiz(open);
     qz.shown = null;
@@ -15176,7 +15176,7 @@ function renderWatchReport() {
   if (findings === null) {
     dom.watchSeen.disabled = true;
     return rows(dom.watchReport, [], null,
-      el("p", "empty failed", "Could not read what is new: your PC's Jarvis sent a " +
+      el("p", "empty failed", "Could not read what is new: your PC's Atlas sent a " +
         "list this window does not recognise."));
   }
 
@@ -15625,7 +15625,7 @@ function renderGraph() {
     return;
   }
   if (!view.available) {
-    graphEmptyWith("This PC's Jarvis cannot list the people and things in its memory yet. " +
+    graphEmptyWith("This PC's Atlas cannot list the people and things in its memory yet. " +
       "Run apply-patches.ps1 on the PC to update it.");
     return;
   }

@@ -332,16 +332,16 @@ const live = await settle(runCalendar({ body: READ_BODY }));
 await check("the switch being OFF is said in words, and nothing is deleted by it", async () => {
   const off = await settle(runCalendar({ body: { ...READ_BODY, on: false, events: [] } }));
   const card = off.card();
-  assert.match(card, /The Jarvis Calendar is off\./, card);
+  assert.match(card, /The Atlas Calendar is off\./, card);
   assert.match(card, /Nothing was deleted/, card);
-  assert.match(card, /Turn it on in Jarvis Settings/, card);
+  assert.match(card, /Turn it on in Atlas Settings/, card);
   assert.equal(off.nodes.get("rail-calendar").hidden, false,
     "the card hid itself when the switch went off - a vanishing card reads as a fault");
   assert.equal(off.nodes.get("cal-card-actions").hidden, true,
     "the off card still offers an Add button that can only fail");
   // And the sheet says the same thing if it is open.
   off.api.open();
-  assert.match(off.panel(), /The Jarvis Calendar is off/);
+  assert.match(off.panel(), /The Atlas Calendar is off/);
   assert.equal(off.nodes.get("cal-form").hidden, true, "the form opened while off");
 });
 
@@ -381,7 +381,7 @@ await check("the locked read keeps the days and takes every word away", async ()
   }));
   const card = locked.card();
   assert.match(card, /2 events/, card);
-  assert.match(card, /Hidden - open Jarvis to see them\./, card);
+  assert.match(card, /Hidden - open Atlas to see them\./, card);
   assert.doesNotMatch(card, /Dentist|Trip/, card);
 });
 

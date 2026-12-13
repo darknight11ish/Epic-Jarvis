@@ -78,7 +78,7 @@ pub const ACTIONS: &[Action] = &[
         default: "Alt+Shift+S",
         // Worth keeping on screen: it is the first thing anyone tries to set
         // this to, and the failure is silent and confusing.
-        hint: "Jarvis looks at the window in front, once, then you ask about it. Nothing is saved. Not Win+Shift+S — the Snipping Tool owns that at the shell level.",
+        hint: "Atlas looks at the window in front, once, then you ask about it. Nothing is saved. Not Win+Shift+S — the Snipping Tool owns that at the shell level.",
     },
     Action {
         id: "quick_note",
@@ -104,7 +104,7 @@ pub const ACTIONS: &[Action] = &[
         // switches windows). Word's "mark index entry" is the one program
         // shortcut it shadows. backend/README.md, "Stop everything".
         default: "Alt+Shift+X",
-        hint: "Stops Jarvis talking and anything it is doing on the screen or the phone, at once. Asks nothing first; approves nothing.",
+        hint: "Stops Atlas talking and anything it is doing on the screen or the phone, at once. Asks nothing first; approves nothing.",
     },
     Action {
         id: "toggle_floating",
@@ -113,7 +113,7 @@ pub const ACTIONS: &[Action] = &[
         // own", above) - F for "floating", and free: nothing else here
         // uses it.
         default: "Alt+Shift+F",
-        hint: "The small always-on-top window with just Jarvis's face - no chat box. Off by default.",
+        hint: "The small always-on-top window with just Atlas's face - no chat box. Off by default.",
     },
     Action {
         // talk_type.rs: the one action that also reads key-up (lib.rs).
@@ -123,7 +123,7 @@ pub const ACTIONS: &[Action] = &[
         // one, uses Alt+Shift+T to insert the time; rebind it if that
         // matters more.
         default: "Alt+Shift+T",
-        hint: "Hold it and speak, then let go: Jarvis types what you said into the program in front. A quick tap keeps it listening until you press it again. Works once talk-to-type is on (Settings, Voice).",
+        hint: "Hold it and speak, then let go: Atlas types what you said into the program in front. A quick tap keeps it listening until you press it again. Works once talk-to-type is on (Settings, Voice).",
     },
     Action {
         id: "toggle_watch",
@@ -151,7 +151,7 @@ pub const ACTIONS: &[Action] = &[
         id: "clipboard_time_machine",
         label: "Clipboard history",
         default: "Alt+Shift+C",
-        hint: "Open the clipboard history drawer at the Jarvis bar. History is off until you turn it on there - nothing is kept before that, and it is all forgotten on the next lock.",
+        hint: "Open the clipboard history drawer at the Atlas bar. History is off until you turn it on there - nothing is kept before that, and it is all forgotten on the next lock.",
     },
 ];
 
@@ -281,7 +281,7 @@ fn summon_is_registered(app: &AppHandle) -> bool {
 pub fn summon_registration_once(app: &AppHandle) -> Result<(), String> {
     let accel = summon_accelerator(app);
     if accel.trim().is_empty() {
-        return Err("no key is set for the Jarvis bar.".to_string());
+        return Err("no key is set for the Atlas bar.".to_string());
     }
     let shortcut = parse(&accel)?;
     let manager = app.global_shortcut();

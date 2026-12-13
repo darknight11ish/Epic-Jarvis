@@ -113,7 +113,7 @@ class ProjectsTest {
     }
 
     @Test
-    fun `private numbers and the mark - a card for Jarvis's own, instant for yours`() {
+    fun `private numbers and the mark - a card for Atlas's own, instant for yours`() {
         val by = project("life").benchList.associateBy { it.name }
         assertFalse(by.getValue("Long run").keepOnScreen)
         assertNull(Projects.unmarkOffer(by.getValue("Long run")))

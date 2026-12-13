@@ -233,7 +233,7 @@ def t_close_phrasings_and_the_follow_up():
     check("... with the picker's own steps", r is not None and r.reply == Q.NOTION_PICK_WORDS,
           r and r.reply)
     check("... which name the same real button and folder list",
-          D.NOTION_TITLE in r.reply and "Settings, Folders Jarvis may look in" in r.reply, r.reply)
+          D.NOTION_TITLE in r.reply and "Settings, Folders Atlas may look in" in r.reply, r.reply)
 
 
 def t_near_misses_keep_their_own_answer():

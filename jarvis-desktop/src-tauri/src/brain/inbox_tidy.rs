@@ -38,18 +38,18 @@ pub(crate) const UNDO_PATH: &str = "/api/email/tidy/undo";
 /// A PC without `jarvis_inbox_tidy.py` / `inbox-tidy.patch`. The phone and
 /// inbox-tidy.js say the same - all from the contract's `words.missing`.
 pub(crate) const INBOX_TIDY_MISSING: &str =
-    "Your PC's Jarvis cannot tidy your inbox yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas cannot tidy your inbox yet - run apply-patches.ps1 on the PC.";
 
 const STALE: &str =
-    "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+    "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
 /// Undo, while the words are hidden: the owner unlocks Jarvis first.
-pub(crate) const LOCKED: &str = "Unlock Jarvis to undo this.";
+pub(crate) const LOCKED: &str = "Unlock Atlas to undo this.";
 
 /// The strip's only line while the words are hidden.
 pub(crate) const HIDDEN: &str = "Your inbox was tidied. You can undo it for a few minutes.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 fn parsed(body: &str) -> Option<serde_json::Value> {

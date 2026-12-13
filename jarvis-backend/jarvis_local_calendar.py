@@ -1081,7 +1081,7 @@ def _publish(state: str, event_id: str = "") -> None:
 
 def _off_answer() -> tuple:
     return 409, {"ok": False, "reason": "off",
-                 "error": ("The Jarvis calendar is off. Turn it on in Settings "
+                 "error": ("The Atlas calendar is off. Turn it on in Settings "
                            "first - nothing was changed.")}
 
 
@@ -1097,7 +1097,7 @@ def handle_get(route: str, query="") -> tuple:
         ev = get_one(event_id)
         if ev is None:
             return 404, {"ok": False, "reason": "no_such_event",
-                         "error": "That event is not in the Jarvis calendar any more."}
+                         "error": "That event is not in the Atlas calendar any more."}
         st = settings()
         out = {"available": True, "on": st["on"] and not st.get("why"),
                "event": ev, "source": SOURCE}
@@ -1123,7 +1123,7 @@ def handle_add(body) -> tuple:
             if _stored_count() >= MAX_STORED:
                 return 409, {
                     "ok": False, "reason": "full",
-                    "error": (f"The Jarvis calendar already holds {MAX_STORED} "
+                    "error": (f"The Atlas calendar already holds {MAX_STORED} "
                               "events, its own limit. Delete one first - nothing "
                               "was added.")}
             ev = _insert(fields)
@@ -1148,14 +1148,14 @@ def handle_act(body) -> tuple:
         return 400, {"ok": False, "error": "need one event id"}
     if do in ("delete_all", "clear", "clear_range", "delete_range", "bulk"):
         return 400, {"ok": False, "reason": "no_bulk",
-                     "error": ("One event at a time: the Jarvis calendar has no "
+                     "error": ("One event at a time: the Atlas calendar has no "
                                "delete-all and no bulk change.")}
     if do not in ("delete", "update"):
         return 400, {"ok": False, "error": 'do is "delete" or "update"'}
     row = _row(event_id)
     if row is None:
         return 404, {"ok": False, "reason": "no_such_event",
-                     "error": "That event is not in the Jarvis calendar any more."}
+                     "error": "That event is not in the Atlas calendar any more."}
     st = settings()
     if not st["on"]:
         return _off_answer()
@@ -1194,9 +1194,9 @@ def handle_settings(body) -> tuple:
                      "message": "the switch could not be saved"}
     _resync()
     out = {"ok": True, "on": saved["on"], "said": (
-        "The Jarvis calendar is on. Your events are exactly as you left them."
+        "The Atlas calendar is on. Your events are exactly as you left them."
         if saved["on"] else
-        "The Jarvis calendar is off. Everything is kept - turn it back on "
+        "The Atlas calendar is off. Everything is kept - turn it back on "
         "and it is all there.")}
     if saved["why"]:
         out["why"] = saved["why"]
@@ -1233,7 +1233,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     """
     get0, post0 = handler_cls.do_GET, handler_cls.do_POST
     if getattr(get0, "_jarvis_local_calendar", False):
-        return "  calendar   Jarvis Calendar (already on)"
+        return "  calendar   Atlas Calendar (already on)"
 
     def _allowed(self) -> bool:
         try:
@@ -1288,7 +1288,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
         state = "on" if is_on() else "off"
     except Exception:                   # noqa: BLE001 - the banner only
         state = "on (the switch could not be read)"
-    return ("  calendar   Jarvis Calendar, your own local calendar "
+    return ("  calendar   Atlas Calendar, your own local calendar "
             f"({state}; GET/POST /api/calendar)")
 
 
@@ -1737,7 +1737,7 @@ def self_check() -> int:
     if failed:
         print("failed: " + ", ".join(failed))
         return 1
-    print("PASS  the Jarvis calendar's store, routes, settings, recurrence, "
+    print("PASS  the Atlas calendar's store, routes, settings, recurrence, "
           "DST and backup line all work")
     return 0
 

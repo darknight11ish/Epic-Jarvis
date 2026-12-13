@@ -61,9 +61,9 @@ class MemoryEraseSaysWhatHappenedTest {
         // OPENING quote before it: starting at the marker itself would leave the
         // literal's own closing quote first in the slice, and the pairs the join
         // reads would come out backwards (measured - it produced whitespace).
-        val firstOpen = src.lastIndexOf('"', src.indexOf("Erased. The words are gone from Jarvis's memory"))
+        val firstOpen = src.lastIndexOf('"', src.indexOf("Erased. The words are gone from Atlas's memory"))
         val chat = src.indexOf("if also:", firstOpen)
-        val secondOpen = src.lastIndexOf('"', src.indexOf(" Another part of Jarvis was reading", firstOpen))
+        val secondOpen = src.lastIndexOf('"', src.indexOf(" Another part of Atlas was reading", firstOpen))
         val to = src.indexOf("is erased again.", secondOpen)
         check(firstOpen > 0 && chat > firstOpen && secondOpen > chat && to > secondOpen) {
             "the PC's erase note moved - read handle_erase() in jarvis_memory.py again"
@@ -85,12 +85,12 @@ class MemoryEraseSaysWhatHappenedTest {
         // Without this the test could pass on a sentence nobody sends.
         assertTrue(
             notCleanNote,
-            notCleanNote.startsWith("Erased. The words are gone from Jarvis's memory on this PC;"),
+            notCleanNote.startsWith("Erased. The words are gone from Atlas's memory on this PC;"),
         )
         assertTrue(
             notCleanNote,
             notCleanNote.endsWith(
-                "Another part of Jarvis was reading the memory file at that moment, so it could not " +
+                "Another part of Atlas was reading the memory file at that moment, so it could not " +
                     "be rebuilt: an older copy of these words may stay in memory.db or memory.db-wal " +
                     "until the fact is erased again.",
             ),

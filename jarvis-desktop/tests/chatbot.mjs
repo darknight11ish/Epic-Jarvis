@@ -148,7 +148,7 @@ await check("every real answer reads: version, conversation, buttons", async () 
   assert.equal(formProblem(none, { chatbot: "gemini_web", goal: "x", messages: "5", minutes: "10" }),
     `${CASES.not_ready.chatbots[0].note}.`);
   assert.equal(formProblem(built, { chatbot: "gemini_web", goal: " ", messages: "5", minutes: "10" }),
-    "Say what Jarvis should find out.");
+    "Say what Atlas should find out.");
   assert.equal(formProblem(built, { chatbot: "gemini_web", goal: "x", messages: "20", minutes: "10" }),
     "Most messages: 1 to 8 in this version.");
   assert.equal(formProblem(built, { chatbot: "gemini_web", goal: "x", messages: "5", minutes: "10" }), "");
@@ -198,7 +198,7 @@ await check("a comparison reads: every chatbot, its lines, the summary, the form
     { ...form, chatbots: ["gemini_web", "chatgpt_web", "claude_web", "grok_web"] }),
   "Pick at most 3 chatbots in this version.");
   assert.equal(compareFormProblem(none, { ...form, goal: " ", chatbots: ["gemini_web", "chatgpt_web"] }),
-    "Say what Jarvis should find out.");
+    "Say what Atlas should find out.");
   assert.equal(compareFormProblem(none, { ...form, chatbots: ["gemini_web", "chatgpt_web"] }), "");
   assert.equal(compareFormProblem(readChatbot(CASES.not_ready), { ...form, chatbots: ["gemini_web", "x"] }),
     WORDS.compare_not_enough);
@@ -239,7 +239,7 @@ await check("an answer the money limit's cap cut short is read as cut off, and o
     "a website conversation grew a cut-off note");
   const forged = readChatbot({ ...CASES.cut_off, session: { ...CASES.cut_off.session,
     transcript: [{ who: "jarvis", n: 1, text: "x", cut_off: true }] } }).session.transcript;
-  assert.equal(forged[0].cutOff, false, "Jarvis's own message was marked cut off");
+  assert.equal(forged[0].cutOff, false, "Atlas's own message was marked cut off");
 });
 
 await check("an API service's money limit reads as the PC wrote it; reached, and never set", async () => {

@@ -64,7 +64,7 @@ def main() -> int:
     check("a value the owner set on purpose is not overwritten", got["DO_NOT_TRACK"] == "0", got)
 
     env = CE.inherited({"PATH": "/bin", "HUD_TOKEN": "secret", "OPENAI_API_KEY": "k"})
-    check("every program Jarvis starts gets the three switches",
+    check("every program Atlas starts gets the three switches",
           all(env.get(k) == v for k, v in CE.TELEMETRY_OFF.items()), env)
     check("... and still none of the owner's secrets",
           "HUD_TOKEN" not in env and "OPENAI_API_KEY" not in env and env.get("PATH") == "/bin", env)

@@ -153,7 +153,7 @@ permissions = ["allow-open-approval-in-quickbar"]
 # whose id is on screen, or answer anything with a stale link.
 [[set]]
 identifier = "hud-approvals"
-description = "Answer ONE waiting approval card from the HUD, through the same decide_approval the Jarvis bar and the widget use. Deny works on any card; Approve is held by Windows Hello where the settings ask for it, refused while the link is stale, and refused while App lock covers this window."
+description = "Answer ONE waiting approval card from the HUD, through the same decide_approval the Atlas bar and the widget use. Deny works on any card; Approve is held by Windows Hello where the settings ask for it, refused while the link is stale, and refused while App lock covers this window."
 permissions = ["allow-decide-approval"]
 
 # Keeping ONE plain new fact from the HUD's Memory tab (the owner's ruling of
@@ -291,7 +291,7 @@ permissions = [
 # one `speak_reply` call to this set.
 [[set]]
 identifier = "hud-speech"
-description = "Ask this PC to speak a piece of an answer in Jarvis's configured voice, and play it here. No microphone, no recording, no setting and no approval."
+description = "Ask this PC to speak a piece of an answer in Atlas's configured voice, and play it here. No microphone, no recording, no setting and no approval."
 permissions = ["allow-speak-reply"]
 
 # The HUD page's requests to Jarvis, made in Rust with the token, so the page
@@ -360,7 +360,7 @@ permissions = [
 # The window grants the ask, never the yes.
 [[set]]
 identifier = "attention-surface"
-description = "Read the daily brief, mark it read, mute spoken interruptions until tomorrow, and set how often Jarvis may speak up or when the brief arrives. Approves nothing."
+description = "Read the daily brief, mark it read, mute spoken interruptions until tomorrow, and set how often Atlas may speak up or when the brief arrives. Approves nothing."
 permissions = [
   "allow-get-digest",
   "allow-mark-digest-seen",
@@ -603,7 +603,7 @@ permissions = [
 # ---------------------------------------------------------------------------
 [[set]]
 identifier = "settings-surface"
-description = "Read and write the connection settings, backend supervision, the log location and whether Jarvis starts with Windows. Privileged: keep this to the settings window."
+description = "Read and write the connection settings, backend supervision, the log location and whether Atlas starts with Windows. Privileged: keep this to the settings window."
 permissions = [
   # The global accelerators. A write, and a privileged-feeling one — it binds
   # keys machine-wide — so it sits with the other settings-only powers rather
@@ -1215,7 +1215,7 @@ permissions = [
 # every other item here.
 [[set]]
 identifier = "brain-memory"
-description = "Keep or discard a proposed fact, reword one, stop one being recalled, erase the words of one for good, export the store, read what Jarvis believed at a past moment, turn the background learner on or off, list what it saved automatically and turn its three automatic-learning switches on (an approval card) or off, retry a failed learning check (which approves and saves nothing), pin or unpin a fact on \"Always keep in mind\", and tag or untag a fact for \"Between us\". One fact per decision; there is no bulk form."
+description = "Keep or discard a proposed fact, reword one, stop one being recalled, erase the words of one for good, export the store, read what Atlas believed at a past moment, turn the background learner on or off, list what it saved automatically and turn its three automatic-learning switches on (an approval card) or off, retry a failed learning check (which approves and saves nothing), pin or unpin a fact on \"Always keep in mind\", and tag or untag a fact for \"Between us\". One fact per decision; there is no bulk form."
 permissions = [
   "allow-brain-memory-decide",
   "allow-brain-memory-forget",
@@ -1325,7 +1325,7 @@ permissions = [
 # uses the same private copy as the bar's own Copy (clipboard_privacy.rs).
 [[set]]
 identifier = "brain-history"
-description = "List, read and search the chat history kept on the PC, sort chats under the owner's own tags (and switch on overnight tag suggestions, which only ever raise a card), put a divider above one of their own messages, fork a chat from a message into a new one, archive or bring back one conversation (reversible, card-free, and its archived list), delete one conversation, change its two settings (turning it on only raises an approval card), hand a chat to the Jarvis bar to continue, and copy an old answer. No bulk delete."
+description = "List, read and search the chat history kept on the PC, sort chats under the owner's own tags (and switch on overnight tag suggestions, which only ever raise a card), put a divider above one of their own messages, fork a chat from a message into a new one, archive or bring back one conversation (reversible, card-free, and its archived list), delete one conversation, change its two settings (turning it on only raises an approval card), hand a chat to the Atlas bar to continue, and copy an old answer. No bulk delete."
 permissions = [
   "allow-brain-history-list",
   "allow-brain-history-open",
@@ -1542,7 +1542,7 @@ permissions = [
 # other page draws a Restore button.
 [[set]]
 identifier = "brain-guardian"
-description = "Read the bounded difference of one file version Jarvis kept, and ask the PC to put it back (the PC raises ONE undo_action card in the Jarvis bar). The list is a brain_read section. Hidden whole under App lock and the hidden lists. Approves nothing."
+description = "Read the bounded difference of one file version Atlas kept, and ask the PC to put it back (the PC raises ONE undo_action card in the Atlas bar). The list is a brain_read section. Hidden whole under App lock and the hidden lists. Approves nothing."
 permissions = [
   "allow-guardian-diff",
   "allow-guardian-restore",
@@ -1787,7 +1787,7 @@ permissions = [
 # removed, within 10 minutes, with no card; it is never held.
 [[set]]
 identifier = "brain-forget-range"
-description = "Read what Jarvis learned and the chats from some days, ask the PC to forget the ticked ones (the PC raises ONE approval card), and Undo within 10 minutes. Approves nothing."
+description = "Read what Atlas learned and the chats from some days, ask the PC to forget the ticked ones (the PC raises ONE approval card), and Undo within 10 minutes. Approves nothing."
 permissions = [
   "allow-forget-range-read",
   "allow-forget-range-write",
@@ -1816,7 +1816,7 @@ permissions = [
 # write anything and cannot reach the Settings box's commands.
 [[set]]
 identifier = "spending-table"
-description = "Read the spending table a chat answer announced, by its id (a read; hidden in Rust while the private lists are hidden or Jarvis is locked)."
+description = "Read the spending table a chat answer announced, by its id (a read; hidden in Rust while the private lists are hidden or Atlas is locked)."
 permissions = [
   "allow-chat-table",
 ]
@@ -1892,7 +1892,7 @@ permissions = [
 # calls it (the 2026-09-28 desktop audit, #5).
 [[set]]
 identifier = "live-hold"
-description = "Atlas Live: keep the microphone closed while the Jarvis bar shows a card or speaks an answer under \"Interrupt by tap only\", and open it again after."
+description = "Atlas Live: keep the microphone closed while the Atlas bar shows a card or speaks an answer under \"Interrupt by tap only\", and open it again after."
 permissions = ["allow-live-hold"]
 
 # "Look at this" and "Watch with me" (look.rs; docs/SCREEN-DESIGN.md; the
@@ -1938,7 +1938,7 @@ permissions = ["allow-screen-picture"]
 # and words - never a word from a web page.
 [[set]]
 identifier = "browser-engine"
-description = "Read the headless browser's setting, ask to turn it on (one approval card on this PC), turn it off at once, or pick which browser Jarvis uses by default."
+description = "Read the headless browser's setting, ask to turn it on (one approval card on this PC), turn it off at once, or pick which browser Atlas uses by default."
 permissions = ["allow-browser-engine"]
 
 # The data and maths sandbox's switch (sandbox_exec.rs; LM-1C, 2026-10-18;
@@ -2004,7 +2004,7 @@ permissions = [
 # ---------------------------------------------------------------------------
 [[set]]
 identifier = "calendar-settings"
-description = "Read the Jarvis Calendar's one switch and turn it on or off. Settings only; returns no event, title or count, and turning it off never deletes one."
+description = "Read the Atlas Calendar's one switch and turn it on or off. Settings only; returns no event, title or count, and turning it off never deletes one."
 permissions = [
   "allow-calendar-settings",
 ]
@@ -2025,7 +2025,7 @@ permissions = [
 # ---------------------------------------------------------------------------
 [[set]]
 identifier = "learning-settings"
-description = "Read the three learning switches and their waiting cards, turn background learning on (one approval card on this PC) or off at once, turn automatic remembering of sensitive topics on (one card) or off, and turn \"Save facts even when Jarvis had to reword them\" on (one card) or off (2026-11-02). Settings only; it never reads a saved fact, never forgets one and never exports anything."
+description = "Read the three learning switches and their waiting cards, turn background learning on (one approval card on this PC) or off at once, turn automatic remembering of sensitive topics on (one card) or off, and turn \"Save facts even when Atlas had to reword them\" on (one card) or off (2026-11-02). Settings only; it never reads a saved fact, never forgets one and never exports anything."
 permissions = [
   "allow-brain-memory-learning",
   "allow-brain-memory-learning-status",
@@ -2171,7 +2171,7 @@ permissions = [
 # ---------------------------------------------------------------------------
 [[set]]
 identifier = "appearance"
-description = "Read and write which face Jarvis wears and how each state looks. Cosmetic; approves nothing."
+description = "Read and write which face Atlas wears and how each state looks. Cosmetic; approves nothing."
 permissions = ["allow-get-appearance", "allow-set-appearance"]
 
 # Reading it, and nothing else. The widget wears the owner's face (it used to
@@ -2180,7 +2180,7 @@ permissions = ["allow-get-appearance", "allow-set-appearance"]
 # shared with the phone. Neither may change them: that is the Faces window.
 [[set]]
 identifier = "appearance-read"
-description = "Read which face Jarvis wears and whether that choice is shared with the phone. Cosmetic and read-only."
+description = "Read which face Atlas wears and whether that choice is shared with the phone. Cosmetic and read-only."
 permissions = ["allow-get-appearance"]
 
 # The sun, the moon and the weather, read only: the Widget and the floating
@@ -2232,7 +2232,7 @@ permissions = ["allow-open-faces"]
 # window that has no reason to hold it.
 [[set]]
 identifier = "features-open"
-description = "Open the read-only \"Everything Jarvis can do\" window."
+description = "Open the read-only \"Everything Atlas can do\" window."
 permissions = ["allow-open-features"]
 
 # ---------------------------------------------------------------------------
@@ -2349,7 +2349,7 @@ permissions = ["allow-handoff-front"]
 # on" (the PC refuses a start on any other lane, and on a PC with no such task).
 [[set]]
 identifier = "model-lane"
-description = "The local model lane: read whether it is running and whether starting it would do anything, start it (the owner's own Windows logon task - no approval card), and switch the automatic restart on or off. The Jarvis bar and the widget hold all three; the HUD holds the read and the start through `hud-lane` and not the switch."
+description = "The local model lane: read whether it is running and whether starting it would do anything, start it (the owner's own Windows logon task - no approval card), and switch the automatic restart on or off. The Atlas bar and the widget hold all three; the HUD holds the read and the start through `hud-lane` and not the switch."
 permissions = [
   "allow-read-model-lane",
   "allow-start-model-lane",
@@ -2535,7 +2535,7 @@ permissions = [
 # every other write; the read decides nothing.
 [[set]]
 identifier = "hud-personalities"
-description = "Read the ten personalities and the owner's own - the PC's answer narrowed to the personality half - and switch ONE of them. Wording only, no card, held on a stale link; nothing else about how Jarvis talks is reachable here."
+description = "Read the ten personalities and the owner's own - the PC's answer narrowed to the personality half - and switch ONE of them. Wording only, no card, held on a stale link; nothing else about how Atlas talks is reachable here."
 permissions = [
   "allow-hud-personalities",
   "allow-hud-switch-personality",
@@ -2561,7 +2561,7 @@ permissions = [
 # through this set either - the shell pushes that into the page in any case.
 [[set]]
 identifier = "hud-faces"
-description = "Switch WHICH face model Jarvis wears and WHICH Galaxy look it shows: one face id and one look id, each proved against its own list (the spec's faces, galaxy-presets.js's built looks) and saved through the Faces window's own appearance save. Cosmetic - no card, no colours, no bindings and no animal switch are reachable here."
+description = "Switch WHICH face model Atlas wears and WHICH Galaxy look it shows: one face id and one look id, each proved against its own list (the spec's faces, galaxy-presets.js's built looks) and saved through the Faces window's own appearance save. Cosmetic - no card, no colours, no bindings and no animal switch are reachable here."
 permissions = [
   "allow-hud-set-face",
   "allow-hud-set-galaxy-look",

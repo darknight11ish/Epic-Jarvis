@@ -81,15 +81,15 @@ _MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct",
 # --------------------------------------------------------------------------
 
 CARD_TITLE = "Suggested tag for a chat"
-CARD_BODY = ("Jarvis thinks this chat belongs under \"{tag}\". Approve to file it there. "
-             "Nothing else changes. Deny and Jarvis will not suggest a tag for this chat again.")
-SWITCH_CARD = ("Let Jarvis read a few of your old chats at night, on this PC only, to suggest "
+CARD_BODY = ("Atlas thinks this chat belongs under \"{tag}\". Approve to file it there. "
+             "Nothing else changes. Deny and Atlas will not suggest a tag for this chat again.")
+SWITCH_CARD = ("Let Atlas read a few of your old chats at night, on this PC only, to suggest "
                "a tag? It only ever suggests: each one needs your Approve. It never reads "
                "chats that read email or web pages, difficult moments, or Live, support and "
                "AI-chat records. Turn it off any time.")
 #: The gate's `what` for each card: no title, no tag name, no number.
 CARD_WHAT = "file one chat under a tag"
-SWITCH_WHAT = "let Jarvis read a few of your old chats at night to suggest tags"
+SWITCH_WHAT = "let Atlas read a few of your old chats at night to suggest tags"
 
 WORDS = {
     "tag_suggest_label": "Suggest tags overnight",
@@ -108,13 +108,13 @@ WORDS = {
 }
 ERRORS = {
     "bad_request": "That request was not understood.",
-    "no_local_model": ("Jarvis needs a model on this PC to do this, and none answered. "
+    "no_local_model": ("Atlas needs a model on this PC to do this, and none answered. "
                        "It does not use a cloud model for this."),
     "no_tags": "Make a tag first.",
 }
 LAST_WORDS = {
     "filed": "The chat was filed under the suggested tag.",
-    "denied": "You said no, so Jarvis will not suggest a tag for that chat again.",
+    "denied": "You said no, so Atlas will not suggest a tag for that chat again.",
     "timed_out": "Nobody answered the card in time, so nothing was filed.",
     "stale": "The chat or the tag changed while the card waited, so nothing was filed.",
     "withdrawn": "You turned Suggest tags overnight off while the card waited, so nothing was filed.",
@@ -720,7 +720,7 @@ def _on_fire(job_id: str) -> None:
 
 try:
     import jarvis_schedule as _S
-    _S.register_kind(KIND, "tag suggestion look", "Jarvis: a chat may need a tag.",
+    _S.register_kind(KIND, "tag suggestion look", "Atlas: a chat may need a tag.",
                      has_text=False, on_fire=_on_fire, owner_listed=False, notify=False,
                      silent=True, single=True, repeatable=True, plain_repeat=True)
     _S.after_start(lambda: ensure_job())

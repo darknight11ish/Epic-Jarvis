@@ -410,7 +410,7 @@ pub(crate) fn offer_after_onboarding(app: AppHandle) {
         holder.mark_offered();
         if let Err(err) = crate::windows::show_settings_at(&app, "personalize-jarvis") {
             crate::logfile::log(&format!(
-                "[jarvis] the Personalize Jarvis window could not be opened: {err}"
+                "[jarvis] the Personalize Atlas window could not be opened: {err}"
             ));
         }
     });
@@ -447,7 +447,7 @@ pub async fn hud_setup_dismiss(app: AppHandle) -> Result<serde_json::Value, Stri
     let answer = serde_json::from_str::<serde_json::Value>(&body)
         .ok()
         .filter(|value| value.is_object())
-        .ok_or_else(|| "Jarvis answered, but not in a way this app can read.".to_string())?;
+        .ok_or_else(|| "Atlas answered, but not in a way this app can read.".to_string())?;
     // The PC has taken it, so this launch's toast cannot fire after the press
     // even if the read that would have carried it back never lands.
     app.state::<SetupOfferState>().note_dismissed(now_secs());

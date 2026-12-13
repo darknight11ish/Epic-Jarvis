@@ -172,9 +172,9 @@ except Exception:  # pragma: no cover - shipped beside it on the PC
 MODES = ("active", "quiet", "standby")
 
 _WORDS = {
-    "active": "Active: Jarvis answers, and may speak first.",
-    "quiet": "Quiet: Jarvis still answers you, but starts nothing on its own.",
-    "standby": ("Standby: Jarvis frees its graphics cards by unloading its models. The "
+    "active": "Active: Atlas answers, and may speak first.",
+    "quiet": "Quiet: Atlas still answers you, but starts nothing on its own.",
+    "standby": ("Standby: Atlas frees its graphics cards by unloading its models. The "
                 "next answer takes 5-15 seconds while it loads again."),
 }
 
@@ -223,7 +223,7 @@ def _busy_reason():
 
 def _busy_sentence(current: str, held: str) -> str:
     return (f"Nothing was unloaded - {held}, and standby would take the model out "
-            f"from under it. Jarvis stays {current}; ask again once it has finished.")
+            f"from under it. Atlas stays {current}; ask again once it has finished.")
 
 
 def _unload_models(models) -> dict:
@@ -538,7 +538,7 @@ def warm_up(power=None, ollama=None, model: Optional[str] = None,
         return dict(WARM)
 
     if not name:
-        return done("skipped", "Jarvis could not tell which model chat uses, so the first "
+        return done("skipped", "Atlas could not tell which model chat uses, so the first "
                                "answer will load it (5-15 seconds).")
     if _is_cloud_model(name):
         return done("skipped", f"\"{name}\" is one of Ollama's cloud models, which run on "
@@ -570,7 +570,7 @@ def warm_up(power=None, ollama=None, model: Optional[str] = None,
                 o.unload(name)
             except Exception:
                 pass
-            return done("skipped", "Jarvis went back on standby while it loaded, so it "
+            return done("skipped", "Atlas went back on standby while it loaded, so it "
                                    "was unloaded again.")
     except Exception:
         pass
@@ -595,11 +595,11 @@ def words_note(words: dict) -> str:
     """One plain sentence for WARM's `why` after the model loaded."""
     state = str((words or {}).get("state") or "")
     if state == "warmed":
-        return "It has also read Jarvis's rules and tool list, so the first answer starts sooner."
+        return "It has also read Atlas's rules and tool list, so the first answer starts sooner."
     if state == "off":
         return "Reading the rules ahead is switched off ([power] warm_prefix = false)."
     why = str((words or {}).get("why") or "").strip()
-    return ("It did not read Jarvis's rules ahead" + (f" ({why})" if why else "")
+    return ("It did not read Atlas's rules ahead" + (f" ({why})" if why else "")
             + "; the first answer reads them.")
 
 
@@ -749,7 +749,7 @@ def _free_other_engines(others=None) -> list:
     out = []
     for mod in others:
         try:
-            answer = mod.sleep("Jarvis is on standby") or {}
+            answer = mod.sleep("Atlas is on standby") or {}
         except Exception as exc:
             said = f"Could not free {getattr(mod, '__name__', 'an engine')} ({type(exc).__name__})."
         else:
@@ -770,10 +770,10 @@ def _free_other_engines(others=None) -> list:
 
 def card_text(mode: str, current: str) -> str:
     return "\n".join([
-        f"Switch Jarvis from {current} to {mode}.", "",
+        f"Switch Atlas from {current} to {mode}.", "",
         _WORDS[mode], "",
         "Nothing leaves this PC. You can switch back at any time from either app.",
-        "", "If you say no: Jarvis stays " + current + "."])
+        "", "If you say no: Atlas stays " + current + "."])
 
 
 def set_mode(mode, *, by: str = "", gate_check: Optional[Callable] = None,
@@ -836,7 +836,7 @@ def set_mode(mode, *, by: str = "", gate_check: Optional[Callable] = None,
         if not getattr(verdict, "allowed", False):
             box["out"] = (200, {"ok": False, "mode": current, "changed": False,
                                 "outcome": str(getattr(verdict, "outcome", "refused")),
-                                "message": f"Not changed - Jarvis stays {current}."})
+                                "message": f"Not changed - Atlas stays {current}."})
             return
         if mode == "standby" and _running_tasks():
             # Checked again: with the tier at "ask" the card may have waited
@@ -845,7 +845,7 @@ def set_mode(mode, *, by: str = "", gate_check: Optional[Callable] = None,
                                 "outcome": "refused",
                                 "message": (f"Not changed - a task started while the card "
                                             f"waited, and standby would unload the model it "
-                                            f"is using. Jarvis stays {current}; stop the task "
+                                            f"is using. Atlas stays {current}; stop the task "
                                             f"first.")})
             return
         if mode == "standby":
@@ -858,7 +858,7 @@ def set_mode(mode, *, by: str = "", gate_check: Optional[Callable] = None,
                                     "outcome": "refused", "held": held,
                                     "message": (f"Not changed - {held} started while the "
                                                 f"card waited, and standby would take the "
-                                                f"model out from under it. Jarvis stays "
+                                                f"model out from under it. Atlas stays "
                                                 f"{current}.")})
                 return
         power.set_mode(mode, why=why or f"the owner, from {by or 'an app'}")

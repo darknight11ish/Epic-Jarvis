@@ -75,7 +75,7 @@ object Progress {
         "read_failed" to "Could not read the Progress pictures: ",
         "refresh" to "Refresh",
         "show" to "Show",
-        "still_hidden" to "Still hidden. If Jarvis is locked, unlock it first, then press Show.",
+        "still_hidden" to "Still hidden. If Atlas is locked, unlock it first, then press Show.",
         "summary_heat" to "Activity, last {weeks} weeks. {total}",
         "summary_balance" to "Balance chart, {n} areas. {items} No overall score.",
     )

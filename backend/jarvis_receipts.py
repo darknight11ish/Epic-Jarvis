@@ -247,7 +247,7 @@ WORDS = {
 
 #: Fixed card words. No emoji, no "!", and the last line is what refusing
 #: costs - the one thing a permission request must never leave out.
-CARD_HEAD = "Put back a change Jarvis made?"
+CARD_HEAD = "Put back a change Atlas made?"
 CARD_TAIL = ("If you say no, nothing changes: this stays exactly as it is now.")
 CARD_NOTE = ("Undo puts back the receipt's own before snapshot - what the thing looked like "
              "before the change, captured at the moment it was made. Nothing else is touched.")
@@ -916,9 +916,9 @@ def card_text(receipt: dict) -> str:
     lines = [CARD_HEAD, ""]
     summary = str(receipt.get("summary") or "").strip()
     if summary:
-        lines += [f"Jarvis: {summary}"]
+        lines += [f"Atlas: {summary}"]
     else:
-        lines += [f"Jarvis: {receipt.get('tool_name', 'an action')} changed something."]
+        lines += [f"Atlas: {receipt.get('tool_name', 'an action')} changed something."]
     if when:
         lines += [f"  (made at {when})"]
     lines += ["", CARD_NOTE, "", CARD_TAIL]

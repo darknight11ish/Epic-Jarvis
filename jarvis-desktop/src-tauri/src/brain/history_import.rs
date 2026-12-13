@@ -35,9 +35,9 @@ const CANCEL_PATH: &str = "/api/memory/import_chats/cancel";
 
 /// A PC without the route. history-import.js says the same.
 pub(crate) const IMPORT_MISSING: &str =
-    "Your PC's Jarvis cannot bring in old chats yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas cannot bring in old chats yet - run apply-patches.ps1 on the PC.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
 
 const READ_TIMEOUT: Duration = Duration::from_secs(15);
@@ -181,7 +181,7 @@ mod tests {
     fn the_pcs_own_refusal_is_passed_on() {
         let why = change_answer(
             409,
-            r#"{"ok":false,"error":"Jarvis is already bringing in chats. Stop it first, or let it finish."}"#,
+            r#"{"ok":false,"error":"Atlas is already bringing in chats. Stop it first, or let it finish."}"#,
         )
         .unwrap_err();
         assert!(why.contains("already bringing in chats"), "{why}");

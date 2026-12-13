@@ -542,7 +542,7 @@ def t_open_is_pure_navigation():
                         ("show me the security settings", "security"),
                         ("go to accounts", "account-secrets"),
                         ("take me to what asks first", "asks-first"),
-                        ("show me how jarvis talks", "manner")):
+                        ("show me how atlas talks", "manner")):
         i = Q.match(phrase)
         check(f"{phrase!r} opens {want!r}", i is not None and i.name == "settings_open"
               and i.f.get("id") == want, i)
@@ -598,8 +598,8 @@ def t_reach_wins_over_open_reach_settings():
     # Settings. _settings_open used to run first in _match's dispatch
     # chain, so those exact sentences opened Settings instead and the
     # older phrase became silently unreachable.
-    for phrase in ("show me what jarvis can reach", "show me what jarvis can access",
-                  "what can jarvis reach", "tell me what jarvis can access"):
+    for phrase in ("show me what atlas can reach", "show me what atlas can access",
+                  "what can atlas reach", "tell me what atlas can access"):
         i = Q.match(phrase)
         check(f"{phrase!r} still reads the reach list aloud, not Settings",
               i is not None and i.name == "reach_list", (phrase, i))
@@ -610,7 +610,7 @@ def t_reach_wins_over_open_reach_settings():
     # (reach_list is the more useful, more specific answer), but a real
     # gap, not a false "everything still works". A future alias for this
     # section that does not repeat _REACH's own wording would close it.
-    for phrase in ("show me what jarvis can reach", "show me what jarvis can access"):
+    for phrase in ("show me what atlas can reach", "show me what atlas can access"):
         i = Q.match(phrase)
         check(f"{phrase!r} no longer opens Settings (traded away on purpose)",
               i is None or i.name != "settings_open", i)
@@ -660,7 +660,7 @@ def t_ambiguous_phrasing_is_left_alone():
     # A near-miss of a real bool setting's wording, and a made-up setting -
     # neither may be guessed at.
     for phrase in ("turn on the learning thing", "turn off my calendar",
-                  "enable the special mode", "turn on jarvis"):
+                  "enable the special mode", "turn on atlas"):
         i = Q.match(phrase)
         check(f"{phrase!r} is not guessed at", i is None or i.name != "settings_bool", i)
 
@@ -1033,7 +1033,7 @@ def t_the_natural_voice_sentences_reach_the_one_builtin_voice_setter():
     check("Ashby and Clara are real blend ids, not names guessed at",
           ashby in K.MIX_SLOTS and clara in K.MIX_SLOTS, (ashby, clara))
 
-    for words in ("your voice", "his voice", "jarvis's voice"):
+    for words in ("your voice", "his voice", "atlas's voice"):
         found = R.find_choice_setting(words)
         check(f"{words!r} names the built-in voice setting",
               found is not None and found.key == "voice_speaker", found)
@@ -1063,7 +1063,7 @@ def t_the_natural_voice_sentences_reach_the_one_builtin_voice_setter():
                 ("change your voice to Ashby", ashby),
                 ("set your voice to Ashby", ashby),
                 ("change his voice to Ashby", ashby),
-                ("change jarvis's voice to Ashby", ashby),
+                ("change atlas's voice to Ashby", ashby),
                 ("use the Clara voice", clara),
                 ("switch to the Ashby voice", ashby)):
             got = Q.match(sentence)
@@ -1391,7 +1391,7 @@ def t_the_wake_words_own_title_points_at_the_working_phrase():
     names that phrase instead, and changes nothing."""
     import jarvis_quick as Q
     for verb in ("turn on", "turn off"):
-        phrase = f'{verb} Say "Hey Jarvis"'
+        phrase = f'{verb} Say "Hey Atlas"'
         got = Q.match(phrase)
         words = str(((got.f or {}) if got is not None else {}).get("words") or "")
         check(f"{phrase!r} names the real phrase, not the Command-Only sentence",
@@ -1420,7 +1420,7 @@ def t_which_browser_jarvis_uses_changes_by_asking():
               got is not None and got.name == "settings_browser_mode"
               and got.f.get("mode") == want, got)
     bad = Q.match("set the browser to the kitchen sink")
-    check("a browser Jarvis does not have is a refusal, not a guess",
+    check("a browser Atlas does not have is a refusal, not a guess",
           bad is not None and bad.name == "settings_browser_mode_bad", bad)
     refused = Q._run_settings_browser_mode_bad(bad.f if bad else {})
     check("the refusal names the three real ones",
@@ -1435,7 +1435,7 @@ def t_which_browser_jarvis_uses_changes_by_asking():
 
     def spy(mode, *, peer=None, local=None):
         calls.append((mode, peer, local))
-        return R.Outcome(True, "Done - which browser Jarvis uses is now the "
+        return R.Outcome(True, "Done - which browser Atlas uses is now the "
                                "windowless browser when it can run. That is a PC "
                                "setting, so both apps follow it, and it needed no card.")
 
@@ -1448,7 +1448,7 @@ def t_which_browser_jarvis_uses_changes_by_asking():
     check("the runner calls the setting's own setter",
           calls == [("headless", "peer-b", False)], calls)
     check("a success says what changed, that both apps follow it, and that no card was needed",
-          out is not None and "which browser Jarvis uses" in out.reply
+          out is not None and "which browser Atlas uses" in out.reply
           and "both apps" in out.reply and "no card" in out.reply,
           out.reply if out else None)
 
@@ -1459,8 +1459,8 @@ def t_the_honest_count_includes_them():
     words = data["words"].lower()
     check("the answer to 'what can I change?' names the wake word",
           "wake word" in words, data["words"][:400])
-    check("...and which browser Jarvis uses",
-          "which browser jarvis uses" in words, data["words"][:400])
+    check("...and which browser Atlas uses",
+          "which browser atlas uses" in words, data["words"][:400])
     check("the count is at least the switches + the two families",
           data["count"] >= len(R.BOOL_SETTINGS) + 2, data["count"])
     check("the number in the sentence is the measured number",
@@ -1633,7 +1633,7 @@ def t_a_blend_that_is_not_made_says_so_instead_of_the_voice_list():
         said = R.choice_not_made_words(R._choice("voice_speaker"), "Ashby")
         check("the blend is named, in the picker's own words",
               said == K.BLENDS_TO_MAKE, said)
-        said = R.choice_not_made_words(R._choice("voice_speaker"), "Ashby (made for Jarvis)")
+        said = R.choice_not_made_words(R._choice("voice_speaker"), "Ashby (made for Atlas)")
         check("...and by its picker label too", said == K.BLENDS_TO_MAKE, said)
         check("a name that is no blend is left to the generic refusal",
               R.choice_not_made_words(R._choice("voice_speaker"), "Nobody") == "", None)
@@ -1865,7 +1865,7 @@ def t_every_setting_reads_back_and_never_guesses():
                   number.now() is None, number.now())
             check("...and the explain answer says the fixed sentence",
                   R.UNREADABLE_VALUE_WORDS in R.explain_setting_words(
-                      R.find_explain_setting("the jarvis live timeout") or {}))
+                      R.find_explain_setting("the atlas live timeout") or {}))
         finally:
             if saved == "absent":
                 sys.modules.pop("jarvis_live", None)

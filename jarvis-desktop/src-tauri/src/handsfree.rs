@@ -34,12 +34,12 @@ pub(crate) const HANDSFREE_PATH: &str = "/api/handsfree";
 /// same sentence as its own fallback, so a PC that answers nothing at all still
 /// says something true.
 pub(crate) const HANDSFREE_MISSING: &str =
-    "Your PC's Jarvis does not have hands-free mode yet - run \
+    "Your PC's Atlas does not have hands-free mode yet - run \
                                            apply-patches.ps1 on the PC.";
 
 /// A 2xx whose body this app cannot read. Never drawn as "off": a state that
 /// cannot be read is not the same as a mode that is switched off.
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 const READ_TIMEOUT: Duration = Duration::from_secs(15);

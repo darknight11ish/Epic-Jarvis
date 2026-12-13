@@ -112,8 +112,8 @@ def test_list_answers_are_the_measured_truth():
         check(f"{prompt!r} is answered by the fast path", r is not None and r.intent == "shortcuts_list",
               r.intent if r else "model")
         reply = r.reply if r else ""
-        check("... it says Jarvis Desktop has real shortcuts",
-              "Jarvis Desktop" in reply and "real keyboard shortcuts" in reply, reply[:200])
+        check("... it says Atlas Desktop has real shortcuts",
+              "Atlas Desktop" in reply and "real keyboard shortcuts" in reply, reply[:200])
         check("... it names every shipped key",
               all(key in reply for _id, key, _w, _where in Q.SHORTCUT_ACTIONS if key), reply)
         check("... it says where the global keys are changed",
@@ -132,8 +132,8 @@ def test_open_and_quick_note():
     check("'how do I open you with the keyboard?' answers Alt+Space",
           r is not None and r.intent == "shortcuts_open" and "Alt+Space" in r.reply,
           r.reply if r else "model")
-    r = ask("how can I open Jarvis with the keyboard?")
-    check("'how can I open Jarvis with the keyboard?' is the same answer",
+    r = ask("how can I open Atlas with the keyboard?")
+    check("'how can I open Atlas with the keyboard?' is the same answer",
           r is not None and r.intent == "shortcuts_open", r.intent if r else "model")
     for prompt in ("what shortcut makes a quick note?",
                    "what is the shortcut for a quick note?",
@@ -170,7 +170,7 @@ def test_named_shortcuts_and_unknown():
     r = ask("what is the shortcut for highlighting?")
     check("a shortcut that does not exist is refused plainly, with the nearest real ones",
           r is not None and r.intent == "shortcuts_unknown"
-          and "isn't a Jarvis shortcut" in r.reply
+          and "isn't an Atlas shortcut" in r.reply
           and "Alt+Shift+N" in r.reply and "Ctrl+B" in r.reply, r.reply if r else "model")
     r = ask("what shortcut makes a sandwich?")
     check("an imagined shortcut is also refused, not invented",
@@ -220,12 +220,12 @@ def test_system_prompt_line():
     mf = (ROOT / "backend" / "jarvis-primary.Modelfile").read_text(encoding="utf-8")
     m = re.search(r'SYSTEM """(.*?)"""', mf, re.S)
     check("the Modelfile carries the one honest shortcuts line",
-          m is not None and "Jarvis Desktop ships real keyboard shortcuts" in m.group(1),
+          m is not None and "Atlas Desktop ships real keyboard shortcuts" in m.group(1),
           "missing line")
     profiles = (ROOT / "backend" / "jarvis_profiles.py").read_text(encoding="utf-8")
     check("the tuned-model copy carries the same line",
-          "Jarvis Desktop ships real keyboard shortcuts" in profiles, "missing line")
-    line = next((ln for ln in (m.group(1).splitlines() if m else []) if "keyboard shortcuts" in ln and "Jarvis Desktop" in ln), "")
+          "Atlas Desktop ships real keyboard shortcuts" in profiles, "missing line")
+    line = next((ln for ln in (m.group(1).splitlines() if m else []) if "keyboard shortcuts" in ln and "Atlas Desktop" in ln), "")
     check("the prompt line names the real keys and the place to change them",
           "Alt+Space" in line and "Alt+Shift+N" in line and "Settings, Shortcuts" in line, line)
     check("the prompt line points at the notes editor keys",

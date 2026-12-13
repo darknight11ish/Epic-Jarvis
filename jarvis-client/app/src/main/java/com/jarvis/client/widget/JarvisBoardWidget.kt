@@ -68,7 +68,7 @@ import kotlinx.serialization.json.JsonObject
  * THE HOME SCREEN IS PUBLIC. Anyone holding the phone sees it without
  * unlocking Jarvis, so while App lock or "Hide memory lists and chat
  * history" is on, every private block (reminders, timers, Today cards,
- * to-do items, what is playing) shows its label and "Hidden - open Jarvis to
+ * to-do items, what is playing) shows its label and "Hidden - open Atlas to
  * see it." instead of its words ([JarvisWidgets.hide]). Counts, the disk and
  * the focus countdown stay.
  *
@@ -361,7 +361,7 @@ object JarvisBoardWidgets {
 /**
  * One button on a home-screen Jarvis widget: the Quick Settings tile's own
  * decision ([QuickTiles.decide]) and action ([QuickTileService.perform]).
- * Under App lock the button is drawn as "open Jarvis" instead and never
+ * Under App lock the button is drawn as "open Atlas" instead and never
  * reaches here ([QuickTiles.widgetOpensApp], the owner's 2026-09-28 rule);
  * a tap on a button drawn before App lock went on is refused here too.
  */

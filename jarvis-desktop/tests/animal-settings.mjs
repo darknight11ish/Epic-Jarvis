@@ -169,7 +169,7 @@ if (!K) {
     await page.close();
   });
 
-  await check("'Go to the face's voice' lands on Jarvis's voice", async () => {
+  await check("'Go to the face's voice' lands on Atlas's voice", async () => {
     const page = await K.open(browser, base, "settings.html", {}, { width: 820, height: 900 });
     await page.click("#animal-voice-go");
     await page.waitForTimeout(300);
@@ -178,10 +178,10 @@ if (!K) {
       return a && (a.id === "voices" || a.id === "cv-face-switch" || (a.closest && !!a.closest("#voices")));
     });
     await page.close();
-    assert.ok(where, "focus did not land in Jarvis's voice");
+    assert.ok(where, "focus did not land in Atlas's voice");
   });
 
-  await check("'make the animal sharper' in the Jarvis bar changes this computer only, and Settings shows it", async () => {
+  await check("'make the animal sharper' in the Atlas bar changes this computer only, and Settings shows it", async () => {
     const route = (r) => "\u001fjarvis-route:" + JSON.stringify(r);
     const page = await K.open(browser, base, "index.html", {
       chatReplies: [[route({ lane: "no AI model", where: "local", quick: "animal_device", face_tuning: "sharper" }),

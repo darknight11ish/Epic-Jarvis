@@ -17,7 +17,7 @@ export const WORKING_WORDS = "Atlas is working on your screen";
 
 /** The Stop button's hover text: what it does, and what it does not undo. */
 export const STOP_TITLE =
-  "Stop everything - the same as the Stop everything key. Jarvis stops before its next step; steps already done stay done.";
+  "Stop everything - the same as the Stop everything key. Atlas stops before its next step; steps already done stay done.";
 
 /** Said once, to a screen reader, when the line appears. */
 export const APPEARED_WORDS = `${WORKING_WORDS}. Press Stop to stop it.`;

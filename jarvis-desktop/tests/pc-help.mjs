@@ -115,13 +115,13 @@ await check("nothing could be read: five plain sentences, no numbers made up", a
   const s = await state(page);
   await page.close();
   assert.equal(s.items.length, 5);
-  for (const i of s.items) assert.equal(i.words, "Jarvis could not read this on your PC just now.");
+  for (const i of s.items) assert.equal(i.words, "Atlas could not read this on your PC just now.");
   noRaw(s.all);
 });
 
 await check("an older backend says to update, in words", async () => {
   const page = await open({ available: false,
-    why: "This PC's Jarvis does not have PC help yet. Update the backend by running apply-patches.ps1, then try again." });
+    why: "This PC's Atlas does not have PC help yet. Update the backend by running apply-patches.ps1, then try again." });
   await press(page);
   const s = await state(page);
   await page.close();

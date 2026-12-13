@@ -504,7 +504,7 @@ SALT_LEN = 16
 NONCE_LEN = 12
 SEAL_HEADER = 1 + 4 + 4  # lanes, memory KiB, iterations (the rest is salt+nonce)
 
-TASK_NAME = "Jarvis Personal Data Backup"
+TASK_NAME = "Atlas Personal Data Backup"
 TASK_DAY = "SUN"
 TASK_AT = "03:00"
 
@@ -515,7 +515,7 @@ TASK_AT = "03:00"
 #: `.jbak` archive the app's own button makes. See the NORDLOCKER section of the
 #: module docstring for why the weekly run cannot be sealed by itself.
 TASK_DESCRIPTION = (
-    "Weekly verified snapshot of the owner's personal Jarvis data "
+    "Weekly verified snapshot of the owner's personal Atlas data "
     "(~/.openjarvis), taken by tools/jarvis_data_backup.py. "
     "Lands in the backup folder as plain files, newest 4 kept. "
     "NOT encrypted: an unattended run has no passphrase, and NordLocker does not "
@@ -632,9 +632,9 @@ def refuse_write_inside(target, source) -> Path:
     t = _resolve(target)
     if is_inside(t, source):
         raise Refused(
-            f"{t} is inside {_resolve(source)}, the folder Jarvis is using right now - "
+            f"{t} is inside {_resolve(source)}, the folder Atlas is using right now - "
             f"a backup inside the thing being backed up is not a backup. Nothing was "
-            f"written there and nothing will be. Choose a folder outside it in Jarvis "
+            f"written there and nothing will be. Choose a folder outside it in Atlas "
             f"(Settings, Backups); with nothing chosen at all, this tool's own default "
             f"is {DEFAULT_DEST}")
     return t
@@ -710,7 +710,7 @@ def check_destination(dest, source) -> Path:
         raise Refused(
             f"{t} is inside {program}, which is where this tool's own program "
             f"lives. A backup kept in the program folder is lost with the program: "
-            f"choose another folder in Jarvis (Settings, Backups)")
+            f"choose another folder in Atlas (Settings, Backups)")
     return t
 
 
@@ -777,7 +777,7 @@ def check_chosen_folder(path, source) -> tuple:
         raise Refused(
             f"{p} is not a folder on this PC any more, so the weekly backup has "
             f"nowhere to put a snapshot and DID NOT run. Nothing was written. If it is "
-            f"a drive or a card, plug it back in; otherwise open Jarvis, Settings, "
+            f"a drive or a card, plug it back in; otherwise open Atlas, Settings, "
             f"Backups and choose the folder again")
     if p.parent == p:
         # The app's own check (`jarvis_documents.check_folder`) refuses a drive's
@@ -786,15 +786,15 @@ def check_chosen_folder(path, source) -> tuple:
         # not a backup folder.
         raise Refused(
             f"{p} is the top of a whole drive, so your backups would be mixed in with "
-            f"everything else on it. Choose a folder of its own in Jarvis (Settings, "
+            f"everything else on it. Choose a folder of its own in Atlas (Settings, "
             f"Backups)")
     p = check_destination(p, source)
     if not can_write(p):
         raise Refused(
-            f"Jarvis cannot write into {p} - the empty test file it tried to create "
+            f"Atlas cannot write into {p} - the empty test file it tried to create "
             f"there was refused (a full disk, or a folder only another account may "
             f"write to). The weekly backup DID NOT run and nothing was written. Choose "
-            f"a folder you can write to, in Jarvis, Settings, Backups")
+            f"a folder you can write to, in Atlas, Settings, Backups")
     return p, drive_note(p)
 
 
@@ -1211,7 +1211,7 @@ def take_snapshot(source=None, dest=None, *, keep: int = KEEP, passphrase=None,
         raise Refused(
             f"a snapshot could not be started in {dest} ({exc}). The folder is "
             f"either not writable, full, or so deep that Windows will not create "
-            f"another folder inside it - choose a shorter path in Jarvis, "
+            f"another folder inside it - choose a shorter path in Atlas, "
             f"Settings, Backups") from None
     try:
         return _fill_snapshot(source, dest, partial, stamp=stamp, at=at, keep=keep,
@@ -1383,12 +1383,12 @@ def _readme(manifest: dict) -> str:
     """A plain-words note inside every snapshot, because the person who needs
     it will be reading it at the worst possible moment."""
     return (
-        f"One backup of your Jarvis data, made {manifest['created_at']}.\n"
+        f"One backup of your Atlas data, made {manifest['created_at']}.\n"
         f"\n"
         f"{manifest['totals']['databases']} databases "
         f"({manifest['totals']['database_rows']} rows) and "
         f"{manifest['totals']['files']} other files, copied with SQLite itself "
-        f"so every one is consistent even while Jarvis was running.\n"
+        f"so every one is consistent even while Atlas was running.\n"
         f"\n"
         f"Every database in here was opened and checked when this was made, and "
         f"the check result is in {MANIFEST}.\n"
@@ -2210,7 +2210,7 @@ def task_next_run(name: str = TASK_NAME) -> str:
 
 def _print_snapshot(result: dict) -> None:
     m = result["manifest"]
-    print(f"Jarvis personal data backup - {'OK' if result['ok'] else 'FAILED'}")
+    print(f"Atlas personal data backup - {'OK' if result['ok'] else 'FAILED'}")
     print(f"  snapshot:   {result['name']}{'  (sealed)' if result['sealed'] else ''}")
     if result.get("sealed_by") == "key":
         print(f"  sealed by:  the key in Windows Credential Manager "
@@ -2462,10 +2462,10 @@ def cmd_status(args) -> int:
     except Refused as exc:
         print(f"Nothing is being backed up: {exc}")
         print("  The folder the owner chose is the `folder` key of "
-              f"{settings_file()} - change it in Jarvis, Settings, Backups.")
+              f"{settings_file()} - change it in Atlas, Settings, Backups.")
         return 2
     print(f"Snapshots go to {dest}"
-          f"{'  (the folder you chose in Jarvis)' if not args.dest else '  (--dest)'}")
+          f"{'  (the folder you chose in Atlas)' if not args.dest else '  (--dest)'}")
     if note:
         print(f"  note: {note}")
     rows = list_snapshots(dest)
@@ -2540,7 +2540,7 @@ def _newest(dest):
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog=TOOL,
-        description="One consistent, verified, local snapshot of the owner's Jarvis "
+        description="One consistent, verified, local snapshot of the owner's Atlas "
                     "data. Nothing leaves this PC.")
     p.add_argument("action", nargs="?", default="backup",
                    choices=["backup", "verify", "restore", "status", "install"],
@@ -2549,10 +2549,10 @@ def build_parser() -> argparse.ArgumentParser:
                    help="the snapshot folder (or .jba file) to verify or restore; "
                         "the newest is used when this is left out")
     p.add_argument("--source", default=None,
-                   help=f"the folder holding Jarvis's data (default {default_source()})")
+                   help=f"the folder holding Atlas's data (default {default_source()})")
     p.add_argument("--dest", default=None,
                    help="where snapshots are written for THIS run; left out, it is the "
-                        f"folder you chose in Jarvis, Settings, Backups (the `{SETTINGS_KEY}` "
+                        f"folder you chose in Atlas, Settings, Backups (the `{SETTINGS_KEY}` "
                         f"key of {SETTINGS_NAME}), and {DEFAULT_DEST} when you have chosen none")
     p.add_argument("--keep", type=int, default=KEEP,
                    help=f"how many snapshots to keep (default {KEEP})")

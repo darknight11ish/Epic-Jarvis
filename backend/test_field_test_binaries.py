@@ -223,7 +223,7 @@ def _desktop_release(version: str, commit: str) -> dict:
 
 def _client_release(version: str, commit: str) -> dict:
     return {"title": f"Jarvis for Android {version} (main @ {commit[:7]})",
-            "body": f"**Jarvis for Android {version}** - from `main`, commit "
+            "body": f"**Atlas for Android {version}** - from `main`, commit "
                     f"`{commit[:7]}`.",
             "assets": [{"name": f"jarvis-client-{commit[:7]}.apk"}],
             "target_commitish": commit}

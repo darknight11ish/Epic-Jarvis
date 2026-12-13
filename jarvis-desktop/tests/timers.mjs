@@ -322,7 +322,7 @@ async function aMinute(file, data, viewport, { hidden = false } = {}) {
   return { asked, wakes: wakeUps(asked, 60_000), text, firstText };
 }
 
-await check("the Jarvis bar's clock: 60 wakes a minute becomes none when there is no card", async () => {
+await check("the Atlas bar's clock: 60 wakes a minute becomes none when there is no card", async () => {
   const none = await aMinute("index.html", { pending: [] }, { width: 760, height: 1600 });
   assert.ok(none.asked.length > 0, "the clock's timer was never armed");
   assert.equal(none.wakes, 0,

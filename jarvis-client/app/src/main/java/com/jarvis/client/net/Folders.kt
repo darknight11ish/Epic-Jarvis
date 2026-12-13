@@ -39,8 +39,8 @@ object Folders {
     const val REMOVE_PATH = "/api/folders/remove"
 
     // The desktop's words (folders.js), and the PC's.
-    const val TITLE = "Folders Jarvis may look in"
-    const val MISSING = "Your PC's Jarvis cannot look in folders yet - run apply-patches.ps1 on the PC."
+    const val TITLE = "Folders Atlas may look in"
+    const val MISSING = "Your PC's Atlas cannot look in folders yet - run apply-patches.ps1 on the PC."
     const val REMOVE = "Remove"
     const val NOT_HERE = "Not found on this PC any more."
 

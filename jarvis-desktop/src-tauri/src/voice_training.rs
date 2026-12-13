@@ -94,33 +94,33 @@ pub(crate) const MIC_IN_SETTINGS: &str =
     "Settings is recording with the microphone. Finish or cancel that first.";
 /// What a backend without the training route, or too old for it, is told.
 pub(crate) const TRAINING_UPDATE: &str =
-    "This PC's Jarvis cannot train a voice yet. Update the backend by running \
+    "This PC's Atlas cannot train a voice yet. Update the backend by running \
      apply-patches.ps1, then open this again.";
 /// What a backend without `jarvis_voices.py` is told.
 pub(crate) const VOICES_UPDATE: &str =
-    "This PC's Jarvis does not have custom voices yet. Update the backend by running \
+    "This PC's Atlas does not have custom voices yet. Update the backend by running \
      apply-patches.ps1, then open this again.";
 /// "Try it" on a PC whose backend has no route for it yet. The phone says
 /// the same (CustomVoices.kt `TRY_UPDATE`; custom-voices.js too).
 pub(crate) const TRY_UPDATE: &str =
-    "Your PC cannot play an animal's voice yet. In PowerShell on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis.";
+    "Your PC cannot play an animal's voice yet. In PowerShell on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Atlas.";
 /// "Try it" while the talk button records: it would be recorded with the
 /// question. The phone says the same (CustomVoices.kt `TRY_BUSY`).
-pub(crate) const TRY_BUSY: &str = "Jarvis is busy talking or listening. Try it again in a moment.";
+pub(crate) const TRY_BUSY: &str = "Atlas is busy talking or listening. Try it again in a moment.";
 /// "Hear it" (a voice's sample) while the talk button records or Atlas Live
 /// has the microphone. The phone says the same (CustomVoices.kt `HEAR_BUSY`).
-pub(crate) const HEAR_BUSY: &str = "Jarvis is busy talking or listening. Try again in a moment.";
+pub(crate) const HEAR_BUSY: &str = "Atlas is busy talking or listening. Try again in a moment.";
 /// "Hear it" while App lock would ask again. The phone says the same
 /// (CustomVoices.kt `HEAR_LOCKED`).
-pub(crate) const HEAR_LOCKED: &str = "Jarvis is locked right now. Unlock it, then try again.";
+pub(crate) const HEAR_LOCKED: &str = "Atlas is locked right now. Unlock it, then try again.";
 /// "Hear it" on a PC whose backend has no such route yet - the same words on
 /// the phone (CustomVoices.kt `HEAR_UPDATE`; custom-voices.js too).
 pub(crate) const HEAR_UPDATE: &str =
-    "Your PC cannot play voice samples yet. In PowerShell on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis.";
+    "Your PC cannot play voice samples yet. In PowerShell on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Atlas.";
 /// Asking for a card, or loosening, while the event stream is stale.
 pub(crate) const HELD_STALE: &str =
-    "The connection to Jarvis is catching up, so this cannot be sent until it does. \
-     Anything that only makes Jarvis stricter still works.";
+    "The connection to Atlas is catching up, so this cannot be sent until it does. \
+     Anything that only makes Atlas stricter still works.";
 /// A slot the page named is not held (sent already, discarded, too old).
 pub(crate) const NOT_HELD: &str =
     "A recording is no longer held on this PC (it was sent, cancelled or over 30 \
@@ -237,7 +237,7 @@ pub fn start_voice_sample(
     // so they cannot deadlock.
     if talk.busy() {
         return Err(
-            "The Jarvis bar's talk button is using the microphone. Let go of it first.".to_string(),
+            "The Atlas bar's talk button is using the microphone. Let go of it first.".to_string(),
         );
     }
     if state.recording() {
@@ -1003,7 +1003,7 @@ pub(crate) fn voice_id(v: &str) -> Result<&str, String> {
     if ok {
         Ok(v)
     } else {
-        Err("That is not one of Jarvis's voices.".to_string())
+        Err("That is not one of Atlas's voices.".to_string())
     }
 }
 
@@ -1712,7 +1712,7 @@ mod tests {
         assert_eq!(
             &ids[..2],
             ["mix_ashby", "mix_clara"],
-            "made for Jarvis, first"
+            "made for Atlas, first"
         );
         for id in &ids {
             assert_eq!(

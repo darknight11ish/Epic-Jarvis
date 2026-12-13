@@ -70,7 +70,7 @@ def main() -> int:
 
     print("\n--- the answer still shows once, and History still keeps it ---")
     check("the answer is still rendered (the guard only stops the re-send)",
-          'node.textContent = full' in src and 'addMessage("jarvis", full)' in src)
+          'node.textContent = full' in src and 'addMessage("atlas", full)' in src)
     check("the page still sends its conversation id, so the PC still records the chat",
           "conversation_id: S.conversationId" in src)
 
@@ -92,7 +92,7 @@ def main() -> int:
     check("the typed send path no longer speaks",
           "voice.speak(aloud ? full :" not in src)
     check("the answer still renders before anything else can happen",
-          'node.textContent = full' in src and 'addMessage("jarvis", full)' in src)
+          'node.textContent = full' in src and 'addMessage("atlas", full)' in src)
     check("the answer is still shown once, and History still keeps it",
           "conversation_id: S.conversationId" in src)
     check("the page still imports the bar's own rule for its PER-ANSWER speaker",

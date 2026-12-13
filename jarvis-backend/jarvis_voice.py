@@ -1043,7 +1043,7 @@ LIVE_VOICE_STARTED = "live_voice"
 TALK_TYPE_OFF = "off"
 TALK_TYPE_ON = "on"
 TALK_TO_TYPE = (TALK_TYPE_OFF, TALK_TYPE_ON)
-#: A second "hey Jarvis" detector ("Better voice", the owner's group of
+#: A second wake-word detector ("Better voice", the owner's group of
 #: 2026-09-28). `one`: openWakeWord alone decides, as it always has (the
 #: default - nothing changes until the owner chooses). `both`: a wake also
 #: needs microWakeWord's own "hey Jarvis" model (jarvis_microwake.py) to hear
@@ -1177,7 +1177,7 @@ def setting_blocker(key: str, value: str) -> str:
     if key == "wake_confirm" and value == WAKE_BOTH:
         st = _microwake_status()
         if not st.get("available"):
-            return ("the second \"hey Jarvis\" detector (microWakeWord) is not installed on "
+            return ("the second wake-word detector (microWakeWord) is not installed on "
                     "this PC, so it cannot be switched on: "
                     + str(st.get("why") or "unknown reason"))
     if key == "voice_id_model" and value == MODEL_RESNET:
@@ -2774,7 +2774,7 @@ def status() -> dict:
         "live_end": s["live_end"],
         # Talk-to-type on the PC (2026-09-28): "off" (the default) or "on".
         "talk_to_type": s["talk_to_type"],
-        # "Better voice" (2026-09-28): the second "hey Jarvis" detector
+        # "Better voice" (2026-09-28): the second wake-word detector
         # ("one" / "both") and the stronger voice-ID model ("titanet" /
         # "resnet221"). docs/JARVIS-API.md section 80.
         "wake_confirm": s["wake_confirm"],

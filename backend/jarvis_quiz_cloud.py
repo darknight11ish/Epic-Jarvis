@@ -133,9 +133,9 @@ STATE_WORDS = {
 #: exception.
 CLASSES = {
     "bad_request": (400, "That request was not understood. Nothing was sent."),
-    "bad_service": (400, "There is no such service. Leave it empty and Jarvis picks the "
+    "bad_service": (400, "There is no such service. Leave it empty and Atlas picks the "
                          "cheapest one that is set up."),
-    "outside_text_turn": (409, "Jarvis has just read outside text or private things in this "
+    "outside_text_turn": (409, "Atlas has just read outside text or private things in this "
                                "conversation, so it will not send a quiz anywhere now. Start "
                                "from the Quiz page."),
     "quiz_not_found": (404, "That quiz is not open any more (it may have ended or timed out)."),
@@ -146,9 +146,9 @@ CLASSES = {
     "quiz_private": (409, "This quiz is marked private, so it stays on this PC."),
     "private_material": (409, "This quiz touches money, health, a password, an account or ID "
                               "number, or another private thing, so it stays on this PC."),
-    "private_unchecked": (409, "Jarvis could not check whether this quiz has private things in "
+    "private_unchecked": (409, "Atlas could not check whether this quiz has private things in "
                                "it, so it stays on this PC."),
-    "outside_source_refused": (409, "This quiz was made from text Jarvis did not write or "
+    "outside_source_refused": (409, "This quiz was made from text Atlas did not write or "
                                     "receive from you, other than YouTube captions, so it stays "
                                     "on this PC."),
     "too_big": (409, "This quiz is too big to send in one go. Its marks stay on this PC."),
@@ -158,7 +158,7 @@ CLASSES = {
     "request_waiting": (409, "A grading card is already waiting. Answer it first."),
     "tier_not_ask": (503, "This needs your yes every time, but the settings file says "
                           "otherwise, so it is switched off."),
-    "card_unavailable": (503, "Jarvis could not raise the approval card. Nothing was sent."),
+    "card_unavailable": (503, "Atlas could not raise the approval card. Nothing was sent."),
     "request_not_found": (404, "That grading request is not open any more. Start a new one."),
     "already_started": (409, "It is already being sent and can no longer be cancelled."),
     # ---- failures after a yes (shown as a failed request's message) ----
@@ -166,11 +166,11 @@ CLASSES = {
     "quiz_changed": (200, "The quiz changed after the card was shown (an answer was added or "
                           "it went private), so nothing was sent. Start again to see a new "
                           "card."),
-    "service_missing": (200, "This PC's Jarvis does not have the cloud services set up "
+    "service_missing": (200, "This PC's Atlas does not have the cloud services set up "
                              "(jarvis_chatbot_api.py) - run apply-patches.ps1 on the PC. "
                              "Nothing was sent."),
     "cloud_unreadable": (200, "The service answered, but not with one mark for each question, "
-                              "so Jarvis used none of it. Your marks were not changed."),
+                              "so Atlas used none of it. Your marks were not changed."),
     "cloud_failed": (200, "The cloud service could not mark the quiz. Your marks were not "
                           "changed."),
     "cloud_timeout": (200, "The cloud service took too long to answer. Your marks were not "
@@ -244,7 +244,7 @@ def _egress_refusal(url: str, payload, surface: str) -> str:
         import jarvis_egress_gate as gate
         decision = gate.check_egress("jarvis_quiz_cloud", url, payload, surface)
     except Exception:
-        return ("Nothing was sent: Jarvis could not check whether this quiz may leave "
+        return ("Nothing was sent: Atlas could not check whether this quiz may leave "
                 "this PC, so it kept it here.")
     return "" if decision.allowed else decision.words
 
@@ -357,7 +357,7 @@ def card(exp: dict, lane: dict, message: str) -> str:
         "This bends the rule that your study words stay on this PC, for this one quiz only. "
         f"Your PC will contact {lane['host']}, with your {lane['company']} key (the key goes "
         "there and nowhere else). What you send is kept under that company's own terms, "
-        "and it costs a little on your account: Jarvis stops before a message that could pass "
+        "and it costs a little on your account: Atlas stops before a message that could pass "
         "the monthly money limit you set. It cannot be taken back.",
     ]
     if exp.get("provenance") == "outside":
@@ -428,7 +428,7 @@ def _how_to_set_up(api) -> str:
         if pr and p.cap_field and (best is None or pr[0] + pr[1] < best[0]):
             best = (pr[0] + pr[1], p)
     p = best[1] if best else next(iter(api.PRESETS.values()))
-    return ("For example, in PowerShell in Jarvis's folder: "
+    return ("For example, in PowerShell in Atlas's folder: "
             + api.KEY_LINE.format(short=p.short) + " and then "
             + api.LIMIT_LINE.format(short=p.short, amount=5) + ".")
 

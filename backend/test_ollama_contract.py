@@ -590,7 +590,7 @@ def t_missing_expected_is_reported_flatly():
 def t_a_complete_list_is_understood():
     report = OC.classify({"capabilities": ["completion", "tools", "vision",
                                            "thinking"]}, model="m")
-    check("UNDERSTOOD: a list Jarvis fully knows, with nothing absent",
+    check("UNDERSTOOD: a list Atlas fully knows, with nothing absent",
           report.verdict == OC.UNDERSTOOD, f"verdict={report.verdict!r}")
     check("UNDERSTOOD: nothing unknown and nothing missing are reported",
           report.unknown == () and report.missing == (),
@@ -605,9 +605,9 @@ def t_a_complete_list_is_understood():
 
 def t_unknown_capabilities_are_news_not_an_error():
     report = OC.classify({"capabilities": ["completion", "tools", "audio"]}, model="m")
-    check("UNKNOWN: a name Jarvis has never heard of is reported as news",
+    check("UNKNOWN: a name Atlas has never heard of is reported as news",
           report.verdict == OC.UNKNOWN_CAPABILITIES, f"verdict={report.verdict!r}")
-    check("UNKNOWN: only the new name is named, not the ones Jarvis knows",
+    check("UNKNOWN: only the new name is named, not the ones Atlas knows",
           report.unknown == ("audio",), f"unknown={report.unknown!r}")
     check("UNKNOWN: the sentence says it is not an error",
           "not an error" in report.note, f"note={report.note!r}")
@@ -790,7 +790,7 @@ def t_a_new_version_does_not_forget_what_a_model_can_do():
            "model_info": {"clip.has_vision_encoder": True}}
     high = {"capabilities": ["completion"], "version": "99.9.9",
             "model_info": {"clip.has_vision_encoder": True}}
-    check("a new Ollama version does not make Jarvis forget that the model can "
+    check("a new Ollama version does not make Atlas forget that the model can "
           "see pictures",
           OC.classify(low, model="m").missing == OC.classify(high, model="m").missing
           == ("vision",),
@@ -865,7 +865,7 @@ def t_the_report_is_a_plain_sentence():
     line = OC.text(missing_report)
     check("the sentence names the model it is about",
           line.startswith("qwen3:8b: "), f"{line!r}")
-    check("the sentence says plainly that Jarvis will under-use the model",
+    check("the sentence says plainly that Atlas will under-use the model",
           "under-use" in line, f"{line!r}")
     check("the sentence names the capability that is being missed",
           "vision" in line, f"{line!r}")

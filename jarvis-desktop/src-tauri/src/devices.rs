@@ -71,20 +71,20 @@ pub(crate) const ADDRESS_KEY: &str = "pair_phone_address";
 
 /// What a PC whose backend has no `jarvis_devices.py` answers (a 404 - the
 /// route is not there, design 6).
-pub(crate) const PAIRING_MISSING: &str = "Your PC's Jarvis cannot pair phones by QR code yet - \
+pub(crate) const PAIRING_MISSING: &str = "Your PC's Atlas cannot pair phones by QR code yet - \
      run apply-patches.ps1 on this PC. Until then, your phone keeps using the old shared key \
      (Settings, Connection).";
 
 const STALE: &str =
-    "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+    "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. Update the \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
 /// The QR text did not have the design's shape (8.4). The session is
 /// cancelled rather than a picture drawn of something unexpected.
-pub(crate) const NOT_A_CODE: &str = "That is not a Jarvis pairing code.";
-pub(crate) const NEWER_CODE: &str = "This code is from a newer Jarvis - update the app.";
+pub(crate) const NOT_A_CODE: &str = "That is not an Atlas pairing code.";
+pub(crate) const NEWER_CODE: &str = "This code is from a newer Atlas - update the app.";
 
 /// A device key refused because the owner removed it (design 5.3). The
 /// design's sentence speaks to a phone; this app is a computer, so it says
@@ -92,14 +92,14 @@ pub(crate) const NEWER_CODE: &str = "This code is from a newer Jarvis - update t
 /// by pairing (only phones pair), so this is a key typed into Settings by
 /// hand.
 pub(crate) const KEY_REMOVED: &str = "The key this app uses was removed on the PC running \
-     Jarvis, so Jarvis no longer answers it. In Settings, Connection, clear the token to go \
-     back to Jarvis's own.";
+     Atlas, so Atlas no longer answers it. In Settings, Connection, clear the token to go \
+     back to Atlas's own.";
 
 /// The old shared key, used from another computer after the owner retired
 /// it (design 5.3). Only a Jarvis Desktop on a DIFFERENT computer can hit
 /// this: from the PC itself the shared key always works (design 2.3).
 pub(crate) const SHARED_RETIRED: &str = "This computer was using the old shared key, which \
-     has been retired on the PC running Jarvis, so Jarvis no longer answers it from here. On \
+     has been retired on the PC running Atlas, so Atlas no longer answers it from here. On \
      that PC, open Settings, Devices, and press Bring it back.";
 
 /// The design's 409 `uses_it_yourself` sentence (6.4), for an answer that

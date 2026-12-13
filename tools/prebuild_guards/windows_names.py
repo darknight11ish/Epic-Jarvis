@@ -196,7 +196,7 @@ def sanitize_upload_name(raw_name: str, *,
     if ext not in allowed_extensions:
         allowed = ", ".join(sorted(allowed_extensions))
         shown = ext if ext else "(no extension)"
-        _refuse(f"Jarvis can only keep these kinds of file from a project "
+        _refuse(f"Atlas can only keep these kinds of file from a project "
                 f"upload: {allowed}. This name ends in {shown}, which is not one "
                 f"of them. Please choose a document and try again.")
     stem = name[:-len(ext)].rstrip(" .")

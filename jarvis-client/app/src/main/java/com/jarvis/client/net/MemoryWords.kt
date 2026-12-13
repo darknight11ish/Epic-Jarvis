@@ -46,12 +46,12 @@ object MemoryWords {
     const val OVERNIGHT = "Overnight tidying"
     // The overnight tidy is built since 2026-09-28 (backend/jarvis_tidy.py):
     // review cards only, once a day, while this switch is on.
-    const val OVERNIGHT_ON = "on - once a day Jarvis may ask about facts that look out of date (review cards only)"
+    const val OVERNIGHT_ON = "on - once a day Atlas may ask about facts that look out of date (review cards only)"
     const val OVERNIGHT_OFF = "off"
 
     /** What turning the overnight tidy on and off says - the desktop's brain.js
      *  OVERNIGHT_ON_SAID / OVERNIGHT_OFF_SAID, word for word. */
-    const val OVERNIGHT_ON_SAID = "Overnight tidying is on. Once a day Jarvis may ask about facts that " +
+    const val OVERNIGHT_ON_SAID = "Overnight tidying is on. Once a day Atlas may ask about facts that " +
         "look out of date, with review cards. Nothing changes without your yes."
     const val OVERNIGHT_OFF_SAID = "Overnight tidying is off. No more cards from it."
     const val OVERNIGHT_TURN_OFF = "Turn off overnight tidying"
@@ -63,7 +63,7 @@ object MemoryWords {
     const val SAID_AGAIN_NONE = "nothing yet"
     const val REPEATS = "Repeated cards dropped"
     const val REASON_PREFIX = "Not saved automatically: "
-    const val OLDER_NEWS_START = "It sounds older than what Jarvis knows"
+    const val OLDER_NEWS_START = "It sounds older than what Atlas knows"
     const val NO_LONGER_USED = "no longer used"
     const val TRUE_THEN = "true then"
     const val NO_LONGER_TRUE = "no longer true"

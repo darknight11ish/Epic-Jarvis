@@ -543,7 +543,7 @@ def _other_sources(environ, desktop_store, *, always_desktop: bool = True) -> li
         return out
     lead = ("The desktop app has a token of its own saved (typed into its Settings). "
             if has else "")
-    out.append(lead + "When the desktop app starts Jarvis, it passes a token typed into its "
+    out.append(lead + "When the desktop app starts Atlas, it passes a token typed into its "
                "Settings to the backend, which then uses that one instead. 'forget' cannot "
                "remove it: clear it in the desktop app's Settings first.")
     return out
@@ -577,7 +577,7 @@ def _main(argv, *, store=None, desktop_store=None, environ=None) -> int:
         print(f"Credential Manager refused: {e}")
         return 1
     if tok is None:
-        print("There is no saved token in Credential Manager yet. Start Jarvis once and it "
+        print("There is no saved token in Credential Manager yet. Start Atlas once and it "
               "makes one.", file=note_to)
         for n in _other_sources(env, desktop_store):
             print(n, file=note_to)

@@ -261,11 +261,11 @@ check("a card with the change in its detail still approves normally", () => {
   // The sibling escalation card sends two extra keys - it must keep Approve too.
   const esc = hud.apprCardHtml({ id: "d2", action: "change_own_config",
     detail: JSON.stringify({
-      text: "Jarvis may send a hard question to the cloud without asking first.",
+      text: "Atlas may send a hard question to the cloud without asking first.",
       costs_money: "cloud", pid: "openai",
     }) }, 0);
   assert.match(esc, /class="yes"/);
-  assert.match(esc, /Jarvis may send a hard question to the cloud/);
+  assert.match(esc, /Atlas may send a hard question to the cloud/);
   // A command, and a plan carried as {"text": ...}, are readable word for word.
   assert.match(hud.apprCardHtml({ id: "d3", action: "run_shell_on_host",
     detail: "rm -rf ~/Documents" }, 0), /class="yes"/);

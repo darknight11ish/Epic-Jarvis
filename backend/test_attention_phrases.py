@@ -189,14 +189,14 @@ def t_the_brief_hour_is_read_the_way_people_say_it():
               (text, AR._digest_hour()))
         check(f"{why}: and the answer names the time",
               f"{hour:02d}:00" in says(r), says(r))
-    check("moving the brief never touches how often Jarvis speaks",
+    check("moving the brief never touches how often Atlas speaks",
           AR._limit() == 3, AR._limit())
 
 
 def t_only_whole_sentences_count():
     fresh()
     AR.configure(gate=None, tier_of=None)
-    for text in ("let jarvis speak", "speak up", "the brief", "speak up sometimes",
+    for text in ("let atlas speak", "speak up", "the brief", "speak up sometimes",
                  "speak up a lot", "the brief at some point"):
         check(f"{text!r} is not treated as a setting",
               not Q.is_command(text), text)

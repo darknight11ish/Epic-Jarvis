@@ -198,7 +198,7 @@
     },
     {
       "card_only": false,
-      "message": "Jarvis wants your OK for \"some tool nobody classified\"\nnot classified, so treated as the worst case",
+      "message": "Atlas wants your OK for \"some tool nobody classified\"\nnot classified, so treated as the worst case",
       "name": "not in the gate's table: unclassified",
       "risky": true,
       "row": {
@@ -212,7 +212,7 @@
           "deny_ok": true,
           "full": "not classified, so treated as the worst case. nothing has happened yet.",
           "summary": "not classified, so treated as the worst case.",
-          "title": "Jarvis wants your OK for \"some tool nobody classified\"",
+          "title": "Atlas wants your OK for \"some tool nobody classified\"",
           "weight": "heavy"
         },
         "prompt": "tool some_tool_nobody_classified {}",

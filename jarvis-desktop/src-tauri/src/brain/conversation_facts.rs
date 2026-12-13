@@ -26,10 +26,10 @@ use crate::commands;
 /// What the page is told by a PC whose backend cannot list a chat's facts
 /// yet (no update since 2026-09-28): it deletes the chat as before.
 pub(crate) const CONVERSATION_FACTS_MISSING: &str =
-    "This PC's Jarvis cannot list the facts a chat taught yet - run apply-patches.ps1 on the \
+    "This PC's Atlas cannot list the facts a chat taught yet - run apply-patches.ps1 on the \
      PC to update it.";
 
-const UNREADABLE: &str = "Jarvis answered, but not in a way this app can read. \
+const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
 
 /// The query for one conversation, or why not: the shape JARVIS-API.md

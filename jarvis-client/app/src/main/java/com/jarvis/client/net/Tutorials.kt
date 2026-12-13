@@ -38,7 +38,7 @@ object Tutorials {
 
     // The labels, word for word the desktop's.
     const val HEADING = "Tutorials"
-    const val INTRO_OFFER = "New here? Start with what Jarvis is"
+    const val INTRO_OFFER = "New here? Start with what Atlas is"
     const val FAQ_HEADING = "Questions and answers"
     const val NEXT = "Next"
     const val BACK = "Back"
