@@ -484,19 +484,80 @@ def _busy_items(now: float) -> list:
     return out
 
 
+#: Everyday names for the background jobs this PC knows how to run (2026-12-13,
+#: the owner's screenshot: a floating box that said only "A background job",
+#: with nothing under it, for a long time). A name here is a fixed phrase, never
+#: the job's label - the label can be the owner's own words, and this list is
+#: read by an always-on-top box anyone near the screen can see.
+JOB_NAMES = {
+    "watch_github": "Checking GitHub for news",
+    "watch_repos": "Checking your GitHub projects",
+    "watch_pr_checks": "Checking a pull request's tests",
+}
+
+
+def job_name(handler: str) -> str:
+    """The everyday name of a job body, or a plain one built from its code name.
+
+    A body this table has not heard of still says which one it is: its code
+    name with the underscores read as spaces ("A background job: send report"),
+    which beats a title that names nothing.
+    """
+    handler = str(handler or "").strip()
+    if handler in JOB_NAMES:
+        return JOB_NAMES[handler]
+    words = " ".join(handler.replace("_", " ").replace("-", " ").split())[:60]
+    return f"A background job: {words}" if words else "A background job"
+
+
+def _stuck_words(quiet: float) -> str:
+    minutes = max(1, int(quiet // 60))
+    return (f"No word from it for {minutes} min, so it may be stuck. "
+            "You can cancel it in Work.")
+
+
 def _job_items(now: float) -> list:
-    """Background jobs the job queue is running (not plan tasks: those are above)."""
+    """Background jobs the job queue is running (not plan tasks: those are above).
+
+    Each one says which job it is and how long it has run. When the job has not
+    reported in for longer than the queue itself allows
+    (`[jobs] stale_running_seconds`, the line `jarvis_jobs` uses to decide a run
+    died), it says it may be stuck - the same judgement, said out loud, instead
+    of a box that sits there with nothing in it.
+    """
     jarvis_jobs = sys.modules.get("jarvis_jobs")
     if jarvis_jobs is None:
         return []        # not open in this process: reading would create its database
-    rows = jarvis_jobs._read("SELECT handler, started FROM jobs WHERE state='running'")
+    rows = jarvis_jobs._read(
+        "SELECT handler, started, heartbeat, created FROM jobs WHERE state='running'")
+    try:
+        stale = float(jarvis_jobs._stale_seconds())
+    except Exception:
+        stale = 900.0
     out = []
     for r in rows:
         if r["handler"] == getattr(jarvis_jobs, "PLAN_HANDLER", None):
             continue
-        started = r["started"] if "started" in r.keys() else None
-        out.append(_item("job", "A background job",
-                         elapsed=None if not started else max(0.0, now - float(started))))
+        keys = r.keys()
+
+        def stamp(name):
+            try:
+                v = r[name] if name in keys else None
+                return None if v is None else float(v)
+            except (TypeError, ValueError):
+                return None
+
+        # A running row should always carry `started`; if it somehow does not,
+        # the next best start is its last sign of life, then when it was made -
+        # an honest lower bound beats a blank line.
+        began = stamp("started") or stamp("heartbeat") or stamp("created")
+        item = _item("job", job_name(r["handler"]),
+                     elapsed=None if began is None else max(0.0, now - began))
+        last = stamp("heartbeat") or stamp("started")
+        if last is not None and now - last > stale:
+            item["stuck"] = True
+            item["note"] = _stuck_words(now - last)
+        out.append(item)
     return out
 
 
