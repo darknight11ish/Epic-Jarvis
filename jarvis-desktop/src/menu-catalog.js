@@ -661,8 +661,7 @@ export const MENUS = [
     "title": "Show me where to click",
     "about": "Outlines a button in another program so you can press it yourself.",
     "apps": [
-      "desktop",
-      "phone"
+      "desktop"
     ],
     "area": "settings",
     "view": "",
