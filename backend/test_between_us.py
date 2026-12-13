@@ -245,9 +245,22 @@ def t_no_manner_passed_reads_the_saved_manner():
         check("manner cannot be read: nothing is filtered, as before", joke in ids, ids)
     finally:
         M._saved_manner = real
-    src = (REPO / "jarvis-backend" / "jarvis_hud.py").read_text(encoding="utf-8")
+    # Walk the chat path's code rather than match its text: the HUD binds
+    # `_pin = getattr(jarvis_memory, "with_profile", None)` and calls it with
+    # the store, the hits and the limit, and no `manner` - the case above.
+    import ast
+    tree = ast.parse((REPO / "jarvis-backend" / "jarvis_hud.py").read_text(encoding="utf-8"))
+    bound = {t.id for n in ast.walk(tree) if isinstance(n, ast.Assign)
+             and isinstance(n.value, ast.Call) and isinstance(n.value.func, ast.Name)
+             and n.value.func.id == "getattr" and len(n.value.args) >= 2
+             and isinstance(n.value.args[1], ast.Constant)
+             and n.value.args[1].value == "with_profile"
+             for t in n.targets if isinstance(t, ast.Name)}
+    calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call)
+             and isinstance(n.func, ast.Name) and n.func.id in bound]
     check("the chat path still calls with_profile with NO manner - the case this covers",
-          "_pin(jarvis_memory.store(), hits, MEMORY_K)" in src)
+          bool(calls) and all(len(c.args) == 3 and not any(k.arg == "manner" for k in c.keywords)
+                              for c in calls), [ast.dump(c)[:120] for c in calls])
 
 
 def t_memory_search_tool_honours_manner():
