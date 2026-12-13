@@ -1501,11 +1501,16 @@ permissions = [
 # are hidden.
 [[set]]
 identifier = "brain-workout"
-description = "Read, save or clear the owner's own workout style and settings - no card, nothing learned, every change held on a stale link, the words hidden with the private lists."
+description = "Read, save or clear the owner's own workout style and settings, read, add or delete workout log entries, and read progress and next-session ideas - no card, nothing learned, every change held on a stale link, the words and notes hidden with the private lists."
 permissions = [
   "allow-brain-workout",
   "allow-brain-workout-save",
   "allow-brain-workout-clear",
+  "allow-brain-workout-log",
+  "allow-brain-workout-log-add",
+  "allow-brain-workout-log-delete",
+  "allow-brain-workout-progress",
+  "allow-brain-workout-ideas",
 ]
 
 # Activity heatmap and balance chart (docs/GOALS-PROGRESS-DESIGN.md part C;

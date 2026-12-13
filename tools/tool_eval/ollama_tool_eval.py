@@ -316,6 +316,21 @@ def converse(model, messages, offer, max_opens=2):
     return r
 
 
+def playbook_hook():
+    """(function, info) for --playbook, or (None, the reason in plain words)."""
+    try:
+        import jarvis_playbook as PB
+    except Exception as exc:
+        return None, f"The playbook module could not be loaded ({exc.__class__.__name__})."
+    kept = PB.notes(state="kept", limit=PB.MAX_NOTES)
+    if not kept:
+        return None, "No playbook notes are kept, so there is nothing to measure."
+
+    def block(question):
+        return PB.reference_for(question, live_only=False)
+    return block, {"fingerprint": PB.fingerprint(), "kept": len(kept)}
+
+
 def start(user_text, *, spoken=False, manner=None):
     msgs = [{"role": "user", "content": user_text}]
     return frame(msgs, spoken=spoken, manner=manner)
@@ -330,8 +345,13 @@ def frame(msgs, *, spoken=False, manner=None):
             out = AG.with_manner_note(out, manner)
         if spoken:
             out = AG.with_spoken_note(out)
-    return [{"role": "system", "content": SYSTEM}] + [m for m in out
-                                                      if m.get("content") != SYSTEM]
+    head = [{"role": "system", "content": SYSTEM}]
+    if PLAYBOOK is not None:
+        first = next((m.get("content") for m in out if m.get("role") == "user"), "")
+        block = PLAYBOOK(first or "")
+        if block:
+            head.append({"role": "system", "content": block})
+    return head + [m for m in out if m.get("content") != SYSTEM]
 
 
 # --------------------------------------------------------------------------
@@ -372,6 +392,16 @@ def repair_messages(msgs, r):
 #: Set by --no-nudge: measure a turn WITHOUT the shipping no-call nudge, so one
 #: run before and one after show what the nudge is worth.
 NO_CALL_NUDGE_OFF = False
+
+#: Set by --playbook (2026-12-12): a function(question) -> the reference block
+#: the owner's KEPT playbook notes would add for that question
+#: (jarvis_playbook.reference_for with live_only=False), so one run measures
+#: the kept notes before they may go live. None = off, the old run unchanged.
+#: This is the verifier reading the producer's notes, never the other way round.
+PLAYBOOK = None
+#: The kept set this run tested: {"fingerprint", "kept"}, saved with the run so
+#: tools/tool_eval/playbook_gate.py can record its verdict for exactly that set.
+PLAYBOOK_INFO = None
 
 
 def with_no_call_nudge(model, utt, offer, r):
@@ -907,6 +937,8 @@ def save(runs, path=RESULTS):
            "what": "tools/tool_eval/ollama_tool_eval.py - pick, ask, multi, injection, "
                    "behaviour; full list vs short list",
            "models": runs}
+    if PLAYBOOK_INFO is not None:
+        doc["playbook"] = dict(PLAYBOOK_INFO)
     text = json.dumps(doc, indent=1, ensure_ascii=False)
     with open(path, "w", encoding="utf-8") as f:
         f.write(text)
@@ -993,12 +1025,27 @@ def main(argv=None):
                     help=f"test a model that loads with fewer than {MIN_CONTEXT} tokens anyway")
     ap.add_argument("--no-nudge", action="store_true",
                     help="measure without the no-call nudge (for a before/after run)")
+    ap.add_argument("--playbook", action="store_true",
+                    help="add the reference notes the owner KEPT in the playbook, the way "
+                         "Atlas would, to measure them before they go live; needs --out, "
+                         "then run playbook_gate.py on that file")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args(argv)
-    global NO_CALL_NUDGE_OFF
+    global NO_CALL_NUDGE_OFF, PLAYBOOK, PLAYBOOK_INFO
     NO_CALL_NUDGE_OFF = bool(a.no_nudge)
     if a.selftest:
         return selftest()
+    if a.playbook:
+        # A run with notes in it must never become the record the backend reads
+        # or the baseline: it is measured AGAINST the baseline.
+        if not a.out or os.path.abspath(a.out) == os.path.abspath(RESULTS):
+            print("--playbook needs its own --out file (it is compared with the baseline, "
+                  "never saved as the result the backend reads).")
+            return 2
+        PLAYBOOK, PLAYBOOK_INFO = playbook_hook()
+        if PLAYBOOK is None:
+            print(PLAYBOOK_INFO)
+            return 2
     if not a.url.startswith(("http://127.0.0.1", "http://localhost")):
         print("Only a local Ollama address is allowed.")
         return 2
