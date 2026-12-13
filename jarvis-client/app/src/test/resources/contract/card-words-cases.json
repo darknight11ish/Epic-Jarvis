@@ -619,6 +619,10 @@
       "title": "Atlas wants to add to your to-do list"
     },
     {
+      "action": "tool_update_undo",
+      "title": "Atlas wants to undo the last tool update"
+    },
+    {
       "action": "topic_loosen",
       "title": "Atlas wants to turn a private topic back on, or let it learn or be used again"
     },
@@ -2489,6 +2493,18 @@
       "notice": {
         "title": "Atlas wants to add to your to-do list",
         "summary": "Atlas wants to add to your to-do list.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "tool_update_undo",
+      "notice": {
+        "title": "Atlas wants to undo the last tool update",
+        "summary": "Atlas wants to undo the last tool update.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",

@@ -10628,6 +10628,17 @@ _TOOL_UPDATE_APPLY = re.compile(
     r"|(?:the\s+)?(?P<name>[a-z0-9][a-z0-9._:/-]*)\s+(?P<k>package|model))"
     r"(?:\s+please)?\??$")
 
+#: "Undo the tool update" (2026-12-13): puts the Python packages back to the
+#: versions saved just before the last update (`jarvis_tool_updates.request_undo`,
+#: ONE card listing every package and version). Names the tool update, so a bare
+#: "undo that" keeps its own meaning.
+_TOOL_UPDATE_UNDO = re.compile(
+    r"^(?:(?:can|could|would|will)\s+(?:you|jarvis|atlas)\s+)?(?:please\s+)?"
+    r"(?:(?:undo|revert|reverse|roll\s*back)\s+(?:(?:the|my|that|your)\s+)?"
+    r"(?:(?:last|latest|recent)\s+)?(?:tools?|python\s+packages?|packages?)\s+updates?"
+    r"|put\s+(?:my|the|your)\s+(?:tools?|python\s+packages?)\s+back)"
+    r"(?:\s+please)?\??$")
+
 _CAP_CAN_YOU_NAMED = (
     # "Can you send a file from my PC to my phone?" - the mirror of the
     # phone->PC sentence above: the `file-from-pc` row describes this direction
@@ -11616,6 +11627,31 @@ def _run_tool_updates_apply_chat(f: dict) -> "Result":
             f"{s.get('name')} ({s.get('why')})" for s in out["skipped"]) + ".")
     words.append(str(out.get("not_updated") or ""))
     return Result(" ".join(w for w in words if w), "tool_updates_apply")
+
+
+def _run_tool_updates_undo_chat(f: dict) -> "Result":
+    """"Undo the tool update" (2026-12-13): ONE card listing every Python
+    package and the exact version it goes back to, from the list saved just
+    before the last update. Nothing changes without that card's yes."""
+    try:
+        import jarvis_tool_updates as TU
+        undo = TU.request_undo
+    except Exception:
+        return Result("This PC's tool updater cannot undo an update yet, so nothing was "
+                      "changed. Updating Atlas brings it.", "tool_updates_undo")
+    try:
+        code, out = undo({})
+    except Exception as exc:
+        return Result(f"The undo could not start ({type(exc).__name__}), so nothing was "
+                      "changed.", "tool_updates_undo")
+    if code >= 400 or not out.get("ok"):
+        return Result(f"Nothing was changed: {out.get('error') or 'it was refused'}.",
+                      "tool_updates_undo")
+    plan = out.get("plan") or {}
+    n = len(plan.get("restore") or ()) + len(plan.get("remove") or ())
+    return Result(f"I raised one approval card. It lists all {n} package(s) and the exact "
+                  "version each goes back to. Nothing changes unless you say yes. "
+                  f"{out.get('words') or ''}".strip(), "tool_updates_undo")
 
 
 def _tool_updates_words(report: dict) -> str:
@@ -14699,6 +14735,8 @@ def _explicit_feature_question(raw) -> Optional[Intent]:
     # 4), before the explicit "feature" shapes because these sentences do not
     # say "feature". Each lead is a named question (see `_CAP_CAN_YOU_NAMED`)
     # and this lane runs last, so it cannot take a sentence an action path owns.
+    if _TOOL_UPDATE_UNDO.match(text):
+        return Intent("tool_updates_undo", {})
     _mu = _TOOL_UPDATE_APPLY.match(text)
     if _mu:
         _g = (_mu.group("grp") or _mu.group("k") or "").split()[0]
@@ -42946,6 +42984,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_tool_updates_chat(f)
     if n == "tool_updates_apply":
         return _run_tool_updates_apply_chat(f)
+    if n == "tool_updates_undo":
+        return _run_tool_updates_undo_chat(f)
     if n == "note_rename":
         return _run_note_rename(f)
     if n == "note_move":

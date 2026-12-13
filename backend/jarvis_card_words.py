@@ -433,6 +433,8 @@ TITLES = {
     "office_create_file": "make a new spreadsheet, document or slide file",
     # Turning a recording into a new transcript file beside it (2026-12-12).
     "recording_transcript_write": "turn a recording into a transcript file",
+    # Putting the Python packages back to before the last tool update (2026-12-13).
+    "tool_update_undo": "undo the last tool update",
     # Atlas's trash bin (2026-12-13).
     "trash_delete_for_good": "delete things in Atlas's trash for good",
     "trash_keep_shorter": "keep things in Atlas's trash for less time",
@@ -711,6 +713,8 @@ SUMMARY = {
     "office_create_file": "make a new spreadsheet, document or slide file",
     # Turning a recording into a new transcript file beside it (2026-12-12).
     "recording_transcript_write": "turn a recording into a transcript file",
+    # Putting the Python packages back to before the last tool update (2026-12-13).
+    "tool_update_undo": "undo the last tool update",
     # Atlas's trash bin (2026-12-13).
     "trash_delete_for_good": "delete things in Atlas's trash for good",
     "trash_keep_shorter": "keep things in Atlas's trash for less time",
@@ -769,6 +773,8 @@ REPLACE_NOTES = {
     "app_merge_change": ("writes the change shown on the card into the app's files; "
                         "the older version stays in the app's git history, but "
                          "there is no Undo button for it yet"),
+    "tool_update_undo": ("puts the Python packages Atlas runs on back to the versions "
+                         "the card lists; updating them again is the way back"),
 }
 
 #: For a card that marks itself in its DETAIL (a module saying "this one

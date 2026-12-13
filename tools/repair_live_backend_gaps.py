@@ -2138,6 +2138,41 @@ TRANSCRIPT_NO_RULE = Repair(
 )
 
 
+#: Undoing a tool update (jarvis_tool_updates.py, 2026-12-13): ONE card listing
+#: every package and the version it goes back to. Two rows, copied from the
+#: published base's end-of-file block; a live install predates them, and without
+#: them the card would read as an unclassified action that leaves the PC and a
+#: denial would offer a standing "no".
+TOOL_UPDATE_UNDO_RISK = Repair(
+    name="tool-update-undo-risk",
+    filename="jarvis_gate.py",
+    probes=('"tool_update_undo": ("hard", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-13): undoing a tool update.\n"
+        "    # Copied from jarvis-backend/jarvis_gate.py byte for byte.\n"
+        '    "tool_update_undo": ("hard", "local", "puts the Python packages Atlas runs on back to the exact versions the card lists, from the list saved just before the last tool update, and removes the packages that update added; pip downloads those versions from PyPI and changes no other package; nothing of yours is sent, and updating again is the way back"),\n'
+    ),
+    why="without this row the undo card is classified as an unclassified action "
+        "that leaves the PC",
+)
+
+TOOL_UPDATE_UNDO_NO_RULE = Repair(
+    name="tool-update-undo-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"tool_update_undo",  # jarvis_tool_updates.py acts only on tier "ask"',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-13): a denied undo card\n"
+        "    # answers that one undo, never a standing rule.\n"
+        '    "tool_update_undo",  # jarvis_tool_updates.py acts only on tier "ask": ONE card per undo; a denial answers that one undo, never a standing rule (2026-12-13)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing "
+        "rule that stops Atlas ever offering to undo a tool update again",
+)
+
 #: Atlas's trash bin (jarvis_trash.py, 2026-12-13): deleting things in the trash
 #: for good (`trash_delete_for_good`, "no"/"local") and a shorter keep time
 #: (`trash_keep_shorter`, "yes"/"local"). The published base carries the rows in
@@ -2221,6 +2256,7 @@ REPAIRS = {r.name: r for r in (JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESS
                               OFFICE_FILE_TOOL_ACTION, OFFICE_FILE_RISK, OFFICE_FILE_NO_RULE,
                               TRANSCRIPT_TOOL_ACTION, TRANSCRIPT_RISK, TRANSCRIPT_NO_RULE,
                               LOCK_FILE_RISK, LOCK_FILE_NO_RULE,
+                              TOOL_UPDATE_UNDO_RISK, TOOL_UPDATE_UNDO_NO_RULE,
                               TRASH_DELETE_RISK, TRASH_DELETE_NO_RULE,
                               TRASH_SHORTER_RISK, TRASH_SHORTER_NO_RULE,
                               UPLOAD_CARD_ROWS,

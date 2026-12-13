@@ -4423,6 +4423,31 @@ _RISK.update({
 })
 
 # --------------------------------------------------------------------------
+#   Undoing a tool update (jarvis_tool_updates.py, 2026-12-13)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + the repair tool,
+# never a new patch). ONE card listing every Python package and the exact
+# version it goes back to; the module refuses any tier but "ask", like the
+# update's own `modify_own_code` card, and its row is "hard"/"local" like that
+# one. It takes the same two-press guard as that card, in the same category
+# (live code or state). The card also marks itself `replaces` in its detail,
+# so a live gate without the last two entries (they are not carried by
+# tools/repair_live_backend_gaps.py: a live gate may predate both tables) still
+# asks for the second press, under the generic, more cautious words.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "tool_update_undo",  # jarvis_tool_updates.py acts only on tier "ask": ONE card per undo; a denial answers that one undo, never a standing rule (2026-12-13)
+}
+_RISK.update({
+    "tool_update_undo": ("hard", "local", "puts the Python packages Atlas runs on back to the exact versions the card lists, from the list saved just before the last tool update, and removes the packages that update added; pip downloads those versions from PyPI and changes no other package; nothing of yours is sent, and updating again is the way back"),
+})
+_REPLACES_ACTIONS = _REPLACES_ACTIONS | {
+    "tool_update_undo",  # jarvis_tool_updates.py: the Python packages Atlas runs on go back to older versions (2026-12-13)
+}
+_REPLACES_KINDS.update({
+    "tool_update_undo": "replaces_code_or_state",
+})
+
+# --------------------------------------------------------------------------
 #   Emptying the vault's trash from chat (jarvis_vault_tools.py, 2026-12-13)
 # --------------------------------------------------------------------------
 # `vault_delete` op=empty used to be decided under `delete_vault_notes`, whose
