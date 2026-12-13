@@ -410,6 +410,7 @@ SUBSYSTEMS = (
         "key_modules": ("jarvis_calendar", "jarvis_local_calendar", "jarvis_github",
                         "jarvis_review", "jarvis_connect_account"),
         "tests": ("backend/test_calendar.py", "backend/test_local_calendar.py",
+                  "backend/test_calendar_preference.py",
                   "backend/test_calendar_reminders.py",
                   "backend/test_calendar_ics.py",
                   "backend/test_google_calendar.py", "backend/test_google_tasks.py",
