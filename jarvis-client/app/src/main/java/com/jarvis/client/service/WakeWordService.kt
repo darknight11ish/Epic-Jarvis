@@ -329,6 +329,8 @@ class WakeWordService : Service() {
                             spotter.reset()
                             continue
                         }
+                        // The start of the field test's delay log (WakeTiming).
+                        com.jarvis.client.voice.WakeTiming.shared.heard(SystemClock.elapsedRealtime())
                         // An animal's "Try it" playing stops before the rest
                         // of the sentence is recorded.
                         voice.turnStarting()
@@ -544,6 +546,7 @@ class WakeWordService : Service() {
         // How long it had been quiet when the clip went (`waited_ms`,
         // docs/JARVIS-API.md section 17): a number for the PC's delay table.
         val waited = VoiceFlow.trailingQuietMs(clip)
+        com.jarvis.client.voice.WakeTiming.shared.sent(SystemClock.elapsedRealtime(), waited)
         if (!bargeInOn()) return@coroutineScope voice.deliverWakeClip(wav, waited) to null
         // Voice-call mode is entered by listenWhileAnswering when the reply
         // starts (SPEAKING), not here: the PC may take many seconds to check

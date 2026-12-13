@@ -17,6 +17,7 @@ import com.jarvis.client.net.VoiceStrict
 import com.jarvis.client.net.WakeWord
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -836,17 +837,68 @@ class VoiceSession(
         lineSpeaking = true
         try {
             if (_phase.value == Phase.OFF) speaker.arm()
-            when (val said = api.say(text)) {
-                is ApiResult.Ok -> when (val out = said.value) {
-                    is SaidAloud.Audio -> speaker.play(out.wav)
-                    is SaidAloud.NoEngine -> if (out.fallbackOk) runCatching { speaker.speakOnDevice(text) }
-                }
-                is ApiResult.Failed -> Unit
-            }
+            playLine(text, api.say(text))
         } finally {
             lineSpeaking = false
         }
         return true
+    }
+
+    /**
+     * [sayLine], but the PC starts making the sound straight away while
+     * [ready] runs (Jarvis Live starting its microphone), so the line plays
+     * as soon as Live is listening instead of one more PC round trip later.
+     * Nothing is played when [ready] says no; false then. [onPlaying] runs
+     * just before the sound starts (the wake timing log). Like [sayLine],
+     * false too when a reply is being spoken.
+     *
+     * [lineSpeaking] goes up only once [ready] said yes, exactly where
+     * [sayLine] would have raised it, so the Live microphone treats the line
+     * the same way it always did.
+     */
+    suspend fun sayLineAfter(
+        text: String,
+        ready: suspend () -> Boolean,
+        onPlaying: () -> Unit = {},
+    ): Boolean {
+        // On the session's own scope, so a Live start that is refused never
+        // waits for a slow PC to finish making a sound nobody will hear.
+        val sound = if (text.isBlank()) null else scope.async { api.say(text) }
+        val ok = try {
+            ready()
+        } catch (e: Throwable) {
+            sound?.cancel()
+            throw e
+        }
+        if (!ok || sound == null) {
+            sound?.cancel()
+            return ok
+        }
+        if (_phase.value == Phase.SPEAKING) {
+            sound.cancel()
+            return false
+        }
+        lineSpeaking = true
+        try {
+            if (_phase.value == Phase.OFF) speaker.arm()
+            val said = sound.await()
+            onPlaying()
+            playLine(text, said)
+        } finally {
+            sound.cancel()
+            lineSpeaking = false
+        }
+        return true
+    }
+
+    private suspend fun playLine(text: String, said: ApiResult<SaidAloud>) {
+        when (said) {
+            is ApiResult.Ok -> when (val out = said.value) {
+                is SaidAloud.Audio -> speaker.play(out.wav)
+                is SaidAloud.NoEngine -> if (out.fallbackOk) runCatching { speaker.speakOnDevice(text) }
+            }
+            is ApiResult.Failed -> Unit
+        }
     }
 
     /** Jarvis Live: stop the answer being spoken and the one being written (End, a card). */
@@ -1418,6 +1470,12 @@ class VoiceSession(
         lastPlayed = null
         scope.launch { runCatching { refreshFlow() } }
         val result = api.utterance(wav, source, waitedMs)
+        if (source == JarvisApi.SOURCE_WAKE_WORD) {
+            // The field test's delay log (`adb logcat -s AtlasWake`): numbers only.
+            if (WakeTiming.shared.answered(SystemClock.elapsedRealtime())) {
+                WakeTiming.shared.summary()?.let { Log.i(WakeTiming.TAG, it) }
+            }
+        }
         if (result is ApiResult.Failed) {
             setPhase(turn, Phase.OFF)
             setNotice(turn, "Could not reach the desktop to hear that.")

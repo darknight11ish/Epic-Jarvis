@@ -10537,11 +10537,31 @@ object JarvisRuntime {
                     // Started by voice: the session has no chat yet - this
                     // phone names its fresh one, once, so "Move it here" on
                     // the PC carries it on (the chat audit, 2026-09-28).
-                    api.liveWrite(rules.activeBody(chat.conversationIdNow()))
-                    liveRead()
-                    if (beginLiveHere() && awaitLiveListening()) {
-                        voice.sayLine(reply.say)
-                    } else {
+                    val active = api.liveWrite(rules.activeBody(chat.conversationIdNow()))
+                    // The PC answers that write with the session's status, so a
+                    // second round trip to read it is needed only when it did
+                    // not (a field-test speed-up, 2026-12-13).
+                    val fresh = ((active as? ApiResult.Ok)?.value?.takeIf { it.first == 200 }
+                        ?.second?.get("status") as? JsonObject)
+                    if (fresh != null) takeLiveStatus(fresh) else liveRead()
+                    // "I'm listening." is made on the PC WHILE the microphone
+                    // service starts, and played once Live is listening - the
+                    // same order as before, one PC round trip sooner.
+                    val timing = com.jarvis.client.voice.WakeTiming.shared
+                    var listening = false
+                    voice.sayLineAfter(
+                        reply.say,
+                        ready = {
+                            listening = beginLiveHere() && awaitLiveListening()
+                            if (listening) timing.listening(SystemClock.elapsedRealtime())
+                            listening
+                        },
+                        onPlaying = {
+                            timing.line(SystemClock.elapsedRealtime())
+                            timing.summary()?.let { Log.i(com.jarvis.client.voice.WakeTiming.TAG, it) }
+                        },
+                    )
+                    if (!listening) {
                         // Android would not let the microphone service start
                         // (or the microphone stopped): the SPLIT reason goes
                         // to the PC and the notice says the same thing
