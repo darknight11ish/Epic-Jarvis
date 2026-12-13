@@ -196,6 +196,33 @@ await check("ON and a retention change wait for a live link; OFF does not", asyn
   await page.close();
 });
 
+await check("the undo window: three choices, one field, and hidden for an older PC", async () => {
+  const page = await open({ chatHistory: { enabled: true, keep_days: 0,
+    recording: true, why_not: "", undo_minutes: 10 } });
+  await ready(page);
+  const shown = await page.evaluate(() => ({
+    hidden: document.getElementById("ch-undo-field").hidden,
+    value: document.getElementById("ch-undo").value,
+    options: [...document.querySelectorAll("#ch-undo option")].map((o) => o.value),
+  }));
+  assert.equal(shown.hidden, false, "the undo window was not offered");
+  assert.equal(shown.value, "10");
+  assert.deepEqual(shown.options, ["10", "60", "0"]);
+  await page.locator("#ch-undo").selectOption("60");
+  await page.waitForFunction(
+    () => window.__historyCalls.some((c) => c.action === "undo"),
+    { timeout: 8000 });
+  assert.deepEqual((await state(page)).calls.filter((c) => c.action === "undo"),
+    [{ action: "undo", undoMinutes: 60 }]);
+  await page.close();
+  const old = await open({ chatHistory: { enabled: true, keep_days: 0,
+    recording: true, why_not: "" } });
+  await ready(old);
+  assert.equal(await old.evaluate(() => document.getElementById("ch-undo-field").hidden), true,
+    "an older PC with no undo window was offered one");
+  await old.close();
+});
+
 await check("a PC without chat history says so and leaves no dead control", async () => {
   const page = await open({
     invokeFails: {

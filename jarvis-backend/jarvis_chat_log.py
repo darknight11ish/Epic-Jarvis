@@ -220,6 +220,12 @@ CRISIS_TITLE = "A difficult moment"
 DEVICES = ("desktop", "hud", "phone")
 KEEP_DAYS = (0, 30, 90, 365)
 
+# How long a deleted chat can still be brought back (2026-12-12, the owner's
+# pick: "Undo window for deleting a chat: a setting", 10 minutes, 1 hour or
+# off, starting at 10 minutes). 0 is off: a delete is final at once, as it was.
+UNDO_MINUTES = (0, 10, 60)
+UNDO_DEFAULT = 10
+
 #: Every one of a conversation's own user turns is handed to the receipts
 #: store's purge, on a delete, on a retention sweep and when a Forget-a-time-
 #: frame Undo expires (audit DATA D5, 2026-10-18; the old 200-turn cap was
@@ -901,6 +907,47 @@ _MERGE_MESSAGES = {
 }
 
 
+_RESTORE_MESSAGES = {
+    "bad_request": 'Send exactly {"id": "<conversation id>"}.',
+    "not_found": "That chat is no longer in Recently deleted - its time to undo is up, "
+                 "so it is gone for good.",
+    "clash": "A chat with that id is already in your list, so nothing was changed.",
+    "locked": 'Hidden while App lock or "Hide memory lists and chat history" is on.',
+}
+
+
+def _restore_fail(code: str) -> dict:
+    return {"ok": False, "error": code, "message": _RESTORE_MESSAGES[code]}
+
+
+def undo_setting_words(minutes: int) -> str:
+    """Said after the undo window was changed."""
+    if minutes <= 0:
+        return "Deleting a chat is now final at once - there is no Recently deleted."
+    span = "an hour" if minutes == 60 else f"{minutes} minutes"
+    return f"A deleted chat now waits in Recently deleted for {span}, so you can bring it back."
+
+
+def undo_words(minutes: int) -> str:
+    """How long a deleted chat can be brought back, in plain words."""
+    if minutes <= 0:
+        return "This cannot be undone."
+    span = "an hour" if minutes == 60 else f"{minutes} minutes"
+    return (f"For {span} you can bring it back from Recently deleted. After that it is gone "
+            f"for good and cannot be undone.")
+
+
+def _bin_timer(log, seconds: float) -> None:
+    """Purge the bin once a held chat's window is up, even if nothing reads
+    the history before then. Best effort: every read purges too."""
+    try:
+        t = threading.Timer(seconds, lambda: log.purge_bin())
+        t.daemon = True
+        t.start()
+    except Exception:                       # noqa: BLE001 - the next read purges
+        pass
+
+
 def _merge_fail(code: str, message: str = "") -> dict:
     return {"ok": False, "error": code, "message": message or _MERGE_MESSAGES[code]}
 
@@ -1313,6 +1360,10 @@ class ChatLog:
         self._clock = clock
         self._crypto = crypto and AESGCM is not None
         self._lock = threading.RLock()
+        # Recently deleted may hold chats from before this process started, so
+        # the first read looks; an empty bin turns the look off until the next
+        # held delete.
+        self._bin_may_hold = True
         self._aead = None
         self._last_sweep: Optional[float] = None
         self._last_vacuum = 0.0
@@ -1349,9 +1400,9 @@ class ChatLog:
         try:
             raw = self.settings_path.read_text(encoding="utf-8")
         except FileNotFoundError:
-            return {"enabled": True, "keep_days": 0, "why": ""}
+            return {"enabled": True, "keep_days": 0, "undo_minutes": UNDO_DEFAULT, "why": ""}
         except OSError as exc:
-            return {"enabled": False, "keep_days": 0,
+            return {"enabled": False, "keep_days": 0, "undo_minutes": 0,
                     "why": f"the chat history settings file could not be read "
                            f"({type(exc).__name__}), so nothing is kept until it can"}
         try:
@@ -1361,16 +1412,23 @@ class ChatLog:
             if not isinstance(enabled, bool) or keep not in KEEP_DAYS or isinstance(keep, bool):
                 raise ValueError
         except Exception:
-            return {"enabled": False, "keep_days": 0,
+            return {"enabled": False, "keep_days": 0, "undo_minutes": 0,
                     "why": f"the chat history settings file ({self.settings_path}) is "
                            f"damaged, so nothing is kept. Turn history off and on again "
                            f"to rewrite it"}
-        return {"enabled": enabled, "keep_days": keep, "why": ""}
+        # The undo window is read on its own: a file from before it existed
+        # (or with an odd value) gets the default rather than turning the
+        # whole history off.
+        undo = d.get("undo_minutes", UNDO_DEFAULT)
+        if isinstance(undo, bool) or undo not in UNDO_MINUTES:
+            undo = UNDO_DEFAULT
+        return {"enabled": enabled, "keep_days": keep, "undo_minutes": undo, "why": ""}
 
     def _save_settings(self, **changes) -> dict:
         with self._lock:
             cur = self.settings()
-            new = {"enabled": cur["enabled"], "keep_days": cur["keep_days"]}
+            new = {"enabled": cur["enabled"], "keep_days": cur["keep_days"],
+                   "undo_minutes": cur.get("undo_minutes", UNDO_DEFAULT)}
             new.update(changes)
             self.settings_path.parent.mkdir(parents=True, exist_ok=True)
             tmp = self.settings_path.with_name(self.settings_path.name + ".tmp")
@@ -1552,6 +1610,11 @@ class ChatLog:
             self._last_sweep = now
             try:
                 self.sweep()
+            except Exception:
+                pass
+        if self._bin_may_hold:
+            try:
+                self.purge_bin()
             except Exception:
                 pass
         if self._vacuum_due and now - self._last_vacuum >= _VACUUM_EVERY:
@@ -2335,6 +2398,7 @@ class ChatLog:
         aead, why = self._recording()
         return {"enabled": st["enabled"], "recording": aead is not None, "why_not": why,
                 "waiting": state()["waiting"], "keep_days": st["keep_days"],
+                "undo_minutes": st.get("undo_minutes", UNDO_DEFAULT),
                 "encrypted": True}
 
     def _keeping(self) -> dict:
@@ -3404,6 +3468,202 @@ class ChatLog:
         _forget_tool_results([cid])
         return 200, {"ok": True, "id": cid, "restored": restored}
 
+    # -- recently deleted (the undo window, 2026-12-12) ---------------------
+    #
+    # A held delete MOVES the chat's rows into four bin tables (its row, its
+    # turns, its marks and its meta keys) and stamps when. Nothing else in this
+    # module reads the bin, so a deleted chat is out of the list, the search,
+    # Continue, merge and rename exactly as if it were gone - only
+    # `binned()` and `restore()` see it. Once its window is up, `purge_bin()`
+    # deletes it for good, with the same receipts purge `delete()` makes. The
+    # rows stay sealed the whole time (they are moved, never opened).
+
+    _BIN_TABLES = ("conversations", "turns", "marks")
+
+    def _bin_schema(self, c) -> None:
+        c.execute("CREATE TABLE IF NOT EXISTS bin (id TEXT PRIMARY KEY, deleted_at REAL)")
+        c.execute("CREATE TABLE IF NOT EXISTS bin_meta (id TEXT, k TEXT, v BLOB)")
+        for name in self._BIN_TABLES:
+            c.execute(f"CREATE TABLE IF NOT EXISTS bin_{name} AS SELECT * FROM {name} WHERE 0")
+
+    @staticmethod
+    def _shared_cols(c, a: str, b: str) -> str:
+        """The columns two tables share, in `a`'s order - so a bin made before
+        a column was added still moves back cleanly."""
+        have = [r[1] for r in c.execute(f"PRAGMA table_info({a})")]
+        other = {r[1] for r in c.execute(f"PRAGMA table_info({b})")}
+        return ", ".join(col for col in have if col in other)
+
+    def _move(self, c, cid, *, to_bin: bool) -> None:
+        for name in self._BIN_TABLES:
+            src, dst = (name, f"bin_{name}") if to_bin else (f"bin_{name}", name)
+            key = "id" if name == "conversations" else "conversation_id"
+            cols = self._shared_cols(c, dst, src)
+            c.execute(f"INSERT INTO {dst} ({cols}) SELECT {cols} FROM {src} WHERE {key}=?", (cid,))
+            c.execute(f"DELETE FROM {src} WHERE {key}=?", (cid,))
+        keys = (self._hush_key(cid), self._money_key(cid), self._merge_key(cid))
+        if to_bin:
+            for k in keys:
+                row = c.execute("SELECT v FROM meta WHERE k=?", (k,)).fetchone()
+                if row is not None:
+                    c.execute("INSERT INTO bin_meta (id, k, v) VALUES (?, ?, ?)", (cid, k, row[0]))
+                c.execute("DELETE FROM meta WHERE k=?", (k,))
+            self._hush_floor.pop(cid, None)
+            self._money.pop(cid, None)
+        else:
+            for k, v in c.execute("SELECT k, v FROM bin_meta WHERE id=?", (cid,)).fetchall():
+                if k in keys:
+                    c.execute("INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)", (k, v))
+            c.execute("DELETE FROM bin_meta WHERE id=?", (cid,))
+
+    def undo_minutes(self) -> int:
+        try:
+            return int(self.settings().get("undo_minutes", UNDO_DEFAULT))
+        except Exception:
+            return 0
+
+    def set_undo_minutes(self, minutes) -> dict:
+        if isinstance(minutes, bool) or minutes not in UNDO_MINUTES:
+            raise ValueError(minutes)
+        self._save_settings(undo_minutes=minutes)
+        if minutes == 0:
+            # Off means a delete is final: anything still held goes now.
+            self.purge_bin(everything=True)
+        return {"ok": True, "undo_minutes": minutes}
+
+    def hold_delete(self, cid) -> dict:
+        """The owner's one-chat delete, with the undo window: the chat moves to
+        Recently deleted for `undo_minutes`, then is deleted for good. With
+        the window off it is `delete()` - final at once. {"deleted": bool,
+        "held": bool, "minutes": int}."""
+        minutes = self.undo_minutes()
+        if minutes <= 0:
+            return {"deleted": self.delete(cid), "held": False, "minutes": 0}
+        if not (isinstance(cid, str) and _CID.fullmatch(cid)) or not self.db_path.exists():
+            return {"deleted": False, "held": False, "minutes": minutes}
+        self.purge_bin()
+        with self._lock, closing(self._connect()) as c:
+            with c:
+                if c.execute("SELECT 1 FROM conversations WHERE id=?", (cid,)).fetchone() is None:
+                    return {"deleted": False, "held": False, "minutes": minutes}
+                self._bin_schema(c)
+                # A chat deleted, restored and deleted again: the older stamp goes.
+                for name in self._BIN_TABLES:
+                    key = "id" if name == "conversations" else "conversation_id"
+                    c.execute(f"DELETE FROM bin_{name} WHERE {key}=?", (cid,))
+                c.execute("DELETE FROM bin_meta WHERE id=?", (cid,))
+                self._move(c, cid, to_bin=True)
+                c.execute("INSERT OR REPLACE INTO bin (id, deleted_at) VALUES (?, ?)",
+                          (cid, float(self._clock())))
+        self._bin_may_hold = True
+        _forget_tool_results([cid])
+        _bin_timer(self, minutes * 60 + 1)
+        return {"deleted": True, "held": True, "minutes": minutes}
+
+    def _bin_ids(self, c) -> list:
+        try:
+            return c.execute("SELECT id, deleted_at FROM bin ORDER BY deleted_at DESC").fetchall()
+        except sqlite3.OperationalError:
+            return []                       # no bin table yet: nothing was held
+
+    def purge_bin(self, everything: bool = False) -> int:
+        """Delete for good every held chat whose window is up (or all of them).
+        The receipts purge `delete()` makes runs for each. Returns how many."""
+        if not self.db_path.exists():
+            return 0
+        window = self.undo_minutes() * 60
+        now = float(self._clock())
+        gone = []
+        with self._lock, closing(self._connect()) as c:
+            held = self._bin_ids(c)
+            due = [cid for cid, at in held
+                   if everything or window <= 0 or now - float(at or 0) >= window]
+            if len(due) == len(held):
+                self._bin_may_hold = False
+            if not due:
+                return 0
+            with c:
+                for cid in due:
+                    words = []
+                    try:
+                        aead = self._cipher()
+                        for idx, blob in c.execute(
+                                "SELECT idx, text FROM bin_turns WHERE conversation_id=?"
+                                " AND role='user' ORDER BY idx", (cid,)).fetchall():
+                            try:
+                                w = " ".join(self._open(aead, blob, self._aad(cid, idx))
+                                             .decode("utf-8").split())
+                            except Exception:
+                                continue
+                            if w:
+                                words.append(w)
+                    except Exception:
+                        words = []
+                    for name in self._BIN_TABLES:
+                        key = "id" if name == "conversations" else "conversation_id"
+                        c.execute(f"DELETE FROM bin_{name} WHERE {key}=?", (cid,))
+                    c.execute("DELETE FROM bin_meta WHERE id=?", (cid,))
+                    c.execute("DELETE FROM bin WHERE id=?", (cid,))
+                    gone.append(words)
+        self._deleted()
+        for words in gone:
+            _purge_receipts(words)
+        return len(gone)
+
+    def binned(self) -> list:
+        """Recently deleted, newest first: [{"id", "title", "deleted",
+        "seconds_left"}]. Titles are opened with the chat key; one that cannot
+        be opened reads "(no title)"."""
+        self.purge_bin()
+        if not self.db_path.exists():
+            return []
+        window = self.undo_minutes() * 60
+        now = float(self._clock())
+        out = []
+        try:
+            aead, _why = self._tag_cipher()
+        except Exception:
+            aead = None
+        with self._lock, closing(self._connect()) as c:
+            for cid, at in self._bin_ids(c):
+                title = ""
+                try:
+                    row = c.execute("SELECT title FROM bin_conversations WHERE id=?",
+                                    (cid,)).fetchone()
+                    if row and row[0] is not None and aead is not None:
+                        title = self._open(aead, row[0], self._aad(cid, "title")).decode("utf-8")
+                except Exception:
+                    title = ""
+                out.append({"id": cid, "title": title or "(no title)",
+                            "deleted": int(at or 0),
+                            "seconds_left": max(0, int(window - (now - float(at or 0))))})
+        return out
+
+    def restore(self, cid) -> tuple:
+        """POST /api/conversations/restore: bring one held chat back, exactly
+        as it was (its pin, tag, archive mark and every message)."""
+        if not (isinstance(cid, str) and _CID.fullmatch(cid)):
+            return 400, _restore_fail("bad_request")
+        self.purge_bin()
+        if not self.db_path.exists():
+            return 404, _restore_fail("not_found")
+        with self._lock, closing(self._connect()) as c:
+            if not any(i == cid for i, _ in self._bin_ids(c)):
+                return 404, _restore_fail("not_found")
+            if c.execute("SELECT 1 FROM conversations WHERE id=?", (cid,)).fetchone():
+                return 409, _restore_fail("clash")
+            with c:
+                self._move(c, cid, to_bin=False)
+                c.execute("DELETE FROM bin WHERE id=?", (cid,))
+        title = ""
+        try:
+            got = self.get(cid)
+            if isinstance(got, dict):
+                title = str(got.get("title") or "")
+        except Exception:                   # noqa: BLE001 - it is back either way
+            title = ""
+        return 200, {"ok": True, "id": cid, "title": title}
+
     def set_title(self, cid, title) -> tuple:
         """POST /api/conversations/rename: give one kept chat a new title.
         (http code, answer). The title is sealed as the first one was, so it
@@ -4183,6 +4443,45 @@ def unmerge_post(body) -> tuple:
     return code, out
 
 
+def delete_held(conversation_id) -> dict:
+    """The owner's one-chat delete WITH the undo window (the clear card's
+    approved delete): Recently deleted for
+    `undo_minutes`, then gone for good. {"deleted", "held", "minutes"}."""
+    return _log().hold_delete(conversation_id)
+
+
+def undo_minutes() -> int:
+    """The undo window now, in minutes (0: off). Reads only the settings file."""
+    return _log().undo_minutes()
+
+
+def deleted_get() -> tuple:
+    """GET /api/conversations/deleted: Recently deleted, newest first, and the
+    window. 423 while the lists are hidden - a title is the owner's words."""
+    if _private_view()["locked"]:
+        return 423, _restore_fail("locked")
+    log = _log()
+    try:
+        rows = log.binned()
+    except Exception as exc:                # noqa: BLE001 - said, never raised
+        return 503, {"ok": False, "error": "unavailable",
+                     "message": f"The chat history could not be read ({type(exc).__name__})."}
+    return 200, {"ok": True, "undo_minutes": log.undo_minutes(), "conversations": rows}
+
+
+def restore_post(body) -> tuple:
+    """POST /api/conversations/restore {"id"}: bring one deleted chat back
+    while its window is open. 423 for every id while the lists are hidden."""
+    if _private_view()["locked"]:
+        return 423, _restore_fail("locked")
+    if not isinstance(body, dict) or set(body) != {"id"}:
+        return 400, _restore_fail("bad_request")
+    code, out = _log().restore(body["id"])
+    if code == 200:
+        _audit("history.restore", {})
+    return code, out
+
+
 def search(query, limit=SEARCH_DEFAULT, kind=None) -> dict:
     """GET /api/history/search's answer (ChatLog.search). For the apps'
     History screens only: nothing a model or a chat turn can call reaches
@@ -4309,9 +4608,23 @@ def request_settings(body, *, gate: Optional[Callable] = None,
     spawn = spawn or _spawn
     log = log or _log()
     if not isinstance(body, dict) or len(body) != 1:
-        return 400, {"error": 'send one setting: {"enabled": true|false} or '
-                              '{"keep_days": 0|30|90|365}'}
+        return 400, {"error": 'send one setting: {"enabled": true|false}, '
+                              '{"keep_days": 0|30|90|365} or {"undo_minutes": 0|10|60}'}
     key, value = next(iter(body.items()))
+    if key == "undo_minutes":
+        # The undo window (2026-12-12): how long a deleted chat waits in
+        # Recently deleted. Either way at once, no card: it never makes a
+        # chat leave the PC, and Off deletes whatever is still held.
+        if isinstance(value, bool) or value not in UNDO_MINUTES:
+            return 400, {"error": "undo_minutes must be 0 (off), 10 or 60"}
+        try:
+            log.set_undo_minutes(value)
+        except Exception as exc:
+            return 500, {"ok": False, "error": f"could not save the setting ({type(exc).__name__})"}
+        _audit("history.undo_minutes", {"undo_minutes": value})
+        out = log.status()
+        out.update(ok=True, message=undo_setting_words(value))
+        return 200, out
     if key == "keep_days":
         if isinstance(value, bool) or value not in KEEP_DAYS:
             return 400, {"error": "keep_days must be 0 (keep until deleted), 30, 90 or 365"}
@@ -4515,6 +4828,9 @@ def handle_post(route: str, body) -> tuple:
         if not isinstance(body, dict) or set(body) != {"id"} or not isinstance(body["id"], str):
             return 400, {"error": 'need {"id": "<conversation id>"} - one conversation '
                                   'per request'}
+        # This direct, cardless route is final at once, as it always was: no
+        # app calls it (both use the carded /api/conversations/clear, whose
+        # approved delete waits in Recently deleted - delete_held below).
         if not _log().delete(body["id"]):
             return 404, {"error": "no such conversation - it may already be deleted"}
         _audit("history.delete", {})

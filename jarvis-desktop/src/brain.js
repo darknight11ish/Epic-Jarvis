@@ -6111,7 +6111,7 @@ async function deleteConversation(c) {
     return;
   }
   const note = got && got.hiddenCount ? chatFactsHiddenLine(got.hiddenCount) : "";
-  if (!window.confirm(deleteQuestion(c, note))) return;
+  if (!window.confirm(deleteQuestion(c, note, chats.view ? chats.view.undoMinutes : 0))) return;
   await finishDelete(c, []);
 }
 

@@ -389,6 +389,7 @@ fn hud_list_path(query: &str) -> Option<String> {
 ///   the list, or the archived list.
 /// * `/api/history/conversation?id=` - one chat, for a click on a row.
 /// * `/api/history/tags` - the owner's tags with their counts (the groups).
+/// * `/api/conversations/deleted` - Recently deleted (titles and time left).
 ///
 /// Pinning, filing, archiving and deleting are NOT reads: they are
 /// `hud_history_act`, below.
@@ -406,6 +407,7 @@ pub(crate) fn history_read_path(path: &str) -> Option<String> {
     };
     match route {
         "/api/history/tags" => query.is_none().then(|| route.to_string()),
+        DELETED_ROUTE => query.is_none().then(|| route.to_string()),
         "/api/history/conversation" => {
             let id = checked_id(query?.strip_prefix("id=")?).ok()?;
             Some(format!("{route}?id={id}"))
@@ -522,6 +524,15 @@ pub(crate) const MERGE_NOT_ON_THIS_PC: &str = "This PC's Atlas is older and cann
 /// Said when a merge names the same chat twice, or no second chat.
 pub(crate) const MERGE_NEEDS_TWO: &str = "A merge needs two different chats.";
 
+/// Recently deleted, and bringing one deleted chat back while the undo window
+/// is open (JARVIS-API.md section 18.10, 2026-12-13). The same door answers.
+pub(crate) const DELETED_ROUTE: &str = "/api/conversations/deleted";
+pub(crate) const RESTORE_ROUTE: &str = "/api/conversations/restore";
+
+/// What an older PC, which keeps no deleted chats, is answered with.
+pub(crate) const RESTORE_NOT_ON_THIS_PC: &str = "This PC's Atlas is older and deletes a chat \
+     at once, so there is nothing to bring back. Update it to get Recently deleted.";
+
 /// [`hud_act_body`] plus the actions the older routes do not carry: `rename`,
 /// with its `title`, and `merge` (with the `other` chat) and `unmerge`. Pure, like `hud_act_body`, so every refusal is held by a test.
 /// A title sent with any other action - or a pin, tag or archive flag sent
@@ -549,11 +560,16 @@ pub(crate) fn hud_act_request(
         }
         return Ok((MERGE_ROUTE, merge_body(id, other.unwrap_or(""))?));
     }
-    if action == "unmerge" {
+    if action == "unmerge" || action == "restore" {
         if flags || title.is_some() || other.is_some() {
             return Err(mixed());
         }
-        return Ok((UNMERGE_ROUTE, serde_json::json!({ "id": checked_id(id)? })));
+        let route = if action == "restore" {
+            RESTORE_ROUTE
+        } else {
+            UNMERGE_ROUTE
+        };
+        return Ok((route, serde_json::json!({ "id": checked_id(id)? })));
     }
     if title.is_some() || other.is_some() {
         return Err(mixed());
@@ -597,6 +613,12 @@ pub(crate) fn merge_body(id: &str, other: &str) -> Result<serde_json::Value, Str
 /// PC with no such route.
 pub(crate) fn merge_answer(status: u16, body: &str) -> Result<serde_json::Value, String> {
     door_answer(status, body, "id", MERGE_NOT_ON_THIS_PC)
+}
+
+/// A restore's reading: the same shape as a merge's, with its own words for
+/// an older PC that has no Recently deleted.
+pub(crate) fn restore_answer(status: u16, body: &str) -> Result<serde_json::Value, String> {
+    door_answer(status, body, "id", RESTORE_NOT_ON_THIS_PC)
 }
 
 /// The rename's reading. A 2xx must say `ok` and the `title` it now has.
@@ -783,7 +805,7 @@ pub(crate) fn archive_answer(status: u16, body: &str) -> Result<serde_json::Valu
 
 /// The body for `POST /api/history/settings`: exactly ONE of the two, as
 /// the server takes them (anything else is a 400 there). `keep_days` only
-/// from [`KEEP_DAYS`].
+/// from [`KEEP_DAYS`]. (The undo window is Settings' own: history_settings.rs.)
 pub(crate) fn settings_body(
     enabled: Option<bool>,
     keep_days: Option<u32>,
@@ -1622,9 +1644,12 @@ pub async fn hud_history_act(
         other.as_deref(),
     )?;
     let (status, text) = post(&app, path, body).await?;
-    if path == RENAME_ROUTE || path == MERGE_ROUTE || path == UNMERGE_ROUTE {
+    if path == RENAME_ROUTE || path == MERGE_ROUTE || path == UNMERGE_ROUTE || path == RESTORE_ROUTE
+    {
         let mut answer = if path == RENAME_ROUTE {
             rename_answer(status, &text)?
+        } else if path == RESTORE_ROUTE {
+            restore_answer(status, &text)?
         } else {
             merge_answer(status, &text)?
         };
@@ -2943,6 +2968,35 @@ mod tests {
         assert!(settings_body(None, Some(7)).is_err());
         assert!(settings_body(Some(true), Some(30)).is_err());
         assert!(settings_body(None, None).is_err());
+    }
+
+    #[test]
+    fn a_restore_sends_one_id_and_recently_deleted_is_a_read() {
+        let (route, body) =
+            hud_act_request("restore", "conv-aaaa", None, None, None, None, None).unwrap();
+        assert_eq!(route, RESTORE_ROUTE);
+        assert_eq!(body, serde_json::json!({ "id": "conv-aaaa" }));
+        assert!(hud_act_request("restore", "../x", None, None, None, None, None).is_err());
+        assert!(hud_act_request("restore", "conv-a", Some(true), None, None, None, None).is_err());
+        assert!(hud_act_request("restore", "conv-a", None, None, None, Some("t"), None).is_err());
+        assert_eq!(
+            history_read_path("/api/conversations/deleted").unwrap(),
+            "/api/conversations/deleted"
+        );
+        assert!(history_read_path("/api/conversations/deleted?x=1").is_none());
+        assert_eq!(
+            restore_answer(200, r#"{"ok": true, "id": "conv-a", "title": "T"}"#).unwrap()["id"],
+            "conv-a"
+        );
+        assert_eq!(restore_answer(405, "").unwrap_err(), RESTORE_NOT_ON_THIS_PC);
+        assert_eq!(
+            restore_answer(
+                404,
+                r#"{"ok": false, "error": "not_found", "message": "Gone for good."}"#
+            )
+            .unwrap_err(),
+            "Gone for good."
+        );
     }
 
     #[test]

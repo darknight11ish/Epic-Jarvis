@@ -469,6 +469,30 @@ check("a merge sends this chat and ONE other; an undo sends one id", () => {
   assert.match(MODULE, /merged: c\.merged === true/);
 });
 
+check("Recently deleted: the undo window's words, a restore sends one id", () => {
+  assert.equal(H.ACTION_LABELS.restore, "Restore");
+  assert.equal(H.RECENTLY_DELETED, "Recently deleted");
+  assert.deepEqual(H.actArgs("restore", "conv-aaaa", null), { action: "restore", id: "conv-aaaa" });
+  assert.deepEqual(H.actBody("restore", "conv-aaaa", null), { id: "conv-aaaa" });
+  assert.equal(H.actArgs("restore", "conv-aaaa", "x"), null);
+  // The delete confirm follows the window; off is the old sentence word for word.
+  assert.equal(H.deleteRemoves(0), H.DELETE_REMOVES);
+  assert.match(H.deleteRemoves(10), /For 10 minutes you can bring it back from Recently deleted/);
+  assert.match(H.deleteRemoves(60), /For an hour you can bring it back/);
+  assert.equal(H.timeLeft(30), "less than a minute left");
+  assert.equal(H.timeLeft(60), "1 minute left");
+  assert.equal(H.timeLeft(541), "10 minutes left");
+  assert.equal(H.undoMinutes(undefined), 10);
+  assert.equal(H.undoMinutes(0), 0);
+  assert.match(H.deletedEmpty(0), /undo window is off/);
+  assert.match(H.restoreDone("Boiler"), /Restored "Boiler"/);
+  // The chip, its read and its route are wired.
+  assert.match(MODULE, /chipDeleted\.id = "hh-filter-deleted"/);
+  assert.match(MODULE, /readJson\("\/api\/conversations\/deleted"\)/);
+  assert.match(MODULE, /restore: "\/api\/conversations\/restore"/);
+  assert.match(MODULE, /act\("restore", r\.id, null\)/);
+});
+
 check("the delete words are ONE copy, the one both windows read", () => {
   // The Gemini ruling of 2026-10-27: share the row-action helpers, do not keep
   // two copies held equal by a test. So the sentence is defined in
@@ -496,7 +520,7 @@ check("the delete words are ONE copy, the one both windows read", () => {
   assert.ok(H.DELETE_QUESTION.includes("Delete this conversation?"));
   assert.ok(H.DELETE_REMOVES.includes("cannot be undone"));
   // The HUD's box shows the Brain's three sentences, in the Brain's order.
-  const at = MODULE.indexOf("DELETE_QUESTION + \" \" + DELETE_REMOVES");
+  const at = MODULE.indexOf("DELETE_QUESTION + \" \" +\n          deleteRemoves(");
   assert.notEqual(at, -1, "the HUD's confirm no longer says the Brain's words");
   assert.ok(MODULE.indexOf("DELETE_KEEPS_FACTS", at) > at);
 });

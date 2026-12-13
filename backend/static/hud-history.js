@@ -123,6 +123,12 @@ import {
   MERGE_PICK,
   MERGE_NONE,
   MERGE_CHOICES,
+  RECENTLY_DELETED,
+  deleteRemoves,
+  deletedEmpty,
+  restoreDone,
+  timeLeft,
+  undoMinutes,
 } from "./history-actions.js";
 
 (function (root) {
@@ -675,6 +681,10 @@ import {
       // Which list is on screen: false = the live chats (the PC's default),
       // true = the archived ones (`/api/history?archived=1`, 2026-10-29).
       archived: false,
+      // true while Recently deleted is on screen (2026-12-13): the chats still
+      // in their undo window, read from `/api/conversations/deleted`.
+      deleted: false,
+      binned: [],
       // Every load increments this; a read that comes back after the owner
       // switched lists is dropped rather than drawn under the wrong chip.
       loadSeq: 0,
@@ -782,8 +792,15 @@ import {
     var chipArchived = el("button", "hh-filt", ARCHIVED);
     chipArchived.type = "button";
     chipArchived.id = "hh-filter-archived";
+    // Recently deleted (2026-12-13, the owner's undo window for deleting a
+    // chat): the chats deleted in the last 10 minutes or hour, each with a
+    // Restore. A third chip, so getting back is the same one click.
+    var chipDeleted = el("button", "hh-filt", RECENTLY_DELETED);
+    chipDeleted.type = "button";
+    chipDeleted.id = "hh-filter-deleted";
     filters.appendChild(chipAll);
     filters.appendChild(chipArchived);
+    filters.appendChild(chipDeleted);
 
     var foot = el("div");
     foot.id = "hh-foot";
@@ -826,8 +843,10 @@ import {
     }
 
     function paintFilters() {
-      chipAll.setAttribute("aria-pressed", state.archived ? "false" : "true");
+      chipAll.setAttribute("aria-pressed", state.archived || state.deleted ? "false" : "true");
       chipArchived.setAttribute("aria-pressed", state.archived ? "true" : "false");
+      chipDeleted.setAttribute("aria-pressed", state.deleted ? "true" : "false");
+      chipDeleted.title = "Chats you deleted that can still be brought back";
       chipAll.title = state.archived ? "Back to your live chats" : "The chats you are still using";
       chipArchived.title = state.archived
         ? "The archived chats (already on screen)"
@@ -838,8 +857,9 @@ import {
      *  and paints the chips from what the panel is really showing. */
     function setArchived(on) {
       var want = !!on;
-      if (state.archived === want) return;
+      if (state.archived === want && !state.deleted) return;
       state.archived = want;
+      state.deleted = false;
       paintFilters();
       refresh();
       if (box.focus) box.focus();
@@ -889,8 +909,32 @@ import {
       });
     }
 
+    /** Recently deleted: one read, no tags. An older PC has no such route and
+     *  answers 404 - it deletes at once, and the panel says so. */
+    function loadDeleted(seq) {
+      announce("Reading Recently deleted…");
+      return readJson("/api/conversations/deleted").then(function (out) {
+        if (seq !== state.loadSeq) return;
+        out = out && typeof out === "object" ? out : {};
+        state.binned = Array.isArray(out.conversations) ? out.conversations.filter(function (r) {
+          return r && typeof r.id === "string" && r.id;
+        }) : [];
+        state.meta = { undo_minutes: undoMinutes(out.undo_minutes) };
+        paint();
+      }, function (error) {
+        if (seq !== state.loadSeq) return;
+        state.binned = [];
+        var why = String((error && error.message) || error);
+        state.error = /404|405/.test(why)
+          ? "this PC's Atlas is older and deletes a chat at once, so there is nothing to bring back"
+          : why;
+        paint();
+      });
+    }
+
     function load() {
       state.error = "";
+      if (state.deleted) return loadDeleted(++state.loadSeq);
       announce(state.archived ? "Reading your archived chats…" : "Reading your chats…");
       // Which list this read is for. The owner can switch chips while it runs;
       // the answer then belongs to the list that is no longer on screen, so it
@@ -1024,10 +1068,64 @@ import {
       return item;
     }
 
+    /** Recently deleted, drawn: each chat's title, the time it has left, and
+     *  Restore. Nothing here opens a chat - it is not in your chats until it
+     *  is restored. */
+    function paintDeleted() {
+      if (state.error) {
+        announce("Recently deleted could not be read: " + state.error);
+        return;
+      }
+      var minutes = state.meta ? state.meta.undo_minutes : 10;
+      var rowsShown = state.binned.filter(function (r) {
+        return !state.query || String(r.title || "").toLowerCase().indexOf(state.query.toLowerCase()) >= 0;
+      });
+      if (!rowsShown.length) {
+        announce(state.query ? "No recently deleted chat has that in its name." : deletedEmpty(minutes));
+        return;
+      }
+      announce(rowsShown.length + (rowsShown.length === 1 ? " chat" : " chats") +
+        " can still be brought back.");
+      var list = el("div", "hh-rows");
+      list.setAttribute("role", "list");
+      rowsShown.forEach(function (r) {
+        var item = el("div", "hh-item hh-binned");
+        item.setAttribute("role", "listitem");
+        item.style.padding = "4px 2px 4px 7px";
+        item.style.gap = "6px";
+        var title = String(r.title || "(no title)");
+        var name = el("span", "hh-t", title);
+        var left = el("span", "hh-age", timeLeft(r.seconds_left));
+        // The chips' own look, sized to its words: no new stylesheet rule, so
+        // the page's CSS (and its hashes) stay exactly as they are.
+        var back = el("button", "hh-filt hh-restore", ACTION_LABELS.restore);
+        back.type = "button";
+        back.style.flex = "0 0 auto";
+        back.style.marginLeft = "6px";
+        back.setAttribute("data-id", r.id);
+        back.setAttribute("aria-label", ACTION_LABELS.restore + " " + title + ", " + timeLeft(r.seconds_left));
+        back.addEventListener("click", function () {
+          back.disabled = true;
+          act("restore", r.id, null).then(function (ok) {
+            if (!ok) back.disabled = false;
+          });
+        });
+        item.appendChild(name);
+        item.appendChild(left);
+        item.appendChild(back);
+        list.appendChild(item);
+      });
+      body.appendChild(list);
+    }
+
     function paint() {
       paintSort();
       paintFilters();
       body.textContent = "";
+      if (state.deleted) {
+        paintDeleted();
+        return;
+      }
       var groups = sections();
       var total = countRows(groups);
       // The archived list says why its rows do not open: archiving is a
@@ -1180,6 +1278,7 @@ import {
         rename: "/api/conversations/rename",
         merge: "/api/conversations/merge",
         unmerge: "/api/conversations/unmerge",
+        restore: "/api/conversations/restore",
         delete: "/api/conversations/clear",
       };
       var body = actBody(args.action, args.id,
@@ -1234,7 +1333,8 @@ import {
               ? renameDone(result.title, result.was)
               : action === "merge" ? mergeDone(result && result.title)
                 : action === "unmerge" ? UNMERGE_DONE
-                  : "Saved.";
+                  : action === "restore" ? restoreDone(result && result.title)
+                    : "Saved.";
         // Archiving the chat this window is IN must not leave the next message
         // filed into a chat the live list no longer shows: start a fresh
         // conversation, as the delete path already does. Unarchiving one is
@@ -1744,7 +1844,9 @@ import {
       var note = el(
         "div",
         "hh-note",
-        DELETE_QUESTION + " " + DELETE_REMOVES + " " + DELETE_KEEPS_FACTS
+        DELETE_QUESTION + " " +
+          deleteRemoves(state.meta && [0, 10, 60].indexOf(state.meta.undo_minutes) >= 0
+            ? state.meta.undo_minutes : 0) + " " + DELETE_KEEPS_FACTS
       );
       note.setAttribute("id", "hh-del-note");
       var keep = menuItem(ACTION_LABELS.keep, "chat");
@@ -1803,6 +1905,14 @@ import {
     });
     chipArchived.addEventListener("click", function () {
       setArchived(true);
+    });
+    chipDeleted.addEventListener("click", function () {
+      if (state.deleted) return;
+      state.deleted = true;
+      state.archived = false;
+      paintFilters();
+      refresh();
+      if (box.focus) box.focus();
     });
     closeBtn.addEventListener("click", function () {
       setOpen(false);
@@ -1916,6 +2026,12 @@ import {
     MERGE_PICK: MERGE_PICK,
     MERGE_NONE: MERGE_NONE,
     UNMERGE_DONE: UNMERGE_DONE,
+    RECENTLY_DELETED: RECENTLY_DELETED,
+    deleteRemoves: deleteRemoves,
+    deletedEmpty: deletedEmpty,
+    restoreDone: restoreDone,
+    timeLeft: timeLeft,
+    undoMinutes: undoMinutes,
     RENAME_BAD: RENAME_BAD,
     TITLE_MAX: TITLE_MAX,
     TAG_ICONS: TAG_ICONS,
