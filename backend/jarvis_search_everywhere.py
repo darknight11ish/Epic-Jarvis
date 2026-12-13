@@ -455,7 +455,7 @@ def chat(do: str, words: str = "", *, temporary: bool = False,
 
 def handle_get(route: str) -> tuple:
     if route != PATH:
-        return 404, {"error": "not found"}
+        return 404, {"error": "that address is not a Jarvis route"}
     return 200, view()
 
 
@@ -463,7 +463,7 @@ def handle_post(route: str, body) -> tuple:
     """{"source": "chats", "on": false} -> (200, view with "said"). One switch
     per request, at once, no card - and refused in words for anything else."""
     if route != PATH:
-        return 404, {"error": "not found"}
+        return 404, {"error": "that address is not a Jarvis route"}
     if not isinstance(body, dict):
         return 400, {"ok": False, "why": "Send {\"source\": ..., \"on\": true or false}."}
     on = body.get("on")
@@ -511,7 +511,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body=None) -> str:
     def do_POST(self):
         if _route(self) != PATH:
             if post0 is None:
-                return self._send(404, {"error": "not found"})
+                return self._send(404, {"error": "that address is not a Jarvis route"})
             return post0(self)
         if not _allowed(self):
             return None
