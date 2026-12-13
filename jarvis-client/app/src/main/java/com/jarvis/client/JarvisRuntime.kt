@@ -11768,6 +11768,30 @@ object JarvisRuntime {
         }
     }
 
+    /**
+     * "Less of this" on ONE briefing section (2026-12-13; the desktop's
+     * `set_briefing_quiet`): hide it for 1, 7 or 30 days, or ([show]) show it
+     * again at once. No card either way and not held on a stale link - it only
+     * changes which sections are shown. The approvals are never hidden (the
+     * PC refuses and says why). @return the sentence to show.
+     */
+    suspend fun setBriefingQuiet(key: String, days: Int = 0, title: String = "", show: Boolean = false): String {
+        val words = com.jarvis.client.net.Briefing
+        val body = (if (show) words.showBody(key) else words.quietBody(key, days, title))
+            ?: return "That is not a briefing section, or not 1, 7 or 30 days."
+        val r = api.setBriefingQuiet(body)
+        _briefingTick.update { n -> n + 1 }
+        return when (r) {
+            is ApiResult.Ok -> when (val o = r.value) {
+                is com.jarvis.client.net.DesktopWrite.Outcome.Done -> o.said ?: "Done."
+                is com.jarvis.client.net.DesktopWrite.Outcome.Waiting -> o.said ?: "Done."
+                is com.jarvis.client.net.DesktopWrite.Outcome.Refused -> o.why
+            }
+            is ApiResult.Failed ->
+                if (r.error == ApiError.NotFound) words.QUIET_MISSING else "Not changed. " + describe(r.error)
+        }
+    }
+
     /** Stop ONE briefing, at once, no card. Held on a stale link, like every change. */
     suspend fun stopBriefing(id: String): Pair<Boolean, String> =
         scheduleAct(id, "delete").also { _briefingTick.update { n -> n + 1 } }

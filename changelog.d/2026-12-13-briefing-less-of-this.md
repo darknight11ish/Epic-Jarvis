@@ -1,0 +1,1 @@
+- **"Less of this" on a morning briefing section.** Each section of the briefing now has a "Less of this" button, on the PC and on the phone. Pick "For a day", "For a week" or "For a month", and that section stays out of the briefing until then. A "Hidden for now" list says what is hidden and has "Show again". Approval cards waiting for you are never hidden, so none is missed.

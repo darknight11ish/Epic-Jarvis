@@ -94,6 +94,10 @@ internal fun BriefingSection(
     var busy by remember { mutableStateOf(false) }
     var said by remember { mutableStateOf<String?>(null) }
     var sendersBusy by remember { mutableStateOf(false) }
+    // "Less of this" (2026-12-13): which section is showing its three lengths,
+    // and whether a change is out. The desktop's brief.choosing / quieting.
+    var choosing by remember { mutableStateOf("") }
+    var quieting by remember { mutableStateOf(false) }
     var sendersSaid by remember { mutableStateOf<String?>(null) }
     var every by remember { mutableStateOf("weekday") }
     var at by remember { mutableStateOf("07:00") }
@@ -120,6 +124,24 @@ internal fun BriefingSection(
                 readError = null
             } else {
                 readError = JarvisRuntime.noticeFor(r.error)
+            }
+        }
+    }
+
+    // "Less of this": hide ONE section for 1, 7 or 30 days, or show it again.
+    // No card and not held on a stale link; the PC's sentence is shown, and
+    // the briefing is read again so the change shows at once.
+    fun setQuiet(key: String, days: Int = 0, title: String = "", show: Boolean = false) {
+        if (quieting) return
+        quieting = true
+        said = null
+        scope.launch {
+            try {
+                said = JarvisRuntime.setBriefingQuiet(key, days, title, show)
+            } finally {
+                quieting = false
+                choosing = ""
+                reads += 1
             }
         }
     }
@@ -216,6 +238,32 @@ internal fun BriefingSection(
                             Text(s.summary, style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
                             s.items.forEach {
                                 Text("- $it", style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+                            }
+                            if (Briefing.canQuiet(s, b)) {
+                                if (choosing == s.key) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Briefing.LESS_CHOICES.forEach { (n, label) ->
+                                            Quiet(label, enabled = !quieting,
+                                                onClick = { setQuiet(s.key, days = n, title = s.title) })
+                                        }
+                                    }
+                                    Quiet(Briefing.LESS_CANCEL, enabled = !quieting, onClick = { choosing = "" })
+                                } else {
+                                    Quiet(Briefing.LESS_LABEL, enabled = !quieting, onClick = { choosing = s.key })
+                                }
+                            }
+                        }
+                        if (b.quiet.isNotEmpty() && b.source != "missed") {
+                            Gap(8)
+                            Text(Briefing.QUIET_HEADING, style = MaterialTheme.typography.labelMedium,
+                                color = chrome.textMid)
+                            b.quiet.forEach { q ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(Briefing.quietLine(q), style = MaterialTheme.typography.bodySmall,
+                                        color = chrome.textMid, modifier = Modifier.weight(1f))
+                                    Quiet(Briefing.QUIET_SHOW, enabled = !quieting,
+                                        onClick = { setQuiet(q.key, show = true) })
+                                }
                             }
                         }
                         Gap(8)

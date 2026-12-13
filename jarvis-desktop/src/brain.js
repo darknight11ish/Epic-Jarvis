@@ -342,6 +342,13 @@ import {
   MISSED_MISSING,
   readBriefing,
   readMissed,
+  canQuiet,
+  LESS_CANCEL,
+  LESS_CHOICES,
+  LESS_LABEL,
+  QUIET_HEADING,
+  QUIET_SHOW,
+  quietLine,
 } from "./briefing.js";
 import {
   addArgs as todayAddArgs,
@@ -14198,7 +14205,8 @@ if (dom.todayAdd) {
    toast is Rust's (toast_ready), with the fixed words only.
    ========================================================================== */
 
-const brief = { view: null, error: "", loading: false, at: 0, asking: false, missedAsking: false };
+const brief = { view: null, error: "", loading: false, at: 0, asking: false, missedAsking: false,
+  choosing: "", quieting: false };
 const BRIEFING_READ_MS = 15000;
 
 async function loadBriefing() {
@@ -14260,6 +14268,41 @@ async function briefNow() {
   paintBriefing();
 }
 
+/**
+ * "Less of this" (2026-12-13; jarvis_briefing_quiet.py): hide ONE section for
+ * 1, 7 or 30 days, or show a hidden one again. No card either way and not
+ * held on a stale link - it only changes which sections are shown. The PC
+ * answers with its own sentence, and the briefing is read again so the
+ * change shows at once.
+ */
+async function setQuiet(key, { days = null, title = "", show = false } = {}) {
+  if (brief.quieting) return;
+  brief.quieting = true;
+  try {
+    const out = await invoke("set_briefing_quiet", show ? { key, show: true } : { key, days, title });
+    if (out && typeof out.said === "string" && out.said) toast(out.said, out.ok === false ? "bad" : "ok");
+  } catch (error) {
+    toast(errorText(error), "bad");
+  } finally {
+    brief.quieting = false;
+    brief.choosing = "";
+  }
+  brief.at = 0;
+  await loadBriefing();
+  paintBriefing();
+}
+
+function lessActions(s, b) {
+  if (!canQuiet(s, b)) return [];
+  if (brief.choosing !== s.key) {
+    return [button(LESS_LABEL, () => { brief.choosing = s.key; paintBriefing(); })];
+  }
+  return [
+    ...LESS_CHOICES.map((c) => button(c.label, () => setQuiet(s.key, { days: c.days, title: s.title }))),
+    button(LESS_CANCEL, () => { brief.choosing = ""; paintBriefing(); }),
+  ];
+}
+
 function paintBriefing() {
   paintToday();
   const box = dom.briefing;
@@ -14309,9 +14352,22 @@ function paintBriefing() {
       state: s.state === "ok" ? "ok" : s.state === "empty" ? "" : "warn",
       title: s.summary,
       meta: b.hidden ? [] : s.items,
+      actions: lessActions(s, b),
     }));
   }
   out.push(list);
+  if (b.quiet && b.quiet.length && b.source !== "missed") {
+    out.push(el("p", "note", `${QUIET_HEADING}:`));
+    const hiddenRows = el("div", "rows");
+    for (const q of b.quiet) {
+      hiddenRows.append(row({
+        tag: "",
+        title: quietLine(q),
+        actions: [button(QUIET_SHOW, () => setQuiet(q.key, { show: true }))],
+      }));
+    }
+    out.push(hiddenRows);
+  }
   const missed = b.source === "missed";
   // "What did I miss?" fetches nothing from the internet and is not kept.
   // The last line is the PC's own (the weather from Home Assistant, or not).

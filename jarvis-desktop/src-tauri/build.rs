@@ -1179,6 +1179,10 @@ fn main() {
             // held on a stale link; OFF at once) - Settings only.
             "brain_briefing",
             "brain_briefing_now",
+            // "Less of this" on one briefing section (2026-12-13,
+            // jarvis_briefing_quiet.py): hide it for 1, 7 or 30 days, or show
+            // it again. No card either way; not held on a stale link - Brain only.
+            "set_briefing_quiet",
             "get_briefing_setup",
             "set_briefing",
             "stop_briefing",

@@ -5,8 +5,10 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.put
 
 /**
  * The morning briefing (the owner's decisions of 2026-09-25;
@@ -50,6 +52,8 @@ object Briefing {
     const val PATH = "/api/briefing"
     const val NOW_PATH = "/api/briefing/now"
     const val SENDERS_PATH = "/api/briefing/senders"
+    /** "Less of this" (2026-12-13; jarvis_briefing_quiet.py): hide ONE section for a while. */
+    const val QUIET_PATH = "/api/briefing/quiet"
     const val KIND = "briefing"
 
     const val TITLE = "Morning briefing"
@@ -117,6 +121,53 @@ object Briefing {
     const val SENDERS_MISSING =
         "Your PC's Jarvis does not have this setting yet - run apply-patches.ps1 on the PC."
 
+    /**
+     * "Less of this" on one section (2026-12-13): the desktop's briefing.js
+     * words, word for word (tests/briefing-quiet.mjs checks). No card either
+     * way and not held on a stale link - it only changes which sections are
+     * shown. The approvals are never offered, and nor is "What did I miss?".
+     */
+    const val LESS_LABEL = "Less of this"
+    const val LESS_CANCEL = "Keep it"
+    const val QUIET_HEADING = "Hidden for now"
+    const val QUIET_SHOW = "Show again"
+    const val QUIET_MISSING =
+        "Your PC's Atlas cannot hide a briefing section yet - run apply-patches.ps1 on the PC."
+    val LESS_CHOICES = listOf(1 to "For a day", 7 to "For a week", 30 to "For a month")
+    val NEVER_QUIET = setOf("approvals")
+
+    /** One hidden section, from the briefing's `quiet` list. */
+    data class HiddenSection(val key: String, val title: String, val untilWords: String)
+
+    fun canQuiet(section: Section, brief: Brief): Boolean =
+        section.key.isNotEmpty() && section.key !in NEVER_QUIET && brief.source != "missed"
+
+    /** "News feeds, back Saturday 19 December" - the desktop's quietLine. */
+    fun quietLine(q: HiddenSection): String = if (q.untilWords.isNotEmpty()) "${q.title}, back ${q.untilWords}" else q.title
+
+    private val QUIET_KEY = Regex("^[a-z][a-z0-9_]{0,31}$")
+
+    /** `{"key", "days", "title"}`, or null for a key or length the PC would refuse. */
+    fun quietBody(key: String, days: Int, title: String): String? {
+        if (!QUIET_KEY.matches(key) || days !in LESS_CHOICES.map { it.first }) return null
+        val o = buildJsonObject {
+            put("key", key)
+            put("days", days)
+            if (title.isNotEmpty()) put("title", title.take(60))
+        }
+        return o.toString()
+    }
+
+    /** `{"key", "show": true}`, or null for a key that is not a section's. */
+    fun showBody(key: String): String? =
+        if (QUIET_KEY.matches(key)) buildJsonObject { put("key", key); put("show", true) }.toString() else null
+
+    private fun quiet(o: JsonObject): HiddenSection? {
+        val key = o.text("key")?.takeIf { it.isNotEmpty() } ?: return null
+        return HiddenSection(key = key, title = o.text("title")?.takeIf { it.isNotEmpty() } ?: key,
+            untilWords = o.text("until_words") ?: "")
+    }
+
     /** The repeats a briefing can be set up with - the scheduler's own rules. */
     val EVERY = listOf(
         "weekday" to "Weekdays (Monday to Friday)",
@@ -145,6 +196,8 @@ object Briefing {
         val hidden: Boolean,
         /** The PC's own last line (weather and news); "" from an older PC. */
         val outsideLine: String = "",
+        /** The sections hidden with "Less of this"; empty from an older PC. */
+        val quiet: List<HiddenSection> = emptyList(),
     )
 
     data class Setup(
@@ -216,6 +269,8 @@ object Briefing {
                     } ?: emptyList(),
                     hidden = it.flag("hidden") == true,
                     outsideLine = it.text("outside_line") ?: "",
+                    quiet = (it["quiet"] as? JsonArray)?.mapNotNull { q -> (q as? JsonObject)?.let(::quiet) }
+                        ?: emptyList(),
                 )
             },
             building = body.flag("building") == true,

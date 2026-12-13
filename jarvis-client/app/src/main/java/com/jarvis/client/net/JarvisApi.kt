@@ -1250,6 +1250,14 @@ class JarvisApi(
     suspend fun setBriefingSenders(on: Boolean): ApiResult<DesktopWrite.Outcome> =
         postWrite(Briefing.SENDERS_PATH, Briefing.sendersBody(on))
 
+    /**
+     * `POST /api/briefing/quiet`: "Less of this" on ONE section (2026-12-13),
+     * hidden for 1, 7 or 30 days, or shown again. No card either way; the
+     * PC's own sentence comes back as the answer's `message`.
+     */
+    suspend fun setBriefingQuiet(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(Briefing.QUIET_PATH, body)
+
     /** Windows gets 30 seconds to read the words in one picture (backend jarvis_ocr.TIMEOUT_S). */
     private val photoCall: OkHttpClient by lazy {
         client.newBuilder()

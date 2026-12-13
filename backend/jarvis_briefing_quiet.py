@@ -23,6 +23,11 @@ WHAT IT NEVER DOES
   again puts back what was there - the same rule "turning it off is
   immediate" follows everywhere else in the app.
 
+THE ANSWER
+Every change answers {"ok", "said", "message", "quiet"}: "said" and "message"
+are the same sentence ("message" is the field the phone's DesktopWrite reads
+for any write), and "quiet" is the list as it stands now.
+
 THE FILE
 `briefing-quiet.json` in the Jarvis settings folder:
 {"version": 1, "quiet": {"<key>": {"until": <unix time>, "title": "..."}}}.
@@ -162,7 +167,7 @@ def hide(key, days, title=None, now: Optional[float] = None) -> tuple:
     if not isinstance(key, str) or not _KEY.match(key):
         return 400, {"ok": False, "error": "send the section's key"}
     if key in NEVER:
-        return 200, {"ok": False, "said": NEVER[key], "quiet": listing(now)}
+        return 200, {"ok": False, "said": NEVER[key], "message": NEVER[key], "quiet": listing(now)}
     if isinstance(days, bool) or days not in DAYS:
         return 400, {"ok": False, "error": "days must be 1, 7 or 30"}
     t = _clean_title(title, key)
@@ -172,8 +177,8 @@ def hide(key, days, title=None, now: Optional[float] = None) -> tuple:
         entries = {k: v for k, v in entries.items() if v["until"] > now}
         entries[key] = {"until": until, "title": t}
         _write(entries)
-    return 200, {"ok": True, "said": SAID_HIDDEN.format(title=t, when=_when_words(until, now)),
-                 "quiet": listing(now)}
+    said = SAID_HIDDEN.format(title=t, when=_when_words(until, now))
+    return 200, {"ok": True, "said": said, "message": said, "quiet": listing(now)}
 
 
 def show(key, now: Optional[float] = None) -> tuple:
@@ -187,8 +192,8 @@ def show(key, now: Optional[float] = None) -> tuple:
         entries = {k: v for k, v in entries.items() if v["until"] > now}
         _write(entries)
     title = gone["title"] if gone else _clean_title(None, key)
-    said = SAID_SHOWN if gone and gone["until"] > now else SAID_NOT_HIDDEN
-    return 200, {"ok": True, "said": said.format(title=title), "quiet": listing(now)}
+    said = (SAID_SHOWN if gone and gone["until"] > now else SAID_NOT_HIDDEN).format(title=title)
+    return 200, {"ok": True, "said": said, "message": said, "quiet": listing(now)}
 
 
 def apply(b, now: Optional[float] = None, render=None):

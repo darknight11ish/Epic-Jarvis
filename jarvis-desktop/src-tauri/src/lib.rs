@@ -1399,6 +1399,7 @@ pub fn run() {
             brain::support::support_answer,
             brain::support::support_export,
             brain::briefing::brain_briefing,
+            brain::briefing::set_briefing_quiet,
             brain::briefing::brain_briefing_now,
             brain::briefing::get_briefing_setup,
             brain::briefing::set_briefing,

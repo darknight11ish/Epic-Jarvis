@@ -2131,10 +2131,14 @@ permissions = [
 # (settings-surface), not here.
 [[set]]
 identifier = "brain-briefing"
-description = "Read the latest morning briefing and ask for one now (reads only; the lines hidden in Rust with the private lists). Cannot set one up or stop one."
+description = "Read the latest morning briefing and ask for one now (reads only; the lines hidden in Rust with the private lists), and hide one section for a while or show it again. Cannot set one up or stop one."
 permissions = [
   "allow-brain-briefing",
   "allow-brain-briefing-now",
+  # "Less of this" (2026-12-13): hide ONE section for 1, 7 or 30 days, or show
+  # it again. No card either way and not held on a stale link - it only
+  # changes which sections are shown. The approvals are never hidden.
+  "allow-set-briefing-quiet",
 ]
 
 # ---------------------------------------------------------------------------

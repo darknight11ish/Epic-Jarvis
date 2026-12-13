@@ -113,6 +113,45 @@ export const EVERY = Object.freeze([
 export const DAY_NAMES = Object.freeze(
   ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]);
 
+/**
+ * "Less of this" on one section (2026-12-13; jarvis_briefing_quiet.py, POST
+ * /api/briefing/quiet). The three lengths the PC accepts, and the words both
+ * apps use. The approvals section is never offered: a card you never hear
+ * about is a card you cannot answer.
+ */
+export const LESS_LABEL = "Less of this";
+export const LESS_CHOICES = Object.freeze([
+  { days: 1, label: "For a day" },
+  { days: 7, label: "For a week" },
+  { days: 30, label: "For a month" },
+]);
+export const LESS_CANCEL = "Keep it";
+export const QUIET_HEADING = "Hidden for now";
+export const QUIET_SHOW = "Show again";
+export const NEVER_QUIET = Object.freeze(["approvals"]);
+
+/** Whether a section may be hidden: never the approvals, never "What did I miss?". */
+export function canQuiet(section, briefing) {
+  if (!section || !section.key || NEVER_QUIET.includes(section.key)) return false;
+  return !(briefing && briefing.source === "missed");
+}
+
+/** The hidden sections the PC listed, soonest back first. */
+export function readQuiet(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((q) => q && typeof q === "object" && typeof q.key === "string" && q.key)
+    .map((q) => ({
+      key: q.key,
+      title: typeof q.title === "string" && q.title ? q.title : q.key,
+      untilWords: typeof q.until_words === "string" ? q.until_words : "",
+    }));
+}
+
+/** One hidden section's line: "News feeds, back Saturday 19 December". */
+export function quietLine(q) {
+  return q.untilWords ? `${q.title}, back ${q.untilWords}` : q.title;
+}
+
 const text = (v) => (typeof v === "string" ? v : "");
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
@@ -153,6 +192,7 @@ export function readBriefing(answer) {
       notIncluded: Array.isArray(b.not_included) ? b.not_included.filter((n) => typeof n === "string") : [],
       outsideLine: text(b.outside_line),
       hidden: b.hidden === true,
+      quiet: readQuiet(b.quiet),
     } : null,
     setups: available ? setups.map((j) => ({
       id: j.id,

@@ -36,6 +36,11 @@
 //!   approved, so it is held on a stale link - the shape of every setting
 //!   that shows more.
 //!
+//! Brain window, too: [`set_briefing_quiet`] - `POST /api/briefing/quiet`
+//! (2026-12-13, `jarvis_briefing_quiet.py`): "Less of this" on one section,
+//! hidden for 1, 7 or 30 days, or shown again at once. No card either way and
+//! not held on a stale link; the approvals section is never hidden.
+//!
 //! And [`toast_ready`], which stream.rs calls when a `schedule` event says a
 //! briefing is ready: a Windows toast that says ONLY "Jarvis: your morning
 //! briefing is ready." - never a line of it, whatever the lock settings.
@@ -306,6 +311,80 @@ pub async fn set_briefing_senders(
     senders_answer(status, &text)
 }
 
+/// A PC without "Less of this" (`jarvis_briefing_quiet.py`). The phone says the
+/// same (`Briefing.QUIET_MISSING`).
+pub(crate) const QUIET_MISSING: &str =
+    "Your PC's Atlas cannot hide a briefing section yet - run apply-patches.ps1 on the PC.";
+
+/// The lengths "Less of this" offers, in days. The PC refuses any other.
+pub(crate) const QUIET_DAYS: [u8; 3] = [1, 7, 30];
+
+/// The one body "Less of this" sends: `{"key", "days", "title"}` to hide a
+/// section, or `{"key", "show": true}` to show it again. `None` for a key
+/// that is not a section key, or a length the PC does not offer.
+pub(crate) fn quiet_body(
+    key: &str,
+    days: Option<u8>,
+    title: Option<&str>,
+    show: bool,
+) -> Option<serde_json::Value> {
+    let ok_key = !key.is_empty()
+        && key.len() <= 32
+        && key.starts_with(|c: char| c.is_ascii_lowercase())
+        && key
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_');
+    if !ok_key {
+        return None;
+    }
+    if show {
+        return Some(serde_json::json!({ "key": key, "show": true }));
+    }
+    let days = days.filter(|d| QUIET_DAYS.contains(d))?;
+    let mut body = serde_json::json!({ "key": key, "days": days });
+    if let Some(t) = title.filter(|t| !t.is_empty()) {
+        body["title"] = serde_json::Value::from(t.chars().take(60).collect::<String>());
+    }
+    Some(body)
+}
+
+/// The PC's answer to "Less of this": its own body with the sentence `said`
+/// and the `quiet` list, or the missing-module sentence on a 404.
+pub(crate) fn quiet_answer(status: u16, body: &str) -> Result<serde_json::Value, String> {
+    if (200..300).contains(&status) {
+        return serde_json::from_str::<serde_json::Value>(body)
+            .ok()
+            .filter(|v| v.get("quiet").is_some_and(|q| q.is_array()))
+            .ok_or_else(|| {
+                "Atlas answered, but not in a way this app can read. Update the backend by \
+                 running apply-patches.ps1."
+                    .to_string()
+            });
+    }
+    if status == 404 {
+        return Err(QUIET_MISSING.to_string());
+    }
+    Err(commands::backend_refusal(status, body))
+}
+
+/// Brain: "Less of this" on one briefing section - hide it for 1, 7 or 30
+/// days, or (`show`) show it again at once. No card either way, and not held
+/// on a stale link: hiding only shows less, and showing again puts back what
+/// was there. The approvals section is never hidden (the PC refuses).
+#[tauri::command]
+pub async fn set_briefing_quiet(
+    app: AppHandle,
+    key: String,
+    days: Option<u8>,
+    title: Option<String>,
+    show: Option<bool>,
+) -> Result<serde_json::Value, String> {
+    let body = quiet_body(&key, days, title.as_deref(), show == Some(true))
+        .ok_or_else(|| "That is not a briefing section, or not 1, 7 or 30 days.".to_string())?;
+    let (status, text) = post_raw(&app, "/api/briefing/quiet", body).await?;
+    quiet_answer(status, &text)
+}
+
 async fn post(
     app: &AppHandle,
     path: &str,
@@ -391,6 +470,36 @@ pub async fn toast_ready(app: AppHandle, base: String, data: serde_json::Value) 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn less_of_this_sends_one_key_and_one_of_three_lengths() {
+        assert_eq!(
+            quiet_body("news", Some(7), Some("News feeds"), false),
+            Some(serde_json::json!({ "key": "news", "days": 7, "title": "News feeds" }))
+        );
+        assert_eq!(
+            quiet_body("news", None, None, true),
+            Some(serde_json::json!({ "key": "news", "show": true }))
+        );
+        for bad in [0u8, 2, 3, 200] {
+            assert_eq!(quiet_body("news", Some(bad), None, false), None);
+        }
+        assert_eq!(quiet_body("news", None, None, false), None);
+        for key in ["", "News", "../x", "9news", &"a".repeat(33)] {
+            assert_eq!(quiet_body(key, Some(1), None, false), None);
+        }
+    }
+
+    #[test]
+    fn less_of_this_reads_the_pcs_answer_and_names_a_missing_module() {
+        let body = r#"{"ok": true, "said": "News feeds is hidden.", "quiet": []}"#;
+        assert_eq!(
+            quiet_answer(200, body).unwrap()["said"],
+            "News feeds is hidden."
+        );
+        assert!(quiet_answer(200, "{}").is_err());
+        assert_eq!(quiet_answer(404, "{}").unwrap_err(), QUIET_MISSING);
+    }
 
     #[test]
     fn what_did_i_miss_asks_with_one_field_and_brief_me_now_with_none() {

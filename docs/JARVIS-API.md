@@ -43227,3 +43227,15 @@ KDE Connect idea 2 (ideas only). In `backend/jarvis_devices.py`; no new module o
 - **Switches:** `battery` ("Tell this PC how full its battery is") and `pc_battery` ("See how full this PC's battery is") are per-phone abilities (section 239), on by default. A switched-off one answers 423 `ability_off`.
 - **Phone:** reports on app open (`JarvisRuntime.reportBattery`, quiet on any failure), shows the PC's line and other phones' lines in Settings, Devices. **Desktop:** a "Battery 83% and charging, just now" line on each phone's row. Neither app shows a battery on a timer.
 - **Tests:** `backend/test_devices.py` (`t_battery_both_ways`), `jarvis-desktop/tests/devices.mjs`, `DevicesTest.kt`. **Not field-tested on a real phone.**
+
+## 242. "Less of this" on a morning briefing section (added 2026-12-13)
+
+Each section of the morning briefing can be hidden for a day, a week or a month, and shown again. It changes only what the owner sees: the PC still builds the whole briefing, and "Show again" brings a section back at once, with no rebuild.
+
+- **`GET /api/briefing/quiet`** answers `{"ok": true, "quiet": [{"key", "title", "until", "until_words"}], "days": [1, 7, 30], "never": {"approvals": "..."}}`. A damaged store file answers with an extra `"why"` and an empty list, so nothing is hidden by mistake.
+- **`POST /api/briefing/quiet`** takes `{"key", "days", "title"}` to hide a section (days must be 1, 7 or 30), or `{"key", "show": true}` to show it again. It answers `{"ok", "said", "message", "quiet"}`, where `said` and `message` are the same plain sentence. A bad key or length answers 400 with that sentence.
+- **Never hidden:** approval cards waiting for the owner (`approvals`). The PC refuses to hide them, and drops them from a hand-edited store file too.
+- **`GET /api/briefing`** carries the briefing with the hidden sections taken out, a `quiet` list of what is hidden and until when, and a last line "Hidden for now: ...". An older PC sends no `quiet`, and both apps then show nothing new.
+- **Stored** in `briefing-quiet.json` beside the PC's other settings (`JARVIS_BRIEFING_QUIET_FILE` overrides the path). An entry whose time has run out is ignored.
+- **Desktop:** Brain -> Work, a "Less of this" button on each section, then "For a day", "For a week", "For a month" or "Keep it"; a "Hidden for now" list with "Show again" (`set_briefing_quiet`). **Phone:** the same words in Brain -> Morning briefing (`JarvisRuntime.setBriefingQuiet`). Neither app holds it on a stale link, because it changes only what the owner sees.
+- **Tests:** `backend/test_briefing_quiet.py`, `jarvis-desktop/tests/briefing-quiet.mjs`, `BriefingQuietTest.kt`, and two Rust tests in `brain/briefing.rs`. **Not field-tested on the owner's PC or phone.**
