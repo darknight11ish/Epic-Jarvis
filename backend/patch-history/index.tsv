@@ -8,6 +8,7 @@ appearance.patch	appearance/cc4d9e6.patch	cc4d9e6f38fd1f373b134cda8044549eb979a2
 appearance.patch	appearance/35a1001.patch	35a1001e2028fb245b79606eae6e1e45a8df1750	2026-09-15T02:16:30+00:00	I invented a NameError, then reported it twice as a finding
 appearance.patch	appearance/647c8ad.patch	647c8ade8ab9f1d3ecc2107ceb89880d912d0f3b	2026-09-14T22:30:27+00:00	The backend route, written against the real jarvis_hud.py
 approval-expiry.patch	approval-expiry/ba8799f.patch	ba8799f4c6df6486a22a93b38d079fa9a66ed520	2026-09-24T00:01:50+00:00	Approvals: a countdown on every card, rush and risk on the HUD, one row shape
+approval-notice.patch	approval-notice/9f0d947.patch	9f0d947abce618f050f494583b45f283dd60a852	2026-11-11T02:03:51-08:00	fix(approvals): the phone may approve tool switches, and the card names the tool
 approval-notice.patch	approval-notice/2b3b275.patch	2b3b2758bec1413d04890ccb311be0d1a79582ec	2026-11-12T18:48:06-08:00	fix(union): make the 2026-11-11 rulings actually cohere - page rows, gate rows, patch stack, default list
 approval-notice.patch	approval-notice/c08d768.patch	c08d768a1a62b1eec61c24d88727642d0c5d753c	2026-10-10T19:59:21-07:00	Approval cards read short: a summary, "Explain more", and a setting
 approval-notice.patch	approval-notice/647f117.patch	647f117105e85fdaacdfce9d4e1e077b97009e6b	2026-09-25T23:33:32+00:00	Approval cards: one plain card on every screen, "Open the card", voice says a card is waiting
