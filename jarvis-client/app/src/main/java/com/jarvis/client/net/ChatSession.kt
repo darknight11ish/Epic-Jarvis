@@ -549,6 +549,21 @@ class ChatSession(
         _screenshotChange.value = null
     }
 
+    private val _appSettingChange = MutableStateFlow<AppSettingRoute.Change?>(null)
+
+    /**
+     * "Turn off the app lock" / "switch to the light theme" by chat or Live
+     * ([AppSettingRoute]): one of this phone's own settings, or null.
+     * `MainActivity` applies it through the Settings screen's own paths (a
+     * Security loosening asks the fingerprint or PIN first), once, then calls
+     * [consumeAppSettingChange].
+     */
+    val appSettingChange: StateFlow<AppSettingRoute.Change?> = _appSettingChange.asStateFlow()
+
+    fun consumeAppSettingChange() {
+        _appSettingChange.value = null
+    }
+
     private val _faceTuningChange = MutableStateFlow<String?>(null)
 
     /**
@@ -794,6 +809,7 @@ class ChatSession(
         _openSettings.value = null
         _menuChange.value = null
         _screenshotChange.value = null
+        _appSettingChange.value = null
         _callRecordDirective.value = null
         _fileUnder.value = null
         _topicPick.value = null
@@ -1032,6 +1048,9 @@ class ChatSession(
                         _menuChange.value = MenuRoute.fromRoute(routeHeader)
                         // "Allow screenshots": this phone's own Security switch.
                         _screenshotChange.value = ScreenshotRoute.fromRoute(routeHeader)
+                        // "Turn off the app lock", "switch to the light theme":
+                        // one of this phone's own settings (AppSettingRoute).
+                        _appSettingChange.value = AppSettingRoute.fromRoute(routeHeader)
                         // "Record call" (2026-11-04): arm or stop this phone's
                         // call recorder. A machine directive, read from the
                         // same header - nothing is said on screen by it.
@@ -1404,6 +1423,7 @@ class ChatSession(
         _openSettings.value = null
         _menuChange.value = null
         _screenshotChange.value = null
+        _appSettingChange.value = null
         _callRecordDirective.value = null
         _fileUnder.value = null
         _topicPick.value = null
