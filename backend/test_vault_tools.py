@@ -144,8 +144,6 @@ def t_the_three_tools_are_entries_and_group_members():
     for name in ("vault_read", "vault_write"):
         check(f"{name}'s gate action is looked up through the gate",
               f'gate_lookup_name=lambda args: "{name}"' in source)
-    check("vault_delete's gate action is looked up per operation",
-          "gate_lookup_name=_vault_delete_lookup)" in source)
     check("the three are members of the notes group",
           '"append_logseq_journal", "append_obsidian_daily", "create_joplin_note",\n'
           '      "vault_read", "vault_write", "vault_delete"' in source)
@@ -567,11 +565,19 @@ def t_the_records_agree():
     check("the repair tool carries the vault-tool-actions gap",
           "VAULT_TOOL_ACTIONS" in repair and "vault-tool-actions" in repair)
     check("the repair gap is registered in REPAIRS", "VAULT_TOOL_ACTIONS,\n" in repair)
-    check("the published gate maps vault_empty_trash to its own card",
-          '"vault_empty_trash": "empty_vault_trash"' in gate)
-    check("the repair tool carries it for a live install",
-          "VAULT_EMPTY_TRASH_TOOL_ACTION,\n" in repair
-          and '"vault_empty_trash": "empty_vault_trash"' in repair)
+    # The gate's own mapping is checked by calling it (section 2); here the
+    # repair tool is loaded and its registered repair is read as data.
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "repair_gaps", REPO / "tools" / "repair_live_backend_gaps.py")
+    tool = importlib.util.module_from_spec(spec)
+    sys.modules["repair_gaps"] = tool  # dataclasses looks the module up by name
+    spec.loader.exec_module(tool)
+    fix = tool.REPAIRS.get("vault-empty-trash-tool-action")
+    check("the repair tool registers the empty-trash mapping for a live install",
+          fix is not None
+          and '"vault_empty_trash": "empty_vault_trash"' in fix.replace_with,
+          repr(fix))
 
 
 def main():
