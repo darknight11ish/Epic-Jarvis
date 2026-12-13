@@ -2119,6 +2119,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _job_page_phrase(text)
     if got is not None:
         return got
+    # Deep research (2026-12-13): strict phrases only. ONE card shows every planned search
+    # before anything leaves this PC; jarvis_deep_research plans, asks and runs on a thread.
+    got = _deep_research_phrase(text)
+    if got is not None:
+        return got
     # Progress updates to the phone (2026-12-11): strict phrases, fixed local words.
     got = _phone_updates_phrase(text)
     if got is not None:
@@ -43134,6 +43139,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_job_hunt(intent.f)
     if n == "job_page":
         return _run_job_page(intent.f)
+    if n == "deep_research":
+        return _run_deep_research(intent.f)
     if n == "job_file":
         return _run_job_file(intent.f)
     if n == "phone_updates":
@@ -48553,6 +48560,77 @@ def _job_page_phrase(text) -> Optional[Intent]:
     except Exception:                                        # noqa: BLE001
         return None
     return None
+
+
+# Deep research (2026-12-13): "research <question>", "deep research on <question>", and the
+# show/stop phrases. Strict, whole-sentence. "I'm doing research" stays the focus helper's.
+_DR_START = re.compile(
+    r"^\W*(?:(?:hey\s+)?atlas[\s,]+)?(?:please\s+|can\s+you\s+|could\s+you\s+)?"
+    r"(?:(?:do|run|start)\s+(?:a\s+|some\s+)?deep\s+research\s+(?:on|about|into|for)"
+    r"|deep\s+research\s*(?::|-|on|about|into)?"
+    r"|research)\s+(?!mode\b|is\b|was\b|are\b|has\b|have\b|shows?\b|suggests?\b|says?\b|found\b|finds\b|indicates?\b|papers?\b|for\s+(?:it|this|work)\b)(.{3,400}?)\s*(?:for\s+me)?\s*[.!?]*$", re.I)
+_DR_SHOW = re.compile(
+    r"^\W*(?:show|read|give)\s+(?:me\s+)?(?:the\s+|my\s+)?(?:deep\s+)?research(?:\s+report)?\s*[.!?]*$"
+    r"|^\W*how(?:'s|\s+is)\s+(?:the\s+|my\s+)?(?:deep\s+)?research\s+(?:going|doing)\s*[?.!]*$"
+    r"|^\W*(?:is\s+)?(?:the\s+|my\s+)?(?:deep\s+)?research\s+(?:done|finished|ready)\s*[?.!]*$", re.I)
+_DR_STOP = re.compile(
+    r"^\W*(?:please\s+)?(?:stop|cancel|end|halt)\s+(?:the\s+|my\s+|that\s+)?(?:deep\s+|shopping\s+)?research\s*[.!]*$", re.I)
+# Shopping mode (2026-12-13, the owner's "Option 1"): the same door, a price list instead of a summary.
+_DR_SHOP = re.compile(
+    r"^\W*(?:(?:hey\s+)?atlas[\s,]+)?(?:please\s+|can\s+you\s+|could\s+you\s+)?"
+    r"(?:shop\s+for|shopping\s+research\s*(?::|-|on|for)?"
+    r"|find\s+(?:me\s+)?(?:the\s+)?(?:best|lowest|cheapest)\s+prices?\s+(?:for|on)"
+    r"|compare\s+prices\s+(?:for|on|of))\s+(.{3,400}?)\s*[.!?]*$", re.I)
+_DR_CHECK = re.compile(
+    r"^\W*(?:please\s+)?check\s+(?:the\s+|those\s+)?amazon\s+(?:listings?|ones|results|links)"
+    r"(?:\s+for\s+(?:sponsored|free[\s-]product|fake|vine|incentivi[sz]ed|paid)\s+reviews)?\s*[.!?]*$", re.I)
+
+
+def _deep_research_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        low = head.lower()
+        if not head or len(head) > 600 or not any(k in low for k in ("research", "shop", "price", "amazon")):
+            return None
+        if _DR_CHECK.match(head):
+            return Intent("deep_research", {"do": "check"})
+        m = _DR_SHOP.match(head)
+        if m:
+            return Intent("deep_research", {"do": "start", "question": m.group(1).strip(), "mode": "shop"})
+        if "research" not in low:
+            return None
+        if _DR_STOP.match(head):
+            return Intent("deep_research", {"do": "stop"})
+        if _DR_SHOW.match(head):
+            return Intent("deep_research", {"do": "show"})
+        m = _DR_START.match(head)
+        if m:
+            return Intent("deep_research", {"do": "start", "question": m.group(1).strip()})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_deep_research(f: dict) -> Result:
+    """Plan the searches, raise ONE card that prints them, and run after the yes. Nothing leaves first."""
+    try:
+        import jarvis_deep_research as DR
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Deep research is not on this backend yet, so nothing was searched.", "deep_research",
+                      private=True)
+    f = f or {}
+    do = f.get("do")
+    if do == "stop":
+        return Result(DR.chat_stop(), "deep_research", private=True)
+    if do == "check":
+        return Result(DR.chat_check_listings(), "deep_research", private=True)
+    if do == "show":
+        said = DR.chat_result()
+        # A finished report quotes web pages: the conversation has read outside text.
+        read = ["web_search", "read_web_pages"] if DR.status().get("has_report") else []
+        return Result(said, "deep_research", private=True, read=read)
+    return Result(DR.chat_start(f.get("question"), mode=f.get("mode") or "research"), "deep_research",
+                  private=True)
 
 
 def _run_job_file(f: dict) -> Result:

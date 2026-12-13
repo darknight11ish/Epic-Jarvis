@@ -3152,6 +3152,21 @@ backend routes, in both directions; the rest are listed here only.
   step 4 of the owner's job-helper build order and land in both apps together, so this is
   "not built yet in either", not a one-sided gap. Off until `[jobs] enabled` is "on", and
   it stays off a private chat (it goes out to a website).
+- **Deep research is a chat phrase with one approval card, and has no screen in either
+  app** (2026-12-13). "Research this: <question>" plans up to 5 searches and raises ONE
+  `deep_research_run` card (tier "ask") that shows every search word and the search
+  service and says up to 8 pages those searches find will then be read; the pages are
+  not listed because they are not known before searching (a deliberate difference from
+  `read_web_pages`, recorded in DECISIONS). `jarvis_deep_research.py` then searches,
+  reads the pages through `jarvis_readpage`'s guarded fetch, and keeps a cited report in
+  memory until restart; "show the research" and "stop the research" are chat phrases too.
+  "Shop for <a product>" is the same door with a price list instead of a summary, and
+  "check the Amazon listings" hands up to 3 listings to the existing product check, whose
+  own card stays PC-only.
+  The phone and the desktop reach it the same way, by chat, and both already show every
+  approval card, so there is nothing to add to either and no one-sided gap. Off until
+  `[deep_research] enabled` is "on" and web search is on, and it stays off a private chat
+  (it goes out to the web).
 - **The memory lock is PC-only on purpose** (2026-12-11, DEF-055). `memory.db` is locked
   as a whole file on the PC (`jarvis_sealed_db.py`, `[memory] encrypt`). The phone holds
   no copy of that database - it asks the PC over `JARVIS-API` and gets the same JSON as

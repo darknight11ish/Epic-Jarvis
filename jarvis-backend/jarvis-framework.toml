@@ -158,6 +158,12 @@ read_web_page              = "ask"
 # BEFORE any fetch; only that address is read, never a link on it, and its words
 # are outside text. Must stay "ask". Off until `[jobs] enabled` is "on".
 job_page_read              = "ask"
+# Deep research (jarvis_deep_research.py, 2026-12-13; the owner's choice "one
+# card showing the planned search questions, then it runs"): ONE card prints
+# every planned search in full, BEFORE anything leaves this PC; after the yes
+# the searches run and up to 8 pages they find are read once each, as outside
+# text. Must stay "ask". Off until `[deep_research] enabled` is "on".
+deep_research_run          = "ask"
 # Up to THREE pages behind ONE card (jarvis_readpages.py, 2026-12-02): the card
 # lists every address in full and is raised BEFORE any fetch; only the listed
 # pages are fetched, and their words are outside text. Must stay "ask".
@@ -2804,6 +2810,18 @@ enabled = false
 enabled = "off"
 slack_channels = []
 reply_apps = []
+
+# ------------------------------------------------------------------------
+# DEEP RESEARCH (jarvis_deep_research.py, 2026-12-13)
+#
+# OFF by default. When "on", "research <a question>" plans a few web searches
+# from the question alone, shows them ALL on one approval card, and after the
+# yes searches (with the provider chosen in Settings, Web search), reads up to
+# 8 of the pages found and writes a report with numbered sources. Web search
+# must be on too. Nothing is saved; the last report is kept until Atlas restarts.
+# ------------------------------------------------------------------------
+[deep_research]
+enabled = "off"
 
 # ------------------------------------------------------------------------
 # PROGRESS UPDATES TO THE PHONE (jarvis_phone_updates.py, 2026-12-11)

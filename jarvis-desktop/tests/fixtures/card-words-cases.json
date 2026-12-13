@@ -131,6 +131,10 @@
       "title": "Atlas wants to keep or use a custom voice"
     },
     {
+      "action": "deep_research_run",
+      "title": "Atlas wants to search the web and read pages for a report"
+    },
+    {
       "action": "delete_calendar_event",
       "title": "Atlas wants to delete an event from your calendar"
     },
@@ -1024,6 +1028,18 @@
         "full": "keeps a voice recording on this PC, or makes Jarvis speak in a voice kept there; nothing is sent anywhere, and switching back to the built-in voice or deleting the voice is immediate. nothing has happened yet.",
         "body": "keeps a voice recording on this PC, or makes Jarvis speak in a voice kept there; nothing is sent anywhere, and switching back to the built-in voice or deleting the voice is immediate. nothing has happened yet.",
         "weight": "normal",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "deep_research_run",
+      "notice": {
+        "title": "Atlas wants to search the web and read pages for a report",
+        "summary": "Atlas wants to search the web and read pages for a report.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false
       }

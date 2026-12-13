@@ -447,6 +447,7 @@ LESSON_EXEMPT = {
     # the read does before it happens. There is no screen yet to teach, and a
     # lesson would paraphrase the report the owner is already holding.
     "product-check": "the one card and the report are the whole feature, and the report itself says what every count and set-aside reason means; a lesson would repeat the answer the owner is already reading",
+    "deep-research": "a chat request with one card; the card itself says what leaves the PC and the report says what every source and warning means, so a lesson would repeat what the owner is already reading",
     # Added with the row (2026-11-06, the phone doors' catalogue fix). The door
     # is ONE button under Settings, Folders Jarvis may look in, and that
     # button's own sentence (Upload.DETAIL on the phone) already says where the

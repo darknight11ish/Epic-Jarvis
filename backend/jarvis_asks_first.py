@@ -1641,6 +1641,9 @@ GROUPS = (
                       "post_to_external_service",
                       "open_public_tunnel",
                       "news_read", "page_read", "read_web_page", "read_web_pages", "job_page_read",
+                      # Deep research (jarvis_deep_research.py, 2026-12-13): ONE card prints
+                      # every planned search. A card can name it, so the page names it.
+                      "deep_research_run",
                       # The product check (jarvis_product_check.py, 2026-11-04):
                       # ONE PC-only card per Amazon product page, read once in
                       # the owner's own signed-in browser. A card can name it, so

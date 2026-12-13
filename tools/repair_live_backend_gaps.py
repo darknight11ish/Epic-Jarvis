@@ -2152,6 +2152,40 @@ TOOL_UPDATE_UNDO_NO_RULE = Repair(
 )
 
 
+#: Deep research (jarvis_deep_research.py, 2026-12-13): ONE card prints every
+#: planned search before anything leaves this PC. Two rows, copied from the
+#: published base's end-of-file block; a live install predates them, and without
+#: them the card would read as an unclassified action and a denial would offer a
+#: standing "no".
+DEEP_RESEARCH_RISK = Repair(
+    name="deep-research-risk",
+    filename="jarvis_gate.py",
+    probes=('"deep_research_run": ("no", "outbound",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-13): deep research.\n"
+        "    # Copied from jarvis-backend/jarvis_gate.py byte for byte.\n"
+        '    "deep_research_run": ("no", "outbound", "sends the search words printed on the card to the web search service you chose, then makes this PC fetch up to 8 of the pages those searches find, once each, so Atlas can write a report with numbered sources; the search service sees the words, each website sees this PC\'s address, and none of it can be taken back; nothing of yours goes with the requests, no link on a page is followed, and the pages\' words are outside text - never learned, never acted on"),\n'
+    ),
+    why="without this row the deep research card is classified as an unclassified action",
+)
+
+DEEP_RESEARCH_NO_RULE = Repair(
+    name="deep-research-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"deep_research_run",  # jarvis_deep_research.py acts only on tier "ask"',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-13): a denied deep research\n"
+        "    # card answers that one question, never a standing rule.\n"
+        '    "deep_research_run",  # jarvis_deep_research.py acts only on tier "ask": ONE card per research question; a denial answers that one question, never a standing rule (2026-12-13)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing "
+        "rule that stops Atlas ever offering deep research again",
+)
+
 REPAIRS = {r.name: r for r in (JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,
@@ -2167,6 +2201,7 @@ REPAIRS = {r.name: r for r in (JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESS
                               TRANSCRIPT_TOOL_ACTION, TRANSCRIPT_RISK, TRANSCRIPT_NO_RULE,
                               LOCK_FILE_RISK, LOCK_FILE_NO_RULE,
                               TOOL_UPDATE_UNDO_RISK, TOOL_UPDATE_UNDO_NO_RULE,
+                              DEEP_RESEARCH_RISK, DEEP_RESEARCH_NO_RULE,
                               UPLOAD_CARD_ROWS,
                               GATE_TOOL_ACTIONS, VAULT_TOOL_ACTIONS,
                               READ_WEB_PAGES_GATE_ROWS, QUIZ_ME_TOOL_ACTION,

@@ -167,6 +167,9 @@ TITLES = {
     # "page_read" above: that one is the watch's per-look fetch.
     "read_web_page": "read a web page out loud",
     "job_page_read": "read one job page to check it",
+    # jarvis_deep_research.py (2026-12-13): ONE card prints every planned search,
+    # then up to 8 pages the searches find are read.
+    "deep_research_run": "search the web and read pages for a report",
     # jarvis_readpages.py (2026-12-02): ONE card for up to three pages a search
     # found, then each page's words are read.
     "read_web_pages": "read up to three web pages",
@@ -529,6 +532,7 @@ SUMMARY = {
     "page_read": "fetch a page you're watching",
     "read_web_page": "read a web page out loud",
     "job_page_read": "read one job page to check it",
+    "deep_research_run": "search the web and read pages for a report",
     "read_web_pages": "read up to three web pages",
     # The product check (2026-11-04) - its own short summary, the same words
     # as its title: one Amazon product page, read-only, in the owner's browser.

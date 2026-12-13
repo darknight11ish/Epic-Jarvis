@@ -4446,3 +4446,16 @@ _REPLACES_ACTIONS = _REPLACES_ACTIONS | {
 _REPLACES_KINDS.update({
     "tool_update_undo": "replaces_code_or_state",
 })
+
+# --------------------------------------------------------------------------
+#   Deep research (jarvis_deep_research.py, 2026-12-13)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + the repair tool,
+# never a new patch). ONE card prints every planned search before anything
+# leaves this PC; the module refuses any tier but "ask".
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "deep_research_run",  # jarvis_deep_research.py acts only on tier "ask": ONE card per research question; a denial answers that one question, never a standing rule (2026-12-13)
+}
+_RISK.update({
+    "deep_research_run": ("no", "outbound", "sends the search words printed on the card to the web search service you chose, then makes this PC fetch up to 8 of the pages those searches find, once each, so Atlas can write a report with numbered sources; the search service sees the words, each website sees this PC's address, and none of it can be taken back; nothing of yours goes with the requests, no link on a page is followed, and the pages' words are outside text - never learned, never acted on"),
+})

@@ -401,6 +401,10 @@ SHIPPED = (
     # Job page reading (2026-12-11): ONE approval card per page, then one guarded GET and a
     # plain-words check; reached by the chat door in jarvis_quick - no patch
     "jarvis_job_read.py",
+    # Deep research (2026-12-13): ONE approval card prints every planned search, then the
+    # searches run and up to 8 pages are read for a report; off unless `[deep_research]
+    # enabled` is "on"; reached by the chat door in jarvis_quick - no patch
+    "jarvis_deep_research.py",
     # Cover letter and Word files for the job helper (2026-12-11): local model, truth guard, then the
     # office module's own card; reached by the chat door in jarvis_quick - no patch
     "jarvis_job_files.py",
