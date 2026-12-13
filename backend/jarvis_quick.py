@@ -872,6 +872,32 @@ def _run_workout_progress(intent: Intent) -> Result:
                       intent.name, private=True)
 
 
+def _workout_ideas(s: str) -> Optional[Intent]:
+    """"what should I do next workout", "next workout ideas" (workout coach
+    step 4). Ideas only; the owner decides."""
+    try:
+        import jarvis_schedule as S
+        got = S.workout_ideas_parse(s)
+    except Exception:                                           # noqa: BLE001
+        return None
+    if got is None:
+        return None
+    kind, fields = got
+    return Intent("workout_ideas", {"kind": kind, **fields})
+
+
+def _run_workout_ideas(intent: Intent) -> Result:
+    """Read only: ideas from the owner's own last sessions. Private."""
+    f = dict(intent.f)
+    kind = str(f.pop("kind", ""))
+    try:
+        import jarvis_schedule as S
+        return Result(S.workout_ideas_run(kind, f), intent.name, private=True)
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"Next-session ideas could not be read ({type(exc).__name__}).",
+                      intent.name, private=True)
+
+
 def _run_workout_log(intent: Intent) -> Result:
     """Logged at once, no card - the owner's own log. Private, never learned."""
     f = dict(intent.f)
@@ -3145,6 +3171,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
         return got
     # --- workout progress (the workout coach, step 3): bests and history ----
     got = _workout_progress(s)
+    if got is not None:
+        return got
+    # --- next-session ideas (the workout coach, step 4): ideas only --------
+    got = _workout_ideas(s)
     if got is not None:
         return got
     got = _project_number_log(s)
@@ -42705,6 +42735,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_workout_log(intent)
     if n == "workout_progress":
         return _run_workout_progress(intent)
+    if n == "workout_ideas":
+        return _run_workout_ideas(intent)
     if n == "calm_exercise":
         return _run_calm_exercise(intent)
     if n == "changes_phrase":

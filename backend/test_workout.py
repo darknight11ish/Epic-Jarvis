@@ -675,6 +675,103 @@ def t_the_progress_route():
         check("progress is read-only: POST is not a route", code == 404, str(out))
 
 
+# --------------------------------------------------------------------------
+#   Step 4: next-session ideas
+# --------------------------------------------------------------------------
+
+def _seed_ideas(progress_mode="feel", days_per_week=None):
+    fresh()
+    W.save({"progress": progress_mode, "days_per_week": days_per_week})
+    for f in ({"exercise": "bench press", "sets": 3, "reps": 8, "weight": 135, "feel": "easy", "day": "2026-12-01"},
+              {"exercise": "Bench press", "sets": 3, "reps": 8, "weight": 140, "feel": "easy", "day": "2026-12-08"},
+              {"exercise": "squat", "sets": 3, "reps": 5, "weight": 80, "unit": "kg", "feel": "easy", "day": "2026-12-08"},
+              {"exercise": "bag", "rounds": 5, "feel": "hard", "day": "2026-12-09"},
+              {"exercise": "push ups", "reps": 20, "day": "2026-12-09"},
+              {"exercise": "Workout", "note": "easy walk", "day": "2026-12-09"}):
+        W.log_entry(dict(f), source="app", now=LATER)
+
+
+def t_ideas_come_from_the_owners_own_sessions():
+    _seed_ideas("weight")
+    got = W.ideas(now=LATER)
+    by = {i["exercise"]: i for i in got["ideas"]}
+    check("one idea per exercise done lately, no new exercise, no note-only entry",
+          set(by) == {"Bench press", "Squat", "Bag", "Push ups"}, str(list(by)))
+    check("'Add weight' + felt easy: one small step from the LAST session (140 -> 145 lb)",
+          by["Bench press"]["idea"] == "Bench press: 3 sets of 8 at 145 lb.", by["Bench press"]["idea"])
+    check("... a kg lift steps 2.5 kg", by["Squat"]["idea"] == "Squat: 3 sets of 5 at 82.5 kg.",
+          by["Squat"]["idea"])
+    check("felt hard never gets more", by["Bag"]["idea"] == "Bag: 5 rounds." and "hard" in by["Bag"]["why"],
+          str(by["Bag"]))
+    check("no feel given: nothing changes", by["Push ups"]["idea"] == "Push ups: 20 reps.")
+    check("every answer says the owner decides", got["decide"] == W.IDEA_WORDS["decide"])
+    _seed_ideas("reps")
+    by = {i["exercise"]: i for i in W.ideas(now=LATER)["ideas"]}
+    check("'Add reps' + felt easy: one rep more, same weight",
+          by["Bench press"]["idea"] == "Bench press: 3 sets of 9 at 140 lb.", by["Bench press"]["idea"])
+    _seed_ideas("feel")
+    by = {i["exercise"]: i for i in W.ideas(now=LATER)["ideas"]}
+    check("'By feel': numbers stay the same even after an easy session",
+          by["Bench press"]["idea"] == "Bench press: 3 sets of 8 at 140 lb.", by["Bench press"]["idea"])
+    _seed_ideas("off")
+    got = W.ideas(now=LATER)
+    check("'Off': no ideas at all", got["off"] is True and got["ideas"] == []
+          and got["said"] == W.IDEA_WORDS["off"])
+
+
+def t_ideas_never_push_harder_when_easier():
+    _seed_ideas("weight")
+    by = {i["exercise"]: i for i in W.ideas(easier=True, now=LATER)["ideas"]}
+    check("an easier day takes a set off, never adds weight",
+          by["Bench press"]["idea"] == "Bench press: 2 sets of 8 at 140 lb.", by["Bench press"]["idea"])
+    check("... a round off the bag", by["Bag"]["idea"] == "Bag: 4 rounds.", by["Bag"]["idea"])
+    for i in by.values():
+        check(f"{i['exercise']}: no number goes up on an easier day",
+              "145" not in i["idea"] and "82.5" not in i["idea"], i["idea"])
+
+
+def t_ideas_say_rest_counts():
+    _seed_ideas("feel", days_per_week=2)
+    got = W.ideas(now=LATER)
+    check("once the usual days are done this week, a rest day is named as progress",
+          "rest day counts as progress" in got["rest"], got["rest"])
+    said = W.describe_ideas(now=LATER)
+    check("the chat answer lists ideas and says the owner decides",
+          said.startswith("Ideas for next time") and W.IDEA_WORDS["decide"] in said, said)
+    fresh()
+    check("an empty log says how to start", W.describe_ideas(now=LATER) == W.IDEA_WORDS["none"])
+    words = " ".join(W.IDEA_WORDS.values()).lower()
+    for bad in ("streak", "score", "great job", "well done", "push harder", "jarvis", "must", "failed"):
+        check(f"no {bad!r} in the idea words", bad not in words)
+
+
+def t_ideas_sentences_and_route():
+    _seed_ideas("weight")
+    P = W.parse_ideas_phrase
+    for sentence in ("what should i do next workout", "next workout ideas", "workout ideas",
+                     "what should I lift next time?", "give me ideas for my next session"):
+        check(f"{sentence!r} asks for ideas", P(sentence) == ("ideas", {}), str(P(sentence)))
+    for sentence in ("what should i do today", "ideas for dinner", "what should i do next"):
+        check(f"{sentence!r} is not ours", P(sentence) is None)
+    import unittest.mock as mock
+    import jarvis_quick as Q
+    with mock.patch.object(time, "time", return_value=LATER):
+        intent = Q._match("What should I do next workout?", LATER)
+        check("the fast path matches", intent is not None and intent.name == "workout_ideas", str(intent))
+        res = Q._run_workout_ideas(intent)
+        check("... answered privately, ideas only", res.private is True
+              and "145 lb" in res.reply and W.IDEA_WORDS["decide"] in res.reply, res.reply)
+        Handler = _handler_class()
+        W.install(Handler, origin_ok=lambda h: True, token_ok=lambda h: True,
+                  read_body=lambda h: h.body)
+        code, out = Handler(path="/api/workout/ideas").do_GET()
+        check("GET /api/workout/ideas answers the ideas both apps show",
+              code == 200 and out["ok"] and len(out["ideas"]) == 4
+              and {"exercise", "last", "idea", "why"} <= set(out["ideas"][0]), str(out)[:240])
+        code, out = Handler(path="/api/workout/ideas", body=b"{}").do_POST()
+        check("ideas are read-only: POST is not a route", code == 404)
+
+
 def main():
     tests = [t_no_profile_means_the_starting_values,
              t_a_save_changes_only_the_fields_it_names,
@@ -697,7 +794,11 @@ def main():
              t_progress_keeps_only_what_was_logged,
              t_progress_in_words,
              t_progress_sentences,
-             t_the_progress_route]
+             t_the_progress_route,
+             t_ideas_come_from_the_owners_own_sessions,
+             t_ideas_never_push_harder_when_easier,
+             t_ideas_say_rest_counts,
+             t_ideas_sentences_and_route]
     for fn in tests:
         print("\n-- " + fn.__name__ + " " + "-" * 40)
         try:
