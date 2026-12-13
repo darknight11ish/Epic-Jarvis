@@ -252,7 +252,11 @@ def save_settings(values: dict, path=None) -> dict:
         merged["option"] = None
     target = settings_path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(merged, indent=2, sort_keys=True), encoding="utf-8")
+    # Atomic (.tmp + os.replace): a crash mid-write must not leave a
+    # half-written file that reads back as the defaults.
+    tmp = target.with_name(target.name + ".tmp")
+    tmp.write_text(json.dumps(merged, indent=2, sort_keys=True), encoding="utf-8")
+    os.replace(tmp, target)
     return merged
 
 
