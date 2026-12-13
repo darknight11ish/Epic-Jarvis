@@ -3476,6 +3476,32 @@ object JarvisRuntime {
      * a stale link (rule 4); clearing is a tightening and never is. The preset
      * list is read again afterwards so the "Now:" line shows the PC's value.
      */
+    /**
+     * The start-up preset press, held here for the same reason as
+     * [presetApplying]: setting one raises the PC's card, and the plate's own
+     * `remember` would forget the press if the owner moved to another screen
+     * (the rule PresetApplyTest pins on the whole plate). [startupPresetBusy]
+     * is true for the whole press; [startupPresetNotice] keeps its sentence.
+     */
+    private val _startupPresetBusy = MutableStateFlow(false)
+    val startupPresetBusy: StateFlow<Boolean> = _startupPresetBusy.asStateFlow()
+    private val _startupPresetNotice = MutableStateFlow<String?>(null)
+    val startupPresetNotice: StateFlow<String?> = _startupPresetNotice.asStateFlow()
+
+    /** [setStartupPreset] on [scope], so leaving the screen does not cancel it. */
+    fun setStartupPresetNow(id: String?) {
+        if (_startupPresetBusy.value) return
+        _startupPresetBusy.value = true
+        _startupPresetNotice.value = if (id != null) com.jarvis.client.net.StartupPreset.ASKED else null
+        scope.launch {
+            try {
+                _startupPresetNotice.value = setStartupPreset(id)
+            } finally {
+                _startupPresetBusy.value = false
+            }
+        }
+    }
+
     suspend fun setStartupPreset(id: String?): String {
         if (id != null) actionBlocker()?.let { return it }
         val (code, body) = api.startupPreset(id)

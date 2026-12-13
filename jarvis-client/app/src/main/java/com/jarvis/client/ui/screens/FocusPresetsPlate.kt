@@ -208,21 +208,11 @@ internal fun FocusPresetsSection(canAct: Boolean) {
 @Composable
 private fun StartupPresetRows(view: FocusPresets.View, saved: StartupPreset.Saved, canAct: Boolean) {
     val chrome = LocalChrome.current
-    val scope = rememberCoroutineScope()
-    var busy by remember { mutableStateOf(false) }
-    var notice by remember { mutableStateOf<String?>(null) }
-    fun press(id: String?) {
-        if (busy) return
-        busy = true
-        notice = if (id != null) StartupPreset.ASKED else null
-        scope.launch {
-            try {
-                notice = JarvisRuntime.setStartupPreset(id)
-            } finally {
-                busy = false
-            }
-        }
-    }
+    // The press and its sentence live in the runtime, so a trip to another
+    // screen while the PC's card waits does not lose them.
+    val busy by JarvisRuntime.startupPresetBusy.collectAsState()
+    val notice by JarvisRuntime.startupPresetNotice.collectAsState()
+    fun press(id: String?) = JarvisRuntime.setStartupPresetNow(id)
     Gap(12)
     Kicker(StartupPreset.TITLE, Modifier.semantics { heading() })
     Gap(4)
