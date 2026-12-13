@@ -23418,7 +23418,15 @@ _MEMORY_FORGET_ASK = re.compile(
     r"\bforget\b[^.!?\n]{0,40}?\b(?:this|that|the)\s+fact\b"
     r"|\bforget\s+(?:what|everything)\s+(?:you|i)\b[^.!?\n]{0,40}?"
     r"\b(?:know|remember|told|said|learned)\b"
-    r"|\b(?:delete|remove)\b[^.!?\n]{0,30}?\b(?:memory|memories|saved\s+fact)\b",
+    r"|\b(?:delete|remove)\b[^.!?\n]{0,30}?\b(?:memory|memories|saved\s+fact)\b"
+    # The memory and health review of 2026-12-12: "forget that I like jazz"
+    # and "please forget my old address" got no line at all, so the answer
+    # could say it had forgotten with nothing behind it. Casual "forget I
+    # asked" / "forget my question" are not requests about a saved fact.
+    r"|\bforget\s+(?:that\s+|about\s+)?(?:i|i'm|i've|i\s+am|i\s+have)\b"
+    r"(?!\s+(?:asked|said|mentioned|brought|even))"
+    r"|\bforget\s+(?:that\s+|about\s+)?my\b"
+    r"(?!\s+(?:question|last|earlier|previous|message|request))",
     re.I)
 
 #: "Don't forget this fact" is a request to REMEMBER it, not to forget it. The
@@ -23432,7 +23440,7 @@ _MEMORY_FORGET_NEGATED = re.compile(
 MEMORY_FORGET_CORRECTION = (
     "(I cannot remove a single saved fact from chat - there is no tool for that, "
     "so no approval card can be raised here. Open the Memory screen (Brain, "
-    "Memory): every fact Jarvis has saved about you is listed there with its own "
+    "Memory): every fact Atlas has saved about you is listed there with its own "
     "Forget, and it asks you to confirm first because forgetting cannot be undone.)")
 
 
