@@ -66,7 +66,7 @@ object ForgetRange {
         "kind_support" to "Support chat",
         "kinds" to "What to look for",
         "locked" to "Unlock Jarvis to see this list.",
-        "missing" to "Your PC's Jarvis cannot forget a time frame yet - run apply-patches.ps1 on the PC.",
+        "missing" to "Your PC's Atlas cannot forget a time frame yet - run apply-patches.ps1 on the PC.",
         "none_ticked" to "Tick at least one thing to forget.",
         "pinned" to "Always kept in mind",
         "show" to "Show the list",
