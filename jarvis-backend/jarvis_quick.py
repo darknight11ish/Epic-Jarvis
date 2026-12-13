@@ -827,6 +827,89 @@ def _workout_phrase(s: str, raw=None) -> Optional[Intent]:
     return Intent("workout_phrase", {"kind": kind, **fields})
 
 
+def _workout_log(s: str, raw=None) -> Optional[Intent]:
+    """"log bench press 3 sets of 8 at 135", "I did 20 push ups", "show my
+    workout history", "undo my last workout entry" (workout coach step 2). A
+    sentence that fits one of the owner's life-project benchmarks is not ours:
+    "log 20 push ups" goes to a "push ups" benchmark when one exists."""
+    try:
+        import jarvis_schedule as S
+        got = S.workout_log_parse(s, str(raw or ""))
+    except Exception:                                           # noqa: BLE001
+        return None
+    if got is None:
+        return None
+    kind, fields = got
+    if kind == "log" and _project_log(s) is not None:
+        return None
+    return Intent("workout_log", {"kind": kind, **fields})
+
+
+def _workout_progress(s: str) -> Optional[Intent]:
+    """"show my workout progress", "my best bench press", "how am I doing on
+    squats" (workout coach step 3). The soft shapes match only an exercise the
+    owner has logged, so "how am I doing on my goals" is not ours."""
+    try:
+        import jarvis_schedule as S
+        got = S.workout_progress_parse(s)
+    except Exception:                                           # noqa: BLE001
+        return None
+    if got is None:
+        return None
+    kind, fields = got
+    return Intent("workout_progress", {"kind": kind, **fields})
+
+
+def _run_workout_progress(intent: Intent) -> Result:
+    """Read only: bests and history from the owner's own log. Private."""
+    f = dict(intent.f)
+    kind = str(f.pop("kind", ""))
+    try:
+        import jarvis_schedule as S
+        return Result(S.workout_progress_run(kind, f), intent.name, private=True)
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"Your workout progress could not be read ({type(exc).__name__}).",
+                      intent.name, private=True)
+
+
+def _workout_ideas(s: str) -> Optional[Intent]:
+    """"what should I do next workout", "next workout ideas" (workout coach
+    step 4). Ideas only; the owner decides."""
+    try:
+        import jarvis_schedule as S
+        got = S.workout_ideas_parse(s)
+    except Exception:                                           # noqa: BLE001
+        return None
+    if got is None:
+        return None
+    kind, fields = got
+    return Intent("workout_ideas", {"kind": kind, **fields})
+
+
+def _run_workout_ideas(intent: Intent) -> Result:
+    """Read only: ideas from the owner's own last sessions. Private."""
+    f = dict(intent.f)
+    kind = str(f.pop("kind", ""))
+    try:
+        import jarvis_schedule as S
+        return Result(S.workout_ideas_run(kind, f), intent.name, private=True)
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"Next-session ideas could not be read ({type(exc).__name__}).",
+                      intent.name, private=True)
+
+
+def _run_workout_log(intent: Intent) -> Result:
+    """Logged at once, no card - the owner's own log. Private, never learned."""
+    f = dict(intent.f)
+    kind = str(f.pop("kind", ""))
+    try:
+        import jarvis_schedule as S
+        return Result(S.workout_log_run(kind, f), intent.name, private=True)
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"That workout entry could not be saved ({type(exc).__name__}).",
+                      intent.name)
+
+
 def _run_workout_phrase(intent: Intent) -> Result:
     """The same actions a tap on the Workout card makes. The owner's training
     style is never learned as memory and the answer is private."""
@@ -3089,6 +3172,22 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # asks for. The read's words are only this lane's; anything that carries
     # more goes on to the model.
     got = _project_next(s)
+    if got is not None:
+        return got
+    # --- the workout log (the workout coach, 2026-12-12, step 2) --------------
+    # BEFORE the named-benchmark lane, whose "log N <unit> on <name>" shape
+    # would otherwise read "log 5 rounds on the bag" as a benchmark and refuse
+    # it outside a project. A sentence that FITS one of the owner's life
+    # benchmarks is left to those lanes (`_workout_log` asks `_project_log`).
+    got = _workout_log(s, text)
+    if got is not None:
+        return got
+    # --- workout progress (the workout coach, step 3): bests and history ----
+    got = _workout_progress(s)
+    if got is not None:
+        return got
+    # --- next-session ideas (the workout coach, step 4): ideas only --------
+    got = _workout_ideas(s)
     if got is not None:
         return got
     got = _project_number_log(s)
@@ -42867,6 +42966,12 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_mood_phrase(intent)
     if n == "workout_phrase":
         return _run_workout_phrase(intent)
+    if n == "workout_log":
+        return _run_workout_log(intent)
+    if n == "workout_progress":
+        return _run_workout_progress(intent)
+    if n == "workout_ideas":
+        return _run_workout_ideas(intent)
     if n == "calm_exercise":
         return _run_calm_exercise(intent)
     if n == "changes_phrase":

@@ -9046,6 +9046,32 @@ object JarvisRuntime {
     suspend fun clearWorkout(): Pair<Boolean, String> =
         workoutChange(com.jarvis.client.net.Workout.CLEAR_BODY, "Cleared. Your settings are back to the start.")
 
+    /** `GET /api/workout/log?days=7` (step 2). A read: never held. */
+    suspend fun workoutLog(): ApiResult<JsonObject> = api.workoutLog()
+
+    /** `GET /api/workout/progress?days=90` (step 3). A read: never held. */
+    suspend fun workoutProgress(): ApiResult<JsonObject> = api.workoutProgress()
+
+    /** `GET /api/workout/ideas` (step 4). A read: never held. The owner decides. */
+    suspend fun workoutIdeas(): ApiResult<JsonObject> = api.workoutIdeas()
+
+    private suspend fun workoutLogChange(json: String, ok: String): Pair<Boolean, String> {
+        actionBlocker()?.let { return false to it }
+        val result = when (val r = api.goalsWrite(com.jarvis.client.net.Workout.LOG_PATH, json)) {
+            is ApiResult.Ok -> com.jarvis.client.net.Workout.logSaid(r.value, ok)
+            is ApiResult.Failed -> false to ("Not changed. " + describe(r.error))
+        }
+        if (result.first) _workoutTick.update { n -> n + 1 }
+        return result
+    }
+
+    /** Logs one entry (built by [com.jarvis.client.net.Workout.entryBody]). No card. Held on a stale link. */
+    suspend fun logWorkout(json: String): Pair<Boolean, String> = workoutLogChange(json, "Logged.")
+
+    /** Removes one log entry. No card, immediate. Held on a stale link. */
+    suspend fun deleteWorkoutEntry(id: Long): Pair<Boolean, String> =
+        workoutLogChange(com.jarvis.client.net.Workout.deleteBody(id), "Removed that entry.")
+
     // --------------------------------------------------------------- Quiz ----
     // "Quiz me on a text" (docs/STUDY-FROM-TEXT-DESIGN.md sections 3 and 11) -
     // see [com.jarvis.client.net.Quiz] and ui/screens/QuizPlate.kt. The open
