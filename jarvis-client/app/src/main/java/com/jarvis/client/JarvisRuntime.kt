@@ -273,7 +273,10 @@ object JarvisRuntime {
      */
     private val crashes = CoroutineExceptionHandler { _, t ->
         Log.e(TAG, "unhandled in the runtime scope", t)
-        _notice.value = t.message ?: "Something went wrong in the background."
+        // The app's own sentence, never the platform's: an exception's message
+        // is for the log above (it can name internals, addresses and ports).
+        _notice.value = if (t is java.io.IOException) com.jarvis.client.net.PlainErrors.networkSays(t)
+        else "Something went wrong in the background. Try again."
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + crashes)
@@ -643,6 +646,21 @@ object JarvisRuntime {
     }
 
     /**
+     * "Listen while my PC is off" / "don't listen while my PC is off" / the
+     * state question ([com.jarvis.client.voice.WakeAwayCommand], 2026-12-13).
+     * This phone's own switch, answered here so it works with the PC away and
+     * so a model answer can never toggle it.
+     */
+    fun wakeAwayCommand(change: com.jarvis.client.voice.WakeAwayCommand.Change): String {
+        val c = com.jarvis.client.voice.WakeAwayCommand
+        return when (change) {
+            com.jarvis.client.voice.WakeAwayCommand.Change.ASK -> c.stateLine(settings.wakeAway.value)
+            com.jarvis.client.voice.WakeAwayCommand.Change.ON -> { settings.setWakeAway(true); c.SAID_ON }
+            com.jarvis.client.voice.WakeAwayCommand.Change.OFF -> { settings.setWakeAway(false); c.SAID_OFF }
+        }
+    }
+
+    /**
      * "Turn on the phone's model" / "turn off local AI" / "is the phone's model
      * on?", typed in chat or said in Atlas Live
      * ([com.jarvis.client.localai.LocalAiCommand], the owner's ask of
@@ -682,6 +700,7 @@ object JarvisRuntime {
      */
     fun phoneLocalCommand(text: String?): String? {
         readMemoriesLocalCommand(text)?.let { return it }
+        com.jarvis.client.voice.WakeAwayCommand.command(text)?.let { return wakeAwayCommand(it) }
         val change = com.jarvis.client.localai.LocalAiCommand.command(text) ?: return null
         return localAiCommand(change)
     }
@@ -1359,6 +1378,12 @@ object JarvisRuntime {
             // phone's own, so the phone changes it - the same parser the typed
             // box uses, so the two surfaces cannot disagree.
             onReadMemoriesCommand = { change -> readMemoriesCommand(change) },
+            // "Listen while my PC is off" (2026-12-13): this phone's own switch.
+            onWakeAwayCommand = { change -> wakeAwayCommand(change) },
+            onStatusAnswered = { s ->
+                settings.wakeLastOn = s.wakeWordOn
+                settings.wakeLastThreshold = com.jarvis.client.voice.WakeRules.threshold(s)
+            },
             // "turn on the phone's model" / "turn off local AI" / the state
             // question, said in Atlas Live (2026-12-12): the switch is this
             // phone's own, so the phone changes it - the same parser the typed
@@ -2434,7 +2459,12 @@ object JarvisRuntime {
             // changed (`{"id", "kind", "state"}` only - a doorbell, never the
             // words). The list on Mind reads itself again; a job that went
             // off is read by id and shown as a notification.
-            com.jarvis.client.net.Schedule.EVENT -> onScheduleEvent(event.data, event.id)
+            com.jarvis.client.net.Schedule.EVENT -> {
+                // A to-do ticked off: the face's small cheer (2026-12-12) - not
+                // for a replayed one.
+                com.jarvis.client.face.AnimalNow.scheduleEvent(event.data, replayed)
+                onScheduleEvent(event.data, event.id)
+            }
             // An event was added, changed or deleted on the PC, or the
             // calendar's own switch was flipped there (`{"id", "state"}` only
             // - a doorbell, never a title). The calendar screen, the Brain row
@@ -6141,14 +6171,19 @@ object JarvisRuntime {
         }
     }
 
-    fun actionBlocker(): String? =
-        if (_stale.value || _link.value != LinkState.CONNECTED) {
-            // The plain words both apps use for a link that is catching up
-            // (PlainErrors "link_stale"): what is happening, then what to do.
+    fun actionBlocker(): String? = when {
+        // The link is down, not merely catching up: "wait a moment" was
+        // wrong for a PC that had been asleep for hours (2026-12-12), so
+        // say it isn't answering and what to check (PlainErrors
+        // "pc_unreachable", the words both apps use).
+        _link.value == LinkState.OFFLINE ->
+            com.jarvis.client.net.PlainErrors.shown("pc_unreachable").text
+        // Reconnecting, or up but not trusted yet: the plain words both apps
+        // use for a link that is catching up (PlainErrors "link_stale").
+        _stale.value || _link.value != LinkState.CONNECTED ->
             com.jarvis.client.net.PlainErrors.shown("link_stale").text
-        } else {
-            null
-        }
+        else -> null
+    }
 
     // -------------------------------------------------------- decisions ----
 
@@ -8929,6 +8964,38 @@ object JarvisRuntime {
             com.jarvis.client.net.LifeLog.CLEAR_MOOD_BODY,
             "Removed.",
         )
+
+    // ------------------------------------------------------ Workout coach ----
+    // See [com.jarvis.client.net.Workout] and ui/screens/WorkoutPlate.kt. Step 1
+    // of seven: the owner's own training style and the coach's settings.
+    // Cardless: it is personal logging, and the store is never learned from.
+    // Every change is held on a stale link.
+
+    private val _workoutTick = MutableStateFlow(0)
+
+    /** Goes up by one after every change made from this phone, so the plate reads itself again. */
+    val workoutTick: StateFlow<Int> = _workoutTick.asStateFlow()
+
+    /** `GET /api/workout/profile`. A read: never held. */
+    suspend fun workout(): ApiResult<JsonObject> = api.workout()
+
+    private suspend fun workoutChange(json: String, ok: String): Pair<Boolean, String> {
+        actionBlocker()?.let { return false to it }
+        val result = when (val r = api.goalsWrite(com.jarvis.client.net.Workout.PROFILE_PATH, json)) {
+            is ApiResult.Ok -> com.jarvis.client.net.Workout.said(r.value, ok)
+            is ApiResult.Failed -> false to ("Not changed. " + describe(r.error))
+        }
+        if (result.first) _workoutTick.update { n -> n + 1 }
+        return result
+    }
+
+    /** Saves only the fields in [json] (built by [com.jarvis.client.net.Workout.changedBody]). No card. */
+    suspend fun saveWorkout(json: String): Pair<Boolean, String> =
+        workoutChange(json, "Saved your workout style.")
+
+    /** Forgets the style and puts every setting back to the start. No card, immediate. */
+    suspend fun clearWorkout(): Pair<Boolean, String> =
+        workoutChange(com.jarvis.client.net.Workout.CLEAR_BODY, "Cleared. Your settings are back to the start.")
 
     // --------------------------------------------------------------- Quiz ----
     // "Quiz me on a text" (docs/STUDY-FROM-TEXT-DESIGN.md sections 3 and 11) -

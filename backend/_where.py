@@ -377,6 +377,11 @@ SHIPPED = (
     # The private corrections notebook (2026-12-08): off unless
     # `[learning] keep_corrections` is "on"; nothing calls it yet - no patch
     "jarvis_corrections.py",
+    # The Trigger, Instruction, Pitfall playbook (2026-12-12): notes from the
+    # owner's corrections, proposed by the overnight tidy behind `[learning]
+    # playbook` (off), live only after the owner keeps one and a regression run
+    # passes; its notes live in corrections.db - no patch
+    "jarvis_playbook.py",
     # "Teach me" tutor core (2026-12-09): off unless `[tutor] enabled` is "on"; nothing
     # calls it yet - no patch
     "jarvis_tutor.py",
@@ -731,8 +736,9 @@ SHIPPED = (
     # jarvis_brain_reads.install(), no patch of its own
     "jarvis_widgets.py",
     # "Visual cards" (2026-12-08), slice 1: the closed menu and checker for a
-    # flashcards / chart / flowchart description the model writes; no route or
-    # app yet, off behind [visuals] enabled - no patch
+    # flashcards / chart / flowchart / quiz / steps description the model writes
+    # (quiz and steps added 2026-12-12); no route or app yet, off behind
+    # [visuals] enabled - no patch
     "jarvis_visuals.py",
     # "Notification styles you describe" (2026-10-30): a CLOSED style spec -
     # colour, figure, animation, speed, which notification kinds - that the
@@ -2130,6 +2136,7 @@ SHIPPED = (
     "jarvis_ui_layout.py",
     "jarvis_timeline.py",   # timeline: what was I doing on Tuesday, read from chats, habits and mood on request, nothing kept (2026-12-08)
     "jarvis_modes.py",      # modes: one sentence for several wording and look settings, previewed first, undone in one (2026-12-08)
+    "jarvis_workout.py",    # workout coach: your own training style, kept on this PC, never learned (2026-12-12)
     "jarvis_homework.py",    "jarvis_bench.py"
 )
 

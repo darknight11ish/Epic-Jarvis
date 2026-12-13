@@ -412,19 +412,18 @@ class AppProjectsTest {
         }
 
     /**
-     * The owner asked for an Approve button on the notification on 2026-11-02,
-     * under Gemini's envelope. This test keeps the widget out of that change,
-     * and pins the two rules that make the notification's Approve safe:
+     * Neither the widget nor the notification approves anything. The
+     * notification had an Approve from 2026-11-02 until the owner chose, on
+     * 2026-12-13, that every Approve opens the card first: the notification
+     * cannot show what is being approved. So:
      *
      *  - [com.jarvis.client.service.ApprovalNotifier] itself NEVER decides.
-     *    It builds intents; the decision is taken by a surface that re-reads
-     *    the live queue.
-     *  - the only direct approve in the service is guarded by
-     *    `SecurityRules.isSmall`, so a write/config/send/phone-app card can
-     *    never take that path even if a notification was posted for it.
+     *    It builds intents for Review and Deny only.
+     *  - the service that receives those intents sends no approval at all;
+     *    its one decision is the Deny.
      */
     @Test
-    fun `the widget never approves, and the notification's only direct approve is a small card`() {
+    fun `the widget never approves, and neither does the notification`() {
         val base = "jarvis-client/app/src/main/java/com/jarvis/client"
         val files = listOf("widget", "service").flatMap { sourceDir("$base/$it").listFiles().orEmpty().toList() }
             .filter { it.name.endsWith(".kt") }
@@ -439,14 +438,11 @@ class AppProjectsTest {
         // The notifier builds buttons, never a decision.
         val notifier = codeLines(files.first { it.name == "ApprovalNotifier.kt" }).joinToString("\n")
         assertFalse("ApprovalNotifier must not decide anything", deciding.containsMatchIn(notifier))
-        assertTrue(notifier.contains("EventService.ACTION_APPROVE"))
-        assertTrue(notifier.contains("InternalLaunch.APPROVE_ACTION"))
-        // The service's one direct approve is the small-card path, and it
-        // re-checks the live card before it sends.
+        assertFalse("no Approve intent is built", notifier.contains("ACTION_APPROVE"))
+        assertFalse(notifier.contains("APPROVE_ACTION"))
+        // The service's one decision from a notification is Deny.
         val event = codeLines(files.first { it.name == "EventService.kt" }).joinToString("\n")
-        assertTrue(event.contains("JarvisRuntime.decide(item, approve = true)"))
-        assertTrue(event.contains("SecurityRules.isSmall(item)"))
-        assertTrue(event.contains("ApprovalNotificationPolicy.notificationApproveNeedsCheck")
-            || event.contains("SecurityRules.approvalNeedsCheck(security, item)"))
+        assertTrue("the Deny is still there", event.contains("JarvisRuntime.decide(item, approve = false)"))
+        assertFalse("and nothing approves", event.contains("approve = true"))
     }
 }

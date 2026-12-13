@@ -1752,6 +1752,14 @@ def _plain(text: str) -> str:
         pass
     t = re.sub(r"\bthe (owner|user)\b", "owner", t)
     t = re.sub(r"\buser('s)?\b", r"owner\1", t)
+    # A "Remember: ..." fact is kept in the owner's own first person ("I live
+    # in Seattle"), the learner's in the third ("The owner lives in Leeds").
+    # Read both the same way so a clash between them is seen (the memory and
+    # health review of 2026-12-12). Only the start of the fact is read.
+    t = t.strip()
+    t = re.sub(r"^i'?m\b", "owner is", t)
+    t = re.sub(r"^i\b", "owner", t)
+    t = re.sub(r"^my\b", "owner's", t)
     return " ".join(re.sub(r"[.!?]+$", "", t).split())
 
 
@@ -3467,6 +3475,20 @@ def after_remember(res, messages, *, conversation_id=None, learning_on: bool = T
                        or check_not_correction(row) or check_instruction(fact)
                        or sensitive_why(fact, [content], settings().get("auto_sensitive") is True)
                        or _topic_remember(fact, st))
+            if not why:
+                # The memory and health review of 2026-12-12: "Remember: I
+                # live in Seattle" was saved beside "The owner lives in Leeds"
+                # and both stayed current, because only the learner's pass
+                # read the stored facts (B5). The same check runs here: a
+                # clash becomes a card naming the fact it would replace, and
+                # nothing is retired until the owner accepts it.
+                old = find_contradiction(fact, st)
+                if old is not None:
+                    why = CHANGES_A_FACT
+                    c.execute("UPDATE proposals SET replaces_id=?, replaces_text=?"
+                              " WHERE id=? AND state='pending' AND replaces_id IS NULL",
+                              (int(old["id"]), str(old.get("text") or ""), pid))
+                    c.commit()
             # The provenance goes with the card either way: annotate() shows
             # "in your own words" only for words typed or said to this PC
             # (GUARDS L3). No reason is noted while automatic learning is off.

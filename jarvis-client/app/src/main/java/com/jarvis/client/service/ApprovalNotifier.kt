@@ -12,7 +12,6 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import com.jarvis.client.InternalLaunch
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.MainActivity
 import com.jarvis.client.R
@@ -305,49 +304,27 @@ object ApprovalNotifier {
             .addExtras(Bundle().apply { putString(EXTRA_APPROVAL_ID, item.id) })
             .setGroup(GROUP)
             .setContentIntent(openCard(context, item.id, notificationId))
-            // The owner's ask of 2026-11-02, under Gemini's five-point
-            // envelope: Deny, Approve, and Review in Jarvis when the words do
-            // not fit. The DECISION of which button may exist is
-            // ApprovalNotificationPolicy's (and its JVM tests'); this block
-            // only turns that decision into Android actions.
+            // The buttons are ApprovalNotificationPolicy's: Review in Atlas,
+            // and Deny where the desktop says refusing without reading is
+            // safe. Since 2026-12-13 (the owner's choice) there is no Approve
+            // here in any state - every approval opens the card first, where
+            // the card's own Approve and its fingerprint run. This block only
+            // turns the policy's list into Android actions, and the policy has
+            // no approve value to turn into one.
             //
-            // Every approve action asks Android to require an unlocked device
-            // (`setAuthenticationRequired(true)`): the system itself refuses
-            // to deliver the PendingIntent until then, so the lock-screen half
-            // of the envelope cannot be lost by a future code path forgetting
-            // a check in Kotlin. Deny carries none - refusing without reading
-            // is the safe direction, and it was already allowed from the lock
-            // screen before this feature.
-            //
-            // A small read-only card (the owner's 2026-11-01 exemption) sends
-            // the decision through EventService, which re-reads the live card
-            // and re-checks `isSmall` before deciding - the notification is
-            // never the authority. Every other card's Approve opens
-            // MainActivity on that card and runs its own gate; MainActivity
-            // forces the BiometricPrompt for these even where the card alone
-            // would not have asked (ApprovalNotificationPolicy
-            // .notificationApproveNeedsCheck), so the fingerprint is never
-            // bypassed by the notification route.
+            // Neither action asks Android for an unlocked device: Deny is the
+            // safe direction and was always allowed from the lock screen, and
+            // Review only opens Atlas, where the app lock applies.
             .apply {
-                for (offered in ApprovalNotificationPolicy.plan(item, sec, locked, title, body).actions) {
-                    val label = when (offered.action) {
-                        ApprovalNotificationPolicy.Action.DENY -> R.string.approval_deny_action
-                        ApprovalNotificationPolicy.Action.APPROVE_DIRECT,
-                        ApprovalNotificationPolicy.Action.APPROVE_IN_APP,
-                        -> R.string.approval_approve_action
-                        ApprovalNotificationPolicy.Action.REVIEW -> R.string.approval_review_action
+                for (offered in ApprovalNotificationPolicy.plan(item).actions) {
+                    when (offered) {
+                        ApprovalNotificationPolicy.Action.DENY -> addAction(
+                            action(context, R.string.approval_deny_action, denyIntent(context, item, notificationId)),
+                        )
+                        ApprovalNotificationPolicy.Action.REVIEW -> addAction(
+                            action(context, R.string.approval_review_action, openCard(context, item.id, notificationId)),
+                        )
                     }
-                    val intent = when (offered.action) {
-                        ApprovalNotificationPolicy.Action.DENY ->
-                            denyIntent(context, item, notificationId)
-                        ApprovalNotificationPolicy.Action.APPROVE_DIRECT ->
-                            approveHereIntent(context, item, notificationId)
-                        ApprovalNotificationPolicy.Action.APPROVE_IN_APP ->
-                            approveInAppIntent(context, item, notificationId)
-                        ApprovalNotificationPolicy.Action.REVIEW ->
-                            openCard(context, item.id, notificationId)
-                    }
-                    addAction(action(context, label, intent, offered.requiresUnlock))
                 }
             }
             // The owner's own notification style (2026-10-30). A no-op when no
@@ -396,6 +373,11 @@ object ApprovalNotifier {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setGroup(GROUP)
             .setGroupSummary(true)
+            // The summary is re-posted on every link or activity change, so it
+            // must never be the thing that buzzes: each card alerts once on its
+            // own (setOnlyAlertOnce on the card), and the summary stays quiet.
+            .setOnlyAlertOnce(true)
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
             .setContentIntent(openCard(context, null, SUMMARY_ID))
             .build()
 
@@ -432,78 +414,13 @@ object ApprovalNotifier {
         )
     }
 
-    /**
-     * The Approve that may submit on its own: a small read-only card, tapped
-     * on an unlocked phone.
-     *
-     * It routes to [EventService] for the same reason Deny does, and it is
-     * NOT trusted: the service re-reads the live queue, re-checks that the
-     * card is still small, and re-checks the phone's privacy state before it
-     * calls `decide`. The notification only says which card the finger meant.
-     *
-     * The intent carries [InternalLaunch]'s proof. EventService is not
-     * exported, so no other app can send it - but a decision route should
-     * still be able to say where it came from.
-     */
-    private fun approveHereIntent(context: Context, item: PendingItem, notificationId: Int): PendingIntent {
-        val intent = Intent(context, EventService::class.java)
-            .setAction(EventService.ACTION_APPROVE)
-            .putExtra(EXTRA_APPROVAL_ID, item.id)
-        InternalLaunch.stamp(context, intent)
-        return PendingIntent.getService(
-            context,
-            notificationId,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-    }
-
-    /**
-     * The Approve that must NOT submit on its own: it opens Jarvis on the
-     * card, where the same `BiometricPrompt` path the card's own button uses
-     * runs before anything is sent.
-     *
-     * This is the write/config/send-file/phone-app half of Gemini's ruling.
-     * The action still says "Approve" because that is what the owner means;
-     * what it opens is the approval, not a decision already taken.
-     */
-    private fun approveInAppIntent(context: Context, item: PendingItem, notificationId: Int): PendingIntent {
-        val intent = Intent(context, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            .setAction(InternalLaunch.APPROVE_ACTION)
-            .putExtra(EXTRA_APPROVAL_ID, item.id)
-        InternalLaunch.stamp(context, intent)
-        return PendingIntent.getActivity(
-            context,
-            notificationId,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-    }
-
-    /**
-     * One notification action.
-     *
-     * [requiresUnlock] is `setAuthenticationRequired(true)`: Android will not
-     * deliver the PendingIntent until the device is unlocked. It is set from
-     * [ApprovalNotificationPolicy.Offered] and nowhere else, so the two
-     * approve actions cannot drift apart, and Deny/Review stay reachable on
-     * the lock screen exactly as the envelope allows.
-     */
-    private fun action(
-        context: Context,
-        label: Int,
-        intent: PendingIntent,
-        requiresUnlock: Boolean,
-    ): NotificationCompat.Action {
-        val builder = NotificationCompat.Action.Builder(
+    /** One notification action. */
+    private fun action(context: Context, label: Int, intent: PendingIntent): NotificationCompat.Action =
+        NotificationCompat.Action.Builder(
             R.drawable.ic_notification,
             context.getString(label),
             intent,
-        )
-        if (requiresUnlock) builder.setAuthenticationRequired(true)
-        return builder.build()
-    }
+        ).build()
 
     private fun openCard(context: Context, approvalId: String?, requestCode: Int): PendingIntent {
         val intent = Intent(context, MainActivity::class.java)

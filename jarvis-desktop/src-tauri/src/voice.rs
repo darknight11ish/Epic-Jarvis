@@ -133,7 +133,7 @@
 
 use std::collections::VecDeque;
 use std::io::Cursor;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
@@ -147,7 +147,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use crate::commands::{jarvis_base, jarvis_client, jarvis_headers};
 use crate::events::{
     VOICE_BARGE_ONSET, VOICE_BARGE_VERDICT, VOICE_HEARD, VOICE_LEVEL, VOICE_LISTENING,
-    VOICE_SPEECH_STARTED,
+    VOICE_SPEECH_STARTED, VOICE_WAKE_SPOTTED,
 };
 
 /// Total round-trip budget for one utterance: speaker verification plus a
@@ -1488,6 +1488,45 @@ struct TurnRaw {
     available: bool,
     #[serde(default)]
     complete: bool,
+    /// Present when the PC looked for "Hey Atlas" in the window's opening
+    /// seconds (listening for it is on and a spotter ran). An older PC
+    /// sends nothing here, and then there is simply no early cue.
+    #[serde(default)]
+    wake: Option<TurnWake>,
+}
+
+/// `jarvis_turn.handle`'s `wake` block.
+#[derive(Debug, Deserialize)]
+struct TurnWake {
+    #[serde(default)]
+    heard: bool,
+}
+
+/// Smart Turn's answer as the listener uses it.
+#[derive(Debug, PartialEq)]
+pub(crate) struct TurnAnswer {
+    /// `None`: the server cannot say (no model) - the caller stops asking.
+    pub(crate) finished: Option<bool>,
+    /// The window opened with "Hey Atlas", by the PC's spotter.
+    pub(crate) wake_heard: bool,
+}
+
+impl From<TurnRaw> for TurnAnswer {
+    fn from(raw: TurnRaw) -> Self {
+        TurnAnswer {
+            finished: raw.available.then_some(raw.complete),
+            wake_heard: raw.wake.map(|w| w.heard).unwrap_or(false),
+        }
+    }
+}
+
+/// Whether to show "heard you" now: the PC's spotter heard the phrase at the
+/// START of this utterance (`from_start`: the window sent began where the
+/// utterance did, so "opened with" means what it says), it has not been
+/// shown for this utterance yet, and this is "Hey Atlas" listening, not
+/// Jarvis Live (which needs no wake phrase). Pure, so it is tested.
+pub(crate) fn wake_cue_due(wake_heard: bool, cued: bool, live: bool, from_start: bool) -> bool {
+    wake_heard && !cued && !live && from_start
 }
 
 /// Whether `/api/voice/status` says Smart Turn may be asked.
@@ -1497,8 +1536,8 @@ pub(crate) fn turn_usable(status: &serde_json::Value) -> bool {
     flag("enabled") && flag("available")
 }
 
-/// Asks the server at `base` whether the utterance so far is finished.
-/// `Ok(None)`: the server cannot say (no model) - the caller stops asking.
+/// Asks the server at `base` whether the utterance so far is finished, and
+/// hears back whether it opened with "Hey Atlas" ([`TurnAnswer`]).
 /// `base` must already have passed [`wake_audio_refusal`]: this is room
 /// audio, sent before any wake word was heard.
 async fn ask_turn(
@@ -1506,7 +1545,7 @@ async fn ask_turn(
     base: &str,
     spec: hound::WavSpec,
     samples: &[i16],
-) -> Result<Option<bool>, String> {
+) -> Result<TurnAnswer, String> {
     let wav = server_wav(spec, samples)?;
     let response = jarvis_client(Some(TURN_TIMEOUT))?
         .post(format!("{base}/api/voice/turn"))
@@ -1526,7 +1565,7 @@ async fn ask_turn(
         .json()
         .await
         .map_err(|e| format!("the turn check's answer could not be read: {e}"))?;
-    Ok(turn.available.then_some(turn.complete))
+    Ok(turn.into())
 }
 
 /// The level a chunk must reach to count as speech, given the background.
@@ -1608,6 +1647,57 @@ static LIVE_USE_TURN: AtomicBool = AtomicBool::new(false);
 /// [`TURN_MAX_PAUSE`], for speed (the owner's "make Live faster").
 pub(crate) const LIVE_TURN_MAX_PAUSE: Duration = Duration::from_millis(1500);
 
+/// The PC's bounds on that pause (`jarvis_live.live_limits()`).
+const LIVE_TURN_MAX_PAUSE_LOW_MS: u64 = 500;
+const LIVE_TURN_MAX_PAUSE_HIGH_MS: u64 = 4000;
+
+/// The pause Live uses now, in milliseconds: the PC's "How long Live waits for
+/// you to finish talking" (Settings, 2026-12-12), read when Live opens the
+/// microphone. [`LIVE_TURN_MAX_PAUSE`] until the PC has said otherwise.
+static LIVE_PAUSE_MS: AtomicU64 = AtomicU64::new(1500);
+
+/// The pause the PC's Live status asks for (`limits.max_pause_ms`), inside the
+/// PC's own bounds, or [`LIVE_TURN_MAX_PAUSE`] when it says nothing (an older
+/// PC). Pure, so it is tested without a server.
+pub(crate) fn live_max_pause_from(status: &serde_json::Value) -> Duration {
+    let ms = status
+        .get("limits")
+        .and_then(|limits| limits.get("max_pause_ms"))
+        .and_then(serde_json::Value::as_u64)
+        .map(|ms| ms.clamp(LIVE_TURN_MAX_PAUSE_LOW_MS, LIVE_TURN_MAX_PAUSE_HIGH_MS));
+    ms.map(Duration::from_millis).unwrap_or(LIVE_TURN_MAX_PAUSE)
+}
+
+/// The pause in force for Live now.
+fn live_turn_max_pause() -> Duration {
+    Duration::from_millis(LIVE_PAUSE_MS.load(Ordering::SeqCst))
+}
+
+/// Reads the PC's Live status once and keeps its pause. Anything that goes
+/// wrong keeps the pause already in force: a slow answer must never stop Live
+/// from opening the microphone.
+async fn refresh_live_pause(app: &AppHandle) {
+    let base = jarvis_base(app);
+    let Ok(client) = jarvis_client(Some(WAKE_CHECK_TIMEOUT)) else {
+        return;
+    };
+    let Ok(headers) = jarvis_headers(app) else {
+        return;
+    };
+    let Ok(response) = client
+        .get(format!("{base}/api/voice/live"))
+        .headers(headers)
+        .send()
+        .await
+    else {
+        return;
+    };
+    if let Ok(status) = response.json::<serde_json::Value>().await {
+        let pause = live_max_pause_from(&status);
+        LIVE_PAUSE_MS.store(pause.as_millis() as u64, Ordering::SeqCst);
+    }
+}
+
 /// Whether a Live sentence must be dropped instead of sent: the PC paused
 /// Live for a card raised in this session (or cannot read the queue), the
 /// bar is showing a card, or the event stream is stale (rule 4). Cards are
@@ -1626,7 +1716,8 @@ pub(crate) fn live_over_answer_sent(live: bool, began_over_answer: bool, owner: 
 }
 
 /// [`pause_step`] in Live: the same rule, but a pause inside a sentence
-/// Smart Turn called unfinished ends it at [`LIVE_TURN_MAX_PAUSE`].
+/// Smart Turn called unfinished ends it at the PC's own pause
+/// ([`live_turn_max_pause`], [`LIVE_TURN_MAX_PAUSE`] by default).
 pub(crate) fn live_pause_step(
     silence: Duration,
     voiced: Duration,
@@ -1634,7 +1725,7 @@ pub(crate) fn live_pause_step(
     asked: bool,
     use_model: bool,
 ) -> PauseStep {
-    if use_model && voiced >= VAD_MIN_SPEECH && silence >= LIVE_TURN_MAX_PAUSE {
+    if use_model && voiced >= VAD_MIN_SPEECH && silence >= live_turn_max_pause() {
         return PauseStep::Cut;
     }
     pause_step(silence, voiced, elapsed, asked, use_model)
@@ -1706,6 +1797,7 @@ pub(crate) async fn open_for_live(app: &AppHandle) -> Result<ListenInfo, String>
         });
     }
     let use_turn = turn_ready(app).await;
+    refresh_live_pause(app).await;
     LIVE_USE_TURN.store(use_turn, Ordering::SeqCst);
     LIVE_MODE.store(true, Ordering::SeqCst);
     match open_live_listener(app) {
@@ -2012,6 +2104,8 @@ enum VadPhase {
         over_answer: bool,
         /// The PC's barge-in answer for it was "the owner" (or "stop").
         owner_over: bool,
+        /// "Heard you" was already shown for it (`VOICE_WAKE_SPOTTED`).
+        cued: bool,
     },
 }
 
@@ -2410,6 +2504,7 @@ fn run_vad_loop(
                         over_answer: LIVE_MODE.load(Ordering::SeqCst)
                             && crate::live::answer_playing(),
                         owner_over: false,
+                        cued: false,
                     };
                     // No barge-in here any more. In this mode the trigger
                     // fires on the TV, on other people, and on Jarvis's own
@@ -2440,6 +2535,7 @@ fn run_vad_loop(
                 barge_sent,
                 over_answer,
                 owner_over,
+                cued,
             } => {
                 if voiced {
                     *last_voiced_at = now;
@@ -2536,6 +2632,18 @@ fn run_vad_loop(
                         buf = samples
                             .lock()
                             .unwrap_or_else(|poisoned| poisoned.into_inner());
+                        if let Ok(turn) = &answer {
+                            if wake_cue_due(
+                                turn.wake_heard,
+                                *cued,
+                                LIVE_MODE.load(Ordering::SeqCst),
+                                from == *started_at_index,
+                            ) {
+                                *cued = true;
+                                crate::emit_all(app, VOICE_WAKE_SPOTTED, ());
+                            }
+                        }
+                        let answer = answer.map(|t| t.finished);
                         match answer {
                             Ok(Some(finished)) => finished,
                             Ok(None) | Err(_) => {
@@ -3169,6 +3277,49 @@ mod wake_tests {
     }
 
     #[test]
+    fn heard_you_shows_once_at_the_first_pause_after_hey_atlas() {
+        // The PC's spotter heard the phrase at the start of this utterance.
+        assert!(wake_cue_due(true, false, false, true));
+        // Once per utterance.
+        assert!(!wake_cue_due(true, true, false, true));
+        // Not heard: nothing to show.
+        assert!(!wake_cue_due(false, false, false, true));
+        // Jarvis Live needs no wake phrase, so no cue there.
+        assert!(!wake_cue_due(true, false, true, true));
+        // A long sentence whose window no longer starts where it began:
+        // "opened with Hey Atlas" would not mean that, so no cue.
+        assert!(!wake_cue_due(true, false, false, false));
+    }
+
+    #[test]
+    fn the_turn_answer_reads_the_wake_block_and_an_older_pc_has_none() {
+        let new: TurnRaw = serde_json::from_str(
+            r#"{"available":true,"complete":false,"probability":0.2,"wake":{"heard":true}}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            TurnAnswer::from(new),
+            TurnAnswer {
+                finished: Some(false),
+                wake_heard: true
+            }
+        );
+        let old: TurnRaw =
+            serde_json::from_str(r#"{"available":true,"complete":true,"probability":0.9}"#)
+                .unwrap();
+        assert_eq!(
+            TurnAnswer::from(old),
+            TurnAnswer {
+                finished: Some(true),
+                wake_heard: false
+            }
+        );
+        let no_model: TurnRaw =
+            serde_json::from_str(r#"{"available":false,"why":"no model"}"#).unwrap();
+        assert_eq!(TurnAnswer::from(no_model).finished, None);
+    }
+
+    #[test]
     fn the_threshold_follows_the_room_within_bounds() {
         assert_eq!(start_threshold(0.0), VAD_MIN_RMS);
         assert!((start_threshold(0.004) - 0.012).abs() < 1e-6);
@@ -3235,6 +3386,24 @@ mod wake_tests {
         assert_eq!(
             pause_step(ms(900), ms(249), ms(1149), false, false),
             PauseStep::Discard
+        );
+    }
+
+    #[test]
+    fn live_takes_its_finish_talking_pause_from_the_pc() {
+        let ms = Duration::from_millis;
+        let with = |v: serde_json::Value| live_max_pause_from(&serde_json::json!({ "limits": v }));
+        assert_eq!(
+            live_max_pause_from(&serde_json::json!({})),
+            LIVE_TURN_MAX_PAUSE
+        );
+        assert_eq!(with(serde_json::json!({})), LIVE_TURN_MAX_PAUSE);
+        assert_eq!(with(serde_json::json!({ "max_pause_ms": 2250 })), ms(2250));
+        assert_eq!(with(serde_json::json!({ "max_pause_ms": 10 })), ms(500));
+        assert_eq!(with(serde_json::json!({ "max_pause_ms": 99999 })), ms(4000));
+        assert_eq!(
+            with(serde_json::json!({ "max_pause_ms": "soon" })),
+            LIVE_TURN_MAX_PAUSE
         );
     }
 

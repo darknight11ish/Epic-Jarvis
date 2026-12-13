@@ -168,6 +168,53 @@ class WakeListenTest {
         assertNull(WakeRules.mayListen(answered = true, status = on))
     }
 
+    /** "Listen while my PC is off" - the owner's answer of 2026-12-13. */
+    @Test
+    fun `listening may start while the PC is away only when the switch allows it and it was last on`() {
+        val away = VoiceStatus(available = false)
+        // Switch on, last answer said on: may start, in outage mode.
+        assertNull(WakeRules.mayStart(answered = false, status = away, allowAway = true, lastKnownOn = true))
+        // Switch on but "Hey Atlas" was off at the last answer: an outage never overrides that.
+        assertEquals(
+            WakeRules.AWAY_LAST_OFF,
+            WakeRules.mayStart(answered = false, status = away, allowAway = true, lastKnownOn = false),
+        )
+        // Switch off: the old rule, an unanswered PC is not "on".
+        assertNotNull(WakeRules.mayStart(answered = false, status = away, allowAway = false, lastKnownOn = true))
+        // With an answer the switch changes nothing: the PC's own word decides.
+        assertNull(WakeRules.mayStart(answered = true, status = on, allowAway = false, lastKnownOn = false))
+        assertNotNull(WakeRules.mayStart(answered = true, status = off, allowAway = true, lastKnownOn = true))
+        // And a clip is still never sent while the PC is away.
+        assertNotNull(WakeRules.mayPost(answered = false, status = on, stale = false))
+    }
+
+    @Test
+    fun `the listen button is offered while the PC is away only when it may start`() {
+        assertTrue(WakeRules.offerListen(pcOn = true, pcUnknown = false, allowAway = false, lastKnownOn = false))
+        assertTrue(WakeRules.offerListen(pcOn = false, pcUnknown = true, allowAway = true, lastKnownOn = true))
+        assertFalse(WakeRules.offerListen(pcOn = false, pcUnknown = true, allowAway = false, lastKnownOn = true))
+        assertFalse(WakeRules.offerListen(pcOn = false, pcUnknown = true, allowAway = true, lastKnownOn = false))
+        // The PC said off: never offered, whatever the switch.
+        assertFalse(WakeRules.offerListen(pcOn = false, pcUnknown = false, allowAway = true, lastKnownOn = true))
+    }
+
+    /** The review of 2026-12-12: one unanswered status read no longer ends listening. */
+    @Test
+    fun `an outage keeps listening but sends nothing, and only the PC's own off stops it`() {
+        // Already listening, PC unreachable: keep listening...
+        assertNull(WakeRules.stopWhileListening(answered = false, status = VoiceStatus(available = false)))
+        // ...but nothing is posted while it has not answered.
+        assertEquals(WakeRules.OUTAGE_NOT_SENT, WakeRules.mayPost(answered = false, status = on, stale = false))
+        // The PC answers and says off: stop.
+        assertNotNull(WakeRules.stopWhileListening(answered = true, status = off))
+        assertNull(WakeRules.stopWhileListening(answered = true, status = on))
+        // Checked again sooner while it is away.
+        assertTrue(WakeRules.checkEveryMs(answered = false) < WakeRules.checkEveryMs(answered = true))
+        // The PC's bar holds through the outage instead of the unanswered default.
+        assertEquals(0.6f, WakeRules.heldThreshold(answered = true, status = on, last = 0.3f), 1e-6f)
+        assertEquals(0.3f, WakeRules.heldThreshold(answered = false, status = VoiceStatus(available = false), last = 0.3f), 1e-6f)
+    }
+
     @Test
     fun `nothing is sent over a stale link`() {
         assertNull(WakeRules.mayPost(answered = true, status = on, stale = false))

@@ -228,7 +228,7 @@ words (`stream.rs:18-20`, `JarvisRuntime.kt:662-665`).
 | `appearance` | Re-reads `/api/appearance` and repaints the tray, every window and the HUD (`stream.rs` → `appearance::refresh_from_server`; before 2026-09-23 it did nothing, so a phone change arrived only on reopen). Since 2026-09-28 it also rings when an animal switch changes (`{"part": "animal", "animal": {...}}`, §93); the document then carries the new `animal` values, and every window keeps them for its face frames (`jarvis-link.js`, `animal-shared.js`) | Re-reads the shared document (`JarvisRuntime.refreshAppearance`), `animal` included (`AppearanceStore.animal`) |
 | `sky` | **Since 2026-09-28** (`jarvis_sky.py`, §89): `{"changed": true}` only - never the town, a position or the weather - on every change that lands (and a card raised or answered). Fanned out; `sky-feed.js` (Settings, the Widget, the floating face) and Settings' own section read `GET /api/sky` again at once | Reads `GET /api/sky` again (`JarvisRuntime.onEvent` -> `sky()`), so the face and Appearance show it now |
 | `memory_saved` | Brain: the quiet "Jarvis remembered N things" line; re-reads the auto list and `memory_facts` (`brain.js` `noteMemorySaved`/`onEvent`). Automatic learning saved facts without a card (`auto-learn.patch`; §19); the data is flat, `{"ids": [<fact id>, ...]}` - fact ids only, never the words. The animal faces nod once (the Widget, the floating face and the HUD relay it into their face frames, `face-moments.js`) - never while App lock or "Hide memory lists and chat history" is on, or before the app knows (`get_lock_flags`) | The same line on the phone's Brain screen; the list re-reads (`JarvisRuntime.onMemorySaved`), and the animal nods once (`face/AnimalNow.kt`) - never while App lock or "Hide memory lists" is on. Never a notification. |
-| `schedule` | A timer, alarm or reminder went off, or Coming up changed: `{"id", "kind", "state": "fired" \| "changed" \| "ready", "late"?}` only, never the words (`jarvis_schedule.py`, section 21). On `fired` the Rust reads the job by id and shows a Windows toast (`brain/schedule.rs` `toast_fired`, only the kind's lock-screen words while App lock or hiding is on) - except for a briefing, whose toast comes on `ready` (`brain/briefing.rs` `toast_ready`, always only "Jarvis: your morning briefing is ready.", section 22); the Brain reads Coming up again, and the briefing too for kind `briefing` (`brain.js`) | the Brain's Coming up reads itself again; on `fired` the job is read by id and shown as a notification, the lock screen showing only the kind (`JarvisRuntime.onScheduleEvent`, `ScheduleNotifier`). For kind `briefing`: the Brain's Morning briefing reads itself again, and on `ready` (not `fired`) a notification with only the fixed words, which opens the Brain (`JarvisRuntime.onBriefingReady`) |
+| `schedule` | A timer, alarm or reminder went off, or Coming up changed: `{"id", "kind", "state": "fired" \| "changed" \| "ready", "late"?, "done"?}` only, never the words. `done: true` rides a `changed` event only when the owner ticked a to-do off (`act("done")`, 2026-12-12), and the faces give one small cheer for it (`face-moments.js`, `AnimalNow.scheduleEvent`) (`jarvis_schedule.py`, section 21). On `fired` the Rust reads the job by id and shows a Windows toast (`brain/schedule.rs` `toast_fired`, only the kind's lock-screen words while App lock or hiding is on) - except for a briefing, whose toast comes on `ready` (`brain/briefing.rs` `toast_ready`, always only "Jarvis: your morning briefing is ready.", section 22); the Brain reads Coming up again, and the briefing too for kind `briefing` (`brain.js`) | the Brain's Coming up reads itself again; on `fired` the job is read by id and shown as a notification, the lock screen showing only the kind (`JarvisRuntime.onScheduleEvent`, `ScheduleNotifier`). For kind `briefing`: the Brain's Morning briefing reads itself again, and on `ready` (not `fired`) a notification with only the fixed words, which opens the Brain (`JarvisRuntime.onBriefingReady`) |
 | `focus` | A focus session started, changed or ended - `{"state": "started" \| "changed" \| "ended"}` - or has a line to say, `{"state": "callout", "seq"}`; never what was in front (section 26). The Brain's Work tab and the widget read `GET /api/focus` again (`brain.js`, `widget.js`); on `callout` the Rust fetches the line as SOUND from this PC only and the Jarvis bar plays it (`brain/focus.rs` `play_callout`). `started`/`changed`/`ended` also turn the animal faces' focus buddy on and off (`face-moments.js`) | the Brain's Focus session reads itself again (`JarvisRuntime.onEvent` -> `focusTick`), and the animal's focus buddy follows `started`/`changed`/`ended` (`face/AnimalNow.kt`); a `callout` is ignored - the line is the PC's alone |
 | `live` | Jarvis Live changed: the whole `GET /api/voice/live` object - fixed words and numbers only, never anything said (section 63). The desktop's watcher reads the session itself once a second while Live is on here (`live.rs`); a session on the PHONE shows in the Jarvis bar too (the review of 2026-09-28; the tray marks only a session on this PC), and Brain → Now shows it as one readable line | Reads `GET /api/voice/live` again (`JarvisRuntime.onEvent` -> `liveRead`) |
 | `deep` | A deep question finished: `{"id", "state": "done" \| "failed"}` only, never the question or the answer (`jarvis_big_model.py`, section 14). Nothing in Rust reads for it (`stream.rs`); it is fanned out, and the Brain re-reads `GET /api/deep` (`brain.js`, Deep questions). `done` makes the animals' orb glow once - "a long answer is ready" (`face-moments.js`); the robot, which has no orb, brightens its eyes and fins once instead | Re-reads `/api/deep` and `/api/big-model` (`JarvisRuntime.onEvent`: `refreshDeep`, `refreshBigModel`); `done` makes the animal's orb glow once, the robot's eyes and fins (`face/AnimalNow.kt`) |
@@ -944,6 +944,20 @@ capture" or "turn off screen hiding". The setting is the PC app's own: the
 desktop applies it, asking Windows Hello before turning it off. The phone
 ignores the field.
 
+**`app_setting` in `X-Jarvis-Route`** (2026-12-12): `{"key": "<key>", "value":
+"<value>"}` on a fast-path answer (`"quick": "app_setting"`) to "turn off the floating
+face", "switch to the light theme", "turn off the app lock" and the like. The setting
+is kept by the app that asked, so the PC changes nothing: the app applies it through
+its own Settings code. A switch's value is `"on"` or `"off"`; `theme` is `"reactor"`,
+`"daylight"` or `"contrast"`; `pip` is `"off"`, `"face"`, `"thread"` or `"live"`. The
+PC app reads `floating_face`, `floating_click_through`, `progress_box`,
+`follow_system`, `heard_sound`, `open_bar_button` and `theme`; the phone reads
+`follow_system`, `heard_sound`, `theme`, `floating_bubble`, `pip`, `app_lock`,
+`private_lists` and `swipe_to_decide`. A key the app does not keep is never sent to it
+(the answer says where the setting lives instead), and each app ignores any key or
+value outside its list. A phone Security change that loosens asks for the fingerprint
+or PIN first. The closed list is `APP_SETTINGS` in `jarvis_settings_registry.py`.
+
 **`screenshots` in `X-Jarvis-Route`** (2026-12-11): `"allow"` or `"block"` on a
 fast-path answer (`"quick": "screenshot_set"`) to "allow screenshots" or "block
 screenshots again". The phone applies it to its own Security setting "Allow
@@ -1622,6 +1636,17 @@ same audio already goes to this PC over loopback); the phone runs the same
 model on the phone. `/api/voice/status` carries `turn`: `{enabled,
 available, threshold, ask_after_ms: 200, max_pause_ms: 2000, engine, why}` -
 `enabled` (`[voice] turn_enabled`) governs both listeners.
+
+**`wake` in the turn answer (2026-12-12).** While listening for "Hey Atlas" is
+on, the answer also carries `"wake": {"heard": bool}`: the wake spotter run on
+the window's first 2.5 s (`WAKE_PEEK_SECONDS`), beside the turn model so the
+answer is no slower (it is dropped if not ready within 0.25 s). The spotter
+only - no words, no voice check, nothing kept. The desktop uses it to show
+"heard you" on the mic at the first pause after the phrase
+(`voice-wake-spotted`, once per utterance, never in Live), as the phone buzzes;
+whether Atlas answers is still decided by `hear()` on the finished clip. The
+field is absent when listening is off or no spotter can run, and an older
+desktop ignores it.
 
 **The fast path (2026-10-21, the audit's V3): raw PCM in process, and the
 picture built as the audio arrives.** `jarvis_turn.predict_pcm()` takes the
@@ -8080,9 +8105,11 @@ asleep. Only what Jarvis can already read on this PC, in this order:
 | Calendar (`calendar`) | Today's events: all-day first, then by this PC's time. Repeating events (RRULE) are worked out, so a weekly meeting shows on today's date; one whose rule `jarvis_calendar` cannot work out (BYSETPOS and the like) shows the time of its first date and "(repeats)"; one that began earlier "(continues from an earlier day)". | Not set up (neither `JARVIS_CALDAV_URL` nor the private calendar link `JARVIS_CALENDAR_ICS_SECRET_URL` set, or `calendar_read` not in `[tools].enabled`); or `calendar_read` is not tier `auto`/`notify` - then it is not read and **no card is raised**, and the briefing says why. |
 | People (`people`, added 2026-10-17, Pillar 16) | A person Jarvis **already knows by name** (the memory entity layer) who is named in one of today's calendar events: one line, "Alex - 14:30: Lunch with Alex (4 saved facts)" - the name, the event's own time and title, and how many saved facts there are. The **summary is a count only** ("2 people in today's calendar."), because the apps already blank a briefing's `items` while "Hide memory lists and chat history" or App lock is on - so a hidden briefing shows a count and no name. Worked out from the calendar read above plus a local memory read (`entities_view(topics="use")`, so a topic the owner switched off or set learn-only is never in it); it makes **no second outside read, raises no card, and adds nothing to `read`**. `jarvis_people_crm.briefing_people()`. The full person dossier (`build_person_dossier()`, with mail/chat/to-dos and the next event together) is not part of the briefing and has no route yet - see `backend/jarvis_people_crm.py`. | Never: with no event naming a known person it is absent, so a briefing with no such event is byte-for-byte what it was before. |
 | Today (`today`) | Alarms, reminders and timers still to come today, with their words. | Never. |
-| To-do list (`todo`) | How many open items, and the first five. | Never. |
+| Calendar clashes (`clashes`, added 2026-12-12, the noticing-gaps review) | Two ordinary timed events today that overlap: one line each, "\"Dentist\" (10:00-11:00) and \"Call with Sam\" (10:30-11:00) overlap by 30 minutes - one of them may need moving." `jarvis_calendar.detect_double_bookings()`, pure, over the SAME calendar read (no new request, no card). Left out: all-day entries, events with no end, events that only touch, one event on two calendars (same uid, or same title and start), a clash already over, and any pair with a flight or train in it (the Travel part says those). At most five. The first one also feeds the Pulse's "where to look" strip, after any travel clash. | No clash today: absent. |
+| To-do list (`todo`) | How many open items, and the first five. Since 2026-12-12 the summary adds one plain sentence when undated to-dos have waited two weeks or more ("2 have waited over 2 weeks with no date."); a paused or dated one never counts (`jarvis_briefing.stale_todos`). | Never. |
 | Approvals (`approvals`) | How many approval cards wait - "Open Jarvis to answer." Never an Approve. | Never. |
 | Email (`email`) | **How many** unread emails, and **who the newest five are from** (the owner's decision of 2026-09-25): the summary "3 unread emails." and one line, "From Alex, Your Bank and GitHub" (or "The newest 5 are from ..." when there are more). `jarvis_email.senders()`: ONE connection, the mailbox opened read-only, SEARCH UNSEEN, then `FETCH <id> (BODY.PEEK[HEADER.FIELDS (FROM)])` for the newest five only - the From line, never a subject or any text, and PEEK so nothing is marked as read. Each name is decoded (RFC 2047), stripped of control and direction characters, capped at 60 characters, with any one-time code or sign-in link hidden (section 25), and listed once; a sender with no name shows the whole address (`noreply@github.com` - the part before the @ alone is "noreply" or "info" as often as not). With "Show who new emails are from" off (22.2): the number only, through `jarvis_email.count()` (no message fetched), as before. | Not set up (`JARVIS_IMAP_HOST` unset, or `email_check` not in `[tools].enabled`) - then it is not mentioned at all; or `email_read` is not `auto`/`notify` - then it says why. |
+| Bills (`bills`, 2026-12-11) | Unread mail that looks like a bill, as "Sender: label" lines (`jarvis_email.bill_lines`; subjects matched on this PC, never shown). Since 2026-12-12 each bill whose sender is named in **no** active reminder, alarm or to-do gains " - no reminder set", and the summary says how many ("1 has no reminder set."). `jarvis_briefing.bills_reminder_gaps()`: reads only the owner's own scheduler rows; a whole name, or one telling word of it (four letters or more, not a filler word such as "bank" or "billing"), as a whole word. Nothing else is guessed, so an abbreviation is not a match. A scheduler that cannot be read leaves the part exactly as it was. | Only while the "What changed" part is on and email is read. |
 
 | Weather (`weather`, first; added 2026-09-26, the feasibility audit's I75 - the owner's choice) | From the owner's **own Home Assistant only**, which already fetches a forecast for its weather device, so Jarvis opens no connection to any weather service. The summary "Now 12 °C, partly cloudy." and a line for today and for tomorrow - "Today: rain, 9 to 14 °C, 80% chance of rain". Built from numbers and HA's own list of conditions only (an unknown condition, and every free-text field such as the device's name, is left out). `jarvis_home.plan_forecast()`: exactly two fixed requests to ONE weather device - `GET /api/states/<device>` and `POST /api/services/weather/get_forecasts?return_response` with the body `{"entity_id", "type": "daily"}` - never a service call through `home_control`, and `run()` refuses a weather plan whose requests are anything else (`test_home_control.py` tampers with it seven ways). The device is `JARVIS_HOME_WEATHER` on the PC, or HA's usual `weather.forecast_home`; no screen sets it. | Not set up (`JARVIS_HOME_URL` unset, or `home_read` not in `[tools].enabled`) - then the last line says so; or `home_read` is not `auto`/`notify` - then it is not read, **no card is raised**, and the briefing says why. HA without that device: "Not read: Home Assistant has no device called weather.forecast_home. Set JARVIS_HOME_WEATHER ...". |
 
@@ -9351,9 +9378,13 @@ its answer, except that its switch example is now the sentence that works
 
 What it changes in a turn, and only this: the local model's request gets the
 active preset's compact `<jarvis_persona>` block (measured at most 738 characters
-with each preset's own dials - 747 with the longest word on every dial - under the
-750-character ~180-token cap) plus a one-line recency
-hint just before the newest question; the block's spoken-live variant keeps
+with each preset's own dials - 745 with the longest word on every dial, measured
+2026-12-12 - under the 750-character ~180-token cap) plus a one-line recency
+hint just before the newest question, which since 2026-12-12 ends with one fixed
+sentence saying a tool is still used whenever the task needs one
+(`jarvis_manner.TOOLS_STILL_APPLY`). A temporary chat's own preset ("act like a
+skeptic" said there) is the one its requests carry, with that preset's own dials;
+an ordinary chat carries the saved one; the block's spoken-live variant keeps
 `Jarvis Live` answers to 1-3 sentences with no Markdown; a **crisis turn
 replaces the whole persona block with the calm support text**, so no preset can
 joke or criticise through a difficult moment; the #492 sensitive-fact line
@@ -13269,6 +13300,10 @@ and nothing is applied - this stays a report.
 The check above still only reports. `POST /api/tool_updates/apply` `{"kind": "python"|"model"|"all", "name": "<optional>"}` now updates what the LAST check listed as outdated, and nothing else, behind one approval card per update, raised one after another in the background (answer 202 `{ok, waiting, cards, skipped, not_updated}`; 409 when the check has not run or nothing matches; 400 for a bad kind). Each card is the existing action for that change - `modify_own_code` for a Python package (`pip install name==target` in Jarvis's own Python, no shell), `download_model` for an Ollama model (a re-pull of the same name). A no, or a tier that is not `ask`, runs nothing and ends the run. A Python package released under seven days ago (or on an unknown date) is held back and said so. Nothing is remembered: every update asks again. Rust crates, Ollama itself, skills and connectors are never updated here - there is nothing Atlas can compare them with (skills are copied from a folder the owner picks; MCP servers are installed once by hand and `jarvis_mcp` refuses npx/uvx).
 
 `POST /api/tool_updates/check` `{"models": true}` checks the installed Ollama models against `registry.ollama.ai` (a fourth website, so it has its own one-time card; flag `models_approved` in `tool_updates.json`) and adds an "Ollama models" group to the report. `GET /api/tool_updates` now also carries `apply` (`running`, `queue`, `results`) and `models_approved`. Chat: "update my tools / models / packages" starts the cards; it is the same on the phone and the desktop because both talk to the same chat.
+
+### 53.7 Undoing an update (added 2026-12-13) - the versions are saved first
+
+Just before the first `pip install` of an update run (after that update's yes), every installed Python package and its exact version is saved to a dated file in `tool_update_snapshots/` in the settings folder, written atomically; `index.json` beside it records each file's SHA-256, and only the newest 10 are kept. If the list cannot be saved, nothing is installed (that row's outcome is `refused`). When the run ends the versions are read again: `GET /api/tool_updates` `apply.changes` is `{changed: {name: [old, new]}, added, removed, words}`, and `apply.undo` is `{snapshot, taken_at, words}` for the newest update that changed something, until it is undone. `POST /api/tool_updates/undo` `{"snapshot": "<optional id>"}` raises ONE `tool_update_undo` card (tier `ask` only; `hard`/`local`; two presses, like `modify_own_code`) listing every package and the exact version it goes back to, and every package the update added; on a yes it runs `pip install --no-deps --no-input name==old ...` and `pip uninstall -y` for the added ones, then reads the versions again. Answers: 202 `{ok, waiting, snapshot, plan, words, message}`; 409 when there is nothing to undo, it was already undone, or the snapshot is missing, changed since it was saved, or does not match its record; 503 for a tier that is not `ask`. The result lands in `apply.undo_result`. Each snapshot is undone once (a failed undo can be asked again). Models are not covered. Chat: "undo the tool update".
 
 ## 54. "Who are you?" (added 2026-09-27)
 
@@ -24304,11 +24339,11 @@ The limits are not a module each: they are **rows in one table**
 (`jarvis_limits.LIMITS`), because a new patch costs this repository real work and
 the next limit is a line in that table. Each row says where its value lives,
 whether a bigger number is the direction that asks, which app may change it, and
-the owner's own words for it. Nineteen of them (`jarvis_limits.LIMITS` holds these
-fifteen written by hand, and `_notify_rows()` appends **eight more** notification
+the owner's own words for it. Twenty-one of them (`jarvis_limits.LIMITS` holds these
+twenty-one written by hand, and `_notify_rows()` appends **eight more** notification
 rows - `notif_alarms`, `notif_reminders`, `notif_briefing`, `notif_handoff`,
 `notif_setup` and the three Quiet-hours rows - so the table a client receives is
-twenty-three rows long. Only the fifteen are listed here; the eight are built from
+twenty-nine rows long. Only the twenty-one are listed here; the eight are built from
 `_NOTIFY_ROWS` and are not copied into this document, for the same
 no-second-copy reason as the numbers below):
 
@@ -24321,6 +24356,8 @@ no-second-copy reason as the numbers below):
 | `live_hold_seconds` | how long a plain "hold on" waits, 30 s to 5 minutes (`[live].hold_s`) | neither direction asks | both |
 | `live_think_hold_seconds` | how long Live's quiet timer waits while Atlas is still answering, 0 = off (`[live].think_hold_s`) | neither direction asks | both |
 | `live_say_failures` | whether Live says a fixed "I couldn't get an answer" line instead of staying silent (`[live].say_failures`, off by default; sent per clip as `live_fail_say`, spoken by the phone; the desktop does not speak it yet) | neither direction asks | both |
+| `live_finish_pause_ms` | how long Live waits, in a pause inside a sentence Smart Turn calls unfinished, before it answers - 500 to 4000 ms, 1500 by default (`[live].max_pause_ms`, sent to both apps in Live's status as `limits.max_pause_ms`; both apps' Live listeners use it since 2026-12-12) | neither direction asks - Live is already running | both |
+| `voice_on_graphics_card` | whether the built-in voice (Kokoro) is made on a graphics card instead of the processor (`[voice].tts_provider`, a word - `cuda` or `cpu`; off by default and not timed on the owner's cards yet). A change drops the built voice, so the next spoken answer uses it | turning it ON (the voice then uses some graphics card memory the chat model may need) | both |
 | `jobs_per_tick` | how much Jarvis gets on with at once | neither direction asks | desktop, and the route itself refuses another device |
 | `watch_star_jump` | what counts as news from a watched project | neither direction asks | desktop |
 | `watch_star_floor` | ...but never below this many stars | neither direction asks | desktop |
@@ -31849,7 +31886,7 @@ POST /api/calendar/settings
 | `GET /api/calendar?id=` | the event's id | 200 `{available, on, event, source}` - the **stored series**, not one occurrence; 404 `{ok:false, reason:"no_such_event"}` | no |
 | `POST /api/calendar/add` | `{title (required), date?, time?, end_date?, end_time?, all_day?, place?, notes?, remind_minutes?, recurrence?, recur_count?, recur_until?, tz?}` | 200 `{ok:true, event, said}`; 400 in words for a bad or unknown field; 409 `reason:"full"` or `reason:"off"` | **none** - the 2026-10-29 cardless ruling |
 | `POST /api/calendar/act` | `{id, do:"delete"}` or `{id, do:"update", ...same fields...}` | 200 `{ok:true, id}` or `{ok:true, event, said}`; 404 `reason:"no_such_event"`; 400 `reason:"no_bulk"` for any bulk verb; 409 `reason:"off"` | **none** - see below |
-| `POST /api/calendar/settings` | `{on: true \| false}` | 200 `{ok:true, on, said}`; 400 when `on` is not a boolean | **none** - a preference you can change back in one press |
+| `POST /api/calendar/settings` | `{on: true \| false}` and/or `{preferred: "google" \| "local" \| "ask"}` | 200 `{ok:true, on, preferred, said}`; 400 when `on` is not a boolean, `preferred` is not one of the three, or the body has neither | **none** - a preference you can change back in one press. `preferred` (2026-12-12) says which calendar a chat "add it to my calendar" aims at; it is also returned by `GET /api/calendar` as `preferred` (default `"ask"`). It changes no event and grants nothing: Google writes still need their one card. |
 
 **`.ics` files (2026-12-12).** `GET /api/calendar/export` answers `{ok, filename, ics, count}`:
 every stored event as one standard calendar file (a private backup; a read, no card).
@@ -32520,9 +32557,9 @@ may do; nothing is applied until the owner taps Add. The PC's own sentence says 
 - While App lock, "Hide memory lists and chat history" or a phone with no secure lock screen is in
   force, the phone does not use the custom layout at all: `NotificationStyle.plan(...)` returns null
   and the notification is built exactly as it was before this feature existed.
-- A style changes how the words are drawn and nothing else. On 2026-11-02 the owner asked for an
-  Approve button on the approval notification itself; that button (and its five-point security
-  envelope) is §177's, and a style may not alter it. Deny and the tap-through are unchanged.
+- A style changes how the words are drawn and nothing else. The approval notification's buttons
+  are §177's - since 2026-12-13 Review in Atlas and Deny, never Approve - and a style may not alter
+  them. Deny and the tap-through are unchanged.
 
 ### What it does not style
 
@@ -34591,6 +34628,15 @@ guessing.
   Jarvis's own app - which is the only thing that guard protects. Without this
   the feature would be refused every time it was asked FROM the phone, because
   that is where the Jarvis app is in front. A `tap` is still refused there.
+- **Never a bank, wallet, password or code app (2026-12-12).** Before every
+  step except `open_app`/`play`, `run()` asks the phone which app is in front
+  (`denied_app_in_front`) and refuses one on `jarvis_app_control.denied_app()`'s
+  hard list - banking, wallet and payment apps, password managers, two-step
+  code apps, the mesh/VPN apps, Android's permission controller and the app
+  installer. A screenshot or screen read is refused there too. Android Settings,
+  the dialer, the messages app and the system screens stay reachable behind the
+  card on this route (`_ADB_CARDED_NOT_REFUSED`). No setting or trust level
+  changes this.
 - **`play` is honest about what it does.** It opens the app on that app's own
   search address for the words the owner said. On the phone that is a search
   shown in the app; whether music starts without one tap depends on the app.
@@ -34940,7 +34986,23 @@ printing every literal command, still opt-in. This section adds the management
 of the list; it does not add a way to open an app without a card, a second
 permission model, or a bulk approval.
 
-## 177. Approving a card from an Android notification, with Deny, Approve and Review (phone, added 2026-11-02)
+## 177. Approval notifications on Android: Review and Deny, never Approve (phone, added 2026-11-02, changed 2026-12-13)
+
+**Current rule (2026-12-13, the owner's choice): every Approve opens the card first.** The phone's
+approval notification offers **Review in Atlas** and, where `notice.deny_ok` allows it, **Deny** -
+and no Approve, whatever App lock says. The words a notification shows are the PC's `notice`, built
+from the action's name and never from what the card would change, so the notification cannot show
+what is being approved. Review opens Atlas on that card; the card's own Approve, with its own
+fingerprint and signed-approval path (unchanged), is the only place an approval is given on the
+phone. The desktop already refused a notification Approve (`jarvis-desktop/src-tauri` `commands.rs`).
+What was removed: the direct small-card Approve (`EventService.ACTION_APPROVE`), the in-app Approve
+(`InternalLaunch.APPROVE_ACTION`, its proof check and `MainActivity`'s notification-approve effect)
+and the forced check for it (`notificationApproveNeedsCheck`). An older build's Approve still in the
+drawer after an update is read exactly like Review: `InternalLaunch.OLD_APPROVE_ACTION` focuses the
+card and decides nothing, and the old service action only starts the link. Still no backend change
+and no new route. **Everything below is the 2026-11-02 design, kept as the record of what was built
+and then taken back; where it says Approve, that button no longer exists.**
+
 
 The owner asked, 2026-11-02: *"make sure i can approve jarvis cards through an android
 notification with a deny or approve button or tap too see more button if the summary that's short
@@ -35013,11 +35075,11 @@ both routes end at the existing `/api/approve`.
 
 | File | What it holds |
 |---|---|
-| `jarvis-client/app/src/main/java/com/jarvis/client/service/ApprovalNotificationPolicy.kt` | the pure policy: which buttons, the 240-character line, the unlock flags, the public words, the clear rule |
-| `.../service/ApprovalNotifier.kt` | turns the policy into two actions, the redacted public version, and the cancel pass |
-| `.../service/EventService.kt` | the direct small-card approve, re-checked against the live queue |
-| `.../MainActivity.kt` | the proof-gated in-app approve: opens the card, forces the check, then the existing `decide` |
-| `.../InternalLaunch.kt` | `APPROVE_ACTION` and the proof/freshness decision (`approvesApproval`) |
+| `jarvis-client/app/src/main/java/com/jarvis/client/service/ApprovalNotificationPolicy.kt` | the pure policy: Review and Deny only (no approve value exists), the public words, the clear rule |
+| `.../service/ApprovalNotifier.kt` | turns the policy into Review and Deny actions, the redacted public version, and the cancel pass |
+| `.../service/EventService.kt` | the notification's Deny, re-checked against the live queue; no approve (removed 2026-12-13) |
+| `.../MainActivity.kt` | `readApprovalIntent`: Review, the body tap and an old build's Approve all only focus the card |
+| `.../InternalLaunch.kt` | `OLD_APPROVE_ACTION`, kept only so a stale notification opens the card (2026-12-13) |
 
 ### 177.4 Tests, and what is not proved here
 
@@ -43226,6 +43288,7 @@ No new route, and no new field in any answer. Atlas can send short progress line
 - **Off by default.** `[progress_push] enabled = "on"` in the settings file, plus the same two settings the approval doorbell uses: `JARVIS_NTFY_SERVER` and `JARVIS_NTFY_TOPIC`. An optional `JARVIS_NTFY_TOKEN` is sent only to that server and never logged or written down.
 - **Private network only.** The server must be this PC, a Tailscale address (`100.64.0.0/10`, `fd7a:115c:a1e0::/48`) or a name ending in `.ts.net`. Any other address is refused and nothing is sent.
 - **Fixed words, no content.** The only lines are `N of M steps done.`, `A task is done.`, `A task stopped with a problem.`, `A task is waiting for you.` and a test line. No task title, step text, file, email, memory or model-written text is ever in one.
+- **How loudly (2026-12-12):** ntfy's `Priority` header is `low` for a step line, `high` for a problem or a task waiting for you, and `default` for a finished task and the test. Before, every line was `default`.
 - **Stops** while Lockdown is on or a chat is private (an unreadable state counts as on). At most one line per 15 seconds (finish, problem and waiting lines skip the gap) and 30 per hour.
 - **Where it fires from:** each time a background task (`jarvis_tasks.py`) checkpoints a step, finishes, fails or waits.
 - **Chat:** "are progress updates on?" says whether it is ready and, if not, the setup steps in plain words. "Send a test update to my phone" sends one fixed line, and still obeys the private-network rule. Both phone and desktop chat reach it the same way; there is no screen for it in either app yet (ARCHITECTURE section 8).
@@ -43258,4 +43321,15 @@ No new route. The phone records a message in pieces, keeps them in memory, and w
 The PC does the speech-to-text on the whole clip and answers with words only; they go in the chat
 box and are never a chat turn. At most 8 pieces and 60 seconds in all. Nothing is stored on the
 phone's disk, and nothing is sent until that tap.
+
+## 243. The workout coach: your training style (2026-12-12)
+
+Step 1 of 7 of the owner's workout coach. It keeps **the owner's own description of how they train**, in their own words, and the few settings the later steps read. There is no built-in plan, no score, no card, and nothing here is ever learned as a fact (`backend/test_workout.py` proves it with `backend/test_learning_exclusion.py`'s helpers). New module `backend/jarvis_workout.py`, installed by the drop-in folder `plugins/ready/workout`; no patch and no gate row.
+
+- **`GET /api/workout/profile`** answers `{"ok": true, "profile": {...}, "limits": {...}, "choices": {...}, "words": {...}}`. `profile` is `{"words", "units", "days_per_week", "rest_seconds", "progress", "avoid", "set", "updated_at"}`; before anything is saved `set` is false and the values are the starting ones (`lb`, no days, 90 seconds, `feel`). `limits` gives the field sizes (1,500 and 300 characters), the rest range (15 to 600 seconds) and the allowed `units` (`lb`, `kg`) and `progress` (`weight`, `reps`, `feel`, `off`). `choices` says in a sentence what each `progress` value means.
+- **`POST /api/workout/profile`** with any of those fields saves only what it is given (`{"progress": "reps"}` changes nothing else); `{"clear": true}` deletes the whole profile. A bad value changes nothing and answers **400** with one plain sentence. No approval card: these are the owner's own words and choices, like a note.
+- **Chat, with no model, on either app:** "my workout style is ...", "show my workout style", "clear my workout style", "I train 4 days a week", "rest 90 seconds between sets", "progress by feel" (or "by adding weight" / "reps"), "use kg for my workouts", "in my workouts avoid: ...". Anything else is ordinary chat. The answer is marked private, like the mood answers.
+- **Desktop:** Brain, Work, Workout coach (`brain_workout`, `brain_workout_save`, `brain_workout_clear` in `src-tauri/src/brain/workout.rs`; `src/workout.js`). **Phone:** Brain, Money and time, Workout coach (`net/Workout.kt`, `ui/screens/WorkoutPlate.kt`). Both hold every change on a stale link, and both blank the two word fields while "Hide memory lists and chat history" is on.
+- **Safety, written on the card:** it gives no medical advice and never pushes harder; rest days count as progress.
+- **Tests:** `backend/test_workout.py`, `jarvis-desktop/tests/workout.mjs`, `WorkoutTest.kt`, and four Rust unit tests in `workout.rs`. **Not field-tested on the real PC or phone.**
 

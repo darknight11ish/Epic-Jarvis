@@ -143,6 +143,7 @@ import {
   heardSoundSamples,
   isToolStart,
   loadHeard,
+  saveHeard,
   loadMoment,
   PAUSE,
   RESUME,
@@ -270,6 +271,8 @@ import { stepText } from "./step-words.js";
 import { DEVICE_CHANGES, stepTuning } from "./animal-shared.js";
 import { answerVerdict, NOT_SENT } from "./cloud-check.js";
 import { loadFaceTuning, saveFaceTuning } from "./face-tuning.js";
+import { applyAppSetting, parseAppSetting } from "./app-settings-route.js";
+import { saveOpenBarShown } from "./hud-window.js";
 import {
   apply as applyMenuVisibility,
   isHidden,
@@ -1793,6 +1796,7 @@ function applyHeaderRoute(route) {
   }
   openSettingsFromRoute(state.turnRoute);
   applyFaceTuningFromRoute(state.turnRoute);
+  applyAppSettingFromRoute(state.turnRoute);
   cloudOfferFromRoute(state.turnRoute);
   state.choices = Array.isArray(state.turnRoute?.choices) ? state.turnRoute.choices : [];
   openBrainFromRoute(state.turnRoute);
@@ -1902,6 +1906,22 @@ function applyFaceTuningFromRoute(route) {
   const line = step.line.replace("{device}", "this computer");
   if (line) announce(line);
   return line;
+}
+
+/**
+ * "Turn off the floating face", "switch to the light theme" by chat or Live
+ * (jarvis_quick.py `app_setting`, 2026-12-12): settings this computer keeps,
+ * so the PC changes nothing and names the change in X-Jarvis-Route's
+ * `app_setting` - and THIS computer applies it (app-settings-route.js). The
+ * PC's answer already says what changed and how to undo it, so only a failure
+ * is announced here.
+ */
+function applyAppSettingFromRoute(route) {
+  const change = parseAppSetting(route);
+  if (!change) return;
+  applyAppSetting(change, { invoke: invokeStrict, saveHeard, saveOpenBarShown })
+    .then((line) => { if (line) announce(line, "assertive"); })
+    .catch(() => {});
 }
 
 /**
@@ -6017,6 +6037,21 @@ listen("voice-speech-started", () => {
   if (ignoreWhileTalking(loadBargeIn(), jarvisTalking())) return;
   noteCutOff();
   stopSpeaking();
+});
+
+/** "Hey Atlas" was heard at the start of what you are saying (voice.rs
+ *  `VOICE_WAKE_SPOTTED`, at the first short pause): the mic shows "heard
+ *  you" for a moment, as the phone buzzes. Light only, no sound - a chime
+ *  now would be recorded into the sentence you are still saying. Whether
+ *  Atlas answers is still decided when the sentence ends ("voice-heard"). */
+let wakeCueTimer = 0;
+listen("voice-wake-spotted", () => {
+  if (!state.autoListening || !dom.mic) return;
+  dom.mic.dataset.wake = "heard";
+  clearTimeout(wakeCueTimer);
+  wakeCueTimer = setTimeout(() => {
+    delete dom.mic.dataset.wake;
+  }, 2500);
 });
 
 /** The HUD's mic button (voice.rs `summon_push_to_talk`): the quickbar is

@@ -2117,6 +2117,15 @@ was kept (docs/MEMORY-SCOREBOARD.md):
   place `retire()` reads which card is being accepted (`_tidy_ending`: the
   `tidy_cards` row of the proposal in state `accepting`). A Forget from a
   list stays a Forget.
+  Its last step (2026-12-12, `playbook_half`) proposes playbook notes
+  (`jarvis_playbook.py`): only when `[learning] playbook` is on (off by
+  default), at most five a night, one per correction that has a wanted
+  answer, stored as tables inside `corrections.db`. A note is never used
+  until the owner keeps it in chat AND a passing regression run is recorded
+  for exactly the kept set (`tools/tool_eval/playbook_gate.py`); matching
+  needs the same intent and route plus shared key words, and a note is shown
+  only inside a `---PLAYBOOK---` reference block, never as an instruction.
+  Not yet read by the agent's prompt (decisions.d, 2026-12-12).
 - **"Facts this chat taught"** (`GET /api/memory/conversation-facts`): a
   read of the facts in use whose meta names that conversation, for
   History's Delete to offer forgetting them - none ticked, then the usual
@@ -3078,6 +3087,9 @@ backend routes, in both directions; the rest are listed here only.
   audio back to the page, and on the PC the owner is at the screen, so Dictate already works piece by
   piece into text they can see and edit. Reversible: if the owner wants audio pieces on the PC too,
   the Rust capture would have to return the clip to the page first.
+
+- **The preferred calendar (2026-12-12) is set and read by chat phrases, with no Settings control in either app yet.** "I prefer my Google calendar", "use the Atlas calendar", "which calendar do I prefer" and "forget my calendar preference" work the same in both apps because chat is shared; the value lives in `calendar-settings.json` (`preferred`) and rides `GET /api/calendar`. A picker in the desktop Settings and the phone's calendar settings plate is a later step (each has source-text pins that need their own change).
+
 - **Progress updates to the phone are a settings-file switch and a chat phrase, and have no screen in
   either app yet** (2026-12-11). `jarvis_phone_updates.py` sends short fixed lines OUT through the
   owner's own ntfy server, reached only over Tailscale, when a background task checkpoints, finishes,
@@ -6108,6 +6120,46 @@ what is missing is only the Settings screen agreeing about who turned it off.
   "Listening for ..." line, which the bar page cannot read the status for
   (`get_voice_status` is settings-only), so it stays a product label - a
   follow-up, not a claim that it follows the PC.
+
+**Each app's own settings, changed by asking (2026-12-12, JARVIS-API "`app_setting`
+in `X-Jarvis-Route`").** The owner asked that every setting can be changed "through
+chat or atlas live on both the phone and desktop". Settings the PC's Atlas keeps
+were already reachable; the ones each APP keeps (the theme, the floating face, the
+phone's App lock) were not, because the PC cannot write an app's own storage. Now the
+PC names the change in `app_setting` and the app that asked applies it through the
+same code its Settings uses (`jarvis-desktop/src/app-settings-route.js`,
+`net/AppSettingRoute.kt`; the closed list is `APP_SETTINGS` in
+`backend/jarvis_settings_registry.py`, and `backend/test_app_setting_chat.py` holds
+both apps to it). **One-sided on purpose, because each app has different switches:**
+(a) **the PC app only**: the floating face and its click-through, the floating
+progress box, and the "Open the Jarvis bar" button - the phone has no such windows;
+(b) **the phone only**: the floating bubble, picture in picture, App lock, "Hide memory
+lists" and swipe to decide - asked from the PC, the answer says they live on the phone
+and nothing is sent; the PC app's own App lock and Windows Hello rows stay page-only
+(`NOT_BY_ASKING`), because loosening them by a sentence would skip Windows Hello;
+(c) **both apps, separately**: the theme, following the system light or dark mode,
+and the "I heard you" sound - each app changes only its own copy. A phone Security
+loosening still asks for the fingerprint or PIN first (`MainActivity.changeSecurity`).
+What does **not** carry a change: the HUD window's chat (a vendored page that reads no
+route keys) and Live's stream mode (off by default, no route header) - the Jarvis bar
+and ordinary Live turns do.
+
+**"Listen while my PC is off" is the phone's alone, on purpose** (the owner's
+answer of 2026-12-13: *"Make this a setting too Hey Atlas on the phone with the
+PC off: yes"*). One phone switch, ON by default, decides whether "Listen on this
+phone" may START while the PC cannot be reached (`WakeRules.mayStart`): it may
+only when "Hey Atlas" was ON the last time the PC answered (remembered on the
+phone as `wake_last_on`, with that answer's threshold), so an outage never
+overrides a switch the owner turned off. It changes when the microphone may run,
+never what leaves the phone: `WakeRules.mayPost` still refuses every clip until
+the PC answers, the notification says so (`OUTAGE_LISTENING`), and the PC's own
+"off" still stops it. It is set from the Settings -> Voice switch, by a typed
+sentence and by voice or Live (`voice/WakeAwayCommand.kt`, answered on the phone
+the way `ReadMemoriesCommand` is, because it must work with the PC away and a
+model answer must never toggle it). **The desktop gets no copy**: its listener
+runs on the PC itself, so "while my PC is off" has no meaning there. No route,
+no card: nothing is sent and nothing on the PC changes.
+
 
 ## 9. Where the backend lives
 

@@ -6,7 +6,7 @@ two slices, each its own pull request).
 
 WHAT IT IS
 Atlas can show an answer as a small picture: flashcards, a bar or line chart,
-or a flowchart. The picture is NEVER code. The model writes a SMALL JSON
+a flowchart, a quiz or a step-by-step guide. The picture is NEVER code. The model writes a SMALL JSON
 DESCRIPTION from the fixed menu below, plain code (`validate`) checks it, and
 each app draws it by itself - the same "describe, check, draw" shape as
 jarvis_widgets.py ("Widgets you describe"), which is the precedent:
@@ -22,6 +22,15 @@ jarvis_widgets.py ("Widgets you describe"), which is the precedent:
                {"id": "n2", "text": "Light on?", "shape": "decision"}],
      "edges": [{"from": "n1", "to": "n2"}, {"from": "n2", "to": "n1", "label": "no"}]}
 
+    {"type": "quiz", "title": "Capitals",
+     "questions": [{"question": "Capital of France?",
+                    "choices": ["Lyon", "Paris", "Nice"], "answer": 1,
+                    "explain": "Paris has been the capital since 987."}]}
+
+    {"type": "steps", "title": "Make a cup of tea",
+     "steps": [{"text": "Boil the water"},
+               {"text": "Steep the tea", "detail": "Three to five minutes."}]}
+
 WHAT THE CHECKER REFUSES (everything not on the menu, with a reason)
   - an unknown type, an unknown key anywhere, a missing key, a key twice;
   - a script, HTML, CSS, colour, size, style or web address: text is cleaned
@@ -31,7 +40,10 @@ WHAT THE CHECKER REFUSES (everything not on the menu, with a reason)
   - a number that is not finite (NaN, Infinity) or is huge;
   - a flowchart edge to a node that is not there, a node twice, an edge
     twice, a self-loop, or a flowchart with several steps where every one
-    has an arrow into it and none is marked "start" (nowhere to begin).
+    has an arrow into it and none is marked "start" (nowhere to begin);
+  - a quiz question with fewer than two or more than four choices, the same
+    choice twice, or an answer that is not the number of one of its choices;
+  - a step-by-step guide with fewer than two steps.
 Each app draws only what was compiled into it, so a new visual type means a new
 app release; the phone has no WebView on purpose and this does not add one.
 
@@ -41,6 +53,18 @@ nothing in a visual is run, opened, fetched or followed.
 THE SWITCH
 Off by default: `[visuals] enabled = true` in the settings file turns it on
 (`enabled()`). While it is off nothing in this module is reached by a route.
+
+QUIZZES AND STEP-BY-STEP GUIDES (step 2 of the visuals plan, 2026-12-12)
+A quiz visual is multiple choice only. The right answer travels inside the
+card as the number of a choice (0 is the first), so each app marks a tap BY
+ITSELF, from the card: no model reads the tap, nothing is sent back to the PC
+and nothing is kept. It is a different thing from "Quiz me on a text"
+(jarvis_quiz.py), where the owner TYPES an answer and the local model marks it
+against a passage; this module imports nothing from it. A steps visual is a
+numbered guide the app shows ONE STEP AT A TIME, with Back and Next, because
+the learning research behind the plan favours a sequence the learner steps
+through at their own pace over a wall of text. Both are previews like the
+flashcards below: saving a quiz to a review deck will be a separate tap.
 
 FLASHCARDS AND THE REVIEW DECKS
 A flashcards visual is a PREVIEW of front and back text and is not a deck:
@@ -55,7 +79,7 @@ import math
 import re
 import unicodedata
 
-TYPES = ("flashcards", "chart", "flowchart")
+TYPES = ("flashcards", "chart", "flowchart", "quiz", "steps")
 CHART_KINDS = ("bar", "line")
 SHAPES = ("start", "step", "decision", "end")
 
@@ -71,16 +95,30 @@ MAX_POINTS_LINE = 24
 MAX_NODES = 12
 MAX_EDGES = 20
 MAX_VALUE = 1e9
+MAX_QUESTION = 160
+MAX_CHOICE = 80
+MAX_EXPLAIN = 240
+MIN_CHOICES = 2
+MAX_CHOICES = 4
+MAX_QUESTIONS = 10
+MAX_STEP = 120
+MAX_DETAIL = 300
+MIN_STEPS = 2
+MAX_STEPS = 12
 
 TOP_KEYS = {
     "flashcards": ("type", "title", "cards"),
     "chart": ("type", "title", "kind", "unit", "points"),
     "flowchart": ("type", "title", "nodes", "edges"),
+    "quiz": ("type", "title", "questions"),
+    "steps": ("type", "title", "steps"),
 }
 REQUIRED = {
     "flashcards": ("type", "title", "cards"),
     "chart": ("type", "title", "kind", "points"),
     "flowchart": ("type", "title", "nodes", "edges"),
+    "quiz": ("type", "title", "questions"),
+    "steps": ("type", "title", "steps"),
 }
 
 _STRIP = set("<>{}`\\")
@@ -248,6 +286,46 @@ def _flowchart(obj) -> dict:
     return {"nodes": nodes, "edges": edges}
 
 
+def _quiz(obj) -> dict:
+    qs = []
+    for i, q in enumerate(_list(obj, "questions", 1, MAX_QUESTIONS, "questions")):
+        what = f"question {i + 1}"
+        _only_keys(q, ("question", "choices", "answer", "explain"),
+                   ("question", "choices", "answer"), what)
+        item = {"question": clean_text(q["question"], MAX_QUESTION, what)}
+        choices = []
+        for j, c in enumerate(_list(q, "choices", MIN_CHOICES, MAX_CHOICES, f"{what} choices")):
+            text = clean_text(c, MAX_CHOICE, f"{what} choice {j + 1}")
+            if text.casefold() in (x.casefold() for x in choices):
+                raise Refused(f"{what} has the same choice twice")
+            choices.append(text)
+        ans = q["answer"]
+        # A bool is an int in Python, and True would quietly mean choice 2.
+        if isinstance(ans, bool) or not isinstance(ans, int) or not 0 <= ans < len(choices):
+            raise Refused(f"{what} answer is not the number of one of its choices")
+        item["choices"] = choices
+        item["answer"] = ans
+        if "explain" in q:
+            why = clean_text(q["explain"], MAX_EXPLAIN, f"{what} explanation", allow_empty=True)
+            if why:
+                item["explain"] = why
+        qs.append(item)
+    return {"questions": qs}
+
+
+def _steps(obj) -> dict:
+    steps = []
+    for i, st in enumerate(_list(obj, "steps", MIN_STEPS, MAX_STEPS, "steps")):
+        _only_keys(st, ("text", "detail"), ("text",), f"step {i + 1}")
+        item = {"text": clean_text(st["text"], MAX_STEP, f"step {i + 1} text")}
+        if "detail" in st:
+            more = clean_text(st["detail"], MAX_DETAIL, f"step {i + 1} detail", allow_empty=True)
+            if more:
+                item["detail"] = more
+        steps.append(item)
+    return {"steps": steps}
+
+
 def validate(obj) -> dict:
     """The one checked description, rebuilt from scratch (nothing the model
     wrote is passed through). Raises Refused with a reason."""
@@ -258,7 +336,8 @@ def validate(obj) -> dict:
         raise Refused("the visual type is not on the menu")
     _only_keys(obj, TOP_KEYS[t], REQUIRED[t], "the visual")
     out = {"type": t, "title": clean_text(obj["title"], MAX_TITLE, "the title")}
-    out.update({"flashcards": _flashcards, "chart": _chart, "flowchart": _flowchart}[t](obj))
+    out.update({"flashcards": _flashcards, "chart": _chart, "flowchart": _flowchart,
+                "quiz": _quiz, "steps": _steps}[t](obj))
     return out
 
 
@@ -276,4 +355,10 @@ def describe(visual: dict) -> str:
     if t == "chart":
         n = len(visual["points"])
         return f"{visual['title']}: a {visual['kind']} chart of {n} value{'s' if n != 1 else ''}"
-    return f"{visual['title']}: a flowchart of {len(visual['nodes'])} steps"
+    if t == "quiz":
+        n = len(visual["questions"])
+        return f"{visual['title']}: a quiz of {n} question{'s' if n != 1 else ''}"
+    if t == "steps":
+        return f"{visual['title']}: a guide of {len(visual['steps'])} steps"
+    n = len(visual["nodes"])
+    return f"{visual['title']}: a flowchart of {n} step{'s' if n != 1 else ''}"
