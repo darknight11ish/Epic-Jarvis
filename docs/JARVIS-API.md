@@ -43247,7 +43247,7 @@ The PC does the speech-to-text on the whole clip and answers with words only; th
 box and are never a chat turn. At most 8 pieces and 60 seconds in all. Nothing is stored on the
 phone's disk, and nothing is sent until that tap.
 
-## 246. How easily "Hey Atlas" wakes (added 2026-12-12)
+## 244. How easily "Hey Atlas" wakes (added 2026-12-12)
 
 One more voice setting on the route the others use (section 80); no new route or patch. In `backend/jarvis_wakeword.py` (`SensitivitySetting`) and `backend/jarvis_voice_enroll.py`.
 
