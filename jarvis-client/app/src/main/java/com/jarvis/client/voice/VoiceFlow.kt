@@ -23,7 +23,7 @@ import kotlin.math.sin
  *
  * INTERRUPTING BY TALKING - "pause first, decide second" (LiveKit agents'
  * shape; the voice research of 2026-09-24, recommendation 4). While Jarvis
- * speaks and "Interrupt Jarvis while it talks" is on, the hands-free
+ * speaks and "Interrupt Atlas while it talks" is on, the hands-free
  * listener hears the room through the echo canceller. When [SpeechRun]
  * has heard [ONSET_MS] of speech, the reply is PAUSED at once
  * ([InterruptFlow.onset]) - not talked over for the two seconds the check
@@ -150,7 +150,7 @@ class InterruptFlow {
     fun onset(now: Long, id: Long, allowed: Boolean, graceMs: Long = VoiceFlow.GRACE_MS): VoiceFlow.Action {
         val started = replyStartedAt
         if (!allowed || pausedAt != null || started == null) return VoiceFlow.Action.NONE
-        // Jarvis Live passes 0: talking over the first three seconds reaches it too.
+        // Atlas Live passes 0: talking over the first three seconds reaches it too.
         if (now - started < graceMs) return VoiceFlow.Action.NONE
         pausedAt = now
         asked = id
@@ -397,10 +397,10 @@ object OneMoment {
 
     /** The desktop's `describeMoment`, word for word. */
     fun describe(on: Boolean): String = if (on) {
-        "On: when Jarvis has to look something up for a spoken question, it says \"One moment.\" " +
+        "On: when Atlas has to look something up for a spoken question, it says \"One moment.\" " +
             "first, once, in its own voice."
     } else {
-        "Off: Jarvis stays quiet until its answer is ready."
+        "Off: Atlas stays quiet until its answer is ready."
     }
 }
 
@@ -417,9 +417,9 @@ object HeardSound {
 
     /** The desktop's `describeHeard`, word for word. */
     fun describe(on: Boolean): String = if (on) {
-        "On: a short two-note sound plays as you finish speaking, so you know Jarvis heard you."
+        "On: a short two-note sound plays as you finish speaking, so you know Atlas heard you."
     } else {
-        "Off: no sound; Jarvis just answers."
+        "Off: no sound; Atlas just answers."
     }
 
     const val RATE = 24_000
@@ -428,7 +428,7 @@ object HeardSound {
     const val FADE_MS = 10
     const val GAIN = 0.16
 
-    /** The sound as 16-bit samples. [tones]: another pair of notes made the same way (Jarvis Live's end tone). */
+    /** The sound as 16-bit samples. [tones]: another pair of notes made the same way (Atlas Live's end tone). */
     fun samples(tones: List<Pair<Int, Int>> = TONES): ShortArray {
         val fade = (RATE * FADE_MS / 1000.0).roundToInt()
         val gap = (RATE * GAP_MS / 1000.0).roundToInt()

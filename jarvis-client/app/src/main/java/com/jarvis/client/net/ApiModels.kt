@@ -569,7 +569,7 @@ data class PendingItem(
     @SerialName("expires_at_ms") val expiresAtMs: Long? = null,
     /**
      * When the PC raised the card, in seconds by the PC's clock (the gate's
-     * `created`); null from a PC that does not say. Jarvis Live reads it:
+     * `created`); null from a PC that does not say. Atlas Live reads it:
      * only a card raised in THIS Live session holds Live
      * (voice.LiveRules.cardInSession; unknown counts - fail closed). Kept
      * as the raw JSON so a PC that sends it in another shape can never make

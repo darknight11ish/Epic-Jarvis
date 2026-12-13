@@ -9,7 +9,7 @@ import org.junit.Test
 
 /**
  * The words of the phone's remembered-answers setting - "Read out answers that
- * use what Jarvis remembers" - held on the JVM, because the thing that went
+ * use what Atlas remembers" - held on the JVM, because the thing that went
  * wrong on 2026-11-05 was a sentence as much as a rule: his phone said "It's on
  * your screen." about an answer he expected to hear, and nothing said why.
  *
@@ -19,7 +19,7 @@ import org.junit.Test
  * okay." So:
  *  1. it is ON by default, and the row says so;
  *  2. it covers EVERY voice answer on this phone - the mic, "hey Jarvis" and
- *     Jarvis Live;
+ *     Atlas Live;
  *  3. a TYPED answer is silent unless he taps Read aloud;
  *  4. an extremely sensitive saved fact and a private tool still stay on
  *     screen, always;
@@ -40,7 +40,7 @@ class MemoryAloudTest {
     }
 
     @Test
-    fun `on says it covers the mic, hey Jarvis and Jarvis Live`() {
+    fun `on says it covers the mic, hey Jarvis and Atlas Live`() {
         val on = MemoryAloud.describe(on = true)
         assertTrue(on, "\"Hey Atlas\"" in on)
         assertTrue(on, "Atlas Live" in on)

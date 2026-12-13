@@ -461,7 +461,7 @@ permissions = [
   # nothing else - the app lock still applies. It changes no setting.
   # "Earlier chats" uses it too, for the Brain's History tab.
   "allow-open-fix-place",
-  # "Continue this chat" and Jarvis Live's "Move it here" (the chat audit,
+  # "Continue this chat" and Atlas Live's "Move it here" (the chat audit,
   # 2026-09-28): the one conversation to carry on, read from History - a
   # chat or a Live session only, refused while the private lists are hidden.
   "allow-chat-continue-open",
@@ -1201,7 +1201,7 @@ permissions = [
   "allow-brain-model-recommend",
 ]
 
-# Changing what Jarvis remembers about the owner.
+# Changing what Atlas remembers about the owner.
 #
 # Its own set rather than part of `brain-act`, because that set is explicitly
 # the things that "move toward a state the owner already had" and forgetting is
@@ -1856,7 +1856,7 @@ permissions = ["allow-form-review-picture"]
 # stop are not (they only make Jarvis do less). Starting one is its own set,
 # the Brain's alone: the widget shows and steers a session, it does not start
 # one.
-# Jarvis Live (live.rs; docs/LIVE-DESIGN.md; the owner's answers of
+# Atlas Live (live.rs; docs/LIVE-DESIGN.md; the owner's answers of
 # 2026-09-28): a back-and-forth voice conversation on this PC. Start needs no
 # card (the owner's own act) but is held on a stale link and while App lock
 # would ask; Stop and Mute only make Jarvis hear less and are never held. The
@@ -1877,7 +1877,7 @@ permissions = [
 
 [[set]]
 identifier = "live"
-description = "Jarvis Live: read the session (fixed words and minutes, never what was said), start it (no card; held on a stale link and under App lock), stop it, more time, carry on, mute or unmute."
+description = "Atlas Live: read the session (fixed words and minutes, never what was said), start it (no card; held on a stale link and under App lock), stop it, more time, carry on, mute or unmute."
 permissions = [
   "allow-live-status",
   "allow-live-start",
@@ -1892,7 +1892,7 @@ permissions = [
 # calls it (the 2026-09-28 desktop audit, #5).
 [[set]]
 identifier = "live-hold"
-description = "Jarvis Live: keep the microphone closed while the Jarvis bar shows a card or speaks an answer under \"Interrupt by tap only\", and open it again after."
+description = "Atlas Live: keep the microphone closed while the Jarvis bar shows a card or speaks an answer under \"Interrupt by tap only\", and open it again after."
 permissions = ["allow-live-hold"]
 
 # "Look at this" and "Watch with me" (look.rs; docs/SCREEN-DESIGN.md; the
@@ -2607,7 +2607,7 @@ permissions = [
 # word anyone said.
 [[set]]
 identifier = "hud-live"
-description = "Start or end Jarvis Live from the HUD's left rail, and read the session's state. The bar's own live_start/live_stop; held on a stale link and under App lock in Rust, no card, and no microphone is opened here."
+description = "Start or end Atlas Live from the HUD's left rail, and read the session's state. The bar's own live_start/live_stop; held on a stale link and under App lock in Rust, no card, and no microphone is opened here."
 permissions = [
   "allow-live-status",
   "allow-live-start",

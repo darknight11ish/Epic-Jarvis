@@ -94,7 +94,7 @@ def test_the_tables_are_the_real_source():
     keys = [a[1] for a in Q.SHORTCUT_ACTIONS]
     check("the fast path's default keys are hotkeys.rs's defaults",
           keys == [r[1] for r in rust], f"{keys} != {[r[1] for r in rust]}")
-    check("exactly two actions ship unbound (Watch with me, Jarvis Live)",
+    check("exactly two actions ship unbound (Watch with me, Atlas Live)",
           [a[0] for a in Q.SHORTCUT_ACTIONS if not a[1]] == ["toggle_watch", "toggle_live"])
 
     js = source_notes_shortcuts()

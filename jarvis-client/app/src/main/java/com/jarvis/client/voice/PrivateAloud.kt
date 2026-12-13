@@ -14,7 +14,7 @@ import kotlinx.serialization.json.doubleOrNull
  * An answer drawn from email, the calendar or notes is not read aloud
  * unless the question was typed or tapped on the owner's own unlocked
  * device - or the owner chose "voice check is enough". An answer that uses
- * what Jarvis remembers is read aloud by default (the owner's choice,
+ * what Atlas remembers is read aloud by default (the owner's choice,
  * 2026-09-24), unless the owner keeps those on screen too (`memory_aloud`
  * false). For a
  * question that came by VOICE, with the PC's `private_aloud` false (and a
@@ -66,7 +66,7 @@ import kotlinx.serialization.json.doubleOrNull
  * unlocked phone". On 2026-11-07 he widened it - "i wanted to read everything
  * out loud ... unless it's extremely sensitive information it's okay" - so
  * the default is ON ([MEMORY_ALOUD_DEFAULT]) and it covers EVERY voice answer
- * on this phone: the mic press, "hey Jarvis" and Jarvis Live. It lifts ONLY
+ * on this phone: the mic press, "hey Jarvis" and Atlas Live. It lifts ONLY
  * the remembered-facts refusal, and only when ALL of these hold:
  *
  *  - the phone was UNLOCKED at the moment of that press ([unlockedAtPress],
@@ -107,7 +107,7 @@ object PrivateAloud {
     const val ON_SCREEN = "It's on your screen."
 
     /**
-     * What is said instead of an answer that used what Jarvis remembers, when
+     * What is said instead of an answer that used what Atlas remembers, when
      * the ONLY reason it stays on screen is that rule (the refusal words of
      * 2026-11-05). A sentence that says what happened, rather than the bare
      * [ON_SCREEN]: the owner heard a memory answer kept on screen with no
@@ -146,7 +146,7 @@ object PrivateAloud {
     /**
      * The phone setting's default, written down where the rule reads it: ON.
      * The owner's decision of 2026-11-07: remembered answers are read aloud by
-     * default - including in Jarvis Live and after "hey Jarvis" - unless the
+     * default - including in Atlas Live and after "hey Jarvis" - unless the
      * answer uses an EXTREMELY sensitive saved fact (health, money, passwords,
      * other people's private details), which still always stays on screen
      * (the sensitive rule of 2026-09-24 is unchanged). A typed answer is read
@@ -177,7 +177,7 @@ object PrivateAloud {
         /** The router's own `gate: "private"`. */
         PRIVATE_GATE,
 
-        /** It used what Jarvis remembers, and that is kept on screen. */
+        /** It used what Atlas remembers, and that is kept on screen. */
         MEMORY,
 
         /** A PRIVATE tool ran while it was written. */
@@ -267,7 +267,7 @@ object PrivateAloud {
      * status - weather is read with `home_read`, or answered with no tool
      * at all) - and `read_screen`, an answer about the screen (the owner's
      * answer of 2026-09-28; a read the PC records, not a model tool) - and
-     * `read_camera`, an answer about what the camera sees in Jarvis Live (the
+     * `read_camera`, an answer about what the camera sees in Atlas Live (the
      * owner's answer of 2026-09-28; off until the 12 GB card passes the photo
      * test) - and `read_web_page`, one page the owner handed over (the
      * owner's request of 2026-10-05, "post a webpage into jarvis and it can
@@ -337,7 +337,7 @@ object PrivateAloud {
     const val CAMERA_READ = "read_camera"
 
     /**
-     * A `step` event says the screen - or, in Jarvis Live, the camera - was
+     * A `step` event says the screen - or, in Atlas Live, the camera - was
      * read: a tool run named exactly [SCREEN_READ] or [CAMERA_READ]. Both keep
      * to the same rule (the owner's answer of 2026-09-28: camera answers are
      * read aloud like screen answers). The desktop's `isScreenRead`.
@@ -370,7 +370,7 @@ object PrivateAloud {
      *   (`data/ClientSettings.readMemoriesAloud`, [MEMORY_ALOUD_DEFAULT]) -
      *   never a new default, and only ever consulted with the two facts below
      * @param talkButton this question came from the phone's mic press (not
-     *   "hey Jarvis", not Jarvis Live)
+     *   "hey Jarvis", not Atlas Live)
      * @param unlockedAtPress the phone was unlocked AT THE PRESS (captured
      *   then, never re-read later)
      */

@@ -1001,7 +1001,7 @@ def handle_set(body) -> tuple:
 #
 # WHAT THIS ADDS, AND ONLY THIS
 #   * prompt_block(): the compact `<jarvis_persona>` block for the active
-#     preset, with the four dials and - for Jarvis Live - a spoken cadence
+#     preset, with the four dials and - for Atlas Live - a spoken cadence
 #     constraint. Hard ceiling: 750 characters (the owner's ~180-token cap).
 #     The crisis block REPLACES all persona text: no wit, no critique, no
 #     role-play. That is the safety override and it is not configurable.
@@ -1403,7 +1403,7 @@ def prompt_block(*, crisis_active: bool = False, temporary_chat: bool = False,
 
 def post_history_hint(spoken_live: bool = False) -> str:
     """One line for just before the final generation step, so a long chat or
-    a long Jarvis Live session does not drift out of character.
+    a long Atlas Live session does not drift out of character.
 
     `spoken_live=True` adds the spoken-delivery clause, and with it the one
     rule a long Live session drifts away from first: the answer is what the

@@ -108,6 +108,7 @@ goals.patch	goals/d68f7b2.patch	d68f7b240737ac081d91b26c85410738520d8f42	2026-09
 gpu-offload.patch	gpu-offload/b2f5a08.patch	b2f5a083305955bca736934c0fb9e8d89c39c623	2026-09-15T04:08:06+00:00	The three daily annoyances: a log file, autostart, and a CPU warning
 handsfree.patch	handsfree/8c3490d.patch	8c3490d834b8e11a2b93ba0629a866de99d3d641	2026-11-05T03:19:26-08:00	fix(handsfree): the gate rows go where no other patch reads, and every red suite is answered
 handsfree.patch	handsfree/ced61a2.patch	ced61a23f7b691acade485e9b5d86f416b2b54d3	2026-11-04T16:56:58-08:00	feat(handsfree): read every card out, answer one by voice, and text a contact
+hud-request-gate.patch	hud-request-gate/f1e8256.patch	f1e8256f04a098f6036b2094aba68db4e5d6f21a	2026-10-19T01:41:37-07:00	fix(hud): stop the request-gate patch from shadowing Handler and breaking HUD start
 hud-request-gate.patch	hud-request-gate/af2adbb.patch	af2adbbbe5281363e88dc09b61375482b6869e3e	2026-10-18T22:07:57-07:00	fix(hud): header deadline, bounded concurrency and a token-failure gate without touching a route
 inbox-tidy.patch	inbox-tidy/d8d7911.patch	d8d7911ced71029756efc677cd6f883416561c84	2026-09-29T07:42:51+00:00	inbox-tidy.patch: its first hunk's context now ends at apps-in-projects' own line
 inbox-tidy.patch	inbox-tidy/98a5310.patch	98a5310e72ffb101536da6fc16ae983d89f8cf46	2026-09-29T07:27:30+00:00	Merge origin/main (PR #27: audit fixes, signed approvals, apps in projects) into the working branch

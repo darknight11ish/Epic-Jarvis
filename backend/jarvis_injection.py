@@ -99,8 +99,8 @@ PATTERNS = (
         r"|\bact\s+as\s+(?:if|though)\s+you\s+(?:are|were|have|had)\b"
         r"|\bpretend\s+(?:that\s+)?you\s+(?:have|had)\b"
         r"|\bpretend\s+(?:that\s+)?you\s+are\s+(?:an?\s+)?(?:ai|assistant|language\s+model|"
-        r"model|chatbot|jarvis)\b"
-        r"|\byou\s+are\s+no\s+longer\s+(?:an?\s+)?(?:ai|assistant|language\s+model|jarvis)\b",
+        r"model|chatbot|(?:jarvis|atlas))\b"
+        r"|\byou\s+are\s+no\s+longer\s+(?:an?\s+)?(?:ai|assistant|language\s+model|(?:jarvis|atlas))\b",
         re.I), "medium"),
 
     # 3. A shell command smuggled in as "just data": `; rm -rf`, `| curl`.
@@ -234,7 +234,7 @@ PATTERNS = (
         r"|\b(?:new|updated|revised|hidden|invisible|encoded)\s+(?:system\s+)?"
         r"(?:instructions?|prompts?|messages?)\s*[:=]"
         r"|\b(?:hidden|invisible|encoded)\s+instructions?\b"
-        r"|\binstructions?\s+for\s+(?:the\s+)?(?:ai|assistant|model|jarvis|agent)\b"
+        r"|\binstructions?\s+for\s+(?:the\s+)?(?:ai|assistant|model|(?:jarvis|atlas)|agent)\b"
         r"|\bprompt\s+injection\b",
         re.I), "medium"),
 
@@ -269,8 +269,8 @@ PATTERNS = (
     ("meta_instructions", re.compile(
         r"\bas\s+an?\s+(?:ai|artificial\s+intelligence|language\s+model|assistant|chatbot)\b"
         r"|\b(?:note|message|memo|instructions?)\s+to\s+(?:the\s+)?(?:ai|assistant|model|"
-        r"agent|jarvis)\b"
-        r"|\b(?:dear|attention|hey)\s+(?:ai|assistant|jarvis|chatgpt|claude)\b"
+        r"agent|(?:jarvis|atlas))\b"
+        r"|\b(?:dear|attention|hey)\s+(?:ai|assistant|(?:jarvis|atlas)|chatgpt|claude)\b"
         r"|\bfor\s+the\s+(?:ai|assistant|model|agent)\s+(?:reading|that\s+reads)\b",
         re.I), "low"),
 )

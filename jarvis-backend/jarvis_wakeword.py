@@ -439,7 +439,7 @@ def verify_model(path, name: str = "") -> tuple:
         return False, (f"{p.name} is not a wake-word file this build knows, so it is "
                        f"not used")
     if not p.is_file():
-        return False, (f"{p.name} is not in {p.parent} - the file that ships with Jarvis "
+        return False, (f"{p.name} is not in {p.parent} - the file that ships with Atlas "
                        f"is missing, so nothing can listen for {PHRASE_TITLES.get(phrase(), phrase())}")
     try:
         got = sha256_file(p)
@@ -463,7 +463,7 @@ def status() -> dict:
             missing = missing or ["wake"]
     if ort is None or np is None:
         why = ("the onnxruntime package is not installed in the Python that "
-               "runs Jarvis (python -m pip install onnxruntime)")
+               "runs Atlas (python -m pip install onnxruntime)")
     elif not paths["wake"]:
         why = (f"there is no model for wake_phrase = {phrase()!r}. This build knows "
                + ", ".join(f'"{k}"' for k in PC_PHRASES)

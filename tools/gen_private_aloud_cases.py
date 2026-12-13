@@ -49,7 +49,7 @@ aloud", so nothing else lets it through.
 And `read_camera` (the owner's answer of 2026-09-28 to docs/LIVE-DESIGN.md:
 "answers about what the camera sees are read aloud, like screen answers,
 unless a sensitive fact was used or the strict setting says otherwise"). The
-name a Jarvis Live question sent with a camera picture records
+name a Atlas Live question sent with a camera picture records
 (jarvis_live.CAMERA_TOOL), and it is governed by exactly the same rule as
 `read_screen`, `screen_aloud` included: both are "a look". The camera is
 switched off until the second card passes the photo test, so nothing sends
@@ -334,7 +334,7 @@ def build_cases() -> list:
     add("an older PC's reply with no screen_aloud field: web_search is read aloud",
         ran("web_search"), drop=("screen_aloud",))
 
-    # The camera in Jarvis Live (owner, 2026-09-28): read aloud like an
+    # The camera in Atlas Live (owner, 2026-09-28): read aloud like an
     # answer about the screen, under the same screen_aloud, with every
     # earlier rule first.
     add("the camera was read (read_camera)", ran("read_camera"))
@@ -374,7 +374,7 @@ def build() -> dict:
                      "and under 'Only trust the talk button' a 'Hey Jarvis' turn's screen "
                      "answer stays on screen unless the utterance reply says "
                      "screen_aloud: true (missing = false). Owner, 2026-09-28: answers "
-                     "about what the camera sees in Jarvis Live (read_camera) follow "
+                     "about what the camera sees in Atlas Live (read_camera) follow "
                      "exactly the same rule as the screen. Owner, 2026-11-01: an answer "
                      "the PC gave from its own feature list (feature_guide) is read "
                      "aloud too - Live speaks an answer it can say."),

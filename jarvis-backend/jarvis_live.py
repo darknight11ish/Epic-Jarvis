@@ -1,4 +1,4 @@
-"""jarvis_live.py - Jarvis Live: a back-and-forth voice conversation the owner
+"""jarvis_live.py - Atlas Live: a back-and-forth voice conversation the owner
 starts and stops, with no "hey Jarvis" between turns.
 
 NEW MODULE, shipped whole (apply-patches.ps1 copies it beside jarvis_hud.py;
@@ -7,7 +7,7 @@ installs its own). docs/LIVE-DESIGN.md build steps 1 and 2 (the session, the
 `live` clip source, the route, the words) and step 8 (the camera's readiness,
 switched off). The desktop's and the phone's halves are steps 3 and 4.
 
-THE OWNER'S DECISION (2026-09-28, CLAUDE.md "Jarvis Live"): "a back-and-forth
+THE OWNER'S DECISION (2026-09-28, CLAUDE.md "Atlas Live"): "a back-and-forth
 voice conversation the owner starts and stops, with no wake word between turns
 and interrupting at any time, plus showing Jarvis the phone's camera. The
 voice check still runs on every clip, cards are still decided by tapping
@@ -99,14 +99,14 @@ IN PLAIN WORDS, WHAT HAPPENS
     when Windows locks or the PC sleeps (a desktop session), or when App lock
     comes on (reported by the app). It never restarts by itself.
     The 90 seconds is the owner's to change, in Settings on either app or by
-    asking in chat or in Live ("make Jarvis Live wait three minutes") - it is
+    asking in chat or in Live ("make Atlas Live wait three minutes") - it is
     `[live].quiet_s`, bounded 30 s..10 min, and `quiet_seconds()` is the one
     reader (2026-11-01, the owner's ask).
 
 THE RULES ADDED BY THE RULES REVIEW (2026-09-28, before anything shipped):
   * NO LIVE WITHOUT A REAL VOICE CHECK: owner mode, a trained voice print for
     that microphone and the voice-ID model installed (voice_ready) - else
-    "Jarvis Live didn't start: it needs your voice trained first - " and
+    "Atlas Live didn't start: it needs your voice trained first - " and
     where that app trains it (needs_voice_words).
   * A CRISIS TURN (note_crisis, from jarvis_agent.note_crisis_turn) turns the
     quiet timeout and the "minutes left" warning off for the rest of the
@@ -234,7 +234,7 @@ CARD_SLACK_S = 2.0
 #: time (End Live, "that's all", Stop everything), and App lock, Windows'
 #: lock, the PC sleeping and Standby still end it.
 CRISIS_MORE_S = 30 * 60
-#: How long the apps show "Jarvis Live ended" (and why) after an end that
+#: How long the apps show "Atlas Live ended" (and why) after an end that
 #: cannot be resumed. A resumable end shows "Resume Live" for RESUME_S.
 ENDED_SHOW_S = 15
 #: How long a side-talk sentence's hash is kept for the learner to skip.
@@ -576,7 +576,7 @@ def quiet_seconds() -> int:
     (`live_idle_seconds`) writes, and which the PC's Settings card and the
     phone's Limits plate change through `POST /api/limits/settings`. So the
     number the owner sees in Settings is the number this engine acts on - the
-    spoken "make Jarvis Live wait three minutes" goes through that same route.
+    spoken "make Atlas Live wait three minutes" goes through that same route.
 
     The bounds and the default come from the row itself when this backend has
     `jarvis_limits.py`; `QUIET_MIN_S`/`QUIET_MAX_S`/`QUIET_S` are only the
@@ -615,7 +615,7 @@ def live_limits() -> dict:
             "tool_limit": live_tool_limit()}
 #: The route both apps use.
 ROUTE = "/api/voice/live"
-TITLE = "Jarvis Live"
+TITLE = "Atlas Live"
 
 #: Slice G's frozen contract (2026-10-21, docs/DESIGN-PHONE-LIVE-STREAM.md):
 #: the persistent-stream URL is reserved here as a switched-off 501 stub. The
@@ -624,9 +624,9 @@ TITLE = "Jarvis Live"
 #: NO AUDIO IS READ on this route: it never opens the microphone, never stores
 #: a byte and never reaches the speech pipeline.
 STREAM_ROUTE = "/api/live/stream"
-STREAM_OFF_REASON = ("Jarvis can't stream Live audio yet - the persistent "
+STREAM_OFF_REASON = ("Atlas can't stream Live audio yet - the persistent "
                      "stream is switched off on this PC.")
-STREAM_NOT_BUILT_REASON = ("Jarvis can't stream Live audio yet - the persistent "
+STREAM_NOT_BUILT_REASON = ("Atlas can't stream Live audio yet - the persistent "
                            "stream is not built.")
 
 #: The speech hand-off seam (Slice G, G2). The transport (`jarvis_live_stream`)
@@ -694,13 +694,13 @@ HINT_WORDS = {
 #: Why the microphone is closed: the owner muted, or a call (the apps see it:
 #: the phone's call state, another program using the PC's microphone).
 MUTE_WORDS = {
-    "owner": "Mic off - Jarvis can't hear you. Use Mic on to carry on",
+    "owner": "Mic off - Atlas can't hear you. Use Mic on to carry on",
     "call": "Paused: you're on a call - Live carries on after it, or use Listen anyway",
     "mic_in_use": ("Paused: another program is using the microphone - Live carries on when "
                    "it lets go, or use Listen anyway"),
 }
 MUTE_WHYS = tuple(MUTE_WORDS)
-#: Why it ended, as whole sentences - shown under "Jarvis Live ended".
+#: Why it ended, as whole sentences - shown under "Atlas Live ended".
 END_WORDS = {
     "owner": "You ended it.",
     "bye": "You said that's all.",
@@ -711,9 +711,9 @@ END_WORDS = {
     "locked": "Windows locked.",
     "slept": "The PC went to sleep.",
     "app_lock": "App lock came on.",
-    "standby": "Jarvis went on standby.",
+    "standby": "Atlas went on standby.",
     # The phone's "End Live when: Only when the phone's screen locks" (the
-    # owner's decision of 2026-09-28, the Jarvis Live extras): the phone
+    # owner's decision of 2026-09-28, the Atlas Live extras): the phone
     # reports it when its own screen lock comes on.
     "screen_lock": "The phone's screen locked.",
     # WHY THE PHONE'S LIVE STOPPED, when Android is what stopped it (the
@@ -722,11 +722,11 @@ END_WORDS = {
     # APP_STOP_WORDS below, and the shared fixture pins both (they are the
     # same sentences). Owner's rule: the end screen must never blame him for
     # something he did not do.
-    "fgs_refused": ("Android ended it: it would not let Jarvis Live use the microphone "
+    "fgs_refused": ("Android ended it: it would not let Atlas Live use the microphone "
                     "in the background."),
-    "mic_permission": ("Jarvis needs the microphone for Jarvis Live. Allow it, then start "
+    "mic_permission": ("Atlas needs the microphone for Atlas Live. Allow it, then start "
                        "Live again."),
-    "mic_stopped": "The microphone stopped. Start Jarvis Live again from the Live screen.",
+    "mic_stopped": "The microphone stopped. Start Atlas Live again from the Live screen.",
     # The fallback for an end nobody explained (an unknown wire reason, or one
     # missing). NEVER "owner": that was the lie - an end nobody supplied used
     # to reach the PC as "owner" and both apps then said "You ended it."
@@ -745,11 +745,11 @@ APP_END_REASONS = ("owner", "app_lock", "locked", "screen_lock",
 #: (tools/gen_live_cases.py writes it; the phone's JVM test reads it), so the
 #: two apps and the PC cannot drift apart.
 APP_STOP_WORDS = {
-    "fgs_refused": ("Android did not let Jarvis Live use the microphone in the background. "
-                    "Open Jarvis, then start Live from the Live screen."),
-    "mic_permission": ("Jarvis needs the microphone for Jarvis Live. Allow it, then start "
+    "fgs_refused": ("Android did not let Atlas Live use the microphone in the background. "
+                    "Open Atlas, then start Live from the Live screen."),
+    "mic_permission": ("Atlas needs the microphone for Atlas Live. Allow it, then start "
                        "Live again."),
-    "mic_stopped": "The microphone stopped. Start Jarvis Live again from the Live screen.",
+    "mic_stopped": "The microphone stopped. Start Atlas Live again from the Live screen.",
 }
 
 
@@ -773,7 +773,7 @@ END_SAID = {
     "quiet": SAY_QUIET,
     "time": "Live ended - the time was up.",
     "app_lock": "Live ended - App lock came on.",
-    "standby": "Live ended - Jarvis is on standby.",
+    "standby": "Live ended - Atlas is on standby.",
     "other_device": "Live moved to your other device.",
 }
 #: What both apps SHOW while a session that just started is not ready to hear
@@ -799,12 +799,12 @@ SEEN = {
     # Live is a button on the same card, so the sentence teaches only the
     # spoken phrase that ends Live by voice.
     "end_hint": "To end, say \"Okay Atlas, that's all for now\".",
-    "call_unknown": "Jarvis can't tell when you're on a call - use Mic off",
+    "call_unknown": "Atlas can't tell when you're on a call - use Mic off",
     "move": "Live is on your {device} - move it here?",
-    "elsewhere": "Jarvis Live is on your {device}",
-    "not_for_me": "(not for Jarvis)",
+    "elsewhere": "Atlas Live is on your {device}",
+    "not_for_me": "(not for Atlas)",
     "trouble": "Heard you, but the words couldn't be made out - say it again",
-    "busy_mic": "Jarvis Live is already listening - just talk",
+    "busy_mic": "Atlas Live is already listening - just talk",
     # Incognito is on (the owner, 2026-09-29): an incognito chat is never in
     # History, so a Live session started in one is not kept either. Shown by
     # both apps while Incognito is on; the PC only supplies the words.
@@ -823,11 +823,11 @@ def device_words(device) -> str:
 #: Why Live will not start: no real voice check (broad mode, no voice print
 #: for this microphone, or no voice-ID model). Each app's own place to train
 #: it is added (needs_voice_words); both apps also offer a button there.
-NEEDS_VOICE = "Jarvis Live didn't start: it needs your voice trained first."
+NEEDS_VOICE = "Atlas Live didn't start: it needs your voice trained first."
 NEEDS_VOICE_WHERE = {"desktop": "Settings, then Voice", "phone": "Settings, then Train my voice"}
 #: Why a `live` clip was refused before anything looked at it.
-NOT_ON = "Jarvis Live is not on for this device"
-NOT_ON_OTHER = "Jarvis Live is on your {device}"
+NOT_ON = "Atlas Live is not on for this device"
+NOT_ON_OTHER = "Atlas Live is on your {device}"
 
 # --------------------------------------------------------------------------
 #   When App lock ends a session on the PC (the owner's decision of
@@ -854,7 +854,7 @@ def needs_voice_words(device) -> str:
 #   Side talk (the owner's answer of 2026-09-28): the owner talking to
 #   someone else. The model is told (MODEL_NOTE, added by jarvis_agent to a
 #   spoken Live turn only) to answer with the marker alone; both apps then
-#   say nothing and show at most "(not for Jarvis)", and the turn is never
+#   say nothing and show at most "(not for Atlas)", and the turn is never
 #   learned from or counted. It is NOT kept in chat history at all (the
 #   owner's answer of 2026-09-28): jarvis_chat_log.record_turn drops a turn
 #   whose `side_talk` is true, and both apps leave it out of the
@@ -1204,7 +1204,7 @@ def _created(row) -> Optional[float]:
 #   (a) pressing the mic for one verbal input           - NEVER checks;
 #   (b) saying "hi Jarvis" while the phone is LOCKED    - checks (the only
 #       check left);
-#   (c) starting Jarvis Live from an UNLOCKED phone     - no check.
+#   (c) starting Atlas Live from an UNLOCKED phone     - no check.
 #
 # (d) ... and it is ONE setting the owner can change - `VOICE_CHECK_SETTING`
 # below, ON by default (= exactly the rule above). OFF means the OLD, FULL
@@ -1259,16 +1259,16 @@ VOICE_CHECK_TRIGGERS = (TRIGGER_MIC_PRESS, TRIGGER_WAKE, TRIGGER_LIVE_START)
 #: more checking than the rule asks, never less - and these words say so
 #: instead of claiming it.
 VOICE_CHECK_CARD = ("Only check your voice when you say \"Hey Atlas\" on a locked phone? "
-                    "Starting Jarvis Live on an unlocked phone does not ask, and the mic "
+                    "Starting Atlas Live on an unlocked phone does not ask, and the mic "
                     "button never does. Saying \"Hey Atlas\" on an unlocked phone is still "
                     "checked for now - a later PC update stops that.")
 VOICE_CHECK_CARD_WHY = ("only check your voice when you say \"Hey Atlas\" on your locked phone")
 VOICE_CHECK_ON_WORDS = ("Your voice is checked when you say \"Hey Atlas\" on a locked phone and "
-                        "when Jarvis Live starts on a locked phone. Starting Live on an unlocked "
+                        "when Atlas Live starts on a locked phone. Starting Live on an unlocked "
                         "phone does not check it. \"Hey Atlas\" on an unlocked phone is still "
                         "checked for now.")
 VOICE_CHECK_OFF_WORDS = ("Your voice is checked every time you say \"Hey Atlas\" and every time "
-                         "Jarvis Live starts, locked or not. The mic button never checks.")
+                         "Atlas Live starts, locked or not. The mic button never checks.")
 
 
 def _locked_flag(value) -> Optional[bool]:
@@ -1522,7 +1522,7 @@ def voice_check_status() -> dict:
 
 
 class Live:
-    """One Jarvis Live session at a time. Every reader is injected, so the
+    """One Atlas Live session at a time. Every reader is injected, so the
     tests drive the clock, the card queue, the power mode and the lock."""
 
     def __init__(self, *, clock: Callable[[], float] = time.time,
@@ -1783,7 +1783,7 @@ class Live:
             return {"ok": False, "error": "say how many more minutes, like 20"}
         with self._lock:
             if not self._on():
-                return {"ok": False, "error": "Jarvis Live is not on."}
+                return {"ok": False, "error": "Atlas Live is not on."}
             now = self.clock()
             # Never more than MAX_MINUTES from now, whatever is asked - but
             # never sooner than a crisis turn's extra time either.
@@ -1807,7 +1807,7 @@ class Live:
         n = max(HOLD_MIN_S, min(HOLD_MAX_S, n))
         with self._lock:
             if not self._on():
-                return {"ok": False, "error": "Jarvis Live is not on."}
+                return {"ok": False, "error": "Atlas Live is not on."}
             now = self.clock()
             self.hold_until = now + n
             self.active_at = now
@@ -1846,7 +1846,7 @@ class Live:
         why = why if why in MUTE_WHYS else "owner"
         with self._lock:
             if not self._on() or (dev and dev != self.device):
-                return {"ok": False, "error": "Jarvis Live is not on."}
+                return {"ok": False, "error": "Atlas Live is not on."}
             before = (self.muted, self.muted_why)
             if muted:
                 if not (self.muted and self.muted_why == "owner"):
@@ -1877,7 +1877,7 @@ class Live:
             and _CID.fullmatch(conversation_id) else ""
         with self._lock:
             if not self._on() or (dev and dev != self.device):
-                return {"ok": False, "error": "Jarvis Live is not on."}
+                return {"ok": False, "error": "Atlas Live is not on."}
             if self.pause not in CARD_PAUSES and not self.muted:
                 self.active_at = max(self.active_at, self.clock())
             if cid and not self.conversation_id:
@@ -2138,7 +2138,7 @@ class Live:
             if spoken >= TRUST_STEADY_S:
                 if self.trust_active:
                     # The strictness the session's own check earned travels
-                    # with it: an answer that uses what Jarvis remembers may be
+                    # with it: an answer that uses what Atlas remembers may be
                     # read aloud on this clip exactly as it could on the clip
                     # that passed (the owner's complaint of 2026-11-01: Live
                     # saying "it's on your screen" for an answer it could say).
@@ -2415,7 +2415,7 @@ class Live:
                          and now - self.ended_at <= RESUME_S)
             ended = self.state == ENDED
             # Seconds since it ended, as the PC counts them: the apps show
-            # "Jarvis Live ended" for ENDED_SHOW_S (or "Resume Live" while
+            # "Atlas Live ended" for ENDED_SHOW_S (or "Resume Live" while
             # resumable) from this, counting on by themselves - a status
             # read once is never taken as "just now" (the review's #4, #5).
             ended_ago = int(max(0, round(now - self.ended_at))) if ended else None
@@ -2502,7 +2502,7 @@ class Live:
             return None
         _audit("voice.live", {"did": "end", "why": "stop_all"})
         self._emit()
-        return "Jarvis Live ended."
+        return "Atlas Live ended."
 
 
 # --------------------------------------------------------------------------
@@ -2696,7 +2696,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     goes straight to the original."""
     get0, post0 = handler_cls.do_GET, handler_cls.do_POST
     if getattr(post0, "_jarvis_live", False):
-        return "  live       Jarvis Live (already on)"
+        return "  live       Atlas Live (already on)"
 
     def _allowed(self) -> bool:
         try:
@@ -2777,7 +2777,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     do_POST._jarvis_live = True
     handler_cls.do_GET = do_GET
     handler_cls.do_POST = do_POST
-    return "  live       Jarvis Live: talk back and forth (camera off until the second card passes)"
+    return "  live       Atlas Live: talk back and forth (camera off until the second card passes)"
 
 
 def _reset_for_tests(**kw) -> "Live":

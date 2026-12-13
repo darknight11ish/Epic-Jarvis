@@ -549,7 +549,7 @@ def t_after_waking():
 
 
 def t_live_warms_the_model_chat_uses():
-    """Effectiveness audit 2026-09-28, 3.2: Jarvis Live's warm-up
+    """Effectiveness audit 2026-09-28, 3.2: Atlas Live's warm-up
     (warm_everyday) loads the model chat really uses now, not the fixed
     JARVIS_MODEL name, and sends no keep_alive (Ollama's own setting stays).
 

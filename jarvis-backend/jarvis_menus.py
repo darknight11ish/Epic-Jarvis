@@ -616,7 +616,7 @@ MENUS: tuple = (
     # "Picture-in-picture" (2026-10-30, docs/PIP-DESIGN.md; the owner's choice of
     # 2026-10-11, §9.3): Android's own PiP window - a small Jarvis that stays on
     # screen while other apps are in front, showing the face and the answer, the
-    # conversation, or Jarvis Live. It is its OWN Settings row next to Floating
+    # conversation, or Atlas Live. It is its OWN Settings row next to Floating
     # Jarvis, and the two may both be on (§2.2).
     #
     # PHONE ONLY, and the reason is the platform's: picture-in-picture is an
@@ -628,7 +628,7 @@ MENUS: tuple = (
     # desktop menu row would offer to hide a card neither app draws.
     _m("settings.pip-mode", "Picture-in-picture",
        "A small Jarvis window that stays on screen over other apps: the face and the answer, "
-       "the conversation, or Jarvis Live.", (PHONE,),
+       "the conversation, or Atlas Live.", (PHONE,),
        names=("picture in picture", "picture-in-picture", "pip", "the small window",
               "the little window over other apps", "the floating window")),
     _m("settings.quick-tiles", "Quick Settings tiles", "The tiles in the phone's quick panel.",
@@ -944,7 +944,7 @@ MENUS: tuple = (
     _m("safety.stop-everything", "Stop everything", "The hotkey, tray entry and phone control.",
        area="safety", kind="answer", hide=False, collapse=False,
        why="Stop must always work.", names=("stop everything",)),
-    _m("safety.live-stop", "Stop button in Jarvis Live", "End Live.", (PHONE,),
+    _m("safety.live-stop", "Stop button in Atlas Live", "End Live.", (PHONE,),
        area="safety", kind="answer", hide=False, collapse=False,
        why="Stop must always work."),
 )

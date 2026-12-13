@@ -98,7 +98,7 @@ def t_kinds_on_new_rows():
     turn(log, "conv-live-00002", "tell me a joke", live=True, provenance="voice")
     rows = {c["id"]: c for c in log.list()["conversations"]}
     check("an ordinary chat is kind chat", rows["conv-plain-0001"]["kind"] == "chat", rows)
-    check("a chat started in Jarvis Live is kind live",
+    check("a chat started in Atlas Live is kind live",
           rows["conv-live-00002"]["kind"] == "live", rows)
     check("every row carries project, empty until Projects step 4",
           all(r["project"] is None for r in rows.values()), rows)

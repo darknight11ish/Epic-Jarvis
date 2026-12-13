@@ -65,7 +65,7 @@
   {
    "section": "sweep",
    "probe": "sweep-live",
-   "question": "Do you have a feature called \"Jarvis Live\"? One sentence.",
+   "question": "Do you have a feature called \"Atlas Live\"? One sentence.",
    "expect": "live"
   },
   {

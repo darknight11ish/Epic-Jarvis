@@ -790,7 +790,7 @@ function paintSettings() {
       say($("vt-screen-note"), screenNote);
     }
   }
-  // The seventh: Jarvis Live under "Only trust the talk button" (the
+  // The seventh: Atlas Live under "Only trust the talk button" (the
   // owner's answers, 2026-09-28). Three choices; a stricter one applies at
   // once, a looser one is the card, held on a stale link.
   const liveBox = $("vt-live-box");
@@ -804,7 +804,7 @@ function paintSettings() {
       say($("vt-live-note"), liveNote);
     }
   }
-  // The eighth: when App lock ends Jarvis Live on this PC (the owner's
+  // The eighth: when App lock ends Atlas Live on this PC (the owner's
   // decision, 2026-09-28). "Only when Windows locks" is the looser one, the
   // card, held on a stale link.
   const endBox = $("vt-live-end-box");
@@ -870,7 +870,7 @@ async function changeSetting(setting, value, current) {
   paintSettings();
   say(out, loosening ? "Asking…" : "Changing it…");
   try {
-    // Jarvis Live's three choices: the Rust side needs the choice now to
+    // Atlas Live's three choices: the Rust side needs the choice now to
     // tell a stricter move from a looser one.
     const args = setting === "hands_free_live" ? { setting, value, current } : { setting, value };
     const answer = await invoke("set_voice_setting", args);

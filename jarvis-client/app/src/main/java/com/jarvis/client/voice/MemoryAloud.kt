@@ -1,7 +1,7 @@
 package com.jarvis.client.voice
 
 /**
- * "Read out answers that use what Jarvis remembers" - the owner's setting of
+ * "Read out answers that use what Atlas remembers" - the owner's setting of
  * 2026-11-05, and THIS PHONE'S OWN.
  *
  * Why it exists. The talk button deliberately runs no voice check (the
@@ -17,7 +17,7 @@ package com.jarvis.client.voice
  *    unless it's extremely sensitive information it's okay"); it is a promise
  *    this phone makes about its own answers, and he can turn it off any time;
  *  - it covers EVERY voice answer on THIS phone - the mic press, "hey Jarvis"
- *    and Jarvis Live - plus a TYPED answer read aloud on this phone while it is
+ *    and Atlas Live - plus a TYPED answer read aloud on this phone while it is
  *    unlocked (the owner's decision of 2026-11-06);
  *  - a sensitive saved fact, an answer about his screen and a private tool
  *    still always stay on screen (`PrivateAloud`); the one exception the owner
@@ -37,7 +37,7 @@ package com.jarvis.client.voice
 object MemoryAloud {
 
     /** The switch's name, in the owner's own words. */
-    const val NAME = "Read out answers that use what Jarvis remembers"
+    const val NAME = "Read out answers that use what Atlas remembers"
 
     /**
      * Q7 (the owner's ruling, 2026-11-08): one subtle line under the switch's

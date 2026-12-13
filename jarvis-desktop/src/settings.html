@@ -1065,7 +1065,7 @@
               <div class="choices" id="vt-live" role="group" aria-label="How far Atlas Live is trusted, under Only trust the talk button"></div>
               <p class="note" id="vt-live-note"></p>
             </div>
-            <!-- When App lock ends Jarvis Live on this PC (the owner's
+            <!-- When App lock ends Atlas Live on this PC (the owner's
                  decision, 2026-09-28): a PC setting, kept by Jarvis on the
                  PC (the voice setting `live_end`), so the looser choice can
                  be an approval card. The phone keeps App lock's own rule. -->
@@ -1154,9 +1154,9 @@
         <!-- A setting of this PC's, not the server's, so it works whether
              or not Jarvis answered above (live-rules.js, barge-in.js; the
              phone has the same setting for its own microphone). ONE
-             setting for ordinary replies and Jarvis Live alike (the
+             setting for ordinary replies and Atlas Live alike (the
              owner's answer of 2026-09-28): it replaced "Interrupt Jarvis
-             while it talks" and "Interrupting Jarvis in Live", and an
+             while it talks" and "Interrupting Atlas in Live", and an
              older choice carries over. -->
         <h3 class="subhead" id="voice-interrupt-title">Interrupting Atlas</h3>
         <div class="choices" id="voice-interrupt" role="group" aria-labelledby="voice-interrupt-title"></div>
@@ -1863,7 +1863,7 @@
 
              WHERE THE VALUE LIVES. The PC's backend, not localStorage:
              GET/POST /api/read-aloud (jarvis_read_aloud.py) through two Tauri
-             commands (read_aloud.rs). That is what lets a chat or Jarvis Live
+             commands (read_aloud.rs). That is what lets a chat or Atlas Live
              sentence change the SAME value the quickbar's voice answers obey -
              one source of truth, no second copy in this window. Drawn and
              saved by read-aloud-settings.js. -->

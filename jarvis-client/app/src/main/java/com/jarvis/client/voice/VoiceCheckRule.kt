@@ -19,7 +19,7 @@ package com.jarvis.client.voice
  *    the setting says. (The PC's `_is_quick_message` is the enforcement; the
  *    phone only sends `source=push_to_talk`, which it already did.)
  *  - [WAKE_WORD]: "hi Jarvis" on a LOCKED phone checks - the only check left.
- *  - [LIVE_START]: starting Jarvis Live from an UNLOCKED phone does not check.
+ *  - [LIVE_START]: starting Atlas Live from an UNLOCKED phone does not check.
  *
  * THE SETTING, and which way OFF points. ON is the rule above - the EXEMPTION
  * for an unlocked phone. OFF withdraws the exemption and gives back the OLD,

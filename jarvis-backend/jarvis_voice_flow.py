@@ -101,7 +101,7 @@ turned off here only takes something away.
 
 THE OWNER'S OWN "One moment." ANSWER (2026-11-01), beside the TOML switch
 above and never instead of it. The owner asked to be able to tell Jarvis, in
-Jarvis Live, to stop saying "One moment." while it thinks - and until today
+Atlas Live, to stop saying "One moment." while it thinks - and until today
 it could not be changed by asking at all: `jarvis_settings_registry.
 NOT_BY_ASKING` refused the Settings row in words, because the row's value was
 kept by the DESKTOP app (its own per-device toggle) and this backend had no
@@ -157,7 +157,7 @@ def _switch(key: str, default: bool = True) -> bool:
 # --------------------------------------------------------------------------
 #   THE OWNER'S OWN ANSWER for "One moment." (2026-11-01)
 # --------------------------------------------------------------------------
-# WHY THIS FILE KEEPS IT. The owner asked to tell Jarvis, in Jarvis Live, to
+# WHY THIS FILE KEEPS IT. The owner asked to tell Jarvis, in Atlas Live, to
 # stop saying "One moment." while it thinks ("id like the ability to tell jarvis
 # in jarvis live to adjust any settings, includimg no longer saying one moment
 # while it comprehends or calculates something"). Two switches already existed
@@ -409,7 +409,7 @@ def _wav_samples(wav: bytes):
 
 
 # ==========================================================================
-#   1. Interrupting Jarvis by talking
+#   1. Interrupting Atlas by talking
 # ==========================================================================
 
 SOURCE = "barge_in"
@@ -473,7 +473,7 @@ def barge_state(mic: str = "", voice: Optional[dict] = None, check_model: bool =
     except Exception:
         prof = None
     if prof is None:
-        return {**base, "why": ("Jarvis has not learned your voice yet. Use Train my voice; "
+        return {**base, "why": ("Atlas has not learned your voice yet. Use Train my voice; "
                                 "until then only \"stop\" interrupts it")}
     if not check_model:
         model_ok = True             # barge_in() asks the loaded model itself

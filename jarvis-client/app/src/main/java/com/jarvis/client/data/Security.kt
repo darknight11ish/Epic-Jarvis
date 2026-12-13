@@ -43,8 +43,8 @@ data class Security(
      */
     val swipeDecides: Boolean = true,
     /**
-     * "End Live when" (the owner's decision of 2026-09-28, the Jarvis Live
-     * extras: the same setting as the PC's). With App lock on, Jarvis Live
+     * "End Live when" (the owner's decision of 2026-09-28, the Atlas Live
+     * extras: the same setting as the PC's). With App lock on, Atlas Live
      * on this phone ends when App lock would ask again (the default, as
      * before), or - looser, so it asks for the fingerprint or PIN - only
      * when the phone's own screen lock comes on ([SecurityRules.liveEndsNow]).
@@ -104,7 +104,7 @@ enum class RelockAfter(val wire: String, val ms: Long, val label: String) {
 }
 
 /**
- * When App lock ends Jarvis Live on this phone - the same setting as the PC's
+ * When App lock ends Atlas Live on this phone - the same setting as the PC's
  * (`live_end`: "When App lock would ask again" / "Only when Windows locks").
  */
 enum class LiveEnd(val wire: String, val label: String) {
@@ -721,7 +721,7 @@ object SecurityRules {
     }
 
     /**
-     * Does Jarvis Live on this phone end now, and why ("app_lock" or
+     * Does Atlas Live on this phone end now, and why ("app_lock" or
      * "screen_lock", the PC's end reasons) - or null. [appLockWouldLock]:
      * App lock would lock Jarvis now ([LockSession.wouldLock]);
      * [screenLocked]: the phone's own screen lock is on (Android's
@@ -856,7 +856,7 @@ class LockSession {
      * Whether App lock WOULD lock Jarvis now, were it brought back in sight:
      * locked already, or out of sight for "Lock again after" or longer (a
      * fingerprint or PIN check under way does not count). Asks nothing and
-     * changes nothing. Jarvis Live on this phone ends then.
+     * changes nothing. Atlas Live on this phone ends then.
      */
     fun wouldLock(nowMs: Long, s: Security): Boolean {
         if (!s.appLock) return false

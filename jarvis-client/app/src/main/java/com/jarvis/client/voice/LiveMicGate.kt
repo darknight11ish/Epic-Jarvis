@@ -1,7 +1,7 @@
 package com.jarvis.client.voice
 
 /**
- * The microphone check BEFORE Jarvis Live starts on this phone (LM-3A; the
+ * The microphone check BEFORE Atlas Live starts on this phone (LM-3A; the
  * Pixel 9 failure of 2026-10-18: `RECORD_AUDIO: granted=false`, Live died
  * instantly and said nothing, because the owner was away from adb).
  *

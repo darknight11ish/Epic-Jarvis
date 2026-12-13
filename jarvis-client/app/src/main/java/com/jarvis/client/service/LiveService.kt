@@ -53,7 +53,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * Jarvis Live's microphone on this phone (the owner's decision and answers
+ * Atlas Live's microphone on this phone (the owner's decision and answers
  * of 2026-09-28; docs/LIVE-DESIGN.md). Runs only while a Live session is on
  * on THIS phone ([LiveRules.onHere]); the session itself is the PC's.
  *
@@ -80,7 +80,7 @@ import kotlinx.coroutines.sync.withLock
  * through Android's echo canceller: another voice LOWERS Jarvis's voice while
  * the PC checks whose it was ([VoiceSession.bargeOnset]); only the owner's
  * stops it, and then the owner's sentence is sent as the next clip. Under
- * "Interrupt by tap only" the microphone is closed while Jarvis talks.
+ * "Interrupt by tap only" the microphone is closed while Atlas talks.
  *
  * A phone or video call pauses Live and it carries on after: read from
  * Android's audio mode (IN_CALL / IN_COMMUNICATION, [LiveRules.onCall]) - no
@@ -493,7 +493,7 @@ class LiveService : Service() {
                         continue
                     }
                     // The echo canceller goes on the voice-call path - used
-                    // while Jarvis talks, and on a car's microphone all the
+                    // while Atlas talks, and on a car's microphone all the
                     // time (that route records on the call path anyway).
                     if (applied.source == LiveAudioRoute.SRC_VOICE_COMMUNICATION) {
                         canceller = runCatching {
@@ -790,7 +790,7 @@ class LiveService : Service() {
      * The ongoing notification: fixed words only (the sign), never anything
      * said. It stays on this phone - never bridged to a watch - and has End
      * Live (never held), Mic off / Mic on / Listen anyway, and Stop talking
-     * while Jarvis talks (unless "Don't interrupt" is chosen).
+     * while Atlas talks (unless "Don't interrupt" is chosen).
      */
     private fun goForeground(sign: LiveRules.Sign): Boolean {
         shownSign = sign
@@ -1025,12 +1025,12 @@ class LiveService : Service() {
             }
         }
 
-        /** "Live ended - Resume" (the Jarvis Live extras): its channel and id. */
+        /** "Live ended - Resume" (the Atlas Live extras): its channel and id. */
         const val RESUME_CHANNEL_ID = "jarvis_live_resume"
         private const val RESUME_ID = NotificationIds.LIVE_RESUME
 
         /**
-         * "Jarvis Live ended" with Resume Live, for [forMs] (the rest of the
+         * "Atlas Live ended" with Resume Live, for [forMs] (the rest of the
          * PC's 10 minutes), after an end here that can be resumed. Kept on
          * this phone; fixed words only (why it ended, from the PC's fixed
          * list). Resume opens the app, which starts Live again in the same

@@ -159,7 +159,7 @@ fun RemindersIcon(tint: Color, modifier: Modifier = Modifier) {
     }
 }
 
-/** Jarvis Live: five sound bars - a conversation going on. */
+/** Atlas Live: five sound bars - a conversation going on. */
 @Composable
 fun LiveIcon(tint: Color, modifier: Modifier = Modifier) {
     Glyph(modifier) { stroke, u ->

@@ -65,9 +65,9 @@ pub(crate) const NOT_THIS_PC: &str = "Talk-to-type works only when Jarvis runs o
      your voice never leaves it. Settings, Connection points Jarvis somewhere else.";
 pub(crate) const MIC_WAKE: &str = "Jarvis is listening for \"hey Atlas\", and both cannot use \
      the microphone at once. Turn listening off in the Jarvis bar, then try again.";
-/// Jarvis Live has the microphone - also while it is closed for a pause, so
+/// Atlas Live has the microphone - also while it is closed for a pause, so
 /// a pause ending never finds talk-to-type holding it (the 2026-09-28 audit).
-pub(crate) const MIC_LIVE: &str = "Jarvis Live is using the microphone. End Live first, or \
+pub(crate) const MIC_LIVE: &str = "Atlas Live is using the microphone. End Live first, or \
      just talk to Jarvis.";
 pub(crate) const MIC_TALK: &str =
     "The Jarvis bar's talk button is using the microphone. Let go of it first.";

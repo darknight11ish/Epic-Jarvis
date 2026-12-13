@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * Jarvis gets a small window that stays on screen when the owner leaves the
  * app - Android's own picture-in-picture. It shows one of three compact things
  * the owner picks in Settings: the face with the first line of the current
- * answer, the last few messages of the conversation, or Jarvis Live continuing
+ * answer, the last few messages of the conversation, or Atlas Live continuing
  * while he uses another app. It can never approve anything, never show a hidden
  * list or a locked answer, and never becomes a second place to change a
  * setting. Tapping it brings the real app back.
@@ -108,7 +108,7 @@ enum class PipLayout(val aspectW: Int, val aspectH: Int) {
     /** The last few messages, newest at the bottom, scrollable. */
     THREAD(9, 16),
 
-    /** Jarvis Live at its smallest useful size: is it listening, and mute/end. */
+    /** Atlas Live at its smallest useful size: is it listening, and mute/end. */
     LIVE(16, 9),
 
     /**

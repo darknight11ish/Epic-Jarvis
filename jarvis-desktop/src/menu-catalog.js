@@ -1502,7 +1502,7 @@ export const MENUS = [
   {
     "id": "settings.pip-mode",
     "title": "Picture-in-picture",
-    "about": "A small Jarvis window that stays on screen over other apps: the face and the answer, the conversation, or Jarvis Live.",
+    "about": "A small Jarvis window that stays on screen over other apps: the face and the answer, the conversation, or Atlas Live.",
     "apps": [
       "phone"
     ],
@@ -3029,7 +3029,7 @@ export const MENUS = [
   },
   {
     "id": "safety.live-stop",
-    "title": "Stop button in Jarvis Live",
+    "title": "Stop button in Atlas Live",
     "about": "End Live.",
     "apps": [
       "phone"
@@ -3350,7 +3350,7 @@ export const ALIASES = {
   "stale-link banner": "safety.stale-link",
   "start jarvis automatically": "settings.start-jarvis",
   "starting jarvis for you": "settings.start-jarvis",
-  "stop button in jarvis live": "safety.live-stop",
+  "stop button in atlas live": "safety.live-stop",
   "stop everything": "safety.stop-everything",
   "study": "group.study",
   "study decks": "brain.work.decks",

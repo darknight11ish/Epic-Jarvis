@@ -1,4 +1,4 @@
-//! Jarvis Live on this PC: a back-and-forth voice conversation the owner
+//! Atlas Live on this PC: a back-and-forth voice conversation the owner
 //! starts and stops (the owner's decision and answers of 2026-09-28;
 //! docs/LIVE-DESIGN.md; backend/jarvis_live.py is the session).
 //!
@@ -133,17 +133,17 @@ static WAS_STARTING: AtomicBool = AtomicBool::new(false);
 /// it is not ended as if the owner had ended it (the 2026-09-28 audit, #1).
 static TALK_TYPE_WAIT: AtomicBool = AtomicBool::new(false);
 
-pub(crate) const LIVE_MISSING: &str = "This PC's Jarvis does not have Jarvis Live yet. Run \
+pub(crate) const LIVE_MISSING: &str = "This PC's Jarvis does not have Atlas Live yet. Run \
      scripts\\apply-patches.ps1 on the PC to add it.";
-const STALE_HELD: &str = "The connection to Jarvis is catching up, so Jarvis Live is held \
+const STALE_HELD: &str = "The connection to Jarvis is catching up, so Atlas Live is held \
      until it does - try again in a moment.";
 pub(crate) const APP_LOCK_HELD: &str = "Jarvis is locked (App lock). Open the Atlas bar \
-     and unlock it with Windows Hello, then start Jarvis Live.";
+     and unlock it with Windows Hello, then start Atlas Live.";
 /// The talk button while Live has the microphone (live-rules.js
 /// `SEEN.busy_mic`, the same words on the phone).
-pub(crate) const BUSY_MIC: &str = "Jarvis Live is already listening - just talk";
+pub(crate) const BUSY_MIC: &str = "Atlas Live is already listening - just talk";
 /// Shown under the Live sign while talk-to-type holds the microphone.
-pub(crate) const WAIT_TALK_TYPE: &str = "Talk-to-type is using the microphone. Jarvis Live \
+pub(crate) const WAIT_TALK_TYPE: &str = "Talk-to-type is using the microphone. Atlas Live \
      listens again when you let go of its key.";
 
 /// What the watcher does with Live's microphone after a look.
@@ -286,7 +286,7 @@ pub(crate) fn act_body(
     conversation_id: Option<&str>,
 ) -> Result<serde_json::Value, String> {
     if !ACTIONS.contains(&action) {
-        return Err(format!("Jarvis Live cannot {action:?}"));
+        return Err(format!("Atlas Live cannot {action:?}"));
     }
     let mut body = serde_json::json!({ "do": action });
     if action == "active" {
@@ -407,7 +407,7 @@ pub async fn live_status(app: AppHandle) -> Result<serde_json::Value, String> {
     Ok(payload(&app, &status, ""))
 }
 
-/// Starts Jarvis Live on this PC. No card; refused on a stale link and
+/// Starts Atlas Live on this PC. No card; refused on a stale link and
 /// while App lock would ask. `by`: "button" (the bar), "tray", "hotkey".
 #[tauri::command]
 pub async fn live_start(
@@ -509,7 +509,7 @@ pub(crate) fn adopt(app: &AppHandle) {
     });
 }
 
-/// Ends Jarvis Live. Never held, never a card.
+/// Ends Atlas Live. Never held, never a card.
 #[tauri::command]
 pub async fn live_stop(app: AppHandle) -> Result<serde_json::Value, String> {
     stop(&app, "owner").await
@@ -606,7 +606,7 @@ pub async fn live_hold(app: AppHandle, what: String, on: bool) -> Result<(), Str
             SPEAKING.store(if on { now_ms() } else { 0 }, Ordering::SeqCst);
             return Ok(());
         }
-        other => return Err(format!("Jarvis Live cannot hold for {other:?}")),
+        other => return Err(format!("Atlas Live cannot hold for {other:?}")),
     }
     if !on_here() {
         return Ok(());
@@ -1015,7 +1015,7 @@ mod reg {
 }
 
 // ---------------------------------------------------------------------------
-// The badge: "Jarvis Live · 24 min left", Mute and Stop, always on top
+// The badge: "Atlas Live · 24 min left", Mute and Stop, always on top
 // ---------------------------------------------------------------------------
 
 /// Opens the badge at the top of the main screen. It shows only what the

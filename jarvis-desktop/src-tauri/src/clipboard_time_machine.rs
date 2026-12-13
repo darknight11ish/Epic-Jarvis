@@ -67,7 +67,7 @@
 //!   clipboard - and only reads the text when the sequence changed. It never
 //!   writes anything to disk, and it never logs a copied word.
 //! * THE LOCK. App lock (`lock.rs`) and the Windows session lock (the same
-//!   check `live.rs` already uses to end Jarvis Live) both wipe the ring AND
+//!   check `live.rs` already uses to end Atlas Live) both wipe the ring AND
 //!   turn capture off, on the first tick that sees either. The drawer is told
 //!   with an event that carries no text, so an open drawer clears itself too.
 //! * NOT PERSISTED. The switch starts OFF on every launch. Nothing about this

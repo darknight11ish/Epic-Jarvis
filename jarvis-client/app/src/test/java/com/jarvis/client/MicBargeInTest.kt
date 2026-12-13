@@ -76,7 +76,7 @@ class MicBargeInTest {
             "putBoolean(KEY_MIC_BARGE_IN, value)" in settings,
         )
         assertTrue(settings, "const val KEY_MIC_BARGE_IN = \"mic_barge_in\"" in settings)
-        // NOT the retired "Interrupting Jarvis" key, which is still read once to
+        // NOT the retired "Interrupting Atlas" key, which is still read once to
         // carry an old choice over - reusing it would make this switch change
         // that one on an upgrade.
         assertFalse(
@@ -225,9 +225,9 @@ class MicBargeInTest {
         assertTrue(MicBargeIn.TURN_ON.isNotBlank() && MicBargeIn.TURN_OFF.isNotBlank())
         assertTrue(MicBargeIn.TURN_ON != MicBargeIn.TURN_OFF)
         // The note says whose switch it is, and which one it is NOT: the
-        // "Interrupting Jarvis" choice beside it is about the phone listening
+        // "Interrupting Atlas" choice beside it is about the phone listening
         // by itself, not about the microphone button.
-        assertTrue("the note does not separate it from Interrupting Atlas", "Interrupting Jarvis" in MicBargeIn.NOTE)
+        assertTrue("the note does not separate it from Interrupting Atlas", "Interrupting Atlas" in MicBargeIn.NOTE)
         assertTrue("the note does not say it is this phone's", "phone" in MicBargeIn.NOTE.lowercase())
     }
 

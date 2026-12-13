@@ -232,7 +232,7 @@ await check("how a strictness, privacy or memory card ended: the words both apps
     assert.doesNotMatch(got, /training|recommended/i);
   }
   assert.equal(W.lastTrainingLine(card("memory", "memory_on_screen", "failed")),
-    "The change to answers that use what Jarvis remembers failed.");
+    "The change to answers that use what Atlas remembers failed.");
   // No status to name what stayed: still not a training's words.
   assert.equal(W.lastTrainingLine(card("memory", "memory_aloud", "denied")), "You said no, so nothing changed.");
   // The buttons say which is recommended; the sentences above do not.
@@ -701,7 +701,7 @@ await check("hands-free (\"Hey Atlas\"): same as the talk button by default, the
   assert.equal(VT.handsFree(PHRASE)[0].detail,
     "A question started with \"Hey Atlas\" is trusted like one where you press the button.");
   assert.equal(VT.handsFree(PHRASE)[1].detail,
-    "Hey Atlas still works, but it cannot teach Jarvis facts without a card, and memory or private answers stay on screen. Safer if a recording of your voice could be played near the microphone.");
+    "Hey Atlas still works, but it cannot teach Atlas facts without a card, and memory or private answers stay on screen. Safer if a recording of your voice could be played near the microphone.");
   assert.equal(VT.loosens("hands_free", "same_as_button"), true);
   assert.equal(VT.loosens("hands_free", "button_only"), false);
   // The REAL status (the backend's own, regenerated) carries it.

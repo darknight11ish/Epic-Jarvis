@@ -127,7 +127,7 @@ _PAST = [re.compile(p) for p in (
 #: "What did JARVIS know then" rather than "what was true then".
 _BELIEF = [re.compile(p) for p in (
     r"\bwhat did (?:i|you) (?:believe|think|say|tell|know)\b",
-    r"\bwhat did jarvis (?:believe|think|know)\b",
+    r"\bwhat did (?:jarvis|atlas) (?:believe|think|know)\b",
     r"\bwhat (?:was i|were you) (?:told|thinking)\b",
     r"\bwhat had i (?:said|told)\b",
 )]

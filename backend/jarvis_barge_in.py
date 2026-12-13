@@ -161,7 +161,7 @@ MOD_WINDOW = 15
 FLOOR_FRAMES = 40
 
 #: A speech run is never held longer than this (3 s) - bounded memory, and a
-#: run that long is not a barge-in, it is the owner talking while Jarvis talks.
+#: run that long is not a barge-in, it is the owner talking while Atlas talks.
 MAX_RUN_S = 3.0
 MAX_RUN_FRAMES = int(MAX_RUN_S * SAMPLE_RATE / FRAME)
 

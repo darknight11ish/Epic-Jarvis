@@ -728,7 +728,7 @@ LIMITS: tuple = (
     # The SPOKEN sentence is not limited to the step ("wait forty five seconds"
     # is set exactly), and the range check is the plain 30..600 every row gets.
     Limit("live_idle_seconds", "live", "quiet_s",
-          "How long Jarvis Live waits before it turns off",
+          "How long Atlas Live waits before it turns off",
           "int", 90, low=30, high=600, step=30,
           app="both", unit="seconds",
           note="How long Live keeps listening after it last hears you before it "

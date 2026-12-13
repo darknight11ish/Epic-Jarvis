@@ -442,7 +442,7 @@ pub(crate) fn show_quickbar_unlocked(app: &AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-/// Jarvis Live: puts the quickbar on screen, if it is hidden, WITHOUT taking
+/// Atlas Live: puts the quickbar on screen, if it is hidden, WITHOUT taking
 /// the keyboard from the program in front - a Live answer arrives in it
 /// (the Live review of 2026-09-28, #10: answers streamed into a hidden bar).
 /// Never while App lock would ask (Live has ended then anyway), and never

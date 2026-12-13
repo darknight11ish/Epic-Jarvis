@@ -3067,7 +3067,7 @@ class JarvisApi(
         }
 
     /**
-     * `GET /api/voice/live`: the Jarvis Live session - fixed words and
+     * `GET /api/voice/live`: the Atlas Live session - fixed words and
      * numbers only, never anything said ([com.jarvis.client.voice.LiveRules]).
      * A read: never held.
      */
@@ -3077,7 +3077,7 @@ class JarvisApi(
      * `POST /api/voice/live` with a body made by
      * [com.jarvis.client.voice.LiveRules] (`startBody`, `stopBody`...). The
      * code and body come back whole: a 409 carries the PC's own sentence
-     * ("Jarvis Live needs your voice trained first...").
+     * ("Atlas Live needs your voice trained first...").
      */
     suspend fun liveWrite(json: String): ApiResult<Pair<Int, JsonObject?>> =
         withContext(Dispatchers.IO) {
@@ -4498,7 +4498,7 @@ class JarvisApi(
     }
 
     /**
-     * Interrupting Jarvis by talking (docs/JARVIS-API.md section 17, 1): about
+     * Interrupting Atlas by talking (docs/JARVIS-API.md section 17, 1): about
      * two seconds of what the microphone heard over a reply, and ONE question
      * back - should Jarvis stop? The PC never transcribes it. Send it only
      * while Jarvis is speaking and [VoiceStatus.bargeInUsable] is true: an
@@ -4974,10 +4974,10 @@ class JarvisApi(
         const val SOURCE_DICTATE = "dictate"
         const val SOURCE_WAKE_WORD = "wake_word"
 
-        /** A Jarvis Live clip (docs/LIVE-DESIGN.md): no wake word, the voice checked first as ever. */
+        /** A Atlas Live clip (docs/LIVE-DESIGN.md): no wake word, the voice checked first as ever. */
         const val SOURCE_LIVE = "live"
 
-        /** Jarvis Live's one route: GET the session, POST start/stop/extend/resume/mute/unmute. */
+        /** Atlas Live's one route: GET the session, POST start/stop/extend/resume/mute/unmute. */
         const val LIVE_PATH = "/api/voice/live"
 
         /** Interrupting by talking: "should Jarvis stop?", never transcribed (section 17). */

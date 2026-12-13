@@ -22,7 +22,7 @@ import java.io.File
  * worktree, 2026-11-02; line numbers are from `9a971f3e6`):
  *
  *  - the listener keeps running while the window is up. Its two pause
- *    conditions are the talk button owning the microphone and Jarvis Live
+ *    conditions are the talk button owning the microphone and Atlas Live
  *    running on this phone (`service/WakeWordService.kt`, the
  *    `voice.phase.value == CAPTURING || JarvisRuntime.liveOnHere()` line and the
  *    `while (running && voice.phase.value == OFF && !liveOnHere())` loop). A

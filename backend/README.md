@@ -203,7 +203,7 @@ on a throwaway copy instead.
 | `big-model.patch` | `jarvis_hud.py`, `jarvis_gate.py` | **The big model (slow), all switched off.** Adds `GET`/`POST /api/big-model` (three switches; each ON is one approval card, `big_model_enable`), `GET /api/deep` and `POST /api/deep/ask` (deep questions, answered in the background), and the approval notice's words for the new action. Last in the list, after `wiki.patch` (textual). Needs `jarvis_big_model.py` — see its own section, at the end, and `docs/BIG-MODEL.md`. |
 | `approval-expiry.patch` | `jarvis_gate.py` | **Approval cards expired with no warning on any screen.** Adds `expires_in` (seconds left) to each `/api/pending` row, so the phone, desktop and HUD can count down. Needs `approval-notice.patch` (textual) — see its own section, at the end. |
 | `voices.patch` | `jarvis_hud.py`, `jarvis_gate.py` | **Custom voices: Jarvis speaking in a voice you recorded.** Adds `GET /api/voice/voices` and `POST /api/voice/voices/create`, `/active`, `/delete` and `/better` (adding a voice and switching to one are each one approval card, `custom_voice`; the better voice on the second card is `better_voice_enable`), and the approval notice's words for both. Last in the list, after `big-model.patch` (textual). Needs `jarvis_voices.py` (and `jarvis_f5_worker.py` for the better voice) - see its own section, at the very end. Since 2026-09-29 its sound block also serves `POST /api/voice/voices/sample` ("Hear it": one fixed line in a named built-in voice, changes nothing) and needs `jarvis_kokoro.py` (Kokoro v1.0, voices by name) - "Kokoro v1.0 voices, saved by name", at the very end. |
-| `voice-flow.patch` | `jarvis_hud.py` | **Interrupting Jarvis by talking, the delay in numbers, and "One moment."** `?source=barge_in` on `/api/voice/utterance` answers only "stop or not" (the owner's voice or the word "stop"; never the TV, never Jarvis's own voice) and is never transcribed; `&waited_ms=` is passed on for the delay's numbers; adds `GET /api/voice/moment` (the "One moment." clip in the voice in use now). Last in the list, after `voice-mic.patch` and `voices.patch` (textual). Needs `jarvis_voice_flow.py` - see "The voice flow", at the very end. |
+| `voice-flow.patch` | `jarvis_hud.py` | **Interrupting Atlas by talking, the delay in numbers, and "One moment."** `?source=barge_in` on `/api/voice/utterance` answers only "stop or not" (the owner's voice or the word "stop"; never the TV, never Jarvis's own voice) and is never transcribed; `&waited_ms=` is passed on for the delay's numbers; adds `GET /api/voice/moment` (the "One moment." clip in the voice in use now). Last in the list, after `voice-mic.patch` and `voices.patch` (textual). Needs `jarvis_voice_flow.py` - see "The voice flow", at the very end. |
 | `chat-history.patch` | `jarvis_hud.py`, `jarvis_gate.py` | **Chat history kept on this PC, encrypted** (the owner's decision, 2026-09-24). `/api/chat` records the newest question and the local answer, takes the apps' bookkeeping fields off before any model sees them (`provenance`, `conversation_id`, `device`, and since 2026-09-25 `interrupted` - the voice flow's cut-off sentence), and gains `GET /api/history`, `/api/history/conversation`, `POST /api/history/delete` and `/api/history/settings` (ON is one approval card, `history_enable`). **Archive a chat (2026-10-30, JARVIS-API §18.3):** `POST /api/history/archive {"id", "archived"}` puts ONE chat away or (false) takes it back out - reversible, metadata only, no card and no confirm, `GET /api/history?archived=1` lists the archived ones and every conversation row carries `archived`; delete keeps its own confirm. Tested by `test_chat_log.py`. **Chat tags (2026-09-30, `docs/CHAT-TAGS-DESIGN.md`, JARVIS-API §99):** the same file also keeps the owner's tags - `GET/POST /api/history/tags`, `POST /api/history/tag`, `GET /api/history?tag=`; a sealed tag registry in `meta`, a plain `tag_id` column on each chat, no card, and it works while history is off (only the key is needed). Tested by `test_chat_tags.py`. **Fork from here (2026-09-30, JARVIS-API §110):** `POST /api/history/fork {"id", "upto"}` copies the first turns of a kept chat into a new "Fork of ..." chat (re-sealed under the new id, tag and outside-text marks kept, its own learning hush so nothing is learned twice, never a crisis, support, chatbot or comparison chat, no card, works with history off); every conversation row copy now reads one column list (`CONV_COLS`). Tested by `test_chat_fork.py`. Last in the list, after `learning-asks.patch`. Needs `jarvis_chat_log.py` and the `cryptography` package - see its own section, after learning-asks. |
 | `auto-learn.patch` | `jarvis_hud.py`, `jarvis_gate.py`, `jarvis_extract.py` | **Jarvis learns automatically, from your own words only** (the owner's decision, 2026-09-24). A proposal is saved without a card only when every check in `jarvis_auto_learn.py` passes; the rest stay cards, each saying why. Adds `GET /api/memory/learning`, `GET /api/memory/auto`, `POST /api/memory/learning/auto` and `/sensitive` (each ON is one approval card), `jarvis_extract.accept_auto()`, facts that keep their proposal's source, the learner's refusal of an Ollama cloud model, and quote marks round recalled facts. Last in the list, after `chat-history.patch`. Needs `jarvis_auto_learn.py` - see its own section, after chat-history. |
 | `memory-erase.patch` | `jarvis_hud.py` | **"Erase the words"** (the owner's decision, 2026-09-24). Adds `POST /api/memory/erase {"id", "also_delete_conversation"}`: ONE fact's words wiped for good - its text, its word-search entry, its meaning vector, the copies in the review queue, and the old bytes in `memory.db` and `memory.db-wal` - while its row and dates stay. `also_delete_conversation` (2026-09-27, off by default): also deletes the one chat this fact came from, in `jarvis_chat_log.py`. Same checks as forget, no card. The work is in the shipped `rebuilt/jarvis_memory.py` (`erase()`, `handle_erase()`). See its own section. |
@@ -240,7 +240,7 @@ on a throwaway copy instead.
 | `second-card-suggest.patch` | `jarvis_hud.py` | **Noticing a conversation could use the bigger model** (CLAUDE.md, 2026-09-27's "Both, with a setting" answer). One small hunk, right after `feedback.patch`'s own `POST /api/feedback/mark` block: an optional `conversation_id` in that route's body, used only when the mark is a real "wrong" that changed, to bump `jarvis_second_card`'s per-conversation, in-memory "correction" count (`jarvis_agent.note_correction`) - never written to `feedback.db`. Two more small hunks (the owner, 2026-09-28) hand a crisis turn's `turn_id` to `jarvis_agent.note_crisis_turn` - right after `feedback.patch` makes the id, on `wellbeing.patch`'s flag, and again after `run_local_turn` on its own crisis check - so a "wrong" mark on a crisis answer is never counted. Everything else this feature needs (the counters, the phrase check, the threshold gate, the offer itself) is ordinary code in the whole modules `jarvis_agent.py` and `jarvis_second_card.py`, which need no patch. Last in the list; its context is `feedback.patch`'s own mark-route block. See "Noticing a conversation could use the bigger model", after the second-card section. |
 | `projects.patch` | `jarvis_hud.py` | **Projects, build steps 1 and 2** (the owner's decision of 2026-09-28, `docs/PROJECTS-DESIGN.md`). One hunk, like every install()-shaped patch: `jarvis_projects.install(Handler, ...)` at start-up, answering `GET`/`POST /api/projects` and its benchmarks (`docs/JARVIS-API.md` §88). Its context is `answer-sources.patch`'s own install block, so it goes after it - last, like every new patch. **When the continuation branch merges:** `goals.patch` there anchors on the very same lines, so whichever lands second is re-anchored on the other's block. Needs `jarvis_projects.py`; without it, or on any error, the banner says so and the routes are not there. See "Projects", at the very end. |
 | `chatbot.patch` | `jarvis_gate.py` | **Talking to an AI chatbot for you: the gate's words for it** (the owner's decisions of 2026-09-27/28). Two hunks: `chatbot_session` gets its `_RISK` line (`"no", "outbound"` - it leaves this PC and cannot be taken back, so approving it is a risky approval: Windows Hello on the PC, a screen lock on the phone) and joins the list of actions whose "no" proposes no standing rule (it always asks, one card per conversation). Before this, the gate already treated it as risky, as an unclassified action. Last in the list; its context is `backup.patch`'s own lines. The feature itself is `jarvis_chatbot.py`, `jarvis_chatbot_gemini.py` and the other website adapters (`jarvis_chatbot_web.py` and a site file each), shipped whole - see "Talking to an AI chatbot for you, step 2: Gemini's window" and "... more chatbot websites, the same visible window", at the very end. |
-| `live.patch` | `jarvis_hud.py` | **Jarvis Live: talking back and forth** (the owner's decision and answers of 2026-09-28, `docs/LIVE-DESIGN.md`). One call at start-up, `jarvis_live.install(Handler, ...)`, answers `GET`/`POST /api/voice/live` (JARVIS-API section 63): start (no card; refused until your voice is trained), stop, more time, carry on, mute. Last in the list; its context is `chatbot-routes.patch`'s install block. Needs `jarvis_live.py` - without it, or on any error, the banner says so. See "Jarvis Live", at the very end. |
+| `live.patch` | `jarvis_hud.py` | **Atlas Live: talking back and forth** (the owner's decision and answers of 2026-09-28, `docs/LIVE-DESIGN.md`). One call at start-up, `jarvis_live.install(Handler, ...)`, answers `GET`/`POST /api/voice/live` (JARVIS-API section 63): start (no card; refused until your voice is trained), stop, more time, carry on, mute. Last in the list; its context is `chatbot-routes.patch`'s install block. Needs `jarvis_live.py` - without it, or on any error, the banner says so. See "Atlas Live", at the very end. |
 | `rules-first-relay.patch` | `jarvis_hud.py` | **The Jarvis rules stay first on a turn with no tools enabled** (the owner's 2026-09-25 decision: the rules are never dropped). One hunk in the relay's `_open()`, right after `chat-history.patch`'s `_chat_client_fields_off` lines: for the local model only, `jarvis_agent.keep_rules_first()` - the same call the tool loop already makes. Last in the list. Needs nothing new copied in. See "The rules on a turn with no tools", at the very end. |
 | `cloud-say-yes.patch` | `jarvis_hud.py` | **"Try the cloud model" - the owner's yes for one question** (the owner's "yes, build it now", 2026-09-27; `docs/ARCHITECTURE.md` "Cloud / API keys"). One line added to the chat turn's already-existing `jarvis_router.choose()` call - and, since PR #468, a Project Mode gate written INTO that same `lanes=` line, so the patch now adds 33 lines and removes one: `owner_said_yes=bool(body.get("cloud_yes"))`. Every gate in `choose()` still runs first and in the same order - private, tainted, a picture, no lane, no budget - so this can only ever turn THIS question's own gate 6 from `"offer"` into `"escalate"`, for a question that had already cleared every other gate on its own merits; a yes never carries a private, tainted or picture turn out. **On the branch `feat/project-mode-local-gate-wiring` (commit `831df41d`, merged as PR #468, `21146d37`) the same hunk also gates the cloud LANES on the active project's Shareable switch.** `lanes=` becomes one expression that keeps the lanes it was handed only when the active project is Shareable, and answers `[]` otherwise - so no active project, an empty id and an id that is not a string all answer "local" without ever reaching `Projects.get()`, which raises `KeyError` for a non-string id (`active_project_id()` is `None` on every ordinary turn; the patch's own comment says this was measured against the real module). `[]` is the one value that can only ever REMOVE a lane, so empty lanes stay empty and a lane that was passed is never added to; the gate is written INTO the existing `lanes=` line rather than as a second one, because a repeated keyword argument is a `SyntaxError` and the backend would not start at all. Nothing leaves this PC from a project until the owner has turned that project's Shareable switch on himself. Both apps' "Try the cloud model" button (`docs/JARVIS-API.md` §18.1, §4 "`offer` in `X-Jarvis-Route`") sends `cloud_yes: true` only when the owner actually pressed it, resending the exact same question and nothing else. **Real, verified against the owner's own `jarvis_hud.py` by hand, not a `_stack.py` stand-in**: no earlier patch's hunk had ever touched this call site before, so `_stack.stand_in()` could not check it against the real file (it would have materialised the hunk's own claimed pre-image instead of failing) - see the patch's own comment, and `test_cloud_say_yes.py`, which round-trips it against the real, hand-verified lines instead of a derived fixture. Its context is the router call itself, `second-card-suggest.patch`'s own new code above it in this table notwithstanding (that patch touches a different, unrelated part of `jarvis_hud.py`). `goals.patch`, after it in this table, touches a third, separate part again (the startup install() block), so the two never interact. Needs no new module - `jarvis_router.py`'s `owner_said_yes` parameter has accepted this since 2026-09-24, unused until now. |
 | `goals.patch` | `jarvis_hud.py` | **"Goals with one card per step"** (the owner's "build it now", 2026-09-27, after the Jarvis evaluation; `docs/creativity-2026-09-25/future.md` idea 3, the feasibility audit's I63/I64). One call at start-up, `jarvis_goals.install(Handler, ...)`, answers `GET`/`POST /api/goals` and `POST /api/goals/<id>/accept`\|`step`\|`stop`. A goal starts as a draft (the owner's own words, plus a plan they typed or asked Jarvis to suggest in an ordinary chat message first - this module calls no model itself, see its own docstring for why); accepting it sets up the weekly, deterministic, model-free check-in at once with NO card (registered `plain_repeat=True` on `jarvis_schedule.py`, the way a plain repeating reminder is - see the note above `KIND_OPTIONS` in `jarvis_goals.py`; an older version of this row said one card), and the check-in reads nothing and acts on nothing. Marking a step done and stopping a goal need no card, immediate, like ticking off a to-do. **Not the same thing as "the plan card"** (I61, still gated behind the multi-step safety tests) - Goals never batches an approval; every acting step still goes through the ordinary chat/tool gate, one card each, exactly as today. Last in the list; its context is `answer-sources.patch`'s own new route block. Needs `jarvis_goals.py` - without it, or on any error, the banner says so and the routes answer 503. See `test_goals.py`. |
@@ -1813,9 +1813,9 @@ a passed check also bought is still refused: a private, memory or sensitive
 answer is not read aloud, and a fact is not learned without a card, because
 the reply says `strictness: ""` and `mode: "quick_message"` (the chat log's
 `voice_check` facts) — `_really_checked()` and automatic learning's GUARDS L8
-both answer no to that. It cannot open Jarvis Live either: "let's talk" from
+both answer no to that. It cannot open Atlas Live either: "let's talk" from
 that press is an ordinary message, so the ways into Live stay a passed check
-or the app's own Start control. Every other clip — Jarvis Live, "hey
+or the app's own Start control. Every other clip — Atlas Live, "hey
 Jarvis", the desktop's button (`mic=desktop`), or one that names no
 microphone — is checked exactly as the rest of this section says.
 `backend/test_quick_mic.py`
@@ -6486,7 +6486,7 @@ print of its own (no desktop training screen yet), and the owner's real
 
 **Test it:** `py -3 backend\test_voice_enroll.py; py -3 backend\test_voice_mic.py; py -3 backend\test_voice_contract.py`
 
-## Interrupting Jarvis: "stop", and echo cancelling
+## Interrupting Atlas: "stop", and echo cancelling
 
 **What it does.** While Jarvis is reading an answer aloud you can now cut
 in, in two ways:
@@ -6516,7 +6516,7 @@ checks).
 |---|---|---|
 | who hears "stop" | the phone itself, while Jarvis speaks | the PC (`jarvis_wakeword.spot_stop`), on clips of 2 s of speech or less |
 | echo cancelling (removing Jarvis's own voice from the microphone) | Android's: while Jarvis speaks, the reply plays as a voice call and the microphone is the voice-call one, with `AcousticEchoCanceler` on | Windows': the "communications" microphone, used only when Windows says echo cancelling is ON for it; otherwise the ordinary microphone, as before (`aec.rs`) |
-| switch | Checks -> wake word card -> "Interrupt Jarvis while it talks". Default: ON only if the phone has an echo canceller | none: the desktop always listened while Jarvis talked; it now also hears "stop" |
+| switch | Checks -> wake word card -> "Interrupt Atlas while it talks". Default: ON only if the phone has an echo canceller | none: the desktop always listened while Jarvis talked; it now also hears "stop" |
 
 Two guards against Jarvis stopping itself: the phone ignores "stop" while
 the sentence Jarvis is saying contains the word "stop", and the PC ignores
@@ -7502,7 +7502,7 @@ all in `jarvis_chat_log.py`, shipped whole, so no patch changed for it:
   `tools/gen_history_cases.py` and `tools/gen_live_cases.py`.
 - `games-temporary.patch` now really keeps a game or role-play out of
   History (it handed `record_turn` the request without the temporary flag),
-  and `temporary-chat.patch` takes Jarvis Live's `live` mark off before any
+  and `temporary-chat.patch` takes Atlas Live's `live` mark off before any
   model sees a message (`test_games_temp_chat.py`, `test_temporary_chat.py`,
   `test_chat_kinds.py`).
 
@@ -8543,7 +8543,7 @@ near the microphone, or a computer copy of your voice (a "voice clone"),
 can pass it, even at very strict. Both apps say this in the Very strict
 description, in the same words. Approvals are not at risk: a card always
 needs a tap on your own PC or phone. What a voice that passes can do on its
-own: have answers that use what Jarvis remembers read aloud (on by
+own: have answers that use what Atlas remembers read aloud (on by
 default), have private answers read aloud (only if you chose "Voice check
 is enough"), and have facts from what it said saved by automatic learning.
 
@@ -8577,7 +8577,7 @@ the training fails and says to record again somewhere quieter.
 |---|---|---|---|
 | How strict | **very strict**, balanced | very strict | Stricter: at once. Looser: an approval card. |
 | Private answers by voice | **on screen only**, read aloud ("your voice is enough") | on screen only | The same. "Read aloud" is only possible while very strict; choosing balanced turns it off again. |
-| Answers that use what Jarvis remembers, by voice | **read aloud**, on screen only | read aloud (your choice, 2026-09-24) | On screen: at once. Back to aloud: an approval card. |
+| Answers that use what Atlas remembers, by voice | **read aloud**, on screen only | read aloud (your choice, 2026-09-24) | On screen: at once. Back to aloud: an approval card. |
 | Answers that use a sensitive saved fact, by voice | **on screen only**, read aloud | on screen only (your decision, 2026-09-24) | On screen: at once. Read aloud: an approval card. |
 
 - **Very strict** needs a longer sentence (2 seconds of speech) and asks
@@ -8593,7 +8593,7 @@ the training fails and says to record again somewhere quieter.
 - **Private answers**: email, calendar and notes. With "on screen only", an
   answer like that is shown, not read out loud, when you asked by voice.
   Asking by typing on your own phone or PC is not affected.
-- **Answers that use what Jarvis remembers** are read aloud by default
+- **Answers that use what Atlas remembers** are read aloud by default
   (your choice: "looser now, with a setting to make it more strict").
   "On screen only" keeps them on screen too. A QUESTION about health,
   money, email, the calendar or notes still stays on screen either way.
@@ -8812,7 +8812,7 @@ Jarvis asks a question, and telling the model when you cut an answer off
 
 ## What it does, in plain words
 
-**1. Interrupting Jarvis by talking.** While Jarvis is speaking, an app can
+**1. Interrupting Atlas by talking.** While Jarvis is speaking, an app can
 send what its microphone hears to the PC and ask one question: "should
 Jarvis stop?" The PC says yes for **your** voice (your voice print) and for
 the word "stop" (from anyone, as before). It says no for the TV, for other
@@ -8853,7 +8853,7 @@ by asking", because each app kept its own value. Now the PC keeps your answer
 too, in `voice-flow.json` in the settings folder, and
 `/api/voice/status`'s `flow.moment.enabled` - the value BOTH apps already gate
 on - is false when either that file or `[voice] one_moment_enabled` says off.
-So in Jarvis Live you can type or say **"stop saying one moment"** (or "turn
+So in Atlas Live you can type or say **"stop saying one moment"** (or "turn
 off the one moment message", or just ask - the model's own wording reaches the
 same setter), and **"start saying one moment again"** brings it back. No card
 either way: it is one cosmetic sentence in Jarvis's own voice, and switching
@@ -8864,7 +8864,7 @@ Settings row and the phone's own switch still mean "may THIS device play it",
 and neither shows the PC-wide answer; `docs/ARCHITECTURE.md` section 8 records
 that follow-up. `docs/JARVIS-API.md` section 17 part 3 has the wire shape.
 
-**What the apps do with it (2026-09-25).** While Jarvis talks and "hey
+**What the apps do with it (2026-09-25).** While Atlas talks and "hey
 Jarvis" listening is on, half a second of your speech **pauses** Jarvis at
 once, and about two seconds of it go to the PC with the question above: your
 voice (or "stop") stops Jarvis for good; anything else, or no answer within
@@ -16660,9 +16660,9 @@ no log line, output, session view or the money file.
   conversation with plain words.
 - Not tried against any real service.
 
-# Jarvis Live: talking back and forth, `jarvis_live.py` (2026-09-28)
+# Atlas Live: talking back and forth, `jarvis_live.py` (2026-09-28)
 
-Owner's decision (CLAUDE.md, "Jarvis Live") and answers, designed in
+Owner's decision (CLAUDE.md, "Atlas Live") and answers, designed in
 `docs/LIVE-DESIGN.md` (which lists what was built and what changed from the
 design). Built on the backend and in both apps (`docs/JARVIS-API.md` section
 63). **Nothing here has run on your PC or phone yet.**
@@ -16677,7 +16677,7 @@ design). Built on the backend and in both apps (`docs/JARVIS-API.md` section
   ending Live ends that trust.
 - It ends when you press End Live, say "Okay Jarvis, that's all for now",
   after 90 quiet seconds, at the time limit (30 minutes; "give me twenty
-  more minutes" adds time), or on Stop everything. The sign ("Jarvis Live ·
+  more minutes" adds time), or on Stop everything. The sign ("Atlas Live ·
   24 min left") is on screen the whole time. After a crisis answer it gets
   at least 30 more minutes and does not warn about time.
 - Cards still need a tap: while a card raised during Live waits, Jarvis
@@ -16749,11 +16749,11 @@ all of it is in the files shipped whole):
   the voice card).
 - `jarvis_chat_log.py`: a side-talk turn is not kept in chat history at
   all (`{"recorded": false}`), the owner's answer of 2026-09-28.
-- `jarvis_asks_first.py`: the fixed row "Start Jarvis Live - does it
+- `jarvis_asks_first.py`: the fixed row "Start Atlas Live - does it
   without asking".
 - `tools/gen_live_cases.py`: the new words, buttons and rules for both
   apps, including the tap-button examples that used to come out garbled
-  and the one "Interrupting Jarvis" setting's carry-over rule.
+  and the one "Interrupting Atlas" setting's carry-over rule.
 - The Live extras (2026-09-28): `jarvis_live.py` takes one more end
   reason from an app, `screen_lock` ("The phone's screen locked."), for the
   phone's own "End Live when: Only when the phone's screen locks". The PC
@@ -16765,7 +16765,7 @@ Nothing new to run on the PC beyond `apply-patches.ps1` as usual.
 
 ## The parity fix (2026-11-01, branch `feat/live-parity-2026-11-01`)
 
-The owner asked for Jarvis Live to be able to *"reasonably do anything that
+The owner asked for Atlas Live to be able to *"reasonably do anything that
 jarvis can do through chat"*. A Live turn already went through the same
 `/api/chat` route, the same agent, the same gate and the same approval cards as
 a typed one - what made it narrower was the tool LIST it was shown: the model
@@ -18962,7 +18962,7 @@ one fixed line ("Hello, I'm Jarvis. This is how I sound.") in that voice, at
 your speaking speed. It changes nothing (no setting, no card, no event, nothing
 logged), it can never be a voice you recorded, and it is not held on a stale
 link. The apps refuse it while Jarvis is talking or listening, while the talk
-button or Jarvis Live has the microphone, and while App lock is locked, and
+button or Atlas Live has the microphone, and while App lock is locked, and
 stop it the moment a question or answer starts. The last few samples are kept
 in the PC's memory only, so the same voice twice is instant.
 

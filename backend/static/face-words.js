@@ -29,7 +29,7 @@ export const STATE_WORDS = Object.freeze({
   thinking: "Jarvis is working",
   speaking: "Jarvis is speaking",
   banked: "Jarvis has notes saved for later",
-  standby: "Jarvis is on standby and will not speak",
+  standby: "Atlas is on standby and will not speak",
   idle: "Jarvis is idle",
 });
 

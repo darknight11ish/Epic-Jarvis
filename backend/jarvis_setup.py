@@ -830,7 +830,7 @@ QUESTIONS: tuple = (
         "id": "live_idle_seconds",
         "section": "voice",
         "version": 2,
-        "title": "How long should Jarvis Live wait before it turns itself off?",
+        "title": "How long should Atlas Live wait before it turns itself off?",
         "help": ("How long Live keeps listening after it last hears you. This "
                  "never starts Live and never opens the microphone; no card "
                  "either way."),
@@ -1145,7 +1145,7 @@ BOOL_CARDED = {
 CHOICE_CARDED: dict = {}
 
 #: The same for a NUMBER_SETTINGS row. Empty: the one number question is the
-#: Jarvis Live timeout, and `jarvis_limits`' own row says `loosening = "none"`
+#: Atlas Live timeout, and `jarvis_limits`' own row says `loosening = "none"`
 #: (measured 2026-11-03 - the spec's open question §11.4), so neither direction
 #: asks. A future number row that asks must be listed here.
 NUMBER_CARDED: dict = {}
@@ -1190,7 +1190,7 @@ CHOICE_LABELS = {
     "voice_speed": "How fast Jarvis speaks",
     "small_approvals": "The fingerprint on small approvals",
 }
-NUMBER_LABELS = {"live_idle_seconds": "How long Jarvis Live waits"}
+NUMBER_LABELS = {"live_idle_seconds": "How long Atlas Live waits"}
 #: How each choice's real value is said back. The personality's title is read
 #: from jarvis_manner (the module that owns the presets), never typed here.
 CHOICE_VALUE_WORDS = {

@@ -370,9 +370,9 @@ object ChatLog {
             Turn(
                 role = role,
                 text = (o["text"] as? JsonPrimitive)?.contentOrNull.orEmpty().let { t ->
-                    // Jarvis Live's side-talk marker in a chat kept before side
+                    // Atlas Live's side-talk marker in a chat kept before side
                     // remarks stopped being kept at all (the owner's answer of
-                    // 2026-09-28): "(not for Jarvis)", never the raw marker.
+                    // 2026-09-28): "(not for Atlas)", never the raw marker.
                     if (role == "assistant" && com.jarvis.client.voice.LiveRules.isSideTalk(t)) {
                         com.jarvis.client.voice.LiveRules.SEEN.getValue("not_for_me")
                     } else {
@@ -1006,7 +1006,7 @@ object ChatLog {
 
     val KIND_TITLE = mapOf(
         "chat" to "",
-        "live" to "A Jarvis Live session: its words and times, never the sound.",
+        "live" to "A Atlas Live session: its words and times, never the sound.",
         "support" to "The record of a customer-support chat Jarvis had for you. Read-only.",
         "chatbot" to "A conversation Jarvis had with another AI for you. Its replies are outside text: " +
             "never learned from, never read aloud. Read-only.",

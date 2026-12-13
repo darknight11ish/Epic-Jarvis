@@ -1100,7 +1100,7 @@ html[data-galaxy-hidden] .galaxy-back{display:inline-flex;}
 #model-warn .lane-start-note{color:var(--dim); font-size:10.5px; opacity:.9;}
 #model-warn .lane-start-note[hidden]{display:none;}
 
-/* ---------- Jarvis Live's refusal popup ------------------------------ *
+/* ---------- Atlas Live's refusal popup ------------------------------ *
  * The owner's field bug of 2026-10-27: clicking Live with no microphone
  * "gives me a message but its in the left column and hard to read. it should
  * be a pop up." The rail's own line (#rail-live-status, in the markup) is the
@@ -3674,7 +3674,7 @@ html[data-hud-shell="split-stage"] .dock-label{
         </svg>
         <span class="rt-label">Presets</span>
       </button>
-      <!-- Jarvis Live, from the left column (the owner's ask of 2026-10-27:
+      <!-- Atlas Live, from the left column (the owner's ask of 2026-10-27:
            "a live mode button in the left column of the Jarvis HUD").
 
            It is the SAME control the floating bar has, not a second idea of
@@ -4129,7 +4129,7 @@ html[data-hud-shell="split-stage"] .dock-label{
           Talk
         </button>
         <button type="button" class="hud-nav-tab" data-hud-nav="galaxy"
-                aria-pressed="false" title="Memory Map: the Galaxy picture of what Jarvis remembers">
+                aria-pressed="false" title="Memory Map: the Galaxy picture of what Atlas remembers">
           <span class="hud-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.2" cy="7" r="1.9"/><circle cx="18" cy="9" r="1.9"/><circle cx="9" cy="17.4" r="1.9"/><path d="M7.8 8.2l7.4 1.1M16.6 10.4l-5.8 5.3"/></svg></span>
           Memory Map
         </button>
@@ -4377,7 +4377,7 @@ html[data-hud-shell="split-stage"] .dock-label{
       </div>
     </section>
 
-    <!-- Jarvis Live's refusal popup. The owner's field bug of 2026-10-27: "if
+    <!-- Atlas Live's refusal popup. The owner's field bug of 2026-10-27: "if
          i click on the left column jarvis live icon, and since no mic is found
          it gives me a message but its in the left column and hard to read. it
          should be a pop up." It lives in the STAGE, not the rail, so the
@@ -7331,7 +7331,7 @@ const voice = (() => {
  * installed the choice fell to the first English voice in WebView2's list;
  * the owner's report of 2026-11-08 names it: index 0, `Microsoft David`. The
  * voice the owner configured is Kokoro's (default `af_heart`, a woman), and
- * it is the same voice a spoken answer and Jarvis Live already use.
+ * it is the same voice a spoken answer and Atlas Live already use.
  *
  * WHAT IT DOES NOW. A tap asks THIS PC for the sound of that answer, in the
  * one voice the PC is configured to speak in, through the SAME Rust command a
@@ -16248,7 +16248,7 @@ mountOneBoxMenu();
   write("");
 }());
 
-/* ── Jarvis Live, from the left rail (the owner's ask of 2026-10-27:
+/* ── Atlas Live, from the left rail (the owner's ask of 2026-10-27:
  *    "a live mode button in the left column of the Jarvis HUD") ────────────
  *
  * The BAR'S control, in this window - not a second idea of Live. Same two
@@ -16313,8 +16313,8 @@ mountOneBoxMenu();
   const paint = (on) => {
     button.setAttribute("aria-pressed", on ? "true" : "false");
     button.title = on
-      ? "Jarvis Live is on - click to end it"
-      : "Jarvis Live: talk back and forth, no \"Hey Atlas\" needed";
+      ? "Atlas Live is on - click to end it"
+      : "Atlas Live: talk back and forth, no \"Hey Atlas\" needed";
   };
   /** `live-rules.js`'s own rule, one line, kept here for the reason above:
    *  `status.on === true && status.device === me`. Anything else - another
@@ -16421,7 +16421,7 @@ mountOneBoxMenu();
         // A refused STOP keeps the rail's screen-reader line: the popup's
         // words are about a start, and saying "didn't start" there would be
         // a lie about what the owner asked for.
-        say("Jarvis Live could not stop: " + words);
+        say("Atlas Live could not stop: " + words);
       } else {
         // Refused START: the stage popup is the readable surface (the owner's
         // 2026-10-27 field bug). The rail's line is cleared so the same

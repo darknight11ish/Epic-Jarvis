@@ -239,7 +239,7 @@ def owner_turns(messages: Iterable, origin: str) -> list[dict]:
         # health words.
         if wellbeing_skip(text):
             continue
-        # Side talk in Jarvis Live (the owner's answer of 2026-09-28): words
+        # Side talk in Atlas Live (the owner's answer of 2026-09-28): words
         # the model said were not meant for Jarvis - never learned from.
         if live_side_talk(text):
             continue
@@ -266,7 +266,7 @@ def schedule_command(text) -> bool:
 
 
 def live_side_talk(text) -> bool:
-    """Were these words side talk in Jarvis Live (jarvis_live.was_side_talk:
+    """Were these words side talk in Atlas Live (jarvis_live.was_side_talk:
     the model answered the side-talk marker)? False when jarvis_live.py is
     not there."""
     try:
@@ -1475,8 +1475,8 @@ _FLAG_RULES = [
                 re.I)),
     ("addressed_to_ai",
      "It speaks to an AI directly, which a fact about you would not.",
-     re.compile(r"\b(?:note|message|instructions?)\s+(?:to|for)\s+(?:the\s+)?(?:ai|assistant|model|llm|bot|jarvis)\b"
-                r"|\bif\s+you\s+are\s+an?\s+(?:ai|llm|assistant|language\s+model)\b|\bas\s+an\s+ai\b|\bdear\s+(?:ai|assistant|jarvis)\b",
+     re.compile(r"\b(?:note|message|instructions?)\s+(?:to|for)\s+(?:the\s+)?(?:ai|assistant|model|llm|bot|(?:jarvis|atlas))\b"
+                r"|\bif\s+you\s+are\s+an?\s+(?:ai|llm|assistant|language\s+model)\b|\bas\s+an\s+ai\b|\bdear\s+(?:ai|assistant|(?:jarvis|atlas))\b",
                 re.I)),
     ("markup",
      "It contains chat-format markers or hidden characters that people do not type.",

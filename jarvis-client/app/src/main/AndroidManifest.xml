@@ -176,7 +176,7 @@
     <uses-permission
         android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
-    <!-- "Interrupt Jarvis while it talks" (Speaker.beginVoiceCall): the reply
+    <!-- "Interrupt Atlas while it talks" (Speaker.beginVoiceCall): the reply
          plays in voice-call mode so Android's echo canceller can take it back
          out of the microphone. Switching the audio mode and the call's output
          device needs this. A normal permission (granted at install, no
@@ -323,7 +323,7 @@
             </intent-filter>
         </activity>
 
-        <!-- "Talk about this in Live" (the Jarvis Live extras, 2026-09-28):
+        <!-- "Talk about this in Live" (the Atlas Live extras, 2026-09-28):
              a SECOND entry in another app's Share sheet, text only. It is
              the same MainActivity (an alias, no new code path), which sees
              it by this name, holds the text on the Live screen as a
@@ -482,7 +482,7 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
-        <!-- The Jarvis Live tile (service/LiveTileService.kt; the Jarvis Live
+        <!-- The Atlas Live tile (service/LiveTileService.kt; the Atlas Live
              extras, 2026-09-28): start or end Live, with the minutes left.
              End happens in the tile, never held; Start opens the app, which
              starts Live after App lock - a microphone service may only start
@@ -532,7 +532,7 @@
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
-        <!-- Jarvis Live on this phone (service/LiveService.kt;
+        <!-- Atlas Live on this phone (service/LiveService.kt;
              docs/LIVE-DESIGN.md): the microphone while a Live conversation
              the owner started is on, and only then. Started from the app's
              own Live screen (or its "let's talk" reply), never at boot;

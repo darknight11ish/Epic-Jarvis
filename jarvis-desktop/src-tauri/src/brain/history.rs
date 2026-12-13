@@ -1170,7 +1170,7 @@ pub async fn brain_continue_chat(app: AppHandle, id: String) -> Result<(), Strin
 }
 
 /// The Jarvis bar's one read of History: a conversation it may carry on
-/// ("Continue this chat", or "Move it here" in Jarvis Live) - a chat or a
+/// ("Continue this chat", or "Move it here" in Atlas Live) - a chat or a
 /// Live session, never a support, chatbot or comparison record. Refused
 /// while the private lists are hidden, like opening one in the Brain.
 #[tauri::command]

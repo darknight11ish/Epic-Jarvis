@@ -9,7 +9,7 @@ asked Jarvis about its own features in the owner's words and it denied them:
     own trap sentences failed (`.dsh-scratch/SELF-AWARENESS-2026-11-06/`);
   * pass 2: 6 of 35 denied (`.dsh-scratch/SELF-AWARENESS-TEST2-2026-11-06/`);
   * pass 3: 94 of 116 denied - flat answers like "No, I don't have a feature
-    called 'Jarvis Live'" - plus 7 of 20 how-to and 12 of 20 surface-parity
+    called 'Atlas Live'" - plus 7 of 20 how-to and 12 of 20 surface-parity
     answers (`.dsh-scratch/SELF-AWARENESS-TEST3-2026-11-06/`).
 
 The cause was not a missing feature: every one of those rows IS in

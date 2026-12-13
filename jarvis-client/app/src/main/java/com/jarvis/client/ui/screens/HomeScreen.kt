@@ -1056,7 +1056,7 @@ data class HomeActions(
      * caller saves it and hands it back as [HomeState.faceFraction].
      */
     val onFaceFractionCommitted: (Float) -> Unit = {},
-    /** Jarvis Live: open its screen (ui/screens/LiveScreen.kt), where it starts and ends. */
+    /** Atlas Live: open its screen (ui/screens/LiveScreen.kt), where it starts and ends. */
     val onOpenLive: () -> Unit = {},
     /**
      * "Jarvis Presets" - the owner's ask of 2026-10-25: the presets control
@@ -1523,7 +1523,7 @@ fun HomeScreen(
             }
         } else {
         state.updateLine?.let { UpdateLine(it, actions.onOpenUpdate) }
-        // Jarvis Live's sign on Home while it is on (here or on the PC) -
+        // Atlas Live's sign on Home while it is on (here or on the PC) -
         // the review's C2: Live was invisible here, and hard to find.
         HomeLiveStrip(onOpen = actions.onOpenLive)
         state.keepAliveOffer?.let { KeepAliveOffer(it, actions.onKeepLinkAlive, actions.onDismissKeepAlive) }
@@ -2905,8 +2905,8 @@ private fun HudCard(
  * about a newer build must not itself sit behind a gesture.
  */
 /**
- * Jarvis Live on Home (the review of 2026-09-28, C2): "Jarvis Live · 24 min
- * left" with End Live and Open while it is on here; "Jarvis Live is on your
+ * Atlas Live on Home (the review of 2026-09-28, C2): "Atlas Live · 24 min
+ * left" with End Live and Open while it is on here; "Atlas Live is on your
  * PC" with Move it here while it runs there. Fixed words only. The talk
  * button meanwhile says Live is already listening (VoiceSession.begin).
  */

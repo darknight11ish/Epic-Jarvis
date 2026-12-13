@@ -432,7 +432,7 @@ def t_may_speak():
 
 
 def t_memory_answers_aloud_by_default():
-    """The owner's choice, 2026-09-24: answers that use what Jarvis remembers
+    """The owner's choice, 2026-09-24: answers that use what Atlas remembers
     are read aloud by default; "memory_on_screen" keeps them on screen.
     Tightening is immediate, going back to aloud raises the card."""
     with Temp():
@@ -526,7 +526,7 @@ def t_sensitive_saved_facts_stay_on_screen_by_default():
               code == 202 and len(gate.calls) == 1
               and V.settings()["sensitive_memory"] == "sensitive_on_screen", (code, out))
         check("the card: the agreed words", gate.calls and gate.calls[0][2] == (
-            "Let Jarvis read answers that use a saved fact about your health, money, "
+            "Let Atlas read answers that use a saved fact about your health, money, "
             "passwords or other people's private details aloud, when you ask by voice?\n\n"
             "Anyone near the speaker will hear them.\n\n"
             "If you did not just do this, say no.\n\n"
@@ -568,12 +568,12 @@ def t_sensitive_saved_facts_stay_on_screen_by_default():
 
 
 HANDS_FREE_CARD = (
-    "Let a question started with \"Hey Jarvis\" count the same as pressing the talk "
+    "Let a question started with \"Hey Atlas\" count the same as pressing the talk "
     "button?\n\n"
     "Then a recording or a copy of your voice played near the microphone could have "
-    "Jarvis remember things, or read memory and private answers aloud.\n\n"
+    "Atlas remember things, or read memory and private answers aloud.\n\n"
     "If you did not just do this, say no.\n\n"
-    "If you say no: nothing changes - \"Hey Jarvis\" questions stay on the stricter "
+    "If you say no: nothing changes - \"Hey Atlas\" questions stay on the stricter "
     "setting.")
 
 
@@ -675,11 +675,11 @@ def t_hands_free_setting():
 
 
 SCREEN_CARD = (
-    "Let Jarvis read answers about your screen or the camera aloud after \"Hey Jarvis\", "
+    "Let Atlas read answers about your screen or the camera aloud after \"Hey Atlas\", "
     "even while \"Only trust the talk button\" is chosen?\n\n"
-    "Anyone near the speaker will hear what Jarvis says about your screen or what the "
+    "Anyone near the speaker will hear what Atlas says about your screen or what the "
     "camera sees. A recording or a copy of your voice played near the microphone while "
-    "Jarvis is looking could hear it too.\n\n"
+    "Atlas is looking could hear it too.\n\n"
     "If you did not just do this, say no.\n\n"
     "If you say no: nothing changes - those answers stay on your screen.")
 
@@ -792,28 +792,37 @@ def t_hands_free_screen_setting():
 
 
 LIVE_CARD_FULLY = (
-    "Trust what you say in Jarvis Live like the talk button, however Live was started, even "
+    "Trust what you say in Atlas Live like the talk button, however Live was started, even "
     "while \"Only trust the talk button\" is chosen?\n\n"
-    "During Jarvis Live the microphone stays open. A recording or a copy of your voice "
+    "During Atlas Live the microphone stays open. A recording or a copy of your voice "
     "played near it could pass the voice check, and would then be trusted like you "
-    "pressing the talk button: Jarvis could remember things from it, or read memory and "
+    "pressing the talk button: Atlas could remember things from it, or read memory and "
     "private answers aloud.\n\n"
     "If you did not just do this, say no.\n\n"
     "If you say no: nothing changes.")
 LIVE_CARD_BUTTON = (
-    "Trust what you say in Jarvis Live like the talk button when you start Live with the "
+    "Trust what you say in Atlas Live like the talk button when you start Live with the "
     "button, even while \"Only trust the talk button\" is chosen?\n\n"
-    "During Jarvis Live the microphone stays open. A recording or a copy of your voice "
+    "During Atlas Live the microphone stays open. A recording or a copy of your voice "
     "played near it could pass the voice check, and would then be trusted like you "
-    "pressing the talk button. A Live started by \"Hey Jarvis, let's talk\" keeps the "
+    "pressing the talk button. A Live started by \"Hey Atlas, let's talk\" keeps the "
     "extra caution.\n\n"
     "If you did not just do this, say no.\n\n"
     "If you say no: nothing changes.")
 
 
+#: The three cards above name the wake phrase THIS PC is set to, never a
+#: hardcoded name (field test 2026-12-12: a "Hey Jarvis" card on a PC that
+#: answers to "Hey Atlas"). So the agreed words carry whatever the source's
+#: own `wake_phrase_words()` says, which is "Hey Atlas" on a shipped PC.
+_PHRASE = E.wake_phrase_words()
+HANDS_FREE_CARD = HANDS_FREE_CARD.replace("Hey Atlas", _PHRASE)
+SCREEN_CARD = SCREEN_CARD.replace("Hey Atlas", _PHRASE)
+LIVE_CARD_BUTTON = LIVE_CARD_BUTTON.replace("Hey Atlas", _PHRASE)
+
 def t_hands_free_live_setting():
     """The owner's answers of 2026-09-28 (docs/LIVE-DESIGN.md): under "only
-    trust the talk button", a Jarvis Live turn is trusted like the talk
+    trust the talk button", a Atlas Live turn is trusted like the talk
     button BY DEFAULT however Live was started, with THREE choices -
     "Trust Live fully" (default), "Only when I start it with the button",
     "Be as careful as with Hey Jarvis". A stricter choice is immediate; a

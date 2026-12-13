@@ -356,7 +356,7 @@ $PATCHES = @(
     # copied in; without it the route answers 503 rather than switching on
     # with no card.
     'learning-asks.patch'
-    # Interrupting Jarvis by talking (?source=barge_in on /api/voice/utterance:
+    # Interrupting Atlas by talking (?source=barge_in on /api/voice/utterance:
     # "stop or not", never transcribed), the app's own wait (?waited_ms=) for
     # the delay's numbers, and GET /api/voice/moment (the "One moment." clip).
     # Its context is voice-mic's lines in the utterance route and voices'
@@ -853,7 +853,7 @@ $PATCHES = @(
     # without them, or on any error, the banner says so and the routes are
     # simply not there.
     'chatbot-routes.patch'
-    # Jarvis Live (the owner's decision and answers of 2026-09-28;
+    # Atlas Live (the owner's decision and answers of 2026-09-28;
     # docs/LIVE-DESIGN.md, JARVIS-API section 63): GET and POST
     # /api/voice/live - start, stop, extend and resume a Live conversation
     # (no card: the owner's own act). Its jarvis_hud.py context is
@@ -2404,7 +2404,7 @@ $SHIPPED = @(
     'jarvis_cloud_check.py'    # the cloud answer check and the what-leaves preview (2026-12-11): pure, no socket. Shipped whole and in backend/_where.SHIPPED; the PS 5.1 apply test reports it was not copied in without this line
     'jarvis_job_check.py'      # the "is this job real?" check (2026-12-06): pure, no network. Shipped whole and in backend/_where.SHIPPED; the PS 5.1 apply test reports it was not copied in without this line
     'jarvis_repo_rating.py'    # 1-10 ratings for a scanned repo (2026-12-08): pure, no network. Shipped whole and in backend/_where.SHIPPED
-    'jarvis_read_aloud.py'       # the automatic read-aloud switch (2026-11-07): ON by default so the big HUD window reads finished answers aloud as before, OFF at once by the Settings switch or by saying "stop reading your replies out loud" in chat or Jarvis Live. GET/POST /api/read-aloud come from its own install(), called by plugins/ready/read-aloud, so it needs no patch of its own. No card either way, and a model answer can never toggle it; the private-speech rule still keeps a private answer on screen
+    'jarvis_read_aloud.py'       # the automatic read-aloud switch (2026-11-07): ON by default so the big HUD window reads finished answers aloud as before, OFF at once by the Settings switch or by saying "stop reading your replies out loud" in chat or Atlas Live. GET/POST /api/read-aloud come from its own install(), called by plugins/ready/read-aloud, so it needs no patch of its own. No card either way, and a model answer can never toggle it; the private-speech rule still keeps a private answer on screen
     'jarvis_local_calendar.py'   # the Jarvis-owned local calendar (2026-10-29): the owner's own events in calendar.db, ON when no settings file says otherwise, OFF keeps every row. GET /api/calendar and the three writes come from its own install(), called by plugins/ready/jarvis-calendar, so it needs no patch. The writes are cardless by the owner's 2026-10-29 ruling (one event, no bulk, ids-only audit)
     'jarvis_card_words.py'       # approval-notice.patch: every approval card's plain title, and what Jarvis says aloud about a card
     'jarvis_card_summary.py'     # card-prefs.patch (the owner's request of 2026-10-09): the "Start short" / "Always show everything" choice for approval cards - GET/POST /api/card-prefs, kept in card-prefs.json so BOTH apps read the one setting. Cosmetic, so no card either way. The summary's words are jarvis_card_words.py's; this owns the preference and the "what one card shows" rule both apps follow
@@ -2551,7 +2551,7 @@ $SHIPPED = @(
     'jarvis_browser_engine.py'   # which browser Jarvis uses (visible or headless), the switch (off by default, ON is one card), the mode rule, GET/POST /api/browser/engine (browser-engine.patch)
     'jarvis_form_review.py'      # "fill in the form, show me, then send it": the second card (browser_form_submit), the picture of the page held in memory only while that card waits, GET /api/form-review/picture (form-review.patch)
     'jarvis_chatbot_compare.py'  # "Ask several and compare": 2 or more chatbots, ONE card listing every one, one after another, ONE summary; routes in jarvis_chatbot_routes.py
-    # --- Jarvis Live (2026-09-28): talking back and forth; the camera off until the second card passes the photo test ---
+    # --- Atlas Live (2026-09-28): talking back and forth; the camera off until the second card passes the photo test ---
     'jarvis_live.py'             # the Live session (start, stop, time limit, quiet, pauses), the source=live rules jarvis_speech follows, GET/POST /api/voice/live (live.patch)
     'jarvis_live_photo_test.py'  # the camera's photo test: run once, when the 12 GB card is in; a pass is what lets the camera switch appear on the phone
     'jarvis_live_stream.py'      # the phone's persistent Live stream (Slice G/G2): the minimal RFC 6455 transport behind `[live] stream` (OFF by default) on the frozen /api/live/stream route; no audio is read while the switch is off
@@ -2898,7 +2898,7 @@ $SHIPPED = @(
     # curated read-only action list, driven by the pinned LOCAL npm install over the
     # existing MCP bridge. [rea] enabled = false by default; no route of its own.
     'jarvis_rea.py'
-    # What a spoken Jarvis Live question may READ off this PC (2026-10-21,
+    # What a spoken Atlas Live question may READ off this PC (2026-10-21,
     # task-39): "what's on my screen?" and "read this selection" go
     # through the EXISTING jarvis_screen "Look at this" and
     # jarvis_ui_control.read_selection() as OUTSIDE TEXT in that one

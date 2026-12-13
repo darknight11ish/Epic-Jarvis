@@ -307,7 +307,7 @@ _AMBIGUOUS_SECTIONS = ("security", "notifications", "storage",
 # --------------------------------------------------------------------------
 
 _LEAD = re.compile(
-    r"^(?:please\s+)?(?:jarvis[\s,]+)?(?:can\s+you\s+|could\s+you\s+|would\s+you\s+)?"
+    r"^(?:please\s+)?(?:(?:jarvis|atlas)[\s,]+)?(?:can\s+you\s+|could\s+you\s+|would\s+you\s+)?"
     r"(?:open|launch|start|run|fire\s+up|bring\s+up|pull\s+up)\s+(?:the\s+|my\s+|a\s+|an\s+)?(.+?)$"
 )
 
@@ -319,7 +319,7 @@ _CALLED = re.compile(r"^(?:app|application|program|tool)\s+"
 
 _TAIL = re.compile(
     r"(?:\s*,\s*)?(?:\s+(?:please|thanks|thank\s+you|for\s+me|now|"
-    r"up|jarvis|real\s+quick|quickly))+$"
+    r"up|(?:jarvis|atlas)|real\s+quick|quickly))+$"
 )
 
 #: "the settings app/screen/window/page" and "the x program/app" are the

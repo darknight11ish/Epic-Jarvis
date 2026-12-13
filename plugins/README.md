@@ -35,7 +35,7 @@ the catalogue cannot account for is refused, never silently left out.
 | 90 | `history-import` | "Bring in chats from ChatGPT, Claude, Gemini or DeepSeek". | `history-import.patch` |
 | 91 | `projects` | Projects, steps 1 and 2. | `projects.patch` |
 | 93 | `chatbot-routes` | the routes both apps use to have Jarvis talk to an AI chatbot for the owner. | `chatbot-routes.patch` |
-| 94 | `live` | Jarvis Live: a back-and-forth voice conversation the owner starts and stops, with no "hey Jarvis" between turns. | `live.patch` |
+| 94 | `live` | Atlas Live: a back-and-forth voice conversation the owner starts and stops, with no "hey Jarvis" between turns. | `live.patch` |
 | 96 | `sky` | the sun, the moon and the weather behind the animal faces and the robot (which counts as an animal face for every option). | `sky.patch` |
 | 107 | `quiz` | "Quiz me on a text". | `quiz.patch` |
 | 108 | `decks` | review decks. | `decks.patch` |

@@ -280,7 +280,7 @@ import {
   parseRoute as parseMenuRoute,
   saveState as saveMenuState,
 } from "./menu-visibility.js";
-// Jarvis Live: the same rules as the phone's (live-rules.js, 2026-09-28).
+// Atlas Live: the same rules as the phone's (live-rules.js, 2026-09-28).
 import {
   BUTTONS,
   cardInSession,
@@ -1104,7 +1104,7 @@ const promptCoach = dom.coachPanel
  *  link (private-speech.js `createToolWatch`). */
 const toolWatch = createToolWatch();
 
-/** Jarvis Live's state in this bar (the Jarvis Live section below). */
+/** Atlas Live's state in this bar (the Atlas Live section below). */
 const LIVE_ME = "desktop";
 /** How long "Heard you - thinking" / "Didn't catch that" stay up. */
 const LIVE_FLASH_MS = 6000;
@@ -1203,7 +1203,7 @@ function paint({ immediate = false } = {}) {
     paintQueued = false;
     lastPaintAt = performance.now();
 
-    // Jarvis Live: while a spoken answer could still be side talk, the
+    // Atlas Live: while a spoken answer could still be side talk, the
     // answer that was on screen stays (liveHeldAnswer).
     const held = liveHeldAnswer();
     dom.answer.innerHTML = renderMarkdown(held ? held.buffer : state.buffer);
@@ -1578,7 +1578,7 @@ async function continueChat(id, { moved = false } = {}) {
   state.thread = kept.slice();
   state.conversationId = id;
   state.lastTurnAt = Date.now();
-  openCard(moved ? "Jarvis Live" : "Continuing a chat");
+  openCard(moved ? "Atlas Live" : "Continuing a chat");
   await refreshThreadHidden();
   const lines = [moved ? MOVED_HERE : continuedLine(conv && conv.title)];
   if (!kept.length && !moved) lines.push(CONTINUED_NOTHING);
@@ -2662,7 +2662,7 @@ function openApproval(approval) {
   if (state.decided && state.decided !== approval.id) state.decided = null;
   refreshApproval(approval);
   setPhase("approval");
-  // Jarvis Live: speech pauses and the microphone closes for the card.
+  // Atlas Live: speech pauses and the microphone closes for the card.
   liveCardShown(true);
 
   if (!dom.card.hidden) dom.cardStatusText.textContent = "Paused for approval";
@@ -4498,7 +4498,7 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   // conversation starts after"; 30 quiet minutes by DEFAULT - the owner's
   // decision, 2026-09-28, and what a missing or unreadable choice reads as).
   // "Never" is a real choice: then this only fires when the owner starts a new
-  // conversation. Never in the middle of Jarvis Live, which has its own quiet
+  // conversation. Never in the middle of Atlas Live, which has its own quiet
   // rule. The old one stays in History; Continue brings it back.
   const idleWaitMs = storedIdleNewMs();
   if (!liveOnHere() && idleExpired(state.lastTurnAt, Date.now(), state.conversation.length > 0, idleWaitMs)) {
@@ -4509,7 +4509,7 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
     startFreshQuietly(kept ? IDLE_NEW_LINE : IDLE_NEW_LINE_TEMPORARY,
       { carryOn: kept ? ended : null });
   }
-  // Jarvis Live: a spoken turn is marked, and its tap buttons go.
+  // Atlas Live: a spoken turn is marked, and its tap buttons go.
   liveBeforeSend(isLive, provenance);
 
   // A picture goes only to a model that can see it - see "A picture, and a
@@ -4899,7 +4899,7 @@ function finishStream(phase, statusText) {
   // said.
   const question = state.turnQuestion;
   state.turnQuestion = null;
-  // Jarvis Live's side talk: "(not for Jarvis)", not kept, never spoken.
+  // Atlas Live's side talk: "(not for Atlas)", not kept, never spoken.
   const sideTalk = phase !== "error" && liveSideTalk();
   // A crisis turn (the PC's own flag): its question and its help answer stay
   // on screen as the current answer, but never join the thread or what the
@@ -5004,7 +5004,7 @@ function finishStream(phase, statusText) {
     const remainder = state.buffer.slice(spokenUpTo).trim();
     if (remainder) enqueueSpeech(remainder);
   }
-  // Jarvis Live: tap buttons after a spoken question, and a sentence that
+  // Atlas Live: tap buttons after a spoken question, and a sentence that
   // waited for this answer goes now.
   liveTurnFinished(wasVoiceTurn && !sideTalk && phase !== "error" && !statusText);
 
@@ -5455,7 +5455,7 @@ function stripMarkdownForSpeech(text) {
  *  queue that is, worst case, a little choppier warrants. */
 function checkForSpeakableSentence() {
   if (!state.voiceTurn || speechMuted) return;
-  // Jarvis Live: nothing is said while the answer could still be the side-
+  // Atlas Live: nothing is said while the answer could still be the side-
   // talk marker ("[not for me]"), which is never spoken.
   if (state.liveTurn && couldBeSideTalk(state.buffer)) return;
   for (;;) {
@@ -5682,7 +5682,7 @@ async function playClip(dataUri, generation, text = "") {
   // this, and one already playing is let finish first (it is under a
   // second) - never over the reply.
   momentFlow.replyStarted();
-  // Jarvis Live: a sound was made - a second thought no longer joins it.
+  // Atlas Live: a sound was made - a second thought no longer joins it.
   live.sounded = true;
   if (momentAudio && momentDone) await momentDone;
   // Paused while the PC checks whether the owner is talking: this clip
@@ -5920,13 +5920,13 @@ listen("voice-level", (event) => {
 });
 
 /** Half a second of speech while listening (voice.rs): pause the reply,
- *  and have the PC say whether it was the owner. Only while Jarvis talks,
+ *  and have the PC say whether it was the owner. Only while Atlas talks,
  *  with the owner's switch on, a PC that can tell the owner's voice, and a
  *  live link (rule 4); the first three seconds of a reply are ignored. */
 listen("voice-barge-onset", (event) => {
   const id = event && event.payload ? Number(event.payload.id) : NaN;
   if (!Number.isFinite(id)) return;
-  // Jarvis Live: lower the voice while the PC checks (live-rules.js).
+  // Atlas Live: lower the voice while the PC checks (live-rules.js).
   if (liveOnHere()) {
     liveBargeOnset(id);
     return;
@@ -6022,12 +6022,12 @@ function playHeardSound() {
  *  Push-to-talk gets the same treatment directly in `startPushToTalk`, since
  *  holding the button is itself the signal there.
  *
- *  Settings -> Voice, "Interrupt Jarvis while it talks" (barge-in.js): with
+ *  Settings -> Voice, "Interrupt Atlas while it talks" (barge-in.js): with
  *  it off, this is ignored while Jarvis is talking - the reply plays to the
  *  end, or until Esc closes the bar. */
 listen("voice-speech-started", () => {
-  // Jarvis Live: the owner's voice stops Jarvis unless "Interrupt by tap
-  // only" is chosen (then the microphone is closed while Jarvis talks).
+  // Atlas Live: the owner's voice stops Jarvis unless "Interrupt by tap
+  // only" is chosen (then the microphone is closed while Atlas talks).
   if (liveOnHere()) {
     if (loadInterrupt() !== "voice") return;
     noteCutOff();
@@ -6113,10 +6113,10 @@ function listeningLine(info) {
   const mic = info && typeof info.microphone === "string" && info.microphone.trim()
     ? ` on ${info.microphone.trim()}`
     : "";
-  // "Interrupt Jarvis while it talks" is off in Settings: say so, rather
+  // "Interrupt Atlas while it talks" is off in Settings: say so, rather
   // than promise a "stop" that will be ignored.
   if (!loadBargeIn()) {
-    return `Listening for "hey Atlas"${mic}. While Jarvis talks, what it hears is ignored (Settings, Voice).`;
+    return `Listening for "hey Atlas"${mic}. While Atlas talks, what it hears is ignored (Settings, Voice).`;
   }
   return info && info.echoCancelling
     ? `Listening for "hey Atlas"${mic}. Say "stop" to interrupt Jarvis while it talks.`
@@ -6141,7 +6141,7 @@ listen("voice-listening", (event) => {
 listen("voice-heard", (event) => {
   const heard = event && event.payload;
   if (!heard) return;
-  // Jarvis Live's sentences, "let's talk", and the offer to move Live here.
+  // Atlas Live's sentences, "let's talk", and the offer to move Live here.
   if (liveHeard(heard)) return;
   if (!heard.available) {
     // The whole feature is broken, not just this one utterance - repeating
@@ -6155,7 +6155,7 @@ listen("voice-heard", (event) => {
     setAutoListening(false);
     return;
   }
-  // "Interrupt Jarvis while it talks" is off: nothing heard over a reply
+  // "Interrupt Atlas while it talks" is off: nothing heard over a reply
   // is acted on, a new question included (barge-in.js).
   if (ignoreWhileTalking(loadBargeIn(), jarvisTalking())) return;
   // "Hey Atlas" was heard from the owner, but the command after it was
@@ -6212,7 +6212,7 @@ async function dismiss() {
   // the bar is about to leave the screen, and clipboard history never leaves
   // a private copy lying in a hidden page.
   if (clipboardDrawer) clipboardDrawer.close();
-  // Jarvis Live: Esc only hides the bar. The conversation, the answer on
+  // Atlas Live: Esc only hides the bar. The conversation, the answer on
   // screen and Live itself carry on (the review's #1 - it used to forget
   // the conversation mid-Live). End Live ends it.
   if (liveOnHere()) {
@@ -7056,7 +7056,7 @@ onEvent((frame) => {
 /* Wave-10 Q5 (the Wave-9 audit's F2): the automatic read-aloud switch can be
    turned OFF while this window is already talking. `refreshReadAloud` reads the
    switch at the START of a voice turn, so an OFF clicked in Settings - or said
-   in chat or Jarvis Live, which go through the same backend route - used to
+   in chat or Atlas Live, which go through the same backend route - used to
    take effect only on the NEXT answer. The PC publishes the change on its own
    event bus (`jarvis_read_aloud.py` `_publish`: one `read_aloud` frame,
    `{"enabled": bool}` and nothing else); `read-aloud.js` owns what that frame
@@ -7097,7 +7097,7 @@ onEvent(createReadAloudStop({
 }));
 
 /* ==========================================================================
-   Jarvis Live (live.rs, live-rules.js; docs/LIVE-DESIGN.md)
+   Atlas Live (live.rs, live-rules.js; docs/LIVE-DESIGN.md)
    --------------------------------------------------------------------------
    A back-and-forth voice conversation the owner starts and stops. The PC
    holds the session; the microphone is Rust's (every sentence goes as
@@ -7112,14 +7112,14 @@ onEvent(createReadAloudStop({
      answered with the marker only);
    - never speaks side talk: an answer that is only "[not for me]" leaves
      the answer on screen as it was (a crisis help panel included), shows
-     "(not for Jarvis)" on the sign for a moment, and is left out of the
+     "(not for Atlas)" on the sign for a moment, and is left out of the
      conversation - the PC does not keep it either;
    - after a spoken answer that ends with a question, shows tap buttons
      under the answer - each is sent as the owner's TYPED words (typed-turn
      rules), and never while a card raised in this session is on screen;
    - while such a card is shown: speech pauses and the microphone closes
      (cards are decided by tapping only), and the sign says so;
-   - interrupting ("Interrupting Jarvis", one setting): by voice, another
+   - interrupting ("Interrupting Atlas", one setting): by voice, another
      voice LOWERS Jarvis's voice while the PC checks it, and it stops only
      if it was the owner; by button only, the microphone closes while
      Jarvis talks and "Stop talking" cuts it off; "Don't interrupt" shows no
@@ -7165,11 +7165,11 @@ function liveExplained() {
 function paintLive() {
   if (!dom.liveStrip) return;
   const on = liveOnHere();
-  // One name, one state: the button is "Jarvis Live" and pressed while on.
+  // One name, one state: the button is "Atlas Live" and pressed while on.
   dom.liveToggle.setAttribute("aria-pressed", String(on));
   dom.liveToggle.title = on
-    ? "Jarvis Live is on - click to end it"
-    : "Jarvis Live: talk back and forth, no \"Hey Atlas\" needed";
+    ? "Atlas Live is on - click to end it"
+    : "Atlas Live: talk back and forth, no \"Hey Atlas\" needed";
   const now = Date.now();
   const flash = now < live.flashUntil;
   const sign = liveSign(live.status, LIVE_ME, {
@@ -7263,10 +7263,10 @@ function liveScheduleEndedRepaint() {
 
 /** Why Live did not start, in the strip; "Settings, then Voice" gets a button. */
 function liveRefused(why) {
-  const text = String(why || "").trim() || "Jarvis Live could not start.";
+  const text = String(why || "").trim() || "Atlas Live could not start.";
   live.noticeNeedsVoice = text.startsWith(NEEDS_VOICE);
   live.resuming = false;
-  live.notice = /^Jarvis Live/.test(text) ? text : `Jarvis Live didn't start. ${text}`;
+  live.notice = /^Atlas Live/.test(text) ? text : `Atlas Live didn't start. ${text}`;
   clearTimeout(live.noticeTimer);
   live.noticeTimer = setTimeout(() => {
     live.notice = "";
@@ -7358,7 +7358,7 @@ function liveHeldAnswer() {
   return null;
 }
 
-/** The newest user message, marked as said in Jarvis Live. */
+/** The newest user message, marked as said in Atlas Live. */
 function liveTag(message) {
   return state.liveTurn ? { ...message, live: true } : message;
 }
@@ -7406,7 +7406,7 @@ function liveAnswerArrived() {
 }
 
 /** Called by `finishStream` before the answer is kept: side talk is never
- *  spoken, leaves what was on screen as it was, shows "(not for Jarvis)" on
+ *  spoken, leaves what was on screen as it was, shows "(not for Atlas)" on
  *  the sign, and is not kept in the conversation. */
 function liveSideTalk() {
   if (!state.liveTurn || !isSideTalk(state.buffer)) return false;
@@ -7492,7 +7492,7 @@ function liveHeard(heard) {
     case "refused": {
       // "Hey Jarvis, let's talk" the PC would not start: said aloud, in the
       // PC's fixed words, and shown (the review's #7).
-      const why = String(heard.reason || "Jarvis Live could not start.");
+      const why = String(heard.reason || "Atlas Live could not start.");
       liveRefused(why);
       sayAside(why);
       break;
@@ -7581,7 +7581,7 @@ function syncLiveAnswer() {
   }
 }
 
-/** Another voice while Jarvis talks, in Live: lower Jarvis's voice and ask
+/** Another voice while Atlas talks, in Live: lower Jarvis's voice and ask
  *  the PC whose it was. */
 function liveBargeOnset(id) {
   if (loadInterrupt() !== "voice" || !jarvisTalking() || speechMuted) return;
@@ -7718,7 +7718,7 @@ listen("live-status", (event) => {
   paintLive();
 });
 
-/* Jarvis Live on the PHONE shows here too ("Jarvis Live is on your phone",
+/* Atlas Live on the PHONE shows here too ("Atlas Live is on your phone",
    Move it here - the review: it was invisible on the PC). The PC's `live`
    event carries the status; a session on THIS PC comes from live.rs's own
    watcher instead (live-status above), so it is not taken twice. */
@@ -7978,7 +7978,7 @@ async function sayAside(line) {
   // second queue of things to say - a second speech path, and one that
   // talks over the NEXT answer instead of this one.
   if (jarvisTalking()) return;
-  // Jarvis Live: the microphone is held closed while a fixed line plays, so
+  // Atlas Live: the microphone is held closed while a fixed line plays, so
   // Jarvis's own voice is not sent as a sentence (live.rs `live_hold`).
   const holdMic = liveOnHere();
   try {

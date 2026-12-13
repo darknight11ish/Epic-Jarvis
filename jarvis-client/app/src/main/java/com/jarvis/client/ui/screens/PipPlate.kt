@@ -28,7 +28,7 @@ import com.jarvis.client.ui.theme.LocalChrome
  * `pip_mode`), so unlike most of this screen it never checks `canAct`.
  *
  * The four values are the design's table (§2.1): Off, the face and the answer
- * (the default), the conversation, and Jarvis Live. [Choices] is the same
+ * (the default), the conversation, and Atlas Live. [Choices] is the same
  * control the Floating Jarvis row and the Security screen already use - no new
  * control was invented for this row.
  */

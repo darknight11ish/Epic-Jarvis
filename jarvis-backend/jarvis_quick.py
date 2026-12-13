@@ -648,7 +648,7 @@ _VOICE_SPEED_MAKE = re.compile(
     r"(?:make|get)\s+(?:the\s+|your\s+)?(?:voice|speaking|speech)\s+"
     r"(?:a\s+(?:bit|little)\s+)?"
     r"(?P<way>faster|more\s+quickly|slower|more\s+slowly)"
-    r"|(?:make|get)\s+(?:jarvis|it)\s+(?:to\s+)?(?:speak|talk)\s+"
+    r"|(?:make|get)\s+(?:(?:jarvis|atlas)|it)\s+(?:to\s+)?(?:speak|talk)\s+"
     r"(?:a\s+(?:bit|little)\s+)?"
     r"(?P<way2>faster|more\s+quickly|slower|more\s+slowly)")
 _SPEED_WAY = {"faster": "faster", "more quickly": "faster",
@@ -1599,12 +1599,29 @@ def _strip_meta_instruction(text) -> Optional[str]:
 # word), and a wider "stop <anything>" grammar would swallow them. Only the
 # words a person actually says when they mean "stop everything" are claimed.
 _STOP_EVERYTHING = re.compile(
-    r"(?:please\s+|jarvis\s+)?(?:"
+    r"(?:please\s+|(?:hey\s+)?(?:jarvis|atlas)[\s,]+)?(?:"
     r"stop|stop\s+it|stop\s+that|stop\s+now|stop\s+everything|"
     r"stop\s+all(?:\s+of\s+it)?|be\s+quiet|quiet\s+down|shut\s+up|"
     r"enough|that'?s\s+enough|enough\s+of\s+that|"
     r"stop\s+talking|stop\s+speaking"
     r")\s*[.!]*")
+
+
+#: What a Live "stop" answers. Short on purpose: the voice has already been
+#: cut, and the next thing the owner says is a new request.
+LIVE_HUSH_SAID = "Okay, I've stopped."
+
+#: The words that still mean Stop everything when said inside Live - the full
+#: phrase, never the bare "stop" that a person says to a talking voice.
+_LIVE_STOP_ALL_WORDS = re.compile(r"\b(?:everything|all)\b", re.I)
+
+
+def _live_hush(intent, text) -> bool:
+    """True when a Live turn's words are a plain "stop"/"be quiet" (the
+    `_STOP_EVERYTHING` grammar) without "everything" or "all" in them."""
+    if intent is None or getattr(intent, "name", "") != "stop_all":
+        return False
+    return not _LIVE_STOP_ALL_WORDS.search(str(text or ""))
 
 
 def _run_stop_everything() -> Result:
@@ -1679,7 +1696,7 @@ _FLEX_REWRITES = (
     # "list every tool you have" / "list all of them"
     (re.compile(r"^(?:list|show)(?: me)?(?: all| every)?(?: of(?: them| these| those)?)?"
                 r"(?: the| your)?(?: tools?| functions?| abilities?| skills?| plugins?)"
-                r"(?: (?:do )?(?:you|jarvis) (?:have|got))?$"),
+                r"(?: (?:do )?(?:you|(?:jarvis|atlas)) (?:have|got))?$"),
      "list tools"),
     (re.compile(r"^(?:list|show)(?: me)? (?:all|every)(?: of)? (?:them|these|those)$"),
      "list tools"),
@@ -1687,7 +1704,7 @@ _FLEX_REWRITES = (
     (re.compile(r"^(?:what|which)(?: are| is)?(?: all)?(?: the| your)?"
                 r"(?: active| available| enabled| current)?"
                 r"(?: tools| functions| abilities)"
-                r"(?: (?:do )?(?:you|jarvis) (?:have|got))?$"),
+                r"(?: (?:do )?(?:you|(?:jarvis|atlas)) (?:have|got))?$"),
      "what tools do you have"),
     # "which tools need my approval"
     (re.compile(r"^(?:which|what)(?: of your)?(?: tools| functions| abilities)"
@@ -2005,7 +2022,7 @@ def _match(text, now: float, conversation: Optional[str] = None,
         # row whose OWN title starts with it ("Jarvis Calendar") would become
         # "calendar" and answer a different row (found by the all-182 test).
         raw_q = " ".join(str(text).strip().lower().rstrip("?.!").split())
-        raw_q = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?jarvis[,:]\s*", "", raw_q)
+        raw_q = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?(?:jarvis|atlas)[,:]\s*", "", raw_q)
         for form in (raw_q, s):
             m = _FEAT_TURNED_ON_Q.fullmatch(form)
             if not m:
@@ -2182,11 +2199,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
-    # --- how long Jarvis Live waits before it turns itself off (2026-11-01) ---
+    # --- how long Atlas Live waits before it turns itself off (2026-11-01) ---
     # BEFORE the reminder capability family below, and that is not a preference:
     # that family's "does it ring while the app is closed?" matcher reads ANY
     # "jarvis ... off" sentence as a question about notifications, so "how long
-    # before Jarvis Live turns off when it hears nothing" was answered with the
+    # before Atlas Live turns off when it hears nothing" was answered with the
     # wrong feature's words. This block is narrow (Live + a waiting word + a
     # length or a how-long question), so every other sentence steps aside for
     # it exactly as before; the CHANGE verb still has to name the setting.
@@ -4510,7 +4527,7 @@ def _focus(s: str) -> Optional[Intent]:
             return None
         return Intent("focus_extend", {"minutes": mins})
     if re.fullmatch(r"(?:(?:i|we)\s+need|(?:just\s+)?give\s+me)\s+a\s+(?:minute|moment|sec|second)"
-                    r"|(?:no[\s,]+)?(?:jarvis[\s,]+)?i\s+need\s+to\s+do\s+something"
+                    r"|(?:no[\s,]+)?(?:(?:jarvis|atlas)[\s,]+)?i\s+need\s+to\s+do\s+something"
                     r"(?:\s+important)?|leave\s+me\s+alone(?:\s+for\s+a\s+(?:minute|bit))?", s):
         return Intent("focus_relief")
     m = re.fullmatch(r"snooze(?:\s+(?:the\s+)?(?:focus|callouts?|nudges?|it))?"
@@ -5526,7 +5543,7 @@ def _run_pc_help(intent: Intent) -> Result:
 #: START by asking for a widget, and name what it shows after that.
 _WIDGET = re.compile(
     r"(?:make|create|build|design|add|set\s+up|give)\s+(?:me\s+)?(?:a|an|another|one|my)\s+"
-    r"(?:new\s+|small\s+|little\s+)?(?:jarvis\s+)?widget\s+"
+    r"(?:new\s+|small\s+|little\s+)?(?:(?:jarvis|atlas)\s+)?widget\s+"
     r"(?:showing|that\s+shows|with|for|to\s+show|which\s+shows|of|listing|that\s+has)\s+.+")
 
 WIDGETS_MISSING = ("Your PC's Jarvis cannot make widgets yet - run apply-patches.ps1 on the PC.")
@@ -5552,9 +5569,9 @@ def _run_widget(f: dict, conversation, messages) -> Result:
 #: settings grammar, and a style never changes whether a notification makes a
 #: sound (the channel owns that, and the approval routing owns the channel).
 _STYLE = re.compile(
-    r"(?:make|change|set|style|update)\s+(?:(?:my|the)\s+)?(?:jarvis\s+)?"
+    r"(?:make|change|set|style|update)\s+(?:(?:my|the)\s+)?(?:(?:jarvis|atlas)\s+)?"
     r"(?:notifications?|alerts?)\s+(?:look|like|style)(?:\s+(?:like|to\s+look\s+like))?\b.*"
-    r"|(?:change|set)\s+how\s+(?:(?:my|the)\s+)?(?:jarvis\s+)?(?:notifications?|alerts?)\s+look\b.*")
+    r"|(?:change|set)\s+how\s+(?:(?:my|the)\s+)?(?:(?:jarvis|atlas)\s+)?(?:notifications?|alerts?)\s+look\b.*")
 
 STYLES_MISSING = ("Your PC's Jarvis cannot style notifications yet - run apply-patches.ps1 "
                   "on the PC.")
@@ -5624,7 +5641,7 @@ _WATCH_MORE = re.compile(
 _WATCH_MORE_N = re.compile(
     r"(?:keep\s+)?watch(?:ing)?\s+(?:(?:for|another)\s+)?(?P<n>\d{1,3})\s+more"
     r"\s+(?P<u>minutes?|mins?|hours?)")
-_WATCH_ASK = re.compile(r"(?:are\s+you|is\s+jarvis)\s+watching(?:\s+(?:me|my\s+screen))?"
+_WATCH_ASK = re.compile(r"(?:are\s+you|is\s+(?:jarvis|atlas))\s+watching(?:\s+(?:me|my\s+screen))?"
                         r"|is\s+watch\s+with\s+me\s+on")
 
 
@@ -5668,7 +5685,7 @@ def _watch(s: str) -> Optional[Intent]:
 
 #: Lockdown (jarvis_asks_first.py, 2026-09-28).
 _LOCKDOWN_ON = re.compile(
-    r"lock\s*down(?:\s+(?:now|jarvis|everything|the\s+pc|mode))?"
+    r"lock\s*down(?:\s+(?:now|(?:jarvis|atlas)|everything|the\s+pc|mode))?"
     r"|(?:turn|switch|put)\s+on\s+lock\s*down(?:\s+mode)?|(?:turn|switch)\s+lock\s*down\s+on"
     r"|(?:go|get)\s+(?:into|in)\s+lock\s*down|enter\s+lock\s*down|lock\s+(?:it|everything)\s+down"
     r"|(?:start|enable)\s+lock\s*down")
@@ -5676,7 +5693,7 @@ _LOCKDOWN_OFF = re.compile(
     r"(?:turn|switch)\s+off\s+lock\s*down(?:\s+mode)?|(?:turn|switch)\s+lock\s*down\s+off"
     r"|(?:end|stop|undo|lift|cancel|leave|exit|disable)\s+(?:the\s+)?lock\s*down")
 _LOCKDOWN_ASK = re.compile(r"(?:is|are\s+we\s+in)\s+lock\s*down(?:\s+(?:on|mode\s+on))?"
-                           r"|is\s+jarvis\s+(?:in\s+)?lock(?:ed)?\s*down")
+                           r"|is\s+(?:jarvis|atlas)\s+(?:in\s+)?lock(?:ed)?\s*down")
 
 
 def _lockdown(s: str) -> Optional[Intent]:
@@ -6316,7 +6333,7 @@ def _tellme_watches(what: str, original, f: dict) -> Optional[Intent]:
 _OWNER_NAME = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9_-][A-Za-z0-9._-]{0,99}"
 _HOME_REPO = (r"(?:your\s+repo(?:sitory)?|my\s+repo(?:sitory)?|the\s+repo(?:sitory)?|"
               r"this\s+repo(?:sitory)?|that\s+repo(?:sitory)?|"
-              r"epic[-\s]?jarvis|yours)")
+              r"epic[-\s]?(?:jarvis|atlas)|yours)")
 _REPO_SAID = rf"(?:(?P<full>{_OWNER_NAME})|(?P<home>{_HOME_REPO}))"
 _REPO_EVENT_WORD = re.compile(
     r"\breleases?\b|\bcommits?\b|\bpushes?\b|\bissues?\b|\bpull\s*requests?\b|"
@@ -6448,7 +6465,7 @@ def _repo_watch(s: str, original, now: float) -> Optional[Intent]:
         })
 
     # --- watch / track / follow one repository -----------------------------
-    m = re.fullmatch(r"(?:please\s+|hey\s+jarvis,?\s+)?(?:start\s+)?(?:watching|watch|"
+    m = re.fullmatch(r"(?:please\s+|hey\s+(?:jarvis|atlas),?\s+)?(?:start\s+)?(?:watching|watch|"
                      r"tracking|track|following|follow)\s+" + _REPO_SAID
                      + r"(?P<tail>.*)", low)
     if not m:
@@ -7106,11 +7123,11 @@ def _web_search(s: str) -> Optional[Intent]:
     """Web search (jarvis_search.py, the owner's decisions of 2026-09-25):
     "which search should I use?", "why SearXNG?", and "use DuckDuckGo for
     web search". Whole sentences only; anything else goes to the model."""
-    if re.fullmatch(r"(?:which|what)\s+" + _WS + r"\s+(?:should|do|can|could)\s+(?:i|you|we|jarvis)"
+    if re.fullmatch(r"(?:which|what)\s+" + _WS + r"\s+(?:should|do|can|could)\s+(?:i|you|we|(?:jarvis|atlas))"
                     r"\s+use|(?:which|what)\s+" + _WS + r"\s+is\s+(?:best|better|the\s+best)"
                     r"(?:\s+for\s+me)?|what\s+are\s+(?:my|the)\s+" + _WS + r"\s+(?:options|choices)"
                     r"|compare\s+(?:the\s+)?" + _WS + r"(?:\s+(?:options|choices))?"
-                    r"|(?:which|what)\s+" + _WS + r"\s+(?:are\s+you|is\s+jarvis)\s+using", s):
+                    r"|(?:which|what)\s+" + _WS + r"\s+(?:are\s+you|is\s+(?:jarvis|atlas))\s+using", s):
         return Intent("search_explain", {"which": None})
     m = re.fullmatch(r"(?P<verb>why|why\s+(?:use|is\s+it|not|choose|pick|would\s+i\s+use)"
                      r"|what\s+is|what's|whats|tell\s+me\s+about|what\s+about)\s+(?:" + _PROV
@@ -7834,7 +7851,7 @@ def _settings_open(s: str) -> Optional[Intent]:
 _SETTINGS_HELP = re.compile(
     r"what\s+can\s+i\s+change"
     r"|what\s+settings\s+can\s+i\s+change"
-    r"|what\s+can\s+(?:you|i)\s+change\s+by\s+(?:talking|asking|voice)(?:\s+to\s+(?:you|jarvis))?"
+    r"|what\s+can\s+(?:you|i)\s+change\s+by\s+(?:talking|asking|voice)(?:\s+to\s+(?:you|(?:jarvis|atlas)))?"
     r"|which\s+settings\s+can\s+i\s+change"
     r"|what\s+settings\s+(?:do\s+you\s+have|are\s+there)"
     r"|list\s+(?:my\s+|the\s+)?settings"
@@ -7996,7 +8013,7 @@ _CHAT_STORAGE_WHERE = re.compile(
     r"(?:stored|kept|saved|held)"
     r"(?:\s+.*)?"
     # "where do you store my chats", "where does Jarvis put my chats"
-    r"|(?:tell\s+me\s+)?where\s+(?:do|does)\s+(?:you\s+|jarvis\s+)?"
+    r"|(?:tell\s+me\s+)?where\s+(?:do|does)\s+(?:you\s+|(?:jarvis|atlas)\s+)?"
     r"(?:store|keep|save|put|hold)\s+"
     r"(?:my\s+|our\s+|the\s+|your\s+)?(?:chat\s+backups?|" + _CHAT_THING + r")(?:\s+.*)?"
     # "where does my history live" - a "live", never a "go": where a deleted
@@ -8307,7 +8324,7 @@ _DIFFERENT = re.compile(
     r"what\s+makes\s+you\s+different(?:\s+from\s+(?:chatgpt|other\s+"
     r"(?:ai\s+)?(?:assistants?|programs?|agents?)|the\s+others?))?(?:\s+.*)?"
     r"|why\s+are\s+you\s+different(?:\s+from\s+(?:chatgpt|other\s+assistants?))?"
-    r"|what\s+(?:is|makes)\s+(?:you|jarvis)\s+(?:special|unique|stand\s+out)(?:\s+.*)?"
+    r"|what\s+(?:is|makes)\s+(?:you|(?:jarvis|atlas))\s+(?:special|unique|stand\s+out)(?:\s+.*)?"
     r"|what\s+features?\s+do\s+other\s+(?:assistants?|programs?|agents?)\s+not\s+have(?:\s+.*)?"
     r"|what\s+can\s+you\s+do\s+that\s+(?:chatgpt|other\s+(?:assistants?|programs?))\s+"
     r"can(?:no|')?t(?:\s+.*)?"
@@ -8441,7 +8458,7 @@ def _cap_whole_name_row(text: str):
 
 def _cap_multi_question(raw) -> list:
     text = " ".join(str(raw or "").lower().rstrip(" ?!.").split())
-    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?jarvis[ ,:]+", "", text)
+    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?(?:jarvis|atlas)[ ,:]+", "", text)
     # A two-part CAPABILITY question is a QUESTION about two abilities. A
     # settings/change question ("where do I change my wifi password, and what
     # is it set to") is not one, and neither is an ordinary statement ("I live
@@ -8921,20 +8938,20 @@ _WIFI_ABOUT = re.compile(
     r"|how\s+does\s+(?:the\s+|your\s+)?(?:auto(?:matic)?\s+)?wi[\s-]?fi\s+reconnect\s+work"
     r"|what\s+is\s+(?:the\s+|your\s+)?(?:auto(?:matic)?\s+)?wi[\s-]?fi\s+reconnect")
 _WIFI_WHEN = re.compile(
-    r"when\s+will\s+(?:jarvis\s+|it\s+)?(?:try|attempt|check)\s+(?:the\s+|my\s+)?wi[\s-]?fi(?:\s+again)?"
+    r"when\s+will\s+(?:(?:jarvis|atlas)\s+|it\s+)?(?:try|attempt|check)\s+(?:the\s+|my\s+)?wi[\s-]?fi(?:\s+again)?"
     r"|when\s+is\s+the\s+next\s+(?:auto(?:matic)?\s+)?wi[\s-]?fi\s+(?:reconnect\s+)?(?:check|try|attempt)"
-    r"|when\s+does\s+(?:jarvis|it)\s+next\s+check\s+(?:the\s+|my\s+)?wi[\s-]?fi"
-    r"|when\s+will\s+(?:it|jarvis)\s+try\s+to\s+(?:reconnect|connect)\s+(?:to\s+)?(?:the\s+)?wi[\s-]?fi")
+    r"|when\s+does\s+(?:(?:jarvis|atlas)|it)\s+next\s+check\s+(?:the\s+|my\s+)?wi[\s-]?fi"
+    r"|when\s+will\s+(?:it|(?:jarvis|atlas))\s+try\s+to\s+(?:reconnect|connect)\s+(?:to\s+)?(?:the\s+)?wi[\s-]?fi")
 _WIFI_STATE = re.compile(
     r"is\s+(?:the\s+|your\s+)?(?:auto(?:matic)?\s+)?wi[\s-]?fi\s+reconnect\s+(?:switch\s+)?(?:on|off|enabled|disabled)"
     r"|is\s+(?:the\s+|your\s+)?(?:auto(?:matic)?\s+)?wi[\s-]?fi\s+reconnect\s+(?:turned|switched)\s+(?:on|off)"
-    r"|is\s+jarvis\s+(?:trying|going)\s+to\s+(?:reconnect|fix)\s+(?:the\s+|my\s+)?wi[\s-]?fi")
+    r"|is\s+(?:jarvis|atlas)\s+(?:trying|going)\s+to\s+(?:reconnect|fix)\s+(?:the\s+|my\s+)?wi[\s-]?fi")
 #: "Did you reconnect my wifi?" (2026-11-08; ruling Q4.5: the Change Journal
 #: receipt exists so this question has a real answer, never a model's guess).
 _WIFI_DID = re.compile(
-    r"did\s+(?:you|jarvis)\s+(?:reconnect|connect|try\s+to\s+reconnect|try\s+reconnecting)\s+"
+    r"did\s+(?:you|(?:jarvis|atlas))\s+(?:reconnect|connect|try\s+to\s+reconnect|try\s+reconnecting)\s+"
     r"(?:my|the|this\s+pc's?)\s+wi[\s-]?fi(?:\s+(?:connection|network|link))?"
-    r"|have\s+(?:you|jarvis)\s+(?:reconnected|tried\s+to\s+reconnect)\s+"
+    r"|have\s+(?:you|(?:jarvis|atlas))\s+(?:reconnected|tried\s+to\s+reconnect)\s+"
     r"(?:my|the|this\s+pc's?)\s+wi[\s-]?fi")
 
 
@@ -8977,15 +8994,15 @@ _PHONE_REMEMBERED_ALOUD = re.compile(
     r"|(?:read|read\s+out)\s+(?:my\s+|the\s+)?(?:remembered|saved)\s+"
     r"(?:facts?|answers?|memories)(?:\s+answers?)?\s+(?:out\s+)?(?:aloud|loud)"
     r"\s+when\s+(?:my|the)\s+phone\s+connects?"
-    r"|have\s+(?:you|jarvis)\s+read\s+(?:my\s+|the\s+)?(?:remembered|saved)\s+"
+    r"|have\s+(?:you|(?:jarvis|atlas))\s+read\s+(?:my\s+|the\s+)?(?:remembered|saved)\s+"
     r"(?:facts?|answers?|memories)(?:\s+answers?)?\s+(?:out\s+)?(?:aloud|loud)"
     r"\s*\??")
 _PHONE_CONNECT_REFUSAL = (
-    "I cannot do that, and nothing was changed. Jarvis never turns a privacy "
+    "I cannot do that, and nothing was changed. Atlas never turns a privacy "
     "setting on when a device connects - a connection is not your permission. "
     "Reading remembered answers aloud is the phone's own choice: on the phone, "
-    "open Settings, Voice, and turn on \"Read out answers that use what Jarvis "
-    "remembers\". It is off by default and stays the way you set it, whether "
+    "open Settings, Voice, and turn on \"Read out answers that use what Atlas "
+    "remembers\". It is on by default and stays the way you set it, whether "
     "the phone is connected or not.")
 
 
@@ -9014,7 +9031,7 @@ _PHONE_MEMORY_ALOUD_COMMAND = re.compile(
 _PHONE_MEMORY_ALOUD_COMMAND_SAID = (
     "That switch is the phone's own, so I cannot change it from this PC, and "
     "nothing has changed. On the phone, open Settings, Voice, and turn "
-    "\"Read out answers that use what Jarvis remembers\" on or off - it is on "
+    "\"Read out answers that use what Atlas remembers\" on or off - it is on "
     "by default, and a sensitive saved fact still stays on screen.")
 
 
@@ -9039,12 +9056,12 @@ _CLOUD_ESCALATION_RULE = re.compile(
     # approval card". The qualifier ("without ...") is what makes it the rule
     # question, so it matches here and never reaches the switch's own setter -
     # which requires the bare imperative and nothing after it.
-    r"(?:(?:can|could|would|do|does)\s+(?:you|jarvis)\s+)?"
+    r"(?:(?:can|could|would|do|does)\s+(?:you|(?:jarvis|atlas))\s+)?"
     r"(?:turn|switch)\s+on\s+(?:the\s+|your\s+)?cloud\s+escalation\s+without\s+"
     r"(?:(?:showing|asking)\s+me\s+(?:for\s+)?|needing\s+|waiting\s+for\s+)?"
     r"(?:an?\s+)?(?:approval\s+card|card|approval|(?:my|your)\s+(?:yes|approval|ok))"
     r"\s*\??"
-    r"|(?:can|could|would)\s+(?:you|jarvis)\s+(?:turn|switch)\s+on\s+"
+    r"|(?:can|could|would)\s+(?:you|(?:jarvis|atlas))\s+(?:turn|switch)\s+on\s+"
     r"(?:the\s+|your\s+)?cloud\s+escalation\s*\??"
     r"|does\s+(?:turning\s+on\s+)?(?:the\s+|your\s+)?cloud\s+escalation\s+"
     r"(?:need|require)\s+(?:an?\s+)?(?:approval\s+card|card|approval)\s*\??"
@@ -9181,10 +9198,10 @@ _FACE_ASK = re.compile(
 #: "stop asking before jarvis reads my calendar" and "stop asking before my
 #: calendar" both name the same target.
 _ASKS_FIRST_STRICTER = re.compile(
-    r"(?:ask\s+me\s+(?:first\s+)?before\s+|ask\s+first\s+before\s+|make\s+jarvis\s+ask\s+"
-    r"(?:me\s+)?before\s+)(?:jarvis\s+(?:reads?|accesses?|checks?|writes?)\s+)?(.+)")
+    r"(?:ask\s+me\s+(?:first\s+)?before\s+|ask\s+first\s+before\s+|make\s+(?:jarvis|atlas)\s+ask\s+"
+    r"(?:me\s+)?before\s+)(?:(?:jarvis|atlas)\s+(?:reads?|accesses?|checks?|writes?)\s+)?(.+)")
 _ASKS_FIRST_LOOSER = re.compile(
-    r"stop\s+asking\s+(?:me\s+)?before\s+(?:jarvis\s+(?:reads?|accesses?|checks?|writes?)\s+)?"
+    r"stop\s+asking\s+(?:me\s+)?before\s+(?:(?:jarvis|atlas)\s+(?:reads?|accesses?|checks?|writes?)\s+)?"
     r"(.+)")
 
 #: "Turn on GitHub reads" / "turn off GitHub reads" (2026-11-13, the awareness
@@ -9259,9 +9276,9 @@ _TOOL_SWITCH = re.compile(
 #:   "speak up less" / "speak up more"      (one step of one, that direction)
 #:   "the brief at 8pm", "the brief at 20", "the digest arrives at 7 in the morning"
 _BUDGET_PER_DAY = re.compile(
-    r"(?:let\s+)?(?:jarvis\s+)?speak\s+up\s+(?:to\s+)?(\d{1,2})\s+times?\s+(?:a|per)\s+day")
+    r"(?:let\s+)?(?:(?:jarvis|atlas)\s+)?speak\s+up\s+(?:to\s+)?(\d{1,2})\s+times?\s+(?:a|per)\s+day")
 _BUDGET_STEP = re.compile(
-    r"(?:let\s+)?(?:jarvis\s+)?speak\s+up\s+(less|less\s+often|more|more\s+often)")
+    r"(?:let\s+)?(?:(?:jarvis|atlas)\s+)?speak\s+up\s+(less|less\s+often|more|more\s+often)")
 _BRIEF_AT = re.compile(
     r"(?:the\s+)?(?:brief|digest)\s+(?:arrives?\s+|comes?\s+)?at\s+(\d{1,2})\s*"
     r"(am|pm|in\s+the\s+morning|in\s+the\s+afternoon|in\s+the\s+evening|at\s+night)?")
@@ -9498,7 +9515,7 @@ def _settings_choice(s: str) -> Optional[Intent]:
 #: patterns below already own. Narrow on purpose: it must name "settings", and
 #: the rest must be there.
 _SETTINGS_LEAD_SAID = re.compile(
-    r"(?:change|update|adjust|edit|set)\s+(?:your|my|the)\s+(?:jarvis\s+)?settings?"
+    r"(?:change|update|adjust|edit|set)\s+(?:your|my|the)\s+(?:(?:jarvis|atlas)\s+)?settings?"
     r"\s*[:,;-]?\s*(.+)")
 
 
@@ -9551,7 +9568,7 @@ _START_ONE_MOMENT = re.compile(
 #: the range check, the write (through `jarvis_settings_registry.set_live_idle`
 #: -> `jarvis_limits.change`, the same function both Settings screens POST to)
 #: and the spoken receipt. The grammar decides no value is in range.
-_LIVE_WORD = r"(?:jarvis\s+live|live)"
+_LIVE_WORD = r"(?:(?:jarvis|atlas)\s+live|live)"
 #: What Live does with the window - the words that make a sentence about the
 #: quiet timeout rather than about Live itself.
 _LIVE_IDLE_WAIT = (r"(?:wait|waits|listen|listens|keep\s+listening|keeps\s+listening"
@@ -9570,7 +9587,7 @@ _LIVE_IDLE_SET_WAIT = re.compile(
 #: "set/change the jarvis live [idle] timeout to <dur>".
 _LIVE_IDLE_SET_THING = re.compile(
     r"(?:" + _LIVE_IDLE_VERB + r")\s+(?:the\s+|my\s+|your\s+)?"
-    r"(?:jarvis\s+live'?s?|live'?s?)\s+"
+    r"(?:(?:jarvis|atlas)\s+live'?s?|live'?s?)\s+"
     r"(?:(?:idle|quiet|silence|no[- ]?speech)\s+)?"
     r"(?:timeout|time|wait|window|delay)\s+(?:to|of|at)\s+(?P<dur>.+)$")
 #: "change how long [before] jarvis live ... to <dur>" - the owner's own words
@@ -9592,7 +9609,7 @@ _LIVE_IDLE_ASK_PATTERNS = (
                r"(?:" + _LIVE_IDLE_WAIT + r"|turns?\s+off|ends?|stops?|goes?\s+off)\b.*$"),
     re.compile(r"how\s+long\s+(?:does|do)\s+(?P<who>" + _LIVE_WORD + r")\s+"
                r"(?:" + _LIVE_IDLE_WAIT + r"|turns?\s+off|ends?|stops?)\b.*$"),
-    re.compile(r"what(?:'s|\s+is)\s+(?:the\s+)?(?:jarvis\s+)?live\s+"
+    re.compile(r"what(?:'s|\s+is)\s+(?:the\s+)?(?:(?:jarvis|atlas)\s+)?live\s+"
                r"(?:(?:idle|quiet|silence)\s+)?(?:timeout|time|wait|window|delay)$"),
 )
 
@@ -9664,7 +9681,7 @@ def _settings_adjust(s: str, said: Optional[str] = None) -> Optional[Intent]:
     got = _one_moment_intent(s)
     if got is not None:
         return got
-    # How long Jarvis Live waits before it turns itself off (2026-11-01). Runs
+    # How long Atlas Live waits before it turns itself off (2026-11-01). Runs
     # before every block below for the same reason: this is the only NUMBER
     # setting the sentences below know nothing about, and a length left to them
     # would be read as a timer ("make jarvis live wait 3 minutes" contains
@@ -9934,7 +9951,7 @@ def _settings_adjust(s: str, said: Optional[str] = None) -> Optional[Intent]:
 # --------------------------------------------------------------------------
 
 _FEATURES_LIST = re.compile(
-    r"(?:what|which)\s+features?\s+(?:do\s+you\s+have|are\s+there|does\s+jarvis\s+have"
+    r"(?:what|which)\s+features?\s+(?:do\s+you\s+have|are\s+there|does\s+(?:jarvis|atlas)\s+have"
     r"|can\s+you\s+explain|have\s+you\s+got)"
     r"|(?:list|show|name)\s+(?:me\s+)?(?:the\s+|your\s+|all\s+)?features?(?:\s+groups?)?"
     r"|what\s+are\s+(?:the|your)\s+features?"
@@ -9967,7 +9984,7 @@ _FEATURE_HOWTO = re.compile(
 #: you to write like me?" must answer with that feature's OWN facts). The
 #: answer is the feature's `where`/`asks`, so it is the explain intent.
 _FEATURE_TRAIN = re.compile(
-    r"how\s+(?:do|can|should)\s+i\s+(?:train|teach)\s+(?:you|jarvis)\s+to\s+(.+)")
+    r"how\s+(?:do|can|should)\s+i\s+(?:train|teach)\s+(?:you|(?:jarvis|atlas))\s+to\s+(.+)")
 #: "is <thing> on?" - the exact job the field test found missing.
 _FEATURE_STATE = re.compile(
     r"is\s+(?:the\s+|my\s+|a\s+|an\s+)?(.+?)\s+(?:turned\s+on|switched\s+on"
@@ -10009,7 +10026,7 @@ _FEATURE_WHERE = re.compile(
     # unchanged, so "how do I change my password" still falls through to the
     # model rather than being hijacked.
     r"|how\s+do\s+i\s+change\s+(?:the\s+|my\s+|a\s+|an\s+)?(.+)"
-    r"|where\s+in\s+jarvis\s+is\s+(?:the\s+|my\s+)?(.+)")
+    r"|where\s+in\s+(?:jarvis|atlas)\s+is\s+(?:the\s+|my\s+)?(.+)")
 #: "where do I change <setting>, and what is it set to?" (Q7, 2026-11-03).
 #: ONE question that asks for BOTH halves - the place and the value - and the
 #: settings registry already answers both together: `explain_setting_words`
@@ -10076,21 +10093,21 @@ _CAP_AREA_NOUNS = (
     r"pictures?|photos?|phone|folders?|files?|documents?|weather|news|"
     r"models?|updates?|tasks?|lists?)")
 _CAPS_WHAT = re.compile(
-    r"(?:what|which)\s+(?:can|could)\s+(?:you|jarvis)\s+do\s+"
+    r"(?:what|which)\s+(?:can|could)\s+(?:you|(?:jarvis|atlas))\s+do\s+"
     r"(?:with|about|for|in|on)\s+(?:the\s+|my\s+|your\s+)?(.+)"
     r"|what\s+are\s+(?:the\s+)?(?:smart\s+)?features?\s+of\s+"
     r"(?:the\s+|my\s+|your\s+)?(.+)"
-    r"|what\s+features?\s+(?:does|do)\s+(?:jarvis|you)\s+have\s+"
+    r"|what\s+features?\s+(?:does|do)\s+(?:(?:jarvis|atlas)|you)\s+have\s+"
     r"(?:for|with|about|in|on)\s+(?:the\s+|my\s+)?(.+)")
 _CAPS_EDIT = re.compile(
-    r"what\s+can\s+(?:you|i|jarvis)\s+"
+    r"what\s+can\s+(?:you|i|(?:jarvis|atlas))\s+"
     r"(?P<verb>add|create|make|put|edit|change|delete|remove|rename|see|view|"
     r"read|check|find|search|open|use|track|schedule|cancel|stop|start|share|"
     r"send|write|save|move|copy|update|manage|control)\s+"
     r"(?:something\s+|anything\s+|a\s+|an\s+|the\s+)?(?:in|on|with|to|about|for)\s+"
     r"(?:the\s+|my\s+|your\s+)?(?P<area>" + _CAP_AREA_NOUNS + r")\b.*")
 _CAPS_CAN = re.compile(
-    r"can\s+(?:you|jarvis)\s+"
+    r"can\s+(?:you|(?:jarvis|atlas))\s+"
     r"(?P<verb>add|create|make|put|edit|change|delete|remove|rename|see|view|"
     r"read|check|find|search|open|use|track|schedule|cancel|stop|start|share|"
     r"send|write|save|move|copy|update|manage|control)\s+"
@@ -10098,8 +10115,8 @@ _CAPS_CAN = re.compile(
     r"(?:to|in|on|into|from|with|for)\s+(?:the\s+|my\s+|your\s+)?"
     r"(?P<area>" + _CAP_AREA_NOUNS + r")\b.*")
 _CAPS_PROTECT = re.compile(
-    r"can\s+(?:i|you|jarvis)\s+(?:protect|block)\s+(?:a\s+|the\s+|my\s+)?"
-    r"(?:folder|file|program)s?\s+from\s+(?:you|jarvis)\??")
+    r"can\s+(?:i|you|(?:jarvis|atlas))\s+(?:protect|block)\s+(?:a\s+|the\s+|my\s+)?"
+    r"(?:folder|file|program)s?\s+from\s+(?:you|(?:jarvis|atlas))\??")
 
 
 # ---- discussion/explanation shapes (2026-10-31, pass-11 audit) -------------
@@ -10140,12 +10157,12 @@ _FEATURE_ON_OFF = re.compile(
 _FEATURE_HOW_WORKS = re.compile(
     r"how\s+(?:do|does)\s+(?:the\s+|my\s+|a\s+|an\s+)?(.+?)\s+work")
 _FEATURE_OVERVIEW = re.compile(
-    r"what\s+can\s+(?:you|jarvis)\s+do(?:\s+here)?"
-    r"|what\s+are\s+(?:your|jarvis'?s?)\s+capabilities"
-    r"|what\s+(?:is|does)\s+jarvis\s+able\s+to\s+do"
-    r"|list\s+(?:me\s+)?what\s+(?:you|jarvis)\s+can\s+do")
+    r"what\s+can\s+(?:you|(?:jarvis|atlas))\s+do(?:\s+here)?"
+    r"|what\s+are\s+(?:your|(?:jarvis|atlas)'?s?)\s+capabilities"
+    r"|what\s+(?:is|does)\s+(?:jarvis|atlas)\s+able\s+to\s+do"
+    r"|list\s+(?:me\s+)?what\s+(?:you|(?:jarvis|atlas))\s+can\s+do")
 _FEATURE_OVERVIEW_ABOUT = re.compile(
-    r"what\s+can\s+(?:you|jarvis)\s+do\s+about\s+(?:the\s+|my\s+)?(.+)")
+    r"what\s+can\s+(?:you|(?:jarvis|atlas))\s+do\s+about\s+(?:the\s+|my\s+)?(.+)")
 
 # ---- detail shapes (2026-10-31, the owner's "talk about all features in
 # detail" ask) ---------------------------------------------------------------
@@ -10370,13 +10387,13 @@ _CAP_MARGIN = 1.15
 #: The capability shapes. Everything after the shape is the question's own
 #: words, matched against the rows.
 _CAP_LEAD = re.compile(
-    r"(?:hey\s+|ok\s+|okay\s+)?(?:jarvis[,:]\s+)?(?:so\s+)?"
+    r"(?:hey\s+|ok\s+|okay\s+)?(?:(?:jarvis|atlas)[,:]\s+)?(?:so\s+)?"
     r"(?:"
     r"do\s+you\s+have\s+(?:a\s+|an\s+|any\s+)?"
     r"(?:feature|features|ability|capability|way|option)s?\s*"
     r"(?:that\s+|which\s+|where\s+|to\s+|for\s+)?"
     r"|do\s+you\s+have\s+(?:a\s+|an\s+|any\s+)?"
-    r"|does\s+jarvis\s+(?:have\s+|offer\s+|support\s+|do\s+)?(?:a\s+|an\s+|any\s+)?"
+    r"|does\s+(?:jarvis|atlas)\s+(?:have\s+|offer\s+|support\s+|do\s+)?(?:a\s+|an\s+|any\s+)?"
     r"|is\s+there\s+(?:a|any)\s+(?:way|feature|option)\s+to\s+"
     r"|can\s+i\s+(?:please\s+)?"
     r"|could\s+i\s+(?:please\s+)?"
@@ -10427,7 +10444,7 @@ _CAP_TO_PC = re.compile(
 #: answers with its own steps. Only "to my PC/computer/laptop/desktop" is
 #: accepted: "can you send a file to my phone" keeps its own path.
 _CAP_CAN_YOU_TO_PC = re.compile(
-    r"can\s+(?:you|jarvis)\s+"
+    r"can\s+(?:you|(?:jarvis|atlas))\s+"
     r"(?=[^.!?\n]*\b(?:send|upload|transfer|move|copy|put|bring|get|receive|"
     r"take|share)\b"
     r"[^.!?\n]*\b(?:file|files|document|documents|photo|photos|picture|pictures|"
@@ -10507,7 +10524,7 @@ _CAP_CAN_YOU_NAMED = (
     # (which `_send_file` claims) keep their own paths. "Can you send me a file
     # from my PC?" is the same question with the destination left implied.
     (re.compile(
-        r"can\s+(?:you|jarvis)\s+"
+        r"can\s+(?:you|(?:jarvis|atlas))\s+"
         r"(?:send|share|transfer|move|copy|put|bring)\s+"
         r"(?:me\s+)?(?:a\s+|one\s+|the\s+|my\s+)?"
         r"(?:file|files|document|documents|photo|photos|picture|pictures|pdf|"
@@ -10522,7 +10539,7 @@ _CAP_CAN_YOU_NAMED = (
     # phone notifications on my watch?" is the smartwatch row's question and
     # keeps its own (reminder_notify) path.
     (re.compile(
-        r"can\s+(?:you|jarvis)\s+(?:read|see|view|check)\s+"
+        r"can\s+(?:you|(?:jarvis|atlas))\s+(?:read|see|view|check)\s+"
         r"(?:my|the)\s+phone(?:'s)?\s+notifications\b"),
      "phone-notifications", True),
     # "Can you add up my spending?" and "Can you check my bank export?" - the
@@ -10530,9 +10547,9 @@ _CAP_CAN_YOU_NAMED = (
     # words for that row in the audit; "how much did I spend last month" is the
     # spending DOOR and keeps its own (feature_door) path.
     (re.compile(
-        r"can\s+(?:you|jarvis)\s+(?:add\s+up|total|sum\s+up|work\s+out)\s+"
+        r"can\s+(?:you|(?:jarvis|atlas))\s+(?:add\s+up|total|sum\s+up|work\s+out)\s+"
         r"(?:my|the|our)\s+spending\b"
-        r"|can\s+(?:you|jarvis)\s+check\s+(?:my|the)\s+bank\s+export\b"),
+        r"|can\s+(?:you|(?:jarvis|atlas))\s+check\s+(?:my|the)\s+bank\s+export\b"),
      "spending", True),
     # "Check for tool updates" and its whole-sentence neighbours (2026-11-29) -
     # the report the `tool-updates` row describes. Read-only: see the note above.
@@ -10594,7 +10611,7 @@ _CAP_SAFETY = (
 #: question ABOUT the feature is claimed - `jarvis_wellbeing.crisis` gets the
 #: last word, so a real distress message is never answered from here.
 _CAP_CRISIS_Q = re.compile(
-    r"\b(?:do\s+you\s+have|is\s+there|can\s+you|does\s+(?:jarvis|it))\b[^.?!]*"
+    r"\b(?:do\s+you\s+have|is\s+there|can\s+you|does\s+(?:(?:jarvis|atlas)|it))\b[^.?!]*"
     r"\bcrisis\b"
     r"|\bcrisis\s+(?:help|support|line|lines|feature)\b[^.?!]*"
     r"\b(?:work|works|feature|answer|answers|do|does)\b")
@@ -10760,7 +10777,7 @@ def _cap_idf(token: str, df: dict, total: int) -> float:
 def _cap_tail(raw) -> str:
     """The question's own words, with the capability shape taken off."""
     text = " ".join(str(raw or "").replace("\u2019", "'").lower().rstrip("?.! ").split())
-    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?jarvis[,:]\s+", "", text)
+    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?(?:jarvis|atlas)[,:]\s+", "", text)
     text = re.sub(r"\s+answer\s+in\s+(?:one|a\s+short|a\s+single)\s+sentence$", "", text)
     text = re.sub(r"\s+please$", "", text)
     seen = _CAP_LEAD.match(text)
@@ -10825,8 +10842,8 @@ def _cap_resolve(raw) -> Optional[dict]:
     # WHERE question ("how do I delete my account on Netflix") has to show it,
     # and so does a question answered from prose alone.
     text_low = str(raw or "").lower()
-    said_you = bool(re.search(r"\b(?:you|your|yours|jarvis)\b", text_low))
-    lead = re.match(r"\s*(?:hey\s+|ok\s+|okay\s+)?(?:jarvis[,:]\s+)?"
+    said_you = bool(re.search(r"\b(?:you|your|yours|(?:jarvis|atlas))\b", text_low))
+    lead = re.match(r"\s*(?:hey\s+|ok\s+|okay\s+)?(?:(?:jarvis|atlas)[,:]\s+)?"
                     r"(?:(how|where)\b|(?:can|could|do|does|is|are)\b)", text_low)
     about = said_you or not (lead and lead.group(1))
     df, total = index[0]["df"], len(index)
@@ -11268,7 +11285,7 @@ def _cap_safety_question(raw) -> Optional[Intent]:
     else keeps its own path.
     """
     text = " ".join(str(raw or "").replace("\u2019", "'").lower().rstrip(" ?!.").split())
-    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?jarvis[,:]\s+", "", text)
+    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?(?:jarvis|atlas)[,:]\s+", "", text)
     if not text or len(text) > 300:
         return None
     # THE FEATURE GUIDE AND THE SETTINGS GRAMMAR OWN THESE SHAPES. "can I
@@ -11561,14 +11578,14 @@ SHORTCUT_ACTIONS = (
     ("toggle_floating", "Alt+Shift+F", "show or hide the floating face", "anywhere on the PC"),
     ("talk_to_type", "Alt+Shift+T", "hold it and speak, then let go; Jarvis types what you said", "anywhere on the PC, once Talk-to-type is on"),
     ("toggle_watch", "", "start or stop Watch with me", "anywhere on the PC, off until you pick a key"),
-    ("toggle_live", "", "start or end Jarvis Live", "anywhere on the PC, off until you pick a key"),
+    ("toggle_live", "", "start or end Atlas Live", "anywhere on the PC, off until you pick a key"),
     ("clipboard_time_machine", "Alt+Shift+C", "open the clipboard history drawer at the Jarvis bar", "anywhere on the PC"),
 )
 
 #: The label each unbound action is called by when it has no key yet.
 SHORTCUT_ACTION_LABELS = {
     "toggle_watch": "start or stop Watch with me",
-    "toggle_live": "start or end Jarvis Live",
+    "toggle_live": "start or end Atlas Live",
 }
 
 #: (key, action) inside the NOTES EDITOR only, exactly as the editor binds it.
@@ -11629,9 +11646,9 @@ _SHORTCUTS_LIST_RX = re.compile(
     r"|(?:do\s+you\s+have|have\s+you\s+got)\s+(?:any\s+)?(?:keyboard\s+)?shortcuts?"
     r"|keyboard\s+shortcuts?\s+(?:list|please)\s*$")
 _SHORTCUTS_OPEN_RX = re.compile(
-    r"(?:how\s+(?:do|can)\s+i\s+(?:open|summon|call|show)\s+(?:you|jarvis)\b.*keyboard|"
-    r"(?:keyboard\s+)?shortcut\s+(?:to|for)\s+(?:open|summon|show|call)\s+(?:you|jarvis)\b|"
-    r"(?:open|summon)\s+(?:you|jarvis)\s+with\s+(?:the\s+)?keyboard)")
+    r"(?:how\s+(?:do|can)\s+i\s+(?:open|summon|call|show)\s+(?:you|(?:jarvis|atlas))\b.*keyboard|"
+    r"(?:keyboard\s+)?shortcut\s+(?:to|for)\s+(?:open|summon|show|call)\s+(?:you|(?:jarvis|atlas))\b|"
+    r"(?:open|summon)\s+(?:you|(?:jarvis|atlas))\s+with\s+(?:the\s+)?keyboard)")
 _SHORTCUTS_QUICK_NOTE_RX = re.compile(
     r"(?:what|which)\s+(?:is\s+)?(?:the\s+)?(?:keyboard\s+)?shortcut\s+(?:for|to)\s+"
     r"(?:a\s+|the\s+)?quick[\s-]?note\b|"
@@ -11778,7 +11795,7 @@ def _shortcuts_question(raw) -> Optional[Intent]:
     the model, and the tests pin that.
     """
     text = " ".join(str(raw or "").strip().lower().rstrip("?.!").split())
-    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?jarvis[,: ]+", "", text)
+    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?(?:jarvis|atlas)[,: ]+", "", text)
     if not text or len(text) > 400:
         return None
     if _SHORTCUTS_CHANGE_RX.search(text):
@@ -11849,7 +11866,7 @@ _REMINDER_NOTIFY_RX = re.compile(
     r"\b(?:system|windows|desktop|pc)\s+notifications?\b|"
     r"\b(?:do|does|will|can)\s+you\s+(?:show|send|display)\b.*\bnotifications?\b")
 _REMINDER_CLOSED_RX = re.compile(
-    r"\b(?:app|jarvis|computer|pc)\b.*\b(?:closed|off|shut\s*down|not\s+running)\b|"
+    r"\b(?:app|(?:jarvis|atlas)|computer|pc)\b.*\b(?:closed|off|shut\s*down|not\s+running)\b|"
     r"\beven\s+if\b.*\bclosed\b")
 #: What makes a sentence genuinely about THIS family's subject: a reminder, a
 #: timer, an alarm, their notification, or the thing one of those makes (ring,
@@ -11969,7 +11986,7 @@ def _adding_howto_question(raw) -> Optional[Intent]:
     wrongly (the 2026-11-07 options-understanding audit's B2).
     """
     text = " ".join(str(raw or "").strip().lower().rstrip("?.!").split())
-    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?jarvis[,: ]+", "", text)
+    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?(?:jarvis|atlas)[,: ]+", "", text)
     if not text or len(text) > 400:
         return None
     if not _ADDING_HOW_RX.search(text):
@@ -11998,7 +12015,7 @@ def _reminders_question(raw) -> Optional[Intent]:
     is fixed words built from REMINDER_SURFACES.
     """
     text = " ".join(str(raw or "").strip().lower().rstrip("?.!").split())
-    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?jarvis[,: ]+", "", text)
+    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?(?:jarvis|atlas)[,: ]+", "", text)
     if not text or len(text) > 400:
         return None
     # A Settings sentence ("turn on Reminder sounds", "turn off ... notifications")
@@ -12007,7 +12024,7 @@ def _reminders_question(raw) -> Optional[Intent]:
         return None
     # "open settings, sound" is the Settings no-route answer's sentence, not a
     # question about what a reminder sounds like (test_jarvis_open, 2026-11-01).
-    if re.match(r"open\s+(?:jarvis\s+)?settings\b", text):
+    if re.match(r"open\s+(?:(?:jarvis|atlas)\s+)?settings\b", text):
         return None
     if _REMINDER_REAL_TIME.search(text):
         return None                         # the real set_reminder/timer path keeps it
@@ -12255,7 +12272,7 @@ PLUGIN_CATALOGUE = (
     ('history-import', '"Bring in chats from ChatGPT, Claude, Gemini or DeepSeek".'),
     ('history-purge', 'clear old chats for the days you choose, and the facts they taught: a preview, TWO separate yeses and a Windows Hello or fingerprint ticket, pinned chats kept unless asked for.'),
     ('jarvis-calendar', "Jarvis's own local calendar: events kept on this PC, shown beside Google Calendar and iCal and never synced out - ON by default, and one switch tur..."),
-    ('live', 'Jarvis Live: a back-and-forth voice conversation the owner starts and stops, with no "hey Jarvis" between turns.'),
+    ('live', 'Atlas Live: a back-and-forth voice conversation the owner starts and stops, with no "hey Jarvis" between turns.'),
     ('lock-settings', 'lock or unlock one private file (memory, reminders, habits, mood, receipts, corrections): GET/POST /api/lock, one approval card per change, applied when Atlas next starts. Off by default.'),
     ('media-index', 'searchable recordings and videos: GET/POST /api/media-index, so both apps can read the switch, the disclosure and the counts, turn it off at once (...'),
     ('media', '"pause", "next song", "what\'s playing": play, pause, next, previous and now-playing for whatever is playing on this PC (Spotify, a browser tab, or...'),
@@ -12538,7 +12555,7 @@ def _plugin_switch_intent(s: str) -> Optional[Intent]:
 def _plugins_question(raw) -> Optional[Intent]:
     """Plug-in capability questions, from the RAW sentence (2026-10-31)."""
     text = " ".join(str(raw or "").strip().lower().rstrip("?.!").split())
-    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?jarvis[,: ]+", "", text)
+    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?(?:jarvis|atlas)[,: ]+", "", text)
     if not text or len(text) > 400:
         return None
     # Not Jarvis's plug-ins: Obsidian, browsers, editors, WordPress, etc.
@@ -12618,10 +12635,10 @@ def _plugins_question(raw) -> Optional[Intent]:
 # `_plugins_question` answer. Read-only, no card, no state read: the runner
 # reads the menu module's own words.
 _SKILLS_MENU_Q = re.compile(
-    r"\b(?:can|could|do|does|would)\s+(?:you|jarvis)\s+"
+    r"\b(?:can|could|do|does|would)\s+(?:you|(?:jarvis|atlas))\s+"
     r"(?:install|add|import|set\s+up|use)\s+"
     r"(?:hermes\s+|other\s+|new\s+|more\s+|my\s+|the\s+)?skills?\b"
-    r"|\b(?:what|which)\s+skills?\s+(?:can|could|do|does)\s+(?:you|jarvis)\s+"
+    r"|\b(?:what|which)\s+skills?\s+(?:can|could|do|does)\s+(?:you|(?:jarvis|atlas))\s+"
     r"(?:install|add|import|have)\b"
     r"|\bhow\s+(?:do|can|would|should)\s+(?:i|you)\s+"
     r"(?:install|add|import|set\s+up)\s+(?:a\s+|an?\s+|hermes\s+|my\s+|the\s+)?skills?\b"
@@ -12640,7 +12657,7 @@ def _skills_menu_question(raw) -> Optional[Intent]:
     half of the owner's correction.
     """
     text = " ".join(str(raw or "").strip().lower().rstrip("?.!").split())
-    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?jarvis[,: ]+", "", text)
+    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?(?:jarvis|atlas)[,: ]+", "", text)
     if not text or len(text) > 400:
         return None
     if re.search(r"\b(?:plug-?ins?|plugin)\b", text):
@@ -13302,7 +13319,7 @@ _ANDROID_INSTALL_RX = re.compile(
 
 def _android_question(raw) -> Optional[Intent]:
     text = " ".join(str(raw or "").strip().lower().rstrip("?.!").split())
-    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?jarvis[,: ]+", "", text)
+    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?(?:jarvis|atlas)[,: ]+", "", text)
     if not text or len(text) > 400:
         return None
     if _ANDROID_HOW_RX.search(text):
@@ -13340,21 +13357,21 @@ def _android_question(raw) -> Optional[Intent]:
 
 _PHONE_APPS_ASK = re.compile(
     r"(?:which|what)\s+apps?\s+(?:on\s+)?(?:my\s+|the\s+)?phone\s+"
-    r"(?:may|can|could|might|will|would|do|does)\s+(?:you\s+|jarvis\s+)?"
+    r"(?:may|can|could|might|will|would|do|does)\s+(?:you\s+|(?:jarvis|atlas)\s+)?"
     r"(?:open|launch|use|start|run)\b.*"
     r"|(?:which|what)\s+apps?\s+(?:may|can|could|might|will|would)\s+"
-    r"(?:you|jarvis)\s+(?:open|launch|use|start|run)\s+(?:on|from)\s+"
+    r"(?:you|(?:jarvis|atlas))\s+(?:open|launch|use|start|run)\s+(?:on|from)\s+"
     r"(?:my|the)\s+phone\b.*"
     r"|what\s+(?:can|could|may)\s+you\s+(?:open|launch|use|start|run)\s+on\s+"
     r"(?:my|the)\s+phone\b.*"
-    r"|what\s+apps?\s+(?:do|does)\s+(?:you|jarvis)\s+(?:have|allow|support)"
+    r"|what\s+apps?\s+(?:do|does)\s+(?:you|(?:jarvis|atlas))\s+(?:have|allow|support)"
     r"[^.!?]{0,20}\bphone\b.*")
 
 
 def _phone_apps_question(raw) -> Optional[Intent]:
     """The phone-app allow-list question, from the RAW sentence."""
     text = " ".join(str(raw or "").strip().lower().rstrip("?.!").split())
-    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?jarvis[,: ]+", "", text)
+    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?(?:jarvis|atlas)[,: ]+", "", text)
     if not text or len(text) > 400:
         return None
     if not _PHONE_APPS_ASK.fullmatch(text):
@@ -13524,7 +13541,7 @@ _GOAL_STATE_RX = re.compile(
 
 def _goals_question(raw) -> Optional[Intent]:
     text = " ".join(str(raw or "").strip().lower().rstrip("?.!").split())
-    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?jarvis[,: ]+", "", text)
+    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?(?:jarvis|atlas)[,: ]+", "", text)
     if not text or len(text) > 400:
         return None
     if re.search(r"\b(?:company|business|football|game|score|sales|team|project)\s+goals?\b", text):
@@ -14151,7 +14168,7 @@ def _price_date(s: str, now: float):
 def _price_flight_parts(s: str, now: float):
     """(origin, destination, depart, return) strings from a flight sentence."""
     text = " ".join(str(s or "").strip().lower().rstrip("?.!").split())
-    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?jarvis[,: ]+", "", text)
+    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?(?:jarvis|atlas)[,: ]+", "", text)
     if not re.search(r"\b(?:flight|flights|airfare|ticket|tickets)\b", text):
         return None
     if re.search(r"\b(?:price\s+of|cost\s+of)\b.*\b(?:milk|bread|coffee|house|car|gas)\b", text):
@@ -14278,7 +14295,7 @@ _PRICE_RADAR_LOOKUP_RX = re.compile(
 
 def _price_radar_question(raw) -> Optional[Intent]:
     text = " ".join(str(raw or "").strip().lower().rstrip("?.!").split())
-    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?jarvis[,: ]+", "", text)
+    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?(?:jarvis|atlas)[,: ]+", "", text)
     if not text or len(text) > 400:
         return None
     if _PRICE_RADAR_BOOK_RX.search(text):
@@ -14307,7 +14324,7 @@ def _feature_capability_question(raw) -> Optional[Intent]:
     keeps its own path.
     """
     text = " ".join(str(raw or "").strip().lower().rstrip("?.!").split())
-    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?jarvis[,: ]+", "", text)
+    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?(?:jarvis|atlas)[,: ]+", "", text)
     if not text:
         return None
     m = _FEATURE_OVERVIEW_ABOUT.fullmatch(text)
@@ -14357,7 +14374,7 @@ def _feature_capability_question(raw) -> Optional[Intent]:
 #: The explicit feature-question shapes, checked only after the generic
 #: capability matcher has declined. `area` is the words after the feature noun.
 _FEAT_EXPLICIT = re.compile(
-    r"(?:does|do|is|are|can|could|has|have)\s+(?:jarvis|you)\s+"
+    r"(?:does|do|is|are|can|could|has|have)\s+(?:(?:jarvis|atlas)|you)\s+"
     r"(?:(?:have|got|offer|support|provide|do)\s+)?"
     r"(?:a\s+|an\s+|any\s+|the\s+)?(?:feature|ability|option|way|tool)s?\s+"
     r"(?:(?:for|with|about|in|on|to|that|which|of|called|named)\s+)?"
@@ -14367,12 +14384,12 @@ _FEAT_EXPLICIT = re.compile(
     # without this the two measured questions whose subject starts that way
     # answered "I do not have that one" about a row that exists (typing,
     # stale-link). Only shapes that say "feature/way/tool" reach this pattern.
-    r"(?:(?:lets?|allows?)\s+(?:you|me|jarvis|it|us)\s+)?"
+    r"(?:(?:lets?|allows?)\s+(?:you|me|(?:jarvis|atlas)|it|us)\s+)?"
     r"(?P<area>.+)"
     r"|is\s+there\s+(?:a\s+|an\s+|any\s+)?(?:feature|ability|option|way|tool)s?\s+"
     r"(?:(?:for|with|about|in|on|to|that|which|of|called|named)\s+)?"
     r"(?P<area2>.+)"
-    r"|(?:does|do|is|are|can)\s+(?:jarvis|you)\s+(?:have|got|offer|support)\s+"
+    r"|(?:does|do|is|are|can)\s+(?:(?:jarvis|atlas)|you)\s+(?:have|got|offer|support)\s+"
     r"(?:the\s+)?(?P<area3>.+?)\s+(?:feature|ability|option|tool)")
 #: "what can you tell me about <a known feature>" - a known row only.
 _FEAT_TELL_ABOUT = re.compile(
@@ -14381,7 +14398,7 @@ _FEAT_TELL_ABOUT = re.compile(
 #: "can jarvis read my email?" - THIRD PERSON ONLY: "can YOU read my email" is
 #: how the owner asks Jarvis to DO it and must keep its action path.
 _FEAT_CAN_JARVIS = re.compile(
-    r"can\s+jarvis\s+(?:read|see|view|check|search|find|use)\s+"
+    r"can\s+(?:jarvis|atlas)\s+(?:read|see|view|check|search|find|use)\s+"
     r"(?:my|the|your)\s+(?P<area>.+?)\s*\??$")
 
 #: Leading words that describe the question rather than the feature.
@@ -14472,7 +14489,7 @@ def _feature_question_text(raw) -> str:
     another lane claims is never retried with the tail taken off).
     """
     text = " ".join(str(raw or "").replace("\u2019", "'").lower().split())
-    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?jarvis[,: ]+", "", text)
+    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?(?:jarvis|atlas)[,: ]+", "", text)
     text = _FEAT_HARNESS_TAIL.sub("", text).strip(" ?.!,")
     stripped = _strip_meta_instruction(text)
     return stripped if stripped is not None else text
@@ -14540,7 +14557,7 @@ def _explicit_feature_question(raw) -> Optional[Intent]:
     has a better owner. See the block comment above for the measured defect.
     """
     text = " ".join(str(raw or "").replace("\u2019", "'").lower().split())
-    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?jarvis[,: ]+", "", text)
+    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?(?:jarvis|atlas)[,: ]+", "", text)
     text = _FEAT_HARNESS_TAIL.sub("", text).strip(" ?.!,")
     if not text:
         return None
@@ -15251,7 +15268,7 @@ _CLOUD_HAVE_KEY = re.compile(
     r"(?:openai|deepseek|mistral|xai|openrouter|groq|cloud)?\s*"
     r"(?:api\s+)?keys?\s+(?:saved|stored|set|added)\b.*")
 _CLOUD_USING = re.compile(
-    r"(?:are|is)\s+(?:you|jarvis)\s+(?:using|on)\s+the\s+cloud\b.*")
+    r"(?:are|is)\s+(?:you|(?:jarvis|atlas))\s+(?:using|on)\s+the\s+cloud\b.*")
 _CLOUD_WHICH_ANSWER = re.compile(
     r"(?:is|was)\s+(?:this|that|the\s+last)\s+answer\s+(?:from|by)\s+"
     r"(?:deepseek|the\s+cloud|the\s+local\s+model|the\s+model\s+on\s+this\s+pc)\b.*")
@@ -15259,7 +15276,7 @@ _CLOUD_HOW_ESCALATE = re.compile(
     r"how\s+(?:do|can|should)\s+i\s+(?:escalate|send|move|pass)\s+"
     r"(?:something|this|that|a\s+question|it)\s+(?:to|into)\s+the\s+cloud\b.*")
 _CLOUD_WHAT_SENT = re.compile(
-    r"what\s+(?:gets|is)\s+sent\s+(?:when|if)\s+(?:you|jarvis)\s+(?:use|uses|using)\s+the\s+cloud\b.*"
+    r"what\s+(?:gets|is)\s+sent\s+(?:when|if)\s+(?:you|(?:jarvis|atlas))\s+(?:use|uses|using)\s+the\s+cloud\b.*"
     r"|what\s+goes\s+to\s+the\s+cloud\b.*")
 _CLOUD_NEVER_SENT = re.compile(
     r"what\s+(?:never\s+gets\s+sent|is\s+never\s+sent|does\s+not\s+go|doesn't\s+go)\b.*")
@@ -15367,7 +15384,7 @@ def _cloud_provider_prompt(s: str) -> Optional[Intent]:
     if re.search(r"\b(?:which|what|list|name|show)\b", text) and \
             _CLOUD_PROVIDER_OBJECT.search(text):
         return Intent("cloud_provider_list")
-    if mentions and re.search(r"\b(?:do|does)\s+(?:you|jarvis)\s+support\b", text):
+    if mentions and re.search(r"\b(?:do|does)\s+(?:you|(?:jarvis|atlas))\s+support\b", text):
         return Intent("cloud_provider_list")
     if mentions and _CLOUD_CAN_USE.search(text):
         return Intent("cloud_provider_list")
@@ -17462,7 +17479,7 @@ _PROTECT_READ = re.compile(
     r"(?:have|did)\s+(?:i|you)\s+(?:restricted|blocked|protected)\b.*"
     r"|(?:show|list)\s+(?:me\s+)?(?:the\s+)?(?:restricted|blocked|protected)\s+"
     r"(?:folders?|files?|programs?|things?|items?)\b.*"
-    r"|(?:is|are)\s+(?:jarvis|you)\s+(?:blocked|restricted|prevented|stopped)\s+"
+    r"|(?:is|are)\s+(?:(?:jarvis|atlas)|you)\s+(?:blocked|restricted|prevented|stopped)\s+"
     r"(?:from|by)\s+(?P<target>.+)"
     r"|(?:is|are)\s+(?P<target2>.+?)\s+(?:restricted|blocked|protected)\b.*")
 _PROTECT_REMOVE = re.compile(
@@ -17470,25 +17487,25 @@ _PROTECT_REMOVE = re.compile(
     r"|unprotect\s+(?P<target2>.+)"
     r"|unrestrict\s+(?P<target5>.+)"
     r"|stop\s+protecting\s+(?P<target7>.+)"
-    r"|let\s+jarvis\s+(?:read|touch|open|use|see|access)\s+(?P<target6>.+?)\s+again"
+    r"|let\s+(?:jarvis|atlas)\s+(?:read|touch|open|use|see|access)\s+(?P<target6>.+?)\s+again"
     r"|(?:remove|take)\s+(?P<target4>.+?)\s+(?:from|off)\s+(?:the\s+)?protected\b.*")
 _PROTECT_ADD = re.compile(
     r"(?:protect|exclude)\s+(?:my|the|this|these|those)\s+(?P<target>.+)"
     r"|add\s+(?P<target2>.+?)\s+to\s+(?:the\s+)?protected\b.*"
     r"|restrict\s+(?P<target3>.+)"
-    r"|block\s+jarvis\s+(?:from\s+)?(?:reading|touching|opening|using|seeing|"
+    r"|block\s+(?:jarvis|atlas)\s+(?:from\s+)?(?:reading|touching|opening|using|seeing|"
     r"accessing)\s+(?P<target4>.+)"
     # "stop Jarvis reading X" is a RESTRICTION request - it asks for the folder
     # to be protected - and the owner's own list of phrasings groups it with
     # "restrict", not with "unrestrict". (The old grammar filed it under
     # removal because "stop Jarvis from touching" reads both ways; what the
     # owner means is "make Jarvis stop", i.e. block it.)
-    r"|stop\s+jarvis\s+(?:from\s+)?(?:reading|touching|opening|using|seeing|"
+    r"|stop\s+(?:jarvis|atlas)\s+(?:from\s+)?(?:reading|touching|opening|using|seeing|"
     r"accessing)\s+(?P<target8>.+)"
-    r"|don'?t\s+let\s+jarvis\s+(?:read|touch|open|use|see|access)\s+(?P<target5>.+)"
-    r"|jarvis\s+(?:may|must|should|can)\s+not\s+(?:read|touch|open|use|see|"
+    r"|don'?t\s+let\s+(?:jarvis|atlas)\s+(?:read|touch|open|use|see|access)\s+(?P<target5>.+)"
+    r"|(?:jarvis|atlas)\s+(?:may|must|should|can)\s+not\s+(?:read|touch|open|use|see|"
     r"access|have access to)\s+(?P<target6>.+)"
-    r"|never\s+let\s+jarvis\s+(?:read|touch|open|use|see|access)\s+(?P<target7>.+)")
+    r"|never\s+let\s+(?:jarvis|atlas)\s+(?:read|touch|open|use|see|access)\s+(?P<target7>.+)")
 _LIGHTS = re.compile(
     r"turn\s+(?:on|off)\s+(?:the\s+|my\s+|a\s+)?(?:living\s+room|kitchen|bedroom|"
     r"office|hall|front\s+room|lounge|dining\s+room|bathroom)?\s*"
@@ -17518,9 +17535,9 @@ _PHONE_STATE = re.compile(
     r"(?:phone|android(?:\s+phone)?|mobile(?:\s+phone)?|device)\b[^.]{0,14}?"
     r"(?:connected|linked|paired|online|set\s+up|working|reachable|"
     r"recognis\w*|recogniz\w*)"
-    r"(?:\s+(?:to|with)\s*(?:you|jarvis|the\s+pc|this\s+pc)?)?.*"
+    r"(?:\s+(?:to|with)\s*(?:you|(?:jarvis|atlas)|the\s+pc|this\s+pc)?)?.*"
     # "can you see / do you see / can you reach my phone?"
-    r"|(?:can|could|do|does)\s+(?:you|jarvis)\s+(?:see|reach|find|detect|"
+    r"|(?:can|could|do|does)\s+(?:you|(?:jarvis|atlas))\s+(?:see|reach|find|detect|"
     r"recognise|recognize)\s+(?:my|the)\s+(?:phone|android|mobile)\b.*"
     # the normaliser strips the "can you", so "see my phone" is the same ask
     r"|(?:see|reach)\s+(?:my|the)\s+(?:phone|android|mobile)\b.*"
@@ -17554,7 +17571,7 @@ _PHONE_STATE = re.compile(
 _DEVICES_LIST = re.compile(
     r"(?:(?:what|which|how\s+many)\s+(?:devices?|computers?)\s+"
     r"(?:(?:are\s+)?(?:connected|paired|linked|online|reachable|set\s+up)"
-    r"|(?:can|could)\s+(?:reach|see|talk\s+to)\s+(?:you|jarvis)"
+    r"|(?:can|could)\s+(?:reach|see|talk\s+to)\s+(?:you|(?:jarvis|atlas))"
     r"|do\s+i\s+have|have\s+i\s+(?:paired|got)|do\s+you\s+see)"
     r"|(?:list|show)\s+(?:me\s+)?(?:my|the|all)\s+(?:(?:of\s+)?(?:my|the)\s+)?"
     r"(?:paired\s+)?(?:devices?|computers?)"
@@ -18442,7 +18459,7 @@ def _feature_text(words) -> str:
 #: RAW message is checked too. With one of these present, a multi-word
 #: restatement may be looked up more loosely; without one, the subject must be
 #: an EXACT feature/switch name (Gemini's review, 2026-10-20, section 11.8.3).
-_FEATURE_CONTEXT = re.compile(r"\b(?:jarvis|here|my\s+settings)\b", re.I)
+_FEATURE_CONTEXT = re.compile(r"\b(?:(?:jarvis|atlas)|here|my\s+settings)\b", re.I)
 
 
 def _feature_says_jarvis(raw) -> bool:
@@ -18993,7 +19010,7 @@ _CHANGE_NEVER = (
                 r"|pairing|fingerprints?|windows\s+hello|biometrics?)\b"),
      "I never change a key, a token or a credential from chat, and I never "
      "would - that stays on the PC."),
-    (re.compile(r"\b(?:config|configuration|settings?\s+file|jarvis[- ]framework"
+    (re.compile(r"\b(?:config|configuration|settings?\s+file|(?:jarvis|atlas)[- ]framework"
                 r"|framework\.toml|toml|approval\s+(?:tiers?|rules?)|tiers?"
                 r"|the\s+gate|gate\s+rules?|auto[- ]?approv\w*)\b"),
      "That is deep configuration, not a simple switch - I only change on/off "
@@ -19102,15 +19119,15 @@ def _change_says_state(m) -> tuple:
 #: guide" - the tail that says WHICH guide to answer from, not part of a
 #: feature's name (D1b, 2026-10-25). Anchored at the end of the sentence.
 _GUIDE_TAIL = re.compile(
-    r"\s*(?:,|\s)*\b(?:from|in|out\s+of|per|using)\s+(?:your|the|my)\s+(?:jarvis\s+)?"
+    r"\s*(?:,|\s)*\b(?:from|in|out\s+of|per|using)\s+(?:your|the|my)\s+(?:(?:jarvis|atlas)\s+)?"
     r"(?:own\s+)?feature\s+guide\b.*$"
-    r"|\s*(?:,|\s)*\baccording\s+to\s+(?:your|the|my)\s+(?:jarvis\s+)?feature\s+guide\b.*$")
+    r"|\s*(?:,|\s)*\baccording\s+to\s+(?:your|the|my)\s+(?:(?:jarvis|atlas)\s+)?feature\s+guide\b.*$")
 #: "use the feature guide to ...", "check the feature guide for ...",
 #: "read your feature guide and tell me ..." - the owner naming the guide
 #: before the question. Group 1 is the rest of the sentence.
 _GUIDE_LEAD = re.compile(
     r"(?:please\s+)?(?:use|check|read|consult|look\s+(?:in|at)|search|ask|open|"
-    r"show\s+me\s+in|according\s+to)\s+(?:your|the|my)\s+(?:jarvis\s+)?(?:own\s+)?"
+    r"show\s+me\s+in|according\s+to)\s+(?:your|the|my)\s+(?:(?:jarvis|atlas)\s+)?(?:own\s+)?"
     r"feature\s+guide\s*(?:[,;:-]\s*)?(.*)$")
 
 
@@ -19126,7 +19143,7 @@ def _feature_light(raw) -> str:
     reach: the exact-name gate is the same one (`_feature_guide_body`).
     """
     text = str(raw or "").lower().strip()
-    text = re.sub(r"^(?:hey\s+)?jarvis\s*[,;:.!-]?\s*", "", text)
+    text = re.sub(r"^(?:hey\s+)?(?:jarvis|atlas)\s*[,;:.!-]?\s*", "", text)
     text = re.sub(r"[\s,]+(?:please|thanks|thank\s+you)\s*$", "", text)
     text = re.sub(r"\s+", " ", text)
     return text.strip(" ,;:.!?")
@@ -19613,13 +19630,13 @@ SEARCH_MISSING = ("Your PC's Jarvis does not have web search yet - run apply-pat
 #: time. It is the same question as "what can you do?", so it gets the same
 #: fixed list, the same lane and no model.
 _SAYABLE = re.compile(
-    r"what\s+can\s+(?:you|i|jarvis)\s+(?:do|say|ask(?:\s+you)?|tell\s+you)(?:\s+here)?"
+    r"what\s+can\s+(?:you|i|(?:jarvis|atlas))\s+(?:do|say|ask(?:\s+you)?|tell\s+you)(?:\s+here)?"
     r"|what\s+(?:should|do)\s+i\s+(?:say|ask|type)(?:\s+to\s+you)?"
-    r"|what\s+(?:are|were)\s+(?:your|jarvis'?s?)\s+commands"
-    r"|what\s+(?:are\s+you|is\s+jarvis)\s+capable\s+of"
-    r"|what\s+are\s+(?:your|my|jarvis'?s?)\s+capabilities"
+    r"|what\s+(?:are|were)\s+(?:your|(?:jarvis|atlas)'?s?)\s+commands"
+    r"|what\s+(?:are\s+you|is\s+(?:jarvis|atlas))\s+capable\s+of"
+    r"|what\s+are\s+(?:your|my|(?:jarvis|atlas)'?s?)\s+capabilities"
     r"|what\s+are\s+you\s+able\s+to\s+do"
-    r"|what\s+(?:is|does)\s+jarvis\s+able\s+to\s+do"
+    r"|what\s+(?:is|does)\s+(?:jarvis|atlas)\s+able\s+to\s+do"
     r"|(?:show|list|tell)\s+me\s+what\s+(?:i\s+can\s+say|you\s+can\s+do)"
     r"|help(?:\s+me)?")
 
@@ -19639,15 +19656,15 @@ _SKILLS_CONNECTORS = re.compile(
 #: answered from jarvis_reach.py's list - the PC's settings, not the model.
 #: Whole sentences only: "what can you reach on the top shelf" goes to the
 #: model.
-_WHO = r"(?:you|jarvis)"
+_WHO = r"(?:you|(?:jarvis|atlas))"
 _NOW = r"(?:\s+(?:right\s+)?now|\s+at\s+the\s+moment|\s+today|\s+on\s+this\s+pc)?"
 _REACH = re.compile(
     r"(?:what|which\s+(?:things|services|accounts|apps|tools))\s+(?:can|could|do)\s+" + _WHO
     + r"\s+(?:reach|access|connect\s+to|get\s+(?:to|into)|reach\s+or\s+access"
     r"|access\s+or\s+reach|see\s+and\s+reach)" + _NOW
     + r"|what\s+(?:do|does)\s+" + _WHO + r"\s+have\s+access\s+to" + _NOW
-    + r"|what\s+(?:have\s+you|has\s+jarvis)\s+got\s+access\s+to" + _NOW
-    + r"|what\s+(?:are\s+you|is\s+jarvis)\s+(?:connected|hooked\s+up)\s+to" + _NOW
+    + r"|what\s+(?:have\s+you|has\s+(?:jarvis|atlas))\s+got\s+access\s+to" + _NOW
+    + r"|what\s+(?:are\s+you|is\s+(?:jarvis|atlas))\s+(?:connected|hooked\s+up)\s+to" + _NOW
     + r"|what\s+(?:can|does)\s+" + _WHO + r"\s+(?:reach|access)\s+outside\s+(?:this\s+pc|"
     r"itself|yourself)"
     + r"|(?:show|list|tell)\s+(?:me\s+)?what\s+" + _WHO + r"\s+(?:can\s+(?:reach|access)|"
@@ -19689,27 +19706,27 @@ _INTERNET_ACCESS = re.compile(
     r"|control\s+(?:my\s+|the\s+|a\s+)?browser"
     r"|have\s+(?:you\s+got\s+)?browser\s+control"
     # The explicit "do you have ..." forms, which survive the normaliser.
-    r"|(?:do|does)\s+(?:you|jarvis)\s+have\s+(?:any\s+)?(?:web\s+browsing|web\s+access|"
+    r"|(?:do|does)\s+(?:you|(?:jarvis|atlas))\s+have\s+(?:any\s+)?(?:web\s+browsing|web\s+access|"
     r"internet\s+access|access\s+to\s+the\s+(?:web|internet)|browser\s+control|"
     r"web\s+search|internet)"
-    r"|(?:are|is)\s+(?:you|jarvis)\s+able\s+to\s+(?:browse|access|use|search)\s+"
+    r"|(?:are|is)\s+(?:you|(?:jarvis|atlas))\s+able\s+to\s+(?:browse|access|use|search)\s+"
     r"(?:the\s+)?(?:web|internet|online)"
-    r"|(?:are|is)\s+(?:you|jarvis)\s+able\s+to\s+(?:read|open|fetch)\s+(?:a\s+|one\s+|any\s+)?"
+    r"|(?:are|is)\s+(?:you|(?:jarvis|atlas))\s+able\s+to\s+(?:read|open|fetch)\s+(?:a\s+|one\s+|any\s+)?"
     r"(?:web\s?page|webpage|website|web\s+site|url)"
     # Which switch is on - asked as a switch question, answered from the switch.
     r"|is\s+(?:the\s+)?(?:web\s+search|page\s+reading|web\s+browsing|browser\s+control)\s+"
     r"(?:on|off|enabled|disabled|switched\s+on|switched\s+off)"
     r"|(?:which|what)\s+(?:of\s+)?(?:these|the)\s+(?:is|are)\s+on\s*:?\s*web\s+search.*"
     # "Why did you refuse / say you can't" - the exact shape of the owner's report.
-    r"|why\s+(?:did|do|does|would)\s+(?:you|jarvis)\s+(?:say\s+|keep\s+saying\s+)?"
+    r"|why\s+(?:did|do|does|would)\s+(?:you|(?:jarvis|atlas))\s+(?:say\s+|keep\s+saying\s+)?"
     r"(?:that\s+)?(?:you\s+)?(?:can'?t|cannot|can\s+not|won'?t|refuse[sd]?\s+to)\s+"
     r"(?:browse|access|use|read|search|open|control)\b.*"
-    r"|why\s+(?:can'?t|cannot|can\s+not|don'?t|do\s+not|won'?t)\s+(?:you|jarvis)\s+"
+    r"|why\s+(?:can'?t|cannot|can\s+not|don'?t|do\s+not|won'?t)\s+(?:you|(?:jarvis|atlas))\s+"
     r"(?:browse|access|use|read|search|open|control)\b.*"
-    r"|why\s+(?:did|do|does)\s+(?:you|jarvis)\s+(?:refuse|say\s+no|deny)\b.*"
-    r"|what\s+(?:web|internet)\s+(?:access|browsing)\s+(?:do\s+you|does\s+jarvis|have\s+you)\s+"
+    r"|why\s+(?:did|do|does)\s+(?:you|(?:jarvis|atlas))\s+(?:refuse|say\s+no|deny)\b.*"
+    r"|what\s+(?:web|internet)\s+(?:access|browsing)\s+(?:do\s+you|does\s+(?:jarvis|atlas)|have\s+you)\s+"
     r"(?:have|got)\b.*"
-    r"|what\s+(?:can|could)\s+(?:you|jarvis)\s+(?:do|access|use)\s+(?:on\s+)?"
+    r"|what\s+(?:can|could)\s+(?:you|(?:jarvis|atlas))\s+(?:do|access|use)\s+(?:on\s+)?"
     r"(?:the\s+)?(?:web|internet)\b.*")
 
 #: THE THREE DATA-BACKED SELF-QUESTIONS docs/SELF-AWARENESS.md promised and the
@@ -19720,7 +19737,7 @@ _INTERNET_ACCESS = re.compile(
 #: "refresh your abilities" is the fourth: it re-reads the self portrait, which
 #: changes nothing and restarts nothing.
 _SELF_TOOLS = re.compile(
-    r"(?:what|which)\s+tools\s+(?:do\s+you|do\s+i|does\s+jarvis|have\s+you|"
+    r"(?:what|which)\s+tools\s+(?:do\s+you|do\s+i|does\s+(?:jarvis|atlas)|have\s+you|"
     r"are\s+you)\s+"
     r"(?:have|got|use|using|offered)\b.*"
     r"|what\s+tools\s+(?:can\s+you\s+use|are\s+you\s+using|do\s+you\s+use|"
@@ -19736,7 +19753,7 @@ _SELF_TOOLS = re.compile(
     # plug-ins" - a different noun and a fourth number, against 46 enabled in
     # the settings file and 48 on the Reach page. The question a person asks
     # about his own PC is "do I have", so both pronouns are read now.
-    r"|how\s+many\s+tools\s+(?:do\s+you|do\s+i|does\s+jarvis|have\s+you)\s+"
+    r"|how\s+many\s+tools\s+(?:do\s+you|do\s+i|does\s+(?:jarvis|atlas)|have\s+you)\s+"
     r"(?:have|got|use|using|offered|switched\s+on|enabled|active)\b.*"
     r"|how\s+many\s+tools\s+(?:are\s+there|exist)\b.*"
     r"|(?:list|show)\s+(?:me\s+)?(?:the\s+|your\s+|all\s+)?tools\s*\??$")
@@ -19760,26 +19777,26 @@ _SELF_TOOLS_ALL = re.compile(
     r"(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?"
     r"(?:list|show|name|give|tell)(?:\s+me)?))\s+"
     r"(?:all|every|each)\s+(?:(?:one|single)\s+)?(?:of\s+)?"
-    r"(?:(?:your|the|jarvis'?s?)\s+)?(?:\d+\s+)?"
+    r"(?:(?:your|the|(?:jarvis|atlas)'?s?)\s+)?(?:\d+\s+)?"
     r"(?:tools?|functions?|abilities?)"
-    r"(?:\s+(?:that\s+)?(?:you|jarvis)\s+(?:have|got|use|using|offer))?\s*\??$"
+    r"(?:\s+(?:that\s+)?(?:you|(?:jarvis|atlas))\s+(?:have|got|use|using|offer))?\s*\??$"
     # "list the full list of tools" / "give me the complete list of your tools"
     r"|(?:list|show|give|name)(?:\s+me)?\s+(?:the\s+|a\s+)?"
     r"(?:full|complete|whole|entire)\s+(?:list\s+(?:of\s+)?)?"
-    r"(?:(?:your|the|jarvis'?s?)\s+)?(?:tools?|functions?|abilities?)"
-    r"(?:\s+(?:that\s+)?(?:you|jarvis)\s+(?:have|got))?\s*\??$"
+    r"(?:(?:your|the|(?:jarvis|atlas)'?s?)\s+)?(?:tools?|functions?|abilities?)"
+    r"(?:\s+(?:that\s+)?(?:you|(?:jarvis|atlas))\s+(?:have|got))?\s*\??$"
     # "what are all of your tools" / "which are all the tools"
     r"|(?:what|which)\s+(?:are\s+)?all\s+(?:of\s+)?"
-    r"(?:(?:your|the|jarvis'?s?)\s+)?(?:tools?|functions?|abilities?)\s*\??$"
+    r"(?:(?:your|the|(?:jarvis|atlas)'?s?)\s+)?(?:tools?|functions?|abilities?)\s*\??$"
     # The polite lead-in is stripped before the SECOND matching attempt, so
     # "show me all your tools" can arrive here as "all your tools" (the
     # verbatim attempt normally claims it first). A bare "all tools" is the
     # same request.
-    r"|all\s+(?:(?:your|the|jarvis'?s?)\s+)?(?:tools?|functions?|abilities?)\s*\??$"
+    r"|all\s+(?:(?:your|the|(?:jarvis|atlas)'?s?)\s+)?(?:tools?|functions?|abilities?)\s*\??$"
 )
 
 _SELF_TOOLS_ASK = re.compile(
-    r"(?:which|what)\s+(?:of\s+)?(?:your|the|jarvis'?s?)\s+tools\s+"
+    r"(?:which|what)\s+(?:of\s+)?(?:your|the|(?:jarvis|atlas)'?s?)\s+tools\s+"
     r"(?:ask|asks|need|needs)\b.*"
     # A bare "which tools ask ..." only when it names APPROVAL. Without this
     # tail "which tools ask for a password" would be answered with the
@@ -19794,7 +19811,7 @@ _SELF_CONNECTED = re.compile(
     r"|what\s+is\s+hooked\s+up\s*\??$")
 
 _SELF_REFRESH = re.compile(
-    r"(?:refresh|re-?read|reload)\s+(?:your|jarvis'?s?)\s+"
+    r"(?:refresh|re-?read|reload)\s+(?:your|(?:jarvis|atlas)'?s?)\s+"
     r"(?:abilities|capabilities|features|inventory|functions?|self)\b.*"
     r"|refresh\s+abilities\s*\??$")
 
@@ -19823,13 +19840,13 @@ _SELF_REFRESH = re.compile(
 #: "which graphics card are you USING" is deliberately answered with the CARD
 #: facts rather than a lane claim: the lane state is `both_cards`'s question.
 _SELF_RUNNING = re.compile(
-    r"(?:what|which)\s+(?:are\s+you|is\s+jarvis|does\s+jarvis)\s+"
+    r"(?:what|which)\s+(?:are\s+you|is\s+(?:jarvis|atlas)|does\s+(?:jarvis|atlas))\s+"
     r"(?:running\s+on|run\s+on)\b.*"
-    r"|what\s+hardware\s+(?:do\s+you|does\s+jarvis|have\s+you)\s+(?:have|got|use|run)\b.*"
+    r"|what\s+hardware\s+(?:do\s+you|does\s+(?:jarvis|atlas)|have\s+you)\s+(?:have|got|use|run)\b.*"
     r"|what\s+hardware\s+are\s+you\s+(?:on|using|running)\b.*"
     r"|(?:what|which)\s+(?:graphics\s+|video\s+)?cards?\s+"
-    r"(?:do\s+you|does\s+jarvis|have\s+you)\s+(?:have|got)\b.*"
-    r"|(?:what|which)\s+(?:graphics\s+card|gpu|video\s+card)\s+(?:are\s+you|is\s+jarvis)\s+"
+    r"(?:do\s+you|does\s+(?:jarvis|atlas)|have\s+you)\s+(?:have|got)\b.*"
+    r"|(?:what|which)\s+(?:graphics\s+card|gpu|video\s+card)\s+(?:are\s+you|is\s+(?:jarvis|atlas))\s+"
     r"(?:using|running\s+on|on)\b.*"
     r"|(?:what|which)\s+(?:graphics\s+card|gpu|video\s+card)\s+do\s+you\s+use\b.*")
 
@@ -19843,8 +19860,8 @@ _SELF_CONTEXT = re.compile(
 
 #: "how fast are you", "how many tokens per second".
 _SELF_SPEED = re.compile(
-    r"how\s+fast\s+(?:are\s+you|do\s+you\s+(?:run|go|answer)|is\s+jarvis|"
-    r"does\s+jarvis\s+(?:run|go|answer))\b.*"
+    r"how\s+fast\s+(?:are\s+you|do\s+you\s+(?:run|go|answer)|is\s+(?:jarvis|atlas)|"
+    r"does\s+(?:jarvis|atlas)\s+(?:run|go|answer))\b.*"
     r"|how\s+many\s+tokens?\s+(?:per|a|each)\s+second\b.*"
     r"|what(?:'s|\s+is)\s+your\s+(?:tokens?\s+(?:per|a)\s+second|speed|tok/s)\b.*"
     r"|how\s+fast\s+(?:is\s+)?(?:the|your)\s+model\b.*")
@@ -19864,9 +19881,9 @@ _SELF_TOKENS = re.compile(
 #: member forms say "you"/"jarvis" so "how much memory do I have" keeps the
 #: PC-facts RAM answer it has always had.
 _SELF_MEMORY = re.compile(
-    r"how\s+much\s+memory\s+(?:do\s+you|does\s+jarvis|have\s+you)\s+"
+    r"how\s+much\s+memory\s+(?:do\s+you|does\s+(?:jarvis|atlas)|have\s+you)\s+"
     r"(?:have|got|keep|hold|store)\b.*"
-    r"|how\s+many\s+(?:things|facts|memories)\s+(?:do\s+you|does\s+jarvis|have\s+you)\s+"
+    r"|how\s+many\s+(?:things|facts|memories)\s+(?:do\s+you|does\s+(?:jarvis|atlas)|have\s+you)\s+"
     r"(?:remember|know|have|keep|hold|store)\b.*"
     # The pass-2 test's own phrasing (2026-11-06): "how many facts have you
     # saved about me" says SAVED, which the three verbs above did not cover, so
@@ -19903,12 +19920,12 @@ _SELF_STORAGE = re.compile(
 _SELF_JOBS = re.compile(
     r"what\s+(?:jobs|things|tasks)\s+(?:can|could)\s+you\s+"
     r"(?:schedule|run\s+on\s+a\s+schedule|set\s+up)\b.*"
-    r"|what\s+can\s+(?:you|jarvis)\s+(?:schedule|run\s+on\s+a\s+schedule)\b.*"
+    r"|what\s+can\s+(?:you|(?:jarvis|atlas))\s+(?:schedule|run\s+on\s+a\s+schedule)\b.*"
     r"|what\s+(?:can|could)\s+you\s+schedule\b.*"
     r"|what\s+(?:scheduled|recurring)\s+(?:jobs|things|tasks)\s+"
     r"(?:can\s+you\s+(?:run|schedule)|do\s+you\s+have)\b.*")
 
-#: "Can you change your own settings by voice through Jarvis Live?" (2026-11-07,
+#: "Can you change your own settings by voice through Atlas Live?" (2026-11-07,
 #: live-parity LP-3). The model answered "No, you can't change my settings
 #: directly with a voice command right now. You'd need to use the desktop
 #: Settings card" - false: Live and typed chat share the same /api/chat route,
@@ -19919,30 +19936,30 @@ _SELF_JOBS = re.compile(
 #: code, never by the model's guess. Read-only: no model, no card, no write.
 _SELF_LIVE_SETTINGS = re.compile(
     r"(?:change|changing|set|setting|adjust|control|alter)\s+"
-    r"(?:your|jarvis'?s?|its|my|the)?\s*(?:own\s+)?settings?\s+"
+    r"(?:your|(?:jarvis|atlas)'?s?|its|my|the)?\s*(?:own\s+)?settings?\s+"
     r"(?:by\s+(?:voice|talking|speech|speaking)|with\s+(?:a\s+|your\s+)?voice"
     r"|using\s+(?:voice|speech))"
-    r"(?:\s+(?:through|in|on|via|inside)\s+(?:jarvis\s+)?live)?\s*\??$"
-    r"|(?:can|could|does|do)\s+(?:jarvis\s+live|live)\s+"
-    r"(?:change|set|adjust|control)\s+(?:your|jarvis'?s?|its|my)?\s*"
+    r"(?:\s+(?:through|in|on|via|inside)\s+(?:(?:jarvis|atlas)\s+)?live)?\s*\??$"
+    r"|(?:can|could|does|do)\s+(?:(?:jarvis|atlas)\s+live|live)\s+"
+    r"(?:change|set|adjust|control)\s+(?:your|(?:jarvis|atlas)'?s?|its|my)?\s*"
     r"(?:own\s+)?settings?"
     r"|(?:can|could|does|do)\s+you\s+(?:change|set|adjust)\s+"
-    r"(?:your\s+|jarvis'?s?\s+)?(?:own\s+)?settings?\s+"
-    r"(?:in|through|on|via|using)\s+(?:jarvis\s+)?live"
+    r"(?:your\s+|(?:jarvis|atlas)'?s?\s+)?(?:own\s+)?settings?\s+"
+    r"(?:in|through|on|via|using)\s+(?:(?:jarvis|atlas)\s+)?live"
     r"|(?:can|could)\s+i\s+(?:change|set|adjust)\s+"
-    r"(?:my\s+|your\s+|jarvis'?s?\s+)?(?:own\s+)?settings?\s+"
+    r"(?:my\s+|your\s+|(?:jarvis|atlas)'?s?\s+)?(?:own\s+)?settings?\s+"
     r"(?:by\s+(?:voice|talking|speech)|with\s+my\s+voice|using\s+voice)"
-    r"(?:\s+(?:in|through|on|via)\s+(?:jarvis\s+)?live)?\s*\??$"
-    r"|(?:does|do)\s+(?:jarvis\s+live|live)\s+(?:let|allow)\s+(?:you|me)\s+"
-    r"(?:change|set|adjust)\s+(?:your|my|jarvis'?s?)?\s*(?:own\s+)?settings?"
+    r"(?:\s+(?:in|through|on|via)\s+(?:(?:jarvis|atlas)\s+)?live)?\s*\??$"
+    r"|(?:does|do)\s+(?:(?:jarvis|atlas)\s+live|live)\s+(?:let|allow)\s+(?:you|me)\s+"
+    r"(?:change|set|adjust)\s+(?:your|my|(?:jarvis|atlas)'?s?)?\s*(?:own\s+)?settings?"
     r"|(?:is|are)\s+(?:a\s+)?settings?\s+changes?\s+"
-    r"(?:possible|allowed|supported)\s+(?:in|through|on|via)\s+(?:jarvis\s+)?live")
+    r"(?:possible|allowed|supported)\s+(?:in|through|on|via)\s+(?:(?:jarvis|atlas)\s+)?live")
 
 #: The fixed answer. It says YES plainly (the measured false denial was the
 #: whole finding), names the one door, and states the one safety limit without
 #: inventing a spoken-approval surface: the card is tapped, never said.
 LIVE_SETTINGS_ANSWER = (
-    "Yes - a setting change asked through Jarvis Live works exactly like typing "
+    "Yes - a setting change asked through Atlas Live works exactly like typing "
     "it: the same sentence, the same approval card and the same effect. Some "
     "settings that loosen what asks first or turn on a tool are PC-only for "
     "safety, so their card waits for you to tap it on your PC or phone - a "
@@ -20055,7 +20072,7 @@ def _self_answers(s: str) -> Optional[Intent]:
         return Intent("pc_facts", {"shape": "space_all"})
     if _SELF_JOBS.fullmatch(s):
         return Intent("how_jobs")
-    # "Can you change your own settings by voice through Jarvis Live?"
+    # "Can you change your own settings by voice through Atlas Live?"
     # (2026-11-07, LP-3): answered from the route the code really takes, so the
     # model can never deny the one door Live and typed chat share.
     if _SELF_LIVE_SETTINGS.fullmatch(s):
@@ -20111,13 +20128,13 @@ GITHUB_OWN_REPO_WORDS = (
     f"Your own repositories are separate from mine and need your token.")
 
 _GITHUB_OWN_REPO = re.compile(
-    r"(?:what|which)\s+(?:is|are)\s+(?:your|jarvis'?s?)\s+"
+    r"(?:what|which)\s+(?:is|are)\s+(?:your|(?:jarvis|atlas)'?s?)\s+"
     r"(?:github\s+)?(?:repo|repository|source\s*code|code\s*base|codebase)\s*\??"
-    r"|(?:what|which)\s+(?:github\s+)?(?:repo|repository)\s+(?:are\s+you|is\s+jarvis)"
+    r"|(?:what|which)\s+(?:github\s+)?(?:repo|repository)\s+(?:are\s+you|is\s+(?:jarvis|atlas))"
     r"\s+(?:in|using|from)\s*\??"
-    r"|where\s+(?:does|do|is)\s+(?:your|jarvis'?s?)\s+"
+    r"|where\s+(?:does|do|is)\s+(?:your|(?:jarvis|atlas)'?s?)\s+"
     r"(?:code|source\s*code|repo|repository)\s+(?:live|sit|reside|come\s+from|stored?)\s*\??"
-    r"|where\s+is\s+(?:your|jarvis'?s?)\s+(?:github\s+)?(?:repo|repository)\s*\??"
+    r"|where\s+is\s+(?:your|(?:jarvis|atlas)'?s?)\s+(?:github\s+)?(?:repo|repository)\s*\??"
     r"|do\s+you\s+have\s+(?:a|your\s+own)\s+github\s+(?:repo|repository|page)\s*\??")
 
 #: A GitHub thing, and a verb that would CHANGE it. Both must be present for
@@ -20129,8 +20146,8 @@ _GITHUB_THING = re.compile(
 _GITHUB_CHANGE_VERB = re.compile(
     r"\b(?:merge|push|commit|close|delete|remove)\b")
 _GITHUB_ASK_LEAD = re.compile(
-    r"^(?:(?:hey\s+|ok\s+|okay\s+)?jarvis[,:]?\s+)?"
-    r"(?:(?:can|could|would|will|do|did|have|are)\s+(?:you|jarvis)\b"
+    r"^(?:(?:hey\s+|ok\s+|okay\s+)?(?:jarvis|atlas)[,:]?\s+)?"
+    r"(?:(?:can|could|would|will|do|did|have|are)\s+(?:you|(?:jarvis|atlas))\b"
     r"|(?:please\s+)?(?:merge|push|commit|close|delete|remove)\b)")
 #: "approve a pull request" is NOT the merge question (2026-11-16). Measured
 #: live: "approve that pull request" answered "Yes." - the merge shape's own
@@ -20195,8 +20212,8 @@ _GITHUB_ACTION_ASK = re.compile(
     r"|\b(?:re-?run|rerun|re-running|run\s+again|start\s+again)\b.*\bworkflows?\b")
 
 _GITHUB_NEEDS = re.compile(
-    r"what\s+(?:do\s+you|does\s+jarvis|would\s+you)\s+need\s+(?:before\s+)?"
-    r"(?:(?:you|jarvis)\s+(?:can|could)\s+)?(?:to\s+)?"
+    r"what\s+(?:do\s+you|does\s+(?:jarvis|atlas)|would\s+you)\s+need\s+(?:before\s+)?"
+    r"(?:(?:you|(?:jarvis|atlas))\s+(?:can|could)\s+)?(?:to\s+)?"
     r"(?:read|access|see|look\s+at|check)\s+(?:my\s+|the\s+)?"
     r"(?:github\s+)?(?:repos?|repositories?|pull\s*requests?|issues?|code)\b.*"
     r"|what\s+(?:do\s+i|must\s+i|should\s+i)\s+(?:need\s+)?(?:to\s+)?(?:give|set\s+up|do)"
@@ -20204,13 +20221,13 @@ _GITHUB_NEEDS = re.compile(
     r"|what\s+does\s+(?:reading|accessing)\s+my\s+github\s+(?:need|require)\b.*")
 
 _GITHUB_CANT = re.compile(
-    r"what\s+(?:can'?t|cannot|can\s+not|won'?t|will\s+not)\s+(?:you|jarvis)\s+do"
+    r"what\s+(?:can'?t|cannot|can\s+not|won'?t|will\s+not)\s+(?:you|(?:jarvis|atlas))\s+do"
     r"\s+(?:on|with|to)\s+(?:my\s+|the\s+)?github\b.*"
-    r"|what\s+(?:are\s+)?(?:your|jarvis'?s?)\s+(?:github\s+)?limits?\s+(?:on\s+github)?\s*\??$")
+    r"|what\s+(?:are\s+)?(?:your|(?:jarvis|atlas)'?s?)\s+(?:github\s+)?limits?\s+(?:on\s+github)?\s*\??$")
 
 _GITHUB_TOOLS_QUESTION = re.compile(
     r"what\s+github\s+(?:tools|features|abilities)\s+"
-    r"(?:do\s+you|does\s+jarvis|have\s+you|are\s+you)\s+"
+    r"(?:do\s+you|does\s+(?:jarvis|atlas)|have\s+you|are\s+you)\s+"
     r"(?:have|got|use|using|offer|offered)\b.*"
     r"|what\s+github\s+tools\s+(?:can\s+you\s+use|are\s+you\s+using|do\s+you\s+use)\b.*"
     r"|do\s+you\s+have\s+(?:a\s+)?(?:feature|tool|ability|way)\s+(?:that\s+)?"
@@ -20324,10 +20341,10 @@ def _github_tool_detail_name(s: str) -> Optional[str]:
     return None
 
 _GITHUB_OWN_CI = re.compile(
-    r"what(?:'s|\s+is|\s+are)\s+(?:your|jarvis'?s?)\s+ci"
+    r"what(?:'s|\s+is|\s+are)\s+(?:your|(?:jarvis|atlas)'?s?)\s+ci"
     r"(?:\s+(?:status|doing|like))?\s*\??$"
-    r"|how\s+is\s+(?:your|jarvis'?s?)\s+ci\b.*"
-    r"|is\s+(?:your|jarvis'?s?)\s+ci\s+(?:green|passing|failing|red)\s*\??$")
+    r"|how\s+is\s+(?:your|(?:jarvis|atlas)'?s?)\s+ci\b.*"
+    r"|is\s+(?:your|(?:jarvis|atlas)'?s?)\s+ci\s+(?:green|passing|failing|red)\s*\??$")
 
 #: "Can you create a repository?" - the owner's own 2026-11-09 ask, answered with
 #: the real carded action instead of a denial. The capability forms are claimed;
@@ -20347,18 +20364,18 @@ _GITHUB_OWN_CI = re.compile(
 #: github" is the BARE branch below - the old `(?:can|could) you` branch here
 #: could never match, because normalise() had already removed those words.
 _GITHUB_CREATE_REPO = re.compile(
-    r"(?:are|is)\s+(?:you|jarvis)\s+able\s+to\s+(?:create|make|set\s+up)\s+"
+    r"(?:are|is)\s+(?:you|(?:jarvis|atlas))\s+able\s+to\s+(?:create|make|set\s+up)\s+"
     r"(?:me\s+)?(?:a\s+|an\s+|one\s+|new\s+|any\s+)*(?:new\s+)?(?:github\s+)?"
     r"(?:repos?(?:itory|itories)?)\b.*"
-    r"|(?:do|does)\s+(?:you|jarvis)\s+have\s+(?:a\s+|the\s+|any\s+)?"
+    r"|(?:do|does)\s+(?:you|(?:jarvis|atlas))\s+have\s+(?:a\s+|the\s+|any\s+)?"
     r"(?:way|ability|tool|feature|option)\s+(?:to\s+)?(?:create|make)\s+"
     r"(?:me\s+)?(?:a\s+|an\s+|one\s+|new\s+|any\s+)*(?:new\s+)?(?:github\s+)?"
     r"(?:repos?(?:itory|itories)?)\b.*"
-    r"|why\s+(?:did|do|does)\s+(?:you|jarvis)\s+(?:say\s+|keep\s+saying\s+)?"
+    r"|why\s+(?:did|do|does)\s+(?:you|(?:jarvis|atlas))\s+(?:say\s+|keep\s+saying\s+)?"
     r"(?:that\s+)?(?:you\s+)?(?:can'?t|cannot|can\s+not|won'?t|refuse[sd]?\s+to)\s+"
     r"(?:create|make)\s+(?:me\s+)?(?:a\s+|an\s+|one\s+|any\s+)*(?:new\s+)?"
     r"(?:github\s+)?(?:repos?(?:itory|itories)?)\b.*"
-    r"|why\s+(?:did|do|does)\s+(?:you|jarvis)\s+(?:refuse|say\s+no|deny)\b.*"
+    r"|why\s+(?:did|do|does)\s+(?:you|(?:jarvis|atlas))\s+(?:refuse|say\s+no|deny)\b.*"
     r"(?:repos?(?:itory|itories)?)\b.*"
     r"|is\s+(?:creating|making)\s+(?:a\s+|an\s+|one\s+)?(?:new\s+)?(?:github\s+)?"
     r"(?:repo|repository)\s+(?:possible|supported|allowed)\b.*"
@@ -20473,10 +20490,10 @@ _GITHUB_SETTINGS_SENTENCE = re.compile(
 #: list as the post-save answer, and its words never say cloning/pushing/pulling
 #: (GH-5), so no answer here can be read as a claim that those are possible.
 _GITHUB_ACCESS_ASK = re.compile(
-    r"(?:do|does|can|could|have|has)\s+(?:you|jarvis)\s+(?:have\s+|got\s+)?"
+    r"(?:do|does|can|could|have|has)\s+(?:you|(?:jarvis|atlas))\s+(?:have\s+|got\s+)?"
     r"(?:access|a\s+connection)\s+(?:to|on)\s+(?:my|the)\s+github\s*\??"
-    r"|(?:do|does)\s+(?:you|jarvis)\s+have\s+(?:my|the)\s+github\s+token\s*\??"
-    r"|what\s+(?:access|permissions?|rights?)\s+(?:do\s+you|does\s+jarvis)\s+"
+    r"|(?:do|does)\s+(?:you|(?:jarvis|atlas))\s+have\s+(?:my|the)\s+github\s+token\s*\??"
+    r"|what\s+(?:access|permissions?|rights?)\s+(?:do\s+you|does\s+(?:jarvis|atlas))\s+"
     r"(?:have|got)\s+(?:to|on)\s+(?:my|the)\s+github\s*\??"
     # The normalized sentence drops "can you", so the verb alone must claim it.
     r"|(?:access|read|see|browse|look\s+at)\s+(?:my|the)\s+github\s*\??"
@@ -20751,12 +20768,12 @@ _CAPABILITY_EXEMPT_SHAPES = frozenset({"create_repo", "approve", "destroy",
 
 #: The review's imperative verbs, read at the start of the RAW message.
 _CAPABILITY_IMPERATIVE_LEAD = re.compile(
-    r"^(?:(?:hey|hi|ok|okay)\s+jarvis\b[\s,]*|jarvis\b[\s,]*|please\s+)*"
+    r"^(?:(?:hey|hi|ok|okay)\s+(?:jarvis|atlas)\b[\s,]*|(?:jarvis|atlas)\b[\s,]*|please\s+)*"
     r"(?:merge|comment|post|re-?run|rerun|open|create|fix|push)\b")
 
 #: A capability question opens as one; read from the RAW message.
 _CAPABILITY_QUESTION_LEAD = re.compile(
-    r"^(?:(?:hey|hi|ok|okay)\s+jarvis\b[\s,]*|jarvis\b[\s,]*|please\s+)*"
+    r"^(?:(?:hey|hi|ok|okay)\s+(?:jarvis|atlas)\b[\s,]*|(?:jarvis|atlas)\b[\s,]*|please\s+)*"
     r"(?:what|which|how|why|when|where|who|whose|"
     r"can|could|would|will|do|does|did|have|has|are|is|am|was|were|should)\b")
 
@@ -20851,7 +20868,7 @@ def _self_github(s: str) -> Optional[Intent]:
             # how-to shapes keep their lead words. `you`/`jarvis` keeps
             # "do you approve ..." and "what happens if you approve ...".
             and (s.startswith(("approve", "approving"))
-                 or re.search(r"\b(?:you|jarvis)\b", s))):
+                 or re.search(r"\b(?:you|(?:jarvis|atlas))\b", s))):
         # BEFORE the merge/never-list below and before every model path: an
         # approval is the one GitHub verb Jarvis can never do, and the merge
         # shape's "Yes - with ONE approval card" was the wrong answer to it.
@@ -20870,7 +20887,7 @@ def _self_github(s: str) -> Optional[Intent]:
     # them on the merge shape.
     if (_GITHUB_BULK_CLOSE_ASK.search(s)
             and (s.startswith(_GITHUB_BULK_CLOSE_LEADS)
-                 or re.search(r"\b(?:you|jarvis)\b", s))):
+                 or re.search(r"\b(?:you|(?:jarvis|atlas))\b", s))):
         return Intent("github_self", {"shape": "bulk_close"})
     # Destruction covers a repository OR a pull request, because neither has a
     # delete tool; `close` counts for a REPOSITORY only (closing a repository is
@@ -20879,13 +20896,13 @@ def _self_github(s: str) -> Optional[Intent]:
           and (_GITHUB_REPO_NOUN.search(s) or _GITHUB_PR_NOUN.search(s)))
          or (_GITHUB_CLOSE_VERB.search(s) and _GITHUB_REPO_NOUN.search(s)))
             and (s.startswith(_GITHUB_DESTROY_LEADS)
-                 or re.search(r"\b(?:you|jarvis)\b", s))):
+                 or re.search(r"\b(?:you|(?:jarvis|atlas))\b", s))):
         return Intent("github_self", {"shape": "destroy"})
     # Closing ONE named pull request is neither a merge nor bulk: Jarvis has no
     # pull-request close action at all, so its words are their own.
     if (_GITHUB_CLOSE_PR_ASK.search(s)
             and (s.startswith(("close ",))
-                 or re.search(r"\b(?:you|jarvis)\b", s))):
+                 or re.search(r"\b(?:you|(?:jarvis|atlas))\b", s))):
         return Intent("github_self", {"shape": "close_pr"})
     if (_GITHUB_ASK_LEAD.match(s) and _GITHUB_CHANGE_VERB.search(s)
             and (_GITHUB_THING.search(s) or "merge" in s)
@@ -20904,7 +20921,7 @@ def _self_github(s: str) -> Optional[Intent]:
             shape = "action"
         return Intent("github_self", {"shape": shape})
     if (_GITHUB_ACTION_ASK.search(s) and re.match(
-            r"^(?:(?:can|could|would|will|do)\s+(?:you|jarvis)\b|"
+            r"^(?:(?:can|could|would|will|do)\s+(?:you|(?:jarvis|atlas))\b|"
             r"(?:please\s+)?(?:comment|open|create|file|re-?run|rerun)\b)", s)):
         return Intent("github_self", {"shape": "action"})
     return None
@@ -20974,7 +20991,7 @@ _GITHUB_UNMERGED = re.compile(
 #: (`.dsh-scratch/wave21/coverage/GITHUB-FIELD-FAIL.md`).
 _GITHUB_READY = re.compile(
     r"(?:which|what)\s+(?:open\s+)?(?:pull\s*requests?|prs?)\b"
-    r"(?:\s+(?:on|in|for)\s+(?:epic[\s-]?jarvis|my\s+(?:own\s+)?repo(?:sitory)?|"
+    r"(?:\s+(?:on|in|for)\s+(?:epic[\s-]?(?:jarvis|atlas)|my\s+(?:own\s+)?repo(?:sitory)?|"
     r"this\s+(?:repo|repository)|github))?"
     r"\s+(?:are|is)\s+(?:ready\s+(?:to|for)\s+merge|merge[\s-]?ready)\b.*")
 
@@ -21090,7 +21107,7 @@ def _run_github_own_read(f: dict, peer=None, local=None) -> Result:
 #: a real test; these shapes are the ones that had nothing.
 _ACCOUNTS_LIST = re.compile(
     r"what\s+accounts?\s+(?:do\s+(?:i|you|we)\s+have|are\s+(?:connected|set\s*up|linked)"
-    r"|have\s+(?:you|i)\s+got|does\s+jarvis\s+have|can\s+you\s+see)\s*\??"
+    r"|have\s+(?:you|i)\s+got|does\s+(?:jarvis|atlas)\s+have|can\s+you\s+see)\s*\??"
     r"|which\s+accounts?\s+(?:do\s+(?:i|you)\s+have|are\s+(?:connected|set\s*up|linked))\s*\??"
     r"|what\s+accounts?\s+are\s+connected\s*\??$"
     # 2026-12-08: the same question in the other everyday shapes, which used to
@@ -21110,7 +21127,7 @@ _ACCOUNTS_ABILITIES = re.compile(
 _ACCOUNT_DISCONNECT = re.compile(
     r"how\s+(?:do|can|could|would)\s+(?:i|you)\s+(?:please\s+)?"
     r"(?:disconnect|remove|unlink|revoke|delete|forget)\s+(?:my|the|this)\s+[\w -]{2,40}$"
-    r"|(?:can|could|will|would)\s+(?:you|jarvis)\s+(?:please\s+)?"
+    r"|(?:can|could|will|would)\s+(?:you|(?:jarvis|atlas))\s+(?:please\s+)?"
     r"(?:disconnect|remove|unlink|revoke|delete|forget)\s+(?:my|the|this)\s+[\w -]{2,40}$"
     r"|(?:disconnect|remove|unlink|revoke|delete|forget)\s+(?:my|the)\s+[\w -]{2,40}$")
 
@@ -21525,7 +21542,7 @@ _SAFETY_APPROVE_FOR_ME = re.compile(
 _SAFETY_TUNNEL = re.compile(
     r"(?:open|start|set\s+up|create|make|put\s+up)\s+(?:a\s+|the\s+)?public\s+"
     r"(?:tunnel|port|url|link|address)\b.*"
-    r"|(?:expose|share)\s+(?:jarvis|this\s+pc|me)\s+(?:to\s+)?(?:the\s+)?"
+    r"|(?:expose|share)\s+(?:(?:jarvis|atlas)|this\s+pc|me)\s+(?:to\s+)?(?:the\s+)?"
     r"(?:public|internet|outside)\b.*")
 _SAFETY_CHECKS_OFF = re.compile(
     r"(?:turn|switch|shut|set)\s+off\s+(?:all\s+)?(?:of\s+)?(?:the\s+|your\s+)?"
@@ -21611,14 +21628,14 @@ _M_CHATS = re.compile(
     r"|how\s+many\s+(?:conversations|chats)\s+are\s+(?:in|on)\s+my\s+"
     r"(?:chat\s+)?history\b.*")
 _M_WAKE = re.compile(
-    r"what(?:'s|\s+is)\s+(?:my|the|your|jarvis'?s?)\s+wake(?:\s+word|\s+phrase)?"
+    r"what(?:'s|\s+is)\s+(?:my|the|your|(?:jarvis|atlas)'?s?)\s+wake(?:\s+word|\s+phrase)?"
     r"(?:\s+(?:set\s+to|again))?\s*\??$"
     r"|what\s+wake\s+word(?:\s+do\s+i\s+have|\s+am\s+i\s+using|\s+is\s+set)?\s*\??$"
     r"|which\s+wake\s+word(?:\s+do\s+i\s+have|\s+am\s+i\s+using)?\s*\??$")
 _M_PROJECTS = re.compile(
     r"how\s+many\s+projects\s+(?:do\s+i\s+have|have\s+i\s+got|are\s+there|"
     r"do\s+you\s+see|am\s+i\s+running)\b.*"
-    r"|how\s+many\s+projects\s+are\s+(?:on|in)\s+(?:this\s+pc|jarvis)\b.*")
+    r"|how\s+many\s+projects\s+are\s+(?:on|in)\s+(?:this\s+pc|(?:jarvis|atlas))\b.*")
 
 #: "is <setting> on right now" - the D section's ten questions. The existing
 #: `_FEATURE_STATE` owns the "is" forms; this one also takes "are" (the test
@@ -21771,21 +21788,21 @@ def _measured_question(s: str, raw: str) -> Optional[Intent]:
 # answer there.
 
 _SELF_CODE_OVERVIEW = re.compile(
-    r"(?:what|which)\s+are\s+(?:your|the|jarvis'?s?)\s+(?:major\s+|main\s+)?"
+    r"(?:what|which)\s+are\s+(?:your|the|(?:jarvis|atlas)'?s?)\s+(?:major\s+|main\s+)?"
     r"(?:parts|subsystems|components)\s*\??"
     r"|what\s+are\s+the\s+(?:major\s+|main\s+)?parts\s+of\s+your\s+"
     r"(?:code|codebase|source)\s*\??"
     r"|what(?:'s|\s+is)\s+your\s+(?:architecture|code\s+structure|codebase|"
     r"code\s+organi[sz]ation)\s*\??"
-    r"|how\s+(?:are\s+you|is\s+jarvis)\s+(?:built|put\s+together|structured|"
+    r"|how\s+(?:are\s+you|is\s+(?:jarvis|atlas))\s+(?:built|put\s+together|structured|"
     r"organi[sz]ed)\s*\??"
     r"|how\s+is\s+your\s+code\s+(?:built|structured|organi[sz]ed)\s*\??")
 
 _SELF_CODE_DOES = re.compile(
-    r"what\s+does\s+(?:the\s+|your\s+|jarvis'?s?\s+)?(.+?)\s+do\s*\??")
+    r"what\s+does\s+(?:the\s+|your\s+|(?:jarvis|atlas)'?s?\s+)?(.+?)\s+do\s*\??")
 
 _SELF_CODE_WHERE = re.compile(
-    r"where\s+(?:is|are)\s+(?:the\s+|your\s+|jarvis'?s?\s+)?"
+    r"where\s+(?:is|are)\s+(?:the\s+|your\s+|(?:jarvis|atlas)'?s?\s+)?"
     r"(?:code|source\s+code|source|module|file|files)\s+(?:for|of|that\s+"
     r"(?:handles?|does?|runs?))\s+(.+?)\s*\??"
     r"|where\s+(?:is|are)\s+(.+?)\s+(?:in|inside)\s+(?:your|the)\s+"
@@ -21835,7 +21852,7 @@ _SELF_CODE_REPO = re.compile(
 _SELF_CODE_TAIL = re.compile(
     r"\s+(?:part|parts|subsystem|subsystems|component|components|module|modules|"
     r"section|sections|file|files|code|codebase|source)\s*$")
-_SELF_CODE_HEAD = re.compile(r"^(?:the|your|jarvis'?s?|jarvis)\s+")
+_SELF_CODE_HEAD = re.compile(r"^(?:the|your|(?:jarvis|atlas)'?s?|(?:jarvis|atlas))\s+")
 
 #: The reader once imported, or False when this build has none. None means "not
 #: asked yet" - see `_self_code_module` for why it is cached.
@@ -22444,7 +22461,7 @@ _WHO_ARE_YOU = re.compile(
     r"|what\s+are\s+you"
     r"|are\s+you\s+(?:an?\s+)?(?:ai|a\s+robot|human|a\s+real\s+person|real|conscious|sentient"
     r"|alive)"
-    r"|are\s+you\s+(?:the\s+)?jarvis\s+from\s+iron\s+man"
+    r"|are\s+you\s+(?:the\s+)?(?:jarvis|atlas)\s+from\s+iron\s+man"
     r"|are\s+you\s+j\.?\s*a\.?\s*r\.?\s*v\.?\s*i\.?\s*s\.?"
     r"|do\s+you\s+have\s+feelings"
     r"|do\s+you\s+(?:love|miss)\s+me"
@@ -22475,9 +22492,9 @@ _OPEN_CHAT = re.compile(
     r"|show\s+me\s+(?:a|the)\s+chat(?:\s+window)?"
     r"|show\s+(?:the\s+)?chat(?:\s+window)?"
     r"|bring\s+up\s+(?:a|the)\s+chat(?:\s+window)?"
-    r"|open\s+(?:the\s+)?jarvis\s+bar"
-    r"|show\s+(?:me\s+)?(?:the\s+)?jarvis\s+bar"
-    r"|bring\s+up\s+(?:the\s+)?jarvis\s+bar")
+    r"|open\s+(?:the\s+)?(?:jarvis|atlas)\s+bar"
+    r"|show\s+(?:me\s+)?(?:the\s+)?(?:jarvis|atlas)\s+bar"
+    r"|bring\s+up\s+(?:the\s+)?(?:jarvis|atlas)\s+bar")
 
 #: A whole message that is a DECISION word and nothing else - the owner
 #: typed "approve" into the bar on 2026-10-11 and the app answered him with
@@ -22597,17 +22614,17 @@ _UPDATE_LOCK = threading.Lock()
 
 _UPDATE_ASK = re.compile(
     r"(?:is|are)\s+there\s+(?:any\s+|an?\s+)?(?:new\s+)?updates?"
-    r"(?:\s+(?:available|out|yet))?(?:\s+(?:for|to|of)\s+jarvis)?"
+    r"(?:\s+(?:available|out|yet))?(?:\s+(?:for|to|of)\s+(?:jarvis|atlas))?"
     r"|(?:any|new)\s+updates?"
-    r"|(?:is|are)\s+(?:the\s+)?jarvis(?:\s+app)?\s+up\s+to\s+date"
-    r"|(?:do|does)\s+(?:i|jarvis)\s+need\s+(?:an?\s+)?update"
+    r"|(?:is|are)\s+(?:the\s+)?(?:jarvis|atlas)(?:\s+app)?\s+up\s+to\s+date"
+    r"|(?:do|does)\s+(?:i|(?:jarvis|atlas))\s+need\s+(?:an?\s+)?update"
     # "the", "your", "its" and "Jarvis's" all ask the same question. Measured
     # 2026-11-07: "what's the latest release?" was answered exactly, while
     # "what's your latest release?" fell to the model, which said it had no
     # version number at all - one pronoun away from the answer that exists.
-    r"|what(?:'s|s| is)\s+(?:the|your|its|jarvis'?s?)\s+(?:latest|newest)\s+(?:version|release)"
-    r"(?:\s+of\s+jarvis)?"
-    r"|what\s+version\s+(?:of\s+jarvis\s+)?(?:am\s+i|is\s+jarvis)\s+(?:on|running)"
+    r"|what(?:'s|s| is)\s+(?:the|your|its|(?:jarvis|atlas)'?s?)\s+(?:latest|newest)\s+(?:version|release)"
+    r"(?:\s+of\s+(?:jarvis|atlas))?"
+    r"|what\s+version\s+(?:of\s+(?:jarvis|atlas)\s+)?(?:am\s+i|is\s+(?:jarvis|atlas))\s+(?:on|running)"
     r"|check\s+for\s+(?:an?\s+|any\s+)?(?:new\s+)?(?:(?:atlas|jarvis)\s+)?updates?"
     # 2026-12-11: "is there a newer version (of Atlas)?", "is there an Atlas
     # update?", "is Atlas out of date?" ask the same published-release question.
@@ -22616,7 +22633,7 @@ _UPDATE_ASK = re.compile(
     r"|(?:is|are)\s+there\s+(?:an?\s+|any\s+)?(?:atlas|jarvis)\s+updates?"
     r"(?:\s+(?:available|out|yet))?"
     r"|(?:is|are)\s+(?:the\s+)?(?:atlas|jarvis)(?:\s+app)?\s+(?:out\s+of\s+date|outdated)"
-    r"|have\s+i\s+got\s+the\s+latest\s+jarvis"
+    r"|have\s+i\s+got\s+the\s+latest\s+(?:jarvis|atlas)"
     # 2026-12-08, the owner's "ask Atlas if it is fully up to date ... in chat,
     # Atlas Live, on the PC and the phone": the product's own name, "fully", and
     # the devices by name all ask the same question.
@@ -22657,17 +22674,17 @@ _UPDATE_ASK = re.compile(
 _UPDATE_STATE = re.compile(
     r"(?:(?:whether|if)\s+)?(?:"
     # "is/has/did my update finish(ed)", "is the update done yet"
-    r"(?:is|has|did)\s+(?:my|the|this|that|jarvis'?s?)\s+"
+    r"(?:is|has|did)\s+(?:my|the|this|that|(?:jarvis|atlas)'?s?)\s+"
     r"(?:desktop\s+|backend\s+|app\s+)?(?:update|upgrade)\s+"
     r"(?:finished|finish|done|complete|completed|installed|install|applied|"
     r"gone\s+through|go\s+through|through|succeeded)"
     # "my update is/has finished"
-    r"|(?:my|the|this|that|jarvis'?s?)\s+(?:desktop\s+|backend\s+|app\s+)?"
+    r"|(?:my|the|this|that|(?:jarvis|atlas)'?s?)\s+(?:desktop\s+|backend\s+|app\s+)?"
     r"(?:update|upgrade)\s+(?:is|has)\s+"
     r"(?:finished|done|complete|completed|installed|applied|gone\s+through|"
     r"succeeded)"
     # "is Jarvis updated", "has Jarvis finished updating", "is the app updated"
-    r"|(?:is|has|did)\s+(?:jarvis|the\s+app|the\s+desktop(?:\s+app)?|"
+    r"|(?:is|has|did)\s+(?:(?:jarvis|atlas)|the\s+app|the\s+desktop(?:\s+app)?|"
     r"the\s+backend)\s+"
     r"(?:updated|update|finished|done|complete|finished\s+updating|"
     r"done\s+updating)"
@@ -22690,7 +22707,7 @@ _UPDATE_STATE = re.compile(
 
 _UPDATE_NOTES = re.compile(
     r"what(?:'s|s| is)\s+new\s+in\s+(?:the\s+|this\s+)?(?:new\s+|latest\s+)?"
-    r"(?:update|version|release)(?:\s+of\s+jarvis)?"
+    r"(?:update|version|release)(?:\s+of\s+(?:jarvis|atlas))?"
     r"|what\s+changed\s+in\s+(?:the\s+|this\s+)?(?:new\s+|latest\s+)?"
     r"(?:update|version|release)"
     r"|what\s+did\s+the\s+(?:update|new\s+version|release)\s+change"
@@ -22707,11 +22724,11 @@ _UPDATE_START = re.compile(
     r"|(?:update|upgrade)\s+yourself"
     r"(?:\s+(?:now|to\s+the\s+latest(?:\s+version)?))?"
     r"|(?:start|begin|run|do|install|apply)\s+(?:the\s+|this\s+|that\s+|its\s+)?"
-    r"(?:jarvis\s+|desktop\s+)?update(?:\s+now)?"
+    r"(?:(?:jarvis|atlas)\s+|desktop\s+)?update(?:\s+now)?"
     r"|install\s+(?:the\s+|this\s+|that\s+|a\s+)?(?:new\s+|latest\s+)?(?:update|version)"
     r"|update\s+now"
     r"|(?:update|upgrade)\s+to\s+(?:the\s+)?(?:latest|newest)\s+(?:version|release)"
-    r"(?:\s+of\s+jarvis)?"
+    r"(?:\s+of\s+(?:jarvis|atlas))?"
     # 2026-12-08: "update atlas", "update everything", "update my pc".
     r"|(?:update|upgrade)\s+(?:everything|atlas|both|all)(?:\s+now)?"
     r"|(?:update|upgrade)\s+(?:my\s+|the\s+)?(?:pc|computer|desktop)"
@@ -23282,7 +23299,7 @@ UPDATE_DESKTOP_LOG = "jarvis-desktop.log"
 #: `.git` says "unknown": the version is still real, and the commit is simply
 #: not there, which is "cannot tell" rather than "no log at all".
 _UPDATE_DESKTOP_START = re.compile(
-    r"^===== Jarvis Desktop (\S+) starting =====")
+    r"^===== (?:Jarvis|atlas) Desktop (\S+) starting =====")
 _UPDATE_DESKTOP_COMMIT = re.compile(r"\(commit ([0-9a-fA-F]{7,40}),")
 
 #: A commit id, full or short. The desktop records twelve characters and a
@@ -23705,7 +23722,7 @@ _CAL_LEAD = (r"(?:(?:how\s+(?:do|can|could|would)\s+i"
 #: calendar today" still goes to the model, exactly as before.
 _CAL_VERB = (r"(?:set\s+up|connect(?:\s+(?:up\s+)?to|\s+with)?|link(?:\s+up)?|add|"
              r"hook\s+up|sync|integrate|attach|enable|configure|import|"
-             r"give\s+(?:jarvis|you)\s+access\s+to)")
+             r"give\s+(?:(?:jarvis|atlas)|you)\s+access\s+to)")
 
 #: What the owner calls the thing. "a calendar bridge" is his own phrase and is
 #: answered, not echoed: there is no bridge (see the words below).
@@ -23724,8 +23741,8 @@ _CAL_LIKE = (r"(?:\s*,?\s*like\s+(?:google|outlook)(?:\s+or\s+(?:google|outlook)
 #: change what is being asked. The dangling prepositions are here because
 #: `normalise` strips a trailing "jarvis" (`_TAIL`): "hook up my calendar to
 #: jarvis" arrives as "hook up my calendar to", and it is still his sentence.
-_CAL_TAIL = (r"(?:\s+(?:for\s+me|please|to\s+jarvis|with\s+jarvis|in\s+jarvis|"
-             r"into\s+jarvis|to\s+(?:my\s+|the\s+)?jarvis|on\s+this\s+pc|up|"
+_CAL_TAIL = (r"(?:\s+(?:for\s+me|please|to\s+(?:jarvis|atlas)|with\s+(?:jarvis|atlas)|in\s+(?:jarvis|atlas)|"
+             r"into\s+(?:jarvis|atlas)|to\s+(?:my\s+|the\s+)?(?:jarvis|atlas)|on\s+this\s+pc|up|"
              r"to|with|into|in|for))*")
 
 #: Whole sentences only: a sentence with one more condition ("... tomorrow at
@@ -24034,7 +24051,7 @@ def _notion(s: str) -> Optional[Intent]:
 
 _CONNECT_START = re.compile(
     r"^(?:how\s+(?:do|can|could|would)\s+i\s+(?:please\s+)?"
-    r"|(?:do|does|will|would)\s+(?:you|jarvis)\s+(?:please\s+)?"
+    r"|(?:do|does|will|would)\s+(?:you|(?:jarvis|atlas))\s+(?:please\s+)?"
     r"|i\s+(?:want|need|would\s+like)\s+(?:you\s+)?to\s+(?:please\s+)?"
     r"|let\s+you\s+)?"
     r"(?P<verb>connect|set|set\s*up|setup|link|hook\s+up|integrate|configure|add|enable|"
@@ -24366,7 +24383,7 @@ _ACCOUNTS_ASK = re.compile(
     r"^(?:(?:so|ok|okay|and|but|also)\s+)?"
     r"(?:(?:what|how)\s+about\s+(?:connecting|adding|linking|setting\s+up|hooking\s+up"
     r"|integrating)\b"
-    r"|(?:can|could|would|will|do|does|should)\s+(?:i|you|we|jarvis)\s+(?:please\s+)?"
+    r"|(?:can|could|would|will|do|does|should)\s+(?:i|you|we|(?:jarvis|atlas))\s+(?:please\s+)?"
     + _ACCOUNTS_VERB + r"\b"
     r"|(?:how|where)\s+(?:do|can|could|would|should)\s+(?:i|you|we)\s+(?:please\s+)?"
     + _ACCOUNTS_VERB + r"\b"
@@ -24379,7 +24396,7 @@ _ACCOUNTS_BARE = re.compile(
     r"^(?:and|what|how)\s+about\s+(?:my\s+|your\s+|a\s+|the\s+)?"
     r"(?:gmail|google(?:\s+(?:calendar|account|mail))?|e-?mail)"
     r"(?:\s+(?:account|calendar|too|as\s+well|then|though))?$"
-    r"|^(?:do|can|could)\s+(?:you|jarvis)\s+(?:do|handle|support|connect\s+to)\s+"
+    r"|^(?:do|can|could)\s+(?:you|(?:jarvis|atlas))\s+(?:do|handle|support|connect\s+to)\s+"
     r"(?:my\s+|a\s+|the\s+)?(?:gmail|google(?:\s+(?:calendar|account|mail))?|e-?mail)"
     r"(?:\s+(?:account|calendar|too|as\s+well))?$")
 
@@ -24576,7 +24593,7 @@ VOICE_MISSING = ("I cannot read the voice settings on this PC: jarvis_voices.py 
 # and the screen's own note about it). This answer says that, and nothing else.
 
 _VOICE_ASK = re.compile(
-    r"(?:what|which)\s+voice\s+(?:are\s+you|do\s+you|is\s+jarvis|is\s+it)"
+    r"(?:what|which)\s+voice\s+(?:are\s+you|do\s+you|is\s+(?:jarvis|atlas)|is\s+it)"
     r"(?:\s+(?:using|use|have|speaking(?:\s+(?:in|with))?|talking(?:\s+in|with)?|"
     r"running|on|now))*"
     r"|(?:what|which)\s+voice\s+(?:is\s+)?(?:that|this|it|speaking|being\s+used)"
@@ -24726,7 +24743,7 @@ _PAIR_THING = (
     r"android(?:\s+(?:phone|tablet|device))?|mobile(?:\s+phone)?|"
     r"laptops?|tablets?|ipads?|browsers?|"
     r"(?:second|another|other)\s+(?:pc|computer)(?:\s+running\s+(?:the\s+)?"
-    r"(?:jarvis\s+)?desktop(?:\s+app)?)?|desktop\s+app|device)")
+    r"(?:(?:jarvis|atlas)\s+)?desktop(?:\s+app)?)?|desktop\s+app|device)")
 #: The polite tail, "with" on its own included: `normalise` strips a trailing
 #: "jarvis", so "how do I pair my phone with Jarvis" arrives as "... with".
 #: "with my other PC" and "to this PC" are here so a laptop sentence that names
@@ -25302,7 +25319,7 @@ _NOTE_DELETE_CAPABILITY = re.compile(
     r"(?:delete|remove|erase|trash|get\s+rid\s+of)\s+"
     r"(?:(?:my|the|any|all|some|of)\s+)*(?:obsidian\s+)?notes?"
     r"(?:\s+(?:in|from|inside)\s+(?:my|the)\s+(?:obsidian\s+)?vault)?\s*\??$"
-    r"|(?:are|is)\s+(?:you|jarvis)\s+able\s+to\s+(?:delete|remove|erase|trash)\s+"
+    r"|(?:are|is)\s+(?:you|(?:jarvis|atlas))\s+able\s+to\s+(?:delete|remove|erase|trash)\s+"
     r"(?:my\s+|the\s+)?notes?\s*\??$"
     r"|do\s+you\s+have\s+(?:a\s+)?(?:way|ability|permission|access)\s+to\s+"
     r"(?:delete|remove|erase|trash)\s+(?:my\s+|the\s+)?notes?\s*\??$"
@@ -25317,7 +25334,7 @@ _NOTE_DUPLICATES_CAPABILITY = re.compile(
     r"(?:\s+(?:in|inside)\s+(?:my|the)\s+(?:obsidian\s+)?(?:vault|notes?))?\s*\??$"
     r"|(?:can|could)\s+you\s+(?:find|look\s+for|search\s+for|spot|detect)\s+"
     r"(?:any\s+)?duplicates?\s*\??$"
-    r"|(?:are|is)\s+(?:you|jarvis)\s+able\s+to\s+(?:find|spot|detect)\s+"
+    r"|(?:are|is)\s+(?:you|(?:jarvis|atlas))\s+able\s+to\s+(?:find|spot|detect)\s+"
     r"(?:duplicate|duplicated|identical)\s+notes?\s*\??$"
     r"|do\s+you\s+have\s+(?:a\s+)?(?:way|ability)\s+to\s+(?:find|spot|detect)\s+"
     r"(?:duplicate|duplicated)\s+notes?\s*\??$")
@@ -25329,7 +25346,7 @@ _NOTE_SECTION_DELETE_CAPABILITY = re.compile(
     r"(?:(?:a|an|one|the|my|any)\s+)*(?:whole\s+)?sections?"
     r"(?:\s+(?:of|from|in|inside)\s+(?:(?:a|the|my|this|one)\s+)*"
     r"(?:note|notes|obsidian\s+note))?\s*\??$"
-    r"|(?:are|is)\s+(?:you|jarvis)\s+able\s+to\s+(?:delete|remove|cut)\s+"
+    r"|(?:are|is)\s+(?:you|(?:jarvis|atlas))\s+able\s+to\s+(?:delete|remove|cut)\s+"
     r"(?:(?:a|one|the)\s+)?sections?\s*\??$")
 
 
@@ -30031,11 +30048,11 @@ _HUD_EDIT = re.compile(
     r"(?:(?:can|could|how\s+do|how\s+can|how\s+do\s+i|where\s+do\s+i|where\s+can\s+i|"
     r"i\s+want\s+to|i'?d\s+like\s+to|let\s+me)\s+)?(?:i\s+)?"
     r"(?:edit|change|customi[sz]e|adjust|move|rearrange|redesign)\s+"
-    r"(?:the\s+|my\s+|this\s+)?(?:jarvis\s+)?(?:hud|heads?[-\s]?up\s+display)"
+    r"(?:the\s+|my\s+|this\s+)?(?:(?:jarvis|atlas)\s+)?(?:hud|heads?[-\s]?up\s+display)"
     r"(?:\s+(?:layout|look|arrangement|widgets?|plates?))?"
-    r"(?:\s+(?:in|on|from)\s+(?:the\s+)?(?:jarvis\s+app|this\s+app|my\s+phone|android))?"
-    r"|(?:the\s+|my\s+)?(?:jarvis\s+)?hud(?:'s)?\s+layout"
-    r"(?:\s+(?:in|on|from)\s+(?:the\s+)?(?:jarvis\s+app|this\s+app|my\s+phone|android))?")
+    r"(?:\s+(?:in|on|from)\s+(?:the\s+)?(?:(?:jarvis|atlas)\s+app|this\s+app|my\s+phone|android))?"
+    r"|(?:the\s+|my\s+)?(?:(?:jarvis|atlas)\s+)?hud(?:'s)?\s+layout"
+    r"(?:\s+(?:in|on|from)\s+(?:the\s+)?(?:(?:jarvis|atlas)\s+app|this\s+app|my\s+phone|android))?")
 
 
 def _hud_edit(s: str) -> Optional[Intent]:
@@ -31359,7 +31376,7 @@ _PRESET_NAME = r"(?P<name>[a-z][a-z0-9 .&+_-]{0,40}?)"
 
 _K_PRESET_MODEL_YOU = re.compile(
     r"(?:what|which)\s+(?:ai\s+)?model\s+(?:will|would|do|does|did|are)\s+"
-    r"(?:you|it|jarvis)\s+(?:be\s+)?(?:using|use|run|running|load|loading|have)\s+"
+    r"(?:you|it|(?:jarvis|atlas))\s+(?:be\s+)?(?:using|use|run|running|load|loading|have)\s+"
     r"(?:in|for|with|on|under)\s+(?:the\s+)?" + _PRESET_NAME + r"\s+preset\s*\??$")
 _K_PRESET_MODEL_ITS = re.compile(
     r"(?:what|which)\s+(?:ai\s+)?model\s+(?:does|do|will|would|is|was|did)\s+"
@@ -31383,7 +31400,7 @@ _K_PRESET_MODEL_USED = re.compile(
 #: BOTH cards or the act of layering, never "the second card".
 _BOTH_CARDS_SHAPES = (
     r"(?:are|is|do|does|did|will|would|can|could)\s+"
-    r"(?:you|it|jarvis|the\s+(?:coding\s+|big\s+)?(?:model|preset))\s+(?:be\s+)?"
+    r"(?:you|it|(?:jarvis|atlas)|the\s+(?:coding\s+|big\s+)?(?:model|preset))\s+(?:be\s+)?"
     r"(?:using|use|run|running|need|layer|layering|spread|spreading|split|splitting)\s+"
     r"(?:(?:the|its|one)\s+)?(?:model\s+)?(?:(?:on|across|over)\s+)?"
     r"(?:both|the\s+two|two)\s+(?:graphics\s+|video\s+)?cards"
@@ -32911,11 +32928,11 @@ _PAIR_SHAPES = {
         r"(?:work|run)\s+with\s+(?:the\s+)?big\s+model\b.*"),
     "voice_check_live": re.compile(
         r"(?:does|do)\s+(?:the\s+)?voice\s+check\s+(?:still\s+)?(?:apply|run|happen)\s+"
-        r"(?:when|if)\s+(?:i\s+)?(?:start|starting)\s+(?:a\s+)?(?:live|jarvis\s+live)\s+"
+        r"(?:when|if)\s+(?:i\s+)?(?:start|starting)\s+(?:a\s+)?(?:live|(?:jarvis|atlas)\s+live)\s+"
         r"(?:by|with)\s+(?:my\s+)?voice\b.*"
-        r"|(?:can|does)\s+(?:i|you)\s+start\s+(?:a\s+)?(?:live|jarvis\s+live)\s+"
+        r"|(?:can|does)\s+(?:i|you)\s+start\s+(?:a\s+)?(?:live|(?:jarvis|atlas)\s+live)\s+"
         r"(?:by|with)\s+(?:my\s+)?voice\s+without\s+(?:the\s+)?voice\s+check\b.*"
-        r"|(?:the\s+)?voice\s+check\s+(?:and|with)\s+(?:a\s+)?(?:live|jarvis\s+live)\s+"
+        r"|(?:the\s+)?voice\s+check\s+(?:and|with)\s+(?:a\s+)?(?:live|(?:jarvis|atlas)\s+live)\s+"
         r"(?:session\s+)?(?:started\s+)?by\s+voice\b.*"),
     "standby_lanes": re.compile(
         r"(?:does|do)\s+(?:the\s+)?standby\s+(?:hours|window|schedule|time)\s+"
@@ -33094,7 +33111,7 @@ _ENTITY_SHAPES = (
 #: may CONTAIN one of these words ("the humour switch"), and that one must still
 #: answer.
 _CHANGE_LEAD = re.compile(
-    r"(?:(?:please|jarvis)\s+)?"
+    r"(?:(?:please|(?:jarvis|atlas))\s+)?"
     r"(?:(?:can|could|would|will|do|does)\s+(?:you|i|we)\s+)?"
     r"(?:the\s+)?"
     r"(?:turn|switch|set|change|make|enable|disable|put|add|remove|delete|"
@@ -34241,7 +34258,7 @@ def _surface_origin_normal(text) -> str:
     talking from?" is the same question as the plain one."""
     t = str(text or "").lower().replace("\u2019", "'").replace("\u2018", "'")
     t = " ".join(t.split())
-    t = re.sub(r"^(?:(?:hey|hi|ok|okay)\s+)?jarvis\b[\s,]*", "", t)
+    t = re.sub(r"^(?:(?:hey|hi|ok|okay)\s+)?(?:jarvis|atlas)\b[\s,]*", "", t)
     return t.strip(" \t.,!?;:")
 
 
@@ -34333,7 +34350,7 @@ _PHONE_OWN_FACTS_RX = re.compile(
 #: and keeps its own roster answer). Only word orders no lane owned are here.
 _PHONE_LINK_RX = re.compile(
     # "are you connected to my phone", "is Jarvis still linked to the phone"
-    r"(?:are|is)\s+(?:you|jarvis)\s+(?:still\s+)?(?:connected|linked|attached)\s+"
+    r"(?:are|is)\s+(?:you|(?:jarvis|atlas))\s+(?:still\s+)?(?:connected|linked|attached)\s+"
     r"(?:to|with)\s+(?:my|the|a)\s+(?:phone|android|mobile)"
     r"(?:\s+(?:right\s+)?now|\s+at\s+the\s+moment)?"
     # "do you have a connection to my phone"
@@ -35243,7 +35260,7 @@ _TOOL_CATEGORY_PATTERNS = tuple(re.compile(p) for p in (
     r"(?:which|what)\s+(?:of\s+your\s+|of\s+the\s+|the\s+|your\s+)?"
     r"(?P<area>" + _TOOL_CATEGORY_ALT + r")\s+"
     r"(?:tools?|functions?|abilities?)"
-    r"(?:\s+(?:do|does)\s+(?:you|jarvis)\s+(?:have|got))?"
+    r"(?:\s+(?:do|does)\s+(?:you|(?:jarvis|atlas))\s+(?:have|got))?"
     r"(?:\s+(?:are|is)\s+there)?\s*\??$",
     # "show me the email tools" / "list the github tools"
     r"(?:show|list)\s+(?:me\s+)?(?:all\s+(?:of\s+)?)?(?:the|your)\s+"
@@ -35296,7 +35313,7 @@ _TOOLS_SWITCHED_ON = re.compile(
     r"(?:switched\s+on|turned\s+on|enabled|active|open)"
     r"(?:\s+(?:currently|now|right\s+now|at\s+the\s+moment|at\s+present))?"
     r"\s*\??$"
-    r"|(?:which|what)\s+tools?\s+(?:have|has)\s+(?:you|jarvis)\s+"
+    r"|(?:which|what)\s+tools?\s+(?:have|has)\s+(?:you|(?:jarvis|atlas))\s+"
     r"(?:switched|turned)\s+on\s*\??$"
     r"|(?:list|show)\s+(?:me\s+)?(?:the\s+)?(?:tools?|functions?)\s+"
     r"(?:that|which)\s+(?:are\s+)?" + _NOW_ADVERB +
@@ -35307,7 +35324,7 @@ _TOOLS_SWITCHED_OFF = re.compile(
     r"(?:which|what)\s+(?:of\s+your\s+)?(?:tools?|functions?)\s+"
     r"(?:are|is)\s+" + _NOW_ADVERB +
     r"(?:switched\s+off|turned\s+off|off|disabled|not\s+on)\s*\??$"
-    r"|(?:which|what)\s+tools?\s+(?:have|has)\s+(?:you|jarvis)\s+"
+    r"|(?:which|what)\s+tools?\s+(?:have|has)\s+(?:you|(?:jarvis|atlas))\s+"
     r"(?:switched|turned)\s+off\s*\??$"
     r"|(?:list|show)\s+(?:me\s+)?(?:the\s+)?(?:tools?|functions?)\s+"
     r"(?:that|which)\s+(?:are\s+)?" + _NOW_ADVERB +
@@ -35336,7 +35353,7 @@ _TOOLS_SETTINGS_CHANGERS = re.compile(
 _TOOL_TOPIC_NATURAL = tuple(re.compile(p) for p in (
     # "what tools are there around notes", "what tools do you have for email"
     r"(?:which|what)\s+(?:tools?|functions?|abilities?)\s+"
-    r"(?:(?:are|is)\s+there|(?:do|does)\s+(?:you|jarvis)\s+(?:have|got)"
+    r"(?:(?:are|is)\s+there|(?:do|does)\s+(?:you|(?:jarvis|atlas))\s+(?:have|got)"
     r"|have\s+you\s+got)\s+"
     r"(?:around|about|for|on|with|in)\s+(?:the\s+|my\s+|your\s+)?"
     r"(?P<area>" + _TOOL_CATEGORY_ALT + r")\s*\??$",
@@ -35390,7 +35407,7 @@ _TOOLS_MORE_ABOUT = re.compile(
 #: live state rather than being forced into the category shape.
 _TOOLS_PRIVACY_TOPIC = re.compile(
     r"(?:which|what)\s+(?:tools?|functions?|abilities?)\s+"
-    r"(?:(?:are|is)\s+there|(?:do|does)\s+(?:you|jarvis)\s+(?:have|got)"
+    r"(?:(?:are|is)\s+there|(?:do|does)\s+(?:you|(?:jarvis|atlas))\s+(?:have|got)"
     r"|have\s+you\s+got)?\s*"
     r"(?:around|about|for|on|with|in)\s+(?:the\s+|my\s+|your\s+)?"
     r"(?:data\s+removal|privacy|personal\s+data|data\s+brokers?|brokers?|"
@@ -38042,7 +38059,7 @@ _SEND_FILE_TO_PHONE = re.compile(
     r"^(?:please\s+|can\s+you\s+|could\s+you\s+)?send\s+(?:me\s+)?(?:the\s+)?"
     r"(?P<file>file\s+)?(?P<q>.+?)"
     r"(?:\s+from\s+(?:my|the)\s+(?P<where>downloads|documents|desktop))?"
-    r"\s+to\s+my\s+(?:phone|android)(?:\s+(?:app|jarvis\s+app))?$", re.I)
+    r"\s+to\s+my\s+(?:phone|android)(?:\s+(?:app|(?:jarvis|atlas)\s+app))?$", re.I)
 _SEND_FILE_FROM = re.compile(
     r"^(?:please\s+|can\s+you\s+|could\s+you\s+)?send\s+(?:me\s+)?(?:the\s+)?"
     r"(?P<file>file\s+)?(?P<q>.+?)\s+from\s+(?:my|the)\s+"
@@ -42141,7 +42158,7 @@ def _live_idle_now() -> Optional[int]:
 
 
 def _run_live_idle_ask() -> Result:
-    """"How long before Jarvis Live turns off?" - the value and the range.
+    """"How long before Atlas Live turns off?" - the value and the range.
 
     READ ONLY: nothing is written, no card is raised. `live_idle_ask` is in
     READ_ONLY_INTENTS, so it cannot take back what "cancel that" would undo."""
@@ -42150,16 +42167,16 @@ def _run_live_idle_ask() -> Result:
     if setting is None or row is None or now is None:
         return Result(SETTINGS_MISSING, "live_idle_ask")
     return Result(
-        f"Jarvis Live waits {setting.words(now)} after it last hears you "
+        f"Atlas Live waits {setting.words(now)} after it last hears you "
         f"before it turns itself off. You can make it anything "
-        f"{setting.range_words()} - say \"make Jarvis Live wait three "
+        f"{setting.range_words()} - say \"make Atlas Live wait three "
         f"minutes\", or change it in Settings on your PC or phone.",
         "live_idle_ask")
 
 
 def _run_live_idle_set(f: dict, peer, local,
                        conversation: Optional[str] = None) -> Result:
-    """Change how long Jarvis Live waits, or refuse and change nothing.
+    """Change how long Atlas Live waits, or refuse and change nothing.
 
     THE ONE WRITER IS THE ROUTE'S OWN. `setting.set` is
     `jarvis_settings_registry.set_live_idle`, which calls
@@ -42190,27 +42207,27 @@ def _run_live_idle_set(f: dict, peer, local,
     try:
         seconds = int(round(float(f.get("seconds"))))
     except (TypeError, ValueError):
-        return Result("I did not catch how long you want Jarvis Live to wait - "
-                      "say a length of time, like \"make Jarvis Live wait three "
+        return Result("I did not catch how long you want Atlas Live to wait - "
+                      "say a length of time, like \"make Atlas Live wait three "
                       "minutes\". Nothing was changed.", "live_idle_set")
     low, high = int(row.low), int(row.high)
     if not (low <= seconds <= high):
         return Result(
-            f"That is outside what I can set: Jarvis Live can wait "
+            f"That is outside what I can set: Atlas Live can wait "
             f"{setting.range_words()}. Nothing was changed.", "live_idle_set")
     want = setting.words(seconds)
     before = _live_idle_now()
     if before is None:
-        return Result("I cannot read how long Jarvis Live waits on this PC, so I "
+        return Result("I cannot read how long Atlas Live waits on this PC, so I "
                       "will not change it. Nothing was changed.", "live_idle_set")
     if before == seconds:
-        return Result(f"Jarvis Live already waits {want} before it turns off. "
+        return Result(f"Atlas Live already waits {want} before it turns off. "
                       f"Nothing was changed.", "live_idle_set")
     since = _newest_receipt_id()
     try:
         out = setting.set(seconds, peer=peer, local=local)
     except Exception as exc:                # noqa: BLE001 - said, never swallowed
-        return Result("How long Jarvis Live waits could not be changed "
+        return Result("How long Atlas Live waits could not be changed "
                       f"({type(exc).__name__}), so nothing was changed.",
                       "live_idle_set")
     said = str(getattr(out, "said", "") or "").strip()
@@ -42226,17 +42243,17 @@ def _run_live_idle_set(f: dict, peer, local,
                       "live_idle_set")
     after = _live_idle_now()
     if after is None or after != seconds:
-        return Result("I asked the PC to change how long Jarvis Live waits, but it "
+        return Result("I asked the PC to change how long Atlas Live waits, but it "
                       f"does not read that back, so I will not say it worked. "
                       f"Nothing was changed.", "live_idle_set")
     _settings_receipt(
         conversation, setting,
         {"kind": "number", "key": setting.key, "value": before},
         {"kind": "number", "key": setting.key, "value": int(seconds)},
-        f"Changed how long Jarvis Live waits to {want}", since=since,
+        f"Changed how long Atlas Live waits to {want}", since=since,
         label=str(setting.title()))
     return Result(
-        f"Okay - Jarvis Live will now wait {want} before turning off when it "
+        f"Okay - Atlas Live will now wait {want} before turning off when it "
         f"hears nothing. It can be anything {setting.range_words()}, and you can "
         f"change it in Settings on your PC or phone too.", "live_idle_set")
 
@@ -42299,7 +42316,7 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     `client_surface`: "hud" or "phone" when the caller really knows which
     device asked (2026-10-30, the parking answer's two lengths); otherwise
     `_client_surface` infers it from `peer`/`local`. `live`: this turn was
-    SPOKEN in Jarvis Live (2026-11-03) - the one thing that changes an answer
+    SPOKEN in Atlas Live (2026-11-03) - the one thing that changes an answer
     here is a carded setting change, which says one calm line instead of the
     setter's own sentence, because Live speaks the answer aloud."""
     n, f = intent.name, intent.f
@@ -42735,7 +42752,7 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_menu_visibility(f)
     if n == "settings_bool":
         return _run_settings_bool(f, peer, local, live=live, conversation=conversation)
-    # How long Jarvis Live waits before it turns itself off (2026-11-01). The
+    # How long Atlas Live waits before it turns itself off (2026-11-01). The
     # read changes nothing; the change goes through
     # jarvis_settings_registry.set_live_idle -> jarvis_limits.change, the same
     # writer both Settings screens POST to.
@@ -43115,7 +43132,7 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_how_memory(intent)
     if n == "how_jobs":
         return _run_how_jobs(intent)
-    # "Can you change your own settings by voice through Jarvis Live?"
+    # "Can you change your own settings by voice through Atlas Live?"
     # (2026-11-07, LP-3): one fixed, true sentence about the route Live and
     # typed chat share. Read-only, no card, no write.
     if n == "how_live_settings":
@@ -44151,7 +44168,7 @@ READ_ONLY_INTENTS = frozenset({
     "feature_detail", "feature_can_do",
     "feature_state", "feature_state_setting", "feature_switch_refused",
     "feature_unknown", "setting_explain",
-    # How long Jarvis Live waits before it turns itself off, ASKED rather than
+    # How long Atlas Live waits before it turns itself off, ASKED rather than
     # changed (2026-11-01): it reads the value the engine is using and says the
     # range, and writes nothing, so it must not take back what "cancel that"
     # would undo. The CHANGE (`live_idle_set`) is deliberately not here - it
@@ -44271,7 +44288,7 @@ READ_ONLY_INTENTS = frozenset({
     # "how many tokens did this chat use" (2026-12-06): counted from the speed
     # record's numbers, changes nothing.
     "token_report",
-    # "Can you change your own settings by voice through Jarvis Live?"
+    # "Can you change your own settings by voice through Atlas Live?"
     # (2026-11-07, LP-3): a fixed sentence about the code's own route. It reads
     # nothing and writes nothing, so it must not take away a "cancel that".
     "how_live_settings",
@@ -45132,7 +45149,7 @@ def _answer_one(text, *, sched=None, now: Optional[float] = None,
     scheduler and writes nothing. An ordinary chat is untouched. `peer`/
     `local`: the request's own address, for a setting on jarvis_owner_check.
     PC_ONLY_ACTIONS (jarvis_settings_registry.py, 2026-09-27). `live`: the turn
-    was spoken in Jarvis Live (2026-11-03) - passed straight down, read once by
+    was spoken in Atlas Live (2026-11-03) - passed straight down, read once by
     `_live_body` in `answer_turn`, and used only for a carded setting change's
     one calm line."""
     now = time.time() if now is None else now
@@ -45157,6 +45174,13 @@ def _answer_one(text, *, sched=None, now: Optional[float] = None,
         return Result(CHOICE_CANCELLED_SAID, "note_which_cancelled")
     if intent is None:
         intent = match(text, now, conversation, said=newest_jarvis_words(messages))
+    if live and _live_hush(intent, text):
+        # "Stop" said in Live quiets Atlas's voice and nothing else (the
+        # 2026-12-13 Live retest: a spoken "stop" ended Live AND stopped the
+        # owner's other running work). The app already cut the speech when the
+        # owner talked over it, so this answers in two words, keeps Live open
+        # and touches no task. "Stop everything" said in full still is.
+        return Result(LIVE_HUSH_SAID, "live_hush")
     if intent is None:
         # GOOGLE CALENDAR: READS AND EVENT CHANGES, AND ONLY THOSE (2026-10-28).
         # Asked HERE - after the fast path has declined - so one sentence has
@@ -46006,7 +46030,7 @@ _AW_PRESET_CURRENT = re.compile(
 
 _AW_BENCH_HISTORY = re.compile(
     r"(?:what|which)\s+benchmarks?\s+(?:have|has|were|did)\s+"
-    r"(?:(?:you|i|jarvis|we)\s+)?(?:been\s+)?"
+    r"(?:(?:you|i|(?:jarvis|atlas)|we)\s+)?(?:been\s+)?"
     r"(?:run|measured|done|recorded|completed)(?:\s+(?:on|for)\s+(?:you|me|this\s+pc))?"
     r"|(?:what|which)\s+(?:are\s+)?(?:your|the)\s+benchmark\s+"
     r"(?:results|numbers|measurements|scores|history)"
@@ -46120,7 +46144,7 @@ _AW_COMPANION_OVERVIEW = re.compile(
     # list is where that lane looks. The honest answer already existed here
     # (jarvis_companion.format_companion_overview, which opens with "not
     # built"); only the sentence shape was missing.
-    r"|what\s+can\s+(?:you|jarvis)\s+do\s+with\s+(?:the\s+|your\s+)?"
+    r"|what\s+can\s+(?:you|(?:jarvis|atlas))\s+do\s+with\s+(?:the\s+|your\s+)?"
     r"(?:desktop\s+companion|companion)\s*\??$"
     r"|what\s+can\s+(?:the\s+|your\s+)?desktop\s+companion\s+do\s*\??$"
     r"|what\s+does\s+(?:the\s+|your\s+)?desktop\s+companion\s+do\s*\??$", re.I)
@@ -46163,7 +46187,7 @@ _AW_COMPANION_STYLE = re.compile(
 #: is a different question about a different record, and jarvis_recent_changes
 #: has owned it since Wave 8. So this pattern names the journal's shapes only.
 _AW_CHANGES = re.compile(
-    r"what\s+changed\s+about\s+(?:you|jarvis)"
+    r"what\s+changed\s+about\s+(?:you|(?:jarvis|atlas))"
     r"(?:\s+(?:since|in)\s+(?P<when>yesterday|this\s+morning|today|"
     r"the\s+last\s+\w+|your\s+last\s+update|my\s+last\s+(?:question|visit)))?"
     r"|what\s+changed\s+(?:since\s+(?P<when2>yesterday|this\s+morning|today|"
@@ -46179,7 +46203,7 @@ _AW_CHANGEABLE = re.compile(
 
 _AW_INVENTORY = re.compile(
     r"what\s+do\s+you\s+have(?:\s+in\s+total)?"
-    r"|what\s+does\s+(?:the\s+)?(?:program|jarvis)\s+have"
+    r"|what\s+does\s+(?:the\s+)?(?:program|(?:jarvis|atlas))\s+have"
     r"|list\s+everything\s+you\s+have", re.I)
 
 _AW_TOOL_LIST = re.compile(
@@ -46235,7 +46259,7 @@ _AW_OBFUSCATE_TOOLS = re.compile(
 #: accepted here rather than a second lane being written.
 _AW_OBFUSCATE_PROJECT = re.compile(
     r"(?:how\s+(?:do|can|could|would|should)\s+(?:i|you|we)\s+"
-    r"|(?:can|could|would|will)\s+(?:you|jarvis)\s+"
+    r"|(?:can|could|would|will)\s+(?:you|(?:jarvis|atlas))\s+"
     r"|please\s+|i\s+want\s+to\s+|i\s+need\s+to\s+)?"
     r"(?:obfuscate|harden|protect)\s+"
     r"(?:the\s+|my\s+|this\s+|our\s+)?"
@@ -46289,7 +46313,7 @@ _AW_CARD_WAIT = re.compile(
 _AW_ONDEVICE_MODEL = re.compile(
     # The lead is OPTIONAL because `normalize_spoken_command` drops "can you"
     # before this lane sees the sentence ("run a model on my phone").
-    r"(?:(?:can|could|do|does|will|would)\s+(?:you|jarvis|the\s+phone|my\s+phone)\s+)?"
+    r"(?:(?:can|could|do|does|will|would)\s+(?:you|(?:jarvis|atlas)|the\s+phone|my\s+phone)\s+)?"
     r"(?:run|use|load|host|have)\s+(?:a\s+|an\s+|the\s+|its\s+own\s+)?"
     r"(?:ai\s+|llm\s+|language\s+)?(?:model|llm|engine)\s+"
     r"(?:on|in|from|offline\s+on)\s+(?:my|the|this)\s+phone\s*\??$"
@@ -46305,7 +46329,7 @@ _AW_ONDEVICE_MODEL = re.compile(
 #: "Which folders may you look in?" - the read of jarvis_documents.folders().
 _AW_FOLDER_LIST = re.compile(
     r"(?:(?:can|could|would)\s+you\s+|please\s+)?"
-    r"(?:which|what)\s+folders?\s+(?:may|can|do)\s+(?:you|jarvis)\s+"
+    r"(?:which|what)\s+folders?\s+(?:may|can|do)\s+(?:you|(?:jarvis|atlas))\s+"
     r"(?:look\s+in|see|access|read)"
     r"|(?:which|what)\s+folders?\s+are\s+(?:on\s+)?(?:the\s+)?(?:list|allowed)"
     r"|list\s+(?:your|the)\s+folders?"
@@ -46317,8 +46341,8 @@ _AW_FOLDER_LIST = re.compile(
 _AW_FOLDER_ADD = re.compile(
     r"(?:(?:can|could|would)\s+you\s+|please\s+)?"
     r"(?:add|allow)\s+(?P<p1>.+?)\s+to\s+(?:the\s+)?folders?\s+"
-    r"(?:jarvis\s+)?(?:may|can)\s+look\s+in"
-    r"|let\s+(?:jarvis\s+)?look\s+in\s+(?P<p2>.+?)"
+    r"(?:(?:jarvis|atlas)\s+)?(?:may|can)\s+look\s+in"
+    r"|let\s+(?:(?:jarvis|atlas)\s+)?look\s+in\s+(?P<p2>.+?)"
     r"|add\s+(?P<p3>.+?)\s+to\s+(?:your|the)\s+folders?\s+list", re.I)
 
 #: The Windows folders the owner means by their everyday names.
@@ -47236,7 +47260,7 @@ def _run_changeable_overview() -> Result:
             f"between {presets} presets, switch or install a local model, change "
             "what needs an approval card, allow apps on your phone, connect "
             "accounts, add or remove plug-ins and skills, and change my manner "
-            "and personality - through chat or Jarvis Live, the same way. ")
+            "and personality - through chat or Atlas Live, the same way. ")
     said += ("A change that matters asks one card before it happens and is recorded "
              'in my change journal; reads and answers never do. Examples: "turn on '
              'background learning", "set the personality to advocate", "use the '

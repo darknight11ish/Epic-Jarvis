@@ -1,4 +1,4 @@
-""""Stop" while Jarvis talks: the stop head, and where hear() asks it.
+""""Stop" while Atlas talks: the stop head, and where hear() asks it.
 
     python3 test_stopword.py
 

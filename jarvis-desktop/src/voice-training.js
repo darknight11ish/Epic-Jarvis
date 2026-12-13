@@ -243,7 +243,7 @@ const CLEAR_WHAT_IT_DOES_TEMPLATE =
   "the \"{p}\" check built from those recordings, and the small notes it " +
   "kept from learning your voice in Live. It does not delete your custom " +
   "speaking voices, your chat history or your phone pairing. ONE card approves " +
-  "it: nothing is deleted until you say yes, and voice commands and Jarvis Live " +
+  "it: nothing is deleted until you say yes, and voice commands and Atlas Live " +
   "are refused until you train your voice again.";
 
 /** What the ONE card does, in the phrase this PC reports. */
@@ -1023,12 +1023,12 @@ export function otherSentences(phrase) {
 const SETTING_NAME_TEMPLATES = {
   strictness: "how strict the voice check is",
   privacy: "private answers",
-  memory: "answers that use what Jarvis remembers",
+  memory: "answers that use what Atlas remembers",
   sensitive_memory: "answers that use sensitive saved facts",
   hands_free: "how far \"{p}\" is trusted",
   hands_free_screen: "answers about your screen or the camera after \"{p}\"",
-  hands_free_live: "how far Jarvis Live is trusted",
-  live_end: "when Jarvis Live ends on this PC",
+  hands_free_live: "how far Atlas Live is trusted",
+  live_end: "when Atlas Live ends on this PC",
   talk_to_type: "talk-to-type",
   wake_confirm: "the second \"{p}\" check",
   voice_id_model: "the voice-ID model",
@@ -1059,7 +1059,7 @@ export const PRIVACY = Object.freeze([
   {
     id: "voice_is_enough",
     label: "Voice check is enough",
-    detail: "Jarvis reads those answers aloud when your voice passes the very strict check. Anyone near the speaker will hear them.",
+    detail: "Atlas reads those answers aloud when your voice passes the very strict check. Anyone near the speaker will hear them.",
   },
 ]);
 
@@ -1069,7 +1069,7 @@ export const MEMORY = Object.freeze([
     id: "memory_aloud",
     label: "Read aloud",
     recommended: true,
-    detail: "When you ask by voice, answers that use what Jarvis remembers about you are read aloud. Anyone near the speaker will hear them. Questions about email, your calendar, notes, health or money still stay on screen.",
+    detail: "When you ask by voice, answers that use what Atlas remembers about you are read aloud. Anyone near the speaker will hear them. Questions about email, your calendar, notes, health or money still stay on screen.",
   },
   {
     id: "memory_on_screen",
@@ -1081,7 +1081,7 @@ export const MEMORY = Object.freeze([
 /**
  * The owner's decision 13 (2026-09-24): answers that use a SENSITIVE saved
  * fact - health, money, passwords, other people's private details - stay on screen by
- * default, even while "Answers that use what Jarvis remembers" reads the
+ * default, even while "Answers that use what Atlas remembers" reads the
  * rest aloud, and even with "Voice check is enough". Reading them aloud is
  * the looser choice: the voice card, and held on a stale link.
  */
@@ -1117,7 +1117,7 @@ const HANDS_FREE_TEMPLATES = Object.freeze([
   {
     id: "button_only",
     label: "Only trust the talk button",
-    detail: "{p} still works, but it cannot teach Jarvis facts without a card, and memory or private answers stay on screen. Safer if a recording of your voice could be played near the microphone.",
+    detail: "{p} still works, but it cannot teach Atlas facts without a card, and memory or private answers stay on screen. Safer if a recording of your voice could be played near the microphone.",
   },
 ]);
 
@@ -1145,7 +1145,7 @@ const HANDS_FREE_SCREEN_TEMPLATES = Object.freeze([
 ]);
 
 /**
- * Jarvis Live under "Only trust the talk button" (the owner's answers of
+ * Atlas Live under "Only trust the talk button" (the owner's answers of
  * 2026-09-28): a Live session is trusted like the talk button by default,
  * however it was started - the owner pressed Start, or said "Hey Atlas,
  * let's talk". Two stricter choices apply at once; each looser one is the
@@ -1158,7 +1158,7 @@ const HANDS_FREE_LIVE_TEMPLATES = Object.freeze([
     id: "live_trust_fully",
     label: "Trust Live fully",
     isDefault: true,
-    detail: "What you say in Jarvis Live is trusted like the talk button, however you started Live.",
+    detail: "What you say in Atlas Live is trusted like the talk button, however you started Live.",
   },
   {
     id: "live_button_start_only",
@@ -1168,12 +1168,12 @@ const HANDS_FREE_LIVE_TEMPLATES = Object.freeze([
   {
     id: "live_like_hey_jarvis",
     label: "Be as careful as with \"{p}\"",
-    detail: "Everything said in Jarvis Live gets the \"{p}\" caution: no facts learned without a card, and memory or private answers stay on screen.",
+    detail: "Everything said in Atlas Live gets the \"{p}\" caution: no facts learned without a card, and memory or private answers stay on screen.",
   },
 ]);
 
 /**
- * When App lock ends Jarvis Live on this PC (the owner's decision of
+ * When App lock ends Atlas Live on this PC (the owner's decision of
  * 2026-09-28): by default when App lock would ask again ("Lock again
  * after", counted from when you last touched a Jarvis window - talking does
  * not count); the looser choice, only when Windows itself locks, is the
@@ -1185,12 +1185,12 @@ export const LIVE_END = Object.freeze([
     id: "live_end_app_lock",
     label: "When App lock would ask again",
     recommended: true,
-    detail: "With App lock on, Jarvis Live ends when App lock would ask for Windows Hello again (\"Lock again after\" in Security), counted from when you last touched a Jarvis window. Talking does not count.",
+    detail: "With App lock on, Atlas Live ends when App lock would ask for Windows Hello again (\"Lock again after\" in Security), counted from when you last touched a Jarvis window. Talking does not count.",
   },
   {
     id: "live_end_windows_lock",
     label: "Only when Windows locks",
-    detail: "Jarvis Live keeps going until Windows itself locks, even after App lock would ask again. Someone who sits down at this PC before then could talk to Jarvis.",
+    detail: "Atlas Live keeps going until Windows itself locks, even after App lock would ask again. Someone who sits down at this PC before then could talk to Jarvis.",
   },
 ]);
 
@@ -1199,7 +1199,7 @@ export const LIVE_END_NOTE = "This only matters while App lock is on (Settings, 
 
 /** Under the Live choices while "Same as the talk button" is chosen. */
 export const LIVE_ONLY_WHEN_STRICT_NOTE =
-  "This only matters when \"Only trust the talk button\" is chosen above. With \"Same as the talk button\", Jarvis Live is trusted like the talk button already.";
+  "This only matters when \"Only trust the talk button\" is chosen above. With \"Same as the talk button\", Atlas Live is trusted like the talk button already.";
 
 /** Whether the Live setting does nothing now (see LIVE_ONLY_WHEN_STRICT_NOTE). */
 export function liveCovered(view) {
@@ -1276,7 +1276,7 @@ export const VOICE_ID_MODEL = Object.freeze([
   {
     id: "resnet221",
     label: "The newer one (not measured yet)",
-    detail: "WeSpeaker's ResNet221. Not measured on real voices here, so Jarvis cannot say how well it keeps other people out; on computer-made voices it let in far more of them. It is slower, too. It cannot tell your voice from a recording or a copy of it either.",
+    detail: "WeSpeaker's ResNet221. Not measured on real voices here, so Atlas cannot say how well it keeps other people out; on computer-made voices it let in far more of them. It is slower, too. It cannot tell your voice from a recording or a copy of it either.",
   },
 ]);
 
@@ -1319,7 +1319,7 @@ export function memoryMoot(view) {
 }
 
 /** Under the sensitive-facts choices while "Keep on screen" is chosen for
- *  what Jarvis remembers: every answer that uses a saved fact already stays
+ *  what Atlas remembers: every answer that uses a saved fact already stays
  *  on screen, the sensitive ones included (private-speech.js). The choices
  *  stay usable - this one takes over if the memory choice changes. */
 export const SENSITIVE_COVERED_NOTE = "\"Keep on screen\" above already keeps these answers on screen.";
@@ -1347,7 +1347,7 @@ export function currentSetting(status, setting) {
 }
 
 /** Whether choosing `value` for `setting` loosens it (a card), by the server's rule.
- *  `current` matters for Jarvis Live's three choices only: a move towards
+ *  `current` matters for Atlas Live's three choices only: a move towards
  *  "Trust Live fully" loosens; an unknown one counts as from the strictest. */
 export function loosens(setting, value, current = "") {
   if (setting === "hands_free_live") {
@@ -1416,12 +1416,12 @@ export function settingsView(status) {
   // offered.
   const rawScreen = s.hands_free_screen !== undefined ? s.hands_free_screen : gate.hands_free_screen;
   const handsFreeScreen = rawScreen === "screen_on_screen" || rawScreen === "screen_aloud" ? rawScreen : "";
-  // The seventh, Jarvis Live (the owner's answers of 2026-09-28):
+  // The seventh, Atlas Live (the owner's answers of 2026-09-28):
   // `gate.settings.hands_free_live` (or `gate.hands_free_live`). "" from a
   // PC that does not have it - not offered.
   const rawLive = s.hands_free_live !== undefined ? s.hands_free_live : gate.hands_free_live;
   const handsFreeLive = HANDS_FREE_LIVE_TEMPLATES.some((c) => c.id === rawLive) ? rawLive : "";
-  // The eighth, when App lock ends Jarvis Live on this PC (the owner's
+  // The eighth, when App lock ends Atlas Live on this PC (the owner's
   // decision of 2026-09-28): `gate.settings.live_end` (or `gate.live_end`).
   // "" from a PC that does not have it - not offered.
   const rawEnd = s.live_end !== undefined ? s.live_end : gate.live_end;

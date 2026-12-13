@@ -114,7 +114,7 @@ class FaceShellRulesTest {
         }
         // Connected, each state still says what it did.
         assertEquals("Jarvis has notes saved for later", FaceWords.spoken(FaceState.BANKED, offline = false))
-        assertEquals("Jarvis is on standby and will not speak", FaceWords.spoken(FaceState.STANDBY, offline = false))
+        assertEquals("Atlas is on standby and will not speak", FaceWords.spoken(FaceState.STANDBY, offline = false))
         assertEquals("Jarvis is waiting for your decision", FaceWords.spoken(FaceState.APPROVAL, offline = false))
     }
 

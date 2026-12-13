@@ -46,7 +46,7 @@ pub struct Action {
     /// What the Settings window calls it.
     pub label: &'static str,
     /// The shipped binding, and what Reset returns to. Empty: OFF until the
-    /// owner picks a key (the Jarvis Live key, the owner's decision of
+    /// owner picks a key (the Atlas Live key, the owner's decision of
     /// 2026-09-28) - Reset turns it off again.
     pub default: &'static str,
     /// One line of why, shown under the label.
@@ -136,9 +136,9 @@ pub const ACTIONS: &[Action] = &[
     },
     Action {
         id: "toggle_live",
-        label: "Start or end Jarvis Live",
+        label: "Start or end Atlas Live",
         // OFF until the owner picks a key (the owner's decision of
-        // 2026-09-28, the Jarvis Live extras). Alt+Shift+L is suggested in
+        // 2026-09-28, the Atlas Live extras). Alt+Shift+L is suggested in
         // the hint: the same family as the others, and nothing here uses L.
         default: "",
         hint: "Off until you pick a key - Alt+Shift+L is free for it. Starting is held while the connection is catching up or App lock would ask; ending never is.",
@@ -862,7 +862,7 @@ mod tests {
     fn every_shipped_default_parses_and_carries_a_modifier() {
         // A default that does not parse would be unbindable on a fresh install
         // and nothing else in the build would notice. An empty default is an
-        // action that is OFF until the owner picks a key (Jarvis Live).
+        // action that is OFF until the owner picks a key (Atlas Live).
         for spec in ACTIONS.iter().filter(|a| !a.default.is_empty()) {
             parse(spec.default)
                 .unwrap_or_else(|e| panic!("default for {} does not parse: {e}", spec.id));
@@ -985,7 +985,7 @@ mod tests {
     /// Live, OFF until the owner picks one, Alt+Shift+L suggested.
     #[test]
     fn the_live_key_is_off_until_picked_and_its_suggestion_is_free() {
-        let spec = action("toggle_live").expect("the Jarvis Live hotkey exists");
+        let spec = action("toggle_live").expect("the Atlas Live hotkey exists");
         assert_eq!(spec.default, "", "the Live key must ship OFF");
         assert!(spec.hint.contains(LIVE_SUGGESTED));
         let suggested = parse(LIVE_SUGGESTED).expect("the suggestion parses");

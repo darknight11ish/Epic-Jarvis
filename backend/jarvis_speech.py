@@ -61,13 +61,13 @@ also bought - a private, memory or sensitive answer READ ALOUD, and a fact
 learned without a card - is still refused, because such a reply says
 `strictness: ""` and `mode: "quick_message"` (`_QuickMessage` below), and
 both `_really_checked` and `jarvis_auto_learn.check_voice` answer no to
-that. EVERY other surface still checks every clip: Jarvis Live's
+that. EVERY other surface still checks every clip: Atlas Live's
 `source=live` clips, the phone's `source=wake_word` clips, the desktop's
 talk button (`mic="desktop"`), and a clip that does not name its microphone
 (fail closed). Live's own gate is untouched
 (`jarvis_live._default_voice_ready`), and so is the phone's button gate
 (`listening.push_to_talk`: a trained print, the voice-ID model and
-speech-to-text). The exception does not open Jarvis Live either: "let's
+speech-to-text). The exception does not open Atlas Live either: "let's
 talk" from that press is an ordinary message, because Live's own rule is
 "NO LIVE WITHOUT A REAL VOICE CHECK" - the app's Start control and
 "Hey Jarvis, let's talk" are the doors.
@@ -664,7 +664,7 @@ def vad_choice() -> dict:
     the choice could not be honoured."""
     raw = str(_cfg("vad_version", DEFAULT_VAD_VERSION) or DEFAULT_VAD_VERSION).strip().lower()
     chosen = raw if raw in VAD_FILES else DEFAULT_VAD_VERSION
-    note = "" if raw == chosen else (f"vad_version = {raw[:12]!r} is not one Jarvis knows "
+    note = "" if raw == chosen else (f"vad_version = {raw[:12]!r} is not one Atlas knows "
                                      f"(\"v4\" or \"v6\"), so v4 is used")
     configured = str(_cfg("vad_model", "") or "").strip()
     if configured:
@@ -1611,11 +1611,11 @@ def _strict_state(voice: dict) -> dict:
         # "only trust the talk button" - the owner's decision of
         # 2026-09-28): "" from an older jarvis_voice.py - not offered.
         "hands_free_screen": str(voice.get("hands_free_screen") or ""),
-        # The seventh (how far a Jarvis Live turn is trusted under "only
+        # The seventh (how far a Atlas Live turn is trusted under "only
         # trust the talk button" - the owner's answer of 2026-09-28): "" from
         # an older jarvis_voice.py - not offered.
         "hands_free_live": str(voice.get("hands_free_live") or ""),
-        # The eighth (when App lock ends Jarvis Live on the PC - the owner's
+        # The eighth (when App lock ends Atlas Live on the PC - the owner's
         # decision of 2026-09-28): "" from an older jarvis_voice.py - the
         # desktop then does not offer it.
         "live_end": str(voice.get("live_end") or ""),
@@ -1764,7 +1764,7 @@ def _push_to_talk(voice: dict, stt_ok: bool, voice_loaded: bool):
         return False, ("The PC's voice check changed since you trained it. "
                        "Train your voice again.")
     if not broad and not voice.get("enrolled"):
-        return False, ("Jarvis has not learned your voice yet. Use Train my "
+        return False, ("Atlas has not learned your voice yet. Use Train my "
                        "voice on the Checks screen.")
     if not stt_ok:
         return False, ("The PC has no speech-to-text set up yet, so it cannot "
@@ -1778,11 +1778,11 @@ def _stt_state() -> tuple:
     kind, files = _stt_files()
     if sherpa_onnx is None:
         return (False, "not set up: the sherpa-onnx package is not installed",
-                "sherpa-onnx is not installed in the Python that runs Jarvis "
+                "sherpa-onnx is not installed in the Python that runs Atlas "
                 "(python -m pip install sherpa-onnx).")
     if name != STT_ENGINE:
         return (False, f"not set up: stt_engine is {name!r}; set it to \"sherpa-onnx\"",
-                f"Your jarvis-framework.toml says stt_engine = {name!r}. Jarvis "
+                f"Your jarvis-framework.toml says stt_engine = {name!r}. Atlas "
                 f"has no code for that engine and never had - change that line to "
                 f"stt_engine = \"sherpa-onnx\" (backend/README.md's speech-to-text "
                 f"install step does it for you).")
@@ -1946,7 +1946,7 @@ def status() -> dict:
         "dictate": {"available": True, "source": "dictate"},
         # "Finished, or only paused?" - see _turn_state().
         "turn": _turn_state(),
-        # Jarvis Live (2026-09-28): whether this PC has it, and the session.
+        # Atlas Live (2026-09-28): whether this PC has it, and the session.
         # GET /api/voice/live has the whole status; this says only enough for
         # an app to offer the Live button.
         "live": _live_brief(),
@@ -1982,7 +1982,7 @@ def status() -> dict:
 # --------------------------------------------------------------------------
 
 SOURCE_WAKE_WORD = "wake_word"
-#: A Jarvis Live clip (jarvis_live.py): no "hey Jarvis" needed while that
+#: A Atlas Live clip (jarvis_live.py): no "hey Jarvis" needed while that
 #: device's session is on; refused, unchecked, otherwise.
 SOURCE_LIVE = "live"
 #: Talk-to-type on the PC (the owner's decision, 2026-09-27; docs/JARVIS-API.md
@@ -2394,7 +2394,7 @@ def _remember_said(text: str, mic: str = "") -> None:
 ECHO_TAIL_SECONDS = 0.25
 _SPEAKING_UNTIL: dict = {}       # mic ("" = every app) -> monotonic end
 _SPEAK_LOCK = threading.Lock()
-ECHO_REFUSAL = ("Jarvis is still speaking, or has just stopped, so this could be "
+ECHO_REFUSAL = ("Atlas is still speaking, or has just stopped, so this could be "
                 "its own voice through the speakers. The clip was not checked and "
                 "not acted on - say it again once it is quiet.")
 
@@ -2487,7 +2487,7 @@ class Heard:
     #: SAME_WAKE_SECONDS) was already acted on. No words, `wake_heard`
     #: false: both apps drop it without a word.
     other_device: bool = False
-    #: Jarvis Live only (2026-11-05). While the session's latch is on, a clip
+    #: Atlas Live only (2026-11-05). While the session's latch is on, a clip
     #: of `jarvis_live.RADIO_GUARD_S` of speech or more is still put to the
     #: CAM++ embedding, and this is True when it did not sound like the owner:
     #: a radio, a television, a call in the room. It was DROPPED - not
@@ -2532,7 +2532,7 @@ class Heard:
     #: The words asked about something private (the router's private-topic
     #: backstop). A hint for the app, not a guarantee - see JARVIS-API.md.
     question_private: bool = False
-    #: Jarvis Live (since 2026-09-28, jarvis_live.py). "" for a clip that has
+    #: Atlas Live (since 2026-09-28, jarvis_live.py). "" for a clip that has
     #: nothing to do with Live. For a `live` clip: the session after it -
     #: "on", "paused" (the clip was not looked at), "off" (no session on this
     #: device: `available` is false too - stop sending), "ended" (the owner's
@@ -2850,7 +2850,7 @@ def _live_refusal(mic: str, source: str) -> tuple:
         acc = jarvis_live.ENGINE.accepts(mic)
     except Exception as exc:
         return Heard(False, source=source, available=False, live="off",
-                     reason=f"Jarvis Live could not be read ({type(exc).__name__})"), False
+                     reason=f"Atlas Live could not be read ({type(exc).__name__})"), False
     if acc.get("ok"):
         return None, False
     if acc.get("check"):
@@ -2927,7 +2927,7 @@ def _live_trust_source(mic: str) -> str:
 class _SessionTrusted:
     """A clip allowed by the session's own strict check - no speaker model.
 
-    Jarvis Live's session is verified by ONE real check (the owner's request of
+    Atlas Live's session is verified by ONE real check (the owner's request of
     2026-11-01), so every later clip runs on that verification: no speaker
     model, nothing said about it, and no ask to verify again.
 
@@ -2980,7 +2980,7 @@ class _QuickMessage:
         refusal that DID run the check has `threshold > 0`, and that is how
         the app tells "that didn't sound like you" from a short or unusable
         clip (`Heard.Outcome` in VoiceModels.kt).
-      * it cannot open Jarvis Live: "let's talk" from this clip is an
+      * it cannot open Atlas Live: "let's talk" from this clip is an
         ordinary message (`hear()` does not read Live's phrases for it), so
         the one way into a session stays a passed check or the app's own
         Start control.
@@ -3003,7 +3003,7 @@ def _live_started(out: dict, engine: str, wake: bool, common: dict,
 
     A Live session started BY THE OWNER'S VOICE is already verified, and this
     is where that is recorded (the owner's report of 2026-11-02: "I only have
-    to verify my voice once at the beginning of Jarvis Live"). `_live_start`
+    to verify my voice once at the beginning of Atlas Live"). `_live_start`
     only runs for a clip that passed the owner check (the phrase is not looked
     at before it, and a short clip never reaches it), so the check that
     started Live IS the session's one check: asking the first `source=live`
@@ -3031,9 +3031,9 @@ def _live_started(out: dict, engine: str, wake: bool, common: dict,
                 pass
         return Heard(True, text="", engine=engine, wake_heard=wake, live="started",
                      live_say=str(out.get("say") or jarvis_live.SAY_STARTED),
-                     reason="Jarvis Live started", **common)
+                     reason="Atlas Live started", **common)
     return Heard(True, text="", engine=engine, wake_heard=wake, live="refused",
-                 reason=str(out.get("error") or "Jarvis Live could not start"), **common)
+                 reason=str(out.get("error") or "Atlas Live could not start"), **common)
 
 
 def _too_short_reason(spoken: float, need: float) -> str:
@@ -3504,7 +3504,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
     live = source == SOURCE_LIVE
     check_only = False
     if live:
-        # Jarvis Live: only while THIS microphone's session is on and not
+        # Atlas Live: only while THIS microphone's session is on and not
         # paused. Otherwise nothing below runs - no speech found, no voice
         # check, no words. During a voice pause the clip is CHECKED (not
         # transcribed) so the owner's own voice carries Live on.
@@ -3586,7 +3586,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
                     ago, said = echo
                     left = max(1, int(round(STOP_ECHO_SECONDS - ago)))
                     return Heard(False, source=source, seconds=seconds, stop_ignored=True,
-                                 reason=(f"that sounded like \"stop\", but Jarvis said the "
+                                 reason=(f"that sounded like \"stop\", but Atlas said the "
                                          f"word \"stop\" itself {int(ago)} seconds ago "
                                          f"(\"{said[:80]}\"), and its own voice may have "
                                          f"reached the microphone, so it was ignored. Say "
@@ -3632,7 +3632,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
                                      f"so it was not taken as \"{_wake_words()}\""))
         steps["wake"] = (time.monotonic() - t) * 1000.0
 
-    # Jarvis Live: "stop" in a short clip silences Jarvis, exactly as it
+    # Atlas Live: "stop" in a short clip silences Jarvis, exactly as it
     # does for a "hey Jarvis" clip - no voice check needed to stop speech,
     # never transcribed, nothing else done.
     if live and spoken <= STOP_MAX_SECONDS and jarvis_wakeword is not None \
@@ -3654,7 +3654,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
         return Heard(False, source=source, seconds=seconds, reason=ECHO_REFUSAL)
 
     # Session verification (the owner's request of 2026-11-01): ONE successful
-    # strict check verifies the whole Jarvis Live session. Before it, the first
+    # strict check verifies the whole Atlas Live session. Before it, the first
     # clip must be a full sentence (>= 2.0 s) and is checked; after it, nothing
     # in the session asks the owner to verify again - a 1.5 s+ clip runs on the
     # session's own trust. A >= 2.0 s clip still gets the silent spot check
@@ -3752,7 +3752,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
         _note_short(mic)
         extra = {}
         if live:
-            # Jarvis Live (the voice play test, 2026-09-28): the clip is put
+            # Atlas Live (the voice play test, 2026-09-28): the clip is put
             # to the voice check ONLY - never to speech-to-text - to decide
             # whether it was probably the owner. The owner hears "say a bit
             # more" at most once a minute and sees "Didn't catch that" every
@@ -3805,7 +3805,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
         # The session's own verification covers this clip: no speaker model
         # runs, and the strictness the session's real check earned is carried
         # so `_really_checked` answers as it did for that check - which is what
-        # lets an answer that uses what Jarvis remembers be READ ALOUD instead
+        # lets an answer that uses what Atlas remembers be READ ALOUD instead
         # of "it's on your screen" (the owner's report of 2026-11-01). It is
         # still not a new check: nothing private is read aloud on the say-so of
         # a setting alone, and the settings that gate it (`_private_aloud`,
@@ -3985,7 +3985,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
                      reason=OTHER_DEVICE_REASON, **common)
 
     if live:
-        # Jarvis Live: the owner's words (step 4 passed). "Hey Jarvis" said
+        # Atlas Live: the owner's words (step 4 passed). "Hey Jarvis" said
         # anyway is taken off. Live's own phrases are answered here, on the
         # device that heard them, and go no further; anything else is a
         # spoken question like any other.
@@ -4002,7 +4002,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
             except Exception:
                 pass
             return Heard(True, text="", engine=engine, live="ended", live_ended="bye",
-                         live_say=jarvis_live.SAY_BYE, reason="Jarvis Live ended", **common)
+                         live_say=jarvis_live.SAY_BYE, reason="Atlas Live ended", **common)
         if said is not None and said[0] == "extend":
             try:
                 out = jarvis_live.ENGINE.extend(said[1])
@@ -4025,7 +4025,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
             return Heard(True, text="", engine=engine, reason="holding", **common, **fields)
         if said is not None and said[0] == "start":
             # Already on: nothing to start, and not a question either.
-            return Heard(True, text="", engine=engine, reason="Jarvis Live is already on",
+            return Heard(True, text="", engine=engine, reason="Atlas Live is already on",
                          **common, **_live_fields(mic))
         try:
             jarvis_live.ENGINE.note_owner(mic)
@@ -4126,7 +4126,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
     said = _live_phrase(rest)
     started = _live_start(mic) if said is not None and said[0] == "start" else None
     if started is not None:
-        # "Hey Jarvis, let's talk": Jarvis Live starts on the device that
+        # "Hey Jarvis, let's talk": Atlas Live starts on the device that
         # heard it (docs/LIVE-DESIGN.md section 2). No card - and this
         # check is the session's verification (see _live_started).
         return _live_started(started, engine, True, common, mic=mic,
@@ -4179,7 +4179,7 @@ def say(text: str, mic: str = "") -> Optional[bytes]:
     _mark_speaking(mic, len(samples) / float(rate or 16000))
     # Jarvis asked something aloud: the next wake-word clip needs no phrase.
     _note_said(text, len(samples) / float(rate or 16000), mic)
-    # Jarvis Live's quiet clock starts again from Jarvis speaking - but not
+    # Atlas Live's quiet clock starts again from Jarvis speaking - but not
     # from "Say a bit more": asking for more words is no conversation.
     if jarvis_live is not None:
         try:

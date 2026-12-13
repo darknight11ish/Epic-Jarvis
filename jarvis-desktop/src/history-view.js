@@ -54,7 +54,7 @@ export const KIND_TAG = Object.freeze({
 });
 export const KIND_TITLE = Object.freeze({
   chat: "",
-  live: "A Jarvis Live session: its words and times, never the sound.",
+  live: "A Atlas Live session: its words and times, never the sound.",
   support: "The record of a customer-support chat Jarvis had for you. Read-only.",
   chatbot: "A conversation Jarvis had with another AI for you. Its replies are outside text: " +
     "never learned from, never read aloud. Read-only.",
@@ -617,9 +617,9 @@ export function readConversation(answer) {
         || t.role === "chatbot"))
       .map((t) => ({
         role: t.role,
-        // Jarvis Live's side-talk marker, in a chat kept before side remarks
+        // Atlas Live's side-talk marker, in a chat kept before side remarks
         // stopped being kept at all (the owner's answer of 2026-09-28): shown
-        // as "(not for Jarvis)", never the raw marker (live-rules.js).
+        // as "(not for Atlas)", never the raw marker (live-rules.js).
         text: t.role === "assistant" && isSideTalk(text(t.text)) ? SEEN.not_for_me : text(t.text),
         at: num(t.at),
         // Only user turns carry one. Missing on a user turn is "unknown".

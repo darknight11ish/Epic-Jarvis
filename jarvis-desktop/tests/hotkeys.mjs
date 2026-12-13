@@ -191,14 +191,14 @@ await check("the Rust list and this stand-in agree", async () => {
   assert.deepEqual(defaults, K.HOTKEYS.map((h) => h.default));
 });
 
-await check("Jarvis Live's key is off until picked, can be picked, and turned off again (owner, 2026-09-28)", async () => {
+await check("Atlas Live's key is off until picked, can be picked, and turned off again (owner, 2026-09-28)", async () => {
   const page = await open();
-  let live = (await rows(page)).find((r) => r.name === "Start or end Jarvis Live");
+  let live = (await rows(page)).find((r) => r.name === "Start or end Atlas Live");
   assert.ok(live, "the Live key is not listed");
   assert.equal(live.key, "Off - pick a key");
   assert.equal(live.state, "off", `said "${live.state}"`);
   assert.doesNotMatch(live.state, /another app|different key|not bound/i);
-  const hint = await page.locator(".hotkey").filter({ hasText: "Start or end Jarvis Live" })
+  const hint = await page.locator(".hotkey").filter({ hasText: "Start or end Atlas Live" })
     .locator(".hotkey-hint").innerText();
   assert.match(hint, /Alt\+Shift\+L/, "the hint does not suggest Alt+Shift+L");
   // Saving the others with it off says all of them bound - off is not refused.
@@ -206,20 +206,20 @@ await check("Jarvis Live's key is off until picked, can be picked, and turned of
   await page.waitForTimeout(200);
   assert.match(await page.locator("#hotkey-status").innerText(), /all of them bound/i);
   // Pick Alt+Shift+L.
-  await page.locator(".hotkey").filter({ hasText: "Start or end Jarvis Live" }).locator(".hotkey-key").click();
+  await page.locator(".hotkey").filter({ hasText: "Start or end Atlas Live" }).locator(".hotkey-key").click();
   await page.keyboard.press("Alt+Shift+L");
   await page.locator("#save-hotkeys").click();
   await page.waitForTimeout(200);
-  live = (await rows(page)).find((r) => r.name === "Start or end Jarvis Live");
+  live = (await rows(page)).find((r) => r.name === "Start or end Atlas Live");
   assert.equal(live.key, "Alt + Shift + L");
   assert.equal(live.state, "working");
   // Turn it off again.
-  const off = page.locator(".hotkey").filter({ hasText: "Start or end Jarvis Live" }).locator(".hotkey-off");
+  const off = page.locator(".hotkey").filter({ hasText: "Start or end Atlas Live" }).locator(".hotkey-off");
   assert.equal(await off.count(), 1, "no Turn off button once a key is picked");
   await off.click();
   await page.locator("#save-hotkeys").click();
   await page.waitForTimeout(200);
-  live = (await rows(page)).find((r) => r.name === "Start or end Jarvis Live");
+  live = (await rows(page)).find((r) => r.name === "Start or end Atlas Live");
   const saved = await page.evaluate(() => window.__calls.filter((c) => c[0] === "set_hotkeys").pop());
   await page.close();
   assert.equal(live.key, "Off - pick a key");
@@ -461,10 +461,10 @@ await check("CONTROL: the page still works when nothing is refused", async () =>
   const list = await rows(page);
   assert.deepEqual(page.__errors, [], page.__errors.join(" | "));
   await page.close();
-  // Jarvis Live's key ships off (the owner's decision of 2026-09-28): it
+  // Atlas Live's key ships off (the owner's decision of 2026-09-28): it
   // says "off", and every key that ships on is working.
   // Watch with me's key ships off too (the design, 2026-09-28).
-  const OFF = ["Start or end Jarvis Live", "Start or stop Watch with me"];
+  const OFF = ["Start or end Atlas Live", "Start or stop Watch with me"];
   const on = list.filter((r) => !OFF.includes(r.name));
   assert.equal(on.length, list.length - OFF.length);
   assert.ok(on.every((r) => r.bound === "true"));

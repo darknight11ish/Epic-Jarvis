@@ -295,7 +295,7 @@ class Speaker(private val context: Context) {
     }
 
     /**
-     * Jarvis Live: another voice while Jarvis talks LOWERS it while the PC
+     * Atlas Live: another voice while Atlas talks LOWERS it while the PC
      * checks whose voice it was (voice.LiveRules.barge) - it stops only for
      * the owner. Cleared by [arm] and [duck] (false).
      */
@@ -494,7 +494,7 @@ class Speaker(private val context: Context) {
 
     /**
      * Called when something else takes the audio focus while Jarvis is
-     * speaking (a call ringing or starting). Jarvis Live uses it to stop
+     * speaking (a call ringing or starting). Atlas Live uses it to stop
      * talking and pause for the call (JarvisRuntime.liveFocusLost - which
      * checks the phone's call state itself, so a focus change of Jarvis's
      * own is never taken for a call).

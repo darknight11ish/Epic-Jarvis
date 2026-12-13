@@ -10,7 +10,7 @@ Galaxy" surface is what turns this into a visible card; until one exists this
 module is a library, and this docstring says so rather than pretending.
 
 WHAT A DOSSIER HOLDS - each part from the module that already owns it
-  * `active_facts` / `retired_facts` - what Jarvis remembers about the person
+  * `active_facts` / `retired_facts` - what Atlas remembers about the person
     (`jarvis_memory.py`), read only through its public reads: `store()`,
     `entities_view()` (the person's linked facts, topics="use" so a topic the
     owner switched off or set learn-only is left out) and

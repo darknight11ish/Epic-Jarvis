@@ -1,5 +1,5 @@
 /**
- * "Interrupt Jarvis while it talks" on this PC: the setting and its words.
+ * "Interrupt Atlas while it talks" on this PC: the setting and its words.
  *
  * The desktop twin of the phone's BargeIn switch (StopWord.kt `BargeIn`,
  * ClientSettings.kt), and what it controls here, decided from the code:
@@ -20,7 +20,7 @@
  * bar. (Holding the talk button is not a way round it: push-to-talk is
  * refused while "hey Atlas" listening has the microphone.) This is honest about
  * one difference from the phone: the phone's microphone stops listening
- * while Jarvis talks; this PC's listener still hears and checks what is said
+ * while Atlas talks; this PC's listener still hears and checks what is said
  * (on this PC only, the same loopback path as always), and the Jarvis bar
  * throws the answer away. The words below say "ignored", not "not
  * listening", for that reason.
@@ -38,10 +38,10 @@
  *
  * SINCE 2026-09-28 this switch is part of ONE setting, "Interrupting
  * Jarvis" (live-rules.js `INTERRUPT`, the same words as the phone's): the
- * owner's answer merged it with "Interrupting Jarvis in Live". Its three
+ * owner's answer merged it with "Interrupting Atlas in Live". Its three
  * choices, on this PC: "Interrupt by voice" is the old ON; "By button only"
  * and "Don't interrupt" are the old OFF here (what the listener hears while
- * Jarvis talks is ignored) - they differ in Jarvis Live, where "Don't
+ * Jarvis talks is ignored) - they differ in Atlas Live, where "Don't
  * interrupt" also shows no Stop talking button. An old OFF carries over as
  * "Don't interrupt" (live-rules.js `interruptChoice`).
  *
@@ -54,12 +54,12 @@ import { loadInterrupt, saveInterrupt } from "./live-rules.js";
 export const BARGE_IN_KEY = "jarvis.voice.bargeIn";
 
 /** The old switch's name, the phone's words. */
-export const BARGE_IN_NAME = "Interrupt Jarvis while it talks";
+export const BARGE_IN_NAME = "Interrupt Atlas while it talks";
 
-/** Under the "Interrupting Jarvis" choices in Settings: this PC's own
+/** Under the "Interrupting Atlas" choices in Settings: this PC's own
  *  honest detail. */
 export const INTERRUPT_CHOICES_NOTE =
-  "Unless you choose Interrupt by voice, what this PC hears while Jarvis talks is ignored, even \"stop\" and \"hey Atlas\". Esc in the Jarvis bar still stops a reply.";
+  "Unless you choose Interrupt by voice, what this PC hears while Atlas talks is ignored, even \"stop\" and \"hey Atlas\". Esc in the Jarvis bar still stops a reply.";
 
 /** Whether talking over Jarvis may stop it: "Interrupt by voice" only. ON
  *  when nothing was saved (or storage is unreadable), as ever. */
@@ -84,10 +84,10 @@ export function ignoreWhileTalking(bargeIn, talking) {
 /** The switch's line in Settings - the phone's `BargeIn.describe`, for a PC. */
 export function describeBargeIn(on) {
   return on
-    ? "On: while Jarvis talks, this PC keeps listening. Say \"stop\" to silence it, or \"hey Atlas\" " +
+    ? "On: while Atlas talks, this PC keeps listening. Say \"stop\" to silence it, or \"hey Atlas\" " +
         "to cut in with something new. Or just start talking: Jarvis pauses, and stops if your PC " +
         "hears it is you. It hears you best when Windows' echo cancelling is working; " +
         "the Jarvis bar says when it is."
-    : "Off: while Jarvis talks, what this PC hears is ignored, even \"stop\" and \"hey Atlas\". " +
+    : "Off: while Atlas talks, what this PC hears is ignored, even \"stop\" and \"hey Atlas\". " +
         "To stop a reply, press Esc in the Jarvis bar until it closes.";
 }

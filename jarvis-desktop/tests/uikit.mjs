@@ -513,8 +513,8 @@ export const HOTKEYS = [
   // Watch with me's key ships OFF (the design: "unbound by default").
   { id: "toggle_watch", label: "Start or stop Watch with me", hint: "Off until you pick a key - Alt+Shift+V is free for it. Starting is held while the connection is catching up or App lock would ask; stopping never is.",
     accelerator: "", default: "", registered: false, error: null },
-  // Jarvis Live's key ships OFF (the owner's decision of 2026-09-28).
-  { id: "toggle_live", label: "Start or end Jarvis Live", hint: "Off until you pick a key - Alt+Shift+L is free for it. Starting is held while the connection is catching up or App lock would ask; ending never is.",
+  // Atlas Live's key ships OFF (the owner's decision of 2026-09-28).
+  { id: "toggle_live", label: "Start or end Atlas Live", hint: "Off until you pick a key - Alt+Shift+L is free for it. Starting is held while the connection is catching up or App lock would ask; ending never is.",
     accelerator: "", default: "", registered: false, error: null },
   // Clipboard history (Pillar 14B, 2026-10-17): the key only OPENS the
   // drawer; whether anything is kept is its own switch, off by default.

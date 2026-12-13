@@ -10770,7 +10770,7 @@ def _open_stream(url: str, payload: dict, timeout: float = 300.0):
 def _get_json(url: str, payload: Optional[dict] = None, timeout: float = 4.0) -> dict:
     """A small JSON call to Ollama's own API - GET, or POST when there is a
     body. Used to look up the context length (see _context_length) and to
-    warm the everyday model for Jarvis Live (warm_everyday)."""
+    warm the everyday model for Atlas Live (warm_everyday)."""
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     req = urllib.request.Request(
         url, data=data, headers={"Content-Type": "application/json"},
@@ -13685,7 +13685,7 @@ class _TurnWatch:
         users = [m for m in raw if m.get("role") == "user"]
         self.provenance = None
         self.spoken = False          # the newest question was said out loud
-        # ...in Jarvis Live (the app's `live: true` on a spoken message):
+        # ...in Atlas Live (the app's `live: true` on a spoken message):
         # the Live note, and side talk (jarvis_live.MODEL_NOTE).
         self.live = False
         # A question about the owner's screen (jarvis_screen.py, the owner's
@@ -14209,7 +14209,7 @@ _STEP_PHASES = ("model", "tool_started", "tool_finished", "tool_refused", "answe
 #: list by the owner's answer of 2026-09-28, so it must reach them by name,
 #: not as "unknown". Nothing sends it yet: the chat route's screen wiring is
 #: the next build step.
-#: "read_camera" is a Jarvis Live question sent with a camera picture
+#: "read_camera" is a Atlas Live question sent with a camera picture
 #: (jarvis_live.CAMERA_TOOL, docs/LIVE-DESIGN.md section 5) - read aloud like
 #: a screen answer by the owner's answer of 2026-09-28, under the same
 #: `screen_aloud`. The camera is switched off until the second card passes
@@ -14967,13 +14967,13 @@ TOOL_HINTS = {
     # the store are unchanged.
     "protect_from_jarvis": (r"\bprotect", r"\bexclude\b", r"\bkeep out\b",
                             r"\bread[- ]only\b", r"\bdon.t (let|allow)\b",
-                            r"\bblock\b.*\b(jarvis|from)\b",
+                            r"\bblock\b.*\b((?:jarvis|atlas)|from)\b",
                             r"\brestrict", r"\bunrestrict", r"\brestriction",
                             r"\bfolder[- ]level\b",
-                            r"\bstop jarvis\b",
+                            r"\bstop (?:jarvis|atlas)\b",
                             r"\bjarvis (?:may|must|should|can) not\b",
-                            r"\blet jarvis\b.*\bagain\b",
-                            r"\b(?:is|are) (?:jarvis|you) (?:blocked|restricted|"
+                            r"\blet (?:jarvis|atlas)\b.*\bagain\b",
+                            r"\b(?:is|are) (?:(?:jarvis|atlas)|you) (?:blocked|restricted|"
                             r"prevented|stopped)\b",
                             r"\b(?:what|which) (?:folders?|files?|programs?|"
                             r"things?) (?:are|is) (?:restricted|protected|"
@@ -15151,7 +15151,7 @@ TOOL_HINTS = {
     # ("quiz me on a text"), so every pattern here names the setup/customization
     # quiz or a question only it asks.
     "setup_quiz": (r"\bpersonaliz", r"\bsetup quiz\b", r"\bquestionnaire\b",
-                   r"\bsetup questions?\b", r"\bhow should jarvis talk\b",
+                   r"\bsetup questions?\b", r"\bhow should (?:jarvis|atlas) talk\b",
                    r"\bwhich personality\b", r"\bwhere did i leave off\b"),
     # The self portrait, the ability refresh and the owner's own conversations
     # (2026-11-03, jarvis_self_portrait.py). Written from those tools' own
@@ -16736,7 +16736,7 @@ def note_crisis_turn(turn_id) -> bool:
     raises, and ignores anything that is not a plausible id."""
     if not isinstance(turn_id, str) or not _TURN_ID_OK.match(turn_id):
         return False
-    # Jarvis Live (jarvis_live.py): after a crisis turn, a Live conversation
+    # Atlas Live (jarvis_live.py): after a crisis turn, a Live conversation
     # never ends on its own for being quiet - only End, its time limit or
     # Stop everything end it (the rules review, 2026-09-28).
     try:
@@ -16873,7 +16873,7 @@ def reset_suggest_counts(conversation_id) -> None:
 # so it cannot smuggle a false match past the anchor the way the bare word
 # "no" was already ruled out above ("no thanks" still fails: "thanks" is
 # not {SUBJECT}).
-_CORRECTION_LEADIN = r"(?:no|nope|nah|hmm+|well|actually|wait|jarvis)[,.]?\s+"
+_CORRECTION_LEADIN = r"(?:no|nope|nah|hmm+|well|actually|wait|(?:jarvis|atlas))[,.]?\s+"
 _CORRECTION_SUBJECT = r"(?:that'?s|that\s+is|this\s+is|you'?re|you\s+are|it'?s|it\s+is)"
 _CORRECTION_JUDGEMENT = r"(?:wrong|incorrect|inaccurate|not\s+(?:right|correct|accurate|true))"
 _CORRECTION = re.compile(
@@ -18195,7 +18195,7 @@ def _live_note() -> Optional[str]:
 
 
 def with_live_note(msgs: list) -> list:
-    """A new list: `msgs` with Jarvis Live's note (jarvis_live.MODEL_NOTE) as
+    """A new list: `msgs` with Atlas Live's note (jarvis_live.MODEL_NOTE) as
     a system message just before the newest user message - placed exactly
     like SPOKEN_NOTE, never first. Unchanged without jarvis_live.py."""
     note = _live_note()
@@ -18253,7 +18253,7 @@ def _lane_context(url: str, model: str) -> Optional[int]:
 
 def warm_everyday(ollama_url: Optional[str] = None, model: Optional[str] = None) -> bool:
     """Loads the everyday model into the graphics card now (Ollama's own
-    "load with an empty prompt"), so Jarvis Live's first answer does not wait
+    "load with an empty prompt"), so Atlas Live's first answer does not wait
     for it. THIS PC's Ollama only; never a cloud model. Best effort: False
     when it could not. jarvis_live.py calls it - never on Standby.
 
@@ -19858,7 +19858,7 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
         # After trimming, so trimming can never leave the note first.
         out = with_spoken_note(out)
     if live:
-        # Jarvis Live: no yes/no question to end on, and side talk answered
+        # Atlas Live: no yes/no question to end on, and side talk answered
         # with the marker alone. Never first; the relay never sees it (the
         # same placing as the spoken note).
         out = with_live_note(out)
@@ -20881,7 +20881,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                                 + list(messages))
         except Exception:
             pass
-    # Jarvis Live uses typed chat's own model, server and memory size
+    # Atlas Live uses typed chat's own model, server and memory size
     # (2026-12-05): turn_overrides answers None, so nothing second is loaded.
     # Only with `[live] own_model = true` does it answer the 2026-10-18 set
     # (`[live] model`, its own server, a 16K context). The tool list is never
@@ -21771,7 +21771,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             convo, screen_info = with_screen(convo, watch.screen)
         elif live_turn and watch.newest_own_words:
             # "what's on my screen?", "read this selection": the owner ASKING
-            # out loud in Jarvis Live is the same act as pressing "Look at
+            # out loud in Atlas Live is the same act as pressing "Look at
             # this". The read half only (task-39, the audit's V7); a phone
             # Live session gets a fixed line and nothing is read - the screen
             # is THIS PC's (docs/ARCHITECTURE.md section 8).
@@ -22366,7 +22366,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # crisis answer would be its own bad moment, never mind what it
         # counts (the owner's decision, 2026-09-27, extending "never
         # counted" to this signal).
-        # Side talk in Jarvis Live (the owner's answer of 2026-09-28): the
+        # Side talk in Atlas Live (the owner's answer of 2026-09-28): the
         # model said the words were not for it. Never counted, never learned
         # from (jarvis_live.note_side_talk keeps a hash for the learner to
         # skip), and both apps say nothing.
@@ -22882,7 +22882,7 @@ _SEARCH_CORRECTION = {
 _GUIDE_CLAIM = re.compile(
     r"\b(?:the\s+)?(?:available|current|existing)\s+features?\s+(?:are|include)\b"
     r"|\bhere\s+(?:are|is)\s+(?:the\s+)?(?:list\s+of\s+)?(?:available\s+)?features?\b"
-    r"|\bfeatures?\s+(?:available\s+)?(?:in|on)\s+jarvis\s+(?:are|include)\b"
+    r"|\bfeatures?\s+(?:available\s+)?(?:in|on)\s+(?:jarvis|atlas)\s+(?:are|include)\b"
     r"|\b(?:the\s+)?feature\s+(?:guide|list)\s+(?:says|lists|shows|has|contains)\b"
     r"|\baccording\s+to\s+(?:the\s+|your\s+)?feature\s+(?:guide|list)\b", re.I)
 GUIDE_CLAIM_CORRECTION = (
@@ -22946,7 +22946,7 @@ GRANT_CLAIM_CORRECTION = (
 _SETTING_DENIAL = re.compile(
     r"\b(?:is|are)\s+not\s+(?:available|something\s+i\s+can|a\s+setting)\b"
     r"|\b(?:isn'?t|aren'?t)\s+available\b"
-    r"|\bnot\s+available\s+(?:to\s+me|in\s+jarvis|here|on\s+this\s+machine)\b"
+    r"|\bnot\s+available\s+(?:to\s+me|in\s+(?:jarvis|atlas)|here|on\s+this\s+machine)\b"
     r"|\b(?:cannot|can'?t|can\s+not|am\s+unable\s+to|do\s+not\s+have)\b"
     r"[^.!?\n]{0,60}?\b(?:switch|change|turn|adjust|toggle|enable|disable)\b"
     r"[^.!?\n]{0,40}?\b(?:that|this|the|any)\s+setting\b"
@@ -23170,9 +23170,9 @@ _PHONE_WORDS = re.compile(r"\b(?:phone|android|mobile)\b", re.I)
 #: The phone's own switch, named exactly as the app names it
 #: (`com.jarvis.client.voice.MemoryAloud.NAME`) and where it lives.
 PHONE_SWITCH_CORRECTION = (
-    "(That switch is on your phone, not on this PC: open Jarvis on the phone, then "
+    "(That switch is on your phone, not on this PC: open Atlas on the phone, then "
     "Settings and the Voice screen, and turn on \"Read out answers that use what "
-    "Jarvis remembers\". It is off by default, it covers the mic and a typed answer's "
+    "Atlas remembers\". It is on by default, it covers the mic and a typed answer's "
     "\"Read aloud\" on that phone while it is unlocked, and nothing on this PC is "
     "changed by it - so there is no approval card for it here.)")
 
@@ -23397,7 +23397,7 @@ _SETTING_MECHANISM_CLAIM = re.compile(
     r"\b(?:directly|immediately|at\s+once|straight\s+away|no\s+card|"
     r"without\s+(?:asking|a\s+card|approval)|don'?t\s+ask|doesn'?t\s+ask|"
     r"never\s+asks)\b"
-    r"|\b(?:i|jarvis)\s+(?:can\s+)?chang(?:e|es)\s+(?:a|any|your)\s+setting\b"
+    r"|\b(?:i|(?:jarvis|atlas))\s+(?:can\s+)?chang(?:e|es)\s+(?:a|any|your)\s+setting\b"
     r"[^.!?\n]{0,60}?\b(?:without\s+(?:asking|a\s+card)|directly|no\s+card)\b",
     re.I)
 
