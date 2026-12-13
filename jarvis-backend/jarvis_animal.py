@@ -317,6 +317,89 @@ def step_device(tuning: dict, change: str) -> dict:
 
 
 # --------------------------------------------------------------------------
+#   Per device: the face's size and speed, by asking (owner, 2026-12-12)
+# --------------------------------------------------------------------------
+#
+# "Make the face smaller", "slow the face down": the size and the speed are
+# kept per device too (the desktop HUD's Small/Medium/Large, the phone's
+# Appearance sizes, and both apps' "All speeds"), so they ride the same
+# X-Jarvis-Route `face_tuning` value as sharpness and frame rate and the app
+# that asked changes itself, with step_look. Each app has its OWN ladder of
+# sizes, so the ladder is an argument; the speeds are shared
+# (face-tuning.js SPEEDS, the phone's FaceTuning MIN_SPEED..MAX_SPEED). The
+# speed never goes above 1x: motion settings only ever slow the face.
+
+#: The `face_tuning` values for size and speed, and nothing else.
+LOOK_CHANGES = ("bigger", "smaller", "slower", "faster", "speed:normal")
+
+#: The speeds both apps offer, slowest first, with their words.
+SPEEDS = ((0.25, "0.25\u00d7"), (0.5, "0.5\u00d7"), (0.75, "0.75\u00d7"), (1.0, "1\u00d7"))
+
+#: Each app's own sizes, smallest first: (id, words), and the default.
+DESKTOP_SIZES = (("small", "Small"), ("medium", "Medium"), ("large", "Large"))
+DESKTOP_SIZE_DEFAULT = "medium"
+PHONE_SIZES = (("medium", "Medium"), ("large", "Large"), ("extra_large", "Extra large"))
+PHONE_SIZE_DEFAULT = "extra_large"
+
+DEVICE_SAID.update({
+    "bigger": "Done - the face is one size bigger, on this device only.",
+    "smaller": "Done - the face is one size smaller, on this device only.",
+    "slower": "Done - the face moves one step slower, on this device only.",
+    "faster": "Done - the face moves one step faster, on this device only.",
+    "speed:normal": "Done - the face moves at its normal speed again, on this device only.",
+})
+
+
+def _snap_speed(v) -> float:
+    try:
+        n = float(v)
+    except (TypeError, ValueError):
+        return 1.0
+    if n != n:
+        return 1.0
+    return min((sp for sp, _ in SPEEDS), key=lambda sp: abs(sp - n))
+
+
+def step_look(look: dict, change: str, sizes=DESKTOP_SIZES, default=DESKTOP_SIZE_DEFAULT) -> dict:
+    """The one rule both apps apply for a size or speed `face_tuning` change
+    (the reference; animal-shared.js stepLook and AnimalOptions.stepLook are
+    held to it by the fixture). `look` is {size, speed}; a size not on
+    `sizes` counts as `default`, a speed snaps to the nearest of SPEEDS.
+
+    Returns {"look": {...}, "changed": bool, "line": "..."} with "{device}"
+    in the line, filled in by the app."""
+    order = [i for i, _ in sizes]
+    size = look.get("size") if look.get("size") in order else default
+    speed = _snap_speed(look.get("speed", 1.0))
+    out = {"size": size, "speed": speed}
+
+    def done(new: dict, line: str) -> dict:
+        return {"look": new, "changed": new != out, "line": line}
+
+    if change in ("bigger", "smaller"):
+        i = order.index(size) + (1 if change == "bigger" else -1)
+        if i < 0:
+            return done(dict(out), "The face is already as small as it goes on {device}.")
+        if i >= len(order):
+            return done(dict(out), "The face is already as big as it goes on {device}.")
+        return done(dict(out, size=order[i]), f"Face size on {{device}}: {_label(sizes, order[i])}.")
+    speeds = [sp for sp, _ in SPEEDS]
+    if change in ("slower", "faster"):
+        j = speeds.index(speed) + (1 if change == "faster" else -1)
+        if j < 0:
+            return done(dict(out), "The face already moves as slowly as it goes on {device}.")
+        if j >= len(speeds):
+            return done(dict(out), "The face already moves at its normal speed on {device}; "
+                                   "it never goes faster.")
+        return done(dict(out, speed=speeds[j]), f"Face speed on {{device}}: {_label(SPEEDS, speeds[j])}.")
+    if change == "speed:normal":
+        if speed == 1.0:
+            return done(dict(out), "The face already moves at its normal speed on {device}.")
+        return done(dict(out, speed=1.0), "Face speed on {device}: 1\u00d7, normal.")
+    return done(dict(out), "")
+
+
+# --------------------------------------------------------------------------
 #   The settings file
 # --------------------------------------------------------------------------
 

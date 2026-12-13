@@ -116,6 +116,13 @@
   } catch (e) {
     /* private mode, cleared site data - the layout's own size is correct */
   }
+  /* "Make the face smaller" asked in the Jarvis bar (owner, 2026-12-12): the
+     bar writes the same key, and this HUD follows it without a reload. */
+  window.addEventListener("storage", function (e) {
+    if (e.key === "jarvis.face.size" && ["small", "medium", "large"].indexOf(e.newValue) >= 0) {
+      document.documentElement.setAttribute("data-face-size", e.newValue);
+    }
+  });
   /* The HUD's shell and density, before first paint (H3, 2026-10-22; Q5).
      ONE truth is the saved layout document in the desktop settings store
      (H1/H2/H3). The async store read may land after this frame, so the shell
@@ -8591,7 +8598,17 @@ async function send(){
         // stepTuning, face-tuning.js). Only a listed change is acted on.
         if(typeof route.face_tuning === "string"){
           const change = route.face_tuning;
-          Promise.all([import("./animal-shared.js"), import("./face-tuning.js")]).then(([a, t]) => {
+          Promise.all([import("./animal-shared.js"), import("./face-tuning.js"), import("./hud-presets.js")]).then(([a, t, p]) => {
+            // "Make the face smaller", "slow the face down" (owner,
+            // 2026-12-12): this HUD's own size (hud-presets.js) and the
+            // computer's "All speeds" (face-tuning.js), by the PC's rule.
+            if(a.LOOK_CHANGES.includes(change)){
+              const tuning = t.loadFaceTuning();
+              const step = a.stepLook({ size: p.faceSizeOf(window), speed: tuning.speed }, change);
+              if(step.look.size !== p.faceSizeOf(window)) p.rememberFaceSize(window, step.look.size, document);
+              if(step.look.speed !== tuning.speed) t.saveFaceTuning({ ...tuning, speed: step.look.speed });
+              return;
+            }
             if(!a.DEVICE_CHANGES.includes(change)) return;
             const step = a.stepTuning(t.loadFaceTuning(), change);
             if(step.changed) t.saveFaceTuning(step.tuning);

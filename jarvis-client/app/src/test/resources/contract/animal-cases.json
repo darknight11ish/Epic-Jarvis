@@ -28,6 +28,8 @@
  ],
  "device_said": {
   "auto": "Done - sharpness and frame rate are picked automatically again, on this device only.",
+  "bigger": "Done - the face is one size bigger, on this device only.",
+  "faster": "Done - the face moves one step faster, on this device only.",
   "frame_rate:120": "Done - frame rate 120, on this device only.",
   "frame_rate:30": "Done - frame rate 30, on this device only.",
   "frame_rate:60": "Done - frame rate 60, on this device only.",
@@ -39,10 +41,1476 @@
   "sharpness:low": "Done - sharpness Lower, on this device only.",
   "sharpness:max": "Done - sharpness Maximum, on this device only.",
   "sharpness:medium": "Done - sharpness Balanced, on this device only.",
+  "slower": "Done - the face moves one step slower, on this device only.",
+  "smaller": "Done - the face is one size smaller, on this device only.",
   "smoother": "Done - one step smoother (a higher frame rate), on this device only.",
-  "softer": "Done - one step softer, on this device only."
+  "softer": "Done - one step softer, on this device only.",
+  "speed:normal": "Done - the face moves at its normal speed again, on this device only."
  },
+ "look_changes": [
+  "bigger",
+  "smaller",
+  "slower",
+  "faster",
+  "speed:normal"
+ ],
+ "look_steps": [
+  {
+   "app": "desktop",
+   "change": "bigger",
+   "changed": true,
+   "from": {
+    "size": "small",
+    "speed": 0.25
+   },
+   "line": "Face size on {device}: Medium.",
+   "look": {
+    "size": "medium",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "smaller",
+   "changed": false,
+   "from": {
+    "size": "small",
+    "speed": 0.25
+   },
+   "line": "The face is already as small as it goes on {device}.",
+   "look": {
+    "size": "small",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "slower",
+   "changed": false,
+   "from": {
+    "size": "small",
+    "speed": 0.25
+   },
+   "line": "The face already moves as slowly as it goes on {device}.",
+   "look": {
+    "size": "small",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "faster",
+   "changed": true,
+   "from": {
+    "size": "small",
+    "speed": 0.25
+   },
+   "line": "Face speed on {device}: 0.5×.",
+   "look": {
+    "size": "small",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "speed:normal",
+   "changed": true,
+   "from": {
+    "size": "small",
+    "speed": 0.25
+   },
+   "line": "Face speed on {device}: 1×, normal.",
+   "look": {
+    "size": "small",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "bigger",
+   "changed": true,
+   "from": {
+    "size": "small",
+    "speed": 0.5
+   },
+   "line": "Face size on {device}: Medium.",
+   "look": {
+    "size": "medium",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "smaller",
+   "changed": false,
+   "from": {
+    "size": "small",
+    "speed": 0.5
+   },
+   "line": "The face is already as small as it goes on {device}.",
+   "look": {
+    "size": "small",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "slower",
+   "changed": true,
+   "from": {
+    "size": "small",
+    "speed": 0.5
+   },
+   "line": "Face speed on {device}: 0.25×.",
+   "look": {
+    "size": "small",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "faster",
+   "changed": true,
+   "from": {
+    "size": "small",
+    "speed": 0.5
+   },
+   "line": "Face speed on {device}: 0.75×.",
+   "look": {
+    "size": "small",
+    "speed": 0.75
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "speed:normal",
+   "changed": true,
+   "from": {
+    "size": "small",
+    "speed": 0.5
+   },
+   "line": "Face speed on {device}: 1×, normal.",
+   "look": {
+    "size": "small",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "bigger",
+   "changed": true,
+   "from": {
+    "size": "small",
+    "speed": 1.0
+   },
+   "line": "Face size on {device}: Medium.",
+   "look": {
+    "size": "medium",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "smaller",
+   "changed": false,
+   "from": {
+    "size": "small",
+    "speed": 1.0
+   },
+   "line": "The face is already as small as it goes on {device}.",
+   "look": {
+    "size": "small",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "slower",
+   "changed": true,
+   "from": {
+    "size": "small",
+    "speed": 1.0
+   },
+   "line": "Face speed on {device}: 0.75×.",
+   "look": {
+    "size": "small",
+    "speed": 0.75
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "faster",
+   "changed": false,
+   "from": {
+    "size": "small",
+    "speed": 1.0
+   },
+   "line": "The face already moves at its normal speed on {device}; it never goes faster.",
+   "look": {
+    "size": "small",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "speed:normal",
+   "changed": false,
+   "from": {
+    "size": "small",
+    "speed": 1.0
+   },
+   "line": "The face already moves at its normal speed on {device}.",
+   "look": {
+    "size": "small",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "bigger",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 0.25
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "smaller",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 0.25
+   },
+   "line": "Face size on {device}: Small.",
+   "look": {
+    "size": "small",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "slower",
+   "changed": false,
+   "from": {
+    "size": "medium",
+    "speed": 0.25
+   },
+   "line": "The face already moves as slowly as it goes on {device}.",
+   "look": {
+    "size": "medium",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "faster",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 0.25
+   },
+   "line": "Face speed on {device}: 0.5×.",
+   "look": {
+    "size": "medium",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "speed:normal",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 0.25
+   },
+   "line": "Face speed on {device}: 1×, normal.",
+   "look": {
+    "size": "medium",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "bigger",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 0.5
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "smaller",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 0.5
+   },
+   "line": "Face size on {device}: Small.",
+   "look": {
+    "size": "small",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "slower",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 0.5
+   },
+   "line": "Face speed on {device}: 0.25×.",
+   "look": {
+    "size": "medium",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "faster",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 0.5
+   },
+   "line": "Face speed on {device}: 0.75×.",
+   "look": {
+    "size": "medium",
+    "speed": 0.75
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "speed:normal",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 0.5
+   },
+   "line": "Face speed on {device}: 1×, normal.",
+   "look": {
+    "size": "medium",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "bigger",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 1.0
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "smaller",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 1.0
+   },
+   "line": "Face size on {device}: Small.",
+   "look": {
+    "size": "small",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "slower",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 1.0
+   },
+   "line": "Face speed on {device}: 0.75×.",
+   "look": {
+    "size": "medium",
+    "speed": 0.75
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "faster",
+   "changed": false,
+   "from": {
+    "size": "medium",
+    "speed": 1.0
+   },
+   "line": "The face already moves at its normal speed on {device}; it never goes faster.",
+   "look": {
+    "size": "medium",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "speed:normal",
+   "changed": false,
+   "from": {
+    "size": "medium",
+    "speed": 1.0
+   },
+   "line": "The face already moves at its normal speed on {device}.",
+   "look": {
+    "size": "medium",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "bigger",
+   "changed": false,
+   "from": {
+    "size": "large",
+    "speed": 0.25
+   },
+   "line": "The face is already as big as it goes on {device}.",
+   "look": {
+    "size": "large",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "smaller",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 0.25
+   },
+   "line": "Face size on {device}: Medium.",
+   "look": {
+    "size": "medium",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "slower",
+   "changed": false,
+   "from": {
+    "size": "large",
+    "speed": 0.25
+   },
+   "line": "The face already moves as slowly as it goes on {device}.",
+   "look": {
+    "size": "large",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "faster",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 0.25
+   },
+   "line": "Face speed on {device}: 0.5×.",
+   "look": {
+    "size": "large",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "speed:normal",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 0.25
+   },
+   "line": "Face speed on {device}: 1×, normal.",
+   "look": {
+    "size": "large",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "bigger",
+   "changed": false,
+   "from": {
+    "size": "large",
+    "speed": 0.5
+   },
+   "line": "The face is already as big as it goes on {device}.",
+   "look": {
+    "size": "large",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "smaller",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 0.5
+   },
+   "line": "Face size on {device}: Medium.",
+   "look": {
+    "size": "medium",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "slower",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 0.5
+   },
+   "line": "Face speed on {device}: 0.25×.",
+   "look": {
+    "size": "large",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "faster",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 0.5
+   },
+   "line": "Face speed on {device}: 0.75×.",
+   "look": {
+    "size": "large",
+    "speed": 0.75
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "speed:normal",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 0.5
+   },
+   "line": "Face speed on {device}: 1×, normal.",
+   "look": {
+    "size": "large",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "bigger",
+   "changed": false,
+   "from": {
+    "size": "large",
+    "speed": 1.0
+   },
+   "line": "The face is already as big as it goes on {device}.",
+   "look": {
+    "size": "large",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "smaller",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 1.0
+   },
+   "line": "Face size on {device}: Medium.",
+   "look": {
+    "size": "medium",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "slower",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 1.0
+   },
+   "line": "Face speed on {device}: 0.75×.",
+   "look": {
+    "size": "large",
+    "speed": 0.75
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "faster",
+   "changed": false,
+   "from": {
+    "size": "large",
+    "speed": 1.0
+   },
+   "line": "The face already moves at its normal speed on {device}; it never goes faster.",
+   "look": {
+    "size": "large",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "speed:normal",
+   "changed": false,
+   "from": {
+    "size": "large",
+    "speed": 1.0
+   },
+   "line": "The face already moves at its normal speed on {device}.",
+   "look": {
+    "size": "large",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "bigger",
+   "changed": true,
+   "from": {
+    "size": "unknown",
+    "speed": 0.75
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
+    "speed": 0.75
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "smaller",
+   "changed": true,
+   "from": {
+    "size": "unknown",
+    "speed": 0.75
+   },
+   "line": "Face size on {device}: Small.",
+   "look": {
+    "size": "small",
+    "speed": 0.75
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "slower",
+   "changed": true,
+   "from": {
+    "size": "unknown",
+    "speed": 0.75
+   },
+   "line": "Face speed on {device}: 0.5×.",
+   "look": {
+    "size": "medium",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "faster",
+   "changed": true,
+   "from": {
+    "size": "unknown",
+    "speed": 0.75
+   },
+   "line": "Face speed on {device}: 1×.",
+   "look": {
+    "size": "medium",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "speed:normal",
+   "changed": true,
+   "from": {
+    "size": "unknown",
+    "speed": 0.75
+   },
+   "line": "Face speed on {device}: 1×, normal.",
+   "look": {
+    "size": "medium",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "bigger",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 0.25
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "phone",
+   "change": "smaller",
+   "changed": false,
+   "from": {
+    "size": "medium",
+    "speed": 0.25
+   },
+   "line": "The face is already as small as it goes on {device}.",
+   "look": {
+    "size": "medium",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "phone",
+   "change": "slower",
+   "changed": false,
+   "from": {
+    "size": "medium",
+    "speed": 0.25
+   },
+   "line": "The face already moves as slowly as it goes on {device}.",
+   "look": {
+    "size": "medium",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "phone",
+   "change": "faster",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 0.25
+   },
+   "line": "Face speed on {device}: 0.5×.",
+   "look": {
+    "size": "medium",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "phone",
+   "change": "speed:normal",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 0.25
+   },
+   "line": "Face speed on {device}: 1×, normal.",
+   "look": {
+    "size": "medium",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "bigger",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 0.5
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "phone",
+   "change": "smaller",
+   "changed": false,
+   "from": {
+    "size": "medium",
+    "speed": 0.5
+   },
+   "line": "The face is already as small as it goes on {device}.",
+   "look": {
+    "size": "medium",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "phone",
+   "change": "slower",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 0.5
+   },
+   "line": "Face speed on {device}: 0.25×.",
+   "look": {
+    "size": "medium",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "phone",
+   "change": "faster",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 0.5
+   },
+   "line": "Face speed on {device}: 0.75×.",
+   "look": {
+    "size": "medium",
+    "speed": 0.75
+   }
+  },
+  {
+   "app": "phone",
+   "change": "speed:normal",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 0.5
+   },
+   "line": "Face speed on {device}: 1×, normal.",
+   "look": {
+    "size": "medium",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "bigger",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 1.0
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "smaller",
+   "changed": false,
+   "from": {
+    "size": "medium",
+    "speed": 1.0
+   },
+   "line": "The face is already as small as it goes on {device}.",
+   "look": {
+    "size": "medium",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "slower",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 1.0
+   },
+   "line": "Face speed on {device}: 0.75×.",
+   "look": {
+    "size": "medium",
+    "speed": 0.75
+   }
+  },
+  {
+   "app": "phone",
+   "change": "faster",
+   "changed": false,
+   "from": {
+    "size": "medium",
+    "speed": 1.0
+   },
+   "line": "The face already moves at its normal speed on {device}; it never goes faster.",
+   "look": {
+    "size": "medium",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "speed:normal",
+   "changed": false,
+   "from": {
+    "size": "medium",
+    "speed": 1.0
+   },
+   "line": "The face already moves at its normal speed on {device}.",
+   "look": {
+    "size": "medium",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "bigger",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 0.25
+   },
+   "line": "Face size on {device}: Extra large.",
+   "look": {
+    "size": "extra_large",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "phone",
+   "change": "smaller",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 0.25
+   },
+   "line": "Face size on {device}: Medium.",
+   "look": {
+    "size": "medium",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "phone",
+   "change": "slower",
+   "changed": false,
+   "from": {
+    "size": "large",
+    "speed": 0.25
+   },
+   "line": "The face already moves as slowly as it goes on {device}.",
+   "look": {
+    "size": "large",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "phone",
+   "change": "faster",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 0.25
+   },
+   "line": "Face speed on {device}: 0.5×.",
+   "look": {
+    "size": "large",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "phone",
+   "change": "speed:normal",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 0.25
+   },
+   "line": "Face speed on {device}: 1×, normal.",
+   "look": {
+    "size": "large",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "bigger",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 0.5
+   },
+   "line": "Face size on {device}: Extra large.",
+   "look": {
+    "size": "extra_large",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "phone",
+   "change": "smaller",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 0.5
+   },
+   "line": "Face size on {device}: Medium.",
+   "look": {
+    "size": "medium",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "phone",
+   "change": "slower",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 0.5
+   },
+   "line": "Face speed on {device}: 0.25×.",
+   "look": {
+    "size": "large",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "phone",
+   "change": "faster",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 0.5
+   },
+   "line": "Face speed on {device}: 0.75×.",
+   "look": {
+    "size": "large",
+    "speed": 0.75
+   }
+  },
+  {
+   "app": "phone",
+   "change": "speed:normal",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 0.5
+   },
+   "line": "Face speed on {device}: 1×, normal.",
+   "look": {
+    "size": "large",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "bigger",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 1.0
+   },
+   "line": "Face size on {device}: Extra large.",
+   "look": {
+    "size": "extra_large",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "smaller",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 1.0
+   },
+   "line": "Face size on {device}: Medium.",
+   "look": {
+    "size": "medium",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "slower",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 1.0
+   },
+   "line": "Face speed on {device}: 0.75×.",
+   "look": {
+    "size": "large",
+    "speed": 0.75
+   }
+  },
+  {
+   "app": "phone",
+   "change": "faster",
+   "changed": false,
+   "from": {
+    "size": "large",
+    "speed": 1.0
+   },
+   "line": "The face already moves at its normal speed on {device}; it never goes faster.",
+   "look": {
+    "size": "large",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "speed:normal",
+   "changed": false,
+   "from": {
+    "size": "large",
+    "speed": 1.0
+   },
+   "line": "The face already moves at its normal speed on {device}.",
+   "look": {
+    "size": "large",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "bigger",
+   "changed": false,
+   "from": {
+    "size": "extra_large",
+    "speed": 0.25
+   },
+   "line": "The face is already as big as it goes on {device}.",
+   "look": {
+    "size": "extra_large",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "phone",
+   "change": "smaller",
+   "changed": true,
+   "from": {
+    "size": "extra_large",
+    "speed": 0.25
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "phone",
+   "change": "slower",
+   "changed": false,
+   "from": {
+    "size": "extra_large",
+    "speed": 0.25
+   },
+   "line": "The face already moves as slowly as it goes on {device}.",
+   "look": {
+    "size": "extra_large",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "phone",
+   "change": "faster",
+   "changed": true,
+   "from": {
+    "size": "extra_large",
+    "speed": 0.25
+   },
+   "line": "Face speed on {device}: 0.5×.",
+   "look": {
+    "size": "extra_large",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "phone",
+   "change": "speed:normal",
+   "changed": true,
+   "from": {
+    "size": "extra_large",
+    "speed": 0.25
+   },
+   "line": "Face speed on {device}: 1×, normal.",
+   "look": {
+    "size": "extra_large",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "bigger",
+   "changed": false,
+   "from": {
+    "size": "extra_large",
+    "speed": 0.5
+   },
+   "line": "The face is already as big as it goes on {device}.",
+   "look": {
+    "size": "extra_large",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "phone",
+   "change": "smaller",
+   "changed": true,
+   "from": {
+    "size": "extra_large",
+    "speed": 0.5
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "phone",
+   "change": "slower",
+   "changed": true,
+   "from": {
+    "size": "extra_large",
+    "speed": 0.5
+   },
+   "line": "Face speed on {device}: 0.25×.",
+   "look": {
+    "size": "extra_large",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "phone",
+   "change": "faster",
+   "changed": true,
+   "from": {
+    "size": "extra_large",
+    "speed": 0.5
+   },
+   "line": "Face speed on {device}: 0.75×.",
+   "look": {
+    "size": "extra_large",
+    "speed": 0.75
+   }
+  },
+  {
+   "app": "phone",
+   "change": "speed:normal",
+   "changed": true,
+   "from": {
+    "size": "extra_large",
+    "speed": 0.5
+   },
+   "line": "Face speed on {device}: 1×, normal.",
+   "look": {
+    "size": "extra_large",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "bigger",
+   "changed": false,
+   "from": {
+    "size": "extra_large",
+    "speed": 1.0
+   },
+   "line": "The face is already as big as it goes on {device}.",
+   "look": {
+    "size": "extra_large",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "smaller",
+   "changed": true,
+   "from": {
+    "size": "extra_large",
+    "speed": 1.0
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "slower",
+   "changed": true,
+   "from": {
+    "size": "extra_large",
+    "speed": 1.0
+   },
+   "line": "Face speed on {device}: 0.75×.",
+   "look": {
+    "size": "extra_large",
+    "speed": 0.75
+   }
+  },
+  {
+   "app": "phone",
+   "change": "faster",
+   "changed": false,
+   "from": {
+    "size": "extra_large",
+    "speed": 1.0
+   },
+   "line": "The face already moves at its normal speed on {device}; it never goes faster.",
+   "look": {
+    "size": "extra_large",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "speed:normal",
+   "changed": false,
+   "from": {
+    "size": "extra_large",
+    "speed": 1.0
+   },
+   "line": "The face already moves at its normal speed on {device}.",
+   "look": {
+    "size": "extra_large",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "bigger",
+   "changed": false,
+   "from": {
+    "size": "unknown",
+    "speed": 0.75
+   },
+   "line": "The face is already as big as it goes on {device}.",
+   "look": {
+    "size": "extra_large",
+    "speed": 0.75
+   }
+  },
+  {
+   "app": "phone",
+   "change": "smaller",
+   "changed": true,
+   "from": {
+    "size": "unknown",
+    "speed": 0.75
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
+    "speed": 0.75
+   }
+  },
+  {
+   "app": "phone",
+   "change": "slower",
+   "changed": true,
+   "from": {
+    "size": "unknown",
+    "speed": 0.75
+   },
+   "line": "Face speed on {device}: 0.5×.",
+   "look": {
+    "size": "extra_large",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "phone",
+   "change": "faster",
+   "changed": true,
+   "from": {
+    "size": "unknown",
+    "speed": 0.75
+   },
+   "line": "Face speed on {device}: 1×.",
+   "look": {
+    "size": "extra_large",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "speed:normal",
+   "changed": true,
+   "from": {
+    "size": "unknown",
+    "speed": 0.75
+   },
+   "line": "Face speed on {device}: 1×, normal.",
+   "look": {
+    "size": "extra_large",
+    "speed": 1.0
+   }
+  }
+ ],
  "missing": "Your PC's Jarvis cannot share the animal options yet - run apply-patches.ps1 on the PC.",
+ "sizes": {
+  "desktop": {
+   "default": "medium",
+   "ladder": [
+    [
+     "small",
+     "Small"
+    ],
+    [
+     "medium",
+     "Medium"
+    ],
+    [
+     "large",
+     "Large"
+    ]
+   ]
+  },
+  "phone": {
+   "default": "extra_large",
+   "ladder": [
+    [
+     "medium",
+     "Medium"
+    ],
+    [
+     "large",
+     "Large"
+    ],
+    [
+     "extra_large",
+     "Extra large"
+    ]
+   ]
+  }
+ },
+ "speeds": [
+  [
+   0.25,
+   "0.25×"
+  ],
+  [
+   0.5,
+   "0.5×"
+  ],
+  [
+   0.75,
+   "0.75×"
+  ],
+  [
+   1.0,
+   "1×"
+  ]
+ ],
  "steps": [
   {
    "change": "sharper",

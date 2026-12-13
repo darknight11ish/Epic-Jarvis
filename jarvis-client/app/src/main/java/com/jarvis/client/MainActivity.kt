@@ -2257,6 +2257,24 @@ class MainActivity : FragmentActivity() {
         val faceTuningTarget by chat.faceTuningChange.collectAsState()
         LaunchedEffect(faceTuningTarget) {
             val change = faceTuningTarget ?: return@LaunchedEffect
+            // "Make the face smaller", "slow the face down" (owner,
+            // 2026-12-12): this phone's Appearance size and its "All speeds".
+            if (change in com.jarvis.client.net.AnimalOptions.LOOK_CHANGES) {
+                val tuning = appearance.faceTuning.value
+                val size = appearance.faceSize.value.id
+                val look = com.jarvis.client.net.AnimalOptions.offLadder(size, change)
+                    ?.copy(speed = tuning.speed)
+                    ?: com.jarvis.client.net.AnimalOptions.stepLook(size, tuning.speed, change)
+                if (look.size != size) {
+                    appearance.setFaceSize(com.jarvis.client.data.FaceSize.byId(look.size))
+                }
+                if (look.speed != tuning.speed) appearance.setFaceTuning(tuning.copy(speed = look.speed))
+                if (!look.changed && look.line.isNotBlank()) {
+                    JarvisRuntime.setNotice(look.line.replace("{device}", "this phone"))
+                }
+                chat.consumeFaceTuningChange()
+                return@LaunchedEffect
+            }
             val step = com.jarvis.client.net.AnimalOptions.step(appearance.faceTuning.value, change)
             if (step.changed) {
                 appearance.setFaceTuning(step.tuning)
