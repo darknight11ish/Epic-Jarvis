@@ -375,9 +375,11 @@ def approval_needs(action: str) -> dict:
     FAIL CLOSED: a line that exists but cannot be read as what this module
     writes (a typo, a value of the wrong kind) counts as the STRICTER answer -
     two yeses, and Windows Hello required - so a damaged file can only add
-    asking, never remove it. A missing module or file is the shipped default
-    (one yes, no extra check), because then no line this module wrote can be
-    read at all; the page says so when the file has a line it cannot read.
+    asking, never remove it. A missing file is the shipped default (one yes,
+    no extra check), because then the owner wrote no line here at all; the
+    page says so when the file has a line it cannot read. (A missing or
+    broken MODULE is different: jarvis_owner_check._approval_extras then
+    answers the strictest - two yeses and Windows Hello.)
 
     No cache: jarvis_framework re-reads the file when it changes on disk
     (that is why an approved change takes effect without a restart), and an
