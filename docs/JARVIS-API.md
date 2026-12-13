@@ -32536,9 +32536,9 @@ may do; nothing is applied until the owner taps Add. The PC's own sentence says 
 - While App lock, "Hide memory lists and chat history" or a phone with no secure lock screen is in
   force, the phone does not use the custom layout at all: `NotificationStyle.plan(...)` returns null
   and the notification is built exactly as it was before this feature existed.
-- A style changes how the words are drawn and nothing else. On 2026-11-02 the owner asked for an
-  Approve button on the approval notification itself; that button (and its five-point security
-  envelope) is §177's, and a style may not alter it. Deny and the tap-through are unchanged.
+- A style changes how the words are drawn and nothing else. The approval notification's buttons
+  are §177's - since 2026-12-13 Review in Atlas and Deny, never Approve - and a style may not alter
+  them. Deny and the tap-through are unchanged.
 
 ### What it does not style
 
@@ -34956,7 +34956,23 @@ printing every literal command, still opt-in. This section adds the management
 of the list; it does not add a way to open an app without a card, a second
 permission model, or a bulk approval.
 
-## 177. Approving a card from an Android notification, with Deny, Approve and Review (phone, added 2026-11-02)
+## 177. Approval notifications on Android: Review and Deny, never Approve (phone, added 2026-11-02, changed 2026-12-13)
+
+**Current rule (2026-12-13, the owner's choice): every Approve opens the card first.** The phone's
+approval notification offers **Review in Atlas** and, where `notice.deny_ok` allows it, **Deny** -
+and no Approve, whatever App lock says. The words a notification shows are the PC's `notice`, built
+from the action's name and never from what the card would change, so the notification cannot show
+what is being approved. Review opens Atlas on that card; the card's own Approve, with its own
+fingerprint and signed-approval path (unchanged), is the only place an approval is given on the
+phone. The desktop already refused a notification Approve (`jarvis-desktop/src-tauri` `commands.rs`).
+What was removed: the direct small-card Approve (`EventService.ACTION_APPROVE`), the in-app Approve
+(`InternalLaunch.APPROVE_ACTION`, its proof check and `MainActivity`'s notification-approve effect)
+and the forced check for it (`notificationApproveNeedsCheck`). An older build's Approve still in the
+drawer after an update is read exactly like Review: `InternalLaunch.OLD_APPROVE_ACTION` focuses the
+card and decides nothing, and the old service action only starts the link. Still no backend change
+and no new route. **Everything below is the 2026-11-02 design, kept as the record of what was built
+and then taken back; where it says Approve, that button no longer exists.**
+
 
 The owner asked, 2026-11-02: *"make sure i can approve jarvis cards through an android
 notification with a deny or approve button or tap too see more button if the summary that's short
@@ -35029,11 +35045,11 @@ both routes end at the existing `/api/approve`.
 
 | File | What it holds |
 |---|---|
-| `jarvis-client/app/src/main/java/com/jarvis/client/service/ApprovalNotificationPolicy.kt` | the pure policy: which buttons, the 240-character line, the unlock flags, the public words, the clear rule |
-| `.../service/ApprovalNotifier.kt` | turns the policy into two actions, the redacted public version, and the cancel pass |
-| `.../service/EventService.kt` | the direct small-card approve, re-checked against the live queue |
-| `.../MainActivity.kt` | the proof-gated in-app approve: opens the card, forces the check, then the existing `decide` |
-| `.../InternalLaunch.kt` | `APPROVE_ACTION` and the proof/freshness decision (`approvesApproval`) |
+| `jarvis-client/app/src/main/java/com/jarvis/client/service/ApprovalNotificationPolicy.kt` | the pure policy: Review and Deny only (no approve value exists), the public words, the clear rule |
+| `.../service/ApprovalNotifier.kt` | turns the policy into Review and Deny actions, the redacted public version, and the cancel pass |
+| `.../service/EventService.kt` | the notification's Deny, re-checked against the live queue; no approve (removed 2026-12-13) |
+| `.../MainActivity.kt` | `readApprovalIntent`: Review, the body tap and an old build's Approve all only focus the card |
+| `.../InternalLaunch.kt` | `OLD_APPROVE_ACTION`, kept only so a stale notification opens the card (2026-12-13) |
 
 ### 177.4 Tests, and what is not proved here
 
