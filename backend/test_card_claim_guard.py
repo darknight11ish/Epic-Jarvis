@@ -337,12 +337,17 @@ def t_a_proposed_reminder_change_with_nothing_done():
           replaced and out == c.NOTHING_DONE_LINE, repr(out))
     for said in ('I\'ve proposed cancelling the "water the test plant" reminder.',
                  "I have proposed rescheduling your water the test plant reminder.",
-                 "I\u2019ve proposed pausing the timer."):
+                 "I\u2019ve proposed pausing the timer.",
+                 # DEF-092: the owner's meds reminder, 2026-11-24.
+                 "I have proposed setting a daily reminder for you to take "
+                 "your meds at 11:00 AM.",
+                 "I've proposed setting up a reminder to call Grandma."):
         check("also caught: " + said, c.unbacked_claim(said, []), said)
     done = [{"tool": "edit_scheduled", "ran": True, "ok": True}]
     check("a change that really ran is left alone", not c.unbacked_claim(live, done))
     for said in ("I've proposed a plan for the week.",
                  "I proposed moving the meeting.",
+                 "I proposed setting a goal.",
                  "Should I move that reminder?"):
         check("not a claim: " + said, not c.unbacked_claim(said, []), said)
 

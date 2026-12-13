@@ -75,6 +75,7 @@ pub mod topics;
 pub mod undo_change;
 pub mod used;
 pub mod widgets;
+pub mod workout;
 pub mod youtube;
 use routes::{first_line, route_for};
 
