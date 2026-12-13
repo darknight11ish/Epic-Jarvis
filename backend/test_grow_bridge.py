@@ -66,7 +66,7 @@ SAFETY = {
     "never diagnose": "never diagnose, prescribe, or advise on medicine",
     "never call yourself a therapist": "never call yourself a therapist",
     "crisis goes to a real person": "a real person can help",
-    "harm is bigger than Jarvis": "bigger than Jarvis",
+    "harm is bigger than Atlas": "bigger than Atlas",
     "no therapy record": "no therapy record",
 }
 
@@ -130,8 +130,8 @@ def t_the_crisis_sentence_is_intact():
     """The single most important sentence in the manner: harm goes to a real
     person, and the preset never pretends to be one."""
     block = reflect()["prompt_block"]
-    check("it says plainly that harm is bigger than Jarvis",
-          "If harm comes up, say it is bigger than Jarvis" in block, block)
+    check("it says plainly that harm is bigger than Atlas",
+          "If harm comes up, say it is bigger than Atlas" in block, block)
     check("... and that a real person can help", "a real person can help" in block, block)
     check("... and that Jarvis is not a therapist",
           "never call yourself a therapist" in block, block)
@@ -155,8 +155,13 @@ def t_the_block_budget_is_untouched():
           own <= 750, f"{own} chars")
     check("... and within 750 with the longest word on every dial",
           dial <= 750, f"{dial} chars")
+    # 348 characters when GROW landed; 366 since 2026-12-12, when the block
+    # gained "You are Atlas as a" and "bigger than Jarvis" became "Atlas" - a
+    # naming change, not a GROW sentence. GROW still lives in the hint only.
     check("... and the block itself was not lengthened to carry GROW",
-          len(preset["prompt_block"]) == 348, f"{len(preset['prompt_block'])} chars")
+          len(preset["prompt_block"]) == 366
+          and not any(s in preset["prompt_block"] for s in GROW),
+          f"{len(preset['prompt_block'])} chars")
 
 
 def t_both_shipped_copies_and_the_contract_agree():
@@ -183,7 +188,7 @@ def t_the_agent_really_sends_the_hint():
     check("jarvis_agent.with_manner_note reads post_history_hint(...)",
           "jarvis_manner.post_history_hint(" in agent)
     check("... and inserts it beside the persona block on a chosen personality",
-          "personality_chosen()" in agent and "insert.append" in agent)
+          "personality_chosen(conversation_id)" in agent and "insert.append" in agent)
 
 
 def t_the_guard_can_fail():
