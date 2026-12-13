@@ -31703,6 +31703,9 @@ def _run_working_now() -> Result:
             said += f", about {i['seconds_left']} s left"
         elif i.get("seconds") is not None:
             said += f", {i['seconds']} s so far"
+        if i.get("note"):
+            # A job that has gone quiet says so (jarvis_task_control._job_items).
+            said += f". {i['note']}"
         lines.append("- " + said)
     return Result("Right now:\n" + "\n".join(lines), "working_now")
 
