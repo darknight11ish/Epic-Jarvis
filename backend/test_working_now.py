@@ -229,6 +229,16 @@ check("a job silent past the queue's own limit says it may be stuck",
 said = Q._run_working_now().reply
 check("... and chat says so too", "may be stuck" in said, said)
 
+# The row the owner's box really showed (2026-12-13): marked running on
+# November 16 by a test, never started, never beat.
+_rows[:] = [{"handler": "watch_repos", "started": None, "heartbeat": None,
+             "created": _NOW - 27 * 86400}]
+got = TC.now_items(_NOW)
+check("a row that never ran is named, timed from when it was made, and called stuck",
+      got and got[0]["title"] == "Checking your GitHub projects"
+      and got[0]["seconds"] == 27 * 86400 and got[0].get("stuck") is True
+      and "27 days" in got[0]["note"], got)
+
 _rows[:] = [{"handler": "duet_plan_steps", "started": _NOW - 5, "heartbeat": _NOW - 5,
              "created": _NOW - 5}]
 check("a plan is still left to the task list", TC.now_items(_NOW) == [], TC.now_items(_NOW))

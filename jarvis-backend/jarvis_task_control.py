@@ -510,9 +510,18 @@ def job_name(handler: str) -> str:
     return f"A background job: {words}" if words else "A background job"
 
 
+def _quiet_words(seconds: float) -> str:
+    """"25 min", "5 h", "27 days" - a quiet spell in the unit a person uses."""
+    seconds = max(60.0, float(seconds))
+    if seconds < 2 * 3600:
+        return f"{int(seconds // 60)} min"
+    if seconds < 2 * 86400:
+        return f"{int(seconds // 3600)} h"
+    return f"{int(seconds // 86400)} days"
+
+
 def _stuck_words(quiet: float) -> str:
-    minutes = max(1, int(quiet // 60))
-    return (f"No word from it for {minutes} min, so it may be stuck. "
+    return (f"No word from it for {_quiet_words(quiet)}, so it may be stuck. "
             "You can cancel it in Work.")
 
 
@@ -553,7 +562,9 @@ def _job_items(now: float) -> list:
         began = stamp("started") or stamp("heartbeat") or stamp("created")
         item = _item("job", job_name(r["handler"]),
                      elapsed=None if began is None else max(0.0, now - began))
-        last = stamp("heartbeat") or stamp("started")
+        # A row that never beat and never started is judged from when it was
+        # made: one like that sat in the box for four weeks (2026-12-13).
+        last = stamp("heartbeat") or stamp("started") or stamp("created")
         if last is not None and now - last > stale:
             item["stuck"] = True
             item["note"] = _stuck_words(now - last)

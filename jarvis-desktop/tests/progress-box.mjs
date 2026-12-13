@@ -14,6 +14,8 @@ assert.equal(line({}), "Running now");
 assert.equal(line({ step: 3, of: 12, seconds: 9 }), "3 of 12 · 9 s so far");
 assert.equal(span(59), "59 s");
 assert.equal(span(3725), "1 h 2 min");
+assert.equal(span(27 * 86400 + 3 * 3600), "27 days 3 h");
+assert.equal(span(86400), "1 day 0 h");
 
 // The note is drawn, and only a stuck one in the warning colour.
 const js = read("../src/progress-box.js");
