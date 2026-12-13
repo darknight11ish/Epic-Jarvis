@@ -48156,7 +48156,9 @@ def _run_job_page(f: dict) -> Result:
 # Progress updates to the phone (2026-12-11): strict, whole-sentence phrases. Fixed local words.
 # Bare "phone notifications" is the existing switch for READING the phone's notifications
 # (set_phone_notifications), so it is not claimed here; "progress notifications" is.
-_PU_NOUN = r"(?:progress\s+(?:updates?|alerts?|notifications?)|phone\s+(?:updates?|alerts?)|updates?|alerts?)"
+# Bare "updates" is not claimed either: "Updates" is the app-updater feature's own name, so
+# "Is Updates on?" belongs to that row (the capability sweep's "updates" row, 2026-12-12).
+_PU_NOUN = r"(?:progress\s+(?:updates?|alerts?|notifications?)|phone\s+(?:updates?|alerts?)|alerts?)"
 _PU_TEST = re.compile(r"^\W*(?:please\s+)?send\s+(?:me\s+)?(?:a\s+)?test\s+(?:update|alert|notification|message)"
                       r"(?:\s+to\s+my\s+phone)?\s*[.!?]*$", re.I)
 _PU_STATUS = re.compile(r"^\W*(?:(?:are|is)\s+(?:my\s+)?(?:phone\s+)?" + _PU_NOUN + r"(?:\s+to\s+(?:my\s+)?phone)?\s+(?:on|working|set\s+up|switched\s+on|turned\s+on)"

@@ -94,7 +94,9 @@ real file, made by jarvis_chat_log.py, is "chat-history.db")
     re-fetched, so the history is carried like the owner's other data; and
     (2026-11-02) habits.db and mood.db, the owner's own habit ticks and mood
     log (jarvis_habits.py, jarvis_mood.py) - the record of what he did and how
-    the day felt, which he cannot retype and which nothing else copies. A receipt holds the owner's own words - what changed,
+    the day felt, which he cannot retype and which nothing else copies; and
+    (2026-12-12) workout.db, the owner's own training style and workout log
+    (jarvis_workout.py), for the same reason. A receipt holds the owner's own words - what changed,
     and what the thing looked like before - and a restore that put goals.db or
     projects.db back while dropping the receipts for those rows would leave
     Undo pointing at changes the archive had already replaced. The whole
@@ -650,7 +652,11 @@ SOURCE_DBS = ("memory.db", CHAT_HISTORY_DB, "schedule.db", "feedback.db", "corre
               # "Excluded from learning entirely" is about the learner, not
               # about his own backup: this archive is encrypted and local, and
               # a bare-metal restore is exactly when he would want them back.
-              "habits.db", "mood.db")
+              "habits.db", "mood.db",
+              # The workout coach (2026-12-12, JARVIS-API section 242): the
+              # owner's own training style and every set he logged. Like the
+              # habit ticks, a log he cannot retype.
+              "workout.db")
 
 
 #: How long a snapshot/table-count connection waits for a lock before giving

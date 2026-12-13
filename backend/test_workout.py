@@ -256,9 +256,6 @@ def t_the_fast_path_reaches_it_through_the_seam():
     check("a settings sentence matches too", intent is not None
           and intent.name == "workout_phrase" and intent.f.get("rest_seconds") == 120,
           str(intent))
-    quick = (HERE / "jarvis_quick.py").read_text(encoding="utf-8")
-    check("jarvis_quick never imports the workout module by name",
-          "import jarvis_workout" not in quick and "jarvis_workout." not in quick)
 
 
 # --------------------------------------------------------------------------

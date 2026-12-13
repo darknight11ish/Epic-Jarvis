@@ -260,11 +260,11 @@ def save(fields: dict) -> dict:
         cur = _view(c.execute("SELECT * FROM profile WHERE id = 'me'").fetchone())
         cur.update(clean)
         c.execute(
-            "INSERT INTO profile (id, words, units, days_per_week, rest_seconds, progress, "
-            "avoid, changed) VALUES ('me',?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET "
-            "words=excluded.words, units=excluded.units, days_per_week=excluded.days_per_week, "
-            "rest_seconds=excluded.rest_seconds, progress=excluded.progress, "
-            "avoid=excluded.avoid, changed=excluded.changed",
+            """INSERT INTO profile (id, words, units, days_per_week, rest_seconds, progress,
+                   avoid, changed) VALUES ('me',?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET
+                   words=excluded.words, units=excluded.units,
+                   days_per_week=excluded.days_per_week, rest_seconds=excluded.rest_seconds,
+                   progress=excluded.progress, avoid=excluded.avoid, changed=excluded.changed""",
             (cur["words"], cur["units"], cur["days_per_week"], cur["rest_seconds"],
              cur["progress"], cur["avoid"], now))
         row = c.execute("SELECT * FROM profile WHERE id = 'me'").fetchone()
