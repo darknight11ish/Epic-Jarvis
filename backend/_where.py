@@ -414,6 +414,9 @@ SHIPPED = (
     # Check-ins you write yourself (2026-12-12): GET/POST /api/checkin-list from its own install(), called by
     # plugins/ready/checkin-list - no patch. Off by default; one "ask" card to turn it on, off at once.
     "jarvis_checkin_list.py",
+    # One Tasks board (2026-12-12): GET/POST /api/task-board from its own install(), called by
+    # plugins/ready/task-board - no patch. Reads the three job lists; carries no owner text.
+    "jarvis_task_board.py",
     # The lock card (2026-12-11): GET/POST /api/lock from its own install(), called by plugins/ready/lock-settings
     # - no patch. One "ask" card per change; the change is made when Atlas next starts.
     "jarvis_lock_card.py",

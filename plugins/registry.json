@@ -7,8 +7,8 @@
     "core": 150,
     "missing": 0
   },
-  "folder_count": 36,
-  "ready_count": 65,
+  "folder_count": 37,
+  "ready_count": 66,
   "folders": [
     {
       "name": "skill-hub",
@@ -296,6 +296,14 @@
       "install": "handler",
       "stack_order": 194,
       "summary": "check-ins you write yourself: GET/POST /api/checkin-list, so both apps' Settings can show your list, add or remove an item, pick how often Atlas looks, and turn it on (one approval card) or off (at once).",
+      "why": "born as a folder: it replaces no patch"
+    },
+    {
+      "name": "task-board",
+      "module": "jarvis_task_board",
+      "install": "handler",
+      "stack_order": 195,
+      "summary": "one Tasks board: GET/POST /api/task-board, so both apps show every job, background job and running task in four columns (Working, Ready for you, Stopped, Done), and only you close a finished or stopped one.",
       "why": "born as a folder: it replaces no patch"
     }
   ],

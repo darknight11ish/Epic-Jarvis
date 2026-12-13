@@ -172,6 +172,9 @@ NO_PATCH = {
     # Check-ins you write yourself (2026-12-12, jarvis_checkin_list.py): GET/POST
     # /api/checkin-list from its own install(), no patch, the same shape.
     "checkin-list",
+    # One Tasks board (2026-12-12, jarvis_task_board.py): GET/POST
+    # /api/task-board from its own install(), no patch, the same shape.
+    "task-board",
 }
 
 

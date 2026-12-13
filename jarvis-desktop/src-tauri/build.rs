@@ -665,6 +665,11 @@ fn main() {
             // Turning the list ON only asks; the PC raises one approval card.
             "get_checkin_list",
             "change_checkin_list",
+            // One Tasks board (2026-12-12; jarvis_task_board.py, GET/POST
+            // /api/task-board): ONE read and ONE close for the Brain window.
+            // Closing takes a finished or stopped item off the board, nothing more.
+            "get_task_board",
+            "close_task_board_item",
             // The auto Wi-Fi reconnect (2026-11-08; JARVIS-API section 204,
             // backend/jarvis_wifi.py). Settings only: the switch, the PC's own
             // sentence and its last result. PC-only by the backend's own rule;

@@ -6557,6 +6557,24 @@ def checkin_list_phrase_run(kind: str, fields: dict) -> str:
     return fn(kind, fields)
 
 
+def task_board_phrase_parse(sentence: str):
+    """(kind, fields) when a whole chat sentence asks for the Tasks board ("what's
+    on my task board"), else None. Reached here rather than by name, like the
+    check-in list, so the fast path that can learn facts never names it."""
+    tb = _optional_module("jarvis_task_board")
+    fn = getattr(tb, "parse_phrase", None) if tb is not None else None
+    return fn(sentence) if callable(fn) else None
+
+
+def task_board_phrase_run(kind: str, fields: dict) -> str:
+    """Answer a parsed Tasks board sentence in plain words (counts only)."""
+    tb = _optional_module("jarvis_task_board")
+    fn = getattr(tb, "run_phrase", None) if tb is not None else None
+    if not callable(fn):
+        return "The Tasks board is not set up on this PC yet."
+    return fn(kind, fields)
+
+
 def changes_phrase_parse(sentence: str):
     """(kind, fields) when a whole chat sentence is a "What changed" briefing
     command ("turn on what changed in my briefing"), else None. Reached here

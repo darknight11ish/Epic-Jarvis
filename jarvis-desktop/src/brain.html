@@ -683,6 +683,17 @@
         <section class="view view-panes" id="view-work" role="tabpanel"
                  aria-labelledby="tab-work" hidden>
           <div class="panes">
+            <!-- One Tasks board (2026-12-12; task-board.js, src-tauri/src/task_board.rs
+                 get_task_board/close_task_board_item; backend jarvis_task_board.py,
+                 GET/POST /api/task-board). Every word is the PC's fixed words: no
+                 job's own text is on the board. Closing takes ONE finished or
+                 stopped item off the board and cancels nothing. -->
+            <div class="card card-wide" id="task-board">
+              <h2>Tasks board</h2>
+              <p class="note">Everything Atlas is working on, in four columns. Finished and stopped work stays here until you close it - Atlas never closes anything itself, and closing cancels nothing. To pause, cancel or answer one, use the list it names.</p>
+              <div class="tb-columns" id="tb-columns"></div>
+              <p class="status" id="tb-status" role="status"></p>
+            </div>
             <div class="card card-wide" id="focus-card" data-menu-id="brain.work.focus">
               <h2>Focus session</h2>
               <p class="note">A timer plus Quiet. On the PC, Jarvis watches which app or site is in front and says so when you drift - out loud, on the PC only. It keeps counts, never what it saw, and nothing leaves the PC. Off unless you start it.</p>
@@ -1168,5 +1179,6 @@
     <div class="toast" id="toast" hidden></div>
 
     <script type="module" src="brain.js"></script>
+    <script type="module" src="task-board.js"></script>
   </body>
 </html>

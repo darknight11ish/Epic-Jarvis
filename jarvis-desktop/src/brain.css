@@ -4267,3 +4267,20 @@ mark.find-current {
   padding-top: 4px;
 }
 .past-results{margin:4px 0 0 0;} .past-result{margin:4px 0 0 0; user-select:text;} .past-result-url{opacity:.7; overflow-wrap:anywhere;}
+
+/* One Tasks board (2026-12-12; task-board.js): four columns side by side when
+   there is room, stacked when there is not. */
+.tb-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+.tb-item {
+  justify-content: space-between;
+  gap: 8px;
+}
+.tb-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}

@@ -2693,3 +2693,16 @@ permissions = [
   "allow-get-progress-box",
   "allow-set-progress-box",
 ]
+
+# One Tasks board (2026-12-12; task_board.rs, backend jarvis_task_board.py,
+# GET/POST /api/task-board): the Brain window's card at the top of Work. Every
+# job, background job and running task in four columns, in fixed words only.
+# The one write takes ONE finished or stopped item off the board; it cancels,
+# undoes and approves nothing, and the PC refuses an item that is still going.
+[[set]]
+identifier = "brain-task-board"
+description = "Read the Tasks board (four columns, fixed words, no job text) and close one finished or stopped item. Closing cancels nothing."
+permissions = [
+  "allow-get-task-board",
+  "allow-close-task-board-item",
+]

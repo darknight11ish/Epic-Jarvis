@@ -265,7 +265,8 @@ def t_the_module_is_shipped_twinned_and_catalogued():
     # ready folder and the 33rd no-patch drop-in (29 + 33). 2026-12-11: lock-settings is the 64th (29 + 34).
     # 2026-12-12: checkin-list is the 65th ready folder, so the folder count is 36.
     check("the registry is not stale (the folder count rose, and more ready modules)",
-          registry.get("folder_count") == 36 and registry.get("ready_count") == 65,
+          # 2026-12-12 later: task-board is the 66th ready folder, so 37.
+          registry.get("folder_count") == 37 and registry.get("ready_count") == 66,
           {registry.get("folder_count"), registry.get("ready_count")})
     docs = (REPO / "docs" / "JARVIS-API.md").read_text(encoding="utf-8")
     check("the docs have the section", "## 170. The Obsidian notes editor" in docs)
