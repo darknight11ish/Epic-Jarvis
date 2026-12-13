@@ -711,6 +711,53 @@
           <ul class="sc-cards" id="dv-list"></ul>
           <span class="status" id="dv-status" role="status"></span>
 
+          <!-- The key button (the owner's choice of 2026-12-12): a key for a
+               laptop or a browser, made here behind Windows Hello, beside the
+               PowerShell way. Hidden until the PC says it knows the button. -->
+          <div id="dv-mint" hidden>
+            <h3 class="subhead">Add a laptop or browser</h3>
+            <p class="note">
+              Makes a key for one laptop or browser. Type it into Atlas's
+              sign-in sheet in that browser, or into Token in Atlas Desktop on
+              that laptop. Windows Hello asks first, and the key is shown once.
+            </p>
+            <div class="row">
+              <input id="dv-mint-name" type="text" spellcheck="false" autocomplete="off"
+                     maxlength="40" placeholder="Work laptop"
+                     aria-label="A name for the new device" />
+              <select id="dv-mint-kind" aria-label="What kind of device it is">
+                <option value="laptop">Laptop</option>
+                <option value="tablet">Tablet</option>
+              </select>
+              <button class="btn" id="dv-mint-make" type="button">Make a key</button>
+            </div>
+            <span class="status" id="dv-mint-status" role="status"></span>
+            <div class="row" id="dv-mint-shown" hidden>
+              <span class="pairing-token-display" id="dv-mint-key"></span>
+              <span class="state" id="dv-mint-countdown" role="timer"></span>
+              <button class="btn ghost small" id="dv-mint-hide" type="button">Hide now</button>
+            </div>
+            <p class="note">
+              Type it without the spaces. There is no Copy button on purpose:
+              Windows keeps what you copy and can send it to your other devices.
+            </p>
+            <span class="label">Ways a new key may be made</span>
+            <label class="satellite-switch">
+              <input id="dv-mint-button" type="checkbox" />
+              <span>This button</span>
+            </label>
+            <label class="satellite-switch">
+              <input id="dv-mint-terminal" type="checkbox" />
+              <span>PowerShell on this PC (jarvis_devices.py --add-device)</span>
+            </label>
+            <p class="note">
+              Changing these asks Windows Hello. At least one stays on. Turning
+              PowerShell off is a preference, not a lock: anyone at this PC's
+              PowerShell can already change Atlas's files.
+            </p>
+            <span class="status" id="dv-mint-methods-status" role="status"></span>
+          </div>
+
           <!-- ── Clean up duplicate/inactive devices (2026-11-21) ──────────
                The owner's requested housekeeping: pressing the button first
                asks the PC WHAT WOULD BE REMOVED and shows it here - names and
@@ -4358,6 +4405,7 @@
     <script type="module" src="handoff-front.js"></script>
     <script type="module" src="backup-settings.js"></script>
     <script type="module" src="devices.js"></script>
+    <script type="module" src="devices-mint.js"></script>
     <script type="module" src="tool-updates-settings.js"></script>
     <script type="module" src="manner-settings.js"></script>
     <script type="module" src="answer-style-settings.js"></script>

@@ -50,8 +50,8 @@ use std::time::Duration;
 use tauri::{AppHandle, Manager};
 
 use crate::commands::{
-    backend_refusal, backend_unreachable, jarvis_base, jarvis_client, jarvis_headers,
-    own_network_host, SETTINGS_STORE,
+    backend_refusal, backend_unreachable, base_is_loopback, jarvis_base, jarvis_client,
+    jarvis_headers, own_network_host, SETTINGS_STORE,
 };
 
 pub(crate) const LIST_PATH: &str = "/api/devices";
@@ -61,6 +61,8 @@ const LABEL_PATH: &str = "/api/devices/label";
 const ABILITIES_PATH: &str = "/api/devices/abilities";
 const SHARED_PATH: &str = "/api/devices/shared";
 const CLEANUP_PATH: &str = "/api/devices/cleanup";
+const MINT_PATH: &str = "/api/devices/mint";
+const MINT_METHODS_PATH: &str = "/api/devices/mint-methods";
 const PAIR_START_PATH: &str = "/api/pair/start";
 const PAIR_SESSION_PATH: &str = "/api/pair/session";
 const PAIR_CANCEL_PATH: &str = "/api/pair/cancel";
@@ -1166,8 +1168,134 @@ pub async fn devices_cleanup(app: AppHandle, dry_run: bool) -> Result<serde_json
     cleanup_answer(status, &text)
 }
 
+// ---------------------------------------------------------------------------
+// The key button (the owner's choice of 2026-12-12)
+// ---------------------------------------------------------------------------
+//
+// A browser or laptop key used to be made only at the PC's terminal. The owner
+// chose a button in the PC's own Settings too, behind Windows Hello, with which
+// ways are allowed as a setting that also needs Windows Hello to change. The
+// PC itself answers both routes only for a request from the PC (jarvis_devices
+// `mint_from_settings` / `set_mint_methods`); this side adds the person: Hello
+// before either request leaves, and nothing at all from a satellite.
+
+/// Windows Hello's sentence for making a key.
+const MINT_HELLO: &str = "Windows Hello: making a new key that lets another computer or \
+     browser use Atlas needs your confirmation.";
+
+/// Windows Hello's sentence for changing which ways may make one.
+const MINT_METHODS_HELLO: &str = "Windows Hello: changing how new device keys can be made \
+     needs your confirmation.";
+
+/// The button is pressed somewhere that is not the PC running Atlas.
+pub(crate) const MINT_NOT_HERE: &str = "Make keys on the PC that runs Atlas. This app is \
+     connected to Atlas on another computer.";
+
+/// The kinds the button offers. A phone pairs by QR code instead.
+pub(crate) fn mint_kind_ok(kind: &str) -> bool {
+    matches!(kind, "laptop" | "tablet")
+}
+
+/// The key out of the PC's answer, checked to look like a device key, so the
+/// page is never handed anything else. Pure.
+pub(crate) fn minted_key(status: u16, body: &str) -> Result<serde_json::Value, String> {
+    let v = change_answer(status, body)?;
+    let token = v.get("token").and_then(|t| t.as_str()).unwrap_or("");
+    let device = v.get("device_id").and_then(|d| d.as_str()).unwrap_or("");
+    let parts: Vec<&str> = token.split('.').collect();
+    if parts.len() != 3 || parts[0] != "jdk1" || parts[1] != device || !device_id_ok(device) {
+        return Err(UNREADABLE.to_string());
+    }
+    Ok(serde_json::json!({ "device_id": device, "token": token }))
+}
+
+/// Makes a browser or laptop key from Settings: Windows Hello first, then the
+/// PC's own route. The key is handed to the page once, to show and hide; it is
+/// never stored or logged here.
+#[tauri::command]
+pub async fn devices_mint(
+    app: AppHandle,
+    window: tauri::WebviewWindow,
+    name: String,
+    kind: String,
+) -> Result<serde_json::Value, String> {
+    if !base_is_loopback(&jarvis_base(&app)) {
+        return Err(MINT_NOT_HERE.to_string());
+    }
+    let name = name.trim().to_string();
+    if !label_ok(&name) || name.is_empty() {
+        return Err(LABEL_BAD.to_string());
+    }
+    if !mint_kind_ok(&kind) {
+        return Err("Pick a laptop or a tablet. A phone pairs with its QR code.".to_string());
+    }
+    crate::lock::require_hello(&app, &window, MINT_HELLO).await?;
+    let (status, text) = post_raw(
+        &app,
+        MINT_PATH,
+        serde_json::json!({ "name": name, "kind": kind }),
+    )
+    .await?;
+    minted_key(status, &text)
+}
+
+/// Changes which ways may make a key (the Settings button, PowerShell). Windows
+/// Hello first, either direction, as the owner asked; the PC keeps at least one
+/// way on.
+#[tauri::command]
+pub async fn devices_mint_methods(
+    app: AppHandle,
+    window: tauri::WebviewWindow,
+    button: bool,
+    terminal: bool,
+) -> Result<serde_json::Value, String> {
+    if !base_is_loopback(&jarvis_base(&app)) {
+        return Err(MINT_NOT_HERE.to_string());
+    }
+    crate::lock::require_hello(&app, &window, MINT_METHODS_HELLO).await?;
+    let (status, text) = post_raw(
+        &app,
+        MINT_METHODS_PATH,
+        serde_json::json!({ "button": button, "terminal": terminal }),
+    )
+    .await?;
+    change_answer(status, &text)
+}
+
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn the_key_button_hands_over_only_a_real_device_key() {
+        let good = r#"{"ok": true, "device_id": "d1a2b3c4", "token": "jdk1.d1a2b3c4.abc_DEF-123"}"#;
+        let v = super::minted_key(200, good).unwrap();
+        assert_eq!(v["token"], "jdk1.d1a2b3c4.abc_DEF-123");
+        assert_eq!(v["device_id"], "d1a2b3c4");
+        for bad in [
+            r#"{"ok": true, "device_id": "d1a2b3c4", "token": "jdk1.d9999999.x"}"#,
+            r#"{"ok": true, "device_id": "d1a2b3c4", "token": "something else"}"#,
+            r#"{"ok": true, "device_id": "d1a2b3c4"}"#,
+        ] {
+            assert!(super::minted_key(200, bad).is_err(), "{bad}");
+        }
+        let off = r#"{"ok": false, "error": "Making a key from Settings is switched off."}"#;
+        assert!(super::minted_key(403, off).is_err());
+    }
+
+    #[test]
+    fn the_key_button_offers_a_laptop_or_a_tablet_only() {
+        assert!(super::mint_kind_ok("laptop") && super::mint_kind_ok("tablet"));
+        for k in ["phone", "pc", "", "Laptop"] {
+            assert!(!super::mint_kind_ok(k), "{k}");
+        }
+        for w in [
+            super::MINT_HELLO,
+            super::MINT_METHODS_HELLO,
+            super::MINT_NOT_HERE,
+        ] {
+            assert!(!w.contains("Jarvis"), "{w}");
+        }
+    }
 
     /// 2026-12-02: the capture guard is released a little AFTER the code's own
     /// lifetime, never before it (while the code can still be typed it must stay

@@ -781,6 +781,8 @@ fn main() {
             "devices_list",
             "devices_remove",
             "devices_label",
+            "devices_mint",
+            "devices_mint_methods",
             "satellite_status",
             "set_satellite",
             "satellite_check",

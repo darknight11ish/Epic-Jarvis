@@ -918,6 +918,12 @@ permissions = [
   "allow-devices-list",
   "allow-devices-remove",
   "allow-devices-label",
+  # The key button (the owner's choice of 2026-12-12): makes a browser/laptop
+  # key from the PC's own Settings, and changes which ways may make one. Both
+  # ask Windows Hello first, refuse on a satellite, and the PC answers them
+  # only for a request from the PC itself.
+  "allow-devices-mint",
+  "allow-devices-mint-methods",
   "allow-devices-abilities",
   "allow-devices-shared",
   # Satellite mode (2026-12-12): this computer uses Atlas on the owner's PC

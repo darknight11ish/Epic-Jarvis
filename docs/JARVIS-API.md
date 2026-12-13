@@ -20531,15 +20531,35 @@ cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 
 
 It prints a new `jdk1...` key **once** and stores only its SHA-256; paste it
 into the web app's pairing sheet, which calls `POST /api/devices/web-session`
-and keeps the cookie. There is deliberately no route for this: a remote way
-to create credentials is exactly what the `pair_device` card gates, while
-this command runs only at a terminal on the PC, where the owner already
-controls Jarvis. `--kind` is display only (`phone`, `laptop` or `tablet`).
+and keeps the cookie. Until 2026-12-12 there was deliberately no route for
+this: a remote way to create credentials is exactly what the `pair_device`
+card gates, while this command runs only at a terminal on the PC, where the
+owner already controls Atlas. (The key button below is a route, but one the PC
+answers only from the PC itself.) `--kind` is display only (`phone`, `laptop` or `tablet`).
 **The shared-key cliff:** the moment any device holds its own key, the old
 shared HUD_TOKEN is refused from every other device (`shared_first_pair_only`
 above). Mint the browser's key instead of relying on the shared token for a
 tablet - a browser that only had `?token=` stops working after the first
 phone pairing, and this is the step that gives it its own key first.
+
+**The key button on the PC** (the owner's choice of 2026-12-12). Settings,
+Devices in Atlas Desktop on the PC has **Make a key**, which asks Windows
+Hello and then calls:
+
+- `POST /api/devices/mint` `{"name", "kind"}` (`kind` is `laptop` or
+  `tablet`; the button offers no `phone`, which pairs by QR code). 200
+  `{"ok": true, "device_id", "token"}`, the key handed over **once**, only its
+  SHA-256 written, audit line `devices.minted` with the id only. 403 from any
+  peer that is not this PC (`from_this_pc`), whatever key it holds; 403
+  `button_off` when the button is switched off; 400 with the owner's sentence
+  for a refused name or kind.
+- `POST /api/devices/mint-methods` `{"button": bool, "terminal": bool}`:
+  which ways may make a key. Also this PC only; the desktop asks Windows Hello
+  before sending it. 400 when it would switch both off. Saved in the device
+  list as `"mint": {...}` (absent means both on), and `GET /api/devices`
+  carries it as `mint`. With `terminal` off, `--add-device` prints where to
+  turn it back on and adds nothing - a preference, not a lock, because anyone
+  at this PC's terminal can already edit the device list.
 
 ### 90.6 Failing safe
 

@@ -1666,6 +1666,8 @@ pub fn run() {
             devices::devices_list,
             devices::devices_remove,
             devices::devices_label,
+            devices::devices_mint,
+            devices::devices_mint_methods,
             satellite::satellite_status,
             satellite::set_satellite,
             satellite::satellite_check,
