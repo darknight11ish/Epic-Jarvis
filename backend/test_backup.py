@@ -416,7 +416,13 @@ def t_what_is_backed_up_and_what_is_excluded():
     import re as _re
     opened = set()
     opened_jsonl = set()
-    for mod in sorted(HERE.glob("jarvis_*.py")):
+    # The base-only modules too (2026-12-12): jarvis_hud.py, jarvis_preview.py
+    # and the rest live only in jarvis-backend/, and a scan of backend/ alone
+    # never saw knowledge_graph.db (read by jarvis_hud.py for the brain map).
+    shipped_names = {m.name for m in HERE.glob("jarvis_*.py")}
+    base_only = [m for m in sorted((REPO / "jarvis-backend").glob("jarvis_*.py"))
+                 if m.name not in shipped_names]
+    for mod in sorted(HERE.glob("jarvis_*.py")) + base_only:
         if mod.name == "jarvis_backup.py":
             continue
         text = mod.read_text(encoding="utf-8")
@@ -427,7 +433,12 @@ def t_what_is_backed_up_and_what_is_excluded():
     # joined the locked backup on 2026-09-30, the owner's decision; the search
     # index joined the exclusions on 2026-10-16 (derived, rebuilt from the files
     # it describes, and holding no document text).
-    NOT_BACKED_UP = set(B.NOT_BACKED_UP)
+    # approvals.db and holds.db are pending-approval state, left out on purpose;
+    # jarvis_backup.py's module docstring owns that reason rather than the
+    # NOT_BACKED_UP mapping. They became visible here when the base-only
+    # modules (jarvis_gate.py, jarvis_framework.py, jarvis_preview.py) joined
+    # the scan above.
+    NOT_BACKED_UP = set(B.NOT_BACKED_UP) | {"approvals.db", "holds.db"}
     check("every .db a backend module names is backed up (or written down here)",
           opened - NOT_BACKED_UP <= set(B.SOURCE_DBS), sorted(opened - NOT_BACKED_UP - set(B.SOURCE_DBS)))
     excused_jsonl = {n for n in opened_jsonl if B.not_backed_up_reason(n)}
@@ -695,8 +706,8 @@ def t_the_newly_covered_databases_and_named_files_really_go_in():
     check("every covered database is in SOURCE_DBS or in NOT_BACKED_UP",
           not ({n for n in B.SOURCE_DBS} & {n for n in B.NOT_BACKED_UP}),
           "a database is in both lists")
-    check("the databases this program names, split 22 + 13, are all accounted for",
-          len(B.SOURCE_DBS) == 22 and len(B.NOT_BACKED_UP) == 13,
+    check("the databases this program names, split 23 + 13, are all accounted for",
+          len(B.SOURCE_DBS) == 23 and len(B.NOT_BACKED_UP) == 13,
           f"{len(B.SOURCE_DBS)} backed up, {len(B.NOT_BACKED_UP)} excluded")
 
 

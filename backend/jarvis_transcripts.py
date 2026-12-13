@@ -1,0 +1,657 @@
+"""jarvis_transcripts.py - turn a long recording into one transcript file, on this PC.
+
+WHAT IT IS, IN PLAIN WORDS (the owner's request, 2026-12-12: a family book with
+their grandma, so "every recording analyzed and turned into a transcript")
+    You name ONE recording inside a folder you listed under "Folders Jarvis may
+    look in". After one approval card, Atlas turns its speech into words on this
+    PC and saves them as a NEW file beside it, `<recording> - transcript.md`,
+    with a time stamp on every line and who was speaking ("You" for your own
+    trained voice, "Speaker 1", "Speaker 2" ... for everyone else). The
+    recording itself is never changed, moved or copied anywhere else, and
+    nothing is sent off the PC.
+
+WHAT IT REUSES, NEVER A NEW MODEL
+    * Speech-to-text: the existing reader (`jarvis_media_read.read_media`, the
+      sherpa-onnx Parakeet model, English only), fed in 9-minute parts by
+      `jarvis_call_notes.transcribe_wav`, because that reader stops at 10
+      minutes. So a recording of up to MAX_SECONDS (4 hours) works.
+    * Who spoke: `jarvis_call_notes.label_defaults` and `label_segments` - the
+      owner's voice print first, then clusters of the other voices, and plainly
+      "Speaker" on every line when no speaker model or voice print is here.
+      Never a guessed name.
+    * Decoding: the PC's own ffmpeg, as a bounded child process with no network
+      protocols, into ONE private temporary WAV that is deleted afterwards.
+      A WAV that is already 16 kHz mono 16-bit needs no ffmpeg.
+
+THE TWO STEPS (the approval card sits between them)
+    prepare(args)  checks the request and returns the card's words and the plan
+                   (which recording, which new file). Writes nothing.
+    run(plan)      queues the work after the card said yes and returns at once;
+                   ONE background worker does one recording at a time, so the
+                   chat is never blocked, and `status()` says where each one is.
+
+THE RULES IT KEEPS
+    * Only inside a folder you listed (`jarvis_documents.allowed_path`, the one
+      folder rule), so nothing happens until you have listed one.
+    * The write asks every time: gate action ACTION at tier "ask", refused here
+      at any other tier as a belt under the card.
+    * A NEW file only: an existing transcript is never overwritten (a second
+      one gets " (2)"), and the file is opened with O_EXCL.
+    * `[transcripts] enabled = "off"` in jarvis-framework.toml switches it off.
+    * Local only: no network, no learner, no memory fact. The transcript is
+      other people's words, so it is never learned from and never sent to a
+      cloud model by this module; the tool's answer carries only file names
+      and counts, never the words.
+
+HONEST LIMITS
+    * English speech only (the reader's own model). Time stamps are per
+      ~10-second window, so two people inside one window get one label.
+    * Speaker labels need the speaker model and your own trained voice print.
+    * While Atlas is listening or speaking the reader is busy; a part that
+      stays busy is written into the transcript as "(not transcribed: ...)"
+      instead of invented words.
+    * Nothing here was run on the owner's PC when it was written.
+
+Standard library only (numpy is not needed here). No model is loaded at import.
+"""
+from __future__ import annotations
+
+import datetime as _dt
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import threading
+import time
+import uuid
+import wave
+from pathlib import Path
+from typing import Callable, Optional
+
+ACTION = "recording_transcript_write"
+TOOL_VERB = "transcribe"
+STATUS_VERB = "transcripts"
+SUFFIX = " - transcript.md"
+
+AUDIO_EXTS = (".wav", ".mp3", ".m4a", ".aac", ".flac", ".ogg", ".opus", ".wma")
+VIDEO_EXTS = (".mp4", ".mkv", ".mov", ".webm", ".avi", ".m4v")
+MEDIA_EXTS = AUDIO_EXTS + VIDEO_EXTS
+
+MAX_SECONDS = 4 * 60 * 60                 # the call recorder's own ceiling
+MAX_BYTES = 4 * 1024 * 1024 * 1024        # 4 GB of source file
+RATE = 16000
+#: The decoded WAV can be at most this big: MAX_SECONDS of 16 kHz mono 16-bit.
+MAX_WAV_BYTES = MAX_SECONDS * RATE * 2 + 1024
+#: ffmpeg gets this long per hour of sound it may produce, plus a floor.
+DECODE_SECONDS_FLOOR = 300.0
+DECODE_SECONDS_PER_HOUR = 600.0
+MAX_JOBS_KEPT = 200
+
+STATE_FOLDER = "recording-transcripts"
+STATE_FILE = "jobs.json"
+CONFIG_DIR_ENV = ("OPENJARVIS_CONFIG_DIR", "JARVIS_CONFIG_DIR")
+STATE_ENV = "JARVIS_TRANSCRIPTS_STATE"
+
+OFF_MESSAGE = ("Turning recordings into transcripts is switched off in the settings file "
+               "(`[transcripts] enabled = \"off\"`). Remove that line and ask again.")
+NOT_ASKED = ("I will not save a transcript unless it asks you first, and \"What asks first\" "
+             "is set to {tier} for this. Put it back to ask.")
+NO_FFMPEG = ("This PC has no ffmpeg, so this recording's sound cannot be read. Install "
+             "ffmpeg (a free audio tool), or use a 16 kHz mono WAV, which needs none.")
+NOT_MEDIA = ("that is not a recording this reader knows (wav, mp3, m4a, aac, flac, ogg, "
+             "opus, wma, mp4, mkv, mov, webm, avi, m4v)")
+
+_LOCK = threading.RLock()
+_WAKE = threading.Event()
+_WORKER: dict = {"thread": None, "resumed": False}
+
+
+class Refused(Exception):
+    """One plain sentence, and nothing else."""
+
+
+# --------------------------------------------------------------------------
+#   Settings, tier, folders - each the project's own, never a copy
+# --------------------------------------------------------------------------
+
+def _framework():
+    try:
+        import jarvis_framework
+        return jarvis_framework
+    except Exception:                                       # noqa: BLE001
+        return None
+
+
+def enabled(framework: Optional[dict] = None) -> bool:
+    """On unless `[transcripts] enabled` says "off". The real switches are the
+    folder list (empty by default) and the card on every recording."""
+    cfg = framework
+    if cfg is None:
+        fw = _framework()
+        try:
+            cfg = fw.load_framework() if fw is not None else {}
+        except Exception:                                   # noqa: BLE001
+            cfg = {}
+    section = (cfg or {}).get("transcripts") if isinstance(cfg, dict) else None
+    if isinstance(section, dict):
+        value = section.get("enabled")
+        if value is False or str(value).strip().lower() in ("off", "false", "no"):
+            return False
+    return True
+
+
+def _tier(action: str) -> str:
+    fw = _framework()
+    if fw is not None:
+        try:
+            return str(fw.action_tier(action) or "ask").strip().lower()
+        except Exception:                                   # noqa: BLE001
+            pass
+    return "ask"
+
+
+def _allowed(path: str):
+    """(real path, listed folder) or None - `jarvis_documents.allowed_path`."""
+    import jarvis_documents as DOCS
+    return DOCS.allowed_path(path)
+
+
+def _audit(event: str, detail: dict) -> None:
+    fw = _framework()
+    if fw is None:
+        return
+    try:
+        fw.audit_log("transcripts." + event, detail)
+    except Exception:                                       # noqa: BLE001
+        pass
+
+
+def _config_dir() -> Path:
+    for name in CONFIG_DIR_ENV:
+        value = os.environ.get(name, "").strip()
+        if value:
+            return Path(os.path.expanduser(value))
+    fw = _framework()
+    if fw is not None:
+        try:
+            return Path(fw.CONFIG_DIR)
+        except Exception:                                   # noqa: BLE001
+            pass
+    return Path(os.path.expanduser("~")) / ".openjarvis"
+
+
+def state_dir() -> Path:
+    value = os.environ.get(STATE_ENV, "").strip()
+    if value:
+        return Path(os.path.expanduser(value))
+    return _config_dir() / STATE_FOLDER
+
+
+# --------------------------------------------------------------------------
+#   The job list - file names and states only, never the words
+# --------------------------------------------------------------------------
+
+def _state_path() -> Path:
+    return state_dir() / STATE_FILE
+
+
+def _load_jobs() -> list:
+    try:
+        data = json.loads(_state_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    jobs = data.get("jobs") if isinstance(data, dict) else None
+    return [j for j in jobs if isinstance(j, dict)] if isinstance(jobs, list) else []
+
+
+def _save_jobs(jobs: list) -> None:
+    path = _state_path()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"jobs": jobs[-MAX_JOBS_KEPT:]}, indent=1),
+                       encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError:
+        pass
+
+
+def _update_job(job_id: str, **fields) -> dict:
+    with _LOCK:
+        jobs = _load_jobs()
+        for job in jobs:
+            if job.get("id") == job_id:
+                job.update(fields)
+                job["updated_at"] = _now()
+                _save_jobs(jobs)
+                return dict(job)
+    return {}
+
+
+def _now() -> str:
+    return _dt.datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+# --------------------------------------------------------------------------
+#   Names
+# --------------------------------------------------------------------------
+
+def transcript_path(recording: str, *, exists: Callable = os.path.exists,
+                    taken=()) -> str:
+    """`<folder>/<recording name> - transcript.md`, with " (2)", " (3)" ... when
+    that name is already used on disk or by a job waiting in the list."""
+    src = Path(recording)
+    stem = src.stem
+    used = {str(t).casefold() for t in taken}
+    for number in range(1, 1000):
+        tail = SUFFIX if number == 1 else f" - transcript ({number}).md"
+        candidate = str(src.with_name(stem + tail))
+        if not exists(candidate) and candidate.casefold() not in used:
+            return candidate
+    raise Refused("there are too many transcripts of that recording already")
+
+
+def _waiting_outputs() -> list:
+    return [str(j.get("output") or "") for j in _load_jobs()
+            if j.get("state") in ("waiting", "working")]
+
+
+# --------------------------------------------------------------------------
+#   prepare / run - the my_files door's two halves
+# --------------------------------------------------------------------------
+
+def prepare(args: dict, *, tier_of: Optional[Callable] = None,
+            allowed: Optional[Callable] = None,
+            framework: Optional[dict] = None):
+    """(plan, the card's words) for one recording, or ValueError with ONE plain
+    sentence. Writes nothing; `run()` happens only after the card said yes."""
+    if not enabled(framework):
+        raise ValueError(OFF_MESSAGE)
+    tier = (tier_of or _tier)(ACTION)
+    if tier != "ask":
+        raise ValueError(NOT_ASKED.format(tier=tier))
+    raw = args.get("path")
+    if not isinstance(raw, str) or not raw.strip():
+        raise ValueError("say which recording to turn into a transcript - its full path")
+    if Path(raw.strip()).suffix.lower() not in MEDIA_EXTS:
+        raise ValueError(NOT_MEDIA)
+    try:
+        got = (allowed or _allowed)(raw.strip())
+    except Exception as exc:                                # noqa: BLE001
+        raise ValueError(f"the folder list could not be read ({type(exc).__name__}), "
+                         f"so nothing was opened")
+    if not got:
+        raise ValueError("that recording is not inside a folder on your list, so it was "
+                         "not opened")
+    real = str(got[0])
+    if not os.path.isfile(real):
+        raise ValueError("that recording is not there any more")
+    try:
+        size = os.path.getsize(real)
+    except OSError as exc:
+        raise ValueError(f"that recording could not be read ({type(exc).__name__})")
+    if size <= 0:
+        raise ValueError("that recording is empty")
+    if size > MAX_BYTES:
+        raise ValueError("that recording is bigger than 4 GB, which is this reader's limit")
+    folder = os.path.dirname(real)
+    if not os.access(folder, os.W_OK):
+        raise ValueError(f"I cannot write in {folder}, so I could not save the transcript "
+                         f"there")
+    try:
+        output = transcript_path(real, taken=_waiting_outputs())
+    except Refused as exc:
+        raise ValueError(str(exc))
+    plan = {"recording": real, "output": output, "bytes": size, "action": ACTION}
+    card = "\n".join([
+        f"Turn one recording into a transcript on this PC: {os.path.basename(real)}",
+        f"Folder: {folder}",
+        f"New file: {os.path.basename(output)}",
+        "Every line gets a time stamp and who was speaking (\"You\" for your own trained "
+        "voice, \"Speaker 1\", \"Speaker 2\" ... for others). English speech only.",
+        "The recording is not changed, no existing file is overwritten, and nothing is "
+        "sent off this PC. A long recording takes a while; ask \"how are my transcripts "
+        "going?\" at any time.",
+    ])
+    return plan, card
+
+
+def run(plan: dict, *, spawn: Optional[Callable] = None) -> dict:
+    """Queue the approved recording and return at once (the my_files run half)."""
+    _resume_once(spawn)
+    if not isinstance(plan, dict) or not plan.get("recording") or not plan.get("output"):
+        return {"ok": False, "error": "that recording was not worked out, so nothing was "
+                                      "started."}
+    job = {"id": "tr_" + uuid.uuid4().hex[:16], "recording": str(plan["recording"]),
+           "output": str(plan["output"]), "state": "waiting", "created_at": _now(),
+           "updated_at": _now(), "message": "Waiting its turn."}
+    with _LOCK:
+        jobs = _load_jobs()
+        jobs.append(job)
+        _save_jobs(jobs)
+    _audit("queued", {"job": job["id"]})
+    _ensure_worker(spawn)
+    ahead = sum(1 for j in _load_jobs() if j.get("state") in ("waiting", "working")) - 1
+    queue = f" {ahead} other recording(s) are ahead of it." if ahead > 0 else ""
+    return {"ok": True, "job": job["id"], "recording": os.path.basename(job["recording"]),
+            "output": job["output"],
+            "say": (f"Started turning {os.path.basename(job['recording'])} into a transcript "
+                    f"on this PC.{queue} It will be saved as "
+                    f"{os.path.basename(job['output'])} beside the recording. A long "
+                    f"recording takes a while; ask how your transcripts are going any time.")}
+
+
+def status(limit: int = 20) -> dict:
+    """Where each recording is: waiting, working, done or failed. Names and
+    counts only - the transcript's words are never part of this answer."""
+    _resume_once()
+    jobs = _load_jobs()
+    rows = []
+    for job in reversed(jobs[-max(1, int(limit)):]):
+        rows.append({"recording": os.path.basename(str(job.get("recording") or "")),
+                     "state": str(job.get("state") or ""),
+                     "transcript": str(job.get("output") or "")
+                     if job.get("state") == "done" else "",
+                     "lines": int(job.get("lines") or 0),
+                     "speakers": list(job.get("speakers") or []),
+                     "message": str(job.get("message") or "")})
+    counts = {}
+    for job in jobs:
+        counts[str(job.get("state") or "")] = counts.get(str(job.get("state") or ""), 0) + 1
+    return {"ok": True, "jobs": rows, "counts": counts,
+            "what": "the recordings being turned into transcripts on this PC"}
+
+
+# --------------------------------------------------------------------------
+#   The worker - one recording at a time
+# --------------------------------------------------------------------------
+
+def _ensure_worker(spawn: Optional[Callable] = None) -> None:
+    with _LOCK:
+        thread = _WORKER.get("thread")
+        if thread is not None and thread.is_alive():
+            _WAKE.set()
+            return
+        if spawn is not None:
+            spawn(work_queue)
+            return
+        thread = threading.Thread(target=work_queue, name="jarvis-transcripts",
+                                  daemon=True)
+        _WORKER["thread"] = thread
+        thread.start()
+
+
+def _next_job() -> Optional[dict]:
+    with _LOCK:
+        jobs = _load_jobs()
+        for job in jobs:
+            if job.get("state") == "waiting":
+                job["state"] = "working"
+                job["message"] = "Turning the speech into words."
+                job["updated_at"] = _now()
+                _save_jobs(jobs)
+                return dict(job)
+    return None
+
+
+def work_queue(**seams) -> int:
+    """Run every waiting job, one after another, then return how many ran."""
+    done = 0
+    while True:
+        job = _next_job()
+        if job is None:
+            return done
+        transcribe_job(job, **seams)
+        done += 1
+
+
+def _ffmpeg() -> Optional[str]:
+    return shutil.which("ffmpeg")
+
+
+def _child_env() -> dict:
+    try:
+        import jarvis_child_env
+        return jarvis_child_env.inherited()
+    except Exception:                                       # noqa: BLE001
+        return {k: v for k, v in os.environ.items()
+                if k in ("PATH", "SYSTEMROOT", "WINDIR") and v}
+
+
+def _is_plain_wav(path: str) -> bool:
+    """A WAV that is already what the reader wants: 16 kHz, mono, 16-bit."""
+    if Path(path).suffix.lower() != ".wav":
+        return False
+    try:
+        with wave.open(path, "rb") as handle:
+            return (handle.getframerate() == RATE and handle.getnchannels() == 1
+                    and handle.getsampwidth() == 2)
+    except (OSError, wave.Error, EOFError):
+        return False
+
+
+def decode_to_wav(source: str, target: str, *, runner: Optional[Callable] = None) -> float:
+    """Write `target` as a 16 kHz mono 16-bit WAV of `source` and return its
+    length in seconds. Raises Refused with one plain sentence."""
+    if _is_plain_wav(source):
+        shutil.copyfile(source, target)
+    else:
+        exe = _ffmpeg()
+        if not exe and runner is None:
+            raise Refused(NO_FFMPEG)
+        argv = [exe or "ffmpeg", "-nostdin", "-v", "error", "-y",
+                "-protocol_whitelist", "file,pipe", "-i", source,
+                "-vn", "-ac", "1", "-ar", str(RATE), "-c:a", "pcm_s16le",
+                "-t", str(MAX_SECONDS), "-f", "wav", target]
+        timeout = DECODE_SECONDS_FLOOR + DECODE_SECONDS_PER_HOUR * (MAX_SECONDS / 3600.0)
+        if runner is not None:
+            code = runner(argv, timeout)
+        else:
+            code = _run_child(argv, timeout, target)
+        if code != 0 or not os.path.isfile(target):
+            raise Refused("the decoder could not read this recording, so nothing was "
+                          "transcribed.")
+    try:
+        if os.path.getsize(target) > MAX_WAV_BYTES:
+            raise Refused("the decoded sound was bigger than this reader allows.")
+        with wave.open(target, "rb") as handle:
+            seconds = handle.getnframes() / float(handle.getframerate() or RATE)
+    except Refused:
+        raise
+    except (OSError, wave.Error, EOFError) as exc:
+        raise Refused(f"the decoded sound could not be read ({type(exc).__name__}).")
+    if seconds <= 0:
+        raise Refused("no sound was found in that recording.")
+    return seconds
+
+
+def _run_child(argv: list, timeout: float, target: str) -> int:
+    """ffmpeg as a child: no shell, no stdin, a scrubbed environment, a wall
+    clock, and stopped if its output grows past MAX_WAV_BYTES."""
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
+    try:
+        proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL, env=_child_env(),
+                                creationflags=flags)
+    except Exception as exc:                                # noqa: BLE001
+        raise Refused(f"the decoder could not start ({type(exc).__name__}).")
+    deadline = time.monotonic() + float(timeout)
+    while proc.poll() is None:
+        if time.monotonic() > deadline:
+            proc.kill()
+            raise Refused("the decoder took too long and was stopped.")
+        try:
+            if os.path.getsize(target) > MAX_WAV_BYTES:
+                proc.kill()
+                raise Refused("the decoded sound grew past this reader's limit.")
+        except OSError:
+            pass
+        time.sleep(0.5)
+    return int(proc.returncode or 0)
+
+
+def _stamp(seconds: float) -> str:
+    total = max(0, int(float(seconds or 0)))
+    hours, rest = divmod(total, 3600)
+    minutes, secs = divmod(rest, 60)
+    return f"{hours:02d}:{minutes:02d}:{secs:02d}"
+
+
+def _length_words(seconds: float) -> str:
+    total = max(0, int(round(float(seconds or 0))))
+    hours, rest = divmod(total, 3600)
+    minutes, secs = divmod(rest, 60)
+    if hours:
+        return f"{hours}h {minutes:02d}m {secs:02d}s"
+    if minutes:
+        return f"{minutes}m {secs:02d}s"
+    return f"{secs}s"
+
+
+def render(*, recording: str, seconds: float, lines: list, speakers: list,
+           speaker_why: str = "", gaps: Optional[list] = None,
+           made_at: Optional[str] = None) -> str:
+    """The transcript file: a small header, then `[HH:MM:SS] Speaker: words`.
+    The time is how far into the recording the line was said."""
+    name = os.path.basename(recording)
+    head = [
+        "---",
+        f"recording: {json.dumps(name)}",
+        f"length: {json.dumps(_length_words(seconds))}",
+        f"length_seconds: {int(round(float(seconds or 0)))}",
+        f"speakers: {json.dumps(list(speakers))}",
+        f"transcribed_at: {json.dumps(made_at or _now())}",
+        "transcribed_on: \"this PC (Atlas)\"",
+        "english_only: true",
+        "---",
+        f"# Transcript - {Path(name).stem}",
+        "",
+        f"Recording: {name} ({_length_words(seconds)}). Transcribed on this PC.",
+        "Speakers: " + (", ".join(speakers) if speakers else "Speaker")
+        + (f" ({speaker_why})" if speaker_why else "") + ".",
+        "",
+    ]
+    rows = [(float(line.get("start") or 0.0),
+             f"[{_stamp(line.get('start'))}] {line.get('speaker') or 'Speaker'}: "
+             f"{str(line.get('text') or '').strip()}") for line in lines]
+    for gap in gaps or []:
+        rows.append((float(gap.get("start") or 0.0),
+                     f"[{_stamp(gap.get('start'))}] (not transcribed: "
+                     f"{gap.get('reason') or 'not available'})"))
+    rows.sort(key=lambda r: r[0])
+    body = [r[1] for r in rows]
+    if not lines:
+        body += ["", "(No words were recognised in this recording.)"]
+    return "\n".join(head + body) + "\n"
+
+
+def write_new(path: str, text: str, recording: str = "") -> str:
+    """Write `text` to a NEW file (O_EXCL). If the name was taken meanwhile, the
+    next free " (n)" name beside `recording`. Returns the path written."""
+    target, tried = path, [path]
+    for _ in range(50):
+        try:
+            fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+        except FileExistsError:
+            if not recording:
+                raise Refused("a transcript with that name is already there")
+            target = transcript_path(recording, taken=tried)
+            tried.append(target)
+            continue
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(text)
+        return target
+    raise Refused("a new file name could not be found for the transcript")
+
+
+def transcribe_job(job: dict, *, decode: Optional[Callable] = None,
+                   transcribe: Optional[Callable] = None,
+                   labels: Optional[Callable] = None) -> dict:
+    """Do one job end to end. Never raises; the job list is the report."""
+    job_id = str(job.get("id") or "")
+    source = str(job.get("recording") or "")
+    output = str(job.get("output") or "")
+    work = tempfile.mkdtemp(prefix="jarvis-transcript-")
+    try:
+        import jarvis_call_notes as CN
+        wav = os.path.join(work, "audio.wav")
+        try:
+            if not os.path.isfile(source):
+                raise Refused("the recording is not there any more")
+            seconds = (decode or decode_to_wav)(source, wav)
+        except Refused as exc:
+            return _update_job(job_id, state="failed", message=str(exc))
+        read = (transcribe or CN.transcribe_wav)(wav)
+        if labels is not None:
+            labelled = labels(read.get("segments") or [], wav)
+        else:
+            embedder, profile, why = CN.label_defaults()
+            labelled = {"lines": [], "speakers": ["Speaker"], "method": "none", "why": why}
+            if read.get("segments"):
+                handle = None
+                try:
+                    handle = CN.WavReader(wav)
+                    labelled = CN.label_segments(read["segments"], wav=handle,
+                                                 embedder=embedder, profile=profile,
+                                                 rate=RATE)
+                finally:
+                    if handle is not None:
+                        handle.close()
+        text = render(recording=source, seconds=seconds, lines=labelled.get("lines") or [],
+                      speakers=labelled.get("speakers") or ["Speaker"],
+                      speaker_why=labelled.get("why") or read.get("why") or "",
+                      gaps=read.get("gaps") or [])
+        written = write_new(output, text, source)
+        lines = len(labelled.get("lines") or [])
+        gaps = len(read.get("gaps") or [])
+        message = (f"Saved {lines} lines to {os.path.basename(written)}."
+                   + (f" {gaps} part(s) could not be read and are marked in the file."
+                      if gaps else "")
+                   + (" Only the first 4 hours were read; the rest of the recording "
+                      "is not in this transcript." if seconds >= MAX_SECONDS - 1 else ""))
+        _audit("done", {"job": job_id, "lines": lines, "gaps": gaps})
+        return _update_job(job_id, state="done", output=written, lines=lines,
+                           speakers=list(labelled.get("speakers") or []),
+                           seconds=round(float(seconds), 1), message=message)
+    except Exception as exc:                                # noqa: BLE001
+        _audit("failed", {"job": job_id, "why": type(exc).__name__})
+        return _update_job(job_id, state="failed",
+                           message=f"The transcript could not be made ({type(exc).__name__}). "
+                                   f"The recording is unchanged.")
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def _resume_once(spawn: Optional[Callable] = None) -> None:
+    with _LOCK:
+        if _WORKER.get("resumed"):
+            return
+        _WORKER["resumed"] = True
+    resume(spawn)
+
+
+def resume(spawn: Optional[Callable] = None) -> int:
+    """After a restart, a job that was 'working' starts again from its beginning
+    (a half-written transcript is never left: the file is written in one go at
+    the end). Returns how many jobs are waiting now; starts the worker if any."""
+    with _LOCK:
+        jobs = _load_jobs()
+        changed = False
+        for job in jobs:
+            if job.get("state") == "working":
+                job["state"] = "waiting"
+                job["message"] = "Atlas restarted; starting this one again."
+                changed = True
+        if changed:
+            _save_jobs(jobs)
+        waiting = sum(1 for j in jobs if j.get("state") == "waiting")
+    if waiting:
+        _ensure_worker(spawn)
+    return waiting
+
+
+__all__ = ["ACTION", "TOOL_VERB", "STATUS_VERB", "prepare", "run", "status",
+           "work_queue", "transcribe_job", "decode_to_wav", "render", "transcript_path",
+           "write_new", "resume", "enabled", "Refused"]
+

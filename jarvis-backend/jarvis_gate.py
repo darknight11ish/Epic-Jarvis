@@ -4411,3 +4411,23 @@ _RISK.update({
     "deep_research_search": ("no", "outbound", "makes this PC send the search words printed on the card to your chosen web search provider, to start a research report; only those words leave this PC (no memory, email, files or chat), the provider sees them and the internet address of this PC, and it cannot be taken back; a second card lists the pages before any is read"),
     "deep_research_read": ("no", "outbound", "makes this PC fetch each web page listed on the card once, to write a research report from them; those websites will see the address of this PC and the requests cannot be taken back; nothing of yours goes with them, no link on a page is followed, and the words on the pages are outside text that is never saved"),
 })
+
+# --------------------------------------------------------------------------
+#   Turning a recording into a transcript file (jarvis_transcripts.py, 2026-12-12)
+# --------------------------------------------------------------------------
+# `recording_transcript_write` is the action the `my_files` tool's `transcribe`
+# is asked under (one recording in a folder the owner listed under "Folders
+# Jarvis may look in" becomes ONE new transcript file beside it). It has its own
+# "ask" line in both shipped settings copies and `jarvis_transcripts.prepare()`
+# refuses any other tier, so it asks every time; the rows only make the card say
+# what really happens. HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base
+# + repair tool, never a new patch).
+_TOOL_ACTIONS.update({
+    "recording_transcript_write": "recording_transcript_write",
+})
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "recording_transcript_write",  # jarvis_transcripts.py acts only on tier "ask": ONE card per recording; a denial answers that recording, never a standing rule (2026-12-12)
+}
+_RISK.update({
+    "recording_transcript_write": ("yes", "local", "turns the speech in one recording into words on this PC and saves them as ONE new transcript file beside it; the recording is not changed, no existing file is overwritten (a new name is used instead), nothing is sent anywhere, and the new file can be deleted again, which is the whole change"),
+})
