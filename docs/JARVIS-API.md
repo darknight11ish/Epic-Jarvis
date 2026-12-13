@@ -43228,7 +43228,7 @@ KDE Connect idea 2 (ideas only). In `backend/jarvis_devices.py`; no new module o
 - **Phone:** reports on app open (`JarvisRuntime.reportBattery`, quiet on any failure), shows the PC's line and other phones' lines in Settings, Devices. **Desktop:** a "Battery 83% and charging, just now" line on each phone's row. Neither app shows a battery on a timer.
 - **Tests:** `backend/test_devices.py` (`t_battery_both_ways`), `jarvis-desktop/tests/devices.mjs`, `DevicesTest.kt`. **Not field-tested on a real phone.**
 
-## 242. "Less of this" on a morning briefing section (added 2026-12-13)
+## "Less of this" on a morning briefing section (2026-12-13)
 
 Each section of the morning briefing can be hidden for a day, a week or a month, and shown again. It changes only what the owner sees: the PC still builds the whole briefing, and "Show again" brings a section back at once, with no rebuild.
 
