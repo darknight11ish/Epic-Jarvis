@@ -3019,6 +3019,9 @@ NO_COMMAND_REASON = {
     "computer-control": ("not-a-setting", "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.", "none-needed"),
     "browser-control": ("not-a-setting", "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.", "none-needed"),
     "shell-commands": ("not-a-setting", "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.", "none-needed"),
+    # Deep research (2026-12-13): a chat request and ONE card; its only switch is a
+    # settings-file line with no in-app control yet, so there is nothing to type.
+    "deep-research": ("not-a-setting", "One request in a chat and one approval card that shows every search: there is nothing to turn on or off by typing. Its on switch is one line in the settings file, with no in-app switch yet.", "none-needed"),
     "read-web-page": ("not-a-setting", "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.", "none-needed"),
     "propose-plan": ("not-a-setting", "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.", "none-needed"),
     "reverse-engineering": ("not-a-setting", "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.", "none-needed"),

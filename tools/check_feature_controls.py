@@ -780,9 +780,13 @@ def main(argv=None):
     # ONE Command-Only row - the owner's own style and settings, saved from a
     # Brain card or a chat sentence, with no switch. 104 + 1 -> 105
     # Command-Only, 184 + 1 -> 185 features. Measured, not chosen.
+    # 2026-12-13 (deep research): "Deep research report" joined as ONE
+    # Command-Only row - a chat request and one card, switched on only by a
+    # settings-file line. 105 + 1 -> 106 Command-Only, 185 + 1 -> 186 features.
+    # Measured, not chosen.
     expected_label_counts = {
         LAB_SWITCH: 48, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 18,
-        LAB_COMMAND: 105, LAB_ALWAYS: 12,
+        LAB_COMMAND: 106, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,
     # finding 4). The two literals that used to sit in the messages below said

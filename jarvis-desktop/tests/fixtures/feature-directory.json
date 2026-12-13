@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "source": "contract/feature-controls.json",
-  "source_sha256": "1641b3b8d06537ff560f5f20a9749b2858743e74d78927e229db9447f344c4f5",
-  "feature_count": 185,
+  "source_sha256": "66c2a12858414626198a813414b0b3b5058834f99f26c4c9d29af877c1ccab7e",
+  "feature_count": 186,
   "label_order": [
     "Switchable / Adjustable (Typed & Settings)",
     "Settings-Only (By Design — Security Boundary)",
@@ -1088,6 +1088,22 @@
       "where_desktop": "web-search",
       "where_phone": "All features and abilities",
       "note": "Real switch/choice; multi-field typed path is planned and its setter proof is pending",
+      "not_a_control": true
+    },
+    {
+      "id": "deep-research",
+      "title": "Deep research report",
+      "group": "Notes and files",
+      "surface": "both",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "status": "not-a-setting",
+      "label_note": "",
+      "example": "turn on Deep research report",
+      "example_ok": true,
+      "where": "desktop Settings: All features and abilities; phone: All features and abilities",
+      "where_desktop": "All features and abilities",
+      "where_phone": "All features and abilities",
+      "note": "",
       "not_a_control": true
     },
     {

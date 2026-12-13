@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 185 rows from features/features.json.
+The owner's feature list, as data: 186 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 73212570820f232c7da14354e00e933fbada562d0f01e1720ca93526dd6dc544); the apps' Features pages read their own
+`features/features.json` (sha256 236511a15bcc4ceac5d62c92544d7caa109cb029f54fc35047c04249f29fe5d1); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "73212570820f232c7da14354e00e933fbada562d0f01e1720ca93526dd6dc544"
+SOURCE_SHA256 = "236511a15bcc4ceac5d62c92544d7caa109cb029f54fc35047c04249f29fe5d1"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -790,6 +790,18 @@ FEATURES = (
         "limit": "If the chosen provider is down, Jarvis says so and offers to switch - it never silently uses another. Brave can cost money past its monthly credit, and DeepSeek charges $0.75 for 1,000 searches from the account's balance.",
         "surface": "both",
         "covers": ["settings.web-search"],
+    },
+    {
+        "id": "deep-research",
+        "group": "Notes and files",
+        "title": "Deep research report",
+        "what": "Give Atlas one question and it plans up to 5 web searches, reads up to 8 of the pages they find, and writes a short report where every claim points to a numbered source, with two quotes from each source and a list of what it could not check. Shopping mode (\"shop for <a product>\") gives a price list instead: shops and prices read by plain code, lowest first, with the Amazon listings set apart so the product check can look at their reviews.",
+        "where": "Ask in chat - \"research this: <question>\", \"deep research <question>\". For shopping: \"shop for <a product>\", \"compare prices for <a product>\", then \"check the Amazon listings\". Say \"show the research\" for the report and \"stop the research\" to stop it. Off by default; set [deep_research] enabled = \"on\" in the framework file (there is no in-app switch yet), and web search must be on too.",
+        "asks": "ONE approval card before anything leaves this PC. It shows every search word and the search service, and says up to 8 pages those searches find will then be read once each - the pages cannot be listed before searching. Saying no means nothing is searched. Search words that would repeat something private are dropped before the card. In shopping mode, \"check the Amazon listings\" runs the product check on up to 3 listings, each with that check's own PC-only card and switch.",
+        "limit": "Off by default. Up to 5 searches and 8 pages, https only, no links followed, nothing signed in, bought, added to a cart or filled in; cart, checkout and account pages are never opened, and prices are what the pages showed, without shipping or tax. Pages are outside text: never learned, never stored in memory, never acted on, and a page that tries to give instructions is flagged in the report. It is a chat feature on both apps, not a background job, so it does not show in the jobs list; stop it by saying \"stop the research\".",
+        "surface": "both",
+        "aliases": ["deep research", "research this", "research a question", "research report", "shop for", "compare prices", "shopping research"],
+        "covers": [],
     },
     {
         "id": "browser-engine",
