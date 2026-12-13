@@ -16,6 +16,7 @@ route flips it; and the module is ASCII, clicks nothing and its twin matches.
 """
 from __future__ import annotations
 
+import ast
 import os
 import sys
 import tempfile
@@ -262,9 +263,25 @@ def t_switch():
 def t_module():
     src = (HERE / "jarvis_show_where.py").read_text(encoding="utf-8")
     check("it is ASCII only", all(ord(c) < 128 for c in src))
-    check("it calls no model", "ollama" not in src.lower() and "jarvis_llm" not in src)
-    check("it clicks nothing", all(w not in src for w in (
-        "deliver(", "Click(", "SendInput", "mouse_event", "SetCursorPos", ".Invoke(", "_default_act")))
+    # Read as `ast` nodes, never as text: a docstring that names a click is
+    # not a click (tools/check_no_source_pins.py).
+    tree = ast.parse(src)
+    imported = set()
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Import):
+            imported |= {a.name.split(".")[0] for a in n.names}
+        elif isinstance(n, ast.ImportFrom) and n.module:
+            imported.add(n.module.split(".")[0])
+    called = set()
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Call):
+            f = n.func
+            called.add(f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", ""))
+    named = {n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)} | {
+        n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
+    check("it calls no model", not ({"ollama", "jarvis_llm"} & imported), sorted(imported))
+    check("it clicks nothing", not ({"deliver", "Click", "SendInput", "mouse_event",
+                                     "SetCursorPos", "Invoke", "_default_act"} & (called | named)))
     twin = HERE.parent / "jarvis-backend" / "jarvis_show_where.py"
     check("its twin is byte-identical", twin.read_bytes() == (HERE / "jarvis_show_where.py").read_bytes())
 
