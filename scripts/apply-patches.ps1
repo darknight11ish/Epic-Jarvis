@@ -3259,6 +3259,10 @@ $SHIPPED = @(
     # The corpus file jarvis_quotes.py reads at import (2026-11-05): a data file
     # shipped beside the module, so the base carries it too.
     'quotes_corpus.json'
+    # The daily roundup (jarvis_roundup.py, 2026-12-13): a KIND of job on the
+    # one scheduler with the day's counts. No patch, no route. The same entry, in
+    # the same position, is in backend/_where.py's SHIPPED list.
+    'jarvis_roundup.py'
     # The self-code map (jarvis_self_code.py and jarvis-self-code.json,
     # 2026-11-07; the owner's ask: "jarvis should understand every major part of
     # its own code that can be viewed on the jarvis github main branch"). A

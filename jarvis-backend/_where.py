@@ -1891,6 +1891,13 @@ SHIPPED = (
     # published base carry it too. It is NOT a module; it is in this list
     # because _where.SHIPPED is everything apply-patches.ps1 puts in the folder.
     "quotes_corpus.json",
+    # The daily roundup (jarvis_roundup.py, 2026-12-13): one notification with
+    # the day's counts, a KIND of job on the one scheduler like the quote above.
+    # No patch, no route, no gate action: its kind comes from
+    # jarvis_schedule.register_kind and its chat path is in the shipped
+    # jarvis_quick.py. The same entry, in the same position, is in
+    # scripts/apply-patches.ps1's $SHIPPED.
+    "jarvis_roundup.py",
     # The self-code map (2026-11-07): the reader for the generated map of this
     # repository's own code, and the map itself - a data file shipped beside the
     # module exactly as quotes_corpus.json is shipped beside jarvis_quotes.py.

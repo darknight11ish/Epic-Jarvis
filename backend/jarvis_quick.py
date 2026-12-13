@@ -2658,6 +2658,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- the daily roundup (jarvis_roundup.py, 2026-12-13) -----------------------
+    got = _roundup(s, now)
+    if got is not None:
+        return got
+
     # --- web search: which one, and switching (jarvis_search.py) -----------------
     got = _web_search(s)
     if got is not None:
@@ -7120,6 +7125,42 @@ def _quote(s: str, now: float) -> Optional[Intent]:
         when = parse_when(m.group(1), now, "alarm")
         if when is not None:
             return Intent("quote_set", {"when": when})
+    return None
+
+
+#: "the roundup", "my daily roundup", "a roundup", "the evening roundup".
+_ROUNDUP = r"(?:(?:my|the|a|today'?s)\s+)?(?:daily\s+|evening\s+|nightly\s+)?round[- ]?ups?"
+
+
+def _roundup(s: str, now: float) -> Optional[Intent]:
+    """The daily roundup (jarvis_roundup.py, 2026-12-13): now, set up, stop,
+    when. Model-free and local: counts this PC already keeps."""
+    # Now - "give me my roundup", "roundup now", "what's my daily roundup".
+    if re.fullmatch(r"(?:send|give|tell|read|show)\s+me\s+" + _ROUNDUP
+                    + r"(?:\s+(?:now|please))?"
+                    r"|(?:what's|whats|what\s+is)\s+(?:in\s+)?" + _ROUNDUP
+                    + r"|" + _ROUNDUP + r"\s+(?:now|please)"
+                    r"|(?:my|the|today'?s)\s+(?:daily\s+)?round[- ]?up", s):
+        return Intent("roundup_now")
+    # When - "when is my roundup", "is my daily roundup set up".
+    if re.fullmatch(r"(?:when\s+is|what\s+time\s+is|is)\s+(?:my|the)\s+(?:daily\s+|evening\s+)?"
+                    r"round[- ]?ups?(?:\s+(?:set\s+up|on|set))?", s):
+        return Intent("roundup_list")
+    # Stop - one at a time, the same rule as a briefing and a quote.
+    if re.fullmatch(r"(?:stop|cancel|delete|remove|turn\s+off|switch\s+off|end)\s+"
+                    r"(?:my|the)\s+(?:daily\s+|evening\s+|nightly\s+)?round[- ]?ups?", s):
+        return Intent("roundup_cancel")
+    # Set up - "send me a daily roundup every day at 8 pm", "set up a roundup
+    # every evening at 9". A bare hour reads as an alarm's would.
+    m = re.fullmatch(r"(?:(?:send|give)\s+me\s+" + _ROUNDUP
+                     + r"|(?:set\s+up|schedule|start|turn\s+on|switch\s+on)\s+" + _ROUNDUP
+                     + r")(?:\s+(?:for\s+)?(.+))?", s)
+    if m:
+        if not m.group(1):
+            return Intent("roundup_set", {"when": None})
+        when = parse_when(m.group(1), now, "alarm")
+        if when is not None:
+            return Intent("roundup_set", {"when": when})
     return None
 
 
@@ -42969,6 +43010,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_quote(intent, sched, now)
     if n == "day_counter":
         return _run_day_counter(intent)
+    if n.startswith("roundup_"):
+        return _run_roundup(intent, sched, now)
     if n == "weather_now":
         return _run_weather(now)
     if n == "news_read":
@@ -44045,6 +44088,9 @@ READ_ONLY_INTENTS = frozenset({
     # backend, writes nothing, calls no model and raises no card - so it must
     # not take away what "cancel that" would undo.
     "quote_now", "quote_list",
+    # The daily roundup's counts and its list (2026-12-13): reads only, writes
+    # nothing, no model, no card - so neither may clear "cancel that".
+    "roundup_now", "roundup_list",
     # Its own code (2026-11-07): the four answers read `jarvis-self-code.json`
     # beside the backend - a generated file, no code executed, no card, no
     # route, no model, nothing written - so none may clear "cancel that".
@@ -44799,6 +44845,66 @@ def _run_quote(intent: Intent, sched, now: float) -> Result:
     return Result(f"Quote set for {S.when_words(w.at, now)}.", n, [j["id"]],
                   made=[j["id"]], what=f"the quote for {S.when_words(w.at, now)}",
                   nouns=("quote",))
+
+
+ROUNDUP_MISSING = ("Your PC's Atlas does not have the daily roundup yet - run "
+                   "apply-patches.ps1 on the PC.")
+ROUNDUP_HOW = ("Say when, like \"send me a daily roundup every day at 8 pm\". A repeating "
+               "roundup asks you once on an approval card.")
+
+
+def _run_roundup(intent: Intent, sched, now: float) -> Result:
+    """The daily roundup (jarvis_roundup.py, 2026-12-13): the counts now, or
+    set up a repeating one - the scheduler's ONE schedule_repeat card, the same
+    one a repeating quote raises. Nothing is written by a read and no model is
+    asked."""
+    n, f = intent.name, intent.f
+    try:
+        import jarvis_roundup as R
+    except Exception:
+        return Result(ROUNDUP_MISSING, n)
+    import jarvis_schedule as S
+    if n == "roundup_now":
+        return Result(R.words(R.counts(sched, now)), n)
+    jobs = R.setups(sched)
+    if n == "roundup_list":
+        if not jobs:
+            return Result("No daily roundup is set up. " + ROUNDUP_HOW, n)
+        words = _join(_quote_words(j, now) for j in jobs[:4])
+        return Result(("Your daily roundup: " if len(jobs) == 1 else f"{len(jobs)} roundups: ")
+                      + words + ".", n, [j["id"] for j in jobs[:4]])
+    if n == "roundup_cancel":
+        if not jobs:
+            return Result("No daily roundup is set up.", n)
+        if len(jobs) > 1:
+            return Result(f"You have {len(jobs)} roundups set up. Delete the one you mean "
+                          "under Coming up.", n)
+        code, out = sched.act(jobs[0]["id"], "delete")
+        if code != 200:
+            return Result(out.get("error") or "That did not work.", n)
+        return Result("Stopped your daily roundup.", n, [jobs[0]["id"]])
+    # roundup_set
+    w = f.get("when")
+    if w is None:
+        return Result(ROUNDUP_HOW, n)
+    if w.rule is not None:
+        try:
+            j = sched.add_repeat(R.KIND, w.rule, "", source="quick")
+        except (ValueError, OverflowError) as exc:
+            return Result(S._sentence(exc), n)
+        words = S.rule_words(j.get("rule") or w.rule)
+        return Result(f"That roundup repeats ({words}), so there is an approval card for it "
+                      f"on your screen. {UNTIL_APPROVED}", n, [j["id"]], made=[j["id"]],
+                      what=f"the repeating daily roundup ({words})", nouns=("roundup",))
+    if w.passed:
+        return Result(f"{S.when_words(w.at, now)} has already passed. Say another time.", n)
+    try:
+        j = sched.add_at(R.KIND, w.at, "", source="quick")
+    except (ValueError, OverflowError) as exc:
+        return Result(S._sentence(exc), n)
+    return Result(f"Roundup set for {S.when_words(w.at, now)}.", n, [j["id"]],
+                  made=[j["id"]], what=f"the roundup for {S.when_words(w.at, now)}",
+                  nouns=("roundup",))
 
 
 def _quote_words(j: dict, now: float) -> str:

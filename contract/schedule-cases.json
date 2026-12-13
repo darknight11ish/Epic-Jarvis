@@ -498,7 +498,8 @@
         ],
         "fired": []
       }
-    },    "standby": {
+    },
+    "standby": {
       "listed": true,
       "tag": "standby",
       "snoozable": false,
@@ -678,6 +679,26 @@
       "snoozable": false,
       "kind_module": "jarvis_tag_suggest",
       "states": {}
+    },
+    "roundup": {
+      "listed": true,
+      "tag": "daily roundup",
+      "snoozable": false,
+      "kind_module": "jarvis_roundup",
+      "states": {
+        "active": [
+          "pause",
+          "delete"
+        ],
+        "paused": [
+          "resume",
+          "delete"
+        ],
+        "waiting": [
+          "delete"
+        ],
+        "fired": []
+      }
     }
   },
   "states": {

@@ -343,6 +343,15 @@ object Schedule {
     const val QUOTE_TITLE = "Quote of the day"
     const val QUOTE_LOCK_SCREEN = "Jarvis: a quote is ready."
 
+    /**
+     * The daily roundup (backend jarvis_roundup.py, 2026-12-13): a job kind
+     * whose words are the day's counts, sent on each fired event. Both apps'
+     * words (coming-up.js, brain/schedule.rs).
+     */
+    const val ROUNDUP = "roundup"
+    const val ROUNDUP_TITLE = "Daily roundup"
+    const val ROUNDUP_LOCK_SCREEN = "Atlas: your daily roundup is ready."
+
     /** A notification's title, by kind. The desktop's toast says the same. */
     fun title(kind: String): String = when (kind) {
         "timer" -> "Timer done"
@@ -352,6 +361,7 @@ object Schedule {
         Briefing.KIND -> Briefing.TITLE
         TELLME -> TELLME_TITLE
         QUOTE -> QUOTE_TITLE
+        ROUNDUP -> ROUNDUP_TITLE
         else -> "Atlas"
     }
 
@@ -364,6 +374,7 @@ object Schedule {
         Briefing.KIND -> Briefing.LOCK_SCREEN
         TELLME -> TELLME_LOCK_SCREEN
         QUOTE -> QUOTE_LOCK_SCREEN
+        ROUNDUP -> ROUNDUP_LOCK_SCREEN
         else -> "Jarvis: something is due."
     }
 
@@ -381,6 +392,7 @@ object Schedule {
         // Review decks' own daily job (backend jarvis_decks.KIND): named plainly.
         "review" -> "card review"
         QUOTE -> "quote"
+        ROUNDUP -> "daily roundup"
         else -> kind
     }
 
@@ -1185,6 +1197,8 @@ object Schedule {
         if (job.kind == Briefing.KIND) return Briefing.TITLE
         // A quote has no words on the job either: each firing carries its own.
         if (job.kind == QUOTE) return QUOTE_TITLE
+        // Nor does a roundup: each firing carries the day's counts.
+        if (job.kind == ROUNDUP) return ROUNDUP_TITLE
         // "When an email from Alex arrives" - what is watched, in the owner's words.
         if (job.kind == TELLME) return if (job.hidden || words.isEmpty()) TELLME_TITLE else "When $words"
         if (job.kind == NEXT_TIME) return if (job.hidden || words.isEmpty()) NEXT_TIME_TITLE else words

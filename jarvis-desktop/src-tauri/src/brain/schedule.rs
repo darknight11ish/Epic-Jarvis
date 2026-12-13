@@ -1343,6 +1343,8 @@ pub(crate) fn toast_title(kind: &str) -> &'static str {
         // A quote (backend jarvis_quotes.py, 2026-11-05): both apps' words
         // (coming-up.js, net/Schedule.kt).
         "quote" => "Quote of the day",
+        // The daily roundup (backend jarvis_roundup.py, 2026-12-13).
+        "roundup" => "Daily roundup",
         _ => "Jarvis",
     }
 }
@@ -1365,6 +1367,7 @@ pub(crate) fn lock_screen_words(kind: &str) -> &'static str {
         "briefing" => "Jarvis: your morning briefing is ready.",
         "tellme" => TELLME_LOCK_SCREEN,
         "quote" => "Jarvis: a quote is ready.",
+        "roundup" => "Atlas: your daily roundup is ready.",
         _ => "Jarvis: something is due.",
     }
 }

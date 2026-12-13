@@ -204,6 +204,10 @@ export const REVIEW_JOB_TITLE = "Card review";
  *  arrive with each firing, so the row says what kind of thing it is. */
 export const QUOTE_JOB_TITLE = "Quote of the day";
 
+/** A daily roundup job's title (backend jarvis_roundup.KIND, 2026-12-13): the
+ *  day's counts arrive with each firing, so the row says what it is. */
+export const ROUNDUP_JOB_TITLE = "Daily roundup";
+
 /** The tag on a row, by kind. */
 export const KIND_TAGS = Object.freeze({
   timer: "timer",
@@ -220,6 +224,8 @@ export const KIND_TAGS = Object.freeze({
   review: "card review",
   // A quote (backend jarvis_quotes.KIND, 2026-11-05).
   quote: "quote",
+  // The daily roundup (backend jarvis_roundup.KIND, 2026-12-13).
+  roundup: "daily roundup",
 });
 
 /** A snoozed copy's tag ends with this ("alarm, snoozed"). */
@@ -511,6 +517,8 @@ export function titleOf(job) {
   if (job.kind === "today") return job.hidden || !words ? TODAY_CARD_TITLE : words;
   // A quote has no words of its own on the job - each firing carries its own.
   if (job.kind === "quote") return QUOTE_JOB_TITLE;
+  // Nor a roundup: each firing carries the day's counts.
+  if (job.kind === "roundup") return ROUNDUP_JOB_TITLE;
   if (words) return words;
   return job.kind === "alarm" ? "Alarm" : job.kind === "todo" ? "To-do" : "Reminder";
 }
