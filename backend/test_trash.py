@@ -396,7 +396,16 @@ code, out = T.request_delete({"do": "empty"}, gate=g, spawn=NOW)
 check("a looser tier for deleting for good is refused", code == 503 and not g.calls, out)
 TIERS.clear()
 code, out = T.request_delete({"do": "delete", "ids": ["nope"]}, gate=gate(), spawn=NOW)
-check("an unknown id is a plain 404", code == 404, out)
+check("an unknown id is a 409 (a 404 means the route is missing to the apps)", code == 409, out)
+with T._CARD_LOCK:
+    T._WAITING.update({"id": "x", "what": "empty", "since": time.time()})
+g = gate()
+code, out = T.request_delete({"do": "empty"}, gate=g, spawn=NOW)
+check("a second card while one waits is refused in words, with the view, and asks nothing",
+      code == 202 and out.get("waiting") and "view" in out and not g.calls
+      and by_name("Stay.md") is not None, out)
+with T._CARD_LOCK:
+    T._WAITING.clear()
 
 # ── the notes editor's own empty route: records follow the folder ─────────
 reset()

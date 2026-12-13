@@ -744,7 +744,7 @@ def restore(item_id: str, *, now: Optional[float] = None) -> tuple:
     rows, why = items(now=now)
     item = _find(str(item_id or ""), rows)
     if item is None:
-        return 404, {"ok": False, "error": "That is not in the trash any more, so nothing was restored."}
+        return 409, {"ok": False, "error": "That is not in the trash any more, so nothing was restored."}
     src = Path(item["full"])
     name = item.get("name") or src.name
     if item.get("where") == "vault":
@@ -849,11 +849,14 @@ def _unlink_item(item: dict) -> bool:
 def _start_card(what: str, run: Callable[[str], None], spawn) -> Optional[tuple]:
     """Claim the ONE trash card slot; None when it was claimed."""
     with _CARD_LOCK:
-        if _WAITING:
-            return 202, {"ok": True, "waiting": True,
-                         "message": "A trash card is already waiting - answer it first."}
-        pid = secrets.token_hex(8)
-        _WAITING.update({"id": pid, "what": what, "since": time.time()})
+        busy = bool(_WAITING)
+        if not busy:
+            pid = secrets.token_hex(8)
+            _WAITING.update({"id": pid, "what": what, "since": time.time()})
+    if busy:
+        # view() takes the same lock, so it is read only after it is let go.
+        return 202, {"ok": True, "waiting": True, "view": view(),
+                     "message": "A trash card is already waiting - answer it first."}
     try:
         spawn(lambda: run(pid))
     except Exception:                                       # noqa: BLE001
@@ -905,7 +908,7 @@ def request_delete(body, *, gate: Optional[Callable] = None, tier_of=None, spawn
         for i in ids:
             row = _find(i, rows)
             if row is None:
-                return 404, {"ok": False, "error": "One of those is not in the trash any more, so nothing was deleted."}
+                return 409, {"ok": False, "error": "One of those is not in the trash any more, so nothing was deleted."}
             chosen.append(row)
     if len(chosen) > MAX_CARD_ITEMS:
         return 400, {"ok": False, "error": (
@@ -1066,7 +1069,7 @@ def request_keep(body, *, gate: Optional[Callable] = None, tier_of=None, spawn=N
     if body.get("do") == "keep":
         row = _find(str(body.get("id") or ""), rows)
         if row is None:
-            return 404, {"ok": False, "error": "That is not in the trash any more, so nothing was changed."}
+            return 409, {"ok": False, "error": "That is not in the trash any more, so nothing was changed."}
         if not row.get("by_atlas"):
             return 400, {"ok": False, "error": NOT_BY_ATLAS}
         value, why = parse_keep(body.get("keep"), allow_default=True)
