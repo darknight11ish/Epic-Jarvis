@@ -24080,24 +24080,37 @@ CONNECT_AFTER_OUTSIDE = (
     "message, in your own words.")
 
 
-#: The words a person or a model may use for a small number setting. The one
-#: shipped NumberSetting ("the live idle timeout") is 30-600 seconds, so ten
-#: words cover every value a person says in plain speech.
-_NUMBER_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+#: The words a person or a model may use for a small number setting. The
+#: shipped NumberSettings (Live's timings) are at most ten minutes, so these
+#: words cover every value a person says in plain speech. "zero" is here
+#: because "keep Live open while Atlas is thinking" can be set to 0 (off).
+_NUMBER_WORDS = {"a": 1, "an": 1, "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
                  "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
-_NUMBER_UNIT = re.compile(r"(seconds?|secs?|s|minutes?|mins?|m)?")
+#: The units, most specific first: "ms" must never be read as "m" (minutes).
+_NUMBER_UNIT = re.compile(r"(ms|msecs?|milliseconds?|seconds?|secs?|s|minutes?|mins?|m)?")
+#: The on/off words for one of Live's switches in the same table (2026-12-12).
+_NUMBER_SWITCH_WORDS = {"on": True, "off": False}
 
 
-def _number_setting_seconds(text) -> Optional[int]:
-    """The whole number of SECONDS a model's `change_setting` value names, or
-    None. Accepts "180", "3 minutes", "three minutes", "90s" - digits or the
-    ten small words, with an optional minutes unit. The RANGE is not checked
-    here: the setting's own setter owns it (jarvis_limits.change), so a value
-    out of range is refused by the same rule both apps and the spoken path
-    already obey."""
+def _number_setting_seconds(text):
+    """The number of SECONDS a model's `change_setting` value names, or None.
+    Accepts "180", "3 minutes", "three minutes", "90s", "1.5 seconds" and
+    "1500 ms" - digits (a decimal point allowed) or the small words, with an
+    optional unit. A whole number comes back as an int, anything else as a
+    float, because "how long Live waits for you to finish talking" is set in
+    parts of a second.
+
+    "on" and "off" come back as True and False (2026-12-12): Live's on/off rows
+    live in the same `jarvis_limits` table as its timings, so the same door
+    carries them, and each row's setter refuses the wrong kind of value in its
+    own words. The RANGE is not checked here: the setting's own setter owns it
+    (jarvis_limits.change), so a value out of range is refused by the same rule
+    both apps and the spoken path already obey."""
     raw = str(text or "").strip().lower().replace(",", "")
     if not raw:
         return None
+    if raw in _NUMBER_SWITCH_WORDS:
+        return _NUMBER_SWITCH_WORDS[raw]
     parts = raw.split()
     if len(parts) == 1:
         number, unit = parts[0], ""
@@ -24107,20 +24120,25 @@ def _number_setting_seconds(text) -> Optional[int]:
         number, unit = parts[1], parts[2]
     else:
         return None
-    found = re.fullmatch(r"(\d+)(seconds?|secs?|s|minutes?|mins?|m)?", number)
+    found = re.fullmatch(r"(\d+(?:\.\d+)?)(ms|msecs?|milliseconds?|seconds?|secs?|s"
+                         r"|minutes?|mins?|m)?", number)
     if found:
-        value = int(found.group(1))
+        value = float(found.group(1))
         unit = found.group(2) or unit
     else:
         value = _NUMBER_WORDS.get(number)
         if value is None:
             return None
+        value = float(value)
     unit_found = _NUMBER_UNIT.fullmatch(unit)
     if unit_found is None:
         return None
-    if (unit_found.group(1) or "").startswith("m"):
+    said = unit_found.group(1) or ""
+    if said in ("ms", "msec", "msecs") or said.startswith("milli"):
+        value /= 1000.0
+    elif said.startswith("m"):
         value *= 60
-    return value
+    return int(value) if value.is_integer() else value
 
 
 def _number_setting_words(setting) -> str:
@@ -24130,7 +24148,9 @@ def _number_setting_words(setting) -> str:
         rng = setting.range_words()
     except Exception:                       # noqa: BLE001 - older PC
         rng = ""
-    return ("refused: that has to be a whole number of seconds or minutes"
+    if getattr(setting, "is_switch", lambda: False)():
+        return "refused: that setting is on or off, so send on or off. Nothing was changed."
+    return ("refused: that has to be a length of time in seconds or minutes"
             + (f", {rng}" if rng else "")
             + ". Nothing was changed.")
 

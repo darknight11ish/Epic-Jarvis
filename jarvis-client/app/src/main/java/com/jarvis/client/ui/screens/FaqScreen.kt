@@ -216,19 +216,15 @@ private val FAQS = listOf(
         "What does an Atlas notification show on my lock screen?",
         "Only that Atlas is waiting on a decision — never the actual " +
             "content of what it wants to do. The real details stay hidden " +
-            "until you unlock the phone. Once it is unlocked, the " +
-            "notification can offer Deny, and an Approve button too: a " +
-            "small read-only card, like asking Atlas to search the web, " +
-            "can be settled right there, and every other card opens Atlas " +
-            "so you can confirm there, where the risky ones ask for your " +
-            "fingerprint. Nothing approves from a locked phone: Android " +
-            "will not let an Approve through until you unlock it. With App " +
-            "lock or \"Hide memory lists and chat history\" on, the " +
-            "notification says only that a decision is waiting and offers " +
-            "Review in Atlas instead of Approve, with Deny there too when " +
-            "refusing without reading is safe. The " +
-            "home-screen widget follows the same rule: Deny answers " +
-            "directly, and approving opens the app.",
+            "until you unlock the phone. The notification never approves " +
+            "anything: it offers Review in Atlas, which opens the card so " +
+            "you can see exactly what Atlas wants to do and approve it " +
+            "there (the risky ones ask for your fingerprint), and Deny when " +
+            "refusing without reading is safe. That is the same whether " +
+            "App lock is on or off; with App lock or \"Hide memory lists " +
+            "and chat history\" on, the notification also says only that " +
+            "a decision is waiting. The home-screen widget follows the same " +
+            "rule: Deny answers directly, and approving opens the app.",
     ),
     Faq(
         "Does Atlas's spoken voice ever get sent to a company like Google?",

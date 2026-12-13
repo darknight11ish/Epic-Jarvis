@@ -30,6 +30,7 @@ import com.jarvis.client.voice.LiveRules
 import com.jarvis.client.voice.MicBargeIn
 import com.jarvis.client.voice.OneMoment
 import com.jarvis.client.voice.WakeMic
+import com.jarvis.client.voice.WakeRules
 import com.jarvis.client.voice.OrtWakeModels
 
 /**
@@ -97,6 +98,14 @@ internal fun WakeWordSwitchesCard(
     voiceCheck: Boolean? = null,
     onVoiceCheck: ((Boolean) -> Unit)? = null,
     voiceCheckNotice: String? = null,
+    /**
+     * "Listen while my PC is off" (the owner's answer of 2026-12-13): THIS
+     * phone's own switch, ON by default. Null only in a preview/test.
+     */
+    wakeAway: Boolean? = null,
+    onWakeAway: ((Boolean) -> Unit)? = null,
+    /** "Hey Atlas" was ON the last time the PC answered. */
+    wakeLastOn: Boolean = false,
 ) {
     var statsReset by remember { mutableIntStateOf(0) }
     val chrome = LocalChrome.current
@@ -213,7 +222,9 @@ internal fun WakeWordSwitchesCard(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = { onPhone(false) },
             )
-        } else if (onPhone != null && state == WakeWord.ON) {
+        } else if (onPhone != null &&
+            WakeRules.offerListen(state == WakeWord.ON, state == WakeWord.UNKNOWN, wakeAway == true, wakeLastOn)
+        ) {
             Gap(12)
             Primary(
                 text = "Listen on this phone",
@@ -302,6 +313,31 @@ internal fun WakeWordSwitchesCard(
                 MicBargeIn.NOTE,
                 style = MaterialTheme.typography.labelSmall,
                 color = chrome.textMid,
+            )
+        }
+
+        // "Listen while my PC is off" (2026-12-13). This phone's own switch:
+        // it decides only whether listening may START while the PC cannot be
+        // reached. Nothing is sent while the PC is away either way, so no card.
+        if (wakeAway != null && onWakeAway != null) {
+            Gap(12)
+            Text(
+                WakeRules.AWAY_NAME,
+                style = MaterialTheme.typography.labelLarge,
+                color = chrome.textHi,
+            )
+            Gap(4)
+            Text(
+                WakeRules.describeAway(wakeAway),
+                style = MaterialTheme.typography.bodySmall,
+                color = chrome.textMid,
+            )
+            Gap(6)
+            Secondary(
+                text = if (wakeAway) "Wait for my PC first" else "Listen while my PC is off",
+                enabled = true,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { onWakeAway(!wakeAway) },
             )
         }
 

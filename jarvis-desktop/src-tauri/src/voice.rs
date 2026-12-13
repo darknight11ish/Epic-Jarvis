@@ -147,7 +147,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use crate::commands::{jarvis_base, jarvis_client, jarvis_headers};
 use crate::events::{
     VOICE_BARGE_ONSET, VOICE_BARGE_VERDICT, VOICE_HEARD, VOICE_LEVEL, VOICE_LISTENING,
-    VOICE_SPEECH_STARTED,
+    VOICE_SPEECH_STARTED, VOICE_WAKE_SPOTTED,
 };
 
 /// Total round-trip budget for one utterance: speaker verification plus a
@@ -662,6 +662,11 @@ struct HeardRaw {
     /// ("phone"), so the bar offers to move Live here. Nothing was answered.
     #[serde(default)]
     live_elsewhere: String,
+    /// Live's FIXED "could not answer" line (`jarvis_live.SAY_FAILED`), sent
+    /// only while the PC's `[live] say_failures` switch is on; "" otherwise.
+    /// The bar says it when this clip's answer comes back empty or fails.
+    #[serde(default)]
+    live_fail_say: String,
 }
 
 fn default_true() -> bool {
@@ -720,6 +725,7 @@ pub struct HeardReply {
     pub live_ended: String,
     pub live_short: String,
     pub live_elsewhere: String,
+    pub live_fail_say: String,
 }
 
 impl HeardReply {
@@ -752,6 +758,7 @@ impl HeardReply {
             live_ended: String::new(),
             live_short: String::new(),
             live_elsewhere: String::new(),
+            live_fail_say: String::new(),
         }
     }
 }
@@ -784,6 +791,7 @@ impl From<HeardRaw> for HeardReply {
             live_ended: raw.live_ended,
             live_short: raw.live_short,
             live_elsewhere: raw.live_elsewhere,
+            live_fail_say: raw.live_fail_say,
         }
     }
 }
@@ -1488,6 +1496,45 @@ struct TurnRaw {
     available: bool,
     #[serde(default)]
     complete: bool,
+    /// Present when the PC looked for "Hey Atlas" in the window's opening
+    /// seconds (listening for it is on and a spotter ran). An older PC
+    /// sends nothing here, and then there is simply no early cue.
+    #[serde(default)]
+    wake: Option<TurnWake>,
+}
+
+/// `jarvis_turn.handle`'s `wake` block.
+#[derive(Debug, Deserialize)]
+struct TurnWake {
+    #[serde(default)]
+    heard: bool,
+}
+
+/// Smart Turn's answer as the listener uses it.
+#[derive(Debug, PartialEq)]
+pub(crate) struct TurnAnswer {
+    /// `None`: the server cannot say (no model) - the caller stops asking.
+    pub(crate) finished: Option<bool>,
+    /// The window opened with "Hey Atlas", by the PC's spotter.
+    pub(crate) wake_heard: bool,
+}
+
+impl From<TurnRaw> for TurnAnswer {
+    fn from(raw: TurnRaw) -> Self {
+        TurnAnswer {
+            finished: raw.available.then_some(raw.complete),
+            wake_heard: raw.wake.map(|w| w.heard).unwrap_or(false),
+        }
+    }
+}
+
+/// Whether to show "heard you" now: the PC's spotter heard the phrase at the
+/// START of this utterance (`from_start`: the window sent began where the
+/// utterance did, so "opened with" means what it says), it has not been
+/// shown for this utterance yet, and this is "Hey Atlas" listening, not
+/// Jarvis Live (which needs no wake phrase). Pure, so it is tested.
+pub(crate) fn wake_cue_due(wake_heard: bool, cued: bool, live: bool, from_start: bool) -> bool {
+    wake_heard && !cued && !live && from_start
 }
 
 /// Whether `/api/voice/status` says Smart Turn may be asked.
@@ -1497,8 +1544,8 @@ pub(crate) fn turn_usable(status: &serde_json::Value) -> bool {
     flag("enabled") && flag("available")
 }
 
-/// Asks the server at `base` whether the utterance so far is finished.
-/// `Ok(None)`: the server cannot say (no model) - the caller stops asking.
+/// Asks the server at `base` whether the utterance so far is finished, and
+/// hears back whether it opened with "Hey Atlas" ([`TurnAnswer`]).
 /// `base` must already have passed [`wake_audio_refusal`]: this is room
 /// audio, sent before any wake word was heard.
 async fn ask_turn(
@@ -1506,7 +1553,7 @@ async fn ask_turn(
     base: &str,
     spec: hound::WavSpec,
     samples: &[i16],
-) -> Result<Option<bool>, String> {
+) -> Result<TurnAnswer, String> {
     let wav = server_wav(spec, samples)?;
     let response = jarvis_client(Some(TURN_TIMEOUT))?
         .post(format!("{base}/api/voice/turn"))
@@ -1526,7 +1573,7 @@ async fn ask_turn(
         .json()
         .await
         .map_err(|e| format!("the turn check's answer could not be read: {e}"))?;
-    Ok(turn.available.then_some(turn.complete))
+    Ok(turn.into())
 }
 
 /// The level a chunk must reach to count as speech, given the background.
@@ -2065,6 +2112,8 @@ enum VadPhase {
         over_answer: bool,
         /// The PC's barge-in answer for it was "the owner" (or "stop").
         owner_over: bool,
+        /// "Heard you" was already shown for it (`VOICE_WAKE_SPOTTED`).
+        cued: bool,
     },
 }
 
@@ -2463,6 +2512,7 @@ fn run_vad_loop(
                         over_answer: LIVE_MODE.load(Ordering::SeqCst)
                             && crate::live::answer_playing(),
                         owner_over: false,
+                        cued: false,
                     };
                     // No barge-in here any more. In this mode the trigger
                     // fires on the TV, on other people, and on Jarvis's own
@@ -2493,6 +2543,7 @@ fn run_vad_loop(
                 barge_sent,
                 over_answer,
                 owner_over,
+                cued,
             } => {
                 if voiced {
                     *last_voiced_at = now;
@@ -2589,6 +2640,18 @@ fn run_vad_loop(
                         buf = samples
                             .lock()
                             .unwrap_or_else(|poisoned| poisoned.into_inner());
+                        if let Ok(turn) = &answer {
+                            if wake_cue_due(
+                                turn.wake_heard,
+                                *cued,
+                                LIVE_MODE.load(Ordering::SeqCst),
+                                from == *started_at_index,
+                            ) {
+                                *cued = true;
+                                crate::emit_all(app, VOICE_WAKE_SPOTTED, ());
+                            }
+                        }
+                        let answer = answer.map(|t| t.finished);
                         match answer {
                             Ok(Some(finished)) => finished,
                             Ok(None) | Err(_) => {
@@ -3040,6 +3103,22 @@ mod heard_tests {
         let off = serde_json::to_value(HeardReply::unavailable("no".into())).unwrap();
         assert_eq!(off["screenAloud"], false);
     }
+
+    /// 2026-12-12: Live's fixed "could not answer" line reaches the bar as
+    /// `liveFailSay`, word for word; a PC with the switch off (or an older
+    /// PC) sends none and the bar reads "", so nothing is said.
+    #[test]
+    fn the_live_fail_line_is_passed_on_and_missing_is_empty() {
+        let line = "Sorry, I couldn't get an answer. Try again in a moment.";
+        let said = reply(&format!(
+            r#"{{"is_owner": true, "text": "what time is it", "live": "on", "live_fail_say": "{line}"}}"#
+        ));
+        assert_eq!(said["liveFailSay"], line);
+        let older = reply(r#"{"is_owner": true, "text": "hello", "live": "on"}"#);
+        assert_eq!(older["liveFailSay"], "");
+        let off = serde_json::to_value(HeardReply::unavailable("no".into())).unwrap();
+        assert_eq!(off["liveFailSay"], "");
+    }
 }
 
 #[cfg(test)]
@@ -3219,6 +3298,49 @@ mod wake_tests {
         );
         let old = json!({"listening": {"wake_word": true}});
         assert!(matches!(wake_readiness(&old), WakeReadiness::Cannot(w) if w.contains("too old")));
+    }
+
+    #[test]
+    fn heard_you_shows_once_at_the_first_pause_after_hey_atlas() {
+        // The PC's spotter heard the phrase at the start of this utterance.
+        assert!(wake_cue_due(true, false, false, true));
+        // Once per utterance.
+        assert!(!wake_cue_due(true, true, false, true));
+        // Not heard: nothing to show.
+        assert!(!wake_cue_due(false, false, false, true));
+        // Jarvis Live needs no wake phrase, so no cue there.
+        assert!(!wake_cue_due(true, false, true, true));
+        // A long sentence whose window no longer starts where it began:
+        // "opened with Hey Atlas" would not mean that, so no cue.
+        assert!(!wake_cue_due(true, false, false, false));
+    }
+
+    #[test]
+    fn the_turn_answer_reads_the_wake_block_and_an_older_pc_has_none() {
+        let new: TurnRaw = serde_json::from_str(
+            r#"{"available":true,"complete":false,"probability":0.2,"wake":{"heard":true}}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            TurnAnswer::from(new),
+            TurnAnswer {
+                finished: Some(false),
+                wake_heard: true
+            }
+        );
+        let old: TurnRaw =
+            serde_json::from_str(r#"{"available":true,"complete":true,"probability":0.9}"#)
+                .unwrap();
+        assert_eq!(
+            TurnAnswer::from(old),
+            TurnAnswer {
+                finished: Some(true),
+                wake_heard: false
+            }
+        );
+        let no_model: TurnRaw =
+            serde_json::from_str(r#"{"available":false,"why":"no model"}"#).unwrap();
+        assert_eq!(TurnAnswer::from(no_model).finished, None);
     }
 
     #[test]

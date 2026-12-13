@@ -484,6 +484,13 @@ def t_the_turn_answer_serves_the_desktop():
         code, out = T.handle(tone(220.0, 2.0))
     wire = json.loads(json.dumps(out))
     for field, rtype, _ in raw:
+        if rtype.startswith("Option<"):
+            # voice.rs reads an Option<...> field with #[serde(default)], so the
+            # PC may leave it out (an older PC, or nothing to say); when it IS
+            # sent it must be an object, which is what serde will read.
+            check(f"turn reply's {field} ({rtype}) is absent or an object",
+                  field not in wire or isinstance(wire[field], dict), wire)
+            continue
         check(f"turn reply has {field} as {rtype}", field in wire and type_ok(
             wire[field], {"bool": "Boolean", "f64": "Double"}.get(rtype, rtype), {}), wire)
     with mock.patch.object(T, "_load", return_value=None):

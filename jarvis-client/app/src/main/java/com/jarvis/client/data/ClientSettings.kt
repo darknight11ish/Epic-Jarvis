@@ -325,6 +325,32 @@ class ClientSettings(context: Context) : HostSource {
         get() = prefs.getString(KEY_WAKE_STATS, null)
         set(value) = prefs.edit { if (value == null) remove(KEY_WAKE_STATS) else putString(KEY_WAKE_STATS, value) }
 
+    private val _wakeAway = MutableStateFlow(prefs.getBoolean(KEY_WAKE_AWAY, true))
+
+    /**
+     * "Listen while my PC is off" (the owner's answer of 2026-12-13): this
+     * phone may START listening for "Hey Atlas" while the PC cannot be
+     * reached, if it was on the last time the PC answered
+     * ([com.jarvis.client.voice.WakeRules.mayStart]). ON by default, because
+     * the owner chose it; nothing is sent while the PC is away either way.
+     */
+    val wakeAway: StateFlow<Boolean> = _wakeAway.asStateFlow()
+
+    fun setWakeAway(value: Boolean) {
+        prefs.edit { putBoolean(KEY_WAKE_AWAY, value) }
+        _wakeAway.value = value
+    }
+
+    /** "Hey Atlas" was ON the last time the PC answered (false until it has answered once). */
+    var wakeLastOn: Boolean
+        get() = prefs.getBoolean(KEY_WAKE_LAST_ON, false)
+        set(value) = prefs.edit { putBoolean(KEY_WAKE_LAST_ON, value) }
+
+    /** The PC's wake threshold the last time it answered, to listen with while it is away. */
+    var wakeLastThreshold: Float
+        get() = prefs.getFloat(KEY_WAKE_LAST_THRESHOLD, 0.5f)
+        set(value) = prefs.edit { putFloat(KEY_WAKE_LAST_THRESHOLD, value) }
+
     private val _quickTiles = MutableStateFlow(
         QuickTiles.slotsFrom { prefs.getString(KEY_TILE_PREFIX + it, null) },
     )
@@ -507,6 +533,9 @@ class ClientSettings(context: Context) : HostSource {
         const val KEY_UPDATE_PROBLEM = "update_problem"
         const val KEY_LISTEN_WANTED = "phone_listening_wanted"
         const val KEY_WAKE_STATS = "wake_stats"
+        const val KEY_WAKE_AWAY = "wake_away"
+        const val KEY_WAKE_LAST_ON = "wake_last_on"
+        const val KEY_WAKE_LAST_THRESHOLD = "wake_last_threshold"
         /** `quick_tile_0`, `quick_tile_1`, ... - one per tile slot. */
         const val KEY_TILE_PREFIX = "quick_tile_"
         const val KEY_HOME_WIDGET_PREFIX = "home_widget_"

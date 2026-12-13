@@ -126,6 +126,26 @@ await check(`what to do with the PC's answer: all ${T.reply.length} cases, both 
   }
 });
 
+// 2026-12-12: the desktop half of Live's spoken "could not answer" line. The
+// PC sends its fixed sentence only while its switch is on; the bar says it
+// only for a Live voice turn that ended with nothing said and nothing
+// answered - the phone's rule (VoiceSession.kt).
+const FAIL = "Sorry, I couldn't get an answer. Try again in a moment.";
+await check("the could-not-answer line: read in both shapes, said only when nothing came back", () => {
+  assert.equal(R.liveFailSay({ live_fail_say: FAIL }), FAIL);
+  assert.equal(R.liveFailSay({ liveFailSay: ` ${FAIL} ` }), FAIL);
+  assert.equal(R.liveFailSay({}), "", "switch off or an older PC: nothing");
+  assert.equal(R.liveFailSay(null), "");
+  const quiet = { failSay: FAIL, liveTurn: true };
+  assert.equal(R.liveFailLine(quiet), FAIL, "a Live turn, nothing said, nothing back");
+  assert.equal(R.liveFailLine({ ...quiet, failSay: "" }), "", "the switch is off");
+  for (const why of ["sideTalk", "stopped", "muted", "sounded", "answered", "waiting"]) {
+    assert.equal(R.liveFailLine({ ...quiet, [why]: true }), "", why);
+  }
+  assert.equal(R.liveFailLine({ ...quiet, liveTurn: false }), "", "not a Live voice turn");
+  assert.equal(R.liveFailLine(), "");
+});
+
 await check(`the fixed line when the session changes by itself: all ${T.transition.length} cases`, () => {
   for (const c of T.transition) {
     assert.equal(R.liveTransition(S[c.before], S[c.after], c.me), c.want, c.name);
@@ -478,6 +498,26 @@ if (K) {
     assert.equal((await page.textContent("#jarvis-live-detail")).trim(), R.SEEN.short);
     assert.equal((await chats(page)).length, 0, "nothing sent to the model");
     await page.close();
+  });
+
+  await check("Live could not get an answer: the PC's fixed line is said once, and only with its switch on", async () => {
+    const page = await bar([[]]);
+    await hear(page, { ...HEARD, text: "what time is it", liveFailSay: FAIL });
+    await page.waitForTimeout(500);
+    assert.equal((await chats(page)).length, 1, "the question was sent");
+    assert.deepEqual(await speakCalls(page), [FAIL]);
+    await page.close();
+    const off = await bar([[]]);
+    await hear(off, { ...HEARD, text: "what time is it" });
+    await off.waitForTimeout(500);
+    assert.deepEqual(await speakCalls(off), [], "switch off: silent, as before");
+    await off.close();
+    const answered = await bar([[delta("It is three o'clock.")]]);
+    await hear(answered, { ...HEARD, text: "what time is it", liveFailSay: FAIL });
+    await answered.waitForTimeout(500);
+    assert.deepEqual(await speakCalls(answered), ["It is three o'clock."], "an answer is never followed by it");
+    assert.deepEqual(answered.__errors, []);
+    await answered.close();
   });
 
   await check("someone else, or too short and someone else: nothing said, nothing sent", async () => {
