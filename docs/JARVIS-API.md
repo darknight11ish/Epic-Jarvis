@@ -9367,9 +9367,13 @@ its answer, except that its switch example is now the sentence that works
 
 What it changes in a turn, and only this: the local model's request gets the
 active preset's compact `<jarvis_persona>` block (measured at most 738 characters
-with each preset's own dials - 747 with the longest word on every dial - under the
-750-character ~180-token cap) plus a one-line recency
-hint just before the newest question; the block's spoken-live variant keeps
+with each preset's own dials - 745 with the longest word on every dial, measured
+2026-12-12 - under the 750-character ~180-token cap) plus a one-line recency
+hint just before the newest question, which since 2026-12-12 ends with one fixed
+sentence saying a tool is still used whenever the task needs one
+(`jarvis_manner.TOOLS_STILL_APPLY`). A temporary chat's own preset ("act like a
+skeptic" said there) is the one its requests carry, with that preset's own dials;
+an ordinary chat carries the saved one; the block's spoken-live variant keeps
 `Jarvis Live` answers to 1-3 sentences with no Markdown; a **crisis turn
 replaces the whole persona block with the calm support text**, so no preset can
 joke or criticise through a difficult moment; the #492 sensitive-fact line
@@ -31936,7 +31940,7 @@ POST /api/calendar/settings
 | `GET /api/calendar?id=` | the event's id | 200 `{available, on, event, source}` - the **stored series**, not one occurrence; 404 `{ok:false, reason:"no_such_event"}` | no |
 | `POST /api/calendar/add` | `{title (required), date?, time?, end_date?, end_time?, all_day?, place?, notes?, remind_minutes?, recurrence?, recur_count?, recur_until?, tz?}` | 200 `{ok:true, event, said}`; 400 in words for a bad or unknown field; 409 `reason:"full"` or `reason:"off"` | **none** - the 2026-10-29 cardless ruling |
 | `POST /api/calendar/act` | `{id, do:"delete"}` or `{id, do:"update", ...same fields...}` | 200 `{ok:true, id}` or `{ok:true, event, said}`; 404 `reason:"no_such_event"`; 400 `reason:"no_bulk"` for any bulk verb; 409 `reason:"off"` | **none** - see below |
-| `POST /api/calendar/settings` | `{on: true \| false}` | 200 `{ok:true, on, said}`; 400 when `on` is not a boolean | **none** - a preference you can change back in one press |
+| `POST /api/calendar/settings` | `{on: true \| false}` and/or `{preferred: "google" \| "local" \| "ask"}` | 200 `{ok:true, on, preferred, said}`; 400 when `on` is not a boolean, `preferred` is not one of the three, or the body has neither | **none** - a preference you can change back in one press. `preferred` (2026-12-12) says which calendar a chat "add it to my calendar" aims at; it is also returned by `GET /api/calendar` as `preferred` (default `"ask"`). It changes no event and grants nothing: Google writes still need their one card. |
 
 **`.ics` files (2026-12-12).** `GET /api/calendar/export` answers `{ok, filename, ics, count}`:
 every stored event as one standard calendar file (a private backup; a read, no card).
