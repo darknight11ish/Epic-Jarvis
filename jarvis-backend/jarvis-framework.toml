@@ -1075,6 +1075,10 @@ product_check_enable     = "ask"
 # showing the full text, then the write. Off until [office] enabled is "on".
 office_create_file       = "ask"
 
+# Turning one recording into a NEW transcript file beside it (jarvis_transcripts.py,
+# 2026-12-12): one card per recording, then the work runs on this PC in the background.
+recording_transcript_write = "ask"
+
 # Comparing the installed models, one after another (jarvis_model_compare.py, 2026-12-11):
 # one card naming the models, then the run. Nothing changes which model Atlas uses.
 model_compare_run        = "ask"
@@ -2860,3 +2864,9 @@ max_actions = 20
 # private notebook on this PC (corrections.db). Never sent anywhere. An existing
 # PC is never changed by the installer; set "off" to stop.
 keep_corrections = "on"
+# The playbook (2026-12-12): short notes made overnight from the corrections
+# above, shown to Atlas as reference only. OFF until the owner turns it on.
+# A note is used only after the owner says "keep playbook note N" in chat AND
+# a regression run with exactly the kept notes has passed
+# (tools/tool_eval/playbook_gate.py). "forget my playbook" erases them all.
+playbook = "off"
