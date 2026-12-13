@@ -415,6 +415,7 @@ object OpenPlace {
         // Habits and Mood (2026-12-10, HabitsMoodPlate.kt): two Brain plates now.
         "habits" to Where.Go(Screen.BRAIN, "habits"),
         "mood" to Where.Go(Screen.BRAIN, "mood"),
+        "workout" to Where.Go(Screen.BRAIN, "workout"),
         "progress" to Where.Go(Screen.BRAIN, "progress"),
         "today" to Where.Go(Screen.BRAIN, "today"),
         "briefing" to Where.Go(Screen.BRAIN, "briefing"),
