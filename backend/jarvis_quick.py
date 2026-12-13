@@ -12146,6 +12146,7 @@ PLUGIN_CATALOGUE = (
     ('antislop', "the Anti-Slop filter: miqdadbadjuber/anti-slop's rules, distilled, so Jarvis writes and builds without the AI tells - no em dashes in prose, no buz..."),
     ('auto-router', 'estimate what a turn will cost on this PC, and advise when a cloud lane would be quicker - advice only: jarvis_router.choose() still decides, and a...'),
     ('brain-reads', "the Brain's read-only routes (the Brain upgrades, and a chat's facts)."),
+    ('briefing-quiet', '"less of this" on the morning briefing: GET/POST /api/briefing/quiet hides one section for 1, 7 or 30 days and shows it again at once on request. The approval cards are never hidden, and no card is needed either way.'),
     ('call-notes', 'record a phone call from the Android app: the phone uploads 16 kHz mono audio, this PC transcribes it, labels who spoke and creates ONE new Obsidian note named for the date and time.'),
     ('card-prefs', 'how much of an approval card is shown at first, and the setting that decides it, kept where BOTH apps can read it.'),
     ('chatbot-limits-hud', "the monthly money limits and the price list for the chatbot driver's API services, set from the PC's own app."),

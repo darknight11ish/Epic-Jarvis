@@ -1,0 +1,7 @@
+{
+  "name": "briefing-quiet",
+  "summary": "\"Less of this\" on the morning briefing: GET/POST /api/briefing/quiet hides one section for 1, 7 or 30 days, lists it as hidden, and shows it again at once on request. The approval cards are never hidden.",
+  "module": "jarvis_briefing_quiet",
+  "install": "handler",
+  "stack_order": 198
+}

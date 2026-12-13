@@ -7,8 +7,8 @@
     "core": 150,
     "missing": 0
   },
-  "folder_count": 35,
-  "ready_count": 64,
+  "folder_count": 36,
+  "ready_count": 65,
   "folders": [
     {
       "name": "skill-hub",
@@ -288,6 +288,14 @@
       "install": "handler",
       "stack_order": 193,
       "summary": "lock private files: GET/POST /api/lock, so both apps' Settings can show which of Atlas's private files are locked and ask to lock or unlock one - one approval card each; the change is made when Atlas next starts.",
+      "why": "born as a folder: it replaces no patch"
+    },
+    {
+      "name": "briefing-quiet",
+      "module": "jarvis_briefing_quiet",
+      "install": "handler",
+      "stack_order": 198,
+      "summary": "\"Less of this\" on the morning briefing: GET/POST /api/briefing/quiet hides one section for 1, 7 or 30 days, lists it as hidden, and shows it again at once on request. The approval cards are never hidden.",
       "why": "born as a folder: it replaces no patch"
     }
   ],

@@ -1656,6 +1656,23 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
     return b
 
 
+def quiet_view(b, now: Optional[float] = None):
+    """The briefing with the sections the owner hid ("Less of this", for 1,
+    7 or 30 days) left out and listed under "quiet". jarvis_briefing_quiet.py
+    holds the list; a PC without it shows every section, as before. Never
+    hides the approvals section (that module refuses to)."""
+    if not isinstance(b, dict):
+        return b
+    try:
+        import jarvis_briefing_quiet as Q
+    except Exception:  # noqa: BLE001
+        return b
+    try:
+        return Q.apply(b, now, render)
+    except Exception:  # noqa: BLE001
+        return b
+
+
 # --------------------------------------------------------------------------
 #   "What did I miss?" - the same builder, since the owner last looked
 # --------------------------------------------------------------------------
@@ -1957,9 +1974,13 @@ _BUILD_LOCK = threading.Lock()
 
 
 def latest() -> Optional[dict]:
+    """The latest briefing as the owner sees it: kept whole, and shown with
+    any section they hid left out (quiet_view), so "Show again" brings a
+    hidden section straight back without a new briefing."""
     with _LATEST_LOCK:
         b = _LATEST["briefing"]
-        return dict(b) if b else None
+        b = dict(b) if b else None
+    return quiet_view(b) if b else None
 
 
 def building() -> bool:
@@ -1977,7 +1998,7 @@ def make(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = None
             b = build(sched=sched, now=now, deps=deps, source=source, job=job, missed=missed)
         with _LATEST_LOCK:
             _LATEST["briefing"] = b
-        return dict(b)
+        return quiet_view(dict(b), now)
     finally:
         with _LATEST_LOCK:
             _LATEST["building"] -= 1

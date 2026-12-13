@@ -411,6 +411,9 @@ SHIPPED = (
     # Memory lock (2026-12-11, DEF-055): memory.db can be locked as a whole file (SQLCipher); off unless
     # `[memory] encrypt` is on; jarvis_memory.py opens through it - no patch
     "jarvis_sealed_db.py",
+    # "Less of this" on a briefing section (2026-12-13): GET/POST /api/briefing/quiet from its own install(),
+    # called by plugins/ready/briefing-quiet - no patch. Hides a section for 1, 7 or 30 days; never the approvals.
+    "jarvis_briefing_quiet.py",
     # The lock card (2026-12-11): GET/POST /api/lock from its own install(), called by plugins/ready/lock-settings
     # - no patch. One "ask" card per change; the change is made when Atlas next starts.
     "jarvis_lock_card.py",
