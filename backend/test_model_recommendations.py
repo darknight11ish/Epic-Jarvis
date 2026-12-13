@@ -24,8 +24,10 @@ WHAT EACH BLOCK PROVES
   * the owner's opinion is a deterministic rule (keep/lower/raise/quality/note)
     that changes the suggestion without inventing a measurement: same inputs,
     same answer, and "raise" cannot conjure a number that was never measured.
-  * ALL seven routes are PC-only: a phone's peer is refused 403 before the body
-    is read, and origin/token are the server's own checks.
+  * five of the seven routes are PC-only: a phone's peer is refused 403 before
+    the body is read, and origin/token are the server's own checks. The two
+    reads in PHONE_READABLE (what is loaded now, what was already measured)
+    answer a paired phone too (2026-12-12), and no POST is ever among them.
   * the EXISTING carded routes are still the only way to act: the module holds
     no install and no apply handler, and the published base still serves
     `/api/models/install`, while `jarvis_presets.APPLY_PATH` is still
@@ -916,7 +918,7 @@ def t_an_unknown_opinion_is_recorded_and_changes_nothing():
 
 
 # --------------------------------------------------------------------------
-#   The wiring: seven routes, PC only
+#   The wiring: seven routes, PC only but for two reads
 # --------------------------------------------------------------------------
 
 class FakeHandler:
@@ -969,6 +971,13 @@ def t_the_routes_are_pc_only_before_the_body_is_read():
     check("... the read route is PC-only too",
           phone_get.sent and phone_get.sent[0][0] == 403, phone_get.sent)
 
+    for route in ("/api/models/check", "/api/models/benchmark",
+                  "/api/presets/recommend", "/api/presets/recommend/opinion"):
+        h = cls(route, peer="100.64.0.9")
+        h.do_POST()
+        check(f"... {route} is PC-only for a phone",
+              h.sent and h.sent[0][0] == 403, (route, h.sent))
+
     cls, _ = wired(origin_ok=lambda h: False)
     h = cls("/api/models/recommendations")
     h.do_GET()
@@ -979,6 +988,43 @@ def t_the_routes_are_pc_only_before_the_body_is_read():
     h = cls("/api/models/recommendations")
     h.do_GET()
     check("... and its token check", h.sent and h.sent[0][0] == 401, h.sent)
+
+
+def t_the_phone_may_read_what_is_loaded_and_what_was_measured():
+    """2026-12-12: the phone is the owner's main app, so the two READS that
+    list no model the PC does not already have answer a paired phone too. The
+    server's own origin and token checks still run first."""
+    check("PHONE_READABLE is exactly the two reads",
+          set(M.PHONE_READABLE) == {M.PATH_RESOURCES, M.PATH_MEASURED},
+          M.PHONE_READABLE)
+    check("... and holds no POST route",
+          not set(M.PHONE_READABLE) & set(M.POST_PATHS), M.PHONE_READABLE)
+    saved = (M.resources_view, M.measured_view)
+    M.resources_view = lambda: {"available": True, "words": ["loaded"]}
+    M.measured_view = lambda: {"available": True, "words": ["measured"]}
+    try:
+        cls, reads = wired()
+        h = cls("/api/models/resources", peer="100.64.0.9")
+        h.do_GET()
+        check("a phone reads /api/models/resources",
+              h.sent == [(200, {"available": True, "words": ["loaded"]})], h.sent)
+        h = cls("/api/models/measured", peer="100.64.0.9")
+        h.do_GET()
+        check("a phone reads /api/models/measured",
+              h.sent == [(200, {"available": True, "words": ["measured"]})], h.sent)
+        check("... and no body was read for either", reads["n"] == 0, reads)
+        cls, _ = wired(token_ok=lambda h: False)
+        h = cls("/api/models/resources", peer="100.64.0.9")
+        h.do_GET()
+        check("... but only with the server's own token",
+              h.sent and h.sent[0][0] == 401, h.sent)
+        cls, _ = wired(origin_ok=lambda h: False)
+        h = cls("/api/models/measured", peer="100.64.0.9")
+        h.do_GET()
+        check("... and its own origin check",
+              h.sent and h.sent[0][0] == 403, h.sent)
+    finally:
+        M.resources_view, M.measured_view = saved
 
 
 def t_the_routes_dispatch_and_everything_else_is_untouched():
@@ -1201,6 +1247,7 @@ def main() -> int:
         t_quality_uses_the_only_measured_capability_figure_and_says_so,
         t_an_unknown_opinion_is_recorded_and_changes_nothing,
         t_the_routes_are_pc_only_before_the_body_is_read,
+        t_the_phone_may_read_what_is_loaded_and_what_was_measured,
         t_the_routes_dispatch_and_everything_else_is_untouched,
         t_this_module_holds_no_download_and_no_apply,
         t_a_damaged_store_reads_as_empty,
