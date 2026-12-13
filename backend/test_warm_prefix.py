@@ -88,6 +88,15 @@ def check(name, cond, detail=""):
 #   A fake Ollama on 127.0.0.1
 # --------------------------------------------------------------------------
 
+#: The window the fake Ollama reports. It was 16,384 until 2026-12-13, when the
+#: everyday lane started REFUSING a prompt bigger than the window Ollama
+#: reports (jarvis_agent one_round, context-size review weak spot 2). These
+#: tests offer EVERY tool at once - about 28,500 tokens of schemas on their own
+#: - which a real 16,384 window could never hold, so the real turn they compare
+#: the warm-up against was refused before it was sent. 65,536 holds it, and
+#: nothing here is about the window's size, only that both requests agree.
+FAKE_WINDOW = 65536
+
 class Fake:
     def __init__(self, tools_ok=True):
         self.posts: list = []            # (path, raw body bytes)
@@ -117,14 +126,14 @@ class Fake:
                         return self._json({"models": []})
                     return self._json({"models": [{"name": MODEL + ":latest",
                                                    "model": MODEL + ":latest",
-                                                   "context_length": 16384}]})
+                                                   "context_length": FAKE_WINDOW}]})
                 self.send_error(404)
 
             def do_POST(self):
                 raw = self.rfile.read(int(self.headers.get("Content-Length") or 0))
                 if self.path == "/api/show":
                     caps = ["completion", "tools"] if fake.tools_ok else ["completion"]
-                    params = "" if fake.no_ctx else "num_ctx                        16384"
+                    params = "" if fake.no_ctx else f"num_ctx                        {FAKE_WINDOW}"
                     return self._json({"capabilities": caps, "parameters": params})
                 with fake.lock:
                     fake.posts.append((self.path, raw))
@@ -566,7 +575,7 @@ def t_live_warms_the_model_chat_uses():
         check("after a switch from the phone: the switched-to model is loaded",
               bool(gens) and gens[-1].get("model") == "switched-model:8b", (ok, gens))
         check("... with the lane's own context, never a context-blind preload",
-              bool(gens) and (gens[-1].get("options") or {}).get("num_ctx") == 16384, gens)
+              bool(gens) and (gens[-1].get("options") or {}).get("num_ctx") == FAKE_WINDOW, gens)
         check("... and the body is never a bare {\"model\": name}",
               bool(gens) and "options" in gens[-1], gens)
         check("... with no keep_alive (the owner's OLLAMA_KEEP_ALIVE stays in charge)",
@@ -578,12 +587,12 @@ def t_live_warms_the_model_chat_uses():
         check("nothing says which model: the default name, as before",
               gens[-1].get("model") == "jarvis-primary", gens[-1])
         check("... and its context is named too",
-              (gens[-1].get("options") or {}).get("num_ctx") == 16384, gens[-1])
+              (gens[-1].get("options") or {}).get("num_ctx") == FAKE_WINDOW, gens[-1])
         AG.warm_everyday(fake.url, model="named:1b")
         gens = [json.loads(raw) for path, raw in fake.posts if path == "/api/generate"]
         check("a model named by the caller wins", gens[-1].get("model") == "named:1b")
         check("... and it is warmed with a context, never without one",
-              (gens[-1].get("options") or {}).get("num_ctx") == 16384, gens[-1])
+              (gens[-1].get("options") or {}).get("num_ctx") == FAKE_WINDOW, gens[-1])
     finally:
         S.chat_model = real
         fake.close()
@@ -608,7 +617,7 @@ def t_a_live_warm_never_goes_out_without_a_context():
         gens = [json.loads(raw) for path, raw in fake.posts if path == "/api/generate"]
         check("once the context can be read, the same model IS warmed - with it "
               "(the fake answers a load oddly, so the body is what counts)",
-              bool(gens) and (gens[-1].get("options") or {}).get("num_ctx") == 16384, gens)
+              bool(gens) and (gens[-1].get("options") or {}).get("num_ctx") == FAKE_WINDOW, gens)
     finally:
         fake.close()
 
