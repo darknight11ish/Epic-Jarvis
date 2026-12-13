@@ -250,7 +250,7 @@
       "feature": "undo",
       "title": "Undo a recent change",
       "text": "When Atlas changes something for you, the answer shows an Undo button. Undo asks on one approval card before anything is put back.",
-      "try": "Under the answer that made the change, in the Jarvis bar or the phone's chat.",
+      "try": "Under the answer that made the change, in the Atlas bar or the phone's chat.",
       "words": [
         "undo",
         "oops",
