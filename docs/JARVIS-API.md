@@ -43293,3 +43293,14 @@ Step 1 of 7 of the owner's workout coach. It keeps **the owner's own description
 - **Safety, written on the card:** it gives no medical advice and never pushes harder; rest days count as progress.
 - **Tests:** `backend/test_workout.py`, `jarvis-desktop/tests/workout.mjs`, `WorkoutTest.kt`, and four Rust unit tests in `workout.rs`. **Not field-tested on the real PC or phone.**
 
+## Show me where to click (2026-12-13)
+
+Outlines one control in the program the owner was just using, so the owner can press it; Atlas never clicks. In `backend/jarvis_show_where.py`; the route is installed by `jarvis_brain_reads.install()`, so no new patch. The switch is stored in `show_where.json` in the settings folder.
+
+- **Chat and Atlas Live, on the PC:** "show me where to click to save", "where do I click to print this page", "show me where the share button is", "highlight the print button", "point me to the send button" (`quick: "show_where"`, read-only); "hide the outline" / "stop pointing" (`show_where_clear`). An exact Atlas feature name ("show me where the talk button is") is left to the feature guide. From the phone the answer is one sentence saying to ask from the PC.
+- **What is read:** the top visible, non-minimised, non-tool window in Windows' own order that is not Atlas's own or the desktop's. First `jarvis_screen.pause_reason` (Never look at list, private windows, password box in front, capture protection, Protected from Jarvis, lock screen, admin prompts), then `jarvis_ui_control.denied_process_refusal`, then the secret hand-off read pause. Then up to 900 controls of that window's accessibility tree: name, kind, enabled, off-screen and rectangle; a password control and everything inside it is skipped unread. The best match shares at least half of the owner's deciding words; an exact name wins, a pressable kind breaks a tie.
+- **Event `show_where`:** `{"state": "show", "x", "y", "w", "h", "seconds": 8}` in screen pixels (per-monitor DPI), or `{"state": "clear"}`. Never a word. The desktop (`src-tauri/src/show_where.rs`) draws a frame there that clicks go through, that never takes focus and that captures skip, and hides it after `seconds` (at most 30).
+- **The answer** names the kind of control, the owner's own words and the program ("I outlined the button for \"save\" in Notepad. Press it yourself when you're ready. I won't click it."), never the control's own label. Nothing is logged or kept.
+- **`GET /api/show-where`** -> `{"ok": true, "enabled": bool, "seconds": 8}`. **`POST /api/show-where`** `{"enabled": bool}` -> the same plus `said`; 400 otherwise. At once, **no card**. The route never finds or draws.
+- **Settings:** the PC's Show me where to click card. No phone row: the phone changes the switch by asking.
+- **Tests:** `backend/test_show_where.py`, `jarvis-desktop/tests/show-where.mjs`, two Rust unit tests in `show_where.rs`. **Not field-tested on the real PC.**

@@ -536,7 +536,7 @@ CATALOGUE = (
     },
     {
         "id": "screens-and-pictures",
-        "version": 2,
+        "version": 3,
         "section": "pc",
         "title": "Screens and pictures",
         "why": "Two ways to show Jarvis your screen, what is kept, and how to ask for a picture.",
@@ -574,6 +574,13 @@ CATALOGUE = (
                      "understanding is still coming, and waits for the second "
                      "card to be measured.",
              "where": "Settings → Look at this and Watch with me → Picture mode"},
+            {"title": "Show me where to click",
+             "body": "Say \"show me where to click to save\" or \"highlight the "
+                     "print button\" and Jarvis outlines that button in the "
+                     "program you were just using, so you can press it yourself. "
+                     "It never clicks for you, it follows the same pauses as Look "
+                     "at this, and the outline goes by itself after a few seconds.",
+             "where": "Settings → Show me where to click"},
             {"title": "Ask for a picture",
              "body": "Say what the picture should show and Jarvis draws it on "
                      "your PC with a program on your own machine - nothing is "

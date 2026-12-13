@@ -19,7 +19,7 @@
     "Session B": "the Android Settings owner",
     "none-needed": "no gap: the row is honestly not a setting"
   },
-  "feature_count": 185,
+  "feature_count": 186,
   "features": [
     {
       "id": "typing",
@@ -2829,6 +2829,61 @@
         "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
       },
       "own_keys": [],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
+    },
+    {
+      "id": "show-where",
+      "name": "Show me where to click",
+      "group": "Screen and pictures",
+      "surface": "desktop",
+      "where": "Type or say it in chat or Atlas Live on the PC. \"Hide the outline\" takes it away; it also goes by itself after a few seconds. Settings, Show me where to click, to switch it off.",
+      "control": {
+        "type": "section_switch",
+        "setting_keys": [
+          "show_where_enabled"
+        ],
+        "turn_on": "turn on show me where to click",
+        "turn_off": "turn off show me where to click",
+        "adjust": [],
+        "intent": "settings_bool"
+      },
+      "desktop": {
+        "section": "show-where",
+        "location": "Type or say it in chat or Atlas Live on the PC. \"Hide the outline\" takes it away; it also goes by itself after a few seconds. Settings, Show me where to click, to switch it off.",
+        "search": [
+          "Show me where to click"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": null,
+        "location": "No phone row: the outline is drawn on the PC's own screen and a find is asked from the PC. The phone can still change the switch by asking (\"turn off show me where to click\").",
+        "search": [
+          "show me where to click settings"
+        ],
+        "found": false
+      },
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "One real switch, \"Show me where to click\", on the PC's Show me where to click card and changed by asking from either app; finding and outlining a button is asked in chat or Atlas Live on the PC, and it never clicks.",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "label_evidence": {
+        "example_phrase": "turn on show me where to click",
+        "screen_path": "desktop Settings: show me where to click; phone: by asking only (PC screen)"
+      },
+      "command": {
+        "status": "switch",
+        "reason_code": "command",
+        "owner": "voiceprint-wiring",
+        "reason": "",
+        "settings_gap": null,
+        "label_source": "Switchable / Adjustable (Typed & Settings)"
+      },
+      "own_keys": [
+        "show_where_enabled"
+      ],
       "own_intents": [],
       "own_actions": {},
       "label_note": ""
@@ -10884,6 +10939,23 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed switch works but neither app draws a Settings control for it yet, so asking is the switch's only control"
+    },
+    {
+      "key": "show_where_enabled",
+      "names": [
+        "show me where to click",
+        "show where to click",
+        "outlining buttons",
+        "pointing at buttons"
+      ],
+      "section": "show-where",
+      "desktop_row": null,
+      "turn_on": "turn on show me where to click",
+      "turn_off": "turn off show me where to click",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and the PC draws it in the Show me where to click card, but the card draws its switch from the PC's own answer, so no generated SETTINGS_ROWS row names it"
     }
   ],
   "setting_rows": [
@@ -11698,6 +11770,17 @@
       "app": "both",
       "where": "settings",
       "in_desktop_settings": false,
+      "in_phone_settings": false
+    },
+    {
+      "id": "show-where",
+      "names": [
+        "show me where to click settings",
+        "the show me where to click page"
+      ],
+      "app": "desktop",
+      "where": "settings",
+      "in_desktop_settings": true,
       "in_phone_settings": false
     },
     {
@@ -14997,12 +15080,12 @@
     },
     "Switchable / Adjustable (Typed & Settings)": {
       "planned": 31,
-      "enforced": 16
+      "enforced": 17
     }
   },
   "label_counts": {
     "Command-Only (Runs When You Ask — No Switch Needed)": 105,
-    "Switchable / Adjustable (Typed & Settings)": 48,
+    "Switchable / Adjustable (Typed & Settings)": 49,
     "PC-Only Setting (Honest Refusal on Phone)": 18,
     "Always On (Core Safety Rule — Cannot Be Turned Off)": 12,
     "Settings-Only (By Design — Security Boundary)": 2
