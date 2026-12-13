@@ -529,7 +529,7 @@ def find(what, *, window: Optional[Callable] = None, tree: Optional[Callable] = 
     else:
         said = refusal(snap)
     if said:
-        return {"ok": False, "words": said, "outlined": False, "why": "refused"}
+        return {"ok": False, "words": said, "outlined": False, "why": "look_paused"}
     try:
         controls = list((tree or _default_tree)(snap) or [])
     except Exception:
@@ -571,13 +571,13 @@ def clear(*, publish: Optional[Callable] = None) -> dict:
 
 def handle_get(route: str) -> tuple:
     if route != PATH:
-        return 404, {"error": "not found"}
+        return 404, {"error": "that address is not a Jarvis route"}
     return 200, view()
 
 
 def handle_post(route: str, body) -> tuple:
     if route != PATH:
-        return 404, {"error": "not found"}
+        return 404, {"error": "that address is not a Jarvis route"}
     if not isinstance(body, dict) or not isinstance(body.get("enabled"), bool):
         return 400, {"ok": False, "why": "Send {\"enabled\": true or false}."}
     try:
@@ -622,7 +622,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body=None) -> str:
     def do_POST(self):
         if _route(self) != PATH:
             if post0 is None:
-                return self._send(404, {"error": "not found"})
+                return self._send(404, {"error": "that address is not a Jarvis route"})
             return post0(self)
         if not _allowed(self):
             return None
