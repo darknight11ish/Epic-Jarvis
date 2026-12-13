@@ -8,10 +8,6 @@
     "quick_wrong_max": 3
   },
   "quick_wrong": {
-    "pick-35": {
-      "intent": "connect_account",
-      "why": "asked to add a journal entry, answers about connecting accounts"
-    },
     "pick-36": {
       "intent": "file_to_obsidian_help",
       "why": "asked to add to the daily note, explains how to turn a file into a note"

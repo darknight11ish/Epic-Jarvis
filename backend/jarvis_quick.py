@@ -6691,6 +6691,39 @@ _READ_LINK_KEPT_Q = re.compile(
     r"|\b(?:summari[sz]e|quote)\s+(?:it|that|the\s+page|the\s+article)\b")
 
 
+#: A web address said aloud, with no "https://": "seattletimes dot com",
+#: "bbc.co.uk/news", "news dot ycombinator dot com". The last part must be one
+#: of a short list of endings, so "read me chapter three dot five" is not an
+#: address.
+_SPOKEN_TLDS = ("com", "org", "net", "io", "dev", "co", "uk", "gov", "edu", "app",
+                "ai", "news", "tv", "us", "ca", "info", "me", "de", "fr", "au")
+_SPOKEN_ADDRESS = re.compile(
+    r"\b(?P<host>[a-z0-9][a-z0-9-]*(?:\s*(?:\.|\bdot\b)\s*[a-z0-9][a-z0-9-]*)*"
+    r"\s*(?:\.|\bdot\b)\s*(?:" + "|".join(_SPOKEN_TLDS) + r"))\b"
+    r"(?P<path>/[^\s<>\"']*)?", re.I)
+
+
+_NOT_A_SITE = frozenset("the a an my your our their his her its this that i we you like "
+                         "about of at on in to for from and or".split())
+
+
+def spoken_web_address(text: str) -> str:
+    """The https:// address in a sentence that SAYS one, or "" when it says
+    none. "seattletimes dot com" -> "https://seattletimes.com". Pure."""
+    m = _SPOKEN_ADDRESS.search(str(text or ""))
+    if m is None:
+        return ""
+    host = re.sub(r"\s*(?:\.|\bdot\b)\s*", ".", m.group("host"), flags=re.I).lower()
+    if "." not in host or host.startswith("."):
+        return ""
+    # "the dot com bubble", "I like dot com companies": a one-word name that
+    # is an ordinary word is the sentence, not a site.
+    if host.split(".")[0] in _NOT_A_SITE and host.count(".") == 1:
+        return ""
+    path = (m.group("path") or "").rstrip(".,;:!?)]}'\"")
+    return "https://" + host + path
+
+
 def _read_link_pasted(raw: str, url: str) -> bool:
     """Is this sentence JUST the link, or the link plus a question about it?
 
@@ -6764,6 +6797,15 @@ def _read_link_intent(text, s: str,
     if _READ_LINK_STATEMENT.search(low):
         return None              # a statement, not a request (BUG 3)
     m = _READ_LINK_URL.search(raw)
+    if m is None and _READ_LINK_VERB.search(low):
+        # A SPOKEN address (2026-12-13, the Atlas Live tool review). Speech to
+        # text writes "seattletimes dot com" or "seattletimes.com", never
+        # "https://", so a spoken "read me the page at seattletimes dot com"
+        # was told to say an address starting with http://, which no one says
+        # aloud. A bare web address after a read verb is read as https://.
+        spoken = spoken_web_address(raw)
+        if spoken:
+            return Intent("read_link", {"url": spoken, "words": low})
     if m is None:
         # No address at all: only "read this link"-shaped words reach the
         # runner, so its own "say the address" sentence is reachable (BUG 5).
@@ -24484,6 +24526,16 @@ def _connect(s: str) -> Optional[Intent]:
         import jarvis_connect_account as C
     except Exception:                       # noqa: BLE001 - module absent
         return None
+    # "ADD TO MY LOGSEQ JOURNAL: ..." IS NOT "CONNECT LOGSEQ" (2026-12-13, the
+    # Atlas Live tool review). "add" connects only when the thing right after
+    # it IS the account ("add my google calendar", "add logseq"); measured on
+    # this tree, "add to my logseq journal: called the landlord" got the
+    # "I can connect three things by talking" answer and the entry was lost.
+    if re.fullmatch(r"add", start.group("verb")):
+        rest = re.sub(r"^\s*(?:(?:my|the|a|an|your)\s+)?", "", s[start.end():])
+        head = " ".join(rest.split()[:3])
+        if not (_CONNECT_LATER.match(rest) or C.service_from_words(head)):
+            return None
     sid = C.service_from_words(s)
     if sid:
         return Intent("connect_account", {"ask": "card", "service": sid})
@@ -34973,6 +35025,13 @@ def _open(s: str) -> Optional[Intent]:
     # "benchmark on llama3.1". A benchmark or speed test is the model lab's.
     if re.match(r"\s*(?:please\s+)?(?:run|do|start)\s+(?:a\s+|the\s+)?(?:speed\s+)?"
                 r"(?:benchmark|bench|speed\s+test)\b", str(s or ""), re.I):
+        return None
+    # "START A NEW PROJECT CALLED X" IS NOT "START AN APP" (2026-12-13, the
+    # Atlas Live tool review): "start" is an open verb, so the sentence was
+    # answered "I have asked this PC to open new project called garden
+    # redesign". A project is the model's project_create tool.
+    if re.match(r"\s*(?:please\s+)?(?:start|create|make|begin|open)\s+(?:a\s+|an\s+)?new\s+"
+                r"(?:project|work\s+item)\b", str(s or ""), re.I):
         return None
     got = OPEN.parse(s)
     if got is None:
