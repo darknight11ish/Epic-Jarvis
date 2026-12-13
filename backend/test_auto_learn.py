@@ -1252,6 +1252,37 @@ def _remember(w, text, prov="typed", learning_on=True, cid=CID):
     return res, A.after_remember(res, msgs, conversation_id=cid, learning_on=learning_on)
 
 
+def t_remember_that_clashes_with_a_stored_fact_is_a_card():
+    """The memory and health review of 2026-12-12: "Remember: I live in
+    Seattle" was saved beside "The owner lives in Leeds" and both stayed
+    current. It is now a card naming the older fact, and nothing is retired."""
+    for stored, said in (("The owner lives in Leeds", "Remember: I live in Seattle now"),
+                         ("I live in Leeds", "Remember: I live in Seattle"),
+                         ("The owner's car is a Fiesta", "Remember: my car is a Golf")):
+        w = World()
+        try:
+            old = w.store.add(stored, source="auto")
+            q, res = _remember(w, said)
+            check(f"{said!r} after {stored!r}: a card, not saved", carded(res, "change a fact"),
+                  (q, res))
+            with closing(w.store._connect()) as c:
+                row = c.execute("SELECT replaces_id FROM proposals WHERE id=?",
+                                (q["proposal_id"],)).fetchone()
+            check("... the card names the fact it would replace", row and row[0] == old, row)
+            check("... and the older fact is still current (only a yes retires it)",
+                  w.fact(old)["valid_to"] is None, w.fact(old))
+        finally:
+            w.done()
+    w = World()
+    try:
+        w.store.add("The owner lives in Leeds", source="auto")
+        q, res = _remember(w, "Remember: I prefer tabs over spaces")
+        check("CONTROL: a 'Remember' that clashes with nothing is still saved at once",
+              saved(res), (q, res))
+    finally:
+        w.done()
+
+
 def t_remember():
     w = World()
     try:

@@ -1712,6 +1712,80 @@ def detect_travel_and_flight_collisions(
     return unique
 
 
+#: At most this many clashes are named; a day with more is said in the count.
+MAX_DOUBLE_BOOKINGS = 5
+
+
+def _timed(raw) -> bool:
+    """True for a start/end string that carries a time of day ("...T0930..."),
+    False for an all-day date - an all-day entry ("Holiday") sits beside a
+    meeting without clashing with it."""
+    return "T" in str(raw or "")
+
+
+def _clock_words(dt: datetime) -> str:
+    return f"{dt:%H:%M}"
+
+
+def detect_double_bookings(events: list, *, now: Optional[float] = None,
+                           limit: int = MAX_DOUBLE_BOOKINGS) -> list:
+    """Two ordinary timed events that overlap: a double booking.
+
+    `detect_travel_and_flight_collisions` only flags a clash that touches a
+    flight, a train or two addresses, and skips a plain overlap on purpose -
+    so "Dentist 10:00-11:00" and "Call with Sam 10:30-11:00" said nothing
+    (the noticing-gaps review, 2026-12-12). This is that missing case, and only
+    that case: a pair where either side is a travel event is left to the travel
+    check, so nothing is said twice.
+
+    Left out, so it never cries wolf: all-day entries, events with no end or a
+    zero length, two rows of the SAME event (same uid, or same title and same
+    start - one event on two calendars), events that only touch (one ends at
+    10:00, the next starts at 10:00), and - when `now` is given - a clash that
+    is already over. Read-only, pure, deterministic: each row is
+    `{"kind": "double_booked", "minutes", "event", "other", "event_start",
+    "other_start", "said"}`, in start order, at most `limit` rows."""
+    timed = []
+    for e in events or []:
+        if not isinstance(e, dict) or is_travel_event(e):
+            continue
+        if not (_timed(e.get("start")) and _timed(e.get("end"))):
+            continue
+        start, end = _event_bounds(e)
+        if start is None or end is None or end <= start:
+            continue
+        timed.append((e, start, end))
+    timed.sort(key=lambda t: (t[1], t[2], _travel_name(t[0])))
+    cutoff = datetime.fromtimestamp(now) if now is not None else None
+    out = []
+    for i, (a, a_start, a_end) in enumerate(timed):
+        for b, b_start, b_end in timed[i + 1:]:
+            if b_start >= a_end:
+                break
+            same_uid = a.get("uid") and a.get("uid") == b.get("uid")
+            same_row = (_travel_name(a).casefold() == _travel_name(b).casefold()
+                        and a_start == b_start)
+            if same_uid or same_row:
+                continue
+            overlap_end = min(a_end, b_end)
+            if cutoff is not None and overlap_end <= cutoff:
+                continue
+            minutes = max(1, round((overlap_end - b_start).total_seconds() / 60))
+            out.append({
+                "kind": "double_booked",
+                "minutes": minutes,
+                "event": _travel_name(a),
+                "other": _travel_name(b),
+                "event_start": a.get("start") or "",
+                "other_start": b.get("start") or "",
+                "said": (f'"{_travel_name(a)}" ({_clock_words(a_start)}-'
+                         f'{_clock_words(a_end)}) and "{_travel_name(b)}" '
+                         f'({_clock_words(b_start)}-{_clock_words(b_end)}) overlap by '
+                         f"{_minutes_words(minutes)} - one of them may need moving."),
+            })
+    return out[:max(0, int(limit))]
+
+
 def _claimed_days(text: str) -> list:
     """(kind, label, value) claims in one piece of text: a weekday name, or a
     "November 6" / "6 November" date. Only shapes a PERSON wrote, read as they

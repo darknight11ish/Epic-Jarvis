@@ -814,6 +814,32 @@ def _run_mood_phrase(intent: Intent) -> Result:
                       intent.name)
 
 
+def _workout_phrase(s: str, raw=None) -> Optional[Intent]:
+    # Same seam as the habit and mood phrases: through the scheduler, never by name.
+    try:
+        import jarvis_schedule as S
+        got = S.workout_phrase_parse(s, str(raw or ""))
+    except Exception:                                           # noqa: BLE001
+        return None
+    if got is None:
+        return None
+    kind, fields = got
+    return Intent("workout_phrase", {"kind": kind, **fields})
+
+
+def _run_workout_phrase(intent: Intent) -> Result:
+    """The same actions a tap on the Workout card makes. The owner's training
+    style is never learned as memory and the answer is private."""
+    f = dict(intent.f)
+    kind = str(f.pop("kind", ""))
+    try:
+        import jarvis_schedule as S
+        return Result(S.workout_phrase_run(kind, f), intent.name, private=True)
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"That workout step could not be done ({type(exc).__name__}).",
+                      intent.name)
+
+
 def _timeline_phrase(s: str) -> Optional[Intent]:
     # Same seam as the habit and mood phrases: through the scheduler, never by name.
     try:
@@ -1372,6 +1398,18 @@ def parse_when(s: str, now: float, kind: str) -> Optional[When]:
             return None
         return When(rule={"every": "hours", "hours": int(n),
                           "start": _round_minute(now) + int(n) * 3600})
+    # "every day, starting at 11am" and "11am every day" (DEF-092, the owner's
+    # own meds reminder of 2026-11-24): the same daily rule said in two other
+    # orders. Rewritten to "every day at 11am" and read by the line below, so a
+    # daily reminder has one reader. A word after "starting" that is not a
+    # clock time ("starting tomorrow") is left alone and still reads as None.
+    m = re.fullmatch(r"(every\s+day|daily|each\s+day),?\s+starting\s+(?:at\s+|from\s+)?(.+)", s)
+    if m:
+        s = f"{m.group(1)} at {m.group(2)}"
+    else:
+        m = re.fullmatch(r"(?:at\s+)?(.+?),?\s+(every\s+day|daily|each\s+day)", s)
+        if m and parse_clock(m.group(1)) is not None:
+            s = f"{m.group(2)} at {m.group(1)}"
     m = re.fullmatch(r"(?:every\s+day|daily|each\s+day|every\s+(morning|evening|night))"
                      r"\s+at\s+(.+)", s)
     if m:
@@ -2295,6 +2333,9 @@ def _match(text, now: float, conversation: Optional[str] = None,
     _NOTE_RAW["text"] = ""
     if got is not None:
         return got
+    got = _calendar_preference_prompt(s)
+    if got is not None:
+        return got
     got = _local_calendar_prompt(s)
     if got is not None:
         return got
@@ -2350,6 +2391,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # "clear today's mood". A number only - no words, no verdict. No card, no
     # model; the sentence is whole-match so anything longer is ordinary chat.
     got = _mood_phrase(s)
+    if got is not None:
+        return got
+
+    # --- the workout coach's style by chat (2026-12-12): "my workout style is
+    # ...", "show my workout style", "rest 90 seconds between sets". Whole-match
+    # only, kept to the owner's own settings; no card, no model, never learned.
+    got = _workout_phrase(s, text)
     if got is not None:
         return got
 
@@ -3095,7 +3143,12 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if m and (re.search(r"\b(?:done|complete|completed|finished)\b", s)
               or re.match(r"(?:tick|check|cross)\s+off\b", s) or "todo" in s):
         text = m.group(1).strip()
-        if text and text not in ("it", "that", "this", "everything", "all"):
+        # A project's WORK ITEM is not a to-do (2026-12-12, the tool exam's
+        # coverage cases): "mark the paint the fence work item as done" ticked a
+        # to-do called "the paint the fence work item". Work items live in the
+        # plan store and are moved by the model's work_item_update_status tool.
+        if text and text not in ("it", "that", "this", "everything", "all") \
+                and not re.search(r"\bwork[\s-]?items?\b", text):
             return Intent("todo_done", {"text": text})
     m = re.fullmatch(r"(?:remove|delete|take|scratch)\s+(.+?)\s+(?:from|off)\s+(?:my|the)\s+todo"
                      r"(?:\s+list)?", s)
@@ -4888,6 +4941,14 @@ _TITLE_JOIN_TAIL = re.compile(r"[\s,]+(?:in|at|on|for|from|by|after|before|and|t
                               re.I)
 
 
+#: How a reminder ARRIVES, said inside the request ("as a notification on my
+#: phone"). It changes nothing about the reminder, so it is taken out before
+#: the time is read (DEF-092).
+_REMIND_DELIVERY = re.compile(
+    r",?\s+as\s+an?\s+(?:notification|alert|push\s+notification)"
+    r"(?:\s+(?:on|to)\s+my\s+(?:phone|pc|computer|desktop))?(?=\s+(?:to|about|that)\s|$)", re.I)
+
+
 def reminder_action_words(text, now: Optional[float] = None) -> str:
     """The ACTION a reminder is about, from words that may still carry the
     sentence around it (2026-11-09).
@@ -4912,6 +4973,9 @@ def reminder_action_words(text, now: Optional[float] = None) -> str:
     storing nothing.
     """
     out = " ".join(str(text or "").replace("\u2019", "'").split()).strip(" ,;:.")
+    # A title the owner put in quotes ('to "remind me to take my meds"') is the
+    # words inside them (DEF-092); the quote marks are not part of the action.
+    out = out.strip("\"\u201c\u201d'").strip(" ,;:.")
     out = _REMIND_COMMAND_LEAD.sub("", out).strip(" ,;:.")
     out = re.sub(r"^(?:to|that|about)\s+", "", out, flags=re.I).strip(" ,;:.")
     if not out:
@@ -4947,6 +5011,14 @@ def reminder_action_words(text, now: Optional[float] = None) -> str:
 
 
 def _reminder(s: str, now: float) -> Optional[Intent]:
+    # "set a daily reminder at 11am to ..." is "set a reminder every day at
+    # 11am to ...", and "... as a notification on my phone to ..." only says how
+    # the reminder arrives, which every reminder already does (DEF-092). Both
+    # are put into the shape the branches below read, so the owner's own
+    # sentence reaches the real reminder instead of the model.
+    s = re.sub(r"\b(?:a|an)\s+daily\s+reminder\b", "a reminder every day", s)
+    s = _REMIND_DELIVERY.sub(" ", s)
+    s = re.sub(r"\s+", " ", s).strip()
     # "in 10 minutes remind me to drink water" / "at 6pm remind me to call"
     # (2026-10-18): the time can come first, exactly as it can in
     # "remind me in 20 minutes to ...". Found by the phone field test, whose
@@ -7239,6 +7311,14 @@ def _from_now_on(s: str) -> Optional[Intent]:
     got = _answer_style_cmd(tail)
     if got is not None:
         return got
+    # "From now on, be a skeptic" / "... talk to me like a butler" / "... keep
+    # answers short" (2026-12-12): the personality grammar's own sentences,
+    # through its own runner. Before this, every one of them fell to the
+    # unmapped reply, which said only warm and plain existed - untrue since
+    # the ten presets landed (2026-10-22).
+    got = _personality(tail)
+    if got is not None and got.name in ("personality_set", "personality_dial"):
+        return got
     return Intent("manner_from_now_on", {"manner": None})
 
 
@@ -7337,6 +7417,36 @@ _P_SWITCH_MODE = re.compile(
 _P_TALK_LIKE = re.compile(r"(?:please\s+)?(?:talk|speak|answer)\s+to\s+me\s+(?:like|as)\s+(.+)")
 _P_ACT_LIKE = re.compile(r"(?:please\s+)?act\s+like\s+(.+)")
 _P_BE_MORE = re.compile(r"(?:please\s+)?be\s+(?:more|a\s+(?:bit|little)\s+more)\s+(.+)")
+# 2026-12-12: the plain ways people ask for a character that the switch
+# grammar above missed - "be a skeptic", "play devil's advocate", "switch to
+# butler", "use the calm personality", "go back to normal". Each one switches
+# ONLY when its tail resolves to a preset through normalize_personality_id, so
+# "be a dear" or "switch to dark mode" stay ordinary chat.
+_P_BE_A = re.compile(
+    r"(?:please\s+)?(?:be|become|play|act\s+as|you(?:'re|\s+are)\s+now)\s+(?:a|an|the|my)\s+"
+    r"(.+?)(?:\s+(?:for\s+(?:me|a\s+bit|now)|now|today))?")
+_P_SWITCH_TO = re.compile(
+    r"(?:please\s+)?(?:switch|change|go)\s+(?:back\s+)?to\s+(?:the\s+|my\s+|your\s+)?(.+?)"
+    r"(?:\s+(?:personality|persona|mode|one))?")
+_P_USE = re.compile(
+    r"(?:please\s+)?use\s+(?:the\s+|your\s+|my\s+)?(.+?)\s+(?:personality|persona)")
+#: Bare "be <word>" - a short, closed list, because "be quiet" or "be
+#: careful" must never change a personality.
+_BE_BARE_PRESET = {
+    "skeptical": "devils_advocate", "critical": "devils_advocate",
+    "blunt": "devils_advocate", "brutally honest": "devils_advocate",
+    "sarcastic": "dry_wit", "deadpan": "dry_wit",
+}
+_P_BE_BARE = re.compile(r"(?:please\s+)?be\s+(" + "|".join(
+    re.escape(w) for w in sorted(_BE_BARE_PRESET, key=len, reverse=True)) + r")"
+    r"(?:\s+with\s+me)?")
+#: Whole sentences that ask to be challenged: the No-Nonsense Critic.
+_P_CRITIC_ASK = re.compile(
+    r"(?:please\s+)?(?:stop\s+(?:agreeing\s+with\s+(?:me|everything)|being\s+(?:so\s+)?agreeable)"
+    r"|challenge\s+me(?:\s+(?:on\s+(?:this|that|it)|more))?"
+    r"|push\s+back(?:\s+on\s+me)?(?:\s+more)?"
+    r"|poke\s+holes\s+in\s+(?:this|that|it|my\s+(?:plan|idea|thinking))"
+    r"|play\s+(?:the\s+)?devil'?s\s+advocate(?:\s+(?:for\s+me|on\s+(?:this|that|it)))?)")
 _P_HUMOR_SET = re.compile(r"(?:please\s+)?set\s+(?:the\s+)?(?:humou?r|wit|wittiness)\s+to\s+(.+)")
 _P_BREVITY_SET = re.compile(
     r"(?:please\s+)?set\s+(?:the\s+)?(?:brevity|answer\s+length|length\s+of\s+answers?)\s+to\s+(.+)")
@@ -7427,6 +7537,7 @@ _BE_MORE_PRESET = {
     "warm": "warm_peer", "friendly": "warm_peer", "normal": "warm_peer",
     "friday": "friday_partner", "technical": "friday_partner",
     "socratic": "socratic_mentor", "critical": "devils_advocate", "skeptical": "devils_advocate",
+    "skeptic": "devils_advocate", "blunt": "devils_advocate", "challenging": "devils_advocate",
 }
 _BE_MORE_DIAL = {
     "concise": ("brevity", "concise"), "short": ("brevity", "concise"),
@@ -7506,12 +7617,18 @@ def _personality(s: str) -> Optional[Intent]:
     got = _personality_describe(s)
     if got is not None:
         return got
-    for pattern in (_P_SWITCH, _P_SWITCH_MODE, _P_TALK_LIKE, _P_ACT_LIKE):
+    for pattern in (_P_SWITCH, _P_SWITCH_MODE, _P_TALK_LIKE, _P_ACT_LIKE,
+                    _P_BE_A, _P_SWITCH_TO, _P_USE):
         m = pattern.fullmatch(s)
         if m:
-            got = _personality_target(m.group(1).strip())
+            got = _personality_target(_clean_tail(m.group(1)))
             if got is not None:
                 return got
+    m = _P_BE_BARE.fullmatch(s)
+    if m:
+        return Intent("personality_set", {"personality": _BE_BARE_PRESET[m.group(1)]})
+    if _P_CRITIC_ASK.fullmatch(s):
+        return Intent("personality_set", {"personality": "devils_advocate"})
     m = _P_BE_MORE.fullmatch(s)
     if m:
         word = _clean_tail(m.group(1))
@@ -12298,6 +12415,7 @@ PLUGIN_CATALOGUE = (
     ('voiceprint', "Write Like Me: Jarvis drafts in the owner's own voice, learned from his own words on his own PC, with names and numbers taken out before any of it..."),
     ('watch-decisions', 'what the GitHub watcher WOULD have told you: one structured decision row per event, written in observe mode instead of interrupting, and readable before you let the watcher speak.'),
     ('wifi-reconnect', 'the auto Wi-Fi reconnect: ON by default, every 2 hours while this PC has no internet it asks Windows to connect to a saved password-protected Wi-Fi network it already knows - never open, never new, never a password, never while Jarvis is answering, and every attempt is reported in one calm line.'),
+    ('workout', "the workout coach: the owner's own training style in their own words, plus units, days a week, rest between sets and how to move forward, kept on this PC and never learned."),
 )
 
 
@@ -15003,6 +15121,82 @@ def _at_words(display: str) -> str:
     if minute:
         return f"{shown}:{minute:02d} {part}"
     return f"{shown} {part}"
+
+
+# WHICH CALENDAR THE OWNER PREFERS (2026-12-12). Said once, kept in the calendar's
+# own settings file (`jarvis_local_calendar.set_preferred`), and read back by
+# the add-event sentence. A preference, so no card either way - it aims a later
+# add at one calendar and writes nothing to either of them.
+_CAL_WHICH = (r"(?P<c>google|gmail|atlas|jarvis|local|my own|android|phone|"
+              r"the phone|apple|icloud|outlook)(?: calendar)?")
+_CAL_PREF_SET = (
+    re.compile(r"(?:remember (?:that )?)?(?:i prefer|i like|i use|i want to use|"
+               r"use) (?:my |the )?" + _CAL_WHICH + r" calendar"
+               r"(?: for (?:new |my )?(?:events|everything|appointments)"
+               r"| by default| from now on)?"),
+    re.compile(r"(?:remember (?:that )?)?my (?:preferred|favou?rite|default) "
+               r"calendar is (?:my |the )?" + _CAL_WHICH),
+    re.compile(r"(?:set|make) (?:my |the )?" + _CAL_WHICH + r" calendar "
+               r"(?:as )?my (?:preferred|favou?rite|default)(?: calendar)?"),
+)
+_CAL_PREF_ASK = re.compile(
+    r"(?:which|what) calendar do i prefer|what(?:'s| is) my "
+    r"(?:preferred|favou?rite|default) calendar")
+_CAL_PREF_CLEAR = re.compile(
+    r"(?:forget|clear|reset) (?:my |the )?(?:preferred|favou?rite|default)? ?"
+    r"calendar(?: preference)?")
+
+
+def _calendar_preference_prompt(s: str) -> Optional[Intent]:
+    """The calendar-preference sentences, or None."""
+    if _CAL_PREF_ASK.fullmatch(s):
+        return Intent("calendar_preference", {"do": "read"})
+    if _CAL_PREF_CLEAR.fullmatch(s) and "preference" in s:
+        return Intent("calendar_preference", {"do": "set", "choice": "ask"})
+    for rx in _CAL_PREF_SET:
+        m = rx.fullmatch(s)
+        if m:
+            return Intent("calendar_preference",
+                          {"do": "set", "choice": m.group("c").strip()})
+    return None
+
+
+def _run_calendar_preference(f: dict) -> Optional[Result]:
+    """Read or save the preferred calendar. No card: a preference."""
+    LC = _local_calendar_module()
+    if LC is None:
+        return None
+    if f.get("do") == "read":
+        try:
+            now_pref = LC.preferred()
+        except Exception:
+            return None
+        if now_pref == "ask":
+            return Result("You have not told me which calendar you prefer. Say "
+                          "\"I prefer my Google calendar\" or \"I prefer the "
+                          "Atlas calendar\" and I will remember it.",
+                          "calendar_preference")
+        return Result("You prefer your Google calendar." if now_pref == "google"
+                      else "You prefer the Atlas calendar on your PC.",
+                      "calendar_preference")
+    word = str(f.get("choice") or "").strip()
+    if word in ("google", "gmail"):
+        choice = "google"
+    elif word in ("atlas", "jarvis", "local", "my own"):
+        choice = "local"
+    elif word == "ask":
+        choice = "ask"
+    else:
+        return Result(
+            "I can only add to your Google calendar or to the Atlas calendar on "
+            "your PC, so I cannot prefer \"" + word + "\" yet. Nothing was "
+            "changed.", "calendar_preference")
+    try:
+        LC.set_preferred(choice)
+    except Exception:
+        return Result("I could not save that on this PC. Nothing was changed.",
+                      "calendar_preference")
+    return Result(LC.preferred_words(choice), "calendar_preference")
 
 
 def _local_calendar_prompt(s: str) -> Optional[Intent]:
@@ -20529,6 +20723,13 @@ def _github_connect_receipt_intent(s: str) -> Optional[Intent]:
         return None
     if _GITHUB_ACCESS_ASK.fullmatch(low):
         return Intent("github_connect_receipt", {"shape": "status"})
+    if _self_review(low) is not None:
+        # "REVIEW MY BRANCH BEFORE I PUSH" IS NOT A PUSH (2026-12-12, the tool
+        # exam's coverage cases): "push" and "branch" are both in that sentence,
+        # so the never-list below answered "I never push" to the owner's own
+        # request for the pre-push review packet or record check. Those two
+        # sentences belong to `_self_review`, which runs later in `match()`.
+        return None
     if _GITHUB_CODE_VERB.search(low) and _GITHUB_CODE_CONTEXT.search(low):
         # "can you clone ...", "do you push code?", and a bare "clone my repo"
         # all get the one answer about changing code (jarvis_github.CODE_WORDS):
@@ -21218,7 +21419,7 @@ _RECORD_CHECK_SENT = re.compile(
     r"(?:change'?s?\s+)?records?\b.*"
     r"|(?:are|is)\s+(?:my|the|this)\s+(?:change'?s?\s+)?records?\s+"
     r"(?:ready|in order|in place)\b.*"
-    r"|(?:am\s+i|is\s+(?:this|it))\s+ready\s+to\s+push\b.*"
+    r"|(?:am\s+i|is\s+(?:this|it|(?:my|this|the)\s+(?:branch|change)))\s+ready\s+to\s+push\b.*"
     r"|(?:do|run)\s+(?:a\s+)?record\s+check\b.*"
     r"|check\s+(?:the\s+)?bookkeeping\b.*")
 _REVIEW_PR = re.compile(
@@ -34613,6 +34814,12 @@ def _run_phone_link() -> Result:
     return Result(said, "phone_link")
 
 
+#: An "open ..." sentence about one of the owner's KEPT conversations: an old,
+#: earlier or past chat, or a chat "about"/"from"/"where" something.
+_OPEN_OLD_CHAT = re.compile(
+    r"\b(?:old|older|earlier|previous|past|last|kept|archived)\s+(?:chats?|conversations?)\b"
+    r"|\b(?:chat|conversation)s?\s+(?:about|from|where|when|regarding)\b", re.I)
+
 #: An "open ..." name that ends by naming the phone.
 _OPEN_ON_PHONE = re.compile(r"\s(?:on|in|from)\s+(?:my|the)\s+phone\s*$", re.I)
 
@@ -34660,6 +34867,14 @@ def _open(s: str) -> Optional[Intent]:
                                       "subject": "Opening an app on your phone",
                                       "action": "control_phone"})
     opened = OPEN.resolve(what, is_jarvis)
+    # "OPEN MY OLD CONVERSATION" IS NOT AN APP (2026-12-12, the tool exam's
+    # coverage cases): "open my old conversation about the car loan" asked this
+    # PC to open a PROGRAM called "old conversation about the car loan". A kept
+    # conversation is opened by the model's conversation_find/conversation_open
+    # tools, so only a sentence that resolved to a program is handed back; one
+    # that names Atlas's own place ("open chat history") keeps its answer.
+    if getattr(opened, "kind", "") == "app" and _OPEN_OLD_CHAT.search(str(s or "")):
+        return None
     return Intent("open_app", {"opened": opened})
 
 
@@ -39190,8 +39405,9 @@ def _run_search(intent: Intent) -> Result:
 #: "From now on ..." for a tail that does not map to a real dial (only
 #: warm/plain exist today) - said plainly rather than pretended.
 FROM_NOW_ON_UNMAPPED = (
-    "Jarvis can only change between warm-and-brief and plain right now, not that. Try "
-    "\"from now on, be more plain\" or \"from now on, be warmer.\"")
+    "I can't make that a standing rule. I can change how I talk, though: try "
+    "\"from now on, be a skeptic\", \"talk to me like a butler\" or \"keep answers "
+    "short\", or ask \"what personalities do you have?\" for the list.")
 
 #: Said when a temporary chat asks for a change but this request carries no
 #: usable conversation id to keep it in - so there is no chat to keep it in.
@@ -39291,8 +39507,9 @@ def _personality_words() -> str:
     builtin = jarvis_manner._BUILTIN
     words = (f"You're using {active['title']}. Humour {dials['humor']}/3, "
              f"{dials['brevity']} answers, {dials['formality'].replace('_', ' ')} formality, "
-             f"addressing you as {dials['address'].replace('_', ' ')}. "
-             f"The ten personalities are: " + "; ".join(p["title"] for p in builtin) + ".")
+             + ("using no title for you. " if dials["address"] == "none" else
+                f"addressing you as {dials['address'].replace('_', ' ')}. ")
+             + "The ten personalities are: " + "; ".join(p["title"] for p in builtin) + ".")
     saved = jarvis_manner.user_personalities()
     if saved:
         words += " Your own: " + "; ".join(str(u.get("name") or u.get("id")) for u in saved) + "."
@@ -42357,6 +42574,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     # own rule (fast path off, model instead) still applies.
     if n == "local_calendar_read":
         return _run_local_calendar_read(f, now)
+    if n == "calendar_preference":
+        return _run_calendar_preference(f)
     if n == "honest_chat":
         return _run_honest_chat(f)
     if n == "cloud_honesty":
@@ -42520,6 +42739,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_reminder_move(intent, sched, now, conversation=conversation)
     if n == "mood_phrase":
         return _run_mood_phrase(intent)
+    if n == "workout_phrase":
+        return _run_workout_phrase(intent)
     if n == "calm_exercise":
         return _run_calm_exercise(intent)
     if n == "changes_phrase":
@@ -48231,8 +48452,8 @@ def _run_job_page(f: dict) -> Result:
 # Progress updates to the phone (2026-12-11): strict, whole-sentence phrases. Fixed local words.
 # Bare "phone notifications" is the existing switch for READING the phone's notifications
 # (set_phone_notifications), so it is not claimed here; "progress notifications" is.
-# Bare "updates" is not claimed either (2026-12-12): "is Updates on?" is the app-updates
-# row's own question, and the catalogue sweep measured this phrase stealing it.
+# Bare "updates" is not claimed either: "Updates" is the app-updater feature's own name, so
+# "Is Updates on?" belongs to that row (the capability sweep's "updates" row, 2026-12-12).
 _PU_NOUN = r"(?:progress\s+(?:updates?|alerts?|notifications?)|phone\s+(?:updates?|alerts?)|alerts?)"
 _PU_TEST = re.compile(r"^\W*(?:please\s+)?send\s+(?:me\s+)?(?:a\s+)?test\s+(?:update|alert|notification|message)"
                       r"(?:\s+to\s+my\s+phone)?\s*[.!?]*$", re.I)
