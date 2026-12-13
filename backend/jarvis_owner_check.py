@@ -194,6 +194,14 @@ UNLABELLED = ("Jarvis has no written words for this action yet, so it will not a
 #: paired with its own key - never the old shared key, and never unsigned,
 #: whatever the card's risk or the small-card setting says. A phone's FIRST
 #: approval key can still only be approved on the PC: it has no key to sign with.
+#: SINCE 2026-12-13 a phone may also RAISE the loosening cards on this list
+#: (asks-first, the approval policy, GitHub mode), not only answer them: the
+#: owner's decision (recorded by the handoff of 2026-12-12) that the phone
+#: should have full approval abilities, with a card for every loosening and a
+#: fingerprint where it is needed.
+#: Each is still ONE card, and still always checked. Left to this PC on
+#: purpose: turning lockdown off, adding Windows Hello to an action, and the
+#: loosenings inside the setup plan.
 PC_ONLY_ACTIONS = frozenset({"loosen_what_asks_first", "restore_backup",
                              "pair_device", "unretire_shared_key", "register_approval_key",
                              "handoff_keep_offering",

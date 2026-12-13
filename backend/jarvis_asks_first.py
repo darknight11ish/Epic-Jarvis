@@ -1251,8 +1251,9 @@ def request_github_mode(body, *, peer=None, local=None, gate: Callable,
                         here: Optional[bool] = None) -> tuple:
     """`POST /api/asks_first/tools {"tool": "github_mode", "enabled": ...}`.
 
-    ON is REQUESTED from this PC only (403 `pc_only` otherwise, the same shape
-    `github_tools_group` keeps), and raises ONE `github_mode` card. OFF is
+    ON may be REQUESTED from either app (since 2026-12-13; it was 403 `pc_only`
+    from a phone before), and raises ONE `github_mode` card - a phone's yes is
+    its own signed fingerprint or PIN. OFF is
     instant and cardless from either app. `conversation_id` in the body is
     optional and only the apps that have one send it; without it the per-file
     approval is not given and the card says so.

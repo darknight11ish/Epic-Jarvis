@@ -194,6 +194,14 @@ UNLABELLED = ("Jarvis has no written words for this action yet, so it will not a
 #: paired with its own key - never the old shared key, and never unsigned,
 #: whatever the card's risk or the small-card setting says. A phone's FIRST
 #: approval key can still only be approved on the PC: it has no key to sign with.
+#: SINCE 2026-12-13 a phone may also RAISE the loosening cards on this list
+#: (asks-first, the approval policy, GitHub mode), not only answer them: the
+#: owner's decision (recorded by the handoff of 2026-12-12) that the phone
+#: should have full approval abilities, with a card for every loosening and a
+#: fingerprint where it is needed.
+#: Each is still ONE card, and still always checked. Left to this PC on
+#: purpose: turning lockdown off, adding Windows Hello to an action, and the
+#: loosenings inside the setup plan.
 PC_ONLY_ACTIONS = frozenset({"loosen_what_asks_first", "restore_backup",
                              "pair_device", "unretire_shared_key", "register_approval_key",
                              "handoff_keep_offering",
@@ -542,6 +550,38 @@ def _everyday_home(row: dict) -> bool:
         except Exception:
             return False
     return isinstance(detail, dict) and detail.get("everyday") is True
+
+
+#: The voice check's own settings (jarvis_voice._CHOICES). Their card is only
+#: ever raised to LOOSEN one of them - who Jarvis obeys, and what it says
+#: aloud - and the gate rates that action (`change_own_config`) easy to undo,
+#: so a phone used to approve it by the card alone. THE OWNER'S RULING OF
+#: 2026-12-13 ("cards with fingerprint approval when necessary"): from a phone
+#: such a card needs that phone's own signed fingerprint or PIN approval. This
+#: PC's own path is unchanged.
+VOICE_TRUST_SETTINGS = frozenset({
+    "strictness", "privacy", "memory", "sensitive_memory", "hands_free",
+    "hands_free_screen", "hands_free_live", "live_end", "talk_to_type",
+    "wake_confirm", "voice_id_model",
+})
+
+
+def loosens_voice_trust(row: Optional[dict]) -> bool:
+    """True when `row` is the voice check's own card that loosens one of its
+    settings. The mark is the `setting` the PC's own code puts in the card's
+    `detail` (jarvis_voice_enroll._decide_setting), never the model's words.
+    Anything unreadable is not one, and the ordinary rules still apply."""
+    if not isinstance(row, dict) or row.get("action") != "change_own_config":
+        return False
+    detail = row.get("detail")
+    if isinstance(detail, str):
+        try:
+            detail = json.loads(detail)
+        except Exception:
+            return False
+    return (isinstance(detail, dict)
+            and detail.get("setting") in VOICE_TRUST_SETTINGS
+            and isinstance(detail.get("to"), str))
 
 
 def is_card_only(row: Optional[dict]) -> bool:
@@ -2025,7 +2065,9 @@ def approve_check(body, *, peer, local=None, pending: Callable[[], list] = None,
     here = from_this_pc(peer, local, own)
     # A card that is always checked (PC_ONLY_ACTIONS), or one the owner made
     # stricter: from another device it needs that phone's own signed approval.
-    must_sign = action in PC_ONLY_ACTIONS or need_hello or need_twice
+    # The voice check's loosening cards are the third kind (2026-12-13).
+    must_sign = (action in PC_ONLY_ACTIONS or need_hello or need_twice
+                 or loosens_voice_trust(row))
     # THE SMALL-CARD EXEMPTION (2026-11-01) is decided once, on the row that is
     # waiting now, and read by both rules below: the phone's signature and this
     # PC's Windows Hello prompt. One answer, so the two cannot disagree about
