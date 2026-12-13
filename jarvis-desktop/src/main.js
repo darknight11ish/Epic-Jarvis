@@ -289,6 +289,7 @@ import {
   END_TONE,
   isSideTalk,
   liveBarge,
+  loadBargeStyle,
   liveChips,
   liveFold,
   liveReply,
@@ -5926,7 +5927,7 @@ listen("voice-level", (event) => {
 listen("voice-barge-onset", (event) => {
   const id = event && event.payload ? Number(event.payload.id) : NaN;
   if (!Number.isFinite(id)) return;
-  // Jarvis Live: lower the voice while the PC checks (live-rules.js).
+  // Atlas Live: pause (or lower the voice) while the PC checks (live-rules.js).
   if (liveOnHere()) {
     liveBargeOnset(id);
     return;
@@ -7596,27 +7597,40 @@ function syncLiveAnswer() {
   }
 }
 
-/** Another voice while Jarvis talks, in Live: lower Jarvis's voice and ask
- *  the PC whose it was. */
+/** Another voice while Atlas talks, in Live: pause at once (the owner's
+ *  answer of 2026-12-13), or only lower the voice under "Lower its voice
+ *  first" (loadBargeStyle), and ask the PC whose it was. No answer within
+ *  `WAIT_MAX_MS`: Atlas carries on as before. */
 function liveBargeOnset(id) {
   if (loadInterrupt() !== "voice" || !jarvisTalking() || speechMuted) return;
   if (!voiceFlow.bargeIn || !toolWatch.snapshot().live) return;
-  if (liveBarge("onset") === "duck" && currentAudio) currentAudio.volume = DUCK_VOLUME;
+  const act = liveBarge("onset", loadBargeStyle());
+  if (act === "pause") {
+    speechPaused = true;
+    if (currentAudio) currentAudio.pause();
+  } else if (act === "duck" && currentAudio) {
+    currentAudio.volume = DUCK_VOLUME;
+  }
   clearTimeout(live.duckTimer);
-  live.duckTimer = setTimeout(() => {
-    if (currentAudio) currentAudio.volume = 1;
-  }, WAIT_MAX_MS);
+  live.duckTimer = setTimeout(liveBargeCarryOn, WAIT_MAX_MS);
   invoke("judge_barge_in", { id });
 }
 
-/** The PC's answer: the owner - stop; anyone else - back to full voice. */
+/** Back to where Atlas was, at full voice: not the owner, or no answer. */
+function liveBargeCarryOn() {
+  clearTimeout(live.duckTimer);
+  if (currentAudio) currentAudio.volume = 1;
+  resumeSpeaking();
+}
+
+/** The PC's answer: the owner - stop; anyone else - carry on. */
 function liveBargeVerdict(verdict) {
   clearTimeout(live.duckTimer);
   if (liveBarge(verdict.stop === true ? "owner" : "other") === "stop") {
     noteCutOff();
     stopSpeaking();
-  } else if (currentAudio) {
-    currentAudio.volume = 1;
+  } else {
+    liveBargeCarryOn();
   }
 }
 
