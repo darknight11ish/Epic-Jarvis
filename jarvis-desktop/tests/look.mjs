@@ -110,7 +110,7 @@ await check("paused on a password box: the fixed words, and the minutes still co
   const page = await bar({ status: STATUS.off, never: NEVER });
   await emit(page, "screen-status", { status: PAUSED, stale: false });
   await page.waitForTimeout(80);
-  assert.equal((await page.textContent("#watch-title")).trim(), "Jarvis is watching - paused");
+  assert.equal((await page.textContent("#watch-title")).trim(), "Atlas is watching - paused");
   const detail = await page.textContent("#watch-detail");
   assert.match(detail, /Paused: a password box/);
   assert.match(detail, /min left/);
