@@ -373,6 +373,13 @@ class Limit:
     #: False on every row written before 2026-11-03, so nothing already there
     #: changed its behaviour.
     always_asks: bool = False
+    #: Run once after this row's value has really been written (2026-12-12).
+    #: For a setting whose module builds something ONCE and keeps it - the
+    #: voice engine is built on the first spoken answer and kept - so the new
+    #: value takes effect on the next use instead of after a restart. None on
+    #: every older row. A failure here never undoes the write: the value is in
+    #: the file and is read at the latest when Atlas restarts.
+    after: Optional[Callable[[], None]] = None
 
     @property
     def loosen_up(self) -> bool:
@@ -411,6 +418,32 @@ def _wait_says(v) -> str:
     return {5: "wait 5 minutes", 15: "wait 15 minutes",
             30: "wait half an hour", 60: "wait up to an hour"}.get(
                 mins, f"wait {mins} minutes")
+
+
+def _finish_pause_says(v) -> str:
+    """How long Live waits for the owner to finish, in seconds as people say
+    them ("1.5 seconds", never "1500"). Stored as MILLISECONDS because that is
+    the key `jarvis_live.live_limits()` already reads (`[live].max_pause_ms`)."""
+    secs = int(v) / 1000.0
+    text = f"{secs:.2f}".rstrip("0").rstrip(".")
+    return f"wait up to {text} second{'' if text == '1' else 's'} for you to finish"
+
+
+def _voice_card_says(v) -> str:
+    return ("make the voice on a graphics card" if v
+            else "make the voice on the processor")
+
+
+def _reload_voice() -> None:
+    """The voice engine is built once and kept (jarvis_speech._tts_engine), so
+    a change of where it runs is only seen once that cache is dropped. Only the
+    voice is dropped - not speech-to-text, which would make the next question
+    pay a cold load for nothing."""
+    try:
+        import jarvis_speech
+        jarvis_speech.reload_tts()
+    except Exception:
+        pass
 
 
 def _live_idle_says(v) -> str:
@@ -726,6 +759,46 @@ LIMITS: tuple = (
           app="both", on_text="on", off_text="off",
           note="Off by default. When on, Live says a short fixed sentence if it "
                "could not get an answer, instead of staying silent."),
+    # HOW LONG LIVE WAITS FOR YOU TO FINISH TALKING (2026-12-12, the owner's
+    # "everything adjustable in settings"). `[live].max_pause_ms` was already
+    # read by `jarvis_live.live_limits()` (500..4000, 1500 by default) and sent
+    # to both apps in Live's status as `limits.max_pause_ms`, but no screen
+    # could change it and both apps used their own fixed 1.5 s. Now both apps
+    # read the number from that status. It only matters when Smart Turn is on:
+    # a pause in a sentence Smart Turn calls unfinished is kept up to this
+    # long. Shorter answers sooner and may cut you off mid-thought; longer
+    # waits. Neither direction loosens anything - Live must already be running.
+    Limit("live_finish_pause_ms", "live", "max_pause_ms",
+          "How long Live waits for you to finish talking",
+          "int", 1500, low=500, high=4000, step=250, app="both",
+          unit="milliseconds",
+          note="When you pause in the middle of a sentence, Live waits up to "
+               "this long before it answers. Shorter answers sooner but may cut "
+               "you off; longer gives you time to think. 1.5 seconds by default.",
+          says=_finish_pause_says),
+    # THE VOICE ON A GRAPHICS CARD (2026-12-12). `[voice].tts_provider` -
+    # "cuda" or "cpu" - is what `jarvis_speech._tts_provider()` already reads;
+    # it existed since 2026-12-05 with no screen (a line in the file only).
+    # Making the first sound is the slowest step of a spoken answer (Kokoro on
+    # the processor: 1.36 s measured, docs/LIVE-DESIGN.md 4.1), and this is the
+    # switch that can move it. OFF by default and NOT TIMED on the owner's
+    # cards yet (tools/measure_tts_gpu.py), so nothing is turned on here.
+    # Turning it ON asks one card: the voice then takes some of a graphics
+    # card's memory, which the chat model may want. OFF is at once. Without the
+    # graphics-card build of the speech library, ON changes nothing and the
+    # voice status says so (`TTS_NO_GPU_LIBRARY`). `after` drops the built
+    # voice so the next spoken answer uses the new setting.
+    Limit("voice_on_graphics_card", "voice", "tts_provider",
+          "Make Atlas's voice on a graphics card",
+          "bool", False, loosening="up", app="both",
+          on_text="cuda", off_text="cpu",
+          note="Off by default. On can make spoken answers start sooner, but the "
+               "voice then uses some graphics card memory, and it needs the "
+               "graphics card build of the speech library on this PC. Not timed "
+               "on your cards yet.",
+          card_more="The voice then uses some of a graphics card's memory, which "
+                    "the chat model may need.",
+          says=_voice_card_says, after=_reload_voice),
     # `[jobs].max_jobs_per_tick` - how much Jarvis gets on with at once.
     # Nothing leaves the PC and nothing is spent, so neither direction asks.
     Limit("jobs_per_tick", "jobs", "max_jobs_per_tick", "Jobs at once",
@@ -1083,6 +1156,11 @@ def set_limit(key: str, value, *, path: Optional[Path] = None) -> dict:
             raise SettingsFileError(f"Your settings file could not be written "
                                     f"({type(exc).__name__}), so nothing was changed")
     _reload()
+    if limit.after is not None:
+        try:
+            limit.after()
+        except Exception:
+            pass
     return {"ok": True, "key": key, "from": now, "to": want, "changed": True,
             "loosening": bool(asks)}
 

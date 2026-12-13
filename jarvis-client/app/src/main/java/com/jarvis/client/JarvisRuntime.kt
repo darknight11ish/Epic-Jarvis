@@ -273,7 +273,10 @@ object JarvisRuntime {
      */
     private val crashes = CoroutineExceptionHandler { _, t ->
         Log.e(TAG, "unhandled in the runtime scope", t)
-        _notice.value = t.message ?: "Something went wrong in the background."
+        // The app's own sentence, never the platform's: an exception's message
+        // is for the log above (it can name internals, addresses and ports).
+        _notice.value = if (t is java.io.IOException) com.jarvis.client.net.PlainErrors.networkSays(t)
+        else "Something went wrong in the background. Try again."
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + crashes)
@@ -6141,14 +6144,19 @@ object JarvisRuntime {
         }
     }
 
-    fun actionBlocker(): String? =
-        if (_stale.value || _link.value != LinkState.CONNECTED) {
-            // The plain words both apps use for a link that is catching up
-            // (PlainErrors "link_stale"): what is happening, then what to do.
+    fun actionBlocker(): String? = when {
+        // The link is down, not merely catching up: "wait a moment" was
+        // wrong for a PC that had been asleep for hours (2026-12-12), so
+        // say it isn't answering and what to check (PlainErrors
+        // "pc_unreachable", the words both apps use).
+        _link.value == LinkState.OFFLINE ->
+            com.jarvis.client.net.PlainErrors.shown("pc_unreachable").text
+        // Reconnecting, or up but not trusted yet: the plain words both apps
+        // use for a link that is catching up (PlainErrors "link_stale").
+        _stale.value || _link.value != LinkState.CONNECTED ->
             com.jarvis.client.net.PlainErrors.shown("link_stale").text
-        } else {
-            null
-        }
+        else -> null
+    }
 
     // -------------------------------------------------------- decisions ----
 
@@ -8982,6 +8990,38 @@ object JarvisRuntime {
             com.jarvis.client.net.LifeLog.CLEAR_MOOD_BODY,
             "Removed.",
         )
+
+    // ------------------------------------------------------ Workout coach ----
+    // See [com.jarvis.client.net.Workout] and ui/screens/WorkoutPlate.kt. Step 1
+    // of seven: the owner's own training style and the coach's settings.
+    // Cardless: it is personal logging, and the store is never learned from.
+    // Every change is held on a stale link.
+
+    private val _workoutTick = MutableStateFlow(0)
+
+    /** Goes up by one after every change made from this phone, so the plate reads itself again. */
+    val workoutTick: StateFlow<Int> = _workoutTick.asStateFlow()
+
+    /** `GET /api/workout/profile`. A read: never held. */
+    suspend fun workout(): ApiResult<JsonObject> = api.workout()
+
+    private suspend fun workoutChange(json: String, ok: String): Pair<Boolean, String> {
+        actionBlocker()?.let { return false to it }
+        val result = when (val r = api.goalsWrite(com.jarvis.client.net.Workout.PROFILE_PATH, json)) {
+            is ApiResult.Ok -> com.jarvis.client.net.Workout.said(r.value, ok)
+            is ApiResult.Failed -> false to ("Not changed. " + describe(r.error))
+        }
+        if (result.first) _workoutTick.update { n -> n + 1 }
+        return result
+    }
+
+    /** Saves only the fields in [json] (built by [com.jarvis.client.net.Workout.changedBody]). No card. */
+    suspend fun saveWorkout(json: String): Pair<Boolean, String> =
+        workoutChange(json, "Saved your workout style.")
+
+    /** Forgets the style and puts every setting back to the start. No card, immediate. */
+    suspend fun clearWorkout(): Pair<Boolean, String> =
+        workoutChange(com.jarvis.client.net.Workout.CLEAR_BODY, "Cleared. Your settings are back to the start.")
 
     // --------------------------------------------------------------- Quiz ----
     // "Quiz me on a text" (docs/STUDY-FROM-TEXT-DESIGN.md sections 3 and 11) -

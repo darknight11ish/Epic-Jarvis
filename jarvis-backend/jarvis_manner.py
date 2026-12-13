@@ -1432,6 +1432,45 @@ def reflex_phrase(kind: str, **fmt) -> str:
         return template
 
 
+# ---- the words a notice says when a reminder, timer or to-do goes off ------------
+#
+# 2026-12-12 (naturalness step 1, "reminder voice"). A fired notice used to read
+# the same for every personality: a flat "Reminder" title and the owner's bare
+# words. When the owner has CHOSEN a personality, the notice now speaks in it:
+# (title, reminder line, timer line, to-do line) per preset. WORDING ONLY - it
+# adds no button, approves nothing and changes no rule; the buttons (Snooze,
+# Stop) are the apps' own. `{text}` is the owner's own words, already
+# sanitised by the scheduler; a line is used only when there are words to put
+# in it. An unknown preset (a custom one) falls back to the warm collaborator.
+FIRED_LINES = {
+    "warm_peer": ("Gentle nudge", "Heads up: {text}", "Your {text} timer is done.", "Ready when you are: {text}"),
+    "classic_butler": ("If I may, sir", "A reminder, sir: {text}", "Your {text} timer has finished, sir.", "A task awaits, sir: {text}"),
+    "tactical_ops": ("Reminder due", "Due now: {text}", "{text} timer complete.", "Task due: {text}"),
+    "dry_wit": ("Ahem", "You asked me to nag you about this: {text}", "The {text} timer finished. Riveting.", "Still on the list: {text}"),
+    "friday_partner": ("Ping, boss", "Time for this one: {text}", "{text} timer's done.", "Next up: {text}"),
+    "socratic_mentor": ("A thought for now", "You set this aside for now: {text}", "Your {text} timer is done. What comes next?", "This is due: {text}. Where will you start?"),
+    "devils_advocate": ("Due. Again.", "You said you would: {text}", "The {text} timer is done.", "Overdue business: {text}"),
+    "calm_stoic": ("A quiet reminder", "When you are ready: {text}", "Your {text} timer is done. No rush.", "Whenever you are ready: {text}"),
+    "advocate": ("Looking out for you", "This is on your list: {text}", "Your {text} timer is done.", "Still here for you: {text}"),
+    "reflect": ("A moment to pause", "You wanted to remember: {text}", "Your {text} timer is done.", "Something you set out to do: {text}"),
+}
+FIRED_KINDS = {"reminder": 1, "timer": 2, "todo": 3}
+
+
+def fired_voice(kind: str, text: str, conversation_id: "str | None" = None) -> "dict | None":
+    """{"title", "body"} for a notice about a job that went off, in the owner's
+    chosen personality - or None (then the apps keep today's plain words).
+    None too when the owner never chose a personality, for any other kind of
+    job, and for empty words."""
+    idx = FIRED_KINDS.get(kind)
+    words = " ".join(str(text or "").split())
+    if idx is None or not words or not personality_chosen(conversation_id):
+        return None
+    pid = current_preset(conversation_id).get("id")
+    row = FIRED_LINES.get(pid) or FIRED_LINES["warm_peer"]
+    return {"title": row[0], "body": row[idx].format(text=words)}
+
+
 def sync_voice_enabled() -> bool:
     """Whether switching personalities also switches the spoken voice. On by
     default; off means "keep my current voice when switching personalities"."""

@@ -44,6 +44,15 @@ check("off with no setting", go(fw={})["sent"] is False and not CALLS)
 check("off when the switch says off", go(fw={"progress_push": {"enabled": "off"}})["sent"] is False and not CALLS)
 check("on sends one line", go()["sent"] is True and len(CALLS) == 1)
 
+# ---- how loudly each line arrives (2026-12-12) -------------------------------
+for kind, done, total, want in (("step", 1, 3, "low"), ("finished", None, None, "default"),
+                                ("problem", None, None, "high"), ("waiting", None, None, "high"),
+                                ("test", None, None, "default")):
+    go(kind, done, total, force=(kind == "test"))
+    got = CALLS[0][1].get("Priority") if CALLS else None
+    check(f"a {kind} line arrives at {want} priority", got == want, str(got))
+check("an unknown kind would be default, never louder", P.priority_for("anything") == "default")
+
 # ---- where it may go ---------------------------------------------------------
 for ok in ("http://100.64.0.1:2586", "http://100.127.255.254", "https://pc.tail1234.ts.net", "http://localhost:2586",
            "http://127.0.0.1:80", "http://[fd7a:115c:a1e0::1]:2586"):
@@ -126,7 +135,7 @@ for text, do in (("send a test update to my phone", "test"), ("Send me a test up
     got = Q._phone_updates_phrase(text)
     check(f"phrase {text!r}", got is not None and got.name == "phone_updates" and got.f["do"] == do, str(got))
 for text in ("send a test email to bob", "what is the progress on my goal", "send an update to my boss",
-             "turn on the lights", "are updates available"):
+             "turn on the lights", "are updates available", "Is Updates on?", "turn on updates"):
     check(f"not a phrase: {text!r}", Q._phone_updates_phrase(text) is None)
 
 # ---- the hook in jarvis_tasks ------------------------------------------------
