@@ -841,7 +841,11 @@ def asking_answer_is_the_pages_own_rows():
     check("it says where the full list is",
           '"What asks first"' in reply and "Settings" in reply)
     # It must not be a made-up "all tools ask": the page says some do not.
-    check("it does not claim every action asks", len(want) < 136, str(len(want)))
+    # (Measured against the page's own row count, not a fixed 136: a new
+    # ask-first row, such as tool_update_undo on 2026-12-13, must not trip it.)
+    total = sum(len(group.get("rows") or ()) for group in view.get("groups") or ())
+    check("it does not claim every action asks", len(want) < total,
+          f"{len(want)} of {total}")
 
 
 # ---------------------------------------------------------------------------
@@ -984,8 +988,9 @@ def the_two_settings_numbers_reconcile():
     # the ten voice-check choices joined, so the derived count moves 52 -> 63. 2026-12-03: the product check's
     # switch joined, 63 -> 64.
     # 2026-12-11: the vault organizer and the three timeline sources joined, 64 -> 68.
-    # 2026-12-12: the coaching push dial and the coaching pause joined, 68 -> 70.
-    check("the registry's own row count is 70", registry_rows == 70,
+    # 2026-12-12: Live's other timings and switches joined the number rows, 68 -> 74.
+    # 2026-12-12: the coaching push dial and the coaching pause joined, 74 -> 76.
+    check("the registry's own row count is 76", registry_rows == 76,
           str(registry_rows))
     check("the spoken answer names how many of its count are those rows",
           f"{registry_rows} of them are the switches, named choices and numbers" in

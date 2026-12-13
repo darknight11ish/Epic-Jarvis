@@ -350,6 +350,15 @@ pub mod events {
     /// itself - one number, computed from samples that never leave this
     /// process.
     pub const VOICE_LEVEL: &str = "voice-level";
+    /// Payload: none. "Hey Atlas" listening asked this PC whether a pause
+    /// ended the sentence, and the same answer said the sentence OPENED
+    /// with the wake phrase (`jarvis_turn.handle`'s `wake.heard`, the
+    /// spotter only). Sent to every window, at most once per utterance and
+    /// never in Jarvis Live, so the mic can show "heard you" at the first
+    /// pause instead of after the whole sentence - the phone buzzes at the
+    /// same moment. A cue only: whether Atlas answers is still decided by
+    /// the full check of the finished clip (`VOICE_HEARD`).
+    pub const VOICE_WAKE_SPOTTED: &str = "voice-wake-spotted";
     /// Payload: [`crate::voice::FaceVoiceCue`] - lip-sync: the mouth track
     /// of the clip the Jarvis bar is playing, then its playback clock, sent
     /// to every window by [`crate::voice::face_voice`] for the faces to
@@ -1333,6 +1342,11 @@ pub fn run() {
             brain::workout::brain_workout,
             brain::workout::brain_workout_save,
             brain::workout::brain_workout_clear,
+            brain::workout::brain_workout_log,
+            brain::workout::brain_workout_log_add,
+            brain::workout::brain_workout_log_delete,
+            brain::workout::brain_workout_progress,
+            brain::workout::brain_workout_ideas,
             brain::progress::brain_progress_activity,
             brain::progress::brain_progress_balance,
             brain::progress::brain_progress_balance_save,

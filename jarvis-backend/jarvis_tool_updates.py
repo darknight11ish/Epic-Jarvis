@@ -147,6 +147,7 @@ adds a new Python or npm dependency.
 from __future__ import annotations
 
 import datetime
+import hashlib
 import json
 import os
 import re
@@ -1153,9 +1154,11 @@ def handle_get() -> tuple:
     return 200, view()
 
 
-def handle_post(route: str, body) -> tuple:  # route is CHECK_ROUTE or APPLY_ROUTE
+def handle_post(route: str, body) -> tuple:  # CHECK_ROUTE, APPLY_ROUTE or UNDO_ROUTE
     if route == APPLY_ROUTE:
         return request_apply(body)
+    if route == UNDO_ROUTE:
+        return request_undo(body)
     if isinstance(body, dict) and body.get("models"):
         return request_models_check()
     return request_check(body)
@@ -1199,7 +1202,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     def do_POST(self):
         from urllib.parse import urlsplit
         route = urlsplit(str(getattr(self, "path", "") or "")).path.rstrip("/")
-        if route not in (CHECK_ROUTE, APPLY_ROUTE):
+        if route not in (CHECK_ROUTE, APPLY_ROUTE, UNDO_ROUTE):
             return post0(self)
         if not _allowed(self):
             return None
@@ -1234,7 +1237,8 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
 #   skills (a skill is copied from a folder the owner picked; there is no
 #   upstream to compare with) and connectors (MCP servers are installed once
 #   by hand; jarvis_mcp refuses npx/uvx). Those stay "check and tell me".
-#   No card is ever remembered: every update asks again.
+#   No card is ever remembered: every update asks again. Every Python update
+#   saves the installed versions first and can be undone (UNDOING AN UPDATE).
 # ---------------------------------------------------------------------------
 
 APPLY_ROUTE = "/api/tool_updates/apply"
@@ -1433,6 +1437,8 @@ def _card_for(item: dict) -> tuple:
                 f"{item.get('bump', 'unknown')} change. {adv_words}",
             "It is installed with pip into the Python Jarvis runs in. Restart Jarvis "
             "afterwards to use it.",
+            "Every installed version is saved first, so \"undo the tool update\" can put "
+            "them back.",
             "", "If you did not just ask for this, say no."])
         return ("modify_own_code", {"text": text, "what": f"update {item['name']}",
                                     "package": item["name"], "from": item["current"],
@@ -1469,7 +1475,10 @@ def _default_runner(item: dict) -> dict:
             "why": ""}
 
 
-def _apply_worker(items: list, gate: Callable, tier_of: Callable, runner: Callable) -> None:
+def _apply_worker(items: list, gate: Callable, tier_of: Callable, runner: Callable,
+                  freeze: Optional[Callable[[], dict]] = None) -> None:
+    freeze = freeze or _default_freeze
+    snap = None   # the saved "before" list, taken just before the first pip install
     try:
         for item in items:
             action, detail, text = _card_for(item)
@@ -1485,10 +1494,18 @@ def _apply_worker(items: list, gate: Callable, tier_of: Callable, runner: Callab
                         row.update(outcome=getattr(v, "outcome", None) or "refused")
                         stop = True
                     else:
-                        res = runner(item)
-                        row.update(outcome="updated" if res.get("ok") else "failed",
-                                   why=str(res.get("why") or ""))
-                        stop = False
+                        if item["kind"] == "python" and snap is None:
+                            snap = _try_snapshot(freeze)
+                        if item["kind"] == "python" and snap is None:
+                            # No saved "before" list, no install: without it
+                            # there would be nothing to undo with.
+                            row.update(outcome="refused", why=SNAPSHOT_FAILED_WORDS)
+                            stop = True
+                        else:
+                            res = runner(item)
+                            row.update(outcome="updated" if res.get("ok") else "failed",
+                                       why=str(res.get("why") or ""))
+                            stop = False
             except Exception as exc:
                 row.update(outcome="failed", why=type(exc).__name__)
                 stop = False
@@ -1501,17 +1518,28 @@ def _apply_worker(items: list, gate: Callable, tier_of: Callable, runner: Callab
             if stop:  # a "no" ends the run: nothing further is asked
                 break
     finally:
+        changes = None
+        if snap:
+            try:
+                changes = _record_changes(snap, freeze)
+            except Exception:
+                changes = {"error": "the versions after the update could not be read, so "
+                                    "what changed is not known"}
         with _A_LOCK:
             _A_STATE["running"] = False
             _A_STATE["queue"] = []
+            _A_STATE["changes"] = changes
 
 
 def request_apply(body=None, *, gate: Optional[Callable] = None,
                   tier_of: Optional[Callable[[str], str]] = None,
                   spawn: Optional[Callable] = None,
-                  runner: Optional[Callable[[dict], dict]] = None) -> tuple:
+                  runner: Optional[Callable[[dict], dict]] = None,
+                  freeze: Optional[Callable[[], dict]] = None) -> tuple:
     """POST /api/tool_updates/apply {"kind": "python"|"model"|"all", "name": "..."}.
-    Raises ONE card per update, one after another, in the background."""
+    Raises ONE card per update, one after another, in the background. Before
+    the first pip install, every installed version is saved (see
+    "UNDOING AN UPDATE" below); if that cannot be saved, nothing is installed."""
     body = body if isinstance(body, dict) else {}
     kind, name = str(body.get("kind") or "all"), str(body.get("name") or "")
     if kind not in ("python", "model", "all"):
@@ -1535,10 +1563,10 @@ def request_apply(body=None, *, gate: Optional[Callable] = None,
         if _A_STATE["running"]:
             return 202, {"ok": True, "already_running": True, "view": apply_view()}
         _A_STATE.update(running=True, queue=[dict(name=i["name"], kind=i["kind"])
-                                             for i in ready], results=[])
+                                             for i in ready], results=[], changes=None)
     try:
         (spawn or _spawn)(lambda: _apply_worker(ready, gate or _gate, tier_of or _tier,
-                                                runner or _default_runner))
+                                                runner or _default_runner, freeze))
     except Exception:
         with _A_LOCK:
             _A_STATE["running"] = False
@@ -1551,8 +1579,388 @@ def request_apply(body=None, *, gate: Optional[Callable] = None,
 
 def apply_view() -> dict:
     with _A_LOCK:
-        return {"running": _A_STATE["running"], "queue": list(_A_STATE["queue"]),
-                "results": list(_A_STATE["results"])}
+        out = {"running": _A_STATE["running"], "queue": list(_A_STATE["queue"]),
+               "results": list(_A_STATE["results"]),
+               "changes": _A_STATE.get("changes"), "undo_result": _A_STATE.get("undo")}
+    out["undo"] = undo_offer()
+    return out
+
+
+# ---------------------------------------------------------------------------
+#   UNDOING AN UPDATE (2026-12-13, the owner's pick from the code review:
+#   `pip install name==target` let pip move other packages along with the one
+#   named, and nothing recorded what had been there before).
+#     1. Just before the FIRST pip install of a run - after that update's yes -
+#        every installed Python package and its exact version is saved to a
+#        dated file in `tool_update_snapshots/` in the Atlas settings folder
+#        (written atomically; the newest SNAPSHOT_KEEP are kept). If it cannot
+#        be saved, nothing is installed and the run stops.
+#     2. When the run ends, the versions are read again and what changed is
+#        worked out (old -> new, added, removed) and said in plain words.
+#     3. "Undo the tool update" raises ONE `tool_update_undo` card listing
+#        every package and the exact version it goes back to, and every one
+#        the update added (which is removed). On a yes, pip puts exactly those
+#        versions back with --no-deps, so no other package moves. A snapshot
+#        is undone once. A snapshot whose file is missing, or whose bytes no
+#        longer match the SHA-256 written in `index.json` when it was saved, is
+#        refused. The hash catches a damaged or hand-edited file; it is not a
+#        lock against someone who can rewrite both files on this PC.
+#   Models are not covered: Ollama keeps no older copy to go back to.
+# ---------------------------------------------------------------------------
+
+UNDO_ROUTE = "/api/tool_updates/undo"
+UNDO_ACTION = "tool_update_undo"
+SNAPSHOT_KEEP = 10
+SNAPSHOT_FAILED_WORDS = ("the list of installed versions could not be saved first, so "
+                         "nothing was installed - without it the update could not be undone")
+_U_LOCK = threading.Lock()   # index.json is read, changed and written under it
+
+
+def snapshot_dir() -> Path:
+    return _config_dir() / "tool_update_snapshots"
+
+
+def _index_path() -> Path:
+    return snapshot_dir() / "index.json"
+
+
+def _canon(name) -> str:
+    """pip's own normalised name (PEP 503): `Foo_Bar.baz` -> `foo-bar-baz`."""
+    return re.sub(r"[-_.]+", "-", str(name)).lower()
+
+
+def _default_freeze() -> dict:
+    """{name: version} for every package installed in THIS Python - the same
+    interpreter the update runs pip in (`sys.executable -m pip`). Where one
+    name is found twice, the first on sys.path wins, as it does for import."""
+    if _im is None:
+        raise RuntimeError("importlib.metadata is not available")
+    import importlib
+    importlib.invalidate_caches()   # pip just changed site-packages under us
+    out: dict = {}
+    for dist in _im.distributions():
+        try:
+            name, version = dist.metadata.get("Name"), dist.version
+        except Exception:
+            continue
+        if name and version:
+            out.setdefault(_canon(name), str(version))
+    return out
+
+
+def _write_atomic(path: Path, text: str) -> None:
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+
+
+def _read_index() -> list:
+    """The saved snapshots, oldest first. No file, or a damaged one: none."""
+    try:
+        doc = json.loads(_index_path().read_text(encoding="utf-8"))
+    except Exception:
+        return []
+    rows = doc.get("snapshots") if isinstance(doc, dict) else None
+    return [r for r in rows if isinstance(r, dict) and r.get("id")] \
+        if isinstance(rows, list) else []
+
+
+def _take_snapshot(freeze: Callable[[], dict]) -> dict:
+    """Saves every installed version, or raises. Returns {"id", "packages"}."""
+    packages = freeze()
+    if not isinstance(packages, dict) or not packages or not all(
+            isinstance(k, str) and isinstance(v, str) for k, v in packages.items()):
+        raise ValueError("the installed versions could not be read")
+    taken = time.time()
+    sid = time.strftime("%Y-%m-%d_%H%M%S", time.localtime(taken)) + "_" + uuid.uuid4().hex[:6]
+    body = json.dumps({"id": sid, "taken_at": taken,
+                       "packages": dict(sorted(packages.items()))}, indent=1, sort_keys=True)
+    folder = snapshot_dir()
+    folder.mkdir(parents=True, exist_ok=True)
+    _write_atomic(folder / f"{sid}.json", body)
+    row = {"id": sid, "file": f"{sid}.json", "taken_at": taken, "changes": None,
+           "undone_at": None,
+           "sha256": hashlib.sha256(body.encode("utf-8")).hexdigest()}
+    with _U_LOCK:
+        rows = _read_index() + [row]
+        keep, drop = rows[-SNAPSHOT_KEEP:], rows[:-SNAPSHOT_KEEP]
+        _write_atomic(_index_path(), json.dumps({"snapshots": keep}, indent=1))
+    for old in drop:
+        try:
+            (folder / Path(str(old.get("file") or "")).name).unlink()
+        except Exception:
+            pass
+    _audit("tool_updates.snapshot", {"id": sid, "packages": len(packages)})
+    return {"id": sid, "packages": dict(packages)}
+
+
+def _try_snapshot(freeze: Callable[[], dict]) -> Optional[dict]:
+    try:
+        return _take_snapshot(freeze)
+    except Exception as exc:
+        _audit("tool_updates.snapshot_failed", {"error": type(exc).__name__})
+        return None
+
+
+def _diff(before: dict, after: dict) -> dict:
+    return {"changed": {n: [before[n], after[n]] for n in sorted(before)
+                        if n in after and after[n] != before[n]},
+            "added": {n: after[n] for n in sorted(after) if n not in before},
+            "removed": {n: before[n] for n in sorted(before) if n not in after}}
+
+
+def changes_words(changes: Optional[dict]) -> str:
+    """What changed, in one or three plain sentences."""
+    if not isinstance(changes, dict):
+        return ""
+    if changes.get("error"):
+        return str(changes["error"])
+    parts = []
+    if changes.get("changed"):
+        parts.append("Changed: " + ", ".join(f"{n} {a} -> {b}" for n, (a, b)
+                                             in changes["changed"].items()) + ".")
+    if changes.get("added"):
+        parts.append("Newly installed: " + ", ".join(
+            f"{n} {v}" for n, v in changes["added"].items()) + ".")
+    if changes.get("removed"):
+        parts.append("Removed: " + ", ".join(
+            f"{n} {v}" for n, v in changes["removed"].items()) + ".")
+    return " ".join(parts) or "No installed Python package changed."
+
+
+def _record_changes(snap: dict, freeze: Callable[[], dict]) -> dict:
+    """After the run: what changed, saved beside the snapshot it is undone from."""
+    changes = _diff(snap["packages"], freeze())
+    changes["words"] = changes_words(changes)
+    with _U_LOCK:
+        rows = _read_index()
+        for r in rows:
+            if r.get("id") == snap["id"]:
+                r["changes"] = changes
+        _write_atomic(_index_path(), json.dumps({"snapshots": rows}, indent=1))
+    return dict(changes, snapshot=snap["id"])
+
+
+def _has_changes(row: dict) -> bool:
+    ch = row.get("changes")
+    return isinstance(ch, dict) and any(ch.get(k) for k in ("changed", "added", "removed"))
+
+
+def _newest_with_changes() -> Optional[dict]:
+    return next((r for r in reversed(_read_index()) if _has_changes(r)), None)
+
+
+def undo_offer() -> Optional[dict]:
+    """The update "undo the tool update" would put back, or None. Only the
+    NEWEST update that changed something is offered, and only until it is
+    undone - going back past a later update would undo that one too."""
+    row = _newest_with_changes()
+    if row is None or row.get("undone_at"):
+        return None
+    return {"snapshot": row["id"], "taken_at": row.get("taken_at"),
+            "words": changes_words(row.get("changes"))}
+
+
+def _load_snapshot(row: dict) -> dict:
+    """The saved versions, checked against the hash written when they were
+    saved. Raises ValueError with words for the owner."""
+    path = snapshot_dir() / Path(str(row.get("file") or "")).name
+    try:
+        raw = path.read_bytes()
+    except OSError:
+        raise ValueError("the saved list of versions from before that update is missing")
+    if hashlib.sha256(raw).hexdigest() != row.get("sha256"):
+        raise ValueError("the saved list of versions from before that update has been "
+                         "changed since it was saved, so it is not trusted")
+    try:
+        doc = json.loads(raw.decode("utf-8"))
+        packages = doc["packages"]
+        assert doc.get("id") == row.get("id") and isinstance(packages, dict)
+    except Exception:
+        raise ValueError("the saved list of versions from before that update cannot be read")
+    return packages
+
+
+def _undo_plan(row: dict, packages: dict) -> dict:
+    """{"restore": [{"name","to","now"}], "remove": [{"name","now"}]} - the
+    versions come from the hash-checked snapshot, never from the index."""
+    ch = row.get("changes") or {}
+    restore, remove = [], []
+    for name, pair in sorted((ch.get("changed") or {}).items()):
+        restore.append({"name": name, "to": packages.get(name),
+                        "now": pair[1] if isinstance(pair, list) and len(pair) == 2 else "?"})
+    for name in sorted(ch.get("removed") or {}):
+        restore.append({"name": name, "to": packages.get(name), "now": None})
+    for name, now in sorted((ch.get("added") or {}).items()):
+        if name in packages:
+            raise ValueError("the record of that update does not match its saved list")
+        remove.append({"name": name, "now": str(now)})
+    for p in restore:
+        if not isinstance(p["to"], str):
+            raise ValueError("the record of that update does not match its saved list")
+        if not _VER_RE.match(p["to"]):
+            raise ValueError("a version in it looks unsafe")
+    if not all(_NAME_RE.match(p["name"]) for p in restore + remove):
+        raise ValueError("a package name in it looks unsafe")
+    if not restore and not remove:
+        raise ValueError("that update changed nothing, so there is nothing to undo")
+    return {"restore": restore, "remove": remove}
+
+
+def _undo_card(row: dict, plan: dict) -> tuple:
+    """(detail, text) for the ONE undo card: every package, by name, with the
+    exact version it goes back to."""
+    when = time.strftime("%Y-%m-%d %H:%M", time.localtime(float(row.get("taken_at") or 0)))
+    lines = [f"Undo the tool update of {when}?", ""]
+    if plan["restore"]:
+        lines.append("These Python packages go back to the exact version they had before:")
+        lines += [f"  {p['name']}: {p['now']} back to {p['to']}" if p["now"] else
+                  f"  {p['name']}: put back at {p['to']} (the update removed it)"
+                  for p in plan["restore"]]
+    if plan["remove"]:
+        lines += ["", "The update installed these, so they are removed:"]
+        lines += [f"  {p['name']} {p['now']}" for p in plan["remove"]]
+    lines += ["",
+              "pip downloads each old version from PyPI (pypi.org) and installs exactly that "
+              "version with --no-deps, so no other package moves. Restart Atlas afterwards to "
+              "use them. This update can be undone once.",
+              "", "If you did not just ask for this, say no."]
+    text = "\n".join(lines)
+    detail = {"text": text, "what": "put back the Python package versions from before the "
+                                    "last tool update",
+              "snapshot": row["id"],
+              "packages": [{"name": p["name"], "to": p["to"]} for p in plan["restore"]],
+              "remove": [p["name"] for p in plan["remove"]],
+              # Data, not prose: the gate's two-press guard for a card that
+              # replaces what is there (jarvis_gate.replaces_for).
+              "replaces": True, "leaves_this_pc": True}
+    return detail, text
+
+
+def _default_undo_runner(plan: dict) -> dict:
+    import subprocess
+    import sys
+    import jarvis_child_env
+    why = []
+    steps = []
+    if plan["restore"]:
+        steps.append(["install", "--no-deps", "--no-input"]
+                     + [f"{p['name']}=={p['to']}" for p in plan["restore"]])
+    if plan["remove"]:
+        steps.append(["uninstall", "-y"] + [p["name"] for p in plan["remove"]])
+    for step in steps:
+        proc = subprocess.run([sys.executable, "-m", "pip"] + step, capture_output=True,
+                              text=True, timeout=PIP_TIMEOUT, shell=False,
+                              env=jarvis_child_env.inherited())
+        if proc.returncode != 0:
+            why.append((proc.stderr or proc.stdout or "pip failed")[-300:])
+    return {"ok": not why, "why": " ".join(why)}
+
+
+def _set_undo(result: dict) -> None:
+    with _A_LOCK:
+        _A_STATE["undo"] = dict(result, at=time.time())
+
+
+def _undo_worker(row: dict, plan: dict, gate: Callable, tier_of: Callable,
+                 runner: Callable, freeze: Callable) -> None:
+    try:
+        detail, text = _undo_card(row, plan)
+        if tier_of(UNDO_ACTION) != "ask":
+            return _set_undo({"outcome": "refused", "snapshot": row["id"],
+                              "words": f"{UNDO_ACTION} is not tier 'ask', so nothing was "
+                                       f"put back."})
+        v = gate(UNDO_ACTION, detail, text)
+        if getattr(v, "tier", "unknown") != "ask" or not _person_said_yes(v):
+            return _set_undo({"outcome": getattr(v, "outcome", None) or "refused",
+                              "snapshot": row["id"],
+                              "words": "Not approved, so nothing was put back."})
+        # Read again after the wait: the files may have changed meanwhile.
+        with _U_LOCK:
+            now_row = next((r for r in _read_index() if r.get("id") == row["id"]), None)
+        if now_row is None or now_row.get("undone_at"):
+            return _set_undo({"outcome": "refused", "snapshot": row["id"],
+                              "words": "That update was already undone, so nothing ran."})
+        try:
+            if _undo_plan(now_row, _load_snapshot(now_row)) != plan:
+                raise ValueError("its saved record changed while the card waited")
+        except ValueError as exc:
+            return _set_undo({"outcome": "refused", "snapshot": row["id"],
+                              "words": f"Nothing was put back: {exc}."})
+        res = runner(plan)
+        after = freeze()
+        left = [p["name"] for p in plan["restore"] if after.get(p["name"]) != p["to"]] + \
+               [p["name"] for p in plan["remove"] if p["name"] in after]
+        ok = bool(res.get("ok")) and not left
+        if ok:
+            with _U_LOCK:
+                rows = _read_index()
+                for r in rows:
+                    if r.get("id") == row["id"]:
+                        r["undone_at"] = time.time()
+                _write_atomic(_index_path(), json.dumps({"snapshots": rows}, indent=1))
+        _audit("tool_updates.undo", {"snapshot": row["id"],
+                                     "outcome": "undone" if ok else "failed"})
+        _set_undo({"outcome": "undone" if ok else "failed", "snapshot": row["id"],
+                   "why": str(res.get("why") or ""),
+                   "words": ("The packages are back at the versions they had before the "
+                             "update. Restart Atlas to use them.") if ok else
+                            ("The undo did not finish: " + (", ".join(left) or "pip failed")
+                             + " is not back yet. You can ask again.")})
+    except Exception as exc:
+        _set_undo({"outcome": "failed", "snapshot": row.get("id"),
+                   "words": f"The undo failed ({type(exc).__name__})."})
+    finally:
+        with _A_LOCK:
+            _A_STATE["running"] = False
+
+
+def request_undo(body=None, *, gate: Optional[Callable] = None,
+                 tier_of: Optional[Callable[[str], str]] = None,
+                 spawn: Optional[Callable] = None,
+                 runner: Optional[Callable[[dict], dict]] = None,
+                 freeze: Optional[Callable[[], dict]] = None) -> tuple:
+    """POST /api/tool_updates/undo {"snapshot": "<id>"} (the id is optional:
+    the newest update that changed something). Raises ONE card, in the
+    background; the answer lands in GET /api/tool_updates' apply.undo_result."""
+    body = body if isinstance(body, dict) else {}
+    tier_of = tier_of or _tier
+    t = tier_of(UNDO_ACTION)
+    if t != "ask":
+        return 503, {"ok": False, "error": f"{UNDO_ACTION} is tier {t!r} in "
+                                           f"jarvis-framework.toml; the undo needs a person "
+                                           f"to say yes, so it must be 'ask'"}
+    want = str(body.get("snapshot") or "")
+    row = next((r for r in _read_index() if r.get("id") == want), None) if want \
+        else _newest_with_changes()
+    if row is None:
+        return 409, {"ok": False, "error": "there is no saved tool update to undo"}
+    if row.get("undone_at"):
+        return 409, {"ok": False, "error": "that tool update was already undone"}
+    try:
+        plan = _undo_plan(row, _load_snapshot(row))
+    except ValueError as exc:
+        return 409, {"ok": False, "error": str(exc)}
+    with _A_LOCK:
+        if _A_STATE["running"]:
+            return 409, {"ok": False, "error": "an update or undo is already waiting on a "
+                                               "card - answer that first"}
+        _A_STATE.update(running=True, undo=None)
+    try:
+        (spawn or _spawn)(lambda: _undo_worker(row, plan, gate or _gate, tier_of,
+                                               runner or _default_undo_runner,
+                                               freeze or _default_freeze))
+    except Exception:
+        with _A_LOCK:
+            _A_STATE["running"] = False
+        return 503, {"ok": False, "error": "could not raise the approval card"}
+    return 202, {"ok": True, "waiting": True, "snapshot": row["id"], "plan": plan,
+                 "words": changes_words(row.get("changes")),
+                 "message": "One card lists every package and the version it goes back "
+                            "to. Nothing changes unless you say yes."}
 
 
 def _reset_for_tests() -> None:
@@ -1566,4 +1974,4 @@ def _reset_for_tests() -> None:
     with _C_LOCK:
         _C_STATE["running"] = False
     with _A_LOCK:
-        _A_STATE.update(running=False, queue=[], results=[])
+        _A_STATE.update(running=False, queue=[], results=[], changes=None, undo=None)

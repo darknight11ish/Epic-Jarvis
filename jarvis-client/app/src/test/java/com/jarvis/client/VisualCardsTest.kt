@@ -4,6 +4,7 @@ import com.jarvis.client.net.JarvisJson
 import com.jarvis.client.net.VisualCards
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -135,9 +136,59 @@ class VisualCardsTest {
     }
 
     @Test
+    fun quizLinesMatchTheWorkedAnswers() {
+        val quizzes = accepted.filter { "quiz_lines" in it }
+        assertTrue(quizzes.size >= 2)
+        for (case in quizzes) {
+            val v = VisualCards.check(case["checked"]) as VisualCards.Quiz
+            val lines = case["quiz_lines"]!!.jsonArray.map { strings(it) }
+            v.questions.forEachIndexed { i, q ->
+                q.choices.indices.forEach { j -> assertEquals("${name(case)} $i/$j", lines[i][j], VisualCards.quizLine(q, j)) }
+            }
+        }
+    }
+
+    @Test
+    fun aQuizAnswerIsAWholeNumberInsideTheChoices() {
+        fun quiz(answer: JsonElement, explain: String? = null, choices: List<String> = listOf("a", "b")) = buildJsonObject {
+            put("type", "quiz")
+            put("title", "T")
+            put("questions", JsonArray(listOf(buildJsonObject {
+                put("question", "q")
+                put("choices", JsonArray(choices.map { JsonPrimitive(it) }))
+                put("answer", answer)
+                if (explain != null) put("explain", explain)
+            })))
+        }
+        val ok = VisualCards.check(quiz(JsonPrimitive(1))) as VisualCards.Quiz
+        assertEquals(1, ok.questions[0].answer)
+        assertEquals("", ok.questions[0].explain)
+        assertNotNull(VisualCards.check(quiz(JsonPrimitive(0), explain = "because")))
+        for (bad in listOf(JsonPrimitive(2), JsonPrimitive(-1), JsonPrimitive(0.5), JsonPrimitive(1.0),
+            JsonPrimitive("0"), JsonPrimitive(true), JsonNull, JsonArray(emptyList()))) {
+            assertNull(bad.toString(), VisualCards.check(quiz(bad)))
+        }
+        assertNull("an empty explanation", VisualCards.check(quiz(JsonPrimitive(0), explain = "")))
+        assertNull("a choice twice", VisualCards.check(quiz(JsonPrimitive(0), choices = listOf("a", "A"))))
+    }
+
+    @Test
+    fun aGuideStepIsSaidWithItsDetail() {
+        assertEquals("Boil the water", VisualCards.stepWords(VisualCards.Step("Boil the water", "")))
+        assertEquals("Add the tea. One bag.", VisualCards.stepWords(VisualCards.Step("Add the tea", "One bag.")))
+        assertEquals("Ready? Pour it.", VisualCards.stepWords(VisualCards.Step("Ready?", "Pour it.")))
+        val guide = accepted.single { name(it) == "step-by-step guide with details" }
+        val v = VisualCards.check(guide["checked"]) as VisualCards.Steps
+        assertEquals("One bag for each cup.", v.steps[1].detail)
+        assertNull("an empty detail is not what the PC sends", VisualCards.check(guide["input"]))
+    }
+
+    @Test
     fun countsAreFilledIn() {
         assertEquals("Card 2 of 3", VisualCards.fill("card_of", 2, 3))
         assertEquals("Step 1 of 1", VisualCards.fill("step_of", 1, 1))
+        assertEquals("Question 2 of 5", VisualCards.fill("question_of", 2, 5))
+        assertEquals("You got 3 of 4 right.", VisualCards.fill("score", 3, 4))
         assertTrue(VisualCards.word("unreadable").isNotBlank())
     }
 }

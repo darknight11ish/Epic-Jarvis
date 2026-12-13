@@ -53,7 +53,9 @@ import kotlin.math.min
  * page: the card is drawn with Compose shapes and Text from checked words and numbers only.
  *
  * Every picture has its words beside it, because a canvas is invisible to TalkBack: a chart has
- * its table of numbers, a flowchart reads one step at a time and has "All the steps". [fromData]
+ * its table of numbers, a flowchart reads one step at a time and has "All the steps". A quiz
+ * (2026-12-12) says each tap in words and names the tapped and the right choice in words, so
+ * colour is never the only sign; a step-by-step guide reads one step at a time too. [fromData]
  * is true only when the numbers came from the owner's own data; otherwise the chart says the
  * numbers came from the model's answer.
  *
@@ -85,6 +87,8 @@ fun VisualCard(raw: JsonElement?, modifier: Modifier = Modifier, fromData: Boole
             is VisualCards.Flashcards -> FlashcardsBody(visual)
             is VisualCards.Chart -> ChartBody(visual, fromData)
             is VisualCards.Flowchart -> FlowchartBody(visual)
+            is VisualCards.Quiz -> QuizBody(visual)
+            is VisualCards.Steps -> StepsBody(visual)
         }
     }
 }
@@ -313,6 +317,113 @@ private fun FlowchartBody(v: VisualCards.Flowchart) {
         order.forEachIndexed { i, id ->
             Text(
                 "${i + 1}. " + VisualCards.stepLine(v, id),
+                color = chrome.textHi,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}
+
+/**
+ * A quiz, one question at a time (2026-12-12). It is marked here from the answer number the PC
+ * checked; nothing about the taps is kept or sent. One tap per question, then the line under the
+ * choices says whether it was right ([VisualCards.quizLine]).
+ */
+@Composable
+private fun QuizBody(v: VisualCards.Quiz) {
+    val chrome = LocalChrome.current
+    val accent = LocalAccent.current
+    var at by remember(v) { mutableIntStateOf(0) }
+    var picked by remember(v) { mutableIntStateOf(-1) }
+    var right by remember(v) { mutableIntStateOf(0) }
+    var done by remember(v) { mutableStateOf(false) }
+    val total = v.questions.size
+    if (done) {
+        Text(
+            VisualCards.fill("score", right, total),
+            color = chrome.textHi,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.liveStatus(),
+        )
+        Quiet(VisualCards.word("try_again")) {
+            at = 0; picked = -1; right = 0; done = false
+        }
+    } else {
+        val q = v.questions[at]
+        Text(VisualCards.fill("question_of", at + 1, total), color = chrome.textLo, style = MaterialTheme.typography.labelSmall)
+        Text(q.question, color = chrome.textHi, style = MaterialTheme.typography.bodyLarge)
+        if (picked == -1) {
+            Text(VisualCards.word("pick_an_answer"), color = chrome.textLo, style = MaterialTheme.typography.labelSmall)
+        }
+        Gap(4)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            q.choices.forEachIndexed { i, choice ->
+                val marks = buildList {
+                    if (picked != -1 && i == picked) add(VisualCards.word("your_answer"))
+                    if (picked != -1 && i == q.answer) add(VisualCards.word("right_answer"))
+                }
+                val label = if (marks.isEmpty()) choice else "$choice (${marks.joinToString(", ")})"
+                val isRight = picked != -1 && i == q.answer
+                Text(
+                    label,
+                    color = chrome.textHi,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(
+                            if (isRight) 2.dp else 1.dp,
+                            if (isRight || i == picked) accent else chrome.hairlineStrong,
+                            RoundedCornerShape(8.dp),
+                        )
+                        .pressable(enabled = picked == -1) {
+                            picked = i
+                            if (i == q.answer) right += 1
+                        }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                )
+            }
+        }
+        if (picked != -1) {
+            Gap(4)
+            Text(
+                VisualCards.quizLine(q, picked),
+                color = chrome.textHi,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.liveStatus(),
+            )
+        }
+        val last = at == total - 1
+        Quiet(VisualCards.word(if (last) "see_score" else "next_question"), enabled = picked != -1) {
+            if (last) done = true else { at += 1; picked = -1 }
+        }
+    }
+    Text(VisualCards.word("not_saved"), color = chrome.textLo, style = MaterialTheme.typography.labelSmall)
+}
+
+/** A step-by-step guide, one step at a time, with the whole list one tap away (2026-12-12). */
+@Composable
+private fun StepsBody(v: VisualCards.Steps) {
+    val chrome = LocalChrome.current
+    var at by remember(v) { mutableIntStateOf(0) }
+    var showAll by remember(v) { mutableStateOf(false) }
+    val total = v.steps.size
+    val step = v.steps[at]
+    Text(VisualCards.fill("step_of", at + 1, total), color = chrome.textLo, style = MaterialTheme.typography.labelSmall)
+    Column(Modifier.liveStatus()) {
+        Text(step.text, color = chrome.textHi, style = MaterialTheme.typography.bodyLarge)
+        if (step.detail.isNotEmpty()) {
+            Text(step.detail, color = chrome.textMid, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Quiet(VisualCards.word("previous_step"), enabled = at > 0) { at = max(0, at - 1) }
+        Quiet(VisualCards.word("next_step"), enabled = at < total - 1) { at = min(total - 1, at + 1) }
+        Quiet(VisualCards.word("all_steps")) { showAll = !showAll }
+    }
+    if (showAll) {
+        v.steps.forEachIndexed { i, st ->
+            Text(
+                "${i + 1}. " + VisualCards.stepWords(st),
                 color = chrome.textHi,
                 style = MaterialTheme.typography.bodySmall,
             )
