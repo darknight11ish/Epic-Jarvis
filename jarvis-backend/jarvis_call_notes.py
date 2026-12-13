@@ -803,8 +803,9 @@ def request_choice(key, on, *, gate: Optional[Callable] = None,
     spawn = spawn or _choice_spawn
     apply = apply or write_choice
     if key not in CHOICE_KEYS or not isinstance(on, bool):
-        return 400, {"ok": False, "error": 'need a switch ("enabled", "keep_audio" or '
-                                           '"consent_handled") and true or false'}
+        return 400, {"ok": False, "error": "Say which call recording setting to change "
+                                           "(turning it on, keeping the sound, or getting "
+                                           "consent yourself) and whether it is on or off."}
     if not on:
         with _CHOICES_LOCK:
             pending = _CHOICE_STATE["pending"]
