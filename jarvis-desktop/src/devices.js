@@ -330,6 +330,9 @@ async function loadList() {
     view = { available: false, why: problemWords(error) };
   }
   paint();
+  // The key button (devices-mint.js) reads its `mint` part from THIS read, so
+  // one devices event is still one devices_list call.
+  window.dispatchEvent(new CustomEvent("atlas-devices-view", { detail: view }));
 }
 
 async function loadAddress() {

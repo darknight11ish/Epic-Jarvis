@@ -8,7 +8,10 @@
  *    POST /api/devices/mint; it answers {device_id, token} once.
  *  - devices_mint_methods({button, terminal}) asks Windows Hello, then
  *    POST /api/devices/mint-methods; the PC keeps at least one way on.
- *  - devices_list's answer carries `mint: {button, terminal}`.
+ *  - devices_list's answer carries `mint: {button, terminal}`. This file does
+ *    not call it: devices.js reads the list (at start and on every devices
+ *    event) and hands each answer over as an `atlas-devices-view` event, so
+ *    one devices event stays one read.
  *
  * The key is shown with spaces, for a minute, and then taken off the page.
  * There is no Copy button, for the same reason the token has none: Windows
@@ -16,8 +19,6 @@
  * Both commands are sent without the read budget, because a person is
  * answering Windows Hello while they wait.
  */
-import { onEvent } from "./jarvis-link.js";
-
 const TAURI = window.__TAURI__;
 const IS_TAURI = Boolean(TAURI && TAURI.core && TAURI.core.invoke);
 const SHOW_SECONDS = 60;
@@ -77,16 +78,13 @@ function paintMethods() {
   el.make.disabled = methods.button === false;
 }
 
-async function loadMethods() {
-  try {
-    const view = await TAURI.core.invoke("devices_list");
-    if (view && view.mint && typeof view.mint === "object") {
-      methods = { button: view.mint.button !== false, terminal: view.mint.terminal !== false };
-      el.box.hidden = false;
-      paintMethods();
-    }
-  } catch {
-    // The device list's own card says why it could not be read.
+/** Takes the `mint` part of the list devices.js just read. A failed read has
+ * no `mint`, and the device list's own card says why. */
+function takeView(view) {
+  if (view && view.mint && typeof view.mint === "object") {
+    methods = { button: view.mint.button !== false, terminal: view.mint.terminal !== false };
+    el.box.hidden = false;
+    paintMethods();
   }
 }
 
@@ -141,8 +139,5 @@ if (el.box && IS_TAURI) {
   el.hide.addEventListener("click", hideKey);
   el.button.addEventListener("change", changeMethods);
   el.terminal.addEventListener("change", changeMethods);
-  loadMethods();
-  onEvent((frame) => {
-    if (frame && frame.kind === "devices") loadMethods();
-  });
+  window.addEventListener("atlas-devices-view", (event) => takeView(event.detail));
 }
