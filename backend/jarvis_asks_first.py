@@ -1365,6 +1365,11 @@ HARD_LIMITS = frozenset({
     # Turning a recording into a NEW transcript file (jarvis_transcripts.py, 2026-12-12): ONE card
     # per recording; the module refuses any other tier, so the page never offers to loosen it.
     "recording_transcript_write",
+    # Atlas's trash bin (jarvis_trash.py, 2026-12-13): deleting things in it for good (ONE card
+    # listing every item) and a shorter keep time (ONE card naming what goes sooner). The module
+    # refuses either at any tier but "ask", so the page never offers to loosen them.
+    "trash_delete_for_good",
+    "trash_keep_shorter",
     # Locking or unlocking a private file (jarvis_lock_card.py, 2026-12-11): ONE card per change;
     # locking is stricter, but unlocking is looser and both ride the one action, so never loosened.
     "lock_private_file",
@@ -1563,7 +1568,11 @@ GROUPS = (
                             # the module raises its card through jarvis_gate.check
                             # and does not refuse a looser tier itself. No app
                             # switch either, so the honest note is NOTE_FILE.
-                            "empty_vault_trash"]),
+                            "empty_vault_trash",
+                            # Atlas's trash bin (jarvis_trash.py, 2026-12-13): deleting
+                            # things in it for good, and a shorter keep time - one card
+                            # each, never loosened (HARD_LIMITS).
+                            "trash_delete_for_good", "trash_keep_shorter"]),
     ("Timers and reminders", ["fixed:timers", "todo_add", "fixed:repeats", "fixed:goals",
                               "referee_tick", "schedule_repeat",
                               # reminder-actions.patch (2026-10-27): a reminder

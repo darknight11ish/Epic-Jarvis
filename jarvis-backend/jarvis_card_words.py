@@ -433,6 +433,9 @@ TITLES = {
     "office_create_file": "make a new spreadsheet, document or slide file",
     # Turning a recording into a new transcript file beside it (2026-12-12).
     "recording_transcript_write": "turn a recording into a transcript file",
+    # Atlas's trash bin (2026-12-13).
+    "trash_delete_for_good": "delete things in Atlas's trash for good",
+    "trash_keep_shorter": "keep things in Atlas's trash for less time",
 }
 
 #: The SHORT words on a card, keyed on the same action names as TITLES - what
@@ -708,6 +711,9 @@ SUMMARY = {
     "office_create_file": "make a new spreadsheet, document or slide file",
     # Turning a recording into a new transcript file beside it (2026-12-12).
     "recording_transcript_write": "turn a recording into a transcript file",
+    # Atlas's trash bin (2026-12-13).
+    "trash_delete_for_good": "delete things in Atlas's trash for good",
+    "trash_keep_shorter": "keep things in Atlas's trash for less time",
 }
 
 #: The most words a summary may be. Long enough for the honest ones above

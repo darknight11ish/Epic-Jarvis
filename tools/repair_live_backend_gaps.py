@@ -2138,6 +2138,74 @@ TRANSCRIPT_NO_RULE = Repair(
 )
 
 
+#: Atlas's trash bin (jarvis_trash.py, 2026-12-13): deleting things in the trash
+#: for good (`trash_delete_for_good`, "no"/"local") and a shorter keep time
+#: (`trash_keep_shorter`, "yes"/"local"). The published base carries the rows in
+#: an end-of-file block; a live install predates them, so without these the two
+#: cards would read as unclassified actions that leave the PC, and a denial would
+#: offer to remember "no" as a standing rule. Copied from
+#: jarvis-backend/jarvis_gate.py byte for byte.
+TRASH_DELETE_RISK = Repair(
+    name="trash-delete-for-good-risk",
+    filename="jarvis_gate.py",
+    probes=('"trash_delete_for_good": ("no", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-13): Atlas's trash bin.\n"
+        "    # Copied from jarvis-backend/jarvis_gate.py byte for byte.\n"
+        '    "trash_delete_for_good": ("no", "local", "deletes the items named on the card from Atlas\'s trash for good - this cannot be undone, no copy is kept and neither app can put one back; the card lists every item with its type, age and size and the total first, and a denial deletes nothing"),\n'
+    ),
+    why="without this row the trash card is recorded as an unclassified action "
+        "that leaves the PC",
+)
+
+TRASH_DELETE_NO_RULE = Repair(
+    name="trash-delete-for-good-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"trash_delete_for_good",  # jarvis_trash.py acts only on this card',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-13): a denied trash card\n"
+        "    # answers that one card, never a standing rule.\n"
+        '    "trash_delete_for_good",  # jarvis_trash.py acts only on this card: a denial answers that one list of items (2026-12-13)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing "
+        "rule that stops Atlas ever offering this again",
+)
+
+TRASH_SHORTER_RISK = Repair(
+    name="trash-keep-shorter-risk",
+    filename="jarvis_gate.py",
+    probes=('"trash_keep_shorter": ("yes", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-13): Atlas's trash bin.\n"
+        "    # Copied from jarvis-backend/jarvis_gate.py byte for byte.\n"
+        '    "trash_keep_shorter": ("yes", "local", "makes Atlas\'s trash keep things for less time, so the items the card names would be deleted for good sooner; saying yes deletes nothing at once - each item still gets its heads-up the day before - and a longer time can be set again"),\n'
+    ),
+    why="without this row the trash card is recorded as an unclassified action "
+        "that leaves the PC",
+)
+
+TRASH_SHORTER_NO_RULE = Repair(
+    name="trash-keep-shorter-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"trash_keep_shorter",  # jarvis_trash.py acts only on this card',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-13): a denied trash card\n"
+        "    # answers that one card, never a standing rule.\n"
+        '    "trash_keep_shorter",  # jarvis_trash.py acts only on this card: a denial answers that one change (2026-12-13)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing "
+        "rule that stops Atlas ever offering this again",
+)
+
+
 REPAIRS = {r.name: r for r in (JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
@@ -2153,6 +2221,8 @@ REPAIRS = {r.name: r for r in (JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESS
                               OFFICE_FILE_TOOL_ACTION, OFFICE_FILE_RISK, OFFICE_FILE_NO_RULE,
                               TRANSCRIPT_TOOL_ACTION, TRANSCRIPT_RISK, TRANSCRIPT_NO_RULE,
                               LOCK_FILE_RISK, LOCK_FILE_NO_RULE,
+                              TRASH_DELETE_RISK, TRASH_DELETE_NO_RULE,
+                              TRASH_SHORTER_RISK, TRASH_SHORTER_NO_RULE,
                               UPLOAD_CARD_ROWS,
                               GATE_TOOL_ACTIONS, VAULT_TOOL_ACTIONS,
                               READ_WEB_PAGES_GATE_ROWS, QUIZ_ME_TOOL_ACTION,

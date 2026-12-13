@@ -4435,3 +4435,33 @@ _RISK.update({
 _TOOL_ACTIONS.update({
     "vault_empty_trash": "empty_vault_trash",
 })
+
+# --------------------------------------------------------------------------
+#   Atlas's trash bin (jarvis_trash.py, 2026-12-13)
+# --------------------------------------------------------------------------
+# The owner's ask: anything Atlas deletes waits in one trash first, for a keep
+# time he chooses (a default, per item type, per item), then goes for good on
+# its own. Two cards, and only two:
+#
+#   * `trash_delete_for_good` - emptying the trash, or deleting one or several
+#     items in it for good, by hand. "no"/"local": the files are unlinked, no
+#     copy is kept, so a person's yes (Windows Hello, or the phone's own
+#     fingerprint) is required. The card lists every item, its type, age and
+#     size, and the total; a trash that changed meanwhile deletes nothing.
+#   * `trash_keep_shorter` - a shorter keep time (things would be deleted
+#     sooner). "yes"/"local": the card itself deletes nothing - every item still
+#     gets its day-before heads-up - and a longer time can be set again; the
+#     card names every item that would now go sooner.
+#
+# Automatic deletion when an item's time is up is the owner's OWN setting, not
+# an approval, so it raises no card. A denial answers that one card, never a
+# standing rule. HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + the
+# repair tool, never a new patch).
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "trash_delete_for_good",  # jarvis_trash.py acts only on this card: a denial answers that one list of items (2026-12-13)
+    "trash_keep_shorter",  # jarvis_trash.py acts only on this card: a denial answers that one change (2026-12-13)
+}
+_RISK.update({
+    "trash_delete_for_good": ("no", "local", "deletes the items named on the card from Atlas's trash for good - this cannot be undone, no copy is kept and neither app can put one back; the card lists every item with its type, age and size and the total first, and a denial deletes nothing"),
+    "trash_keep_shorter": ("yes", "local", "makes Atlas's trash keep things for less time, so the items the card names would be deleted for good sooner; saying yes deletes nothing at once - each item still gets its heads-up the day before - and a longer time can be set again"),
+})
