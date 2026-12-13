@@ -2322,6 +2322,7 @@ $SHIPPED = @(
     'jarvis_agent.py'            # tool-calling-wiring.patch; updated for skill-suggest
     'jarvis_voice_enroll.py'     # voice-enroll.patch ("Train my voice")
     'jarvis_corrections.py'      # the private corrections notebook (2026-12-08): off unless [learning] keep_corrections is on; nothing calls it yet
+    'jarvis_playbook.py'         # the Trigger, Instruction, Pitfall playbook (2026-12-12): proposed by the overnight tidy, off unless [learning] playbook is on; live only after the owner keeps a note and a regression run passes
     'jarvis_tutor.py'            # "teach me" tutor core (2026-12-09): off unless [tutor] enabled is on; nothing calls it yet
     'jarvis_tutor_prefs.py'      # the teaching choices (2026-12-09): piece size, hints, depth in tutor-prefs.json; GET/POST /api/tutor-settings come from its own install(), called by plugins/ready/tutor-settings, so no patch. Shipped whole and in backend/_where.SHIPPED
     'jarvis_messaging.py'        # draft-only messaging core (2026-12-09): off unless [messaging] enabled is on; nothing calls it yet
@@ -2511,7 +2512,7 @@ $SHIPPED = @(
     'jarvis_history_import.py'   # history-import.patch: the Brain's button runs import_history.run() in the background; every fact waits for a yes
     # --- "Widgets you describe" (2026-09-28, no patch of its own) ---
     'jarvis_widgets.py'          # a widget as a small checked description (never code): the model's JSON from a fixed menu; /api/widgets routes, switched on by jarvis_brain_reads.py
-    'jarvis_visuals.py'          # visual cards, step 1: the closed menu and checker for a flashcards / chart / flowchart description the model writes (never code); no route or screen yet, off behind [visuals] enabled
+    'jarvis_visuals.py'          # visual cards, step 1: the closed menu and checker for a flashcards / chart / flowchart / quiz / steps description the model writes (never code); no route or screen yet, off behind [visuals] enabled
     # --- "Notification styles you describe" (2026-10-30, no patch of its own) ---
     'jarvis_notification_styles.py'  # a CLOSED look for the phone's notifications (never a layout or a colour value): the model's JSON from a fixed menu; /api/notification-styles routes, switched on by jarvis_brain_reads.py
     # --- talking to an AI chatbot for the owner (2026-09-28): the core and the Gemini adapter; routes in chatbot-routes.patch, the gate's _RISK line in chatbot.patch ---

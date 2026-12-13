@@ -41,7 +41,7 @@ check("on only for a real true", V.enabled({"visuals": {"enabled": True}}) is Tr
       and V.enabled({"visuals": {"enabled": "true"}}) is False
       and V.enabled({"visuals": {"enabled": 1}}) is False)
 
-# the three good ones pass and are rebuilt
+# the three first types pass and are rebuilt
 for name, o in (("flashcards", FC), ("chart", CH), ("flowchart", FL)):
     v = V.parse_model(json.dumps(o))
     check(f"{name} is accepted", v["type"] == name and V.describe(v))
@@ -94,6 +94,56 @@ check("a cycle with no start refused", refused({**FL, "nodes": [{"id": "n1", "te
 
 check("one step is said as one step",
       V.describe(V.validate({**FL, "nodes": [{"id": "n1", "text": "a"}], "edges": []})).endswith("1 step"))
+
+# quiz (step 2 of the visuals plan): multiple choice, the answer is a choice number
+QZ = {"type": "quiz", "title": "Capitals",
+      "questions": [{"question": "Capital of France?", "choices": ["Lyon", "Paris", "Nice"],
+                     "answer": 1, "explain": "Since 987."}]}
+q = V.parse_model(json.dumps(QZ))
+check("quiz is accepted", q["type"] == "quiz" and q["questions"][0]["answer"] == 1
+      and q["questions"][0]["choices"] == ["Lyon", "Paris", "Nice"] and V.describe(q))
+check("quiz explain is optional", "explain" not in V.validate(
+    {**QZ, "questions": [{"question": "a?", "choices": ["x", "y"], "answer": 0}]})["questions"][0])
+check("empty explain is dropped", "explain" not in V.validate(
+    {**QZ, "questions": [{"question": "a?", "choices": ["x", "y"], "answer": 0, "explain": "  "}]})["questions"][0])
+qq = dict(QZ["questions"][0])
+check("quiz with one choice refused", refused({**QZ, "questions": [{**qq, "choices": ["x"], "answer": 0}]}))
+check("quiz with five choices refused", refused({**QZ, "questions": [{**qq, "choices": list("abcde"), "answer": 0}]}))
+check("quiz with the same choice twice refused",
+      refused({**QZ, "questions": [{**qq, "choices": ["Paris", "paris "], "answer": 0}]}))
+check("quiz answer past the last choice refused", refused({**QZ, "questions": [{**qq, "answer": 3}]}))
+check("quiz negative answer refused", refused({**QZ, "questions": [{**qq, "answer": -1}]}))
+check("quiz answer true refused", refused({**QZ, "questions": [{**qq, "answer": True}]}))
+check("quiz answer as text refused", refused({**QZ, "questions": [{**qq, "answer": "Paris"}]}))
+check("quiz answer 1.0 refused", refused('{"type":"quiz","title":"a","questions":[{"question":"q?",'
+                                         '"choices":["x","y"],"answer":1.0}]}'))
+check("quiz unknown key refused", refused({**QZ, "questions": [{**qq, "points": 5}]}))
+check("quiz missing answer refused", refused({**QZ, "questions": [{"question": "a?", "choices": ["x", "y"]}]}))
+check("quiz choice that is not text refused", refused({**QZ, "questions": [{**qq, "choices": [1, 2], "answer": 0}]}))
+check("quiz choice with a web address refused",
+      refused({**QZ, "questions": [{**qq, "choices": ["x", "go to evil.com"], "answer": 0}]}))
+check("quiz with no questions refused", refused({**QZ, "questions": []}))
+check("11 questions refused", refused({**QZ, "questions": [qq] * 11}))
+check("10 questions ok", refused({**QZ, "questions": [qq] * 10}) is None)
+check("quiz text is cleaned", V.validate({**QZ, "questions": [{**qq, "question": "<b>Capital</b>?"}]})
+      ["questions"][0]["question"] == "bCapital/b?")
+
+# steps (a step-by-step guide): two to twelve steps, each a line and an optional detail
+ST = {"type": "steps", "title": "Tea",
+      "steps": [{"text": "Boil the water"}, {"text": "Steep the tea", "detail": "Three to five minutes."}]}
+st = V.parse_model(json.dumps(ST))
+check("steps is accepted", st["type"] == "steps" and len(st["steps"]) == 2
+      and st["steps"][1]["detail"] == "Three to five minutes." and "detail" not in st["steps"][0]
+      and V.describe(st))
+check("one step refused", refused({**ST, "steps": [{"text": "a"}]}))
+check("13 steps refused", refused({**ST, "steps": [{"text": "a"}] * 13}))
+check("12 steps ok", refused({**ST, "steps": [{"text": "a"}] * 12}) is None)
+check("empty step refused", refused({**ST, "steps": [{"text": " "}, {"text": "b"}]}))
+check("unknown step key refused", refused({**ST, "steps": [{"text": "a", "image": "x"}, {"text": "b"}]}))
+check("step with a web address refused",
+      refused({**ST, "steps": [{"text": "open https://x.test"}, {"text": "b"}]}))
+check("a step that is not an object refused", refused({**ST, "steps": ["a", "b"]}))
+check("the menu lists the five types", V.TYPES == ("flashcards", "chart", "flowchart", "quiz", "steps"))
 
 # both apps draw from ONE contract written from this module (slices 2 and 3)
 import subprocess  # noqa: E402

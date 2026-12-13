@@ -160,8 +160,9 @@ raises **one approval card**. The card says exactly what will happen.
 - **A card that runs out of time is refused, never approved.** The wait is
   15 minutes by default; change it in Settings (5 minutes to an hour).
 - **There is no "approve all" button anywhere**, on purpose.
-- **On the phone**, a card's notification has **Approve**, **Deny** and
-  **Review in Atlas**. Approve waits until the phone is unlocked.
+- **On the phone**, a card's notification has **Review in Atlas** and
+  **Deny**. It never approves anything: Review opens the card so you can see
+  exactly what Atlas wants to do, and you approve it there.
 
 Two things you can choose to turn on, both off by default and each needing
 one card:

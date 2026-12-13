@@ -1987,6 +1987,16 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- "show my playbook" / "keep playbook note 3" -------------------------
+    # (jarvis_playbook.py, 2026-12-12): the Trigger, Instruction, Pitfall notes
+    # the overnight tidy proposed from the owner's own corrections. Listing is
+    # read-only; keep, discard and forget change ONE note (or forget them all)
+    # and are the owner's own typed choice. Keeping a note does not make it
+    # live: a regression run must pass with it first.
+    got = _playbook_prompt(s)
+    if got is not None:
+        return got
+
     # --- the data removal tool's LAW lane (2026-11-28) -----------------------
     # How many brokers Atlas knows, what law covers the owner's place, what a
     # broker's reply means, who to complain to, and what the tool can do. Asked
@@ -10646,6 +10656,17 @@ _TOOL_UPDATE_APPLY = re.compile(
     r"|(?:the\s+)?(?P<name>[a-z0-9][a-z0-9._:/-]*)\s+(?P<k>package|model))"
     r"(?:\s+please)?\??$")
 
+#: "Undo the tool update" (2026-12-13): puts the Python packages back to the
+#: versions saved just before the last update (`jarvis_tool_updates.request_undo`,
+#: ONE card listing every package and version). Names the tool update, so a bare
+#: "undo that" keeps its own meaning.
+_TOOL_UPDATE_UNDO = re.compile(
+    r"^(?:(?:can|could|would|will)\s+(?:you|jarvis|atlas)\s+)?(?:please\s+)?"
+    r"(?:(?:undo|revert|reverse|roll\s*back)\s+(?:(?:the|my|that|your)\s+)?"
+    r"(?:(?:last|latest|recent)\s+)?(?:tools?|python\s+packages?|packages?)\s+updates?"
+    r"|put\s+(?:my|the|your)\s+(?:tools?|python\s+packages?)\s+back)"
+    r"(?:\s+please)?\??$")
+
 _CAP_CAN_YOU_NAMED = (
     # "Can you send a file from my PC to my phone?" - the mirror of the
     # phone->PC sentence above: the `file-from-pc` row describes this direction
@@ -11634,6 +11655,31 @@ def _run_tool_updates_apply_chat(f: dict) -> "Result":
             f"{s.get('name')} ({s.get('why')})" for s in out["skipped"]) + ".")
     words.append(str(out.get("not_updated") or ""))
     return Result(" ".join(w for w in words if w), "tool_updates_apply")
+
+
+def _run_tool_updates_undo_chat(f: dict) -> "Result":
+    """"Undo the tool update" (2026-12-13): ONE card listing every Python
+    package and the exact version it goes back to, from the list saved just
+    before the last update. Nothing changes without that card's yes."""
+    try:
+        import jarvis_tool_updates as TU
+        undo = TU.request_undo
+    except Exception:
+        return Result("This PC's tool updater cannot undo an update yet, so nothing was "
+                      "changed. Updating Atlas brings it.", "tool_updates_undo")
+    try:
+        code, out = undo({})
+    except Exception as exc:
+        return Result(f"The undo could not start ({type(exc).__name__}), so nothing was "
+                      "changed.", "tool_updates_undo")
+    if code >= 400 or not out.get("ok"):
+        return Result(f"Nothing was changed: {out.get('error') or 'it was refused'}.",
+                      "tool_updates_undo")
+    plan = out.get("plan") or {}
+    n = len(plan.get("restore") or ()) + len(plan.get("remove") or ())
+    return Result(f"I raised one approval card. It lists all {n} package(s) and the exact "
+                  "version each goes back to. Nothing changes unless you say yes. "
+                  f"{out.get('words') or ''}".strip(), "tool_updates_undo")
 
 
 def _tool_updates_words(report: dict) -> str:
@@ -14717,6 +14763,8 @@ def _explicit_feature_question(raw) -> Optional[Intent]:
     # 4), before the explicit "feature" shapes because these sentences do not
     # say "feature". Each lead is a named question (see `_CAP_CAN_YOU_NAMED`)
     # and this lane runs last, so it cannot take a sentence an action path owns.
+    if _TOOL_UPDATE_UNDO.match(text):
+        return Intent("tool_updates_undo", {})
     _mu = _TOOL_UPDATE_APPLY.match(text)
     if _mu:
         _g = (_mu.group("grp") or _mu.group("k") or "").split()[0]
@@ -16126,6 +16174,82 @@ def _run_cloud_lessons_change(f: dict) -> Result:
                       else "There were no cloud lessons to forget.", "cloud_lessons_change")
     status, body = CL.set_switch(kind == "on")
     return Result(str(body.get("message") or "Nothing was changed."), "cloud_lessons_change")
+
+
+# --- the playbook in chat (jarvis_playbook.py, 2026-12-12) ------------------
+_PB_THING = r"(?:(?:my|the)\s+)?playbook(?:\s+notes?)?"
+_PB_SHOW = re.compile(
+    r"(?:(?:show|list|open|read)(?:\s+me)?\s+" + _PB_THING + r"|what(?:'s|\s+is)\s+in\s+"
+    + _PB_THING + r"|what\s+(?:playbook\s+)?notes\s+(?:have\s+you|did\s+you)\s+"
+    r"(?:made|written|proposed)(?:\s+from\s+my\s+corrections)?|is\s+" + _PB_THING
+    + r"\s+(?:on|live))")
+_PB_ONE = re.compile(r"(keep|discard|forget|delete|remove)\s+(?:the\s+)?playbook\s+note\s+"
+                     r"(?:number\s+|#\s*)?(\d{1,6})")
+_PB_ALL = re.compile(r"(?:forget|delete|clear|erase)\s+(?:all\s+(?:of\s+)?)?"
+                     r"(?:my\s+|the\s+)?playbook(?:\s+notes)?")
+
+
+def _playbook_prompt(s: str) -> Optional[Intent]:
+    if _PB_SHOW.fullmatch(s):
+        return Intent("playbook", {})
+    m = _PB_ONE.fullmatch(s)
+    if m:
+        kind = {"delete": "forget", "remove": "forget"}.get(m.group(1), m.group(1))
+        return Intent("playbook_change", {"kind": kind, "id": int(m.group(2))})
+    if _PB_ALL.fullmatch(s):
+        return Intent("playbook_change", {"kind": "forget_all"})
+    return None
+
+
+def _run_playbook(f: dict) -> Result:
+    """READ-ONLY: the switch, the notes and whether the kept ones are live."""
+    try:
+        import jarvis_playbook as PB
+        st = PB.status()
+        rows = PB.notes(limit=8)
+    except Exception:                                       # noqa: BLE001
+        return Result("The playbook is not set up on this PC, so there are no notes.",
+                      "playbook")
+    head = ("Making playbook notes from your corrections is {0}.".format(
+        "on" if st["on"] else "off (the [learning] playbook setting)"))
+    if not rows:
+        return Result(head + " There are no notes yet.", "playbook")
+    if st["kept"]:
+        head += (" Your kept notes are live." if st["live"] else
+                 " Your kept notes are not live yet: they wait for a passing "
+                 "regression run.")
+    lines = [head]
+    for n in rows:
+        lines.append('- Note {0} ({1}{2}): for "{3}". {4} Pitfall: {5}'.format(
+            n["id"], n["state"], ", live" if n["live"] else "", n["trigger"],
+            n["instruction"], n["pitfall"]))
+    lines.append('Say "keep playbook note N", "discard playbook note N" or '
+                 '"forget playbook note N".')
+    # The notes quote the owner's own corrections, so it is a private reply.
+    return Result("\n".join(lines), "playbook", private=True)
+
+
+def _run_playbook_change(f: dict) -> Result:
+    try:
+        import jarvis_playbook as PB
+    except Exception:                                       # noqa: BLE001
+        return Result("The playbook is not set up on this PC, so nothing was changed.",
+                      "playbook_change")
+    kind = str(f.get("kind") or "")
+    if kind == "forget_all":
+        n = PB.forget_all()
+        return Result("Forgot {0} playbook note(s).".format(n) if n
+                      else "There were no playbook notes to forget.", "playbook_change")
+    nid = f.get("id")
+    done = {"keep": PB.keep, "discard": PB.discard, "forget": PB.forget}.get(kind)
+    if done is None or not done(nid):
+        return Result("There is no playbook note {0}, so nothing was changed.".format(nid),
+                      "playbook_change")
+    words = {"keep": "Kept playbook note {0}. It goes live only after a regression run "
+                     "passes with it.",
+             "discard": "Discarded playbook note {0}. It will not be suggested again.",
+             "forget": "Forgot playbook note {0}."}[kind]
+    return Result(words.format(nid), "playbook_change")
 
 
 # --- the personal data removal tool (2026-11-26, PR 1 and PR 2 of 3) ---------
@@ -42637,6 +42761,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_cloud_lessons(f)
     if n == "cloud_lessons_change":
         return _run_cloud_lessons_change(f)
+    if n == "playbook":
+        return _run_playbook(f)
+    if n == "playbook_change":
+        return _run_playbook_change(f)
     # The personal data removal tool (2026-11-26, PR 1 and PR 2 of 3). The
     # QUESTIONS read this PC's own mode, mail details, key presence and tracker
     # (no model, no card, no write); the CHANGE goes through the settings
@@ -42887,6 +43015,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_tool_updates_chat(f)
     if n == "tool_updates_apply":
         return _run_tool_updates_apply_chat(f)
+    if n == "tool_updates_undo":
+        return _run_tool_updates_undo_chat(f)
     if n == "note_rename":
         return _run_note_rename(f)
     if n == "note_move":
@@ -44261,6 +44391,9 @@ READ_ONLY_INTENTS = frozenset({
     # The saved-cloud-lessons question reads one file; its change intent
     # ("cloud_lessons_change") is absent on purpose - it writes.
     "cloud_lessons",
+    # The playbook list reads the notebook; "playbook_change" writes, so it is
+    # absent on purpose.
+    "playbook",
     # The two Wave-9 fixed refusals (2026-11-07): the phone-connect trap's
     # answer and the cloud switch's read-only rule question write nothing, so
     # they may not take away what "cancel that" would undo.
