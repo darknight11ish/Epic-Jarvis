@@ -411,6 +411,10 @@ SHIPPED = (
     # Recording transcripts (2026-12-12): one recording in a listed folder into ONE new transcript
     # file beside it, after one card; reached through my_files' `transcribe` - no patch
     "jarvis_transcripts.py",
+    # Atlas's trash bin (2026-12-13): anything Atlas deletes waits there for the owner's keep time
+    # (default, per type, per item), then goes for good; GET/POST /api/trash from its own install(),
+    # called by plugins/ready/trash - no patch; hourly look on jarvis_schedule
+    "jarvis_trash.py",
     # Memory lock (2026-12-11, DEF-055): memory.db can be locked as a whole file (SQLCipher); off unless
     # `[memory] encrypt` is on; jarvis_memory.py opens through it - no patch
     "jarvis_sealed_db.py",
