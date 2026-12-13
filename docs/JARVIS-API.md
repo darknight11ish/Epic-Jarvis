@@ -31839,6 +31839,19 @@ POST /api/calendar/settings
 | `POST /api/calendar/act` | `{id, do:"delete"}` or `{id, do:"update", ...same fields...}` | 200 `{ok:true, id}` or `{ok:true, event, said}`; 404 `reason:"no_such_event"`; 400 `reason:"no_bulk"` for any bulk verb; 409 `reason:"off"` | **none** - see below |
 | `POST /api/calendar/settings` | `{on: true \| false}` | 200 `{ok:true, on, said}`; 400 when `on` is not a boolean | **none** - a preference you can change back in one press |
 
+**`.ics` files (2026-12-12).** `GET /api/calendar/export` answers `{ok, filename, ics, count}`:
+every stored event as one standard calendar file (a private backup; a read, no card).
+`POST /api/calendar/import` takes `{ics, commit}`. `commit:false` (the default) is a
+PREVIEW and saves nothing: it answers `{ok, committed:false, added:0, new:[...],
+already_here:[...], skipped:[{title, reason}], said}`. The same body with `commit:true`
+saves the `new` ones and answers `added`. Same title, day and time as an event already
+stored counts as `already_here`, so importing a file twice adds nothing. Repeats the
+calendar cannot express (every 2 weeks, named weekdays) import as one event and the
+item's `notes` says so. File text is kept as plain words only; at most 2 MB and 500
+events per file. 400 in words for a file that is not a calendar; no card, because it
+changes only the local calendar and the owner taps it after seeing the preview. The
+desktop and phone screens for it follow in their own pull requests.
+
 **`remind_minutes` rings (2026-12-12).** An event with `remind_minutes` puts its
 next reminder on the shared scheduler as an ordinary one-off `reminder` job
 (`source:"calendar"`, words "Calendar: Title at 14:30 - in 30 minutes"), due that
@@ -43225,6 +43238,15 @@ KDE Connect idea 2 (ideas only). In `backend/jarvis_devices.py`; no new module o
 - **Phone:** reports on app open (`JarvisRuntime.reportBattery`, quiet on any failure), shows the PC's line and other phones' lines in Settings, Devices. **Desktop:** a "Battery 83% and charging, just now" line on each phone's row. Neither app shows a battery on a timer.
 - **Tests:** `backend/test_devices.py` (`t_battery_both_ways`), `jarvis-desktop/tests/devices.mjs`, `DevicesTest.kt`. **Not field-tested on a real phone.**
 
+## Voice drafts (2026-12-12)
+
+No new route. The phone records a message in pieces, keeps them in memory, and when the owner taps
+"Write it down" it joins them into ONE 16 kHz mono WAV and sends it once to
+`POST /api/voice/utterance?source=dictate` - the same call Dictate makes (section 238 neighbours).
+The PC does the speech-to-text on the whole clip and answers with words only; they go in the chat
+box and are never a chat turn. At most 8 pieces and 60 seconds in all. Nothing is stored on the
+phone's disk, and nothing is sent until that tap.
+
 ## 242. The workout coach: your training style (2026-12-12)
 
 Step 1 of 7 of the owner's workout coach. It keeps **the owner's own description of how they train**, in their own words, and the few settings the later steps read. There is no built-in plan, no score, no card, and nothing here is ever learned as a fact (`backend/test_workout.py` proves it with `backend/test_learning_exclusion.py`'s helpers). New module `backend/jarvis_workout.py`, installed by the drop-in folder `plugins/ready/workout`; no patch and no gate row.
@@ -43235,3 +43257,4 @@ Step 1 of 7 of the owner's workout coach. It keeps **the owner's own description
 - **Desktop:** Brain, Work, Workout coach (`brain_workout`, `brain_workout_save`, `brain_workout_clear` in `src-tauri/src/brain/workout.rs`; `src/workout.js`). **Phone:** Brain, Money and time, Workout coach (`net/Workout.kt`, `ui/screens/WorkoutPlate.kt`). Both hold every change on a stale link, and both blank the two word fields while "Hide memory lists and chat history" is on.
 - **Safety, written on the card:** it gives no medical advice and never pushes harder; rest days count as progress.
 - **Tests:** `backend/test_workout.py`, `jarvis-desktop/tests/workout.mjs`, `WorkoutTest.kt`, and four Rust unit tests in `workout.rs`. **Not field-tested on the real PC or phone.**
+
