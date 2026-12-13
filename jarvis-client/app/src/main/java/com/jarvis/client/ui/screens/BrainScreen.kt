@@ -1043,6 +1043,12 @@ fun BrainScreen(
                 // jobs could neither see the section nor start the first one.
                 // It reads and acts through JarvisRuntime directly, so this is
                 // its only line.
+                // One Tasks board (2026-12-12; docs/JARVIS-API.md section 246):
+                // every job, background job and running task in four columns, in
+                // the PC's fixed words. Close takes ONE finished or stopped item
+                // off the board and cancels nothing (TaskBoardPlate.kt).
+                plate("task-board", drawn = { true }) { TaskBoardPlate() }
+
                 if (menus.shows("brain.work.jobs")) plate("jobs", drawn = { true }) {
                     MenuFrame(menus, "brain.work.jobs") {
                         JobsSection(canAct = canAct)

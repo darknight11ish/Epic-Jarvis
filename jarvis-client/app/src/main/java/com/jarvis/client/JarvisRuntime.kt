@@ -13178,6 +13178,29 @@ object JarvisRuntime {
         }
     }
 
+    /** The Tasks board ([com.jarvis.client.net.TaskBoard]) as the PC says it, or null when unreadable. */
+    suspend fun taskBoardView(): com.jarvis.client.net.TaskBoard.View? =
+        when (val r = api.taskBoardView()) {
+            is ApiResult.Ok -> com.jarvis.client.net.TaskBoard.read(r.value)
+            is ApiResult.Failed -> null
+        }
+
+    /**
+     * Take ONE finished or stopped item off the Tasks board. It cancels nothing;
+     * the PC refuses an item that is still going. Held on a stale link like every
+     * other change from the phone.
+     *
+     * @return the sentence to show under the board.
+     */
+    suspend fun closeTaskBoardItem(id: String): String {
+        LinkWords.decisionBlocked(_link.value, _stale.value)?.let { return "Not closed. $it" }
+        return when (val r = api.closeTaskBoardItem(com.jarvis.client.net.TaskBoard.closeBody(id))) {
+            is ApiResult.Ok -> com.jarvis.client.net.TaskBoard.said(r.value)
+            is ApiResult.Failed -> "Nothing changed. " +
+                (com.jarvis.client.net.TaskBoard.failure(r.error) ?: describe(r.error))
+        }
+    }
+
     /** Just the skills lists - all a removal or a switch can have changed. */
     suspend fun refreshSkills() {
         val (skills, read) = api.probe(com.jarvis.client.net.Skills.PATH).asSection()

@@ -893,6 +893,16 @@ class JarvisApi(
     suspend fun changeCheckinList(body: String): ApiResult<DesktopWrite.Outcome> =
         postWrite(CheckinList.PATH, body)
 
+    /** `GET /api/task-board`: the four columns, in the PC's fixed words. A read. */
+    suspend fun taskBoardView(): ApiResult<JsonObject> = probe(TaskBoard.PATH)
+
+    /**
+     * Take ONE finished or stopped item off the Tasks board ([TaskBoard.closeBody]).
+     * Cancels, undoes and approves nothing; the PC refuses an item still going.
+     */
+    suspend fun closeTaskBoardItem(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(TaskBoard.PATH, body)
+
     /** The learning switch - see [MemoryCounts]. ON answers 202 waiting while a card is up. */
     suspend fun setLearning(on: Boolean): ApiResult<DesktopWrite.Outcome> =
         postWrite(MemoryCounts.LEARNING_WRITE_PATH, MemoryCounts.learningBody(on))
