@@ -43293,3 +43293,15 @@ Step 1 of 7 of the owner's workout coach. It keeps **the owner's own description
 - **Safety, written on the card:** it gives no medical advice and never pushes harder; rest days count as progress.
 - **Tests:** `backend/test_workout.py`, `jarvis-desktop/tests/workout.mjs`, `WorkoutTest.kt`, and four Rust unit tests in `workout.rs`. **Not field-tested on the real PC or phone.**
 
+
+## Routines you say once (2026-12-13)
+
+A name for a few of the owner's own sentences, run one after another as if typed. In `backend/jarvis_routines.py`; the route is installed by `jarvis_brain_reads.install()`, so no new patch. Stored in `routines.json` in the settings folder.
+
+- **Chat and Atlas Live:** "when I say movie night, turn on quiet hours, then set a timer for 2 hours" or "make a routine called bedtime: ..." saves one (`quick: "routine_save"`; steps split on ", then", "and then", "after that" and ";"). Saying the name, or "run my movie night routine", runs it (`routine_run`): each step goes through `jarvis_quick._answer_one` with the turn's own arguments, and the reply numbers what each step said. "My routines" (`routine_list`, read-only, opens Settings) and "what does movie night do" (`routine_show`, read-only) never run anything. "Delete my movie night routine" (`routine_delete`).
+- **Limits:** up to 20 routines of up to 6 steps; a name of 3 to 40 characters and up to 5 words. A name that already means something to the fast path, or an ordinary word like "yes" or "stop", is refused. Each step must be matched by the fast path with no model, checked at save and again before every run (a step no longer understood stops the run before any step runs). No step may delete, clear, forget or say "all"/"every"; no two steps may turn one switch both on and off. A step that raises a card when typed raises the same card when run. Never in a private chat; saving and deleting are refused in a temporary chat.
+- **`GET /api/routines`** → `{"ok": true, "enabled": bool, "routines": [{"name", "steps": [...]}], "max_routines": 20, "max_steps": 6}`.
+- **`POST /api/routines`** `{"enabled": bool}` or `{"delete": name}`. **200** is the same view plus `said`; **400** for anything else, including an unknown routine; **413** above 4 KB. The route never SAVES a routine. At once, **no card**.
+- **By asking:** "turn off running routines by name", "turn routines back on" (settings registry key `routines_enabled`, Settings section `routines`). Off keeps every routine; its name is an ordinary sentence again.
+- **Desktop:** Settings, Routines (`routines-settings.js`, `src-tauri/src/routines.rs` `get_routines` / `set_routines`, Settings window only). **Phone:** Settings, Routines (`net/Routines.kt`, `RoutinesPlate.kt`).
+- **Tests:** `backend/test_routines.py`, `jarvis-desktop/tests/routines.mjs`, `RoutinesTest.kt`, and two Rust unit tests in `routines.rs`. **Not field-tested on a real PC or phone.**

@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "source": "contract/feature-controls.json",
-  "source_sha256": "1641b3b8d06537ff560f5f20a9749b2858743e74d78927e229db9447f344c4f5",
-  "feature_count": 185,
+  "source_sha256": "f2a3549128a3ebce8c1260a45a25ab018d68817c042e9c739b527102589ef758",
+  "feature_count": 186,
   "label_order": [
     "Switchable / Adjustable (Typed & Settings)",
     "Settings-Only (By Design — Security Boundary)",
@@ -383,6 +383,22 @@
       "where": "desktop Settings: All features and abilities; phone: All features and abilities",
       "where_desktop": "All features and abilities",
       "where_phone": "All features and abilities",
+      "note": "",
+      "not_a_control": true
+    },
+    {
+      "id": "routines",
+      "title": "Routines you say once",
+      "group": "Talking",
+      "surface": "both",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "status": "enforced",
+      "label_note": "",
+      "example": "turn on running routines by name",
+      "example_ok": true,
+      "where": "desktop Settings: routines; phone: Settings, Routines",
+      "where_desktop": "routines",
+      "where_phone": "Settings, Routines",
       "note": "",
       "not_a_control": true
     },

@@ -125,48 +125,49 @@ private val SETTINGS_ITEM_INDEX: Map<String, Int> = mapOf(
     "prompt-coach" to 5,
     "idle-new" to 6,
     "learning" to 7,
-    "setup-questionnaire" to 8,
+    "routines" to 8,
+    "setup-questionnaire" to 9,
     // ── What Atlas may do ──
-    "asks-first" to 9,
-    "reach" to 10,
-    "app-control" to 11,
-    "web-search" to 12,
-    "browser-engine" to 13,
-    "handoff" to 14,
-    "handoff-front" to 15,
-    "email-sending" to 16,
-    "folders" to 17,
-    "files" to 18,
-    "protection" to 19,
-    "screen-look" to 20,
-    "sandbox" to 21,
+    "asks-first" to 10,
+    "reach" to 11,
+    "app-control" to 12,
+    "web-search" to 13,
+    "browser-engine" to 14,
+    "handoff" to 15,
+    "handoff-front" to 16,
+    "email-sending" to 17,
+    "folders" to 18,
+    "files" to 19,
+    "protection" to 20,
+    "screen-look" to 21,
+    "sandbox" to 22,
     // ── Security, devices and backups ──
-    "security" to 22,
-    "devices" to 23,
-    "backup" to 24,
-    "phone-backup" to 25,
+    "security" to 23,
+    "devices" to 24,
+    "backup" to 25,
+    "phone-backup" to 26,
     // ── Notifications ──
-    "watch-notify" to 26,
-    "phone-notify" to 27,
-    "jarvis-notify" to 28,
+    "watch-notify" to 27,
+    "phone-notify" to 28,
+    "jarvis-notify" to 29,
     // ── How it looks ──
     // The desktop's ids for two things the phone draws inside Appearance
     // (MenuPlaces.SETTINGS_ALIAS maps them to this row).
-    "appearance-card" to 29,
-    "animal-options" to 29,
-    "approval-cards" to 30,
-    "edit-hud" to 31,
-    "menu-visibility" to 32,
-    "floating-avatar" to 33,
-    "pip-mode" to 34,
-    "quick-tiles" to 35,
-    "screen-rate" to 36,
+    "appearance-card" to 30,
+    "animal-options" to 30,
+    "approval-cards" to 31,
+    "edit-hud" to 32,
+    "menu-visibility" to 33,
+    "floating-avatar" to 34,
+    "pip-mode" to 35,
+    "quick-tiles" to 36,
+    "screen-rate" to 37,
     // ── AI model, limits and the rest ──
-    "model-lane" to 37,
-    "on-device-model" to 38,
-    "limits" to 39,
-    "calendar" to 40,
-    "all-features" to 41,
+    "model-lane" to 38,
+    "on-device-model" to 39,
+    "limits" to 40,
+    "calendar" to 41,
+    "all-features" to 42,
 )
 
 /**
@@ -723,6 +724,15 @@ fun SettingsScreen(
             // (MenuVisibilityTest).
             if (drawn("learning")) if (menus.shows("settings.learning")) item(key = "learning") {
                 MenuFrame(menus, "settings.learning") { LearningSection(canAct = canAct) }
+            }
+
+            // "Routines" (2026-12-13, jarvis_routines.py): the routines the
+            // owner saved by chat or Atlas Live, each with a Delete, and the
+            // "Run routines by name" switch (RoutinesPlate.kt). At once, no
+            // card; held only by the link. Behind its own `menus.shows(...)`
+            // and MenuFrame like every hideable row (MenuVisibilityTest).
+            if (drawn("routines")) if (menus.shows("settings.routines")) item(key = "routines") {
+                MenuFrame(menus, "settings.routines") { RoutinesSection(canAct = canAct) }
             }
 
             // "Personalize Jarvis" (S2, 2026-10-20, renamed 2026-11-03;

@@ -66,7 +66,7 @@ object SettingsJump {
         "Voice, hands-free, how replies sound, what is learned.",
         listOf(
             "voice", "handsfree", "manner", "prompt-coach", "idle-new", "learning",
-            "setup-questionnaire",
+            "routines", "setup-questionnaire",
         ),
     )
     val ALLOWED = Group(
@@ -124,6 +124,8 @@ object SettingsJump {
         Entry("A new conversation starts after", "idle-new"),
         // The two learning switches, the same ones Brain's Memory tab draws.
         Entry("Learning", "learning"),
+        // The routines saved by chat or Atlas Live, and their switch (2026-12-13).
+        Entry("Routines", "routines"),
         // The section's own heading (SettingsScreen.kt; JARVIS-API section 147).
         Entry("Personalize Jarvis", "setup-questionnaire"),
         // ── What Atlas may do ──

@@ -172,6 +172,7 @@
             <a href="#manner">How Jarvis talks</a>
             <a href="#idle-new">A new conversation starts after</a>
             <a href="#prompt-coach">Prompt coach</a>
+            <a href="#routines">Routines</a>
           </div>
           <div class="settings-jump-place">
             <span class="settings-jump-place-label">Schedules</span>
@@ -1538,6 +1539,29 @@
           <div id="coach-groups" hidden></div>
           <div class="row">
             <span class="status" id="coach-status" role="status"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Routines ───────────────────────────────────────────────────────
+           (2026-12-13; routines-settings.js, src-tauri/src/routines.rs
+           get_routines / set_routines; backend jarvis_routines.py,
+           GET/POST /api/routines). The routines the owner saved by saying
+           "when I say movie night, ..." in chat or Atlas Live, each with a
+           Delete, and the "Run routines by name" switch. Nothing here SAVES a
+           routine: every step is a sentence the owner said. The switch and a
+           delete move AT ONCE with no card and are never held on a stale link:
+           each step still raises its own card when it runs, and off keeps
+           every routine. The list is drawn by the JS from the PC's own answer. -->
+      <section class="card" id="routines" aria-label="Routines settings">
+        <h2>Routines</h2>
+        <p class="note">Say "when I say movie night, turn on quiet hours, then set a timer for 2 hours" in chat or Atlas Live to save a routine. Saying "movie night" later does each step in order, as if you typed it, and a step that needs your approval still asks.</p>
+        <p class="state" id="rt-state" role="status">Asking Atlas…</p>
+        <div id="rt-body" hidden>
+          <div id="rt-switch"></div>
+          <div id="rt-rows"></div>
+          <div class="row">
+            <span class="status" id="rt-status" role="status"></span>
           </div>
         </div>
       </section>
@@ -4330,6 +4354,7 @@
     <script type="module" src="idle-new-settings.js"></script>
 <script type="module" src="todo-carryover-settings.js"></script>
     <script type="module" src="prompt-coach-settings.js"></script>
+    <script type="module" src="routines-settings.js"></script>
     <script type="module" src="thinking-settings.js"></script>
     <script type="module" src="handsfree-settings.js"></script>
     <script type="module" src="menu-visibility-settings.js"></script>

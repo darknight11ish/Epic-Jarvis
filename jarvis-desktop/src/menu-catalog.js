@@ -657,6 +657,27 @@ export const MENUS = [
     ]
   },
   {
+    "id": "settings.routines",
+    "title": "Routines",
+    "about": "Names that run a few of your own sentences, one after another.",
+    "apps": [
+      "desktop",
+      "phone"
+    ],
+    "area": "settings",
+    "view": "",
+    "kind": "card",
+    "group": null,
+    "parent": null,
+    "hide": true,
+    "collapse": true,
+    "why": "",
+    "names": [
+      "routines menu",
+      "show routines settings"
+    ]
+  },
+  {
     "id": "settings.web-search",
     "title": "Web search",
     "about": "Which search provider Jarvis uses.",
@@ -3338,6 +3359,7 @@ export const ALIASES = {
   "retirement what-if": "brain.work.retirement",
   "review decks": "brain.work.decks",
   "right now": "brain.now.right-now",
+  "routines": "settings.routines",
   "rush latch banner": "brain.trust.rush-latch",
   "saved automatically": "brain.memory.auto",
   "screen refresh rate": "settings.screen-rate",
@@ -3362,6 +3384,7 @@ export const ALIASES = {
   "setup questions": "settings.setup-questionnaire",
   "shortcuts": "settings.shortcuts",
   "show or hide": "settings.menu-visibility",
+  "show routines settings": "settings.routines",
   "show the prompt coach": "settings.prompt-coach",
   "skills": "settings.skills-menu",
   "small window": "settings.pip-mode",

@@ -515,6 +515,13 @@ def _read_timeline(source):
     return M.switches().get(source) is True
 
 
+def _read_routines():
+    """"Run routines by name" (2026-12-13). ON unless the file says false -
+    the module's own default, so this answer cannot disagree with a run."""
+    import jarvis_routines as M
+    return M.enabled()
+
+
 def _read_antislop():
     """The Anti-Slop filter's master switch (2026-10-28).
 
@@ -741,6 +748,7 @@ STATE_READERS = {
     "timeline_chats": lambda: _read_timeline("chats"),
     "timeline_habits": lambda: _read_timeline("habits"),
     "timeline_mood": lambda: _read_timeline("mood"),
+    "routines_enabled": _read_routines,
     "talk_to_type": _read_talk_to_type,
     "antislop": _read_antislop,
     "jarvis_calendar": _read_jarvis_calendar,
@@ -4010,6 +4018,9 @@ CARD_FREE_SWITCHES = frozenset({
     # The Jarvis calendar's switch hides or shows the owner's own events and
     # keeps every one of them: no card either way (2026-10-29).
     "jarvis_calendar",
+    # "Run routines by name" (2026-12-13): at once both ways, no card - every
+    # step of a routine keeps its own card when it runs, and OFF deletes nothing.
+    "routines_enabled",
 })
 
 #: The Settings place the owner is sent to for an ability with no switch. The
