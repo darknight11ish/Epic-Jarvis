@@ -646,6 +646,21 @@ object JarvisRuntime {
     }
 
     /**
+     * "Listen while my PC is off" / "don't listen while my PC is off" / the
+     * state question ([com.jarvis.client.voice.WakeAwayCommand], 2026-12-13).
+     * This phone's own switch, answered here so it works with the PC away and
+     * so a model answer can never toggle it.
+     */
+    fun wakeAwayCommand(change: com.jarvis.client.voice.WakeAwayCommand.Change): String {
+        val c = com.jarvis.client.voice.WakeAwayCommand
+        return when (change) {
+            com.jarvis.client.voice.WakeAwayCommand.Change.ASK -> c.stateLine(settings.wakeAway.value)
+            com.jarvis.client.voice.WakeAwayCommand.Change.ON -> { settings.setWakeAway(true); c.SAID_ON }
+            com.jarvis.client.voice.WakeAwayCommand.Change.OFF -> { settings.setWakeAway(false); c.SAID_OFF }
+        }
+    }
+
+    /**
      * "Turn on the phone's model" / "turn off local AI" / "is the phone's model
      * on?", typed in chat or said in Atlas Live
      * ([com.jarvis.client.localai.LocalAiCommand], the owner's ask of
@@ -685,6 +700,7 @@ object JarvisRuntime {
      */
     fun phoneLocalCommand(text: String?): String? {
         readMemoriesLocalCommand(text)?.let { return it }
+        com.jarvis.client.voice.WakeAwayCommand.command(text)?.let { return wakeAwayCommand(it) }
         val change = com.jarvis.client.localai.LocalAiCommand.command(text) ?: return null
         return localAiCommand(change)
     }
@@ -1362,6 +1378,12 @@ object JarvisRuntime {
             // phone's own, so the phone changes it - the same parser the typed
             // box uses, so the two surfaces cannot disagree.
             onReadMemoriesCommand = { change -> readMemoriesCommand(change) },
+            // "Listen while my PC is off" (2026-12-13): this phone's own switch.
+            onWakeAwayCommand = { change -> wakeAwayCommand(change) },
+            onStatusAnswered = { s ->
+                settings.wakeLastOn = s.wakeWordOn
+                settings.wakeLastThreshold = com.jarvis.client.voice.WakeRules.threshold(s)
+            },
             // "turn on the phone's model" / "turn off local AI" / the state
             // question, said in Atlas Live (2026-12-12): the switch is this
             // phone's own, so the phone changes it - the same parser the typed

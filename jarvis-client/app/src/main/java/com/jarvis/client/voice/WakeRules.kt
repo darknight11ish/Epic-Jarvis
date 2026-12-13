@@ -91,6 +91,45 @@ object WakeRules {
     fun stopWhileListening(answered: Boolean, status: VoiceStatus): String? =
         if (answered) mayListen(true, status) else null
 
+    /**
+     * Whether "Listen on this phone" may START now. Null means yes.
+     *
+     * With an answer from the PC this is [mayListen], as it always was. Without
+     * one, it may start only when the owner's "Listen while my PC is off" is on
+     * ([allowAway], the owner's answer of 2026-12-13) AND "Hey Atlas" was ON the
+     * last time the PC answered ([lastKnownOn]) - so a switch the owner turned
+     * off is never overridden by an outage. It then listens in outage mode:
+     * [mayPost] refuses every clip until the PC answers again, and the first
+     * answer that says "off" stops it ([stopWhileListening]).
+     */
+    fun mayStart(answered: Boolean, status: VoiceStatus, allowAway: Boolean, lastKnownOn: Boolean): String? = when {
+        answered -> mayListen(true, status)
+        !allowAway -> mayListen(false, status)
+        !lastKnownOn -> AWAY_LAST_OFF
+        else -> null
+    }
+
+    /** Whether to offer "Listen on this phone" at all: the PC says on, or it may start while away. */
+    fun offerListen(pcOn: Boolean, pcUnknown: Boolean, allowAway: Boolean, lastKnownOn: Boolean): Boolean =
+        pcOn || (pcUnknown && allowAway && lastKnownOn)
+
+    /** The setting's name, the same words on the switch, in chat and in Live. */
+    const val AWAY_NAME = "Listen while my PC is off"
+
+    /** What the setting does now, in one plain sentence. */
+    fun describeAway(on: Boolean): String = if (on) {
+        "On: this phone can start listening for \"Hey Atlas\" while your PC can't be reached, " +
+            "if it was on the last time your PC answered. Nothing is sent until your PC is back."
+    } else {
+        "Off: this phone waits for your PC to answer before it starts listening. It still keeps " +
+            "listening through a short outage once it has started."
+    }
+
+    /** Refused while away: the PC's switch was off when it last answered. */
+    const val AWAY_LAST_OFF =
+        "Your PC can't be reached, and \"Hey Atlas\" was off the last time it answered, so this " +
+            "phone can't start listening until your PC is back."
+
     /** How long until the next status read while listening: soon during an outage, so it recovers quickly. */
     fun checkEveryMs(answered: Boolean): Long = if (answered) STATUS_EVERY_MS else OUTAGE_RETRY_MS
 

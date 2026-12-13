@@ -1328,6 +1328,7 @@ class MainActivity : FragmentActivity() {
         val phoneListening by WakeWordService.state.collectAsState()
         val interruptChoice by JarvisRuntime.settings.interrupt.collectAsState()
         val oneMomentOn by JarvisRuntime.settings.oneMoment.collectAsState()
+        val wakeAwayOn by JarvisRuntime.settings.wakeAway.collectAsState()
         val heardSoundOn by JarvisRuntime.settings.heardSound.collectAsState()
         val hapticLevelNow by JarvisRuntime.settings.hapticLevel.collectAsState()
         // "Stop speaking when I press the mic" - this phone's own switch, ON by
@@ -1454,6 +1455,10 @@ class MainActivity : FragmentActivity() {
             voiceCheck = voiceCheckOn,
             onVoiceCheck = { on -> lifecycleScope.launch { JarvisRuntime.setVoiceCheck(on) } },
             voiceCheckNotice = voiceCheckNotice,
+            // "Listen while my PC is off" (2026-12-13): this phone's own switch.
+            wakeAway = wakeAwayOn,
+            onWakeAway = { on -> JarvisRuntime.settings.setWakeAway(on) },
+            wakeLastOn = remember(voiceStatus, wakeAwayOn) { JarvisRuntime.settings.wakeLastOn },
         )
         // Call recording (2026-11-04), beside the other voice settings: the one
         // place to arm and disarm it, and the line that says what it is doing.
@@ -5299,7 +5304,9 @@ class MainActivity : FragmentActivity() {
      */
     private fun startPhoneListening(): String? {
         val voice = JarvisRuntime.voice
-        WakeRules.mayListen(voice.answered.value, voice.status.value)?.let { return it }
+        val st = JarvisRuntime.settings
+        WakeRules.mayStart(voice.answered.value, voice.status.value, st.wakeAway.value, st.wakeLastOn)
+            ?.let { return it }
         if (!voice.recorder.hasPermission()) {
             micGrantedCallback = null
             micPermission.launch(Manifest.permission.RECORD_AUDIO)
