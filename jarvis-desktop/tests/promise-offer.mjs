@@ -1,5 +1,5 @@
 // Reminder offers for a promise in chat (src/promise-offer.js; the PC's
-// jarvis_promise.py; JARVIS-API.md section 243). Plain Node, no browser:
+// jarvis_promise.py; JARVIS-API.md "Reminder offers for a promise in chat"). Plain Node, no browser:
 // the helpers, the offer line driven with stand-in elements, and the wiring
 // from the bar and the Brain to the Rust commands and the permission sets.
 import assert from "node:assert/strict";

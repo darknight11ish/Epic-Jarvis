@@ -1,5 +1,6 @@
 /* Reminder offers for a promise made in chat (2026-12-13; the PC's
- * jarvis_promise.py, POST /api/promise; JARVIS-API.md section 243).
+ * jarvis_promise.py, POST /api/promise; JARVIS-API.md
+ * "Reminder offers for a promise in chat").
  *
  * "I'll send Sam the file Friday": after the owner sends a TYPED line, the
  * bar asks the PC whether it holds a promise. The PC reads that one line with

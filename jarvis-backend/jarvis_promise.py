@@ -3,7 +3,8 @@ reminder when the owner makes a promise in chat. It sets nothing up itself.
 
 NEW MODULE, shipped whole. It needs no patch: the ready plug-in
 plugins/ready/promise-offer names it, and install() wraps the handler the
-same way jarvis_task_board.install does. docs/JARVIS-API.md section 243.
+same way jarvis_task_board.install does. docs/JARVIS-API.md, "Reminder
+offers for a promise in chat".
 
 THE OWNER'S CHOICE (2026-12-13, the noticing-gaps review, fix 6; the owner
 picked "All three"): when the owner's own words promise to do something on a

@@ -1,6 +1,6 @@
 //! Reminder offers for a promise made in chat (2026-12-13; backend
 //! `jarvis_promise.py`, the ready plug-in `promise-offer`; JARVIS-API.md
-//! section 243).
+//! "Reminder offers for a promise in chat").
 //!
 //! When the owner types "I'll send Sam the file Friday" in the Jarvis bar,
 //! the bar asks the PC whether that line holds a promise. The PC reads it

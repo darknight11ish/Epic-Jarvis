@@ -43260,7 +43260,7 @@ box and are never a chat turn. At most 8 pieces and 60 seconds in all. Nothing i
 phone's disk, and nothing is sent until that tap.
 
 
-## 243. Reminder offers for a promise in chat (added 2026-12-13)
+## Reminder offers for a promise in chat (2026-12-13)
 
 The noticing-gaps handoff's third pick. In `backend/jarvis_promise.py`, a ready plug-in (`plugins/ready/promise-offer/`); no patch. When the owner types a line that promises something on a day ("I'll send Sam the file on Friday"), Atlas asks once, under the answer: "Want a reminder at 9am on Friday to send Sam the file?" with **Remind me** and **Not now**. Nothing is set up until the owner taps Remind me.
 
