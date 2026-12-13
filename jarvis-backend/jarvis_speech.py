@@ -2707,6 +2707,13 @@ def _deciding_model(verdict, embedder) -> str:
     return str(getattr(embedder, "name", "") or "")
 
 
+def _session_trusted(verdict) -> bool:
+    """Is this clip covered by an Atlas Live session the owner opened
+    (`_SessionTrusted`)? Enough for an ordinary remembered fact to be read
+    aloud; never enough for a private or sensitive one."""
+    return str(getattr(verdict, "mode", "") or "") == "session"
+
+
 def _really_checked(verdict, *, very: bool = False) -> bool:
     """Did the owner's voice pass a real check - not broad mode, which lets
     every voice in - and, with `very`, at the very strict setting?"""
@@ -3914,7 +3921,18 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
                   # check (the owner's decision, 2026-09-24).
                   private_aloud=(_private_aloud() and _really_checked(verdict, very=True)
                                  and trusted),
-                  memory_aloud=_memory_aloud() and _really_checked(verdict) and trusted,
+                  # An ordinary remembered fact is read aloud in a Live session
+                  # the owner opened, even one whose trigger needed no voice
+                  # check (`_SessionTrusted`, mode "session"). The owner's
+                  # report of 2026-12-13: Live kept answering only "That answer
+                  # used things I remember, so it's on your screen" - "it should
+                  # just read it out loud unless I specify otherwise". The
+                  # "keep them on screen" setting (`_memory_aloud`) and the
+                  # hands-free trust still decide; a SENSITIVE fact (health,
+                  # money, passwords) still needs a real check below.
+                  memory_aloud=(_memory_aloud() and trusted
+                                and (_really_checked(verdict)
+                                     or _session_trusted(verdict))),
                   sensitive_aloud=(_sensitive_aloud() and _really_checked(verdict)
                                    and trusted),
                   # An answer about the screen is read aloud like a web

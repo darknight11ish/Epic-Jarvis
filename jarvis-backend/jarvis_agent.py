@@ -22840,7 +22840,17 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # the NEXT answer says the one owed line, once. Nothing is said when no
     # card expired while this backend ran, and a broken gate module costs the
     # line only.
-    say_owed_expired_notice(tell_owner)
+    #
+    # NOT in a spoken turn (the field test of 2026-12-12): a voice question -
+    # the talk button, "Hey Atlas" or Atlas Live - is answered out loud, and a
+    # stale "Timed out: ..." about an older card was glued onto the fresh Live
+    # answer and READ ALOUD. The line stays owed, so the next typed answer
+    # still says it once; both apps show the card's own timed-out state
+    # meanwhile. And the model's words that follow it start a new paragraph,
+    # as after every other held sentence here (`said["gap"]`), instead of
+    # running on with no space after its full stop.
+    if not watch.spoken and say_owed_expired_notice(tell_owner):
+        said["gap"] = True
 
     # "Stop everything" (jarvis_stop_all.py): this answer's mark. A press
     # after it refuses every tool call the answer makes from then on.
