@@ -30,7 +30,7 @@ import com.jarvis.client.net.NotificationStyle
  * ([ApprovalNotifier.CHANNEL_ID], `jarvis_approval`): an alarm or an urgent
  * "tell me when" goes on `jarvis_alarm` instead. It is a channel that makes a
  * sound, with the same lock-screen rule an approval has: the locked screen
- * shows only what KIND of thing is due ("Jarvis: a reminder is due."), never
+ * shows only what KIND of thing is due ("Atlas: a reminder is due."), never
  * its words; the words need the phone unlocked. While App lock or "Hide
  * memory lists and chat history" is on, the notification itself says only the
  * kind, too - the caller decides that
