@@ -3,6 +3,7 @@ package com.jarvis.client.net
 import android.os.SystemClock
 import android.util.Log
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
@@ -111,8 +112,19 @@ class EventStream(private val api: JarvisApi) {
         //
         // The Response is still closed in the loop's `finally`, which is what
         // releases the connection back to the pool on a normal end.
+        //
+        // And it is started UNDISPATCHED, so it is already inside its `try`
+        // before the loop below opens anything (DEF-087). Started the default
+        // way it was only QUEUED on Dispatchers.IO, and a coroutine cancelled
+        // before its first dispatch never runs its body at all - so on a busy
+        // CI runner, where the pool had not got to it by the time the
+        // collector was cancelled, the `finally` never ran, nothing cancelled
+        // the Call, and the read stayed parked for as long as the server held
+        // the body. That is the twice-seen "cancelling left the stream
+        // coroutine running" flake, and it was a real gap, not just a slow
+        // test: a phone under load could hit it too.
         val live = AtomicReference<Call?>(null)
-        launch(Dispatchers.IO) {
+        launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
             try {
                 awaitCancellation()
             } finally {

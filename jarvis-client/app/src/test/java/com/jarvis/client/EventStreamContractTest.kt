@@ -3,6 +3,7 @@ package com.jarvis.client
 import com.jarvis.client.net.EventStream
 import com.jarvis.client.net.JarvisApi
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -19,7 +20,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * The event stream against a server that speaks SSE.
@@ -231,6 +235,67 @@ class EventStreamContractTest {
         // keeps reconnecting is the double-connection bug in slow motion.
         val afterCancel = server.takeRequest(8, TimeUnit.SECONDS)
         assertEquals("a cancelled stream reconnected anyway", null, afterCancel)
+    }
+
+    /**
+     * DEF-087, made deterministic: cancelling must close the socket even when
+     * Dispatchers.IO is too busy to have started the closer yet.
+     *
+     * The test above flaked twice on CI, and the cause was a real gap rather
+     * than a slow runner: the coroutine that cancels the Call was launched the
+     * default way, which only QUEUES it, and a coroutine cancelled before its
+     * first dispatch never runs its body - so its `finally` never ran and the
+     * read stayed parked. Here every IO thread is held busy until after the
+     * cancel, which forces exactly that order every time. Before the fix this
+     * fails on every run; with the closer started undispatched it passes.
+     *
+     * The collector runs on a thread of its own so that it does not need the
+     * IO pool to get as far as the blocking read.
+     */
+    @Test
+    fun cancellingClosesTheConnectionEvenWhenTheIoPoolIsBusy() = runBlocking {
+        holdBodyOpen = true
+        val ioLimit = System.getProperty("kotlinx.coroutines.io.parallelism")?.toIntOrNull()
+            ?: maxOf(64, Runtime.getRuntime().availableProcessors())
+        val release = CountDownLatch(1)
+        val started = AtomicInteger(0)
+        val busy = CoroutineScope(Dispatchers.IO)
+        val own = Executors.newSingleThreadExecutor()
+        try {
+            repeat(ioLimit) {
+                busy.launch {
+                    started.incrementAndGet()
+                    // Bounded, so a failure here can never leave the pool held
+                    // for the rest of the run.
+                    release.await(30, TimeUnit.SECONDS)
+                }
+            }
+            assertTrue(
+                "could not occupy every IO thread (${started.get()} of $ioLimit started)",
+                waitFor(10_000) { started.get() >= ioLimit },
+            )
+
+            val collector = CoroutineScope(own.asCoroutineDispatcher()).launch {
+                stream.connect(lastEventId = null, onResumePoint = {}).collect { }
+            }
+            assertNotNull("the stream never connected", server.takeRequest(20, TimeUnit.SECONDS))
+            collector.cancel()
+            // Only now may the IO pool run anything, so the closer meets a
+            // collector that is already cancelled.
+            release.countDown()
+
+            val endedInTime = withTimeoutOrNull(15_000) {
+                collector.join()
+                true
+            }
+            assertTrue(
+                "cancelling left the stream coroutine running while the IO pool was busy",
+                endedInTime == true,
+            )
+        } finally {
+            release.countDown()
+            own.shutdownNow()
+        }
     }
 
     private suspend fun waitFor(timeoutMs: Long = 45_000, cond: () -> Boolean): Boolean =

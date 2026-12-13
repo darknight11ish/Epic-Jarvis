@@ -435,6 +435,8 @@ TITLES = {
     "office_create_file": "make a new spreadsheet, document or slide file",
     # Turning a recording into a new transcript file beside it (2026-12-12).
     "recording_transcript_write": "turn a recording into a transcript file",
+    # Putting the Python packages back to before the last tool update (2026-12-13).
+    "tool_update_undo": "undo the last tool update",
 }
 
 #: The SHORT words on a card, keyed on the same action names as TITLES - what
@@ -712,6 +714,8 @@ SUMMARY = {
     "office_create_file": "make a new spreadsheet, document or slide file",
     # Turning a recording into a new transcript file beside it (2026-12-12).
     "recording_transcript_write": "turn a recording into a transcript file",
+    # Putting the Python packages back to before the last tool update (2026-12-13).
+    "tool_update_undo": "undo the last tool update",
 }
 
 #: The most words a summary may be. Long enough for the honest ones above
@@ -767,6 +771,8 @@ REPLACE_NOTES = {
     "app_merge_change": ("writes the change shown on the card into the app's files; "
                         "the older version stays in the app's git history, but "
                          "there is no Undo button for it yet"),
+    "tool_update_undo": ("puts the Python packages Atlas runs on back to the versions "
+                         "the card lists; updating them again is the way back"),
 }
 
 #: For a card that marks itself in its DETAIL (a module saying "this one
