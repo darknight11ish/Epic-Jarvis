@@ -103,7 +103,7 @@ def reset():
     for child in list(VAULT.iterdir()):
         if child.name != ".obsidian":
             shutil.rmtree(child, ignore_errors=True) if child.is_dir() else child.unlink()
-    shutil.rmtree(T.store_root(), ignore_errors=True)
+    shutil.rmtree(_TMP / "config" / "atlas-trash", ignore_errors=True)  # T.store_root(), inside _TMP
     for child in list(FOLDER.iterdir()):
         shutil.rmtree(child, ignore_errors=True) if child.is_dir() else child.unlink()
     E._reset_for_tests()
@@ -112,6 +112,10 @@ def reset():
         T._LAST.clear()
     AUDIT.clear()
     TIERS.clear()
+
+
+check("the test's trash store is inside its own temp folder",
+      T.store_root() == _TMP / "config" / "atlas-trash", T.store_root())
 
 
 def note(rel, text="hello"):
@@ -290,6 +294,10 @@ note("Later.md")
 delete_notes(["Due.md", "Later.md"])
 due_id = by_name("Due.md")["id"]
 back_date(due_id, 29.5)
+got = T.sweep(now=time.time() + 2 * DAY, notify=lambda n: False)
+check("a heads-up that could not be sent marks nothing and deletes nothing",
+      got["deleted"] == 0 and not by_name("Due.md")["heads_up_sent"]
+      and (VAULT / ".trash" / "Due.md").is_file(), got)
 sent = []
 got = T.sweep(notify=lambda n: sent.append(n) or True)
 check("an item due within a day gets ONE heads-up", got == {"warned": 1, "deleted": 0} and sent == [1], got)
@@ -494,6 +502,9 @@ res, it = said_for("empty Atlas's trash")
 check("chat: emptying raises the card, and a no deletes nothing",
       res is not None and by_name("Groceries.md") is not None, res and res.reply)
 T._gate, T._spawn = _old_gate, _old_spawn
+res, it = said_for("restore Grocer from the trash")
+check("chat: part of a name is never acted on, it is said",
+      res is not None and "Did you mean" in res.reply and by_name("Groceries.md") is not None, res and res.reply)
 res, it = said_for("restore Groceries from the trash")
 check("chat: restore by name puts it back",
       res is not None and (VAULT / "Groceries.md").exists() and by_name("Groceries.md") is None,

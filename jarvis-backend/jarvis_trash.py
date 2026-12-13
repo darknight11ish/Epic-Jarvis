@@ -740,7 +740,15 @@ def _move_no_overwrite(src: Path, dst: Path) -> None:
 
 
 def restore(item_id: str, *, now: Optional[float] = None) -> tuple:
-    """Put one item back where it came from. No card; never overwrites."""
+    """Put one item back where it came from. No card; never overwrites.
+
+    Held under the store lock, like the hourly sweep and the card's deletes, so a
+    sweep can never delete an item halfway through being restored."""
+    with _LOCK:
+        return _restore(item_id, now=now)
+
+
+def _restore(item_id: str, *, now: Optional[float] = None) -> tuple:
     rows, why = items(now=now)
     item = _find(str(item_id or ""), rows)
     if item is None:
@@ -930,6 +938,10 @@ def request_delete(body, *, gate: Optional[Callable] = None, tier_of=None, spawn
             return _end_card(pid, "refused", f"The approval gate failed ({type(exc).__name__}), so nothing was deleted.")
         if getattr(v, "tier", "ask") != "ask" or not _person_said_yes(v):
             return _end_card(pid, *_verdict_words(v))
+        with _LOCK:
+            return _delete_after_yes(pid)
+
+    def _delete_after_yes(pid: str) -> None:
         now_rows, _w = items()
         now_pick = [r for r in now_rows if r["id"] in {e[0] for e in expected}]
         changed = sorted((r["id"], r["full"], int(r.get("bytes") or 0)) for r in now_pick) != expected
@@ -1128,9 +1140,13 @@ def request_keep(body, *, gate: Optional[Callable] = None, tier_of=None, spawn=N
             return _end_card(pid, "refused", f"The approval gate failed ({type(exc).__name__}), so nothing was changed.")
         if getattr(v, "tier", "ask") != "ask" or not _person_said_yes(v):
             return _end_card(pid, *_verdict_words(v))
-        if settings() != old:
-            return _end_card(pid, "failed", "The keep times changed while the card waited, so nothing "
-                                            "was changed. Ask again.")
+        with _LOCK:
+            if settings() != old:
+                return _end_card(pid, "failed", "The keep times changed while the card waited, so nothing "
+                                                "was changed. Ask again.")
+            return _keep_after_yes(pid)
+
+    def _keep_after_yes(pid: str) -> None:
         try:
             _apply_keep(new_conf, item_keeps, time.time())
         except Exception as exc:                            # noqa: BLE001
@@ -1180,40 +1196,51 @@ def sweep(*, now: Optional[float] = None, notify: Optional[Callable[[int], bool]
     stamp = time.time() if now is None else float(now)
     notify = notify or _send_notice
     try:
-        rows, _why = items(now=stamp)
-        conf = settings()
-        warn, due = [], []
-        for r in rows:
-            if not r.get("by_atlas"):
-                continue
-            d = due_at(r, conf)
-            if d is None:
-                continue
-            sent = r.get("heads_up_at")
-            if not sent:
-                if d <= stamp + HEADS_UP_S:
-                    warn.append(r)
-                continue
-            if stamp >= max(d, float(sent) + HEADS_UP_S):
-                due.append(r)
-        if warn:
-            for r in warn:
-                _update_item(r["id"], heads_up_at=stamp)
-            if not notify(len(warn)):
-                _audit("trash.heads_up_failed", {"count": len(warn)})
-            _audit("trash.heads_up", {"count": len(warn)})
-        deleted = 0
-        for r in due:
-            if _unlink_item(r):
-                _forget([r["id"]])
-                deleted += 1
-                _audit("trash.auto_deleted", {
-                    "id": r["id"], "type": r.get("type"), "bytes": int(r.get("bytes") or 0),
-                    "age_days": max(0, int((stamp - float(r.get("deleted_at") or stamp)) // DAY_S))})
-        return {"warned": len(warn), "deleted": deleted}
+        # Under the store lock: a restore or a longer keep time is never half-seen.
+        with _LOCK:
+            return _sweep(stamp, notify)
     except Exception as exc:                                # noqa: BLE001
         _audit("trash.sweep_failed", {"why": type(exc).__name__})
         return {"warned": 0, "deleted": 0}
+
+
+def _sweep(stamp: float, notify: Callable[[int], bool]) -> dict:
+    """The sweep itself, called with the store lock held."""
+    rows, _why = items(now=stamp)
+    conf = settings()
+    warn, due = [], []
+    for r in rows:
+        if not r.get("by_atlas"):
+            continue
+        d = due_at(r, conf)
+        if d is None:
+            continue
+        sent = r.get("heads_up_at")
+        if not sent:
+            if d <= stamp + HEADS_UP_S:
+                warn.append(r)
+            continue
+        if stamp >= max(d, float(sent) + HEADS_UP_S):
+            due.append(r)
+    if warn:
+        if notify(len(warn)):
+            # The day's wait starts only once the heads-up really went out.
+            for r in warn:
+                _update_item(r["id"], heads_up_at=stamp)
+            _audit("trash.heads_up", {"count": len(warn)})
+        else:
+            # Not sent: nothing is marked, so nothing can go without a
+            # heads-up; the next hourly look tries again.
+            _audit("trash.heads_up_failed", {"count": len(warn)})
+    deleted = 0
+    for r in due:
+        if _unlink_item(r):
+            _forget([r["id"]])
+            deleted += 1
+            _audit("trash.auto_deleted", {
+                "id": r["id"], "type": r.get("type"), "bytes": int(r.get("bytes") or 0),
+                "age_days": max(0, int((stamp - float(r.get("deleted_at") or stamp)) // DAY_S))})
+    return {"warned": len(warn), "deleted": deleted}
 
 
 def ensure_job(sched=None) -> str:
@@ -1262,13 +1289,16 @@ def find_by_name(name: str, rows: list) -> tuple:
         return None, "Say which item, by its name."
     exact = [r for r in rows if r.get("name", "").casefold() == want
              or os.path.splitext(r.get("name", ""))[0].casefold() == want]
+    if len(exact) == 1:
+        return exact[0], ""
     hits = exact or [r for r in rows if want in r.get("name", "").casefold()]
     if not hits:
         return None, f'Nothing called "{name}" is in the trash.'
+    names = ", ".join(f'"{r.get("name")}"' for r in hits[:5])
     if len(hits) > 1:
-        names = ", ".join(f'"{r.get("name")}"' for r in hits[:5])
         return None, f'{len(hits)} things in the trash match "{name}" ({names}). Say the whole name.'
-    return hits[0], ""
+    # A part of a name is never acted on: the one close match is said, not guessed.
+    return None, f'Nothing in the trash is called exactly "{name}". Did you mean {names}? Say the whole name.'
 
 
 def chat_summary(*, now: Optional[float] = None) -> str:
