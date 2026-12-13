@@ -13065,16 +13065,16 @@ object JarvisRuntime {
      */
     suspend fun restoreHistory(chatId: String): com.jarvis.client.net.ChatLog.Restore {
         val words = com.jarvis.client.net.ChatLog
-        actionBlocker()?.let { return words.Restore(false, said = it) }
+        actionBlocker()?.let { return com.jarvis.client.net.ChatLog.Restore(false, said = it) }
         if (privateListsHidden) {
-            return words.Restore(false, said = com.jarvis.client.net.ChatTags.FILED_HIDDEN)
+            return com.jarvis.client.net.ChatLog.Restore(false, said = com.jarvis.client.net.ChatTags.FILED_HIDDEN)
         }
         if (!com.jarvis.client.net.ChatHistory.validConversationId(chatId)) {
-            return words.Restore(false, said = words.ARCHIVE_GONE)
+            return com.jarvis.client.net.ChatLog.Restore(false, said = words.ARCHIVE_GONE)
         }
         return when (val r = api.historyRestore(words.restoreBody(chatId))) {
             is ApiResult.Ok -> words.restoreAnswer(r.value.first, r.value.second)
-            is ApiResult.Failed -> words.Restore(
+            is ApiResult.Failed -> com.jarvis.client.net.ChatLog.Restore(
                 false,
                 said = if (r.error == ApiError.NotFound) words.RESTORE_OLD_PC
                 else "The chat was not brought back. " + describe(r.error),
