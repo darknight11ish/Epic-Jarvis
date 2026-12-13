@@ -1019,6 +1019,23 @@ def phrase(text) -> Optional[tuple]:
     return None
 
 
+def wake_alone_starts() -> bool:
+    """Does a plain "Hey Atlas", with nothing after it, start Atlas Live?
+
+    `[live] wake_alone_starts` (the owner's choice of 2026-12-13: "Plain 'Hey
+    Atlas' opens Live", with a way back in Settings and by chat - the row
+    `live_wake_alone_starts` in jarvis_limits.py). ON by default; "off" brings
+    back the older behaviour, where a plain "Hey Atlas" only listens for one
+    sentence. It changes WHICH words start Live, never how sure Atlas must be
+    that it was the owner: jarvis_speech.hear() still starts Live only from a
+    clip that passed the owner check AND was long enough to be a full command
+    check, exactly like "Hey Atlas, let's talk"."""
+    v = _live_cfg("wake_alone_starts", True)
+    if isinstance(v, bool):
+        return v
+    return str(v).strip().lower() not in ("off", "false", "no", "0")
+
+
 # --------------------------------------------------------------------------
 #   The session
 # --------------------------------------------------------------------------

@@ -1285,6 +1285,31 @@ def set_pc_quiet_hours(on: bool, *, peer=None, local=None) -> Outcome:
     return _set_notify("pc_quiet_hours", on, peer=peer, local=local)
 
 
+#: The `jarvis_limits` row for "a plain Hey Atlas starts Atlas Live".
+LIVE_WAKE_ALONE_LIMIT_KEY = "live_wake_alone_starts"
+
+
+def set_live_wake_alone_starts(on: bool, *, peer=None, local=None) -> Outcome:
+    """Whether a plain "Hey Atlas" starts Atlas Live (the owner's choice of
+    2026-12-13, changeable "in settings and through chat").
+
+    `jarvis_limits.change`, the same function both apps' Live rows POST to.
+    No card either way (the row's own comment says why): it only changes which
+    words start Live, never the owner check that must pass first."""
+    try:
+        import jarvis_limits as JL
+    except Exception:
+        return _missing("the plain \"Hey Atlas\" switch")
+    if JL.find(LIVE_WAKE_ALONE_LIMIT_KEY) is None:
+        return _missing("the plain \"Hey Atlas\" switch")
+    code, out = JL.change({"key": LIVE_WAKE_ALONE_LIMIT_KEY, "value": bool(on)},
+                          peer=peer, local=local)
+    return _say(code, out, on_ok=(
+        "Done - a plain \"Hey Atlas\" now starts Atlas Live." if on else
+        "Done - a plain \"Hey Atlas\" now listens for one sentence. "
+        "\"Hey Atlas, let's talk\" still starts Live."))
+
+
 def set_humor(on: bool, *, peer=None, local=None) -> Outcome:
     """The humour switch: `jarvis_manner.handle_set({"humor": ...})`, the same
     function Settings calls. At once either way - it changes wording only.
@@ -2958,6 +2983,21 @@ BOOL_SETTINGS: tuple = (
                ("quiet hours", "the quiet hours", "quiet hours on the pc",
                 "the pc's quiet hours"),
                "notifications", set_pc_quiet_hours),
+    # A plain "Hey Atlas" starts Atlas Live (2026-12-13): "turn off plain hey
+    # atlas starting live" goes back to one sentence. Its control is a ROW in
+    # the Limits card on both apps (jarvis_limits' `live_wake_alone_starts`),
+    # not a section switch, so section None - like `antislop`: with "limits"
+    # it would become that card's ONLY switch, and "turn on limits and
+    # frequency" would have flipped it.
+    BoolSetting("live_wake_alone_starts",
+               ("plain hey atlas starting live", "plain hey atlas opening live",
+                "hey atlas starting live", "hey atlas opening live",
+                "hey atlas on its own starting live",
+                "starting live with just hey atlas",
+                "opening live with just hey atlas",
+                "a plain hey atlas starts live",
+                "a plain hey atlas opens live"),
+               None, set_live_wake_alone_starts),
     # "Occasional light humour in answers" (settings.html id="mn-humor").
     # Wording only: it never changes what Jarvis does, so no card either way.
     BoolSetting("humor",

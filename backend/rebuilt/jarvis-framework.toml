@@ -2577,6 +2577,9 @@ hold_words = "off"
 hold_s = 120
 think_hold_s = 0
 say_failures = "off"
+# A plain "Hey Atlas" starts Atlas Live (2026-12-13, the owner's choice). "off"
+# goes back to listening for one sentence. Settings row: live_wake_alone_starts.
+wake_alone_starts = "on"
 # The persistent-stream switch (Slice G design, docs/DESIGN-PHONE-LIVE-STREAM.md,
 # 2026-10-21). OFF by default, and a missing key or a missing [live] table is
 # also OFF - never read as permission. This slice freezes the contract only:

@@ -551,6 +551,11 @@ def _read_search(flag: str):
     return M.settings().get(flag) is True
 
 
+def _read_live_wake_alone():
+    import jarvis_live as LV
+    return bool(LV.wake_alone_starts())
+
+
 def _read_notify(flag: str):
     import jarvis_limits as M
     limit = M.find(flag)
@@ -763,6 +768,9 @@ STATE_READERS = {
     # still unfinished. Read through the same limits row the card writes.
     "pc_setup_notification": lambda: _read_notify("notif_setup"),
     "pc_quiet_hours": lambda: _read_notify("notif_quiet_enabled"),
+    # A plain "Hey Atlas" starts Atlas Live (2026-12-13): the reader the wake
+    # path itself uses, so the answer is the value Atlas acts on.
+    "live_wake_alone_starts": _read_live_wake_alone,
     "humor": _read_humor,
     "voice_follows_face": _read_voice_follows_face,
     "better_voice": _read_better_voice,
@@ -4010,6 +4018,9 @@ CARD_FREE_SWITCHES = frozenset({
     # The Jarvis calendar's switch hides or shows the owner's own events and
     # keeps every one of them: no card either way (2026-10-29).
     "jarvis_calendar",
+    # Which words start Atlas Live, never the owner check that must pass
+    # first: no card either way (2026-12-13).
+    "live_wake_alone_starts",
 })
 
 #: The Settings place the owner is sent to for an ability with no switch. The

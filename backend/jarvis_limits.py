@@ -759,6 +759,21 @@ LIMITS: tuple = (
           app="both", on_text="on", off_text="off",
           note="Off by default. When on, Live says a short fixed sentence if it "
                "could not get an answer, instead of staying silent."),
+    # A PLAIN "HEY ATLAS" STARTS LIVE (the owner's choice of 2026-12-13, with a
+    # way back "in settings and through chat"). `[live].wake_alone_starts` is the
+    # key `jarvis_live.wake_alone_starts()` reads. ON by default; OFF is the
+    # older behaviour (a plain "Hey Atlas" listens for one sentence and goes
+    # back to waiting). Neither direction loosens anything, so no card: it only
+    # changes which words start Live. Live still starts only from a clip that
+    # passed the owner check and was long enough for a full check - the same
+    # bar "Hey Atlas, let's talk" already has - and the hands-free Live setting
+    # (button start only) still refuses it.
+    Limit("live_wake_alone_starts", "live", "wake_alone_starts",
+          "A plain \"Hey Atlas\" starts Atlas Live", "bool", True,
+          app="both", on_text="on", off_text="off",
+          note="On by default. When off, a plain \"Hey Atlas\" listens for one "
+               "sentence instead, and \"Hey Atlas, let's talk\" still starts "
+               "Live."),
     # HOW LONG LIVE WAITS FOR YOU TO FINISH TALKING (2026-12-12, the owner's
     # "everything adjustable in settings"). `[live].max_pause_ms` was already
     # read by `jarvis_live.live_limits()` (500..4000, 1500 by default) and sent
