@@ -43324,6 +43324,19 @@ The PC does the speech-to-text on the whole clip and answers with words only; th
 box and are never a chat turn. At most 8 pieces and 60 seconds in all. Nothing is stored on the
 phone's disk, and nothing is sent until that tap.
 
+## 242. One-button clipboard push (added 2026-12-12)
+
+KDE Connect idea 3 (ideas only). In `backend/jarvis_devices.py`. Not a synced clipboard: text moves only when a person presses a button, waits in ONE holding slot per direction, and reaches the other device's clipboard only when a person presses Copy there.
+
+- **`POST /api/clip/push`** `{"text"}` - a phone's button (device key only; `400 not_a_device` otherwise). Lands in the PC's slot. **200** `{"ok", "chars"}`; **400** `bad_request` / `empty` / `too_long` (20,000 characters) / `bad_text` (a NUL).
+- **`POST /api/clip/send`** `{"text"}` - the PC's button (this PC only, else `403 pc_only`). Same checks. Lands in the phone's slot.
+- **`GET /api/clip/inbox`** - what is held for the phone: `{"ok", "has": false}` or `{"ok", "has": true, "chars", "at", "expires_in", "text"}`. **`GET /api/clip/held`** - what a phone sent, the same shape plus `from` (PC only).
+- **`POST /api/clip/clear`** `{"which": "to_phone" | "from_phone"}` - the PC may clear either; a phone only `to_phone`.
+- **Privacy:** memory only (never the registry), forgotten after ten minutes (`CLIP_TTL_S`) or on restart; the audit lines `devices.clip_push` / `devices.clip_send` carry a device id and a length, never text. No approval card: the text lands in a slot, never on a clipboard.
+- **Switches** (section 239), on by default: `clip_send` (`/api/clip/push`) and `clip_receive` (`/api/clip/inbox`, `/api/clip/clear`). A switched-off one answers 423 `ability_off`.
+- **Desktop:** Settings, Devices, Clipboard (`devices_clip`, five fixed actions; Send reads this PC's clipboard in Rust and is held on a stale link; Copy writes a private copy). **Phone:** Settings, Clipboard (`ClipboardPlate.kt`; reads the phone's clipboard only on the button press; Copy marks the text sensitive).
+- **Tests:** `backend/test_devices.py` (`t_clipboard_push_one_button`), `jarvis-desktop/tests/devices.mjs`, `DevicesTest.kt`. **Not field-tested on a real phone.**
+
 ## 243. The workout coach: your training style (2026-12-12)
 
 Step 1 of 7 of the owner's workout coach. It keeps **the owner's own description of how they train**, in their own words, and the few settings the later steps read. There is no built-in plan, no score, no card, and nothing here is ever learned as a fact (`backend/test_workout.py` proves it with `backend/test_learning_exclusion.py`'s helpers). New module `backend/jarvis_workout.py`, installed by the drop-in folder `plugins/ready/workout`; no patch and no gate row.
