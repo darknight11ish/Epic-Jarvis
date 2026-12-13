@@ -1,0 +1,66 @@
+/*
+ * Visual cards (visual-card.js; the owner's choice of 2026-12-08). Every colour
+ * is a theme token from theme.css, so all three themes reach it
+ * (scripts/check-tokens.py lists this sheet). Colour is never the only signal:
+ * the current flowchart step is also drawn with a thicker outline and named in
+ * words under the picture.
+ */
+.vc-card {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-chip);
+  background: var(--surface-1);
+  color: var(--text);
+  max-width: 600px;
+}
+.vc-title { margin: 0; font-size: var(--text-sm); font-weight: 600; }
+.vc-count, .vc-side, .vc-hint, .vc-note { margin: 0; font-size: var(--text-xs); color: var(--text-muted); }
+.vc-face, .vc-step, .vc-value { margin: 0; }
+.vc-value:empty { display: none; }
+.vc-flashcard {
+  display: grid;
+  gap: 6px;
+  min-height: 88px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-chip);
+}
+.vc-face.is-back { font-style: italic; }
+.vc-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.vc-btn {
+  font: inherit;
+  font-size: var(--text-xs);
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-chip);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+.vc-btn[aria-pressed="true"] { border-color: var(--accent); }
+.vc-btn:disabled { color: var(--text-muted); cursor: default; }
+.vc-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+.vc-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.vc-axis { stroke: var(--border); stroke-width: 1; }
+.vc-bar, .vc-dot { fill: var(--accent); }
+.vc-line { fill: none; stroke: var(--accent); stroke-width: 2; }
+.vc-hit { fill: transparent; }
+.vc-mark { cursor: pointer; }
+.vc-mark.is-picked .vc-bar, .vc-mark.is-picked .vc-dot { stroke: var(--text); stroke-width: 2; }
+.vc-label, .vc-arrow-label { fill: var(--text-muted); font-size: 11px; }
+
+.vc-box { fill: var(--surface-1); stroke: var(--border); stroke-width: 1.5; }
+.vc-node.is-current .vc-box { stroke: var(--accent); stroke-width: 3; }
+.vc-box-text { fill: var(--text); font-size: 12px; }
+.vc-arrow-line { fill: none; stroke: var(--text-muted); stroke-width: 1.5; }
+.vc-arrow-tip { fill: var(--text-muted); }
+
+.vc-table { border-collapse: collapse; font-size: var(--text-xs); }
+.vc-table caption { text-align: left; color: var(--text-muted); padding-bottom: 4px; }
+.vc-table th, .vc-table td { text-align: left; padding: 2px 12px 2px 0; border-bottom: 1px solid var(--border); }
+.vc-table td { font-variant-numeric: tabular-nums; }
+.vc-all summary { cursor: pointer; font-size: var(--text-xs); color: var(--text-muted); }
+.vc-all ol { margin: 6px 0 0; padding-left: 20px; }

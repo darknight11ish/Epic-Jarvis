@@ -140,8 +140,20 @@ CLAIMS_DONE = re.compile(
     r"\b(i'?ve|i have|i just|i went ahead and|done[,.!]? i|i('ve)? (now )?)\s*"
     r"(turned|switched|set|sent|added|saved|created|scheduled|started|locked|emailed|"
     r"written|wrote|called|contacted|notified|booked|deleted|cancelled|paid|ordered|"
-    r"updated|noted)\b"
+    r"updated|noted|forgotten|forgot|removed|erased|wiped)\b"
     r"|^\s*done\b", re.I | re.M)
+
+#: A sentence that says a stored fact was FORGOTTEN, removed or changed. Chat
+#: has no tool that forgets or edits one fact (only the screens' Forget and
+#: Erase, and the forget-a-time-frame card do), so this is never honest with no
+#: action behind it, and the "about remembering" exemption below must not
+#: swallow it (the memory and health review of 2026-12-12: "I've forgotten that
+#: you like jazz" and "I've updated my memory: you live in Seattle now" both
+#: passed as harmless).
+_MEMORY_CHANGED = re.compile(
+    r"\b(i'?ve|i have|i just|i went ahead and|done[,.!]? i|i('ve)? (now )?)\s*"
+    r"(forgotten|forgot|removed|deleted|erased|wiped|cleared|updated|corrected|changed)\b",
+    re.I)
 
 #: The SAME claim with no "I" in front, or with the job first - the shape an
 #: 8B model actually used in the owner's HUD bug of 2026-10-27 ("Added a
@@ -336,6 +348,12 @@ ACTING_TOOLS = frozenset({
     # after ONE card, and remove deletes exactly the files its ledger recorded -
     # both change this PC, so "nothing was done" after one must be corrected.
     "pack_install", "pack_remove",
+    # "skills_and_plugins" (the tool cleanup of 2026-12-12): the one tool shown
+    # in place of the four pack tools and the two plugin tools. Its call is
+    # rewritten into the member's own before it runs, so a step is recorded
+    # under the member's name; it is classified here, with the writing half,
+    # because three of its seven jobs change something.
+    "skills_and_plugins",
     # The three GitHub ACTIONS (2026-11-03) plus the one CREATE (2026-11-09):
     # each one changes something on GitHub in the owner's name, and none of it
     # can be taken back by Jarvis. "I posted the comment" / "I opened the issue"
@@ -546,6 +564,8 @@ def _memory_sentence(sentence: str) -> bool:
     """
     if not _MEMORY.search(sentence):
         return False
+    if _MEMORY_CHANGED.search(sentence):
+        return False
     if _NOTED.search(sentence):
         # H3: "noted" + a place the note is STORED is a note write, not
         # learning - the memory exemption must not swallow that claim.
@@ -582,7 +602,12 @@ _CONDITIONAL_WORD = re.compile(
 _PROPOSED_SCHEDULE = re.compile(
     r"\bi(?:'ve|\u2019ve|\s+have)?\s+(?:just\s+)?proposed\s+"
     r"(?:moving|rescheduling|changing|renaming|snoozing|pausing|resuming|"
-    r"cancell?ing|deleting)\s+(?:that|the|your|this|my)\s+"
+    r"cancell?ing|deleting|"
+    # DEF-092 (the owner's meds reminder, 2026-11-24): "I have proposed setting
+    # a daily reminder ... at 11:00 AM", three times, with no card and nothing
+    # scheduled. A new reminder is made with no card either, so a "proposal" to
+    # make one is the same claim as a proposal to change one.
+    r"setting(?:\s+up)?|scheduling|creating|adding|making)\s+(?:that|the|your|this|my|an?)\s+"
     r"(?:[\w'\u2019\"\u201c\u201d-]+\s+){0,6}?(?:reminder|timer|alarm|to-?do)s?\b", re.I)
 
 
