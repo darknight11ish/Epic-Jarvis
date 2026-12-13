@@ -15,7 +15,7 @@ import org.junit.Test
 
 /**
  * The workout coach's style card on the phone (2026-12-12; docs/JARVIS-API.md
- * section 242; [Workout]). The shape read here is the one
+ * section 243; [Workout]). The shape read here is the one
  * `backend/jarvis_workout.py` sends (`backend/test_workout.py` runs the PC side
  * of the same contract), and the desktop's `tests/workout.mjs` holds its card
  * to the same rules.

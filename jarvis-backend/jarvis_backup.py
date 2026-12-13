@@ -653,7 +653,7 @@ SOURCE_DBS = ("memory.db", CHAT_HISTORY_DB, "schedule.db", "feedback.db", "corre
               # about his own backup: this archive is encrypted and local, and
               # a bare-metal restore is exactly when he would want them back.
               "habits.db", "mood.db",
-              # The workout coach (2026-12-12, JARVIS-API section 242): the
+              # The workout coach (2026-12-12, JARVIS-API section 243): the
               # owner's own training style and every set he logged. Like the
               # habit ticks, a log he cannot retype.
               "workout.db")

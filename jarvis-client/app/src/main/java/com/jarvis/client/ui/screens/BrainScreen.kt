@@ -1205,7 +1205,7 @@ fun BrainScreen(
                     }
                 }
                 // "Workout coach" (2026-12-12, WorkoutPlate.kt; docs/JARVIS-API.md
-                // section 242): the owner's own training style and the coach's settings.
+                // section 243): the owner's own training style and the coach's settings.
                 if (menus.shows("brain.work.workout")) plate("workout", drawn = { true }) {
                     MenuFrame(menus, "brain.work.workout") {
                         WorkoutSection(

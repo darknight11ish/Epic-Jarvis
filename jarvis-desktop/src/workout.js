@@ -1,6 +1,6 @@
 /**
  * The workout coach on the Brain's Work page (2026-12-12; JARVIS-API.md section
- * 242; backend jarvis_workout.py; src-tauri/src/brain/workout.rs).
+ * 243; backend jarvis_workout.py; src-tauri/src/brain/workout.rs).
  *
  * Step 1 of the seven the owner asked for: the style profile. Chat answers the
  * same sentences with no model ("my workout style is ...", "rest 90 seconds

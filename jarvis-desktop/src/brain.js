@@ -11661,7 +11661,7 @@ if (dom.habitsNewForm) {
 }
 
 /* ==========================================================================
-   The workout coach, step 1 (2026-12-12; JARVIS-API.md section 242;
+   The workout coach, step 1 (2026-12-12; JARVIS-API.md section 243;
    workout.js; brain/workout.rs). The owner's own training style in their own
    words, plus the few settings the coach reads. No built-in plan, no approval
    card, nothing learned. Every write is held on a stale link, and the owner's

@@ -37,7 +37,7 @@ import kotlinx.coroutines.launch
 
 /**
  * "Workout coach" on Brain ([Workout], 2026-12-12; docs/JARVIS-API.md section
- * 242) - beside Habits and Mood, matching the desktop's Brain -> Work card of
+ * 243) - beside Habits and Mood, matching the desktop's Brain -> Work card of
  * the same name.
  *
  * Step 1 of seven: the owner's own description of how they train, and the

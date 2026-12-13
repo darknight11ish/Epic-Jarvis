@@ -1463,7 +1463,7 @@ permissions = [
 ]
 
 # The workout coach, step 1 (2026-12-12; brain/workout.rs, backend
-# jarvis_workout.py; JARVIS-API.md section 242). One card on Brain -> Work: read
+# jarvis_workout.py; JARVIS-API.md section 243). One card on Brain -> Work: read
 # the owner's own training style and settings, save them, clear them. No
 # approval card (personal logging, like ticking a to-do), nothing learned, every
 # change held on a stale link, the owner's words blanked while the private lists

@@ -1,6 +1,6 @@
 /**
  * The workout coach's style card on the Brain's Work tab (2026-12-12;
- * JARVIS-API.md section 242; src/workout.js, brain.js paintWorkout,
+ * JARVIS-API.md section 243; src/workout.js, brain.js paintWorkout,
  * src-tauri/src/brain/workout.rs).
  *
  * What must hold:

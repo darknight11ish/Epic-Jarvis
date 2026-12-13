@@ -11,7 +11,7 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.put
 
 /**
- * The workout coach on Brain (2026-12-12; docs/JARVIS-API.md section 242; the
+ * The workout coach on Brain (2026-12-12; docs/JARVIS-API.md section 243; the
  * PC's `jarvis_workout.py`). Step 1 of the seven the owner asked for: the style
  * profile - the owner's own description of how they train, plus the settings
  * the coach's code reads. Chat answers the same sentences with no model ("my
