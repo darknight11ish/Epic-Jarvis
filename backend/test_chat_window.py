@@ -272,12 +272,15 @@ def the_window_the_preset_names_is_the_window_the_turn_gets() -> None:
     check("W1: ... naming options.num_ctx = 49,152, the window the preset names",
           (payload.get("options") or {}).get("num_ctx") == WINDOW,
           payload.get("options"))
-    check("W1: ... with the full 28-tool stack, whose schemas alone are bigger "
-          "than the 8,192 the lane came back at",
-          len(payload.get("tools") or []) >= len(STACK)
-          and AG.estimate_tokens(payload.get("tools") or []) > SMALL,
-          (len(payload.get("tools") or []),
-           AG.estimate_tokens(payload.get("tools") or [])))
+    # The stack as the turn shows it: since the tool cleanup of 2026-12-12 the
+    # four pack tools and two plugin tools reach the model as ONE combined tool
+    # (skills_and_plugins), so the payload is that much smaller than W0's 28 -
+    # the window it is sent with must not change because of it.
+    sent = [t["function"]["name"] for t in (payload.get("tools") or [])]
+    shown = AG.shown_tool_names(AG.offered_tools(set(STACK)))
+    check("W1: ... with the whole 28-tool stack, as the turn shows it",
+          set(shown) <= set(sent), (sorted(set(shown) - set(sent)),
+                                    AG.estimate_tokens(payload.get("tools") or [])))
     check("W1: ... still streaming, as the apps read it",
           payload.get("stream") is True, payload.get("stream"))
     check("W1: ... and the answer arrives",
