@@ -1623,10 +1623,13 @@ def t_a_live_turn_uses_the_live_model_lane_and_short_tool_list():
     # old assertion (`<= 6`) was the restriction the parity fix removed.
     typed_offer = AG._new_offer(list(AG.TOOLS))
     AG._fill_offer(typed_offer, list(AG.TOOLS), "what is on the screen")
+    # 2026-12-12: an unrecognised question no longer shows every tool (the
+    # small fallback, AG.FALLBACK_ESCAPE), so the parity is checked on the
+    # small fallback itself - the same names for a spoken turn as a typed one.
     check("...and the Live-only offer is no narrower than typed chat's",
           offer["shown"] == typed_offer["shown"]
-          and len(offer["shown"]) >= AG.TOOL_DIET_LIMIT,
-          (len(offer["shown"]), len(typed_offer["shown"])))
+          and offer["shown"][:1] == AG.small_fallback(None, list(AG.TOOLS))[:1],
+          (offer["shown"], typed_offer["shown"]))
 
 
 # --------------------------------------------------------------------------

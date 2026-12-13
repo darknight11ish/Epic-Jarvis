@@ -1,0 +1,1 @@
+- **The About-you card leaves out facts you marked "Don't bring this up":** a fact marked that way is no longer added to the card that goes into every local chat, and a line already on the card comes off when its fact is marked that way later, the same as when a fact is forgotten. Atlas still uses the fact when a question is about it.
