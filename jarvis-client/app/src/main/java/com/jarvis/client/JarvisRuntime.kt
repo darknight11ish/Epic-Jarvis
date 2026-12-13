@@ -8870,6 +8870,9 @@ object JarvisRuntime {
     /** `GET /api/workout/progress?days=90` (step 3). A read: never held. */
     suspend fun workoutProgress(): ApiResult<JsonObject> = api.workoutProgress()
 
+    /** `GET /api/workout/ideas` (step 4). A read: never held. The owner decides. */
+    suspend fun workoutIdeas(): ApiResult<JsonObject> = api.workoutIdeas()
+
     private suspend fun workoutLogChange(json: String, ok: String): Pair<Boolean, String> {
         actionBlocker()?.let { return false to it }
         val result = when (val r = api.goalsWrite(com.jarvis.client.net.Workout.LOG_PATH, json)) {

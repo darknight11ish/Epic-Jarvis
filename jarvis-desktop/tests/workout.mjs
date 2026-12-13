@@ -259,6 +259,47 @@ await check("step 3 CONTROL: progress is a read on the Brain window only", async
   assert.deepEqual(holders, ["brain-workout"]);
 });
 
+const IDEAS_RAW = {
+  ok: true, off: false, easier: false, progress: "weight",
+  ideas: [
+    { exercise: "Bench press", last: "Bench press: 3 sets of 8 at 155 lb, felt easy.",
+      idea: "Bench press: 3 sets of 8 at 160 lb.", why: "It felt easy last time, and you chose to add weight then." },
+    { exercise: "broken" },
+  ],
+  said: "", decide: "These are only ideas. You decide what you do.", rest: "",
+};
+
+await check("step 4: reading ideas keeps the PC's ideas, drops broken ones, and says you decide", async () => {
+  const v = W.readIdeas(IDEAS_RAW);
+  assert.equal(v.available, true);
+  assert.equal(v.ideas.length, 1);
+  assert.equal(v.ideas[0].idea, "Bench press: 3 sets of 8 at 160 lb.");
+  assert.equal(v.decide, W.IDEAS_DECIDE);
+  assert.equal(W.readIdeas({ ok: true, ideas: [] }).said, W.IDEAS_NONE, "no ideas says how to get some");
+  assert.equal(W.readIdeas({ ok: true }).why, W.WORKOUT_MISSING, "no ideas list is an older PC");
+  assert.equal(W.readIdeas({ available: false, why: "old" }).why, "old");
+  const off = W.readIdeas({ ok: true, off: true, ideas: [], said: "Next-session ideas are off." });
+  assert.equal(off.off, true);
+  assert.equal(off.said, "Next-session ideas are off.");
+  const all = [W.IDEAS_TITLE, W.IDEAS_DECIDE, W.IDEAS_NONE].join(" ").toLowerCase();
+  for (const bad of ["streak", "score", "push harder", "jarvis", "you must"]) {
+    assert.ok(!all.includes(bad), bad);
+  }
+});
+
+await check("step 4 CONTROL: ideas are a read on the Brain window only", async () => {
+  const rs = read("src-tauri/src/brain/workout.rs");
+  const f = rs.slice(rs.indexOf("pub async fn brain_workout_ideas("));
+  const body = f.slice(0, f.indexOf("\n}\n"));
+  assert.ok(!/post_to\(|require_link_live/.test(body), "ideas must only read");
+  assert.match(read("src-tauri/build.rs"), /"brain_workout_ideas"/);
+  assert.match(read("src-tauri/src/lib.rs"), /brain::workout::brain_workout_ideas,/);
+  const sets = read("src-tauri/permissions/surfaces.toml").split("[[set]]").slice(1);
+  const holders = sets.filter((s) => s.includes('"allow-brain-workout-ideas"'))
+    .map((s) => s.match(/identifier = "([^"]+)"/)[1]);
+  assert.deepEqual(holders, ["brain-workout"]);
+});
+
 console.log(fails.length ? `\n${fails.length} failed: ${fails.join(", ")}`
   : "\nWorkout coach: the owner's own style, only changed fields sent, no card, held on a stale link");
 process.exit(fails.length ? 1 : 0);

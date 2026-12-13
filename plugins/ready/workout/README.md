@@ -13,7 +13,8 @@ folder (or run `scripts\add-plugin.ps1 -Name workout`) and restart Atlas.
 - Module the loader calls: `jarvis_workout.install()` (takes the core's Handler)
 - The patch this replaces: none - this is not a feature that used to be a patch
 - Routes: `GET /api/workout/profile`, `POST /api/workout/profile`,
-  `GET /api/workout/log`, `POST /api/workout/log`, `GET /api/workout/progress`
+  `GET /api/workout/log`, `POST /api/workout/log`, `GET /api/workout/progress`,
+  `GET /api/workout/ideas`
 
 ## The shape, exactly
 
@@ -28,6 +29,11 @@ gave. `{"delete": id}` removes one.
 
 Progress (step 3) is read from the log only: history and bests per exercise.
 A best is a number you logged - nothing is estimated.
+
+Ideas for next time (step 4) come from your own last sessions and the
+progress setting you chose. They hold steady or go easier; one small step
+comes only after a session you marked easy, when you chose to add weight or
+reps. They are only ideas - you decide.
 
 ## What it deliberately does not do
 
