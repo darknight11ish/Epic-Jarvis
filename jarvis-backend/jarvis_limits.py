@@ -508,8 +508,9 @@ _NOTIFY_ROWS: tuple = (
      "is still unfinished. Quiet hours hold it, and it stops for good once the "
      "quiz is finished."),
     ("quiet_enabled", "bool", "Be quiet during quiet hours (on your PC)",
-     "Silences the PC's non-urgent notifications during the hours below. It "
-     "never silences an alarm, an urgent alert or a decision waiting for you."),
+     "Silences the PC's non-urgent notifications during the hours below, and "
+     "your paired phone follows the same hours. It never silences an alarm, an "
+     "urgent alert or a decision waiting for you."),
     ("quiet_start", KIND_TIME, "Quiet hours start (on your PC)",
      "The hour the PC's quiet window begins, on the PC's own clock."),
     ("quiet_end", KIND_TIME, "Quiet hours end (on your PC)",

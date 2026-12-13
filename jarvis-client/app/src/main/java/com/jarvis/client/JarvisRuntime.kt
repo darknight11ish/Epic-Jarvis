@@ -1388,6 +1388,24 @@ object JarvisRuntime {
                 }
             }
         }
+        // Phone quiet hours (PhoneQuiet): this phone's last copy of the PC's
+        // window first, so it holds while the PC cannot be reached; then the
+        // PC's own, every POLL_MS while connected.
+        phoneQuietWindow = com.jarvis.client.net.PhoneQuiet.decode(
+            runCatching {
+                app.getSharedPreferences(com.jarvis.client.net.PhoneQuiet.PREFS, Context.MODE_PRIVATE)
+                    .getString(com.jarvis.client.net.PhoneQuiet.KEY, null)
+            }.getOrNull(),
+        )
+        scope.launch {
+            _link.collectLatest { link ->
+                if (link != LinkState.CONNECTED) return@collectLatest
+                while (true) {
+                    runCatching { limits() }
+                    delay(com.jarvis.client.net.PhoneQuiet.POLL_MS)
+                }
+            }
+        }
         // The shared animal switches (AnimalOptions) for the faces: the new
         // behaviours (face.AnimalNow) and the seasonal touches (SeasonNow),
         // whenever they arrive - this phone's copy first, then the PC's. The
@@ -4603,7 +4621,38 @@ object JarvisRuntime {
      * with this phone's own view, and [com.jarvis.client.net.Limits.offered]
      * filters `pc_only` again. A read: never held on a stale link.
      */
-    suspend fun limits(): ApiResult<JsonObject> = api.limits()
+    suspend fun limits(): ApiResult<JsonObject> = api.limits().onOk { body ->
+        // Every read of the table carries the quiet-hours rows, so the phone
+        // takes its copy of the window from it too (PhoneQuiet): a change made
+        // on this card holds on this phone at once, not at the next poll.
+        com.jarvis.client.net.PhoneQuiet.fromLimits(body)?.let { keepPhoneQuiet(it) }
+    }
+
+    /**
+     * Phone quiet hours (2026-12-13): the PC's own quiet-hours window, as this
+     * phone last heard it - null until it has heard one, which is never quiet
+     * ([com.jarvis.client.net.PhoneQuiet]).
+     */
+    @Volatile private var phoneQuietWindow: com.jarvis.client.net.PhoneQuiet.Window? = null
+
+    /**
+     * True while the PC's quiet hours run, on this phone's clock. The
+     * notifiers for everyday alerts (reminders, finished jobs, "coming up",
+     * a website that needs you) post silently while this is true; a ringing
+     * alarm and an approval never ask it.
+     */
+    fun phoneQuietNow(): Boolean {
+        val t = java.time.LocalTime.now()
+        return com.jarvis.client.net.PhoneQuiet.inside(phoneQuietWindow, t.hour * 60 + t.minute)
+    }
+
+    private fun keepPhoneQuiet(w: com.jarvis.client.net.PhoneQuiet.Window) {
+        phoneQuietWindow = w
+        runCatching {
+            appContext?.getSharedPreferences(com.jarvis.client.net.PhoneQuiet.PREFS, Context.MODE_PRIVATE)?.edit()
+                ?.putString(com.jarvis.client.net.PhoneQuiet.KEY, com.jarvis.client.net.PhoneQuiet.encode(w))?.apply()
+        }
+    }
 
     /**
      * ONE change to ONE limit - the row's key and its new value
