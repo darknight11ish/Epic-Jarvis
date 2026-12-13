@@ -59,11 +59,16 @@ def check(name, cond, detail=""):
 # check no value ever reached a command line.
 FAKE = r'''#!/usr/bin/env python3
 import json, os, sys
-db = os.environ["FAKE_SECRET_DB"]
-log = os.environ["FAKE_SECRET_LOG"]
+# Its files sit beside it, not in the environment: Atlas hands secret-tool
+# only the few names it needs, never a stray FAKE_* one.
+here = os.path.dirname(os.path.abspath(__file__))
+db = os.path.join(here, "db.json")
+log = os.path.join(here, "argv.log")
 with open(log, "a", encoding="utf-8") as f:
     f.write(json.dumps(sys.argv[1:]) + "\n")
-if os.environ.get("FAKE_SECRET_BROKEN"):
+if any(k in os.environ for k in ("HUD_TOKEN", "JARVIS_TOKEN")):
+    open(os.path.join(here, "LEAKED"), "w").close()
+if os.path.exists(os.path.join(here, "BROKEN")):
     sys.stderr.write("secret-tool: Cannot autolaunch D-Bus without X11 $DISPLAY\n")
     sys.exit(1)
 data = json.load(open(db)) if os.path.exists(db) else {}
@@ -100,12 +105,12 @@ class Fake:
         tool.chmod(tool.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
         self.db, self.log = self.dir / "db.json", self.dir / "argv.log"
         self.saved = {k: os.environ.get(k) for k in
-                      ("PATH", "DBUS_SESSION_BUS_ADDRESS", "FAKE_SECRET_DB",
-                       "FAKE_SECRET_LOG", "FAKE_SECRET_BROKEN")}
+                      ("PATH", "DBUS_SESSION_BUS_ADDRESS", "HUD_TOKEN")}
         os.environ["PATH"] = f"{self.dir}{os.pathsep}{os.environ.get('PATH', '')}"
         os.environ["DBUS_SESSION_BUS_ADDRESS"] = "unix:path=/nonexistent/fake-session"
-        os.environ["FAKE_SECRET_DB"], os.environ["FAKE_SECRET_LOG"] = str(self.db), str(self.log)
-        os.environ.pop("FAKE_SECRET_BROKEN", None)
+        # A pairing token in Atlas's own environment, which secret-tool must
+        # never inherit (test_child_env_spawns says why).
+        os.environ["HUD_TOKEN"] = "pairing-token-that-must-not-leak"
         return self
 
     def argv_text(self):
@@ -138,6 +143,8 @@ def t_round_trip_through_the_stand_in():
               f.argv_text())
         check("every call names the shared attribute",
               all(ts.SECRET_ATTRIBUTE in line for line in f.argv_text().splitlines()))
+        check("secret-tool never inherited the pairing token",
+              not (f.dir / "LEAKED").exists())
 
 
 def t_two_names_do_not_mix():
@@ -151,9 +158,9 @@ def t_two_names_do_not_mix():
 
 
 def t_a_broken_keyring_says_why_and_never_the_value():
-    with Fake():
+    with Fake() as f:
         s = ts.WindowsStore("Atlas test/broken")
-        os.environ["FAKE_SECRET_BROKEN"] = "1"
+        (f.dir / "BROKEN").touch()
         secret = "never-in-an-error-" + os.urandom(6).hex()
         for what, call in (("read", lambda: s.read()), ("write", lambda: s.write(secret)),
                            ("delete", lambda: s.delete())):

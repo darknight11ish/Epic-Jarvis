@@ -269,6 +269,19 @@ def _secret_tool_path() -> Optional[str]:
     return shutil.which(_SECRET_TOOL)
 
 
+def _secret_tool_env() -> dict:
+    """What secret-tool inherits: the usual names plus the few it needs to
+    find the signed-in desktop's keyring, and never the pairing token or any
+    other secret this process holds (jarvis_child_env says why)."""
+    names = ("DBUS_SESSION_BUS_ADDRESS", "XDG_RUNTIME_DIR", "DISPLAY", "WAYLAND_DISPLAY")
+    try:
+        import jarvis_child_env
+        return jarvis_child_env.inherited(names=names)
+    except Exception:                                       # noqa: BLE001
+        keep = ("PATH", "HOME", "LANG") + names
+        return {k: v for k, v in os.environ.items() if k in keep and v}
+
+
 class SecretServiceStore:
     """One named secret in the Linux desktop's keyring, through `secret-tool`.
 
@@ -299,7 +312,7 @@ class SecretServiceStore:
         try:
             return subprocess.run([self.tool, *args], input=data,
                                   capture_output=True, timeout=_SECRET_TIMEOUT,
-                                  check=False)
+                                  check=False, env=_secret_tool_env())
         except subprocess.TimeoutExpired:
             raise StoreError("the system keyring did not answer in time (is it "
                              "locked?)") from None
