@@ -16,7 +16,8 @@ The owner picked seven steps, built one pull request at a time:
   2. logging a workout by voice or chat (the workout log, below);
   3. progress views: history and bests per exercise, read from the log only
      (a best is a number the owner logged; nothing is estimated);
-  4. next-session ideas;
+  4. next-session ideas: from the owner's own last sessions and the progress
+     setting they picked; ideas only, the owner decides;
   5. a recovery check;
   6. a workout mode on the phone;
   7. phone health data, only if the owner turns it on.
@@ -1108,6 +1109,131 @@ def run_progress_phrase(kind: str, f: dict) -> str:
 
 
 # --------------------------------------------------------------------------
+#   Step 4: next-session ideas (2026-12-12)
+# --------------------------------------------------------------------------
+# Ideas only - the owner decides. An idea is built from the owner's OWN last
+# session of an exercise they already do, and from the `progress` setting they
+# picked; there is no new exercise, no plan and no target. The rules only ever
+# hold steady or go easier, with one exception the owner chose themselves:
+# with "Add weight" or "Add reps" on, a session they marked "easy" can get one
+# small step (5 lb or 2.5 kg, or one rep). "Hard" never gets more. With no
+# feel given, nothing changes. "Off" means no ideas at all.
+
+IDEA_DAYS = 30
+IDEAS_SHOWN = 6
+STEP_LB = 5.0
+STEP_KG = 2.5
+
+IDEA_WORDS = {
+    "off": "Next-session ideas are off. Pick another way to move forward in the Workout card if you want them.",
+    "none": ('No ideas yet. Log a workout first, then ask "what should I do next workout".'),
+    "decide": "These are only ideas. You decide what you do.",
+    "rest": ("You have trained on {n} days in the last week, your usual. A rest day "
+             "counts as progress too."),
+}
+
+
+def _same(e: dict) -> str:
+    return entry_summary(e)
+
+
+def _idea_for(e: dict, mode: str, easier: bool = False) -> dict:
+    """One idea from the owner's last session of one exercise. Holds steady or
+    goes easier, except a small step after an "easy" session when the owner
+    chose to add weight or reps."""
+    nxt = {k: e.get(k) for k in ("exercise", "sets", "reps", "weight", "unit", "minutes", "rounds")}
+    feel = e.get("feel")
+    why = "Same as last time."
+    if easier:
+        if nxt.get("sets") and nxt["sets"] > 1:
+            nxt["sets"] -= 1
+            why = "One set fewer, an easier day."
+        elif nxt.get("rounds") and nxt["rounds"] > 1:
+            nxt["rounds"] -= 1
+            why = "One round fewer, an easier day."
+        elif nxt.get("minutes") and nxt["minutes"] > 5:
+            nxt["minutes"] = round(nxt["minutes"] * 0.75)
+            why = "A shorter session, an easier day."
+        else:
+            why = "Keep it light today."
+    elif feel == "hard":
+        why = "It felt hard last time, so keep it the same - or lighter if you want."
+    elif feel == "easy" and mode == "weight" and nxt.get("weight"):
+        step = STEP_KG if (nxt.get("unit") == "kg") else STEP_LB
+        nxt["weight"] = round(nxt["weight"] + step, 2)
+        why = "It felt easy last time, and you chose to add weight then."
+    elif feel == "easy" and mode == "reps" and nxt.get("reps"):
+        nxt["reps"] = min(MAX_REPS, nxt["reps"] + 1)
+        why = "It felt easy last time, and you chose to add a rep then."
+    elif feel == "easy":
+        why = "It felt easy last time. Keep it, or add a little if you feel like it."
+    return {"exercise": _pretty(e.get("exercise")), "last": entry_summary(e),
+            "idea": entry_summary(nxt), "why": why, "last_day": e.get("day")}
+
+
+def ideas(easier: bool = False, now: Optional[float] = None) -> dict:
+    """Next-session ideas for the exercises the owner did in the last 30 days.
+    `easier` (step 5's recovery check) makes every idea a lighter one."""
+    p = profile()
+    mode = p["progress"]
+    if mode == "off":
+        return {"ok": True, "off": True, "ideas": [], "said": IDEA_WORDS["off"],
+                "decide": IDEA_WORDS["decide"], "rest": ""}
+    rows = log_entries(IDEA_DAYS, now)                     # newest first
+    seen, out = set(), []
+    for e in rows:
+        key = exercise_key(e["exercise"])
+        if not key or key in seen or key == "workout":
+            continue
+        seen.add(key)
+        out.append(_idea_for(e, mode, easier))
+        if len(out) >= IDEAS_SHOWN:
+            break
+    week = {e["day"] for e in log_entries(7, now)}
+    rest = ""
+    if p["days_per_week"] and len(week) >= p["days_per_week"]:
+        rest = IDEA_WORDS["rest"].format(n=len(week))
+    return {"ok": True, "off": False, "easier": bool(easier), "progress": mode, "ideas": out,
+            "said": "" if out else IDEA_WORDS["none"], "decide": IDEA_WORDS["decide"],
+            "rest": rest}
+
+
+def describe_ideas(easier: bool = False, now: Optional[float] = None) -> str:
+    got = ideas(easier, now)
+    if got["off"] or not got["ideas"]:
+        return got["said"]
+    lines = ["Ideas for next time, from your own last sessions:"]
+    for i in got["ideas"]:
+        lines.append(f"- {i['idea']} {i['why']}")
+    if got["rest"]:
+        lines.append(got["rest"])
+    lines.append(got["decide"])
+    return "\n".join(lines)
+
+
+_IDEAS = re.compile(
+    r"what\s+should\s+i\s+(?:do|lift|train)\s+(?:for\s+)?(?:my\s+)?(?:next\s+(?:workout|session|"
+    r"time)|at\s+the\s+gym\s+next(?:\s+time)?|next\s+at\s+the\s+gym)|"
+    r"(?:show\s+(?:me\s+)?|give\s+me\s+|any\s+)?(?:my\s+)?(?:next[\s-]+(?:workout|session)\s+ideas|"
+    r"workout\s+ideas(?:\s+for\s+next\s+time)?|ideas\s+for\s+my\s+next\s+(?:workout|session))")
+
+
+def parse_ideas_phrase(s: str):
+    """("ideas", {}) for "what should I do next workout", "next workout ideas"."""
+    s = " ".join(str(s or "").split()).strip().lower().rstrip(".!?")
+    if s and len(s) <= 80 and _IDEAS.fullmatch(s):
+        return "ideas", {}
+    return None
+
+
+def run_ideas_phrase(kind: str, f: dict) -> str:
+    try:
+        return describe_ideas(easier=bool(f.get("easier")))
+    except Exception as exc:                                     # noqa: BLE001
+        return f"Next-session ideas could not be read ({type(exc).__name__})."
+
+
+# --------------------------------------------------------------------------
 #   The routes both apps call
 # --------------------------------------------------------------------------
 
@@ -1115,8 +1241,9 @@ PREFIX = "/api/workout"
 PROFILE_PATH = PREFIX + "/profile"
 LOG_PATH = PREFIX + "/log"
 PROGRESS_PATH = PREFIX + "/progress"
+IDEAS_PATH = PREFIX + "/ideas"
 
-_ROUTES_GET = (PROFILE_PATH, LOG_PATH, PROGRESS_PATH)
+_ROUTES_GET = (PROFILE_PATH, LOG_PATH, PROGRESS_PATH, IDEAS_PATH)
 _ROUTES_POST = (PROFILE_PATH, LOG_PATH)
 
 _NOT_HERE = "That address is not part of the workout coach on this PC."
@@ -1167,6 +1294,8 @@ def handle_get(route: str, query: str = "") -> tuple:
         out = progress(days, exercise=name or None)
         out["words"] = dict(PROGRESS_WORDS_TEXT)
         return 200, out
+    if route == IDEAS_PATH:
+        return 200, ideas()
     return 404, {"ok": False, "error": _NOT_HERE}
 
 
@@ -1263,7 +1392,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     except Exception:
         has = False
     return ("  workout    Workout coach: " + ("your style is saved" if has else "no style yet")
-            + " (GET/POST /api/workout/profile, /api/workout/log; GET /api/workout/progress)")
+            + " (GET/POST /api/workout/profile, /api/workout/log; GET /api/workout/progress, /api/workout/ideas)")
 
 
 _ARMED = False

@@ -348,3 +348,37 @@ export function progressHeader(view) {
   const d = view.daysTrained;
   return `You trained on ${d} day${d === 1 ? "" : "s"} in the last ${view.days}. ${PROGRESS_REST}`;
 }
+
+/* ==========================================================================
+   Step 4: next-session ideas (2026-12-12; JARVIS-API.md section 245). Ideas
+   only, from the owner's own last sessions and the progress setting they
+   picked. The owner decides; nothing here logs or changes anything.
+   ========================================================================== */
+
+export const IDEAS_TITLE = "Ideas for next time";
+export const IDEAS_DECIDE = "These are only ideas. You decide what you do.";
+export const IDEAS_NONE = 'No ideas yet. Log a workout first, then ask "what should I do next workout".';
+
+/** `GET /api/workout/ideas`, read. */
+export function readIdeas(raw) {
+  if (!raw || typeof raw !== "object") return { available: false, why: WORKOUT_MISSING };
+  if (raw.available === false) return { available: false, why: String(raw.why || WORKOUT_MISSING) };
+  if (!Array.isArray(raw.ideas)) return { available: false, why: WORKOUT_MISSING };
+  const ideas = raw.ideas
+    .filter((i) => i && typeof i === "object" && typeof i.idea === "string" && i.idea)
+    .map((i) => ({
+      exercise: typeof i.exercise === "string" ? i.exercise : "",
+      last: typeof i.last === "string" ? i.last : "",
+      idea: i.idea,
+      why: typeof i.why === "string" ? i.why : "",
+    }));
+  return {
+    available: true,
+    off: raw.off === true,
+    easier: raw.easier === true,
+    ideas,
+    said: typeof raw.said === "string" && raw.said ? raw.said : (ideas.length ? "" : IDEAS_NONE),
+    decide: typeof raw.decide === "string" && raw.decide ? raw.decide : IDEAS_DECIDE,
+    rest: typeof raw.rest === "string" ? raw.rest : "",
+  };
+}

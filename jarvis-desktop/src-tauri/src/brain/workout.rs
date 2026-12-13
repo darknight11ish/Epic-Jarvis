@@ -20,6 +20,8 @@
 //! * [`brain_workout_log_delete`] - `POST /api/workout/log {"delete": id}`.
 //! * [`brain_workout_progress`] - `GET /api/workout/progress?days=N` (step
 //!   3): history and bests per exercise, from the log only. A read.
+//! * [`brain_workout_ideas`] - `GET /api/workout/ideas` (step 4): ideas for
+//!   next time from the owner's own last sessions. A read; the owner decides.
 //!
 //! No card is raised and none is needed: writing down your own training style
 //! is personal logging, like ticking a to-do, and the store is never learned
@@ -46,6 +48,7 @@ const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
 const PROFILE: &str = "/api/workout/profile";
 const LOG: &str = "/api/workout/log";
 const PROGRESS: &str = "/api/workout/progress";
+const IDEAS: &str = "/api/workout/ideas";
 
 /// The fields one log entry may carry - the PC's own list
 /// (`jarvis_workout._ENTRY_FIELDS`).
@@ -133,6 +136,20 @@ pub(crate) fn progress_answer(status: u16, body: &str) -> Result<serde_json::Val
     if (200..300).contains(&status) {
         return parsed(body)
             .filter(|v| v.get("exercises").is_some_and(|x| x.is_array()))
+            .ok_or_else(|| UNREADABLE.to_string());
+    }
+    if status == 404 || status == 501 {
+        return Ok(serde_json::json!({ "available": false, "why": WORKOUT_MISSING }));
+    }
+    Err(commands::backend_refusal(status, body))
+}
+
+/// An ideas read's answer: the object, `{"available": false}` for a PC whose
+/// coach has no ideas yet, or an error.
+pub(crate) fn ideas_answer(status: u16, body: &str) -> Result<serde_json::Value, String> {
+    if (200..300).contains(&status) {
+        return parsed(body)
+            .filter(|v| v.get("ideas").is_some_and(|x| x.is_array()))
             .ok_or_else(|| UNREADABLE.to_string());
     }
     if status == 404 || status == 501 {
@@ -285,6 +302,22 @@ pub async fn brain_workout_progress(
     progress_answer(status, &body)
 }
 
+/// Ideas for next time, from the owner's own last sessions and the progress
+/// setting they chose. A read: nothing is logged or changed by it.
+#[tauri::command]
+pub async fn brain_workout_ideas(app: AppHandle) -> Result<serde_json::Value, String> {
+    let base = commands::jarvis_base(&app);
+    let response = commands::jarvis_client(Some(READ_TIMEOUT))?
+        .get(format!("{base}{IDEAS}"))
+        .headers(commands::jarvis_headers(&app)?)
+        .send()
+        .await
+        .map_err(|e| commands::backend_unreachable(&e, &base))?;
+    let status = response.status().as_u16();
+    let body = response.text().await.unwrap_or_default();
+    ideas_answer(status, &body)
+}
+
 /// Logs one entry. No card. Held on a stale link.
 #[tauri::command]
 pub async fn brain_workout_log_add(
@@ -379,6 +412,14 @@ mod tests {
         assert!(progress_answer(200, "{\"exercises\":[]}").is_ok());
         assert!(progress_answer(200, "{\"entries\":[]}").is_err());
         let a = progress_answer(501, "").unwrap();
+        assert_eq!(a["available"], serde_json::json!(false));
+    }
+
+    #[test]
+    fn an_ideas_read_needs_an_ideas_list() {
+        assert!(ideas_answer(200, "{\"ideas\":[]}").is_ok());
+        assert!(ideas_answer(200, "{\"exercises\":[]}").is_err());
+        let a = ideas_answer(404, "").unwrap();
         assert_eq!(a["available"], serde_json::json!(false));
     }
 }

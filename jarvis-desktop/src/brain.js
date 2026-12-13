@@ -268,6 +268,7 @@ import {
   dayLabel as workoutDayLabel,
   entryFields as workoutEntryFields,
   FEEL_LABELS as WORKOUT_FEEL_LABELS,
+  IDEAS_TITLE as WORKOUT_IDEAS_TITLE,
   LOG_CHAT_TIP as WORKOUT_LOG_CHAT_TIP,
   LOG_DAYS_SHOWN as WORKOUT_LOG_DAYS,
   LOG_EMPTY as WORKOUT_LOG_EMPTY,
@@ -280,6 +281,7 @@ import {
   PROGRESS_TITLE as WORKOUT_PROGRESS_TITLE,
   progressHeader as workoutProgressHeader,
   progressLine as workoutProgressLine,
+  readIdeas as readWorkoutIdeas,
   readLog as readWorkoutLog,
   readProgress as readWorkoutProgress,
   readProfile as readWorkout,
@@ -11820,6 +11822,7 @@ function paintWorkout() {
   if (v.hidden) kids.push(el("p", "empty", WORKOUT_HIDDEN));
   kids.push(el("p", "note", WORKOUT_CHAT_TIP));
   kids.push(...workoutLogPart());
+  kids.push(...workoutIdeasPart());
   kids.push(...workoutProgressPart());
   kids.push(el("p", "note", WORKOUT_SAFETY));
   box.replaceChildren(...kids);
@@ -11933,6 +11936,7 @@ function workoutLogPart() {
       wl.form = blankLogForm();
       await loadWorkoutLog();
       await loadWorkoutProgress();
+      await loadWorkoutIdeas();
     }
   }, { live: true, title: "Adds this to your workout log on your PC. No approval card." }));
   out.push(actions);
@@ -11951,6 +11955,7 @@ function workoutLogPart() {
           if (await lifeLogWrite("brain_workout_log_delete", { id: e.id }, "Removed that entry.")) {
             await loadWorkoutLog();
             await loadWorkoutProgress();
+            await loadWorkoutIdeas();
           }
         }, { danger: true, live: true, title: "Removes this one entry from your log." }));
         list.append(item);
@@ -12034,12 +12039,75 @@ function workoutProgressPart() {
   return out;
 }
 
+/* Step 4: next-session ideas (JARVIS-API.md section 245). Read only: ideas
+   from the owner's own last sessions. They decide; nothing is logged. */
+
+const wi = { view: null, error: "", loading: false, again: false, at: 0 };
+
+async function loadWorkoutIdeas() {
+  if (!IS_TAURI) return;
+  if (wi.loading) {
+    wi.again = true;
+    return;
+  }
+  wi.loading = true;
+  try {
+    wi.view = readWorkoutIdeas(await invoke("brain_workout_ideas"));
+    wi.error = "";
+  } catch (error) {
+    wi.error = errorText(error);
+  } finally {
+    wi.loading = false;
+    wi.at = Date.now();
+  }
+  if (wi.again) {
+    wi.again = false;
+    await loadWorkoutIdeas();
+    return;
+  }
+  if (state.view === "work") paintWorkout();
+}
+
+function workoutIdeasPart() {
+  const out = [el("h3", "workout-sub", WORKOUT_IDEAS_TITLE)];
+  const v = wi.view;
+  if (!v) {
+    const line = el("p", "empty", wi.error ? `Could not read the ideas: ${wi.error}` : "Reading\u2026");
+    if (wi.error) {
+      line.classList.add("failed");
+      line.append(" ", button("Retry", loadWorkoutIdeas));
+    }
+    out.push(line);
+    return out;
+  }
+  if (!v.available) {
+    out.push(el("p", "empty", v.why));
+    return out;
+  }
+  if (v.off || !v.ideas.length) {
+    out.push(el("p", "empty", v.said));
+    return out;
+  }
+  const list = el("ul", "workout-entries");
+  for (const i of v.ideas) {
+    const item = el("li", "workout-entry");
+    item.append(el("span", "", i.idea));
+    if (i.why) item.append(el("span", "note", ` ${i.why}`));
+    list.append(item);
+  }
+  out.push(list);
+  if (v.rest) out.push(el("p", "note", v.rest));
+  out.push(el("p", "note", v.decide));
+  return out;
+}
+
 function renderWorkout() {
   paintWorkout();
   if (!IS_TAURI) return;
   if (!wk.loading && Date.now() - wk.at > LIFE_LOG_READ_MS) loadWorkout();
   if (!wl.loading && Date.now() - wl.at > LIFE_LOG_READ_MS) loadWorkoutLog();
   if (!wp.loading && Date.now() - wp.at > LIFE_LOG_READ_MS) loadWorkoutProgress();
+  if (!wi.loading && Date.now() - wi.at > LIFE_LOG_READ_MS) loadWorkoutIdeas();
 }
 
 /* ==========================================================================
@@ -14285,12 +14353,14 @@ if (IS_TAURI && TAURI.event && TAURI.event.listen) {
     wk.at = 0;
     wl.at = 0;
     wp.at = 0;
+    wi.at = 0;
     if (state.view === "work") {
       loadHabits();
       loadMood();
       loadWorkout();
       loadWorkoutLog();
       loadWorkoutProgress();
+      loadWorkoutIdeas();
     }
   };
   TAURI.event.listen("security-changed", rereadLifeLog);
