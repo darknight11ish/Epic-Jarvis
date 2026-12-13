@@ -1335,7 +1335,6 @@ pub fn run() {
             brain::workout::brain_workout,
             brain::workout::brain_workout_save,
             brain::workout::brain_workout_clear,
-
             day_counters::get_day_counters,
             day_counters::day_counters_change,
             brain::progress::brain_progress_activity,

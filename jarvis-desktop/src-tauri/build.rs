@@ -1036,7 +1036,6 @@ fn main() {
             "brain_workout",
             "brain_workout_save",
             "brain_workout_clear",
-
             // Day counters (2026-12-12, day_counters.rs; jarvis_day_counters.py):
             // a read and ONE write to four fixed routes, inside the Habits card.
             // Cardless. Brain only.
