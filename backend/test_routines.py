@@ -14,6 +14,7 @@ file reads as no routines and ON; and the module is ASCII and its twin matches.
 """
 from __future__ import annotations
 
+import ast
 import os
 import sys
 import tempfile
@@ -258,7 +259,14 @@ def t_route():
 def t_module():
     src = (HERE / "jarvis_routines.py").read_text(encoding="utf-8")
     check("it is ASCII only", all(ord(c) < 128 for c in src))
-    check("it calls no model", "ollama" not in src.lower() and "jarvis_llm" not in src)
+    # Read as `ast` nodes, never as text (tools/check_no_source_pins.py).
+    imported = set()
+    for n in ast.walk(ast.parse(src)):
+        if isinstance(n, ast.Import):
+            imported |= {a.name.split(".")[0] for a in n.names}
+        elif isinstance(n, ast.ImportFrom) and n.module:
+            imported.add(n.module.split(".")[0])
+    check("it calls no model", not ({"ollama", "jarvis_llm"} & imported), sorted(imported))
     twin = HERE.parent / "jarvis-backend" / "jarvis_routines.py"
     check("its twin is byte-identical", twin.read_bytes() == (HERE / "jarvis_routines.py").read_bytes())
 
