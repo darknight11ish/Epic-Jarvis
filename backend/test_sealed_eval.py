@@ -17,6 +17,7 @@ What it proves, in order:
   6. the scorer works offline with a scripted model, saves no wording, and its
      ledger refuses a second opening for the same change.
 """
+import ast
 import hashlib
 import json
 import os
@@ -237,11 +238,29 @@ p = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text
                    timeout=120, cwd=str(REPO), env=env)
 check("importing prompt_search seals its process", "SEALED" in p.stdout and "REFUSED" in p.stdout,
       (p.stdout + p.stderr)[-400:])
-src = (TOOL_EVAL / "prompt_search.py").read_text(encoding="utf-8")
+# Structural, not textual (tools/check_no_source_pins.py): walk the module's
+# ast so a comment or docstring naming these calls can never count.
+_ps_tree = ast.parse((TOOL_EVAL / "prompt_search.py").read_text(encoding="utf-8"))
+
+
+def _imported(node) -> list[str]:
+    if isinstance(node, ast.Import):
+        return [a.name for a in node.names]
+    if isinstance(node, ast.ImportFrom):
+        return [node.module or ""]
+    return []
+
+
+_seal_lines = [n.lineno for n in ast.walk(_ps_tree)
+               if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+               and n.func.attr == "seal" and isinstance(n.func.value, ast.Name)
+               and n.func.value.id == "sealed_guard"]
+_eval_lines = [n.lineno for n in ast.walk(_ps_tree) if "ollama_tool_eval" in _imported(n)]
 check("prompt_search seals itself before it imports the eval",
-      0 < src.find("sealed_guard.seal()") < src.find("import ollama_tool_eval"))
+      bool(_seal_lines) and bool(_eval_lines) and min(_seal_lines) < min(_eval_lines),
+      f"seal at {_seal_lines}, eval import at {_eval_lines}")
 check("prompt_search never imports the sealed runner",
-      "import sealed_eval" not in src and "from sealed_eval" not in src)
+      not any("sealed_eval" in _imported(n) for n in ast.walk(_ps_tree)))
 
 # --------------------------------------------------------------------------
 # 5. the self-improvement code never sees or drafts the set
