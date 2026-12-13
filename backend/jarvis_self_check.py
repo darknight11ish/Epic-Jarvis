@@ -504,6 +504,25 @@ def history_path() -> Path:
     return _config_dir() / "self-check.jsonl"
 
 
+# The history is a few hundred bytes a run, but nothing ever trimmed it. Past
+# _TRIM_AT bytes it keeps the newest _KEEP_ROWS lines (rewritten whole, then
+# swapped in, so a crash leaves the old file and never half of one).
+_TRIM_AT = 512 * 1024
+_KEEP_ROWS = 2000
+
+
+def _trim(p: Path, keep: int = _KEEP_ROWS, limit: int = _TRIM_AT) -> None:
+    try:
+        if p.stat().st_size <= limit:
+            return
+        lines = p.read_text(encoding="utf-8").splitlines()
+        tmp = p.with_name(p.name + ".tmp")
+        tmp.write_text("".join(line + "\n" for line in lines[-keep:]), encoding="utf-8")
+        os.replace(tmp, p)
+    except OSError:
+        pass
+
+
 def record(summary: dict, label: str = "", path: Optional[Path] = None, now: Optional[float] = None) -> dict:
     """Append ONE line of numbers (never words) and return it."""
     row = {"at": float(now if now is not None else time.time()),
@@ -513,6 +532,7 @@ def record(summary: dict, label: str = "", path: Optional[Path] = None, now: Opt
     p.parent.mkdir(parents=True, exist_ok=True)
     with open(p, "a", encoding="utf-8") as fh:
         fh.write(json.dumps(row, sort_keys=True) + "\n")
+    _trim(p)
     return row
 
 
