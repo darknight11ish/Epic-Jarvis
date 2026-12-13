@@ -43247,7 +43247,7 @@ The PC does the speech-to-text on the whole clip and answers with words only; th
 box and are never a chat turn. At most 8 pieces and 60 seconds in all. Nothing is stored on the
 phone's disk, and nothing is sent until that tap.
 
-## 247. Coaching: how hard Atlas nudges, and a pause (2026-12-12)
+## 245. Coaching: how hard Atlas nudges, and a pause (2026-12-12)
 
 The owner's pick from the self-improvement research: features that are never overwhelming, easy to switch off, and never push harder than they want. One small file on the PC, `coaching.json` beside `manner.json` (`backend/jarvis_coaching.py`), read by the scheduler, the goals briefing, both apps' Settings and the chat sentences.
 
@@ -43258,7 +43258,7 @@ The owner's pick from the self-improvement research: features that are never ove
 - **The pause:** the same quiet as `off` for 1 to 90 days, or until resumed. It ends by itself after its last day, and the dial goes back to what it was.
 - **Never touched, whatever the dial says:** alarms, timers, reminders, the briefing itself and approval cards. Only `habit_checkin`, `goal_checkin` and `week_review` are hushed (`jarvis_coaching.HUSHED_KINDS`). A missing or damaged file reads as `gentle`, never quieter or louder.
 
-### 247.1 The route
+### 245.1 The route
 
 `GET /api/coaching`:
 
@@ -43273,7 +43273,7 @@ The owner's pick from the self-improvement research: features that are never ove
 
 `POST /api/coaching` with ONE change: `{"push": "off" | "gentle" | "firm"}`, `{"pause": true, "days": 1..90}`, `{"pause": true}` (until resumed) or `{"pause": false}`. **200** with the new state plus `said` and `message` (the same sentence); **400** with the sentence in `error` and `message` and a short `code` for a made-up value, an unknown field, a dial change and a pause together, or `days` without `pause: true`; **401/403** behind the token and the origin check. No approval card in either direction. Installed by the ready plug-in `plugins/ready/coaching`, so no patch is added.
 
-### 247.2 Through chat and Atlas Live
+### 245.2 Through chat and Atlas Live
 
 `backend/jarvis_quick.py` claims these whole sentences (no model, no card):
 
@@ -43284,7 +43284,7 @@ The owner's pick from the self-improvement research: features that are never ove
 
 The settings registry adds the generic forms: "set the push dial to firm" (a `ChoiceSetting`, `coaching_push`), "turn on/off the coaching pause" (a `BoolSetting`, `coaching_paused`, until resumed) and "open coaching settings". A question that only mentions pausing ("how do I pause a video", "pause the music") is not claimed; `backend/test_coaching.py` pins both directions.
 
-### 247.3 The two apps
+### 245.3 The two apps
 
 - **Desktop:** Settings, Coaching (`src-tauri/src/coaching.rs` `get_coaching`/`set_coaching`, `src/coaching-settings.js`): the three choices as a radio group in the PC's own words, then a Pause button with a length (Today, 3 days, A week, Two weeks, Until I turn it back on) and a "Turn coaching back on" button while paused.
 - **Phone:** the same dial and pause buttons under How Atlas talks (`net/Coaching.kt`, `ui/screens/CoachingPlate.kt`); "open coaching settings" lands on that row (`OpenPlace.kt`). Held on a stale link like every write.
