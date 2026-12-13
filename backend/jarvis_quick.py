@@ -827,6 +827,86 @@ def _timeline_phrase(s: str) -> Optional[Intent]:
     return Intent("timeline_phrase", {"kind": kind, **fields})
 
 
+# --- search everywhere (2026-12-13, jarvis_search_everywhere.py) -----------
+# ONE question asked of the four searches that already exist - kept chats,
+# saved facts, "Folders Atlas may look in" and the notes - and answered with
+# names and titles only. Strict, whole-sentence phrases: "search the web for X"
+# keeps its web search, and "search my notes for X" keeps the notes search,
+# because neither says everywhere/everything/anywhere.
+_SE_PLACE = (r"(?:everywhere|everything|all\s+(?:of\s+)?my\s+(?:stuff|things|data)"
+             r"|all\s+of\s+(?:atlas|jarvis)|across\s+(?:everything|all\s+my\s+(?:stuff|things)))")
+_SE_FIND = re.compile(
+    r"(?:can\s+you\s+|could\s+you\s+)?(?:"
+    r"(?:search|look)\s+(?:through\s+)?" + _SE_PLACE + r"\s+(?:for|about)\s+(.{2,100}?)"
+    r"|(?:find|look\s+for)\s+(.{2,100}?)\s+(?:anywhere|everywhere)(?:\s+on\s+(?:this|my)\s+pc)?"
+    r"|search\s+everywhere\s*[:,-]\s*(.{2,100}?)"
+    r")")
+_SE_STATUS = re.compile(
+    r"(?:what|where)\s+does\s+search\s+everywhere\s+(?:look\s+in|look|search|cover|include)"
+    r"|(?:what\s+(?:is|are)|show\s+me)\s+(?:my\s+|the\s+)?search\s+everywhere(?:'s)?\s+"
+    r"(?:settings|sources|switches|places)"
+    r"|is\s+search\s+everywhere\s+(?:on|set\s+up)")
+_SE_NOUN = {"old chats": "chats", "chats": "chats", "chat history": "chats",
+            "my chats": "chats", "my old chats": "chats",
+            "saved facts": "facts", "facts": "facts", "memories": "facts",
+            "my memories": "facts", "memory": "facts", "my saved facts": "facts",
+            "files": "files", "my files": "files", "folders": "files",
+            "notes": "notes", "my notes": "notes"}
+_SE_NOUNS = "|".join(sorted((re.escape(k) for k in _SE_NOUN), key=len, reverse=True))
+_SE_OFF = re.compile(
+    r"(?:leave|keep)\s+(?:my\s+)?(" + _SE_NOUNS + r")\s+out\s+of\s+(?:the\s+)?search\s+everywhere"
+    r"|(?:don't|do\s+not|stop)\s+(?:search(?:ing)?|including)\s+(?:my\s+)?(" + _SE_NOUNS
+    + r")\s+(?:in\s+(?:the\s+)?search\s+everywhere|when\s+(?:you\s+|i\s+)?search\s+everywhere)"
+    r"|(?:remove|take)\s+(?:my\s+)?(" + _SE_NOUNS + r")\s+(?:out\s+of|from)\s+(?:the\s+)?search\s+everywhere")
+_SE_ON = re.compile(
+    r"(?:include|add|put)\s+(?:my\s+)?(" + _SE_NOUNS + r")\s+(?:back\s+)?(?:in|into|to)\s+(?:the\s+)?search\s+everywhere"
+    r"|(?:let\s+)?search\s+everywhere\s+(?:look\s+in|search|include)\s+(?:my\s+)?(" + _SE_NOUNS + r")(?:\s+again)?")
+
+
+def _search_everywhere_phrase(s: str) -> Optional[Intent]:
+    """"search everywhere for X", "what does search everywhere look in?",
+    "leave old chats out of search everywhere". Whole sentences only."""
+    try:
+        head = str(s or "").strip()
+        if not head or len(head) > 200:
+            return None
+        if _SE_STATUS.fullmatch(head):
+            return Intent("search_everywhere", {"do": "status"})
+        for rx, do in ((_SE_OFF, "off"), (_SE_ON, "on")):
+            m = rx.fullmatch(head)
+            if m:
+                noun = next((g for g in m.groups() if g), "")
+                source = _SE_NOUN.get(noun.strip())
+                if source:
+                    return Intent("search_everywhere", {"do": do, "source": source})
+        m = _SE_FIND.fullmatch(head)
+        if m:
+            q = next((g for g in m.groups() if g), "").strip(" \"'")
+            if q:
+                return Intent("search_everywhere", {"do": "find", "query": q})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_search_everywhere(f: dict, temporary: bool) -> Result:
+    """Search the four places, show the switches, or flip one. All on this PC,
+    no model; the answer is private (it stays on screen and is never learned)."""
+    try:
+        import jarvis_search_everywhere as SE
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Search everywhere is not on this PC yet. Run apply-patches.ps1 "
+                      "on the PC to update it.", "search_everywhere", private=True)
+    f = f or {}
+    do = str(f.get("do") or "status")
+    words = str(f.get("source") if do in ("on", "off") else f.get("query") or "")
+    out = SE.chat(do, words, temporary=bool(temporary), memory_on=_memory_k() > 0)
+    facts = [int(x) for x in (out.get("facts") or [])]
+    return Result(str(out.get("reply") or ""), "search_everywhere", private=True,
+                  facts=facts, facts_sensitive=int(out.get("facts_sensitive") or 0),
+                  read=["my_files"] if out.get("read_files") else [])
+
+
 def _run_timeline_phrase(intent: Intent) -> Result:
     """A day's recap from the chat history, habits and mood log - only the ones
     switched on, nothing kept. Private; never learned as memory."""
@@ -2370,6 +2450,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # --- the timeline (2026-12-08): "what was I doing on Tuesday", "turn on
     # chats in my timeline". Whole-match; each source asks ONE card; nothing kept.
     got = _timeline_phrase(s)
+    if got is not None:
+        return got
+
+    # --- search everywhere (2026-12-13): "search everywhere for the boiler",
+    # "leave old chats out of search everywhere". Whole-match; names and titles
+    # only, private, no model (jarvis_search_everywhere).
+    got = _search_everywhere_phrase(s)
     if got is not None:
         return got
 
@@ -18940,6 +19027,9 @@ CHANGE_BY_ASKING = frozenset({
     "product_check",  # 2026-12-03: its switch exists; OFF instant, ON its one card
     # 2026-12-11 (settings-by-chat audit): the same shape, each reads back.
     "vault_organizer", "timeline_chats", "timeline_habits", "timeline_mood",
+    # 2026-12-13: search everywhere's four places; at once either way, reads back.
+    "search_everywhere_chats", "search_everywhere_facts",
+    "search_everywhere_files", "search_everywhere_notes",
     "talk_to_type",  # 2026-12-02: OFF instant, ON its one change_own_config card; reads back
 })
 
@@ -42524,6 +42614,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_changes_phrase(intent)
     if n == "timeline_phrase":
         return _run_timeline_phrase(intent)
+    if n == "search_everywhere":
+        return _run_search_everywhere(intent.f, temporary)
     # "find cheap parking near ..." (2026-10-30): read-only, no card, no model.
     # The two intents are in READ_ONLY_INTENTS - they call two public map
     # services and change nothing, so they must not take away what "cancel
@@ -43938,6 +44030,10 @@ _ADDING_INTENTS = frozenset({
 READ_ONLY_INTENTS = frozenset({
     # A "did you mean" question only asks; the picks are their own intents.
     "did_you_mean",
+    # Search everywhere (2026-12-13): a read of four places that already exist,
+    # or one of its own switches flipped back in a word - nothing for "cancel
+    # that" to take back.
+    "search_everywhere",
     # The preset advisor's question (2026-12-10): reads the task and the preset
     # rows, says one suggestion; the choices it offers are their own intents.
     "preset_advice",

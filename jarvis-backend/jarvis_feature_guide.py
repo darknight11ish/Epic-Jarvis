@@ -515,6 +515,14 @@ def _read_timeline(source):
     return M.switches().get(source) is True
 
 
+def _read_search_everywhere(source):
+    """One of search everywhere's four places (2026-12-13). ON unless the file
+    says false - the module's own default, so this answer cannot disagree with
+    what a search actually reads."""
+    import jarvis_search_everywhere as M
+    return M.source_on(source)
+
+
 def _read_antislop():
     """The Anti-Slop filter's master switch (2026-10-28).
 
@@ -741,6 +749,10 @@ STATE_READERS = {
     "timeline_chats": lambda: _read_timeline("chats"),
     "timeline_habits": lambda: _read_timeline("habits"),
     "timeline_mood": lambda: _read_timeline("mood"),
+    "search_everywhere_chats": lambda: _read_search_everywhere("chats"),
+    "search_everywhere_facts": lambda: _read_search_everywhere("facts"),
+    "search_everywhere_files": lambda: _read_search_everywhere("files"),
+    "search_everywhere_notes": lambda: _read_search_everywhere("notes"),
     "talk_to_type": _read_talk_to_type,
     "antislop": _read_antislop,
     "jarvis_calendar": _read_jarvis_calendar,
@@ -4007,6 +4019,11 @@ CARD_FREE_SWITCHES = frozenset({
     # The Jarvis calendar's switch hides or shows the owner's own events and
     # keeps every one of them: no card either way (2026-10-29).
     "jarvis_calendar",
+    # Search everywhere's four places (2026-12-13): "At once in BOTH directions,
+    # no card" - each only narrows or restores which of the owner's own places
+    # one on-screen search reads.
+    "search_everywhere_chats", "search_everywhere_facts",
+    "search_everywhere_files", "search_everywhere_notes",
 })
 
 #: The Settings place the owner is sent to for an ability with no switch. The

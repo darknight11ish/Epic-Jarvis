@@ -19,7 +19,7 @@
     "Session B": "the Android Settings owner",
     "none-needed": "no gap: the row is honestly not a setting"
   },
-  "feature_count": 184,
+  "feature_count": 185,
   "features": [
     {
       "id": "typing",
@@ -2459,6 +2459,67 @@
       "own_intents": [],
       "own_actions": {},
       "label_note": "Real switch; its control is drawn by hand in the Security card (chat-history-settings.js, so it has no generated toggle row), and the phone changes it in its own History screen, not in Settings. The retention choice is not typed (2026-10-22 decision: no spoken path to immediate deletion)"
+    },
+    {
+      "id": "search-everywhere",
+      "name": "Search everywhere at once",
+      "group": "Memory",
+      "surface": "both",
+      "where": "Type or say \"search everywhere for\" and a word. Settings, Search everywhere, to choose which of the four places it looks in. You can also say \"leave my files out of search everywhere\".",
+      "control": {
+        "type": "section_switch",
+        "setting_keys": [
+          "search_everywhere_chats",
+          "search_everywhere_facts",
+          "search_everywhere_files",
+          "search_everywhere_notes"
+        ],
+        "turn_on": "turn on old chats in search everywhere",
+        "turn_off": "turn off old chats in search everywhere",
+        "adjust": [],
+        "intent": "settings_bool"
+      },
+      "desktop": {
+        "section": "search-everywhere",
+        "location": "Type or say \"search everywhere for\" and a word. Settings, Search everywhere, to choose which of the four places it looks in. You can also say \"leave my files out of search everywhere\".",
+        "search": [
+          "Search everywhere at once"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": "search-everywhere",
+        "location": "Type or say \"search everywhere for\" and a word. Settings, Search everywhere, to choose which of the four places it looks in. You can also say \"leave my files out of search everywhere\".",
+        "search": [
+          "search everywhere at once"
+        ],
+        "found": true
+      },
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "Four real switches, one per place, drawn on the Search everywhere card on both apps and changed by asking; the search itself runs when you ask.",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "label_evidence": {
+        "example_phrase": "turn on old chats in search everywhere",
+        "screen_path": "desktop Settings: search-everywhere; phone: Settings, Search everywhere"
+      },
+      "command": {
+        "status": "switch",
+        "reason_code": "command",
+        "owner": "voiceprint-wiring",
+        "reason": "",
+        "settings_gap": null,
+        "label_source": "Switchable / Adjustable (Typed & Settings)"
+      },
+      "own_keys": [
+        "search_everywhere_chats",
+        "search_everywhere_facts",
+        "search_everywhere_files",
+        "search_everywhere_notes"
+      ],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
     },
     {
       "id": "chat-tags",
@@ -10833,6 +10894,72 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed switch works but neither app draws a Settings control for it yet, so asking is the switch's only control"
+    },
+    {
+      "key": "search_everywhere_chats",
+      "names": [
+        "old chats in search everywhere",
+        "chats in search everywhere",
+        "search everywhere old chats",
+        "searching old chats everywhere"
+      ],
+      "section": "search-everywhere",
+      "desktop_row": null,
+      "turn_on": "turn on old chats in search everywhere",
+      "turn_off": "turn off old chats in search everywhere",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps draw it in the Search everywhere card, but the card draws its switches from the PC's own list, so no generated SETTINGS_ROWS row names it"
+    },
+    {
+      "key": "search_everywhere_facts",
+      "names": [
+        "saved facts in search everywhere",
+        "facts in search everywhere",
+        "memories in search everywhere",
+        "search everywhere saved facts"
+      ],
+      "section": "search-everywhere",
+      "desktop_row": null,
+      "turn_on": "turn on saved facts in search everywhere",
+      "turn_off": "turn off saved facts in search everywhere",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps draw it in the Search everywhere card, but the card draws its switches from the PC's own list, so no generated SETTINGS_ROWS row names it"
+    },
+    {
+      "key": "search_everywhere_files",
+      "names": [
+        "files in search everywhere",
+        "my files in search everywhere",
+        "search everywhere files"
+      ],
+      "section": "search-everywhere",
+      "desktop_row": null,
+      "turn_on": "turn on files in search everywhere",
+      "turn_off": "turn off files in search everywhere",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps draw it in the Search everywhere card, but the card draws its switches from the PC's own list, so no generated SETTINGS_ROWS row names it"
+    },
+    {
+      "key": "search_everywhere_notes",
+      "names": [
+        "notes in search everywhere",
+        "my notes in search everywhere",
+        "search everywhere notes"
+      ],
+      "section": "search-everywhere",
+      "desktop_row": null,
+      "turn_on": "turn on notes in search everywhere",
+      "turn_off": "turn off notes in search everywhere",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps draw it in the Search everywhere card, but the card draws its switches from the PC's own list, so no generated SETTINGS_ROWS row names it"
     }
   ],
   "setting_rows": [
@@ -11648,6 +11775,18 @@
       "where": "settings",
       "in_desktop_settings": false,
       "in_phone_settings": false
+    },
+    {
+      "id": "search-everywhere",
+      "names": [
+        "search everywhere",
+        "search everywhere settings",
+        "the search everywhere page"
+      ],
+      "app": "both",
+      "where": "settings",
+      "in_desktop_settings": true,
+      "in_phone_settings": true
     },
     {
       "id": "reach",
@@ -14933,7 +15072,7 @@
   "command_source": "jarvis_feature_guide.control_matrix() (task-78 / PR #734)",
   "label_breakdown": {
     "Command-Only (Runs When You Ask — No Switch Needed)": {
-      "not-a-setting": 103
+      "not-a-setting": 104
     },
     "PC-Only Setting (Honest Refusal on Phone)": {
       "pc-only": 18
@@ -14945,13 +15084,14 @@
       "open-only": 2
     },
     "Switchable / Adjustable (Typed & Settings)": {
-      "planned": 31,
-      "enforced": 16
+      "planned": 30,
+      "enforced": 18,
+      "pc-only": 1
     }
   },
   "label_counts": {
     "Command-Only (Runs When You Ask — No Switch Needed)": 104,
-    "Switchable / Adjustable (Typed & Settings)": 48,
+    "Switchable / Adjustable (Typed & Settings)": 49,
     "PC-Only Setting (Honest Refusal on Phone)": 18,
     "Always On (Core Safety Rule — Cannot Be Turned Off)": 12,
     "Settings-Only (By Design — Security Boundary)": 2
