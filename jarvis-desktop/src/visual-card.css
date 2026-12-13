@@ -3,7 +3,8 @@
  * is a theme token from theme.css, so all three themes reach it
  * (scripts/check-tokens.py lists this sheet). Colour is never the only signal:
  * the current flowchart step is also drawn with a thicker outline and named in
- * words under the picture.
+ * words under the picture, and a quiz says in words which answer was tapped
+ * and which one is right.
  */
 .vc-card {
   display: grid;
@@ -42,6 +43,17 @@
 .vc-btn[aria-pressed="true"] { border-color: var(--accent); }
 .vc-btn:disabled { color: var(--text-muted); cursor: default; }
 .vc-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+/* Quizzes and step-by-step guides (2026-12-12). The right choice is also named
+   in words on its button and in the line under the choices, so the thicker
+   outline is never the only sign. */
+.vc-choices { display: grid; gap: 6px; }
+.vc-choices .vc-btn { text-align: start; padding: 6px 10px; font-size: var(--text-sm); }
+.vc-choices .vc-btn:disabled { color: var(--text); }
+.vc-choices .vc-btn.is-right { border-color: var(--accent); border-width: 2px; }
+.vc-quiz, .vc-quiz-end { display: grid; gap: 8px; }
+.vc-step:empty { display: none; }
+.vc-detail { margin: 0; font-size: var(--text-xs); color: var(--text-muted); }
 
 .vc-svg { display: block; width: 100%; height: auto; overflow: visible; }
 .vc-axis { stroke: var(--border); stroke-width: 1; }
