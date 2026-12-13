@@ -136,6 +136,23 @@
       }
     },
     {
+      "name": "local turn that ends on a yes-or-no question",
+      "producer": "jarvis_agent.run_local_turn",
+      "content_type": "text/event-stream",
+      "body": "data: {\"id\":\"chatcmpl-jarvis-0\",\"object\":\"chat.completion.chunk\",\"created\":1790000000,\"model\":\"jarvis-primary\",\"system_fingerprint\":\"fp_ollama\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"The draft is ready.\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-jarvis-0\",\"object\":\"chat.completion.chunk\",\"created\":1790000000,\"model\":\"jarvis-primary\",\"system_fingerprint\":\"fp_ollama\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" Want me to read it out?\"},\"finish_reason\":null}]}\n\n: jarvis-choices {\"choices\":[{\"id\":\"1\",\"label\":\"Yes\",\"description\":\"\",\"say\":\"Yes\"},{\"id\":\"2\",\"label\":\"No\",\"description\":\"\",\"say\":\"No\"}]}\n\ndata: {\"id\":\"chatcmpl-jarvis-0\",\"object\":\"chat.completion.chunk\",\"created\":1790000000,\"model\":\"jarvis-primary\",\"system_fingerprint\":\"fp_ollama\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n",
+      "expect": {
+        "text": "The draft is ready. Want me to read it out?",
+        "ended": true,
+        "length": false,
+        "error": null,
+        "statuses": [],
+        "choices": [
+          "Yes",
+          "No"
+        ]
+      }
+    },
+    {
       "name": "local turn, stream false",
       "producer": "jarvis_agent.run_local_turn",
       "content_type": "application/json",

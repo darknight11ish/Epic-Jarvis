@@ -467,10 +467,12 @@ class ChatSession(
         _choices.value = emptyList()
     }
 
-    /** A tap on a choice: the number, sent as typed words. */
+    /** A tap on a choice: the number - or, for Atlas's own question, the
+     *  choice's own words ([AnswerChoices.Choice.say]) - sent as typed words. */
     suspend fun pickChoice(id: String) {
+        val said = _choices.value.firstOrNull { it.id == id }?.say ?: id
         dismissChoices()
-        send(id, provenance = Provenance.TYPED)
+        send(said, provenance = Provenance.TYPED)
     }
 
     private val _openSettings = MutableStateFlow<String?>(null)
@@ -1102,6 +1104,10 @@ class ChatSession(
                     /** @return true when the caller should stop reading. */
                     fun handle(line: String): Boolean {
                         if (line.trimStart().startsWith("data:")) framed = true
+                        // Atlas's own question, as buttons (`: jarvis-choices`,
+                        // 2026-12-13): an SSE comment, so the parser below
+                        // skips it as one; only the call that is current shows it.
+                        AnswerChoices.fromStreamLine(line)?.let { if (call === c) _choices.value = it }
                         return when (val result = ChatChunkParser.consume(line)) {
                             is ChatChunkParser.Result.Text -> {
                                 if (call === c) _waiting.value = null

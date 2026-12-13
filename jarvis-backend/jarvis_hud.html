@@ -8176,26 +8176,29 @@ function offerCloud(node, route, question){
   bubble.appendChild(box);
   $("log").scrollTop = $("log").scrollHeight;
 }
-/** The buttons under "Which one?" (X-Jarvis-Route `choices`, 2026-12-03).
- *  A tap sends the number, exactly as typing it would, and leaves a half
- *  written message in the box alone. Gone after 5 minutes, when the PC has
- *  forgotten the question. */
+/** The buttons under "Which one?" (X-Jarvis-Route `choices`, 2026-12-03),
+ *  and under Atlas's own question (`: jarvis-choices`, 2026-12-13). A tap
+ *  sends the number - or the choice's own words, `say`, for Atlas's own
+ *  question - exactly as typing it would, and leaves a half written message
+ *  in the box alone. Gone after 5 minutes, when the PC has forgotten the
+ *  question. */
 function offerChoices(node, route){
-  const list = route && Array.isArray(route.choices) ? route.choices.slice(0, 3) : [];
+  const list = route && Array.isArray(route.choices) ? route.choices.slice(0, 4) : [];
   const bubble = node && node.closest(".msg");
   if(!bubble || !list.length) return;
   const row = document.createElement("div");
   row.className = "answer-choices";
   for(const c of list){
-    if(!c || !["1","2","3"].includes(c.id)) continue;
+    if(!c || !["1","2","3","4"].includes(c.id) || !String(c.label || "").trim()) continue;
+    const say = typeof c.say === "string" && c.say.trim() ? c.say.slice(0, 200) : "";
     const b = document.createElement("button");
     b.type = "button";
-    b.textContent = c.id + ". " + String(c.label || "");
+    b.textContent = say ? String(c.label) : c.id + ". " + String(c.label || "");
     b.title = String(c.description || "");
     b.addEventListener("click", () => {
       row.remove();
       const draft = $("input").value;
-      $("input").value = c.id;
+      $("input").value = say || c.id;
       S.inputTag = "typed";
       send();                     // reads and empties the box before it waits
       $("input").value = draft;
@@ -8544,6 +8547,8 @@ async function send(){
 
   // `shownNode`: the bubble the finished answer is drawn in.
   let node = null, full = "", shownNode = null;
+  // Atlas's own question, as buttons (`: jarvis-choices {...}`, 2026-12-13).
+  let askedChoices = null;
   try{
     const res = await jfetch("/api/chat", {
       method:"POST",
@@ -8669,6 +8674,10 @@ async function send(){
               : status[1] === "working" ? "Working\u2026" : "";
             continue;
           }
+          // `: jarvis-choices {...}` (2026-12-13): the options in Atlas's own
+          // question, drawn as buttons once the answer is done.
+          const asked = /^:\s*jarvis-choices\s+(\{.*\})\s*$/.exec(s);
+          if(asked){ try{ askedChoices = JSON.parse(asked[1]).choices; }catch(e){} continue; }
           if(!s.startsWith("data:")) continue;
           const payload = s.slice(5).trim();
           if(payload === "[DONE]"){ finished = true; continue; }
@@ -8715,6 +8724,7 @@ async function send(){
         e.fromServer = true; throw e;
       }
       full = j.choices?.[0]?.message?.content || "(empty reply)";
+      if(Array.isArray(j.jarvis_choices)) askedChoices = j.jarvis_choices;
       const answered = addMessage("jarvis", full);
       answered.parentElement.dataset.state = "done";
       shownNode = answered;
@@ -8740,7 +8750,7 @@ async function send(){
       // A note change left on its approval card: follow it, so this answer
       // says what really happened instead of "Waiting…" for ever.
       followWaitingNote(turnRoute, shownNode, S.messages[S.messages.length - 1]);
-      offerChoices(shownNode, turnRoute);
+      offerChoices(shownNode, Array.isArray(askedChoices) ? { choices: askedChoices } : turnRoute);
       offerCloud(shownNode, turnRoute, text);
     }
     clearTimeout(watchdog); if(SEND_INFLIGHT === ctrl) SEND_INFLIGHT = null;

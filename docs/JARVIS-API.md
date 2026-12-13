@@ -6621,6 +6621,26 @@ the note: the change raises its ordinary card. The PC's main window and quick ba
 phone draw them as buttons under the answer; a tap sends the number, and the
 buttons go after five minutes or with the next message.
 
+**Atlas's own question, as buttons** (2026-12-13, the owner's "give me multiple
+choice for anything that requires my opinion that I can click on"). A question
+the MODEL writes cannot ride in `X-Jarvis-Route` - the header goes out before a
+word is written - so `jarvis_agent.answer_choices` reads the finished answer
+once and, when it ends on a question followed by 2 to 4 short list lines (or
+"Do you mean:" and the list, or the list and then "Which one...?"), or on a
+plain yes-or-no offer ("Want me to...?", "Should I...?", with no "or" in it),
+the stream carries ONE SSE comment just before its last chunk:
+
+    : jarvis-choices {"choices":[{"id":"1","label":"Yes","description":"","say":"Yes"},{"id":"2","label":"No","description":"","say":"No"}]}
+
+With `stream: false` the same list is `jarvis_choices` beside `choices` in the
+body. Never on a crisis turn, a spending table or an answer cut short at the
+length limit. The PC's main window, its quick bar and the phone draw them as
+buttons under the answer, reading the choice's own words; a tap sends `say` as
+typed words - exactly what the owner could have typed, so typing the answer or
+its number keeps working and the tap itself does nothing but send. Being a
+comment, an app that does not know the line skips it. Nothing new is asked of
+the model: `LANE_SYSTEM` already tells it to ask with numbered choices.
+
 **A temporary chat** still sets the reminder - it is an action, not memory -
 and, as for any temporary chat, the chat is not kept and nothing is learned.
 

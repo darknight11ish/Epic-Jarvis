@@ -3861,6 +3861,10 @@ function consumeLine(rawLine) {
     // under this answer. Not the answer's words, so never appended.
     const tableId = tableIdFromLine(line);
     if (tableId && spendingView) spendingView.arrived(tableId);
+    // `: jarvis-choices {...}` (2026-12-13): Atlas's own question, as
+    // buttons - drawn under the answer once it is done (paintChoices).
+    const asked = choicesFromLine(line);
+    if (asked) state.choices = asked;
     return false;
   }
 
@@ -3890,6 +3894,9 @@ function consumeLine(rawLine) {
   // A `stream: false` style body names its table as a top-level field.
   const bodyTable = tableIdFromBody(chunk);
   if (bodyTable && spendingView) spendingView.arrived(bodyTable);
+  // ...and its question's choices (`jarvis_choices`), the same as the line.
+  const bodyChoices = chunk && typeof chunk === "object" ? cleanChoices(chunk.jarvis_choices) : null;
+  if (bodyChoices) state.choices = bodyChoices;
 
   if (chunk.error) {
     // The PC's own failure (jarvis_agent's plain sentence, with a `code`):
@@ -4782,8 +4789,43 @@ if (dom.markWrong) dom.markWrong.addEventListener("click", () => sendMark("wrong
 const CHOICE_TTL_MS = 5 * 60 * 1000;
 let choiceTimer = null;
 
-/** The buttons under "Which one?". A tap sends the number, exactly as typing
- *  it would; any change it picks still raises its ordinary card. */
+/** The most buttons drawn (jarvis_agent.ANSWER_CHOICES_MOST). */
+const CHOICES_MOST = 4;
+
+/** Choices a PC sent, kept only when each has an id and a label; at most
+ *  CHOICES_MOST. `say` (Atlas's own questions) is what a tap sends; without
+ *  it, the number is sent, as for the fast lane's "Which one?". Null when
+ *  there is nothing to draw. */
+function cleanChoices(list) {
+  if (!Array.isArray(list)) return null;
+  const kept = list
+    .filter((c) => c && typeof c.id === "string" && /^[1-4]$/.test(c.id)
+      && typeof c.label === "string" && c.label.trim())
+    .slice(0, CHOICES_MOST)
+    .map((c) => ({
+      id: c.id,
+      label: c.label.slice(0, 200),
+      description: typeof c.description === "string" ? c.description.slice(0, 200) : "",
+      ...(typeof c.say === "string" && c.say.trim() ? { say: c.say.slice(0, 200) } : {}),
+    }));
+  return kept.length ? kept : null;
+}
+
+/** The choices in a `: jarvis-choices {...}` stream comment, or null. */
+function choicesFromLine(line) {
+  const m = /^:\s*jarvis-choices\s+(\{.*\})\s*$/.exec(line);
+  if (!m) return null;
+  try {
+    return cleanChoices(JSON.parse(m[1]).choices);
+  } catch {
+    return null;
+  }
+}
+
+/** The buttons under a question with choices. A tap sends the number (the
+ *  fast lane's "Which one?") or the choice's own words (Atlas's own
+ *  question), exactly as typing them would; any change it picks still raises
+ *  its ordinary card. */
 function paintChoices() {
   const box = dom.answerChoices;
   if (!box) return;
@@ -4794,12 +4836,12 @@ function paintChoices() {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "text-button";
-      b.textContent = `${c.id}. ${c.label}`;
+      b.textContent = c.say ? c.label : `${c.id}. ${c.label}`;
       b.title = c.description || "";
       b.addEventListener("click", () => {
         state.choices = [];
         paintChoices();
-        send(c.id, "typed");
+        send(c.say || c.id, "typed");
       });
       return b;
     })

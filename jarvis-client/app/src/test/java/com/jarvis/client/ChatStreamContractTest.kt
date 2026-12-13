@@ -1,6 +1,7 @@
 package com.jarvis.client
 
 import com.jarvis.client.net.ActivityEvent
+import com.jarvis.client.net.AnswerChoices
 import com.jarvis.client.net.ChatChunkParser
 import com.jarvis.client.net.Feedback
 import kotlinx.serialization.json.Json
@@ -47,6 +48,7 @@ class ChatStreamContractTest {
         val cutShort: Boolean,
         val error: String?,
         val statuses: List<String>,
+        val choices: List<String> = emptyList(),
     )
 
     private fun read(body: String): Read {
@@ -55,7 +57,10 @@ class ChatStreamContractTest {
         var cutShort = false
         var error: String? = null
         val statuses = mutableListOf<String>()
+        var choices = emptyList<String>()
         for (line in body.split('\n')) {
+            // Atlas's own question, read the way ChatSession reads it.
+            AnswerChoices.fromStreamLine(line)?.let { list -> choices = list.map { it.say } }
             val stop = when (val r = ChatChunkParser.consume(line)) {
                 is ChatChunkParser.Result.Text -> {
                     text.append(r.delta)
@@ -86,7 +91,7 @@ class ChatStreamContractTest {
             }
             if (stop) break
         }
-        return Read(text.toString(), ended, cutShort, error, statuses)
+        return Read(text.toString(), ended, cutShort, error, statuses, choices)
     }
 
     private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
@@ -112,6 +117,8 @@ class ChatStreamContractTest {
             for (w in wantStatuses) {
                 assertTrue("$name: status '$w' was not read, got ${got.statuses}", w in got.statuses)
             }
+            val wantChoices = exp["choices"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty()
+            assertEquals("$name: the buttons under the answer", wantChoices, got.choices)
         }
     }
 

@@ -207,6 +207,15 @@ def build_cases() -> list:
         {"text": "", "ended": False, "length": False,
          "error": AG.plain_error(_http_error(404, 'model "qwen3:14b" not found'), "qwen3:14b"),
          "statuses": []})
+    # Atlas's own question, as buttons (jarvis_agent.answer_choices): ONE
+    # `: jarvis-choices {...}` line before the end, which every app either
+    # draws as buttons or skips as a comment. The words are unchanged.
+    asks = [("content", "The draft is ready."), ("content", " Want me to read it out?"),
+            ("done", "stop")]
+    add("local turn that ends on a yes-or-no question", "jarvis_agent.run_local_turn",
+        _agent([asks]),
+        {"text": "The draft is ready. Want me to read it out?", "ended": True, "length": False,
+         "error": None, "statuses": [], "choices": ["Yes", "No"]})
     add("local turn, stream false", "jarvis_agent.run_local_turn",
         _agent([answer], stream=False), ok)
     add("local turn, stream false, a tool and an approval card", "jarvis_agent.run_local_turn",
@@ -424,6 +433,11 @@ def t_the_producer_does_what_each_case_says():
         said = re.findall(r"^: jarvis-status (\w+)$", body, re.M)
         said = [w for w in said if w not in ("thinking", "working")]
         check(f"{c['name']}: the status words, in order", said == exp["statuses"], repr(said))
+        offered = [json.loads(m) for m in re.findall(r"^: jarvis-choices (.+)$", body, re.M)]
+        labels = [ch["say"] for o in offered for ch in o["choices"]]
+        if c["content_type"] == "application/json" and "jarvis_choices" in body:
+            labels = [ch["say"] for ch in json.loads(body).get("jarvis_choices", [])]
+        check(f"{c['name']}: the choices", labels == exp.get("choices", []), repr(labels))
 
 
 def t_both_copies_are_what_the_producer_makes_today():

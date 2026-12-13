@@ -10787,6 +10787,148 @@ STATUS_WORDS = ("thinking", "approval", "working", "loading")
 #: How a card the app was told about ended (gate-outcome.patch's words).
 CARD_OUTCOME_WORDS = ("approved", "denied", "timed_out")
 
+# --------------------------------------------------------------------------
+#   Atlas's own questions, as buttons (2026-12-13)
+# --------------------------------------------------------------------------
+#
+# The owner's ask: "Give me multiple choice for anything that requires my
+# opinion that I can click on." The fast lane's own questions already carry
+# `choices` in X-Jarvis-Route (jarvis_quick._ask_choice). A question the MODEL
+# writes - "Want me to...?", or a short list under "Which one?" - used to
+# arrive as plain words with nothing to tap, because the header goes out
+# before the model has written anything.
+#
+# So after the answer is written, and only then, the finished words are read
+# once and, when they end on a question with a short list of options (or on a
+# plain yes-or-no offer), ONE more SSE comment goes out before the last chunk:
+#
+#   `: jarvis-choices {"choices":[{"id":"1","label":"Yes","say":"Yes"}, ...]}`
+#
+# (`jarvis_choices` beside `choices` in a `stream: false` body). An SSE
+# comment, like `: jarvis-status`, so an app that does not know it loses
+# nothing. Both apps draw the buttons the same way as the fast lane's; a tap
+# sends `say` as typed words - exactly what the owner could have typed - so
+# typed and numbered answers keep working and nothing here acts on its own.
+# Nothing is asked of the model: LANE_SYSTEM already tells it to ask with
+# numbered choices, and this only reads what it wrote.
+
+CHOICES_PREFIX = ": jarvis-choices "
+#: CLAUDE.md: two or three options, one short line each. LANE_SYSTEM allows
+#: up to four, so four is the most drawn; a longer list is not a choice.
+ANSWER_CHOICES_MOST = 4
+ANSWER_CHOICE_LABEL_MOST = 80
+
+_CHOICE_ITEM = re.compile(r"^\s*(?:[-*•]|\(?\d{1,2}[.)])\s+(.+?)\s*$")
+_CHOICE_ASK_LEAD = re.compile(
+    r"^(?:so,?\s+|okay,?\s+|ok,?\s+)?(?:which|what|who|where|when|how|do you|did you|would you|"
+    r"should i|shall i|want me|can i|is it|are you|pick|choose|tell me which)\b", re.I)
+_CHOICE_YES_NO = re.compile(
+    r"^(?:so,?\s+|okay,?\s+|ok,?\s+|then,?\s+)?(?:do you want me to|would you like me to|want me to|"
+    r"shall i|should i|do you want|would you like|can i go ahead|ready for me to|"
+    r"is it ok(?:ay)? (?:if|to)|okay to|ok to)\b", re.I)
+_CHOICE_PICK = re.compile(r"\b(?:which|what one|pick|choose|prefer|go with)\b", re.I)
+_CHOICE_BOLD = re.compile(r"^(?:\*\*|__)(.+?)(?:\*\*|__)\s*(.*)$")
+_CHOICE_SPLIT = re.compile(r"\s+[-–—]\s+|:\s+")
+
+
+def _choice_line(item: str):
+    """(label, description) for one list line, or None if it is not short."""
+    s = item.strip().replace("`", "")
+    bold = _CHOICE_BOLD.match(s)
+    if bold:
+        label, desc = bold.group(1), bold.group(2)
+    else:
+        parts = _CHOICE_SPLIT.split(s, maxsplit=1)
+        label, desc = (parts[0], parts[1]) if len(parts) == 2 else (s, "")
+    label = label.replace("**", "").replace("__", "").strip().rstrip(".:").strip()
+    desc = desc.replace("**", "").replace("__", "").strip().lstrip("-–—: ").strip()
+    if not label or len(label) > ANSWER_CHOICE_LABEL_MOST:
+        return None
+    return label, desc[:200]
+
+
+def _last_sentence(line: str) -> str:
+    """The last sentence of a line (the question, when it ends one)."""
+    bits = re.split(r"(?<=[.!?])\s+", line.strip())
+    return bits[-1] if bits else ""
+
+
+def answer_choices(text) -> list:
+    """The buttons for an answer that ends on a question, or [].
+
+    Two shapes, nothing else:
+      - a question (or "Do you mean:") followed by 2 to 4 short list lines,
+        or 2 to 4 short list lines followed by "Which one...?": the lines;
+      - a plain yes-or-no offer as the last sentence ("Want me to...?",
+        "Should I...?") with no "or" in it: Yes and No.
+    Each is {"id": "1".., "label", "description", "say"}; `say` is what a tap
+    sends, the same words the owner could type.
+    """
+    lines = [ln.rstrip() for ln in str(text or "").strip().splitlines()]
+    while lines and not lines[-1].strip():
+        lines.pop()
+    if not lines or "```" in str(text):
+        return []
+
+    def made(rows):
+        return [{"id": str(i), "label": lab, "description": desc, "say": lab}
+                for i, (lab, desc) in enumerate(rows, 1)]
+
+    def trailing_list(end):
+        """The list lines that end at index `end` (inclusive), and where it starts."""
+        items, at = [], end
+        while at >= 0 and _CHOICE_ITEM.match(lines[at]):
+            items.insert(0, _CHOICE_ITEM.match(lines[at]).group(1))
+            at -= 1
+        return items, at
+
+    def rows_of(items):
+        if not 2 <= len(items) <= ANSWER_CHOICES_MOST:
+            return None
+        rows = [_choice_line(i) for i in items]
+        if any(r is None for r in rows):
+            return None
+        if len({r[0].lower() for r in rows}) != len(rows):
+            return None
+        return rows
+
+    # A question, then the list as the very end of the answer.
+    items, at = trailing_list(len(lines) - 1)
+    if items:
+        while at >= 0 and not lines[at].strip():
+            at -= 1
+        lead = lines[at].strip() if at >= 0 else ""
+        ask = _last_sentence(lead)
+        if lead.endswith("?") or (lead.endswith(":") and _CHOICE_ASK_LEAD.match(ask)):
+            rows = rows_of(items)
+            return made(rows) if rows else []
+        return []
+
+    last = lines[-1].strip()
+    ask = _last_sentence(last)
+    if not ask.endswith("?"):
+        return []
+    # The list, then "Which one...?" as the last line.
+    at = len(lines) - 2
+    while at >= 0 and not lines[at].strip():
+        at -= 1
+    if at >= 0 and _CHOICE_ITEM.match(lines[at]) and _CHOICE_PICK.search(ask):
+        rows = rows_of(trailing_list(at)[0])
+        if rows:
+            return made(rows)
+    # A plain yes-or-no offer.
+    if _CHOICE_YES_NO.match(ask) and not re.search(r"\bor\b", ask, re.I):
+        return made([("Yes", ""), ("No", "")])
+    return []
+
+
+def choices_line(choices) -> bytes:
+    """The `: jarvis-choices {...}` comment for these choices (one line)."""
+    return (CHOICES_PREFIX + json.dumps({"choices": list(choices)}, ensure_ascii=False,
+                                        separators=(",", ":"))
+            + "\n\n").encode("utf-8")
+
+
 #: When the app does not say how long an answer may be. The same number as
 #: `num_predict` in jarvis-primary.Modelfile, so every window gets the same
 #: length of answer whichever model is loaded.
@@ -22012,8 +22154,19 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 announce(dropped)
             except Exception:
                 pass
+        # Atlas's own question, as buttons (see "Atlas's own questions, as
+        # buttons"): read off the finished words, never on a crisis turn, a
+        # spending table or an answer cut short. Fails open - no buttons.
+        ask_buttons = []
+        if not watch.crisis and not watch.spending_id and finish != "length":
+            try:
+                ask_buttons = answer_choices("".join(answer))
+            except Exception:                              # noqa: BLE001
+                ask_buttons = []
         if out.sse:
             if last is not None and (last.ended or last.finish):
+                if ask_buttons and not out.send(choices_line(ask_buttons)):
+                    raise ClientGone()
                 out.send(_sse(_chunk(cid, created, cur["model"], {}, finish or "stop")))
                 out.send(_sse("[DONE]"))
         else:
@@ -22026,6 +22179,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             }
             if watch.spending_id:
                 body_out["jarvis_table"] = watch.spending_id   # GET /api/chat/table?id=
+            if ask_buttons:
+                body_out["jarvis_choices"] = ask_buttons
             out.send(json.dumps(body_out, ensure_ascii=False,
                                 separators=(",", ":")).encode("utf-8") + b"\n")
     except ClientGone:

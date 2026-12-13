@@ -4359,7 +4359,7 @@ private fun Reply(
                     }
                     Gap(6)
                     for (choice in choices) {
-                        Quiet("${choice.id}. ${choice.label}", onClick = { onPickChoice(choice.id) })
+                        Quiet(com.jarvis.client.net.AnswerChoices.buttonText(choice), onClick = { onPickChoice(choice.id) })
                     }
                 }
                 // 2026-12-11, "local self-check first": an offer that only LOOKED

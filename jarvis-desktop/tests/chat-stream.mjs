@@ -70,6 +70,8 @@ async function ask(lines) {
     statuses: window.__statuses,
     tier: document.getElementById("route-tier").textContent,
     model: document.getElementById("route-model").textContent,
+    // Atlas's own question, as buttons (`: jarvis-choices`, 2026-12-13).
+    choices: [...document.querySelectorAll("#answer-choices button")].map((b) => b.textContent),
   }));
   await page.close();
   return got;
@@ -107,6 +109,8 @@ for (const c of FIXTURE.cases) {
       assert.equal(got.answer, c.expect.text);
       assert.equal(got.status, "Complete");
     }
+    assert.deepEqual(got.choices, c.expect.choices || [],
+      `the buttons under the answer: ${JSON.stringify(got.choices)}`);
     for (const word of c.expect.statuses) {
       if (word === "approval") {
         assert.ok(got.statuses.includes("Waiting for your approval…"),
