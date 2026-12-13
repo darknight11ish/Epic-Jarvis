@@ -80,13 +80,57 @@ check("the stream line is an SSE comment with JSON and a blank line after it",
 check("no buttons writes no bytes at all", B.stream_line("The sky is blue.") == b"")
 
 # -- the hook -------------------------------------------------------------------
-src = (HERE / "jarvis_agent.py").read_text(encoding="utf-8")
-at = src.find("import jarvis_answer_buttons as _JAB")
-done = src.find('out.send(_sse("[DONE]"))', at)
-check("jarvis_agent asks for buttons before the stream's last chunk", 0 < at < done)
+# Read as `ast` nodes, not as text, so a renamed comment cannot turn this red
+# and a moved call cannot keep it green.
+import ast
+tree = ast.parse((HERE / "jarvis_agent.py").read_text(encoding="utf-8"))
+
+
+def _imports_jab(node):
+    return isinstance(node, ast.Import) and any(
+        a.name == "jarvis_answer_buttons" and a.asname == "_JAB" for a in node.names)
+
+
+hook = next((n for n in ast.walk(tree) if isinstance(n, ast.Try)
+             and any(_imports_jab(b) for b in n.body)), None)
+
+
+def _is_done_send(node):
+    return (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "send" and isinstance(node.func.value, ast.Name)
+            and node.func.value.id == "out" and node.args
+            and isinstance(node.args[0], ast.Call) and isinstance(node.args[0].func, ast.Name)
+            and node.args[0].func.id == "_sse" and node.args[0].args
+            and isinstance(node.args[0].args[0], ast.Constant)
+            and node.args[0].args[0].value == "[DONE]")
+
+
+done_lines = [n.lineno for n in ast.walk(tree) if _is_done_send(n)]
+check("jarvis_agent asks for buttons before the stream's last chunk",
+      hook is not None and any(d > hook.lineno for d in done_lines), (hook, done_lines))
+
+
+def _clears_buttons(handler):
+    return any(isinstance(st, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "buttons"
+                                                  for t in st.targets)
+               and isinstance(st.value, ast.Constant) and st.value.value is None
+               for st in handler.body)
+
+
 check("a failure in the buttons never costs the answer",
-      "no buttons costs the buttons, never the answer" in src)
-check("a stream:false body carries the same buttons", 'body_out["jarvis_buttons"] = buttons' in src)
+      hook is not None and any(isinstance(h.type, ast.Name) and h.type.id == "Exception"
+                               and _clears_buttons(h) for h in hook.handlers))
+
+
+def _sets_body_buttons(node):
+    return (isinstance(node, ast.Assign) and isinstance(node.value, ast.Name)
+            and node.value.id == "buttons" and any(
+                isinstance(t, ast.Subscript) and isinstance(t.value, ast.Name)
+                and t.value.id == "body_out" and isinstance(t.slice, ast.Constant)
+                and t.slice.value == "jarvis_buttons" for t in node.targets))
+
+
+check("a stream:false body carries the same buttons", any(_sets_body_buttons(n) for n in ast.walk(tree)))
 check("the module never imports the gate or runs anything",
       not any(w in (HERE / "jarvis_answer_buttons.py").read_text(encoding="utf-8")
               for w in ("jarvis_gate", "subprocess", "urllib", "socket")))
