@@ -102,6 +102,18 @@ def check(name, cond, detail=""):
 
 SPOKEN = (
     # sentence, tools the model may be shown, quick-grammar intents
+    # 2026-12-13, the Live end-to-end run of every voice tool (the owner's
+    # "directly test any tool that can or should be used with atlas live"):
+    # each of these was shown the wrong tool, or none, before that day.
+    ("What timers do I have?", ("coming_up",), ()),
+    ("How does hands-free mode work?", ("feature_guide",), ()),
+    ("What are you made of right now?", ("self_portrait",), ()),
+    ("Read me that old chat.", ("conversation_open",), ()),
+    ("Add bought new tires to today's note.", ("append_obsidian_daily",), ()),
+    ("Add buy soil to the garden redesign project.", ("work_item_add",), ()),
+    ("Make your voice faster.", ("change_setting",), ("voice_speed",)),
+    ("Turn my goals into project plans.", ("project_seed_plan",), ()),
+    ("Let Atlas open Spotify on my phone.", ("phone_apps",), ()),
     ("What's eighteen times four point five plus twelve?", ("calculator",), ()),
     ("What is fifteen percent of eighty four dollars?", ("calculator",), ()),
     ("What do you remember about my sister?", ("memory_search",), ()),
@@ -193,6 +205,21 @@ def t_the_live_offer_stays_short_for_a_spoken_request():
     # than a short list, or the small Live model is handed the whole catalogue.
     worst = max(len(live_offer(s)) for s, _t, _q in SPOKEN)
     check("no spoken request is shown more than 12 tools", worst <= 12, worst)
+
+
+def t_ordinary_sentences_are_not_offered_the_repository_maker():
+    """"make", "new" and "project" alone summoned github_create_repo (the
+    Live end-to-end run, 2026-12-13); in Live it was the ONLY tool shown for
+    "make your voice faster". A real ask still names GitHub or a repository."""
+    for sentence in ("Make your voice faster.", "Add bought new tires to today's note.",
+                     "Add buy soil to the garden redesign project.",
+                     "Turn my goals into project plans."):
+        check(f"no repository maker for {sentence!r}",
+              "github_create_repo" not in live_offer(sentence), live_offer(sentence))
+    for sentence in ("Create a new private GitHub repository called recipe box.",
+                     "Make a new repo for my garden notes."):
+        check(f"the repository maker for {sentence!r}",
+              "github_create_repo" in live_offer(sentence), live_offer(sentence))
 
 
 def t_spoken_numbers_are_arithmetic_but_ordinary_words_are_not():
@@ -419,6 +446,7 @@ def t_a_spoken_text_waits_for_the_card_in_a_live_turn():
 if __name__ == "__main__":
     for fn in (t_every_spoken_request_reaches_a_fitting_tool,
                t_the_live_offer_stays_short_for_a_spoken_request,
+               t_ordinary_sentences_are_not_offered_the_repository_maker,
                t_spoken_numbers_are_arithmetic_but_ordinary_words_are_not,
                t_add_to_a_journal_is_not_connecting_an_account,
                t_a_new_project_is_not_an_app_to_open,
