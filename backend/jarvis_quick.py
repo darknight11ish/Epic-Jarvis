@@ -2075,6 +2075,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _phone_updates_phrase(text)
     if got is not None:
         return got
+    # Atlas's trash bin (2026-12-13): strict phrases that say "trash", fixed local
+    # words. A bare "empty the trash" stays on the vault's own route below.
+    got = _trash_phrase(text)
+    if got is not None:
+        return got
     got = _job_hunt_phrase(text)
     if got is not None:
         return got
@@ -12195,6 +12200,7 @@ PLUGIN_CATALOGUE = (
     ('sky', 'the sun, the moon and the weather behind the animal faces and the robot (which counts as an animal face for every option).'),
     ('spending', '"How much did I spend on food last month?", added up from a bank export the owner dropped into a folder Jarvis may look in.'),
     ('tool-updates', '"Check for tool updates", on request: is each Python package, Rust building block and pinned GitHub-hosted tool Jarvis is built from still the newe...'),
+    ('trash', "Atlas's trash bin: anything Atlas deletes waits there first, 30 days by default, adjustable for everything, per type and per item; GET/POST /api/trash, restore without overwriting, and one approval card before anything is deleted for good or kept for less time."),
     ('tutorials', "Tutorials and the FAQ, for both apps, with the owner's progress."),
     ('tutor-settings', 'the teaching choices for "teach me": GET/POST /api/tutor-settings, so the Settings line reads and changes piece size, hints before the answer and depth. Cardless; marking is as strict at every setting.'),
     ('ui-layout', 'rearrange the screens by chat: "move the calendar card to the left", "hide the Systems card", "undo that layout change". Each screen applies it through its own rules and says what it did.'),
@@ -42686,6 +42692,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_job_page(intent.f)
     if n == "job_file":
         return _run_job_file(intent.f)
+    if n in ("trash", "trash_change"):
+        return _run_trash(intent.f)
     if n == "phone_updates":
         return _run_phone_updates(intent.f)
     if n == "gtasks":
@@ -44134,6 +44142,10 @@ READ_ONLY_INTENTS = frozenset({
     # Progress updates to the phone by chat (2026-12-11): a status line or ONE fixed test line to the
     # owner's own server; nothing for "cancel that" to take back.
     "phone_updates",
+    # Atlas's trash bin by chat (2026-12-13): "trash" only READS the list. Every
+    # change ("trash_change": restore, keep times, empty) is deliberately NOT
+    # here, so a private chat refuses it and "cancel that" forgets the record.
+    "trash",
     # Google Tasks by chat (2026-12-10): a read, or a write that waits on its own
     # approval card inside jarvis_google_tasks - nothing here for "cancel that"
     # to take back, because an approved write is already at Google.
@@ -48143,6 +48155,113 @@ def _phone_updates_phrase(text) -> Optional[Intent]:
     except Exception:                                        # noqa: BLE001
         return None
     return None
+
+
+# Atlas's trash bin (2026-12-13): strict, whole-sentence phrases, fixed local words.
+# Emptying needs the word "atlas" ("empty Atlas's trash"), because a bare "empty
+# the trash" is the vault's own route (note_empty_trash) and keeps its meaning.
+# Every write goes through jarvis_trash, which raises the approval card itself.
+_TR_BIN = r"(?:the\s+|my\s+)?(?:atlas'?s?\s+)?(?:trash|recycle)(?:\s+bin|\s+can)?"
+_TR_LIST = re.compile(r"^\W*(?:please\s+)?(?:what(?:'s|\s+is)\s+in|show(?:\s+me)?|list|read)\s+" + _TR_BIN + r"\s*[?.!]*$", re.I)
+_TR_EMPTY = re.compile(r"^\W*(?:please\s+)?(?:empty|clear(?:\s+out)?)\s+(?:the\s+)?atlas'?s?\s+(?:trash|recycle)(?:\s+bin)?\s*[.!]*$", re.I)
+_TR_TIME = r"(forever|for\s+good|(?:for\s+)?(?:an?|one|\d{1,4}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fourteen|twenty|thirty|sixty|ninety)\s+(?:days?|weeks?|months?|years?))"
+_TR_KEEP_DEFAULT = re.compile(r"^\W*(?:please\s+)?(?:keep\s+(?:things|everything|stuff|deleted\s+things)\s+in\s+" + _TR_BIN +
+                              r"|set\s+" + _TR_BIN + r"\s+to\s+keep\s+(?:things|everything)|set\s+" + _TR_BIN + r"\s+to)\s+" + _TR_TIME + r"\s*[.!]*$", re.I)
+_TR_TYPES = {"note": "notes", "notes": "notes", "document": "documents", "documents": "documents",
+             "doc": "documents", "docs": "documents", "picture": "pictures", "pictures": "pictures",
+             "photo": "pictures", "photos": "pictures", "image": "pictures", "images": "pictures",
+             "other files": "other", "other things": "other", "everything else": "other"}
+_TR_KEEP_TYPE = re.compile(r"^\W*(?:please\s+)?keep\s+(?:deleted|trashed)\s+(notes?|documents?|docs?|pictures?|photos?|images?|other\s+files|other\s+things)"
+                           r"(?:\s+in\s+" + _TR_BIN + r")?\s+" + _TR_TIME + r"\s*[.!]*$", re.I)
+_TR_KEEP_ITEM = re.compile(r"^\W*(?:please\s+)?keep\s+(.{1,200}?)\s+in\s+" + _TR_BIN + r"\s+" + _TR_TIME + r"\s*[.!]*$", re.I)
+_TR_RESTORE = re.compile(r"^\W*(?:please\s+)?(?:restore|bring\s+back|put\s+back|undelete|recover)\s+(.{1,200}?)\s+from\s+" + _TR_BIN + r"\s*[.!]*$", re.I)
+_TR_NUMBERS = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
+               "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "fourteen": 14, "twenty": 20,
+               "thirty": 30, "sixty": 60, "ninety": 90}
+_TR_UNIT = {"day": 1, "week": 7, "month": 30, "year": 365}
+
+
+def _trash_keep_value(raw: str):
+    """A spoken keep time as days or "forever"; None when it does not read."""
+    t = " ".join(str(raw or "").casefold().split())
+    if t in ("forever", "for good"):
+        return "forever"
+    m = re.fullmatch(r"(?:for\s+)?(\S+)\s+(day|week|month|year)s?", t)
+    if not m:
+        return None
+    n = int(m.group(1)) if m.group(1).isdigit() else _TR_NUMBERS.get(m.group(1))
+    if not n:
+        return None
+    return n * _TR_UNIT[m.group(2)]
+
+
+def _trash_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 300 or not re.search(r"trash|recycle|deleted", head, re.I):
+            return None
+        if _TR_LIST.match(head):
+            return Intent("trash", {"do": "list"})
+        if _TR_EMPTY.match(head):
+            return Intent("trash_change", {"do": "empty"})
+        m = _TR_RESTORE.match(head)
+        if m:
+            return Intent("trash_change", {"do": "restore", "name": m.group(1).strip().strip('"\u201c\u201d')})
+        m = _TR_KEEP_DEFAULT.match(head)
+        if m:
+            keep = _trash_keep_value(m.group(1))
+            return Intent("trash_change", {"do": "keep", "kind": None, "keep": keep}) if keep is not None else None
+        m = _TR_KEEP_TYPE.match(head)
+        if m:
+            keep = _trash_keep_value(m.group(2))
+            kind = _TR_TYPES.get(" ".join(m.group(1).casefold().split()))
+            if keep is None or kind is None:
+                return None
+            return Intent("trash_change", {"do": "keep", "kind": kind, "keep": keep})
+        m = _TR_KEEP_ITEM.match(head)
+        if m:
+            keep = _trash_keep_value(m.group(2))
+            raw = m.group(1).strip()
+            name = raw.strip('"\u201c\u201d')
+            if keep is None or re.fullmatch(r"(?:things|everything|stuff|deleted\s+things)", name, re.I):
+                return None
+            # "keep my notes in the trash for 60 days" means the TYPE; a quoted
+            # "Notes" is still the one item of that name.
+            plain = re.sub(r"^(?:all\s+)?(?:my\s+|the\s+)?(?:deleted\s+)?", "", " ".join(name.casefold().split()))
+            if raw == name and plain in _TR_TYPES:
+                return Intent("trash_change", {"do": "keep", "kind": _TR_TYPES[plain], "keep": keep})
+            return Intent("trash_change", {"do": "keep_item", "name": name, "keep": keep})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_trash(f: dict) -> Result:
+    """Read Atlas's trash, restore one item, or ask for a keep-time change or an
+    empty. Shortening a keep time and deleting for good wait on a card."""
+    try:
+        import jarvis_trash as TR
+    except Exception:                                        # noqa: BLE001 - older PC
+        TR = None
+    f = f or {}
+    do = f.get("do")
+    route = "trash" if do in (None, "list") else "trash_change"
+    if TR is None:
+        return Result("Atlas's trash bin is not on this backend yet, so nothing changed.", route, private=True)
+    try:
+        if do == "empty":
+            said = TR.chat_empty()
+        elif do == "restore":
+            said = TR.chat_restore(f.get("name") or "")
+        elif do == "keep":
+            said = TR.chat_keep(f.get("kind"), f.get("keep"))
+        elif do == "keep_item":
+            said = TR.chat_keep_item(f.get("name") or "", f.get("keep"))
+        else:
+            said = TR.chat_summary()
+    except Exception:                                        # noqa: BLE001 - never a traceback in chat
+        said = "Atlas's trash could not be read just now, so nothing changed."
+    return Result(said or "Nothing changed in Atlas's trash.", route, private=True)
 
 
 def _run_phone_updates(f: dict) -> Result:
