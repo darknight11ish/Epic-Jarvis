@@ -484,8 +484,8 @@ object FocusPresets {
             ApiError.NotFound, ApiError.NotAvailable -> Read.Failed(UPDATE)
             is ApiError.Server ->
                 if (error.code == 501) Read.Failed(UPDATE)
-                else Read.Failed("Could not read the focus presets: $error")
-            else -> Read.Failed("Could not read the focus presets: $error")
+                else Read.Failed("Could not read the focus presets. " + PlainErrors.forApiError(error).text)
+            else -> Read.Failed("Could not read the focus presets. " + PlainErrors.forApiError(error).text)
         }
     }
 
@@ -737,8 +737,8 @@ object FocusPresets {
         }
         is ApiResult.Failed -> when (val error = result.error) {
             ApiError.NotFound, ApiError.NotAvailable -> UPDATE
-            is ApiError.Server -> if (error.code == 501) UPDATE else "Not changed. $error"
-            else -> "Not changed. $error"
+            is ApiError.Server -> if (error.code == 501) UPDATE else "Not changed. " + PlainErrors.forApiError(error).text
+            else -> "Not changed. " + PlainErrors.forApiError(error).text
         }
     }
 
