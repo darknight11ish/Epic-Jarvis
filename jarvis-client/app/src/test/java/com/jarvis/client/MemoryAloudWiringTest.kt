@@ -29,10 +29,11 @@ import org.junit.Test
  *    presses the mic, do not re-read it later. So `MainActivity.beginVoice`
  *    must read it, hand it to `VoiceSession.begin`, and `VoiceSession` must
  *    not ask Android anything about the keyguard at all.
- *  - **the setting cannot reach "hey Jarvis" or Jarvis Live.** It applies only
- *    when the request's `source` is `push_to_talk` AND the PC's own reply says
- *    `mode: "quick_message"` - the one clip that runs no voice check. Both are
- *    pinned in one expression, so removing either half fails here.
+ *  - **"Hey Atlas" and Atlas Live carry the same fact.** They have no press,
+ *    so their listeners read the lock once as the question ends and hand it
+ *    to the voice session (the field test of 2026-12-13). The talk-button
+ *    expression below (`push_to_talk` AND `mode: "quick_message"`) is still
+ *    pinned: it decides `talkButton`, which no longer gates the setting.
  */
 class MemoryAloudWiringTest {
 
@@ -85,6 +86,36 @@ class MemoryAloudWiringTest {
         // ...it carries the answer the press captured, on the turn.
         assertTrue(voice, "fun begin(source: String = JarvisApi.SOURCE_PUSH_TO_TALK, unlockedAtPress: Boolean = false)" in voice)
         assertTrue(voice, "turn.unlockedAtPress = unlockedAtPress" in voice)
+    }
+
+    @Test
+    fun `Live and the wake word read the lock as the question ends, and carry it`() {
+        // The field test of 2026-12-13: with nothing setting it, a Live or
+        // "Hey Atlas" turn always counted as asked on a LOCKED phone, so the
+        // owner's setting (which covers Live since 2026-11-07) never applied
+        // and every answer that used a remembered fact stayed on screen.
+        val live = code(text("service/LiveService.kt"))
+        val send = body(live, "private suspend fun send(clip: ShortArray)", 900)
+        assertTrue(send, "val unlockedAtAsk = !DeviceSecure.isLocked(this)" in send)
+        assertTrue(send, "deliverLiveClip(Wav.encode(clip), waited, unlockedAtAsk)" in send)
+        assertTrue(send, send.indexOf("DeviceSecure.isLocked") < send.indexOf("deliverLiveClip"))
+
+        val wake = code(text("service/WakeWordService.kt"))
+        assertTrue(wake, "val unlockedAtAsk = !DeviceSecure.isLocked(this@WakeWordService)" in wake)
+        assertEquals(
+            "both ways the wake clip is sent carry the lock read at the ask",
+            2,
+            Regex("voice\\.deliverWakeClip\\(wav, waited, unlockedAtAsk\\)").findAll(wake).count(),
+        )
+        assertFalse(wake, "voice.deliverWakeClip(wav, waited)" in wake)
+
+        // ...and the voice session puts it on the turn, still without reading
+        // the keyguard itself.
+        val voice = code(text("voice/VoiceSession.kt"))
+        assertTrue(voice, "suspend fun deliverWakeClip(wav: ByteArray, waitedMs: Long? = null, unlockedAtAsk: Boolean = false)" in voice)
+        assertTrue(voice, "suspend fun deliverLiveClip(wav: ByteArray, waitedMs: Long? = null, unlockedAtAsk: Boolean = false)" in voice)
+        assertTrue(voice, "val turn = Turn().also { it.unlockedAtPress = unlockedAtAsk }" in voice)
+        assertTrue(voice, "it.failSay = heard.liveFailSay; it.unlockedAtPress = unlockedAtAsk }" in voice)
     }
 
     @Test

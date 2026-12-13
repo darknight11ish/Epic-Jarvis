@@ -27,6 +27,7 @@ import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.MainActivity
 import com.jarvis.client.R
 import com.jarvis.client.audio.Wav
+import com.jarvis.client.platform.DeviceSecure
 import com.jarvis.client.voice.LiveAudioRoute
 import com.jarvis.client.voice.LiveExtras
 import com.jarvis.client.voice.LiveRules
@@ -696,7 +697,11 @@ class LiveService : Service() {
 
     private suspend fun send(clip: ShortArray) {
         val waited = VoiceFlow.trailingQuietMs(clip) ?: return
-        val heard = JarvisRuntime.voice.deliverLiveClip(Wav.encode(clip), waited) ?: return
+        // Read once, now that the question has ended, and carried with it: the
+        // phone's "read remembered answers aloud" setting needs an unlocked
+        // phone at the moment of the ask (PrivateAloud.memoryMayRead).
+        val unlockedAtAsk = !DeviceSecure.isLocked(this)
+        val heard = JarvisRuntime.voice.deliverLiveClip(Wav.encode(clip), waited, unlockedAtAsk) ?: return
         JarvisRuntime.liveHeard(heard)
     }
 

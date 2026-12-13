@@ -638,6 +638,14 @@ class VoiceSession(
          * ONCE, at the press ([begin]), and never re-read: the owner's own
          * instruction of 2026-11-05. An answer that arrives after the phone
          * locks still counts as asked on an unlocked phone.
+         *
+         * "Hey Atlas" and Atlas Live have no press, so their listeners read it
+         * once when the spoken question ends ([deliverWakeClip],
+         * [deliverLiveClip]). Until 2026-12-13 nothing set it on those paths,
+         * so it stayed false and every Live answer that used a remembered fact
+         * was kept on screen, although the owner's decision of 2026-11-07
+         * covers Live (the field test: a joke and "seven times six" were not
+         * read aloud, only the remembered-facts line was).
          */
         @Volatile var unlockedAtPress = false
     }
@@ -741,7 +749,7 @@ class VoiceSession(
      * wake word. Null when it was not sent: a push-to-talk turn is running,
      * or the desktop could not be reached.
      */
-    suspend fun deliverWakeClip(wav: ByteArray, waitedMs: Long? = null): Heard? {
+    suspend fun deliverWakeClip(wav: ByteArray, waitedMs: Long? = null, unlockedAtAsk: Boolean = false): Heard? {
         // A turn "hey Jarvis" just cut off may still be unwinding. It has
         // been cancelled, so this is short; without it the guards below
         // could see it half-finished and drop the owner's new sentence.
@@ -756,7 +764,7 @@ class VoiceSession(
         val previous = job
         if (previous != null && !previous.isCompleted) return null
         if (_phase.value != Phase.OFF) return null
-        val turn = Turn()
+        val turn = Turn().also { it.unlockedAtPress = unlockedAtAsk }
         current = turn
         // Normally already stopped when "hey Jarvis" was heard; this is
         // the turn itself starting.
@@ -789,7 +797,7 @@ class VoiceSession(
      * question ([LiveRules.fold]); a new question after it replaces the old
      * answer. Null when it could not be sent.
      */
-    suspend fun deliverLiveClip(wav: ByteArray, waitedMs: Long? = null): Heard? {
+    suspend fun deliverLiveClip(wav: ByteArray, waitedMs: Long? = null, unlockedAtAsk: Boolean = false): Heard? {
         // A Live question is a spoken turn too: read the flow and fetch the
         // "One moment." clip for the voice the PC uses NOW. Live used to keep
         // whatever a screen last read, so a voice changed on the PC still
@@ -811,7 +819,7 @@ class VoiceSession(
             running.join()
         }
         _liveChips.value = emptyList()
-        val turn = Turn().also { it.live = true; it.failSay = heard.liveFailSay }
+        val turn = Turn().also { it.live = true; it.failSay = heard.liveFailSay; it.unlockedAtPress = unlockedAtAsk }
         current = turn
         _notice.value = null
         _transcript.value = null
@@ -1113,8 +1121,9 @@ class VoiceSession(
      *   which is why this is passed through rather than assumed.
      * @param unlockedAtPress the phone was unlocked at the moment of the press
      *   (`KeyguardManager.isDeviceLocked`, read by the caller THERE and never
-     *   again). Only the talk button is a press at all, so only this path uses
-     *   it; "hey Jarvis" and Jarvis Live pass nothing and it stays false.
+     *   again). "Hey Atlas" and Atlas Live have no press: their listeners read
+     *   the same fact when the spoken question ends and hand it to
+     *   [deliverWakeClip] and [deliverLiveClip] (the field test of 2026-12-13).
      */
     fun begin(source: String = JarvisApi.SOURCE_PUSH_TO_TALK, unlockedAtPress: Boolean = false) {
         // Jarvis Live has the microphone - even while it is closed for a

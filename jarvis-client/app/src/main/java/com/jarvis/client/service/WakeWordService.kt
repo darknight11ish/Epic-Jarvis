@@ -29,6 +29,7 @@ import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.MainActivity
 import com.jarvis.client.R
 import com.jarvis.client.audio.Wav
+import com.jarvis.client.platform.DeviceSecure
 import com.jarvis.client.data.FloatingAvatarMode
 import com.jarvis.client.net.Heard
 import com.jarvis.client.ui.HapticCue
@@ -552,14 +553,17 @@ class WakeWordService : Service() {
         // How long it had been quiet when the clip went (`waited_ms`,
         // docs/JARVIS-API.md section 17): a number for the PC's delay table.
         val waited = VoiceFlow.trailingQuietMs(clip)
-        if (!bargeInOn()) return@coroutineScope voice.deliverWakeClip(wav, waited) to null
+        // Read once, as the question ends, for the phone's "read remembered
+        // answers aloud" setting (PrivateAloud.memoryMayRead).
+        val unlockedAtAsk = !DeviceSecure.isLocked(this@WakeWordService)
+        if (!bargeInOn()) return@coroutineScope voice.deliverWakeClip(wav, waited, unlockedAtAsk) to null
         // Voice-call mode is entered by listenWhileAnswering when the reply
         // starts (SPEAKING), not here: the PC may take many seconds to check
         // and answer, and until it speaks there is nothing to cancel the echo
         // of - only the phone's audio switched into call mode for no reason.
         // Ended here in every case (safe when it never started).
         try {
-            val turn = async { voice.deliverWakeClip(wav, waited) }
+            val turn = async { voice.deliverWakeClip(wav, waited, unlockedAtAsk) }
             val cutIn = listenWhileAnswering({ turn.isActive }, models, stopHead, turnModel)
             turn.await() to cutIn
         } finally {
