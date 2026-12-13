@@ -37,6 +37,7 @@ object QuoteNotifier {
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(title)
                 .setContentText(Quotes.LOCK_SCREEN)
+                .setLocalOnly(!JarvisRuntime.watchNotificationsAllowed())
                 .build()
             val builder = NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
