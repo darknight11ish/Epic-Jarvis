@@ -1,10 +1,12 @@
 {
-  "about": "Visual cards (the owner's choice of 2026-12-08): the menu and limits of the PC's checker (backend/jarvis_visuals.py), descriptions it accepts with the checked description it rebuilds, descriptions it refuses, the words both apps show, and worked examples of the four drawing rules (flowchart rows and step order, how a step is said, the chart's value scale, how a value is said). Written by tools/gen_visual_cases.py: the desktop's visual-card.js and the phone's VisualCards.kt are tested against it.",
+  "about": "Visual cards (the owner's choice of 2026-12-08): the menu and limits of the PC's checker (backend/jarvis_visuals.py), descriptions it accepts with the checked description it rebuilds, descriptions it refuses, the words both apps show, and worked examples of the five drawing rules (flowchart rows and step order, how a step is said, the chart's value scale, how a value is said, the line a quiz shows after a tap). Written by tools/gen_visual_cases.py: the desktop's visual-card.js and the phone's VisualCards.kt are tested against it.",
   "menu": {
     "types": [
       "flashcards",
       "chart",
-      "flowchart"
+      "flowchart",
+      "quiz",
+      "steps"
     ],
     "chart_kinds": [
       "bar",
@@ -34,6 +36,16 @@
         "title",
         "nodes",
         "edges"
+      ],
+      "quiz": [
+        "type",
+        "title",
+        "questions"
+      ],
+      "steps": [
+        "type",
+        "title",
+        "steps"
       ]
     },
     "required": {
@@ -53,6 +65,16 @@
         "title",
         "nodes",
         "edges"
+      ],
+      "quiz": [
+        "type",
+        "title",
+        "questions"
+      ],
+      "steps": [
+        "type",
+        "title",
+        "steps"
       ]
     },
     "limits": {
@@ -66,7 +88,17 @@
       "points_line": 24,
       "nodes": 12,
       "edges": 20,
-      "value": 1000000000.0
+      "value": 1000000000.0,
+      "question": 160,
+      "choice": 80,
+      "explain": 240,
+      "choices_min": 2,
+      "choices": 4,
+      "questions": 10,
+      "step": 120,
+      "detail": 300,
+      "steps_min": 2,
+      "steps": 12
     }
   },
   "words": {
@@ -86,7 +118,19 @@
     "tap_a_bar": "Tap a bar to see its value.",
     "tap_a_point": "Tap a point to see its value.",
     "model_numbers": "These numbers came from the model's answer, not from your own data. Check them before you rely on them.",
-    "unreadable": "This picture could not be drawn, so it was left out."
+    "unreadable": "This picture could not be drawn, so it was left out.",
+    "question_of": "Question {n} of {total}",
+    "right": "Right.",
+    "not_quite": "Not quite.",
+    "the_answer": "The answer:",
+    "your_answer": "Your answer",
+    "right_answer": "Right answer",
+    "next_question": "Next question",
+    "see_score": "See your score",
+    "score": "You got {n} of {total} right.",
+    "try_again": "Try again",
+    "pick_an_answer": "Tap an answer to check it.",
+    "not_saved": "Your answers stay on this screen and are not saved."
   },
   "accepted": [
     {
@@ -632,6 +676,185 @@
         ]
       },
       "describe": "ab title with spaces: 1 flashcard"
+    },
+    {
+      "name": "quiz with and without an explanation",
+      "input": {
+        "type": "quiz",
+        "title": "Capitals",
+        "questions": [
+          {
+            "question": "What is the capital of France?",
+            "choices": [
+              "Paris",
+              "Lyon",
+              "Nice"
+            ],
+            "answer": 0,
+            "explain": "Paris has been the capital for centuries."
+          },
+          {
+            "question": "And of Japan?",
+            "choices": [
+              "Osaka",
+              "Tokyo"
+            ],
+            "answer": 1
+          }
+        ]
+      },
+      "checked": {
+        "type": "quiz",
+        "title": "Capitals",
+        "questions": [
+          {
+            "question": "What is the capital of France?",
+            "choices": [
+              "Paris",
+              "Lyon",
+              "Nice"
+            ],
+            "answer": 0,
+            "explain": "Paris has been the capital for centuries."
+          },
+          {
+            "question": "And of Japan?",
+            "choices": [
+              "Osaka",
+              "Tokyo"
+            ],
+            "answer": 1
+          }
+        ]
+      },
+      "describe": "Capitals: a quiz of 2 questions",
+      "quiz_lines": [
+        [
+          "Right. Paris has been the capital for centuries.",
+          "Not quite. The answer: Paris. Paris has been the capital for centuries.",
+          "Not quite. The answer: Paris. Paris has been the capital for centuries."
+        ],
+        [
+          "Not quite. The answer: Tokyo.",
+          "Right."
+        ]
+      ]
+    },
+    {
+      "name": "quiz of one question with four choices and an empty explanation",
+      "input": {
+        "type": "quiz",
+        "title": "One question",
+        "questions": [
+          {
+            "question": "Is water wet?",
+            "choices": [
+              "Yes",
+              "No",
+              "It depends",
+              "Ask me again?"
+            ],
+            "answer": 3,
+            "explain": ""
+          }
+        ]
+      },
+      "checked": {
+        "type": "quiz",
+        "title": "One question",
+        "questions": [
+          {
+            "question": "Is water wet?",
+            "choices": [
+              "Yes",
+              "No",
+              "It depends",
+              "Ask me again?"
+            ],
+            "answer": 3
+          }
+        ]
+      },
+      "describe": "One question: a quiz of 1 question",
+      "quiz_lines": [
+        [
+          "Not quite. The answer: Ask me again?",
+          "Not quite. The answer: Ask me again?",
+          "Not quite. The answer: Ask me again?",
+          "Right."
+        ]
+      ]
+    },
+    {
+      "name": "step-by-step guide with details",
+      "input": {
+        "type": "steps",
+        "title": "Make tea",
+        "steps": [
+          {
+            "text": "Boil the water"
+          },
+          {
+            "text": "Add the tea bag",
+            "detail": "One bag for each cup."
+          },
+          {
+            "text": "Wait three minutes",
+            "detail": ""
+          },
+          {
+            "text": "Take the bag out"
+          }
+        ]
+      },
+      "checked": {
+        "type": "steps",
+        "title": "Make tea",
+        "steps": [
+          {
+            "text": "Boil the water"
+          },
+          {
+            "text": "Add the tea bag",
+            "detail": "One bag for each cup."
+          },
+          {
+            "text": "Wait three minutes"
+          },
+          {
+            "text": "Take the bag out"
+          }
+        ]
+      },
+      "describe": "Make tea: a guide of 4 steps"
+    },
+    {
+      "name": "two-step guide",
+      "input": {
+        "type": "steps",
+        "title": "Two steps",
+        "steps": [
+          {
+            "text": "First"
+          },
+          {
+            "text": "Second"
+          }
+        ]
+      },
+      "checked": {
+        "type": "steps",
+        "title": "Two steps",
+        "steps": [
+          {
+            "text": "First"
+          },
+          {
+            "text": "Second"
+          }
+        ]
+      },
+      "describe": "Two steps: a guide of 2 steps"
     }
   ],
   "refused": [
@@ -1401,6 +1624,422 @@
         1
       ],
       "why": "the visual is not an object"
+    },
+    {
+      "name": "a quiz choice alone",
+      "input": {
+        "type": "quiz",
+        "title": "Capitals",
+        "questions": [
+          {
+            "question": "q",
+            "choices": [
+              "a"
+            ],
+            "answer": 0
+          }
+        ]
+      },
+      "why": "question 1 choices needs at least 2"
+    },
+    {
+      "name": "five quiz choices",
+      "input": {
+        "type": "quiz",
+        "title": "Capitals",
+        "questions": [
+          {
+            "question": "q",
+            "choices": [
+              "a",
+              "b",
+              "c",
+              "d",
+              "e"
+            ],
+            "answer": 0
+          }
+        ]
+      },
+      "why": "question 1 choices has more than 4"
+    },
+    {
+      "name": "a quiz choice twice",
+      "input": {
+        "type": "quiz",
+        "title": "Capitals",
+        "questions": [
+          {
+            "question": "q",
+            "choices": [
+              "Paris",
+              "paris "
+            ],
+            "answer": 0
+          }
+        ]
+      },
+      "why": "question 1 has the same choice twice"
+    },
+    {
+      "name": "an answer past the choices",
+      "input": {
+        "type": "quiz",
+        "title": "Capitals",
+        "questions": [
+          {
+            "question": "q",
+            "choices": [
+              "a",
+              "b"
+            ],
+            "answer": 2
+          }
+        ]
+      },
+      "why": "question 1 answer is not the number of one of its choices"
+    },
+    {
+      "name": "a negative answer",
+      "input": {
+        "type": "quiz",
+        "title": "Capitals",
+        "questions": [
+          {
+            "question": "q",
+            "choices": [
+              "a",
+              "b"
+            ],
+            "answer": -1
+          }
+        ]
+      },
+      "why": "question 1 answer is not the number of one of its choices"
+    },
+    {
+      "name": "a true for an answer",
+      "input": {
+        "type": "quiz",
+        "title": "Capitals",
+        "questions": [
+          {
+            "question": "q",
+            "choices": [
+              "a",
+              "b"
+            ],
+            "answer": true
+          }
+        ]
+      },
+      "why": "question 1 answer is not the number of one of its choices"
+    },
+    {
+      "name": "an answer as text",
+      "input": {
+        "type": "quiz",
+        "title": "Capitals",
+        "questions": [
+          {
+            "question": "q",
+            "choices": [
+              "a",
+              "b"
+            ],
+            "answer": "a"
+          }
+        ]
+      },
+      "why": "question 1 answer is not the number of one of its choices"
+    },
+    {
+      "name": "an answer with a fraction",
+      "input": {
+        "type": "quiz",
+        "title": "Capitals",
+        "questions": [
+          {
+            "question": "q",
+            "choices": [
+              "a",
+              "b"
+            ],
+            "answer": 0.5
+          }
+        ]
+      },
+      "why": "question 1 answer is not the number of one of its choices"
+    },
+    {
+      "name": "a question with no answer",
+      "input": {
+        "type": "quiz",
+        "title": "Capitals",
+        "questions": [
+          {
+            "question": "q",
+            "choices": [
+              "a",
+              "b"
+            ]
+          }
+        ]
+      },
+      "why": "question 1 is missing 'answer'"
+    },
+    {
+      "name": "an unknown question key",
+      "input": {
+        "type": "quiz",
+        "title": "Capitals",
+        "questions": [
+          {
+            "question": "q",
+            "choices": [
+              "a",
+              "b"
+            ],
+            "answer": 0,
+            "hint": "x"
+          }
+        ]
+      },
+      "why": "question 1 has a key that is not on the menu: 'hint'"
+    },
+    {
+      "name": "a web address in a choice",
+      "input": {
+        "type": "quiz",
+        "title": "Capitals",
+        "questions": [
+          {
+            "question": "q",
+            "choices": [
+              "a",
+              "evil.com"
+            ],
+            "answer": 0
+          }
+        ]
+      },
+      "why": "question 1 choice 2 has a web address in it"
+    },
+    {
+      "name": "no questions",
+      "input": {
+        "type": "quiz",
+        "title": "Capitals",
+        "questions": []
+      },
+      "why": "questions needs at least 1"
+    },
+    {
+      "name": "11 questions",
+      "input": {
+        "type": "quiz",
+        "title": "Capitals",
+        "questions": [
+          {
+            "question": "q",
+            "choices": [
+              "a",
+              "b"
+            ],
+            "answer": 0
+          },
+          {
+            "question": "q",
+            "choices": [
+              "a",
+              "b"
+            ],
+            "answer": 0
+          },
+          {
+            "question": "q",
+            "choices": [
+              "a",
+              "b"
+            ],
+            "answer": 0
+          },
+          {
+            "question": "q",
+            "choices": [
+              "a",
+              "b"
+            ],
+            "answer": 0
+          },
+          {
+            "question": "q",
+            "choices": [
+              "a",
+              "b"
+            ],
+            "answer": 0
+          },
+          {
+            "question": "q",
+            "choices": [
+              "a",
+              "b"
+            ],
+            "answer": 0
+          },
+          {
+            "question": "q",
+            "choices": [
+              "a",
+              "b"
+            ],
+            "answer": 0
+          },
+          {
+            "question": "q",
+            "choices": [
+              "a",
+              "b"
+            ],
+            "answer": 0
+          },
+          {
+            "question": "q",
+            "choices": [
+              "a",
+              "b"
+            ],
+            "answer": 0
+          },
+          {
+            "question": "q",
+            "choices": [
+              "a",
+              "b"
+            ],
+            "answer": 0
+          },
+          {
+            "question": "q",
+            "choices": [
+              "a",
+              "b"
+            ],
+            "answer": 0
+          }
+        ]
+      },
+      "why": "questions has more than 10"
+    },
+    {
+      "name": "a guide of one step",
+      "input": {
+        "type": "steps",
+        "title": "Make tea",
+        "steps": [
+          {
+            "text": "a"
+          }
+        ]
+      },
+      "why": "steps needs at least 2"
+    },
+    {
+      "name": "a guide of 13 steps",
+      "input": {
+        "type": "steps",
+        "title": "Make tea",
+        "steps": [
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          }
+        ]
+      },
+      "why": "steps has more than 12"
+    },
+    {
+      "name": "an empty step",
+      "input": {
+        "type": "steps",
+        "title": "Two steps",
+        "steps": [
+          {
+            "text": "a"
+          },
+          {
+            "text": "  "
+          }
+        ]
+      },
+      "why": "step 2 text is empty"
+    },
+    {
+      "name": "an unknown step key",
+      "input": {
+        "type": "steps",
+        "title": "Two steps",
+        "steps": [
+          {
+            "text": "a"
+          },
+          {
+            "text": "b",
+            "link": "x"
+          }
+        ]
+      },
+      "why": "step 2 has a key that is not on the menu: 'link'"
+    },
+    {
+      "name": "a step that is not an object",
+      "input": {
+        "type": "steps",
+        "title": "Two steps",
+        "steps": [
+          {
+            "text": "a"
+          },
+          "b"
+        ]
+      },
+      "why": "step 2 is not an object"
     }
   ],
   "value_words": [

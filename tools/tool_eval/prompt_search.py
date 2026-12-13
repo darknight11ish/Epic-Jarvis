@@ -64,6 +64,11 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+# Sealed first: from here on this process cannot read, change or run the
+# sealed test set (tools/tool_eval/sealed/). The search proposes sentences, so
+# it is scored on that set only by sealed_eval.py, in a separate process.
+import sealed_guard  # noqa: E402
+sealed_guard.seal()
 import ollama_tool_eval as E  # noqa: E402
 
 MAX_CANDIDATE = 400

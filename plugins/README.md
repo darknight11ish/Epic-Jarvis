@@ -101,7 +101,7 @@ it is one `apply-patches.ps1` copies in.
 | 191 | `google-tasks` | Google Tasks: its own Google sign-in, a card-free read of your open tasks, and adding or ticking off one task at a time behind an approval card. Off until you switch it on. |
 | 192 | `tutor-settings` | the teaching choices for "teach me": GET/POST /api/tutor-settings, so the Settings line reads and changes piece size, hints before the answer and depth. Cardless; marking is as strict at every setting. |
 | 193 | `lock-settings` | lock private files: GET/POST /api/lock, so both apps' Settings can show which of Atlas's private files are locked and ask to lock or unlock one - one approval card each; the change is made when Atlas next starts. |
-| 194 | `workout` | the workout coach: the owner's own training style in their own words, plus units, days a week, rest between sets and how to move forward, kept on this PC and never learned. |
+| 194 | `workout` | the workout coach: the owner's own training style in their own words, plus units, days a week, rest between sets and how to move forward, a log of what the owner did, by voice or chat, and their bests from that log, kept on this PC and never learned. |
 
 ## What stays in the core
 
