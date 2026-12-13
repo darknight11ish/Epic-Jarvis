@@ -776,13 +776,17 @@ def main(argv=None):
     # Command-Only for Switchable/Adjustable when its switch joined the
     # registry (ON is its ONE card). 47 + 1 -> 48 Switchable, 105 -> 104
     # Command-Only; 184 features. Measured, not chosen.
+    # 2026-12-12 (the workout coach, step 1 of 7): "Workout coach" joined as
+    # ONE Command-Only row - the owner's own style and settings, saved from a
+    # Brain card or a chat sentence, with no switch. 104 + 1 -> 105
+    # Command-Only, 184 + 1 -> 185 features. Measured, not chosen.
     # 2026-12-13 (search everywhere): its row joined as Switchable/Adjustable
     # - four switches, one per place, on a Settings card on both apps and
-    # changed by asking. 48 + 1 -> 49 Switchable; 185 features. Measured, not
+    # changed by asking. 48 + 1 -> 49 Switchable; 186 features. Measured, not
     # chosen.
     expected_label_counts = {
         LAB_SWITCH: 49, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 18,
-        LAB_COMMAND: 104, LAB_ALWAYS: 12,
+        LAB_COMMAND: 105, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,
     # finding 4). The two literals that used to sit in the messages below said
