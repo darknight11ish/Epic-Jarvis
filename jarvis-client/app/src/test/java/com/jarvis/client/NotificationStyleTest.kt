@@ -303,13 +303,15 @@ class NotificationStyleTest {
         assertTrue("the reminder passes its lock flag",
             schedule.contains("NotificationStyle.Kind.REMINDER, title, text, locked"))
         // The rules that must survive any restyling. The buttons themselves
-        // are ApprovalNotificationPolicy's (its JVM test holds the 2026-11-02
-        // envelope); a style may only change how the words are drawn.
+        // are ApprovalNotificationPolicy's (its JVM test holds the 2026-12-13
+        // rule: Review and Deny, never Approve); a style may only change how
+        // the words are drawn.
         assertTrue("Deny is still offered", approval.contains("approval_deny_action"))
-        assertTrue("the envelope's own policy decides the buttons",
+        assertTrue("Review is still offered", approval.contains("approval_review_action"))
+        assertTrue("the policy decides the buttons",
             approval.contains("ApprovalNotificationPolicy.plan("))
-        assertTrue("a styled approval still locks its approve action",
-            approval.contains("setAuthenticationRequired(true)"))
+        assertFalse("a styled approval has no Approve to draw",
+            approval.contains("approval_approve_action"))
         assertTrue("the quiet/late notice is never styled",
             schedule.contains("if (!quiet && !openBriefing && scheduleKind.isNotEmpty())"))
     }
