@@ -296,7 +296,7 @@
     wrap.id = OVERLAY_ID;
     wrap.setAttribute("role", "dialog");
     wrap.setAttribute("aria-modal", "true");
-    wrap.setAttribute("aria-label", "Pair this browser with your PC's Jarvis");
+    wrap.setAttribute("aria-label", "Pair this browser with Atlas on your PC");
     wrap.style.cssText = "position:fixed;inset:0;z-index:90;display:flex;" +
       "align-items:center;justify-content:center;padding:16px;" +
       "background:rgba(3,7,12,.82);font:14px/1.5 system-ui,sans-serif;color:#e6edf5;";
@@ -312,14 +312,19 @@
     card.appendChild(h);
 
     var lead = document.createElement("p");
-    lead.textContent = "Jarvis showed a pairing key for this browser on your PC. " +
-      "Paste it here once; this browser keeps only the PC's own secure cookie afterwards.";
+    lead.textContent = "Paste this browser's pairing key once. After that, this browser " +
+      "keeps only the PC's own secure cookie, and the key is not stored here.";
     lead.style.cssText = "margin:0 0 12px;color:#b9c6d4;";
     card.appendChild(lead);
 
     var where = document.createElement("p");
-    where.textContent = "No key yet? On your PC: Settings → Devices → Add a browser device, " +
-      "or run: py -3 jarvis_devices.py --add-device \"iPad Safari\" --kind tablet";
+    /* There is no button that makes a browser's key, on purpose (docs/JARVIS-API.md
+     * section 90.5: making a credential stays a terminal step on the PC). This
+     * line used to send the owner to "Settings -> Devices -> Add a browser
+     * device", which has never existed (2026-12-12). */
+    where.textContent = "No key yet? At your PC, open PowerShell in Atlas's backend folder " +
+      "and run: py -3 jarvis_devices.py --add-device \"My laptop\" --kind laptop " +
+      "(use --kind tablet for a tablet). It prints the key once.";
     where.style.cssText = "margin:0 0 12px;color:#8ea1b4;font-size:12px;";
     card.appendChild(where);
 

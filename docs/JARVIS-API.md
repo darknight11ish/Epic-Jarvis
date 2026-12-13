@@ -944,6 +944,20 @@ capture" or "turn off screen hiding". The setting is the PC app's own: the
 desktop applies it, asking Windows Hello before turning it off. The phone
 ignores the field.
 
+**`app_setting` in `X-Jarvis-Route`** (2026-12-12): `{"key": "<key>", "value":
+"<value>"}` on a fast-path answer (`"quick": "app_setting"`) to "turn off the floating
+face", "switch to the light theme", "turn off the app lock" and the like. The setting
+is kept by the app that asked, so the PC changes nothing: the app applies it through
+its own Settings code. A switch's value is `"on"` or `"off"`; `theme` is `"reactor"`,
+`"daylight"` or `"contrast"`; `pip` is `"off"`, `"face"`, `"thread"` or `"live"`. The
+PC app reads `floating_face`, `floating_click_through`, `progress_box`,
+`follow_system`, `heard_sound`, `open_bar_button` and `theme`; the phone reads
+`follow_system`, `heard_sound`, `theme`, `floating_bubble`, `pip`, `app_lock`,
+`private_lists` and `swipe_to_decide`. A key the app does not keep is never sent to it
+(the answer says where the setting lives instead), and each app ignores any key or
+value outside its list. A phone Security change that loosens asks for the fingerprint
+or PIN first. The closed list is `APP_SETTINGS` in `jarvis_settings_registry.py`.
+
 **`screenshots` in `X-Jarvis-Route`** (2026-12-11): `"allow"` or `"block"` on a
 fast-path answer (`"quick": "screenshot_set"`) to "allow screenshots" or "block
 screenshots again". The phone applies it to its own Security setting "Allow
@@ -24304,11 +24318,11 @@ The limits are not a module each: they are **rows in one table**
 (`jarvis_limits.LIMITS`), because a new patch costs this repository real work and
 the next limit is a line in that table. Each row says where its value lives,
 whether a bigger number is the direction that asks, which app may change it, and
-the owner's own words for it. Nineteen of them (`jarvis_limits.LIMITS` holds these
-fifteen written by hand, and `_notify_rows()` appends **eight more** notification
+the owner's own words for it. Twenty-one of them (`jarvis_limits.LIMITS` holds these
+twenty-one written by hand, and `_notify_rows()` appends **eight more** notification
 rows - `notif_alarms`, `notif_reminders`, `notif_briefing`, `notif_handoff`,
 `notif_setup` and the three Quiet-hours rows - so the table a client receives is
-twenty-three rows long. Only the fifteen are listed here; the eight are built from
+twenty-nine rows long. Only the twenty-one are listed here; the eight are built from
 `_NOTIFY_ROWS` and are not copied into this document, for the same
 no-second-copy reason as the numbers below):
 
@@ -24321,6 +24335,8 @@ no-second-copy reason as the numbers below):
 | `live_hold_seconds` | how long a plain "hold on" waits, 30 s to 5 minutes (`[live].hold_s`) | neither direction asks | both |
 | `live_think_hold_seconds` | how long Live's quiet timer waits while Atlas is still answering, 0 = off (`[live].think_hold_s`) | neither direction asks | both |
 | `live_say_failures` | whether Live says a fixed "I couldn't get an answer" line instead of staying silent (`[live].say_failures`, off by default; sent per clip as `live_fail_say`, spoken by the phone; the desktop does not speak it yet) | neither direction asks | both |
+| `live_finish_pause_ms` | how long Live waits, in a pause inside a sentence Smart Turn calls unfinished, before it answers - 500 to 4000 ms, 1500 by default (`[live].max_pause_ms`, sent to both apps in Live's status as `limits.max_pause_ms`; both apps' Live listeners use it since 2026-12-12) | neither direction asks - Live is already running | both |
+| `voice_on_graphics_card` | whether the built-in voice (Kokoro) is made on a graphics card instead of the processor (`[voice].tts_provider`, a word - `cuda` or `cpu`; off by default and not timed on the owner's cards yet). A change drops the built voice, so the next spoken answer uses it | turning it ON (the voice then uses some graphics card memory the chat model may need) | both |
 | `jobs_per_tick` | how much Jarvis gets on with at once | neither direction asks | desktop, and the route itself refuses another device |
 | `watch_star_jump` | what counts as news from a watched project | neither direction asks | desktop |
 | `watch_star_floor` | ...but never below this many stars | neither direction asks | desktop |
@@ -30889,6 +30905,13 @@ second, video memory and context window, and says exactly that.
 
 ### 160.1 What is loaded right now, and what it costs: `GET /api/models/resources` (added 2026-11-09)
 
+**On the phone too since 2026-12-12.** A paired phone may make this read
+(`jarvis_model_recommendations.PHONE_READABLE`): the owner made the phone their
+main app. The phone's Brain shows the answer's `words`, `warnings` and
+`read_at_words` on its "Loaded now" plate (`ModelStatusPlate.kt`), read-only.
+The server's own origin and token checks still run; every other advisor route
+stays PC-only.
+
 The owner's ask of 2026-11-08, from two Brain -> Model screenshots: *"the model
 section should tell me whats currently loaded into jarvis, how much memory is
 jarvis using of each gpu, how much other computer resources jarvis is uses
@@ -30992,6 +31015,11 @@ The route is PC-only and `GET`-only: a phone is refused 403 before the read
 radar - see `docs/ARCHITECTURE.md` §8 for that one-sided decision and why.
 
 ### 160.2 Measured results: `GET /api/models/measured` (added 2026-11-09)
+
+**On the phone too since 2026-12-12**, the same way as 160.1: the phone's
+"Measured results" plate shows `words` and up to five of `runs` then
+`scorecards` (each row's `day`, `model` or `suite_label`, and `words`). Starting
+a benchmark (`POST /api/models/benchmark`) stays PC-only.
 
 **What it is.** The Brain Model pane's "Measured results" card: the benchmark
 results that are ALREADY stored on this PC, in the two plain stores section 205
@@ -41579,8 +41607,8 @@ answer says switching it on changes nothing you would hear. `backend/test_voices
 
 **The on-device model adds no route and no section to this file, by design.** The engine itself is real code in the APK (section
 223), but it is a separate chat, off by default, with no network path and no link to this PC, so there is still nothing for
-`JARVIS-API.md` to describe: the answer is one fixed sentence in `jarvis_quick.py` (`ONDEVICE_MODEL_ANSWER`: *"Yes - but it is a
-separate chat, and it is off by default..."*), its plate points at Home -> More -> Local AI, and the ordinary Jarvis chat still
+`JARVIS-API.md` to describe: the answer is one fixed sentence in `jarvis_quick.py` (`ONDEVICE_MODEL_ANSWER`: *"Yes - it is off by
+default..."*, reworded 2026-12-12 to name the phone's own "turn on the phone's model" sentence and the fallback), its plate points at Home -> More -> Local AI, and the ordinary Jarvis chat still
 uses the PC's model. Section 8 above carries the one-sided reason.
 
 ## 222. Two phone-only features with no route: an encrypted settings backup and a checksum-pinned update (adapted from Mobile-Harness, MIT, 2026-11-13)
@@ -43214,6 +43242,7 @@ No new route, and no new field in any answer. Atlas can send short progress line
 - **Off by default.** `[progress_push] enabled = "on"` in the settings file, plus the same two settings the approval doorbell uses: `JARVIS_NTFY_SERVER` and `JARVIS_NTFY_TOPIC`. An optional `JARVIS_NTFY_TOKEN` is sent only to that server and never logged or written down.
 - **Private network only.** The server must be this PC, a Tailscale address (`100.64.0.0/10`, `fd7a:115c:a1e0::/48`) or a name ending in `.ts.net`. Any other address is refused and nothing is sent.
 - **Fixed words, no content.** The only lines are `N of M steps done.`, `A task is done.`, `A task stopped with a problem.`, `A task is waiting for you.` and a test line. No task title, step text, file, email, memory or model-written text is ever in one.
+- **How loudly (2026-12-12):** ntfy's `Priority` header is `low` for a step line, `high` for a problem or a task waiting for you, and `default` for a finished task and the test. Before, every line was `default`.
 - **Stops** while Lockdown is on or a chat is private (an unreadable state counts as on). At most one line per 15 seconds (finish, problem and waiting lines skip the gap) and 30 per hour.
 - **Where it fires from:** each time a background task (`jarvis_tasks.py`) checkpoints a step, finishes, fails or waits.
 - **Chat:** "are progress updates on?" says whether it is ready and, if not, the setup steps in plain words. "Send a test update to my phone" sends one fixed line, and still obeys the private-network rule. Both phone and desktop chat reach it the same way; there is no screen for it in either app yet (ARCHITECTURE section 8).
