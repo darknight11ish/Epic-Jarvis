@@ -798,6 +798,10 @@ permissions = [
   "allow-get-asks-first",
   "allow-set-asks-first",
   "allow-set-lights-without-card",
+  # "Reading a website you named" (2026-12-12): "Always ask" at once; the
+  # other two choices one approval card plus Windows Hello on the PC, held on
+  # a stale link. Rust refuses any word but the three choices; so does the PC.
+  "allow-set-browser-trust",
   # Offering a reading tool to the AI model at all (the owner's answer of
   # 2026-09-27) - a DIFFERENT thing from "Ask me first" above. ON is one
   # approval card that needs Windows Hello on the PC, held on a stale link in

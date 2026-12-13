@@ -447,7 +447,7 @@ function asksBridge(view) {
       return JSON.parse(JSON.stringify(window.__asksView));
     }
     if (cmd === "set_asks_first" || cmd === "set_lights_without_card"
-        || cmd === "set_tool_enabled") {
+        || cmd === "set_tool_enabled" || cmd === "set_browser_trust") {
       window.__asksCalls.push({ cmd, ...args });
       return { ok: true, message: "Done." };
     }
@@ -534,6 +534,27 @@ await check("Settings: the lights setting - ON held on a stale link, OFF goes", 
   const calls = await page.evaluate(() => window.__asksCalls.filter((c) => c.cmd !== "get_asks_first"));
   await page.close();
   assert.deepEqual(calls, [{ cmd: "set_lights_without_card", enabled: false }]);
+});
+
+await check("Settings: reading a website you named - three choices with pros and cons", async () => {
+  let page = await settings(C.pc_shipped);
+  const text = await page.locator("#af-browser").innerText();
+  const ask = await page.locator("#af-browser-ask").isChecked();
+  await page.locator("#af-browser-app").check();
+  await page.waitForTimeout(300);
+  let calls = await page.evaluate(() => window.__asksCalls.filter((c) => c.cmd !== "get_asks_first"));
+  await page.close();
+  assert.equal(ask, true, "it ships as Always ask");
+  for (const word of ["Always ask", "Pros:", "Cons:", "settings file"]) {
+    assert.ok(text.includes(word), word);
+  }
+  assert.deepEqual(calls, [{ cmd: "set_browser_trust", mode: "app" }]);
+  page = await settings(C.pc_shipped, { link: { stale: true } });
+  const held = await page.locator("#af-browser-app").isDisabled();
+  const askFree = await page.locator("#af-browser-ask").isDisabled();
+  await page.close();
+  assert.equal(held, true, "a looser choice is held on a stale link");
+  assert.equal(askFree, false, "Always ask is never held");
 });
 
 await check("Settings: offering a tool - ON held on a stale link, OFF goes", async () => {
@@ -637,13 +658,13 @@ await check("CONTROL: Settings only; Rust refuses an action off the list; no app
   const sets = toml.split("[[set]]");
   const settingsSet = sets.find((s) => s.includes('identifier = "settings-surface"'));
   for (const p of ["allow-get-asks-first", "allow-set-asks-first", "allow-set-lights-without-card",
-    "allow-set-tool-enabled"]) {
+    "allow-set-tool-enabled", "allow-set-browser-trust"]) {
     assert.ok(settingsSet.includes(`"${p}"`), p);
     assert.equal(sets.filter((s) => s.includes(`"${p}"`)).length, 1, `${p} in one set only`);
   }
   const build = read("src-tauri/build.rs");
   for (const c of ["get_asks_first", "set_asks_first", "set_lights_without_card",
-    "set_tool_enabled"]) {
+    "set_tool_enabled", "set_browser_trust"]) {
     assert.ok(build.includes(`"${c}"`), c);
   }
   const rs = read("src-tauri/src/asks_first.rs");

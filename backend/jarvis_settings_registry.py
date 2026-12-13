@@ -1591,6 +1591,22 @@ _ASKS_FIRST_TARGETS = {
     "append_obsidian_daily": ("my obsidian daily note", "writing my obsidian daily note"),
     "append_logseq_journal": ("my logseq journal", "writing my logseq journal"),
     "create_joplin_note": ("a joplin note", "a new joplin note", "writing a joplin note"),
+    # The owner's trust levels (2026-12-12). The two phone rows are ordinary
+    # LOOSE rows: "ask me first" is instant, "stop asking" is the PC's card
+    # plus Windows Hello. The browser row is its own three-choice box
+    # (jarvis_asks_first.BROWSER_ACTION); by asking, "ask me first" is its
+    # "Always ask" and "stop asking" is its "Let me switch it on in the app" -
+    # still one card plus Windows Hello on the PC, refused from the phone and
+    # under Lockdown. The settings-file choice is only chosen in Settings.
+    "phone_everyday": ("opening apps on my phone", "opening my phone apps",
+                       "opening an app on my phone", "my phone's media keys"),
+    "phone_screen_read": ("reading my phone screen", "reading my phone's screen",
+                          "reading an app on my phone", "my phone screen"),
+    "computer_read_named": ("reading a window i name", "reading a window i named",
+                            "reading windows i name", "reading my pc windows"),
+    "browser_read_named": ("reading websites i name", "reading a website i named",
+                           "reading websites i named", "reading a website i name",
+                           "the browser reads"),
 }
 
 
@@ -1617,7 +1633,12 @@ def set_asks_first(action: str, ask: bool, *, peer=None, local=None) -> Outcome:
         import jarvis_asks_first as AF
     except Exception:
         return _missing("\"what asks first\"")
-    code, out = AF.handle_tier({"action": action, "ask": bool(ask)}, peer, local)
+    body = {"action": action, "ask": bool(ask)}
+    if action == getattr(AF, "BROWSER_ACTION", None):
+        # The browser box takes a choice, not a yes/no: "ask me first" is
+        # "Always ask", "stop asking" is the in-app switch (card + Hello).
+        body = {"action": action, "mode": "ask" if ask else "app"}
+    code, out = AF.handle_tier(body, peer, local)
     return _say(code, out)
 
 
@@ -5284,6 +5305,9 @@ def asks_first_now(action: str) -> Optional[bool]:
         return None
     try:
         import jarvis_asks_first as AF
+        if wanted == getattr(AF, "BROWSER_ACTION", None):
+            # Its own box: it "asks first" unless it reads without a card now.
+            return not AF.browser_reads_without_card()
         view = AF.view() or {}
         for group in view.get("groups") or ():
             for row in (group or {}).get("rows") or ():

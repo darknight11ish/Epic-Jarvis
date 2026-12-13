@@ -151,7 +151,60 @@ object AsksFirst {
         // read-only like every other loosening switch; turning it ON (stricter)
         // is the only direction it sends. READS ONLY - nothing on GitHub changes.
         "github_inspect",
+        // 2026-12-12, the owner's phone trust levels: opening an app they named
+        // or pressing a media key, and reading the screen of an app they named.
+        "phone_everyday", "phone_screen_read",
+        // Reading a window you named on the PC (ships asking).
+        "computer_read_named",
     )
+
+    /**
+     * "Reading a website you named" (2026-12-12, the owner's trust levels;
+     * `jarvis_asks_first.BROWSER_ACTION`): its own box with three choices, each
+     * with its pros and cons. The phone shows all three and sends only "Always
+     * ask" ([browserAskBody]) - at once, never held. The other two are one
+     * card plus Windows Hello on the PC, and the PC refuses them from here.
+     */
+    const val BROWSER_ACTION = "browser_read_named"
+    val BROWSER_MODES = listOf("ask", "app", "file")
+    const val BROWSER_PC_ONLY =
+        "Letting Atlas read a website without a card can only be chosen on the PC " +
+            "(Settings, What asks first), with an approval card and Windows Hello. " +
+            "\"Always ask\" works from anywhere."
+
+    data class BrowserChoice(val id: String, val label: String, val pros: String, val cons: String)
+
+    data class Browser(
+        val mode: String,
+        val on: Boolean,
+        val label: String,
+        val detail: String,
+        val why: String,
+        val choices: List<BrowserChoice>,
+        val fileHelp: String,
+        val waiting: String,
+        val last: String,
+    )
+
+    /** The box on the phone: its lines, and whether "Always ask" is offered. */
+    data class BrowserView(val show: Boolean, val lines: List<String>, val canAsk: Boolean)
+
+    fun browserView(b: Browser?): BrowserView {
+        if (b == null) return BrowserView(false, emptyList(), false)
+        val lines = buildList {
+            if (b.why.isNotEmpty()) add(b.why.replaceFirstChar { it.uppercase() } + ".")
+            if (b.waiting.isNotEmpty()) add(b.waiting) else if (b.last.isNotEmpty()) add(b.last)
+            if (b.mode == "file") {
+                add(if (b.on) "Your settings file has the line, so it is on."
+                    else "It is off until you add the line yourself. ${b.fileHelp}")
+            }
+            add(BROWSER_PC_ONLY)
+        }
+        return BrowserView(true, lines, canAsk = b.mode != "ask" || b.waiting.isNotEmpty())
+    }
+
+    /** The one browser body the phone sends: "Always ask". Never a looser choice. */
+    fun browserAskBody(): String = "{\"action\":\"$BROWSER_ACTION\",\"mode\":\"ask\"}"
 
     data class Switch(val asks: Boolean, val canLoosen: Boolean)
 
@@ -325,6 +378,7 @@ object AsksFirst {
         val lights: Lights?,
         val lockdown: Lockdown? = null,
         val tools: Tools? = null,
+        val browser: Browser? = null,
     )
 
     /** `GET /api/asks_first`, read - or null when it is not one (an older PC). */
@@ -350,6 +404,27 @@ object AsksFirst {
             lights = (body["lights"] as? JsonObject)?.let(::lights),
             lockdown = (body["lockdown"] as? JsonObject)?.let(::lockdown),
             tools = (body["tools"] as? JsonObject)?.let(::tools),
+            browser = (body["browser"] as? JsonObject)?.let(::browser),
+        )
+    }
+
+    private fun browser(o: JsonObject): Browser? {
+        val mode = o.text("mode")?.takeIf { it in BROWSER_MODES } ?: return null
+        val choices = (o["choices"] as? JsonArray)?.mapNotNull { el ->
+            val c = el as? JsonObject ?: return@mapNotNull null
+            val id = c.text("id")?.takeIf { it in BROWSER_MODES } ?: return@mapNotNull null
+            BrowserChoice(id, c.text("label") ?: "", c.text("pros") ?: "", c.text("cons") ?: "")
+        } ?: return null
+        return Browser(
+            mode = mode,
+            on = o.flag("on") == true,
+            label = o.text("label") ?: "",
+            detail = o.text("detail") ?: "",
+            why = o.text("why") ?: "",
+            choices = choices,
+            fileHelp = o.text("file_help") ?: "",
+            waiting = (o["waiting"] as? JsonObject)?.text("said") ?: "",
+            last = (o["last"] as? JsonObject)?.text("message") ?: "",
         )
     }
 

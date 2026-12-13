@@ -392,6 +392,22 @@ NOTE_ROW = {
                            "new Joplin note, so a chat that has read outside text waits for "
                            "a card before it writes. Turning \"Ask me first\" on is what "
                            "makes it ask every time."),
+    "phone_everyday": ("Only on your own phone, only apps on your phone's app list that you "
+                       "named in your own words, and only opening one, searching in it, or a "
+                       "play, pause, skip or volume key. Never a bank, wallet, password, code, "
+                       "Settings, dialer or messages app, and never after Atlas read outside "
+                       "text in the chat. With \"Ask me first\" on, each of these waits for a "
+                       "card again."),
+    "phone_screen_read": ("A screenshot or the screen's text, only while an app you named is "
+                          "in front - never a bank, wallet, password, code, Settings, dialer "
+                          "or messages app. It comes to this PC and nowhere else. A chat that "
+                          "read a screen counts as having read outside text. With \"Ask me "
+                          "first\" on, every screen read waits for a card."),
+    "computer_read_named": ("Only reading, never a click or typing, in one window on this PC "
+                            "that you named in your own words. Never a window that looks like "
+                            "a bank, wallet, password manager, mail or messages app, and never "
+                            "after Atlas read outside text in the chat. It ships asking; with "
+                            "\"Ask me first\" off, these reads skip their card."),
     "power_manage": ("Nothing leaves this PC, and Quiet or Standby only make Jarvis do less. "
                      "With \"Ask me first\" on, every change - the standby schedule's at its "
                      "start, and waking - waits for a card."),
@@ -455,6 +471,20 @@ LOOSE = {
     # changes. The twelve GitHub WRITES keep their own ask actions and did NOT
     # join this list.
     "github_inspect": "auto",
+    # Trust levels for the phone (the owner's picks, 2026-12-12). Neither is a
+    # gate action: jarvis_agent.py reads the line before it decides whether a
+    # control_phone plan needs its card (PHONE_WITHOUT_CARD). Both act only on
+    # the owner's own phone, on apps on their own list that they named, never
+    # in a bank, wallet, password, code, Settings, dialer or messages app, and
+    # Lockdown puts both back on their card. control_phone itself stays in
+    # HARD_LIMITS and MUST_ASK: every other phone step keeps its card.
+    "phone_everyday": "auto",
+    "phone_screen_read": "auto",
+    # Reading a window you named on this PC (2026-12-12). Ships "ask" in the
+    # settings file, so nothing changes until the owner loosens it here.
+    # jarvis_agent.py reads the line (COMPUTER_WITHOUT_CARD); control_computer
+    # itself keeps its card for every click and keystroke.
+    "computer_read_named": "auto",
 }
 SWITCHABLE = tuple(LOOSE)
 
@@ -1573,6 +1603,10 @@ GROUPS = (
                               # is in MUST_ASK and HARD_LIMITS as well.
                               "schedule_action"]),
     ("Your smart home", ["fixed:lights", "home_control"]),
+    # Trust levels for phone control (2026-12-12): the two kinds of harmless
+    # phone step the owner chose to run without a card, each its own switch.
+    ("Your phone", ["phone_everyday", "phone_screen_read"]),
+    ("Your PC", ["computer_read_named"]),
     # Projects (the owner's decision of 2026-09-28; jarvis_projects.py). Its
     # two cards are change_own_config cards, decided in the code; these rows
     # say so in plain words (the Projects feature audit, 2026-09-28).
@@ -2204,7 +2238,9 @@ def view(*, here: bool = False) -> dict:
         rows = [_row(a, here=here) for a in ids]
         seen.update(ids)
         groups.append({"title": title, "rows": rows})
-    extra = sorted(a for a in _file_tiers() if a not in seen and a not in OLDER_NAMES)
+    # The browser choice has its own block ("browser" below), never a row.
+    extra = sorted(a for a in _file_tiers() if a not in seen and a not in OLDER_NAMES
+                   and a != BROWSER_ACTION)
     if extra:
         # A line in the owner's file that no group names: shown, never hidden.
         groups[-1]["rows"].extend(_row(a, here=here) for a in extra)
@@ -2227,7 +2263,7 @@ def view(*, here: bool = False) -> dict:
             "waiting": ({"action": pending["action"], "title": _title(pending["action"]),
                          "said": WAITING} if pending else None),
             "last": last, "lights": lights_status(), "tools": tools_status(here=here),
-            "lockdown": lockdown_status(here=here)}
+            "lockdown": lockdown_status(here=here), "browser": browser_status(here=here)}
 
 
 # ---------------------------------------------------------------------------
@@ -2541,6 +2577,9 @@ def request_tier(body, *, peer=None, local=None, gate: Optional[Callable] = None
     write = write or (lambda a, t: set_tier(a, t))
     armed = armed or _owner_check_armed
     classified = classified or _classified
+    if isinstance(body, dict) and body.get("action") == BROWSER_ACTION:
+        return request_browser(body, peer=peer, local=local, gate=gate, tier_of=tier_of,
+                               spawn=spawn, armed=armed, here=here, write=write)
     if not isinstance(body, dict) or not isinstance(body.get("ask"), bool) \
             or not isinstance(body.get("action"), str):
         return 400, {"ok": False, "error": 'need {"action": "<name>", "ask": true|false}'}
@@ -4630,6 +4669,7 @@ def request_lockdown(on, *, peer=None, local=None, gate: Optional[Callable] = No
                 return 500, {"ok": False,
                              "error": f"could not turn Lockdown on ({type(exc).__name__})"}
         _audit("asks_first.lockdown", {"on": True})
+        _reset_browser_for_lockdown()
         _publish_lockdown(True)
         _stop_running_ways_out()
         return 200, {"ok": True, "changed": True, "message": LOCKDOWN_DONE,
@@ -4667,6 +4707,327 @@ def request_lockdown(on, *, peer=None, local=None, gate: Optional[Callable] = No
 
 
 # ---------------------------------------------------------------------------
+# BROWSER TRUST: reading a site you named without a card (the owner's trust
+# levels, 2026-12-12: "Build all of them with options and pros and cons
+# clearly listed"). Three choices, each with its pros and cons on the page:
+#
+#   "ask"  - Always ask (the default). Every browser plan shows a card. The
+#            settings-file line below is ignored, whatever it says.
+#   "app"  - Switched on in the app, on the PC only: ONE approval card that
+#            asks Windows Hello. Choosing it writes the line below as "auto".
+#   "file" - Only while your settings file says so: the app never writes the
+#            line; you add `browser_read_named = "auto"` under
+#            [autonomy.tiers] in jarvis-framework.toml yourself, and taking it
+#            out (or choosing "Always ask") puts the card back.
+#
+# Even when it is on, only a plan that READS a site the owner named in their
+# own words, in a turn nothing from outside shaped, skips the card
+# (jarvis_browser_control.read_named_problem says exactly which). Clicking,
+# typing, forms, signing in, other sites and every bank, password manager,
+# webmail and health site still ask or stay refused.
+#
+#   * Moving to "ask" is at once, from either app, by chat or by voice, and it
+#     also writes the line back to "ask".
+#   * Moving to "app" or "file" loosens, so it is the PC only, ONE card of
+#     LOOSEN_ACTION (Windows Hello), refused while Lockdown is on.
+#   * Turning Lockdown on RESETS it: the choice goes back to "ask" and the line
+#     is written back to "ask", so turning Lockdown off later does not bring
+#     it back by itself.
+#   * Kept in browser_trust.json in the Jarvis settings folder:
+#     {"mode": "ask"|"app"|"file", "changed": epoch}. No file: "ask". A
+#     damaged file: "ask", and the page says why.
+# The choice travels on POST /api/asks_first/tier as
+# {"action": "browser_read_named", "mode": "<choice>"} - the route every
+# switch on this page already uses, so no new route is added.
+# ---------------------------------------------------------------------------
+
+BROWSER_ACTION = "browser_read_named"
+BROWSER_MODES = ("ask", "app", "file")
+BROWSER_LINE = 'browser_read_named = "auto"'
+BROWSER_LABEL = "Reading a website you named"
+BROWSER_DETAIL = ("Whether Atlas may open and read a website you named yourself - "
+                  "\"read the BBC's front page\" - without a card. Only reading: clicking, "
+                  "typing, forms and signing in always ask, and banks, password managers, "
+                  "email and health sites stay refused at every choice. After Atlas reads a "
+                  "page, the next step in that conversation asks again.")
+BROWSER_CHOICES = (
+    {"id": "ask", "label": "Always ask (recommended)",
+     "pros": "You see every website Atlas opens before it opens it. Nothing to set up.",
+     "cons": "One card each time, even for a page you just named."},
+    {"id": "app", "label": "Let me switch it on in the app",
+     "pros": "No card to read a site you named. Switched on with one card and Windows "
+             "Hello on the PC; switching back is instant from either app.",
+     "cons": "Atlas chooses the exact page on that site, and a page you never saw can "
+             "carry words meant to steer it (the next step then asks again)."},
+    {"id": "file", "label": "Only while my settings file says so",
+     "pros": "Two locks: one card and Windows Hello on the PC, and then a line you add "
+             "to your settings file by hand. Nothing in an app or a chat can add the line.",
+     "cons": "Fiddly: you edit a text file on the PC. The same page risk as the choice "
+             "above once the line is there."},
+)
+BROWSER_WAITING = "Waiting for your yes on the approval card on this PC (it asks Windows Hello)."
+BROWSER_PC_ONLY = ("Letting Atlas read a website without a card can only be chosen on the PC "
+                   "(Settings, What asks first), with an approval card and Windows Hello. "
+                   "\"Always ask\" works from anywhere.")
+BROWSER_BAD = 'need {"action": "browser_read_named", "mode": "ask"|"app"|"file"}'
+BROWSER_FILE_SAYS = ("Add this line under [autonomy.tiers] in jarvis-framework.toml on the PC: "
+                     + BROWSER_LINE + ". Taking it out puts the card back.")
+BROWSER_LAST_WORDS = {
+    "chosen": "You approved the card, so the new choice is on.",
+    "denied": "The card was turned down, so nothing changed.",
+    "timed_out": "Nobody answered the card in time, so nothing changed.",
+    "refused": "Your PC's settings do not let this be approved, so nothing changed.",
+    "withdrawn": "You chose \"Always ask\" while the card waited, so approving it changed "
+                 "nothing.",
+    "failed": "It was approved, but the settings could not be saved, so nothing changed.",
+}
+_BROWSER_DAMAGED = ("the file that holds this choice is damaged, so Atlas always asks before "
+                    "opening a website")
+
+_B_LOCK = threading.Lock()
+_B_STATE: dict = {"pending": {}, "withdrawn": set(), "last": {}, "latest": {}}
+_B_SWITCH = threading.Lock()
+
+
+def browser_trust_path() -> Path:
+    """browser_trust.json in the Jarvis settings folder (its own file, so the
+    lights setting's writer never wipes it)."""
+    return _config_dir() / "browser_trust.json"
+
+
+def browser_setting() -> dict:
+    """{"mode", "why"}. No file: "ask". Unreadable or damaged: "ask", and
+    `why` says so."""
+    try:
+        raw = browser_trust_path().read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return {"mode": "ask", "why": ""}
+    except OSError:
+        return {"mode": "ask", "why": _BROWSER_DAMAGED}
+    try:
+        doc = json.loads(raw)
+        mode = doc.get("mode") if isinstance(doc, dict) else None
+    except Exception:
+        mode = None
+    if mode not in BROWSER_MODES:
+        return {"mode": "ask", "why": _BROWSER_DAMAGED}
+    return {"mode": mode, "why": ""}
+
+
+def set_browser_mode(mode: str) -> dict:
+    if mode not in BROWSER_MODES:
+        raise ValueError(mode)
+    with _S_LOCK:
+        p = browser_trust_path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_name(p.name + ".tmp")
+        tmp.write_text(json.dumps({"mode": mode, "changed": time.time()}), encoding="utf-8")
+        os.replace(tmp, p)
+    return dict(browser_setting(), ok=True)
+
+
+def browser_reads_without_card(*, tier_of: Optional[Callable[[str], str]] = None) -> bool:
+    """What jarvis_agent.py asks before a browser plan goes to the gate: has
+    the owner chosen to let a read of a named site skip its card? Fails to
+    False (a card) on any doubt, and always while Lockdown is on."""
+    try:
+        if lockdown_on():
+            return False
+        if browser_setting()["mode"] == "ask":
+            return False
+        return (tier_of or _tier)(BROWSER_ACTION) in ("auto", "notify")
+    except Exception:
+        return False
+
+
+def browser_status(*, here: bool = False) -> dict:
+    """The choice as both apps show it."""
+    st = browser_setting()
+    with _B_LOCK:
+        pending = dict(_B_STATE["pending"])
+        last = dict(_B_STATE["last"]) or None
+    try:
+        line = _file_tier(BROWSER_ACTION)
+    except Exception:
+        line = "ask"
+    return {"mode": st["mode"], "why": st["why"], "label": BROWSER_LABEL,
+            "detail": BROWSER_DETAIL, "choices": [dict(c) for c in BROWSER_CHOICES],
+            "on": browser_reads_without_card(), "file_says": line,
+            "file_line": BROWSER_LINE, "file_help": BROWSER_FILE_SAYS,
+            "waiting": ({"mode": pending["mode"], "said": BROWSER_WAITING}
+                        if pending else None),
+            "last": last, "can_loosen": bool(here)}
+
+
+def _browser_finish(pid: str, mode: str, outcome: str, why: str = "") -> None:
+    with _B_LOCK:
+        if _B_STATE["pending"].get("id") == pid:
+            _B_STATE["pending"].clear()
+        _B_STATE["withdrawn"].discard(pid)
+        if _B_STATE["latest"].get("id") not in (None, pid):
+            return
+        _B_STATE["last"].clear()
+        _B_STATE["last"].update(outcome=outcome, mode=mode, why=why, at=time.time(),
+                                message=BROWSER_LAST_WORDS.get(outcome, ""))
+    _audit("asks_first.browser.card", {"mode": mode, "outcome": outcome})
+
+
+def _browser_card(mode: str) -> str:
+    choice = next(c for c in BROWSER_CHOICES if c["id"] == mode)
+    lines = [f"Change \"{BROWSER_LABEL}\" to: {choice['label']}", "",
+             BROWSER_DETAIL, "", f"Good: {choice['pros']}", f"Watch out: {choice['cons']}"]
+    if mode == "file":
+        lines += ["", BROWSER_FILE_SAYS]
+    lines += ["", "\"Always ask\" puts the card back at once, from either app. Turning "
+                  "Lockdown on also puts it back."]
+    return "\n".join(lines)
+
+
+def _browser_decide(pid: str, mode: str, gate: Callable, tier_of: Callable,
+                    apply: Callable[[str], dict], write: Callable) -> None:
+    card = _browser_card(mode)
+    detail = {"text": card, "what": "read a website you named without a card",
+              "setting": BROWSER_ACTION, "to": mode, "leaves_this_pc": False}
+    try:
+        v = gate(LOOSEN_ACTION, detail, card)
+    except Exception as exc:
+        return _browser_finish(pid, mode, "refused",
+                               f"the approval gate failed ({type(exc).__name__})")
+    vtier = getattr(v, "tier", "unknown")
+    outcome = getattr(v, "outcome", None)
+    if vtier != "ask" or tier_of(LOOSEN_ACTION) != "ask":
+        return _browser_finish(pid, mode, "refused", f"the gate answered at tier {vtier!r}, "
+                                                     f"which is not a person saying yes")
+    if not _person_said_yes(v):
+        if outcome in ("denied", "timed_out"):
+            return _browser_finish(pid, mode, outcome)
+        return _browser_finish(pid, mode, "refused", str(getattr(v, "reason", "refused"))[:200])
+    with _B_SWITCH:
+        with _B_LOCK:
+            withdrawn = pid in _B_STATE["withdrawn"]
+        if withdrawn:
+            return _browser_finish(pid, mode, "withdrawn")
+        if lockdown_on():
+            return _browser_finish(pid, mode, "refused", LOCKDOWN_NO_LOOSEN)
+        try:
+            if mode == "app":
+                write(BROWSER_ACTION, "auto")
+            out = apply(mode) or {}
+        except Exception as exc:
+            return _browser_finish(pid, mode, "failed", str(exc)[:200] or type(exc).__name__)
+        if out.get("mode") != mode:
+            return _browser_finish(pid, mode, "failed", str(out.get("why") or ""))
+    _audit("asks_first.browser", {"mode": mode, "how": "loosened"})
+    _browser_finish(pid, mode, "chosen")
+
+
+def _browser_back_to_ask(write: Callable, apply: Callable[[str], dict]) -> None:
+    """Choice "ask", and the line written back to "ask" when it is looser. The
+    line is tightened only when the file has it: an absent line already asks."""
+    apply("ask")
+    try:
+        if _file_tier(BROWSER_ACTION) in ("auto", "notify"):
+            write(BROWSER_ACTION, "ask")
+    except TierFileError:
+        raise
+    except Exception:
+        pass
+
+
+def request_browser(body, *, peer=None, local=None, gate: Optional[Callable] = None,
+                    tier_of: Optional[Callable[[str], str]] = None,
+                    spawn: Optional[Callable] = None,
+                    apply: Optional[Callable[[str], dict]] = None,
+                    write: Optional[Callable] = None,
+                    armed: Optional[Callable[[], bool]] = None,
+                    here: Optional[bool] = None) -> tuple:
+    """POST /api/asks_first/tier {"action": "browser_read_named", "mode"}.
+    Also takes {"ask": true} (the page's own "Ask me first") as "ask".
+    (code, body)."""
+    gate = gate or _gate
+    tier_of = tier_of or _tier
+    spawn = spawn or _spawn
+    apply = apply or set_browser_mode
+    write = write or (lambda a, t: set_tier(a, t))
+    armed = armed or _owner_check_armed
+    if not isinstance(body, dict):
+        return 400, {"ok": False, "error": BROWSER_BAD}
+    mode = body.get("mode")
+    if mode is None and body.get("ask") is True:
+        mode = "ask"
+    if mode not in BROWSER_MODES:
+        return 400, {"ok": False, "error": BROWSER_BAD}
+    is_here = _here(here, peer, local)
+    if mode == "ask":
+        # Stricter: at once, never a card, from anywhere.
+        with _B_SWITCH:
+            with _B_LOCK:
+                p = _B_STATE["pending"]
+                if p:
+                    _B_STATE["withdrawn"].add(p["id"])
+                    p.clear()
+            was = browser_setting()["mode"]
+            try:
+                _browser_back_to_ask(write, apply)
+            except TierFileError as exc:
+                return 409, {"ok": False, "error": str(exc) + "."}
+            except Exception as exc:
+                return 500, {"ok": False, "error": f"could not save it ({type(exc).__name__})"}
+        _audit("asks_first.browser", {"mode": "ask", "how": "stricter"})
+        return 200, {"ok": True, "changed": was != "ask",
+                     "browser": browser_status(here=is_here),
+                     "message": "Done - Atlas asks before opening any website."}
+    if lockdown_on():
+        return 409, {"ok": False, "error": LOCKDOWN_NO_LOOSEN, "lockdown": True}
+    if not is_here:
+        return 403, {"ok": False, "error": BROWSER_PC_ONLY, "pc_only": True}
+    if browser_setting()["mode"] == mode and (mode == "file" or browser_reads_without_card(
+            tier_of=tier_of)):
+        return 200, {"ok": True, "changed": False, "browser": browser_status(here=True),
+                     "message": "That is already the choice."}
+    if not armed():
+        return 503, {"ok": False, "error": NO_OWNER_CHECK}
+    t = tier_of(LOOSEN_ACTION)
+    if t != "ask":
+        return 503, {"ok": False, "error": (
+            f"{LOOSEN_ACTION} is tier {t!r} in jarvis-framework.toml; this choice needs a "
+            f"person to say yes, so it must be 'ask'")}
+    with _B_LOCK:
+        if _B_STATE["pending"]:
+            return 409, {"ok": False, "error": "A card for this choice is already waiting - "
+                                               "answer it first."}
+        pid = uuid.uuid4().hex
+        _B_STATE["pending"].update(id=pid, mode=mode, since=time.time())
+        _B_STATE["latest"]["id"] = pid
+    try:
+        spawn(lambda: _browser_decide(pid, mode, gate, tier_of, apply, write))
+    except Exception:
+        with _B_LOCK:
+            _B_STATE["pending"].clear()
+        return 503, {"ok": False, "error": "could not raise the approval card"}
+    return 202, {"ok": True, "waiting": True, "browser": browser_status(here=True),
+                 "message": "Waiting for your approval. Approve the card on this PC - it "
+                            "asks Windows Hello."}
+
+
+def _reset_browser_for_lockdown() -> None:
+    """Lockdown ON resets the browser choice (see BROWSER TRUST above). Best
+    effort: browser_reads_without_card() is False under Lockdown anyway."""
+    with _B_SWITCH:
+        with _B_LOCK:
+            p = _B_STATE["pending"]
+            if p:
+                _B_STATE["withdrawn"].add(p["id"])
+                p.clear()
+        try:
+            if browser_setting()["mode"] != "ask" or _file_tier(BROWSER_ACTION) != "ask":
+                _browser_back_to_ask(lambda a, t: set_tier(a, t), set_browser_mode)
+                _audit("asks_first.browser", {"mode": "ask", "how": "lockdown"})
+        except Exception:
+            pass
+
+
+# ---------------------------------------------------------------------------
 # Routes (asks-first.patch hands the request here)
 # ---------------------------------------------------------------------------
 
@@ -4695,7 +5056,7 @@ def handle_tools(body, peer=None, local=None) -> tuple:
 
 def _reset_for_tests() -> None:
     for st, lock in ((_L_STATE, _L_LOCK), (_LS_STATE, _LS_LOCK), (_T_STATE, _T_LOCK),
-                     (_K_STATE, _K_LOCK)):
+                     (_K_STATE, _K_LOCK), (_B_STATE, _B_LOCK)):
         with lock:
             for v in st.values():
                 v.clear()

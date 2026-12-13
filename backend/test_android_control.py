@@ -1588,7 +1588,45 @@ def t_anything_else_keeps_its_card():
         A._hard_denied_name = real
 
 
+
+def t_a_card_free_screen_read_only_reads_the_app_that_was_named():
+    """PHONE_SCREEN_READ: with no card, a screenshot runs only while an app the
+    owner named is in front, and never in Settings, the dialer or messages."""
+    yt = _EVERYDAY_ALLOW["YouTube Music"]
+    with NoRealProcess():
+        p = A.plan("EMULATOR123", "look", [{"action": "screenshot"}], apps=_EVERYDAY_ALLOW)
+    why = A.everyday_problem(p, "what's on youtube music", shaped="",
+                             apps=_EVERYDAY_ALLOW, screen_reads=True)
+    check("a read of a named app: no card", why == "", why)
+    check("... and the plan carries that app", p.read_only_in == [yt], repr(p.read_only_in))
+    why = A.everyday_problem(p, "what's on youtube music", shaped="",
+                             apps=_EVERYDAY_ALLOW, screen_reads=False)
+    check("the setting off: a card", why != "", why)
+    for words in ("what's on settings", "read my phone"):
+        with NoRealProcess():
+            q = A.plan("EMULATOR123", "look", [{"action": "screenshot"}], apps=_EVERYDAY_ALLOW)
+        why = A.everyday_problem(q, words, shaped="", apps=_EVERYDAY_ALLOW,
+                                 screen_reads=True)
+        check(f"{words!r}: a card", why != "", why)
+    sent = []
+    out = A.run(p, run_adb=_adb_with_front(yt, sent), approved=True)
+    check("the named app in front: the screen is read", out["ok"] is True, repr(out))
+    sent = []
+    out = A.run(p, run_adb=_adb_with_front("com.example.mail", sent), approved=True)
+    check("another app in front: nothing is read", out["ok"] is False and not sent,
+          repr(out))
+    def blind(argv):
+        if "dumpsys" in argv:
+            return Result(0, b"")
+        if argv[:2] == ["adb", "devices"]:
+            return Result(0, DEVICES_OUT)
+        return Result(0, b"\x89PNGfake")
+    out = A.run(p, run_adb=blind, approved=True)
+    check("the front app cannot be told: nothing is read", out["ok"] is False, repr(out))
+
+
 RUN = (
+    t_a_card_free_screen_read_only_reads_the_app_that_was_named,
     t_opening_a_named_app_or_a_media_key_needs_no_card,
     t_anything_else_keeps_its_card,
     t_never_taps_or_reads_in_a_bank_wallet_or_password_app,

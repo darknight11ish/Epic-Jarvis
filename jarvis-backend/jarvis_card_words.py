@@ -89,6 +89,13 @@ TITLES = {
     "control_phone": "tap and type on your phone",
     "run_plan": "run the safe steps of an approved plan",
     "control_browser": "work a web page for you in a browser",
+    # Trust levels for the phone (2026-12-12): not gate actions - two lines of
+    # [autonomy.tiers] the agent reads - but each is a row and a switch on the
+    # "What asks first" page, so each needs its plain title.
+    "phone_everyday": "open an app you named, or press a media key, on your phone",
+    "phone_screen_read": "read the screen of a phone app you named",
+    "computer_read_named": "read a window you named on this PC",
+    "browser_read_named": "open and read a website you named",
     "spend_money": "spend money",
     "post_to_external_service": "post to an outside service",
     "open_public_tunnel": "open this PC to the internet",
@@ -479,6 +486,10 @@ SUMMARY = {
     "control_phone": "tap and type on your phone",
     "run_plan": "run the safe steps of a plan",
     "control_browser": "work a web page in a browser",
+    "phone_everyday": "open a named app or press a media key",
+    "phone_screen_read": "read a named app's screen",
+    "computer_read_named": "read a window you named",
+    "browser_read_named": "read a website you named",
     "spend_money": "pay for something with your money",
     "post_to_external_service": "post to an outside service",
     "open_public_tunnel": "open this PC to the internet",

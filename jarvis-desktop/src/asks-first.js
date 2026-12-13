@@ -71,7 +71,24 @@ export const SWITCHABLE = Object.freeze([
   // GitHub" to don't-ask (ONE card + Windows Hello); tightening asks first
   // again at once. READS ONLY - nothing on GitHub changes.
   "github_inspect",
+  // 2026-12-12, the owner's phone trust levels: opening an app they named or
+  // pressing a media key, and reading the screen of an app they named; and
+  // reading a window they named on the PC (ships asking).
+  "phone_everyday", "phone_screen_read", "computer_read_named",
 ]);
+
+/**
+ * "Reading a website you named" (2026-12-12, the owner's trust levels): its
+ * own block with three choices, sent as {"action": BROWSER_ACTION, "mode"}.
+ * "ask" is at once from anywhere; "app" and "file" are the PC only, one card
+ * plus Windows Hello.
+ */
+export const BROWSER_ACTION = "browser_read_named";
+export const BROWSER_MODES = Object.freeze(["ask", "app", "file"]);
+export const BROWSER_PC_ONLY =
+  "Letting Atlas read a website without a card can only be chosen on the PC " +
+  "(Settings, What asks first), with an approval card and Windows Hello. " +
+  "\"Always ask\" works from anywhere.";
 
 /**
  * Every tool an app may switch ON - `jarvis_asks_first.TOOLS_SWITCHABLE`,
@@ -430,7 +447,57 @@ export function readAsksFirst(answer) {
     lights: readLights(a.lights),
     tools: readTools(a.tools),
     lockdown: readLockdown(a.lockdown),
+    browser: readBrowser(a.browser),
   };
+}
+
+/** `view.browser`, read. null from a PC older than 2026-12-12. */
+export function readBrowser(b) {
+  if (!b || typeof b !== "object" || !BROWSER_MODES.includes(b.mode)
+      || !Array.isArray(b.choices)) return null;
+  const choices = b.choices
+    .filter((c) => c && typeof c === "object" && BROWSER_MODES.includes(c.id))
+    .map((c) => ({ id: c.id, label: text(c.label), pros: text(c.pros), cons: text(c.cons) }));
+  const w = b.waiting && typeof b.waiting === "object" ? b.waiting : null;
+  const last = b.last && typeof b.last === "object" ? b.last : null;
+  return {
+    mode: b.mode,
+    on: b.on === true,
+    label: text(b.label),
+    detail: text(b.detail),
+    why: text(b.why),
+    choices,
+    fileSays: text(b.file_says),
+    fileHelp: text(b.file_help),
+    waiting: w ? { mode: text(w.mode), said: text(w.said) } : null,
+    last: last ? text(last.message) : "",
+    canLoosen: b.can_loosen === true,
+  };
+}
+
+/**
+ * The browser block: {show, lines, choices: [{id, label, pros, cons, checked,
+ * disabled}]}. "Always ask" is never held; the other two need the PC, a live
+ * link, and no card already waiting.
+ */
+export function browserView(b, live) {
+  if (!b) return { show: false, lines: [], choices: [] };
+  const lines = [];
+  if (b.why) lines.push(b.why.charAt(0).toUpperCase() + b.why.slice(1) + ".");
+  if (b.waiting) lines.push(b.waiting.said);
+  else if (b.last) lines.push(b.last);
+  if (b.mode === "file") {
+    lines.push(b.on ? "Your settings file has the line, so it is on."
+      : `It is off until you add the line yourself. ${b.fileHelp}`);
+  }
+  if (!b.canLoosen) lines.push(BROWSER_PC_ONLY);
+  else if (!live && !b.waiting) lines.push(STALE);
+  const choices = b.choices.map((c) => ({
+    ...c,
+    checked: c.id === b.mode,
+    disabled: c.id === "ask" ? false : (!b.canLoosen || !live || Boolean(b.waiting)),
+  }));
+  return { show: true, lines, choices };
 }
 
 /**

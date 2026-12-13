@@ -608,6 +608,9 @@ fn main() {
             "get_asks_first",
             "set_asks_first",
             "set_lights_without_card",
+            // "Reading a website you named" (2026-12-12): "ask" at once;
+            // "app"/"file" one card plus Windows Hello on the PC, held.
+            "set_browser_trust",
             "set_tool_enabled",
             // Several tools ON with ONE card (2026-12-01).
             "set_tools_enabled_many",

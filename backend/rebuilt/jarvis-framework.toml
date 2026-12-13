@@ -462,6 +462,22 @@ control_browser           = "ask"
 control_phone             = "ask"
 research_authenticated    = "ask"
 run_plan                  = "ask"
+# TRUST LEVELS FOR THE PHONE (the owner's picks, 2026-12-12). Neither is a
+# gate action: jarvis_agent.py reads each line before it decides whether a
+# control_phone plan needs its card. "auto" = no card for that kind of
+# harmless step; "ask" = a card, as before. Both show on the "What asks
+# first" page: tightening is instant from either app, loosening is one card
+# plus Windows Hello on the PC. Lockdown puts both back on their card.
+#   phone_everyday    - open an app on [phone_apps] that you named, search in
+#                       it, or press a play, pause, skip or volume key
+#   phone_screen_read - read the screen of an app you named, never a bank,
+#                       wallet, password, code, Settings, dialer or messages app
+phone_everyday            = "auto"
+phone_screen_read         = "auto"
+# computer_read_named - only READ steps in one window on this PC that you named,
+# never a money, password, mail or messages window. Ships "ask": change it in
+# "What asks first" (one card plus Windows Hello) or here by hand.
+computer_read_named       = "ask"
 # Loosening one line of this table from the desktop's "What asks first" page
 # (the owner's decision of 2026-09-26): one card, approved on this PC only,
 # with Windows Hello. Only calendar_read, email_read, notes_search,

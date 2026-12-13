@@ -123,6 +123,35 @@ internal fun AsksFirstSection(canAct: Boolean) {
                                 onClick = { change { JarvisRuntime.turnOnLockdown() } })
                         }
                     }
+                    // "Reading a website you named" (2026-12-12): all three
+                    // choices with their pros and cons; only "Always ask" is
+                    // sent from here - the other two are the PC's.
+                    val b = v.browser
+                    val bv = AsksFirst.browserView(b)
+                    if (b != null && bv.show) {
+                        Gap(12)
+                        Text(b.label, style = MaterialTheme.typography.labelMedium,
+                            color = chrome.textMid)
+                        Text(b.detail, style = MaterialTheme.typography.labelSmall,
+                            color = chrome.textLo)
+                        b.choices.forEach { c ->
+                            Gap(6)
+                            Text((if (c.id == b.mode) "● " else "○ ") + c.label,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = if (c.id == b.mode) chrome.textHi else chrome.textMid)
+                            Text("Pros: ${c.pros}", style = MaterialTheme.typography.bodySmall,
+                                color = chrome.textMid)
+                            Text("Cons: ${c.cons}", style = MaterialTheme.typography.bodySmall,
+                                color = chrome.textMid)
+                        }
+                        bv.lines.forEach {
+                            Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+                        }
+                        if (bv.canAsk) {
+                            Quiet("Always ask", enabled = !busy,
+                                onClick = { change { JarvisRuntime.browserAlwaysAsk() } })
+                        }
+                    }
                     v.groups.forEach { g ->
                         Gap(12)
                         Text(g.title, style = MaterialTheme.typography.labelMedium,

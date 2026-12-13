@@ -13,6 +13,9 @@
  *    does the PC.
  *  - set_lights_without_card {enabled}: ON is one approval card (held on a
  *    stale link), OFF at once.
+ *  - set_browser_trust {mode}: "Reading a website you named" (2026-12-12).
+ *    "ask" at once, never held; "app" or "file" one card plus Windows Hello
+ *    on the PC, held on a stale link.
  *
  * The phone's Mind shows the same page (AsksFirstPlate.kt) in the same words
  * (net/AsksFirst.kt), with stricter switches only: loosening is the PC's.
@@ -29,6 +32,7 @@ import {
   LOCKDOWN_ACTION,
   LOCKDOWN_DETAIL,
   LOCKDOWN_LABEL,
+  browserView,
   lockdownView,
   lightsView,
   pickedToolsView,
@@ -63,6 +67,7 @@ const el = {
   groups: $("af-groups"),
   tools: $("af-tools"),
   lockdown: $("af-lockdown"),
+  browser: $("af-browser"),
   status: $("af-status"),
 };
 
@@ -146,6 +151,7 @@ function paint() {
   el.state.textContent = "";
   el.body.hidden = false;
   paintLockdown();
+  paintBrowser();
   el.groups.replaceChildren(...view.groups.map((g) => {
     const box = node("div", "af-group");
     box.append(node("h3", "subhead", g.title));
@@ -332,6 +338,62 @@ function paintLockdown() {
     parts.push(b);
   }
   el.lockdown.replaceChildren(...parts);
+}
+
+/** "Reading a website you named": three choices, each with its pros and cons. */
+function paintBrowser() {
+  if (!el.browser) return;
+  const bv = browserView(view.browser, live());
+  el.browser.hidden = !bv.show;
+  if (!bv.show) {
+    el.browser.replaceChildren();
+    return;
+  }
+  const b = view.browser;
+  const parts = [node("h3", "subhead", b.label), node("p", "note", b.detail)];
+  const list = node("div", "af-browser-choices");
+  list.setAttribute("role", "radiogroup");
+  list.setAttribute("aria-label", b.label);
+  for (const c of bv.choices) {
+    const label = node("label", "af-browser-choice");
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = "af-browser";
+    radio.id = `af-browser-${c.id}`;
+    radio.checked = c.checked;
+    radio.disabled = busy || c.disabled;
+    radio.addEventListener("change", () => changeBrowser(c.id));
+    const words = node("span", "af-browser-words");
+    words.append(node("strong", "", c.label), node("span", "note", `Pros: ${c.pros}`),
+      node("span", "note", `Cons: ${c.cons}`));
+    label.append(radio, words);
+    list.append(label);
+  }
+  parts.push(list, ...bv.lines.map((l) => node("p", "note", l)));
+  el.browser.replaceChildren(...parts);
+}
+
+/** "ask" at once (never held); "app"/"file" one card on the PC (held on a stale link). */
+async function changeBrowser(mode) {
+  if (busy) return;
+  if (mode !== "ask" && !live()) {
+    say(STALE, "bad");
+    paint();
+    return;
+  }
+  busy = true;
+  say(mode === "ask" ? "Making it ask first…" : "Asking for your approval…");
+  try {
+    const out = await TAURI.core.invoke("set_browser_trust", { mode });
+    const words = String((out && (out.message || out.error)) || "Done.");
+    say(words, out && out.ok === false ? "bad" : "ok");
+    announce(words);
+  } catch (error) {
+    say(problemWords(error), "bad");
+  } finally {
+    busy = false;
+  }
+  await load();
 }
 
 /** Lockdown ON at once (never held); OFF one card on the PC (held on a stale link). */

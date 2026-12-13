@@ -2872,6 +2872,14 @@ class JarvisApi(
         postWrite(AsksFirst.TIER_PATH, AsksFirst.lockdownBody())
 
     /**
+     * `POST /api/asks_first/tier {"action": "browser_read_named", "mode": "ask"}`
+     * - "Reading a website you named" back to "Always ask" (2026-12-12). At
+     * once, no card. The phone never sends a looser choice ([AsksFirst]).
+     */
+    suspend fun browserAlwaysAsk(): ApiResult<DesktopWrite.Outcome> =
+        postWrite(AsksFirst.TIER_PATH, AsksFirst.browserAskBody())
+
+    /**
      * `POST /api/asks_first/tools {"tool": "github_mode", "enabled": false}` -
      * FULL GITHUB MODE OFF (2026-11-25), the same route the desktop's own tool
      * switches use. The phone sends ONLY this direction: turning the mode on is

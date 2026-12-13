@@ -308,6 +308,10 @@ class Plan:
     steps: list = field(default_factory=list)
     rejected: list = field(default_factory=list)   # requests this module refused to turn into a step
     if_refused: str = ""
+    # Set ONLY when the plan runs with no card and reads the screen
+    # (PHONE_SCREEN_READ): the packages the owner named. run() then reads the
+    # screen only while one of them is in front, and stops otherwise.
+    read_only_in: list = field(default_factory=list)
 
     @property
     def weight(self) -> str:
@@ -950,8 +954,45 @@ def _said(name: str, words: str) -> bool:
                      str(words or "").casefold()) is not None
 
 
+def named_app_not_in_front(device: str, run_adb: Callable, packages) -> str:
+    """"" when one of `packages` is the app in front, else why the screen was
+    not read. A screen read with no card is only ever a read of an app the
+    owner named (PHONE_SCREEN_READ), so a front app that cannot be told, or
+    any other app, stops the run."""
+    front = _focus_packages(device, run_adb)
+    if not front:
+        return ("Atlas could not tell which app is in front, so it did not read the "
+                "screen without asking")
+    if any(pkg in packages for pkg in front):
+        return ""
+    return (f"{front[0]} is in front, not an app you named, so Atlas did not read "
+            f"the screen without asking")
+
+
+def named_apps(owner_words: str, apps: Optional[dict] = None) -> list:
+    """The packages on the owner's list that their own words name in full,
+    leaving out any bank, wallet, password, code, Settings, dialer or messages
+    app (and all of them when that list cannot be read)."""
+    table = phone_apps() if apps is None else dict(apps)
+    # Longest names first, and each one found is blanked out of the words, so
+    # "youtube music" names YouTube Music and not YouTube as well.
+    left = str(owner_words or "").casefold()
+    out = []
+    for name, pkg in sorted(table.items(), key=lambda kv: -len(str(kv[0]))):
+        if not _said(name, left):
+            continue
+        left = re.sub(r"(?<!\w)" + re.escape(str(name).strip().casefold()) + r"(?!\w)",
+                      " ", left)
+        denied = _hard_denied_name(pkg)
+        if denied is None or denied or pkg.lower() in _ADB_CARDED_NOT_REFUSED:
+            continue
+        out.append(pkg)
+    return out
+
+
 def everyday_problem(p: "Plan", owner_words: str, *, shaped: str,
-                     apps: Optional[dict] = None) -> str:
+                     apps: Optional[dict] = None, open_and_keys: bool = True,
+                     screen_reads: bool = False) -> str:
     """"" when this phone plan may run WITHOUT a card, else the reason it gets
     one (for the audit log; the call then goes to the gate exactly as before).
 
@@ -965,7 +1006,14 @@ def everyday_problem(p: "Plan", owner_words: str, *, shaped: str,
         inside one (play), or presses a media or volume key (EVERYDAY_KEYS);
       * each app is named in full in the owner's newest message, and none is
         a bank, wallet, password or code app (an unreadable list is a card).
-    Nothing here asks the gate, writes a file or touches the phone."""
+    `open_and_keys` and `screen_reads` are the owner's two phone settings
+    (the tiers phone_everyday and phone_screen_read): a step of a kind whose
+    setting is off gets its card. A screen read (screenshot, ui_dump) also
+    needs at least one app on the list that the owner named; the plan then
+    carries those packages in `read_only_in`, and run() reads the screen only
+    while one of them is in front.
+    Nothing here asks the gate or touches the phone; on success it sets
+    `read_only_in` on the plan when the plan reads the screen."""
     if shaped:
         return "outside text shaped this turn"
     if not str(owner_words or "").strip():
@@ -976,10 +1024,18 @@ def everyday_problem(p: "Plan", owner_words: str, *, shaped: str,
     if len(steps) > MAX_EVERYDAY_STEPS:
         return f"more than {MAX_EVERYDAY_STEPS} steps"
     table = phone_apps() if apps is None else dict(apps)
+    reads = False
     for step in steps:
         if getattr(step, "heavy", False):
             return "a step is marked as hard to undo or leaving the phone"
         action = getattr(step, "action", "")
+        if action in READ_ONLY_ACTIONS:
+            if not screen_reads:
+                return "your setting asks before Atlas reads the phone's screen"
+            reads = True
+            continue
+        if not open_and_keys:
+            return "your setting asks before Atlas opens apps or presses media keys"
         if action == "key":
             code = str((step.argv or [""])[-1])
             if code not in _EVERYDAY_CODES:
@@ -997,6 +1053,11 @@ def everyday_problem(p: "Plan", owner_words: str, *, shaped: str,
             return f"{denied or _name_of(pkg, table)} is never opened without a card"
         if not _said(_name_of(pkg, table), owner_words):
             return f"{_name_of(pkg, table)} was not named in your own words"
+    if reads:
+        named = named_apps(owner_words, table)
+        if not named:
+            return "no app on your list was named, so a screen read gets a card"
+        p.read_only_in = list(named)
     return ""
 
 
@@ -1145,6 +1206,10 @@ def run(p: Plan, *, run_adb: Optional[Callable[[list], object]] = None,
             # by the NEXT step, before anything lands in it.
             why_not = denied_app_in_front(
                 p.device, caller, read_only=step.action in READ_ONLY_ACTIONS)
+            if why_not:
+                return stopped_at(i, f"step {i} ({step.action}): {why_not}")
+        if step.action in READ_ONLY_ACTIONS and p.read_only_in:
+            why_not = named_app_not_in_front(p.device, caller, p.read_only_in)
             if why_not:
                 return stopped_at(i, f"step {i} ({step.action}): {why_not}")
         # The line goes out on the event stream (`announce` is wired to

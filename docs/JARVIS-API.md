@@ -10359,6 +10359,56 @@ the change), so no restart is needed.
   owner chose "Every approval" in Security (the desktop's own check, then
   the backend's).
 
+### 32.6 Trust levels: the phone, a window you named, and a website you named (added 2026-12-12)
+
+The owner's request of 2026-12-12: choose how much Atlas asks. Money,
+bank logins, passwords and payments are not on this list and keep asking
+(or stay refused) at every level.
+
+- **`phone_everyday`** and **`phone_screen_read`** are two ordinary rows of
+  the short safe list, in a new "Your phone" group, both shipped `auto`.
+  The first lets Atlas open an app the owner named, or press a media key,
+  without a card. The second lets it read the screen of an app the owner
+  named without a card, and stops if that app is not the one in front.
+  Bank, wallet, password, messages, dialer and Settings apps are refused or
+  keep their card whatever these say. "Ask me first" is instant from both
+  apps; "stop asking" is the PC's card plus Windows Hello, as for any row.
+- **`computer_read_named`** is one more ordinary row, in a "Your PC" group,
+  and it **ships `"ask"`**, so nothing changes until the owner loosens it.
+  Loosened, a `control_computer` plan skips its card only when every step is
+  a read (never a click or typing), all in one window whose name the owner
+  wrote in their own words, the title does not look like a bank, wallet,
+  password manager, mail or messages app, nothing outside has been read in
+  the chat, and Lockdown is off. Each card-free run writes a
+  `computer.no_card` audit line.
+- **`browser_read_named`** is its own box with three choices, each with its
+  pros and cons on the page (`GET /api/asks_first` key `"browser"`:
+  `mode`, `on`, `label`, `detail`, `why`, `choices[{id,label,pros,cons}]`,
+  `file_help`, `waiting`, `last`, `can_loosen`):
+  - `"ask"` - **Always ask** (the default). Every browser step has a card.
+  - `"app"` - **Let me switch it on in the app.** One approval card plus
+    Windows Hello, on the PC only; it writes `browser_read_named = "auto"`.
+  - `"file"` - **Only while my settings file says so.** Choosing it is the
+    same card; it reads without a card only while the owner has typed
+    `browser_read_named = "auto"` into `[autonomy.tiers]` themselves.
+
+  `POST /api/asks_first/tier {"action": "browser_read_named", "mode"}`.
+  `"ask"` is instant from anywhere and withdraws a waiting card. `"app"` and
+  `"file"` are refused from the phone (`403 pc_only`) and under Lockdown
+  (`409`), and turning Lockdown on puts the box back to Always ask.
+  Even when it is on, a browser plan skips the card only when it has 1 to 10
+  read-only steps (open, read, scroll), every address is a site the owner
+  named in their own words (the whole host, or the site's own name as a
+  whole word), no address is a bank, wallet, password manager or webmail
+  site, and nothing outside has been read in the chat. Anything else keeps
+  its card. Each card-free run writes a `browser.no_card` audit line.
+- **By asking** (chat and Atlas Live): "ask me first before reading websites I
+  name" is Always ask; "stop asking before reading websites I name" raises
+  the in-app choice's card on the PC. "Opening apps on my phone" and "reading
+  my phone screen" name the two phone rows, and "reading a window I name" the
+  PC row. The settings-file choice is only
+  chosen in Settings.
+
 ## 33. Lights, plugs and fans without a card (added 2026-09-26)
 
 The owner's decision of 2026-09-26, after the approvals audit: **"Lights,

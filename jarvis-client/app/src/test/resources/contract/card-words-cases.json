@@ -59,6 +59,10 @@
       "title": "Atlas wants to send a form you were shown on a website"
     },
     {
+      "action": "browser_read_named",
+      "title": "Atlas wants to open and read a website you named"
+    },
+    {
       "action": "calendar_read",
       "title": "Atlas wants to read your calendar"
     },
@@ -93,6 +97,10 @@
     {
       "action": "check_tool_updates",
       "title": "Atlas wants to check online for tool updates"
+    },
+    {
+      "action": "computer_read_named",
+      "title": "Atlas wants to read a window you named on this PC"
     },
     {
       "action": "connect_mail",
@@ -419,8 +427,16 @@
       "title": "Atlas wants to connect a new device"
     },
     {
+      "action": "phone_everyday",
+      "title": "Atlas wants to open an app you named, or press a media key, on your phone"
+    },
+    {
       "action": "phone_notifications_read",
       "title": "Atlas wants to start reading notifications from apps you choose on your phone"
+    },
+    {
+      "action": "phone_screen_read",
+      "title": "Atlas wants to read the screen of a phone app you named"
     },
     {
       "action": "post_to_external_service",
@@ -805,6 +821,18 @@
       }
     },
     {
+      "action": "browser_read_named",
+      "notice": {
+        "title": "Atlas wants to open and read a website you named",
+        "summary": "Atlas wants to read a website you named.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
       "action": "calendar_read",
       "notice": {
         "title": "Atlas wants to read your calendar",
@@ -905,6 +933,18 @@
       "notice": {
         "title": "Atlas wants to check online for tool updates",
         "summary": "Atlas wants to check online for tool updates.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "computer_read_named",
+      "notice": {
+        "title": "Atlas wants to read a window you named on this PC",
+        "summary": "Atlas wants to read a window you named.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1885,6 +1925,18 @@
       }
     },
     {
+      "action": "phone_everyday",
+      "notice": {
+        "title": "Atlas wants to open an app you named, or press a media key, on your phone",
+        "summary": "Atlas wants to open a named app or press a media key.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
       "action": "phone_notifications_read",
       "notice": {
         "title": "Atlas wants to start reading notifications from apps you choose on your phone",
@@ -1892,6 +1944,18 @@
         "full": "lets your phone start reading notifications from apps you choose (none, until you add one); banking apps are blocked on the phone; a notification only reaches Jarvis when you attach it to a chat yourself; turning it off again is instant. nothing has happened yet.",
         "body": "lets your phone start reading notifications from apps you choose (none, until you add one); banking apps are blocked on the phone; a notification only reaches Jarvis when you attach it to a chat yourself; turning it off again is instant. nothing has happened yet.",
         "weight": "normal",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "phone_screen_read",
+      "notice": {
+        "title": "Atlas wants to read the screen of a phone app you named",
+        "summary": "Atlas wants to read a named app's screen.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false
       }

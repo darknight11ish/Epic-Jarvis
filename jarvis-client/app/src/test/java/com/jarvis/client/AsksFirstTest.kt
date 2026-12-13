@@ -320,6 +320,28 @@ class AsksFirstTest {
     }
 
     @Test
+    fun `reading a website you named - three choices read, only Always ask sent`() {
+        assertEquals(word("browser_action"), AsksFirst.BROWSER_ACTION)
+        assertEquals(words["browser_modes"]!!.jsonArray.map { it.jsonPrimitive.content }, AsksFirst.BROWSER_MODES)
+        assertEquals(word("browser_pc_only"), AsksFirst.BROWSER_PC_ONLY)
+        for (name in cases.keys) {
+            val b = view(name).browser
+            if (cases[name]!!.jsonObject["browser"] == null) continue
+            requireNotNull(b) { "$name: the browser block did not parse" }
+            assertEquals(name, AsksFirst.BROWSER_MODES, b.choices.map { it.id })
+            assertTrue(name, b.choices.all { it.label.isNotEmpty() && it.pros.isNotEmpty() && it.cons.isNotEmpty() })
+            val bv = AsksFirst.browserView(b)
+            assertTrue(name, bv.show && AsksFirst.BROWSER_PC_ONLY in bv.lines)
+        }
+        val body = JarvisJson.parseToJsonElement(AsksFirst.browserAskBody()).jsonObject
+        assertEquals(AsksFirst.BROWSER_ACTION, body["action"]!!.jsonPrimitive.content)
+        assertEquals("ask", body["mode"]!!.jsonPrimitive.content)
+        // The plate writes only "Always ask"; the looser choices are the PC's.
+        val plate = java.io.File("src/main/java/com/jarvis/client/ui/screens/AsksFirstPlate.kt").readText()
+        assertTrue(plate.contains("JarvisRuntime.browserAlwaysAsk"))
+    }
+
+    @Test
     fun `an older PC says so`() {
         assertNull(AsksFirst.parse(buildJsonObject { put("available", false) }))
         assertTrue(AsksFirst.missing(ApiError.NotFound))

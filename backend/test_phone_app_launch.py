@@ -456,6 +456,73 @@ def t_opening_an_app_does_not_mark_the_chat_but_a_screen_read_does():
     check("... so the next step asks", w.note_needs_a_person() != "")
 
 
+
+class _Tiers:
+    """Make the agent read `tiers` for the given actions, as if the settings
+    file said so; every other action reads as before."""
+
+    def __init__(self, **tiers):
+        self.tiers = tiers
+
+    def __enter__(self):
+        self.real = AG._tier_of
+        AG._tier_of = lambda a: self.tiers.get(a, self.real(a))
+        return self
+
+    def __exit__(self, *a):
+        AG._tier_of = self.real
+        return False
+
+
+def t_the_two_phone_settings_decide_which_steps_skip_the_card():
+    """Trust levels, 2026-12-12: phone_everyday and phone_screen_read are two
+    switches on the "What asks first" page. "auto" skips the card for that kind
+    of step; "ask" brings the card back."""
+    look = {"device": "EMULATOR123", "goal": "look",
+            "requests": [{"action": "open_app", "app": "YouTube Music"},
+                         {"action": "ui_dump"}]}
+    with NoRealProcess(), with_allow_list(ALLOW), _Tiers(phone_everyday="auto",
+                                                         phone_screen_read="auto"):
+        turn = OneCall(look, watch=_own_words("open youtube music and read it")).run()
+    check("open a named app and read its screen: no card", turn.gate_calls == [],
+          repr(turn.gate_calls))
+    plan = turn.executed[0] if turn.executed else None
+    check("... and the plan may only read while that app is in front",
+          getattr(plan, "read_only_in", None) == [ALLOW["YouTube Music"]],
+          repr(getattr(plan, "read_only_in", None)))
+    with NoRealProcess(), with_allow_list(ALLOW), _Tiers(phone_everyday="auto",
+                                                         phone_screen_read="ask"):
+        turn = OneCall(look, watch=_own_words("open youtube music and read it")).run()
+    check("screen reads set to ask: one card", len(turn.gate_calls) == 1,
+          repr(turn.gate_calls))
+    with NoRealProcess(), with_allow_list(ALLOW), _Tiers(phone_everyday="ask",
+                                                         phone_screen_read="auto"):
+        turn = OneCall({"device": "EMULATOR123", "goal": "open",
+                        "requests": [{"action": "open_app", "app": "YouTube Music"}]},
+                       watch=_own_words("open youtube music")).run()
+    check("opening apps set to ask: one card", len(turn.gate_calls) == 1,
+          repr(turn.gate_calls))
+    with NoRealProcess(), with_allow_list(ALLOW), _Tiers(phone_everyday="auto",
+                                                         phone_screen_read="auto"):
+        turn = OneCall({"device": "EMULATOR123", "goal": "look",
+                        "requests": [{"action": "screenshot"}]},
+                       watch=_own_words("what's on my phone")).run()
+    check("a screen read naming no app: one card", len(turn.gate_calls) == 1,
+          repr(turn.gate_calls))
+
+
+def t_the_shipped_settings_turn_both_on():
+    import tomllib
+    for path in (HERE / "rebuilt" / "jarvis-framework.toml",
+                 REPO / "jarvis-backend" / "jarvis-framework.toml"):
+        tiers = tomllib.loads(path.read_text(encoding="utf-8"))["autonomy"]["tiers"]
+        check(f"{path.parent.name}: both phone settings ship on (the owner's picks)",
+              tiers.get("phone_everyday") == "auto"
+              and tiers.get("phone_screen_read") == "auto", repr(tiers.get("phone_everyday")))
+        check(f"{path.parent.name}: ... and control_phone itself still asks",
+              tiers.get("control_phone") == "ask")
+
+
 if __name__ == "__main__":
     for fn in (t_the_tool_the_model_is_sent_names_the_three_new_actions,
                t_a_call_the_schema_does_not_allow_is_refused_before_anything,
@@ -468,7 +535,9 @@ if __name__ == "__main__":
                t_the_shipped_module_and_the_agent_agree_on_the_actions,
                t_a_harmless_phone_step_runs_with_no_card,
                t_a_harmless_step_still_asks_when_anything_is_off,
-               t_opening_an_app_does_not_mark_the_chat_but_a_screen_read_does):
+               t_opening_an_app_does_not_mark_the_chat_but_a_screen_read_does,
+               t_the_two_phone_settings_decide_which_steps_skip_the_card,
+               t_the_shipped_settings_turn_both_on):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()

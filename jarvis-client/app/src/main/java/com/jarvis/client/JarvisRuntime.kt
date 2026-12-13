@@ -3781,6 +3781,22 @@ object JarvisRuntime {
     }
 
     /**
+     * "Reading a website you named" back to "Always ask" (2026-12-12) - the
+     * desktop's `set_browser_trust` with mode "ask". Never held on a stale
+     * link: it only makes Atlas ask more. The phone never loosens it.
+     * @return the sentence to show.
+     */
+    suspend fun browserAlwaysAsk(): String = when (val r = api.browserAlwaysAsk()) {
+        is ApiResult.Ok -> com.jarvis.client.net.AsksFirst.said(r.value)
+        is ApiResult.Failed ->
+            if (com.jarvis.client.net.AsksFirst.missing(r.error)) {
+                com.jarvis.client.net.AsksFirst.MISSING
+            } else {
+                "Not changed. " + describe(r.error)
+            }
+    }
+
+    /**
      * "Playing on your PC" (2026-09-28): `GET /api/media`, the PC's own
      * sentence ("Paused: ..."), or null when it could not be read. A read:
      * never held. What is playing is only shown - never saved or sent on.

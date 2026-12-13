@@ -9779,6 +9779,19 @@ def _lights_without_card(plan_obj, watch: "_TurnWatch") -> bool:
 #: nobody says yes, and the audit log records that no card was needed.
 
 
+#: The owner's two phone settings (trust levels, 2026-12-12), each its own
+#: line in [autonomy.tiers] and its own row on the "What asks first" page:
+#: "auto" (the shipped value) runs that kind of harmless step with no card,
+#: "ask" puts it back on its card. A settings file with no line reads "ask".
+#:   phone_everyday     opening an app you named, searching in it, media keys
+#:   phone_screen_read  reading the screen of an app you named (screenshot or
+#:                      screen text) - never a bank, wallet, password, code,
+#:                      Settings, dialer or messages app, and only while that
+#:                      app is in front (run() checks)
+PHONE_EVERYDAY_ACTION = "phone_everyday"
+PHONE_SCREEN_READ_ACTION = "phone_screen_read"
+
+
 class _PhoneNoCard:
     """What _one_call reads in place of a gate verdict for a harmless phone
     plan (PHONE_WITHOUT_CARD). `outcome` "auto" is the gate's own word for
@@ -9800,12 +9813,109 @@ def _phone_without_card(plan_obj, watch: "_TurnWatch") -> bool:
             return False
     except Exception:
         return False
+    open_and_keys = _tier_of(PHONE_EVERYDAY_ACTION) in ("auto", "notify")
+    screen_reads = _tier_of(PHONE_SCREEN_READ_ACTION) in ("auto", "notify")
+    if not (open_and_keys or screen_reads):
+        return False
     try:
         import jarvis_android_control as A
         return A.everyday_problem(plan_obj, watch.newest_own_words,
-                                  shaped=watch.note_needs_a_person()) == ""
+                                  shaped=watch.note_needs_a_person(),
+                                  open_and_keys=open_and_keys,
+                                  screen_reads=screen_reads) == ""
     except Exception:
         return False
+
+
+class _BrowserNoCard:
+    """What _one_call reads in place of a gate verdict for a browser plan that
+    only reads a site the owner named, with the owner's own choice on
+    (BROWSER_WITHOUT_CARD). Like _PhoneNoCard: not an approval, nobody asked."""
+    allowed = True
+    outcome = "auto"
+    tier = "auto"
+    action = "control_browser"
+    request_id = None
+    reason = "only reading a website you named, with your choice on"
+
+
+#: BROWSER_WITHOUT_CARD (the owner's trust levels, 2026-12-12). With the
+#: owner's choice on ("What asks first", Reading a website you named - it ships
+#: as "Always ask"), a browser plan that only READS a site the owner named in
+#: their own words, in a turn nothing from outside shaped, with no address the
+#: owner did not give after outside text or recalled memories, runs with no
+#: card. jarvis_asks_first.browser_reads_without_card() is the choice (False
+#: under Lockdown); jarvis_browser_control.read_named_problem() is the plan.
+def _browser_without_card(plan_obj, watch: "_TurnWatch") -> bool:
+    try:
+        import jarvis_asks_first as AF
+        if not AF.browser_reads_without_card():
+            return False
+        import jarvis_browser_control as B
+        return B.read_named_problem(plan_obj, watch.newest_own_words,
+                                    shaped=watch.note_needs_a_person()) == ""
+    except Exception:
+        return False
+
+
+def _record_browser_no_card(plan_obj) -> None:
+    try:
+        urls = []
+        for st in getattr(plan_obj, "steps", []) or []:
+            for u in (getattr(st, "value", None) if getattr(st, "action", "") == "navigate"
+                      else None, getattr(st, "url", "")):
+                if isinstance(u, str) and u.strip() and u.strip() not in urls:
+                    urls.append(u.strip())
+        _owed_audit("browser.no_card", {"actions": [getattr(st, "action", "") for st in
+                                                    getattr(plan_obj, "steps", []) or []],
+                                        "addresses": urls[:10]})
+    except Exception:
+        pass
+
+
+class _ComputerNoCard:
+    """What _one_call reads in place of a gate verdict for a control_computer
+    plan that only reads a window the owner named, with the owner's own line
+    `computer_read_named` set to "auto" or "notify" (COMPUTER_WITHOUT_CARD).
+    Like _PhoneNoCard: not an approval, nobody asked."""
+    allowed = True
+    outcome = "auto"
+    tier = "auto"
+    action = "control_computer"
+    request_id = None
+    reason = "only reading a window you named, with your choice on"
+
+
+#: COMPUTER_WITHOUT_CARD (the owner's trust levels, 2026-12-12). The line
+#: `computer_read_named` ships "ask", so nothing changes until the owner
+#: loosens it (one card plus Windows Hello on the PC). Then a control_computer
+#: plan of READ steps only, in one window the owner named in their own words,
+#: never a money, password, mail or messages window, in a turn nothing from
+#: outside shaped, runs with no card. Lockdown puts it back on its card.
+COMPUTER_READ_ACTION = "computer_read_named"
+
+
+def _computer_without_card(plan_obj, watch: "_TurnWatch") -> bool:
+    try:
+        import jarvis_asks_first as AF
+        if AF.lockdown_on():
+            return False
+        if _tier_of(COMPUTER_READ_ACTION) not in ("auto", "notify"):
+            return False
+        import jarvis_ui_control as U
+        return U.read_named_problem(plan_obj, watch.newest_own_words,
+                                    shaped=watch.note_needs_a_person()) == ""
+    except Exception:
+        return False
+
+
+def _record_computer_no_card(plan_obj) -> None:
+    try:
+        _owed_audit("computer.no_card", {
+            "window": str(getattr(plan_obj, "window", ""))[:120],
+            "steps": len(getattr(plan_obj, "steps", []) or [])})
+    except Exception:
+        pass
 
 
 def _phone_read_nothing(name: str, result) -> bool:
@@ -24993,7 +25103,15 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
     # outside shaped, runs with no card. Read like the lights setting, and
     # skipped wherever lights_ok is.
     phone_ok = name == "control_phone" and _phone_without_card(state, watch)
-    lights_ok = lights_ok or phone_ok
+    # "Reading a website you named" (BROWSER_WITHOUT_CARD): only when the owner
+    # chose it, only reads, only named sites - and never when the address card
+    # lines above found an address the owner did not give.
+    browser_ok = (name == "browser_control" and not url_why
+                  and _browser_without_card(state, watch))
+    # "Reading a window you named" (COMPUTER_WITHOUT_CARD): only reads, one
+    # named window, and only when the owner loosened the line themselves.
+    computer_ok = name == "control_computer" and _computer_without_card(state, watch)
+    lights_ok = lights_ok or phone_ok or browser_ok or computer_ok
     # What shaped this request, when anything from outside did: added to the
     # text the card shows (never to the plan that runs), and before the
     # length check below, so a card is never cut short by it.
@@ -25050,6 +25168,14 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         # from the gate and not an approval - nobody is asked, and the audit
         # log says so.
         verdict = _PhoneNoCard()
+    elif browser_ok:
+        # No card: reading a site the owner named, with their choice on
+        # (BROWSER_WITHOUT_CARD). Nobody is asked, and the audit log says so.
+        verdict = _BrowserNoCard()
+    elif computer_ok:
+        # No card: reading a window the owner named, with their line loosened
+        # (COMPUTER_WITHOUT_CARD). Nobody is asked, and the audit log says so.
+        verdict = _ComputerNoCard()
     elif lights_ok:
         # No card: the owner's own setting, for exactly this set of named
         # lights, plugs and fans (LIGHTS_WITHOUT_CARD). Not a verdict from
@@ -25266,6 +25392,10 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
             # The audit line for a phone plan run without a card, written only
             # when it really runs (PHONE_WITHOUT_CARD).
             _record_phone_no_card(state)
+        elif browser_ok:
+            _record_browser_no_card(state)
+        elif computer_ok:
+            _record_computer_no_card(state)
         elif lights_ok:
             # The audit line for a home change made without a card, written
             # only when it really runs (LIGHTS_WITHOUT_CARD).
