@@ -113,6 +113,12 @@ class OpenPlaceAreasTest {
     }
 
     @Test
+    fun `the workout coach opens its own Brain plate`() {
+        assertEquals(OpenPlace.Where.Go(Screen.BRAIN, "workout"), OpenPlace.whereFor("workout"))
+        assertEquals(OpenPlace.Where.Go(Screen.BRAIN, "workout"), OpenPlace.whereFor("brain.work.workout"))
+    }
+
+    @Test
     fun `a place with no screen in this build is said in one sentence`() {
         // Plugins are chat-only on the phone; they may not open another screen.
         val plugins = OpenPlace.whereFor("plugins") as? OpenPlace.Where.OnPc

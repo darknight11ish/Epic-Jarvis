@@ -12894,6 +12894,7 @@ def check_call(name, raw_args, names, tools=None) -> tuple:
         args = {k: (str(int(v) if isinstance(v, float) and v.is_integer() else v)
                     if isinstance(v, (int, float)) and not isinstance(v, bool) else v)
                 for k, v in args.items()}
+    args = _same_value_other_spelling(sent_schema, args)
     problems = _schema_problems(sent_schema, args, name)
     if problems:
         shown = "; ".join(problems[:_MAX_PROBLEMS])
@@ -12903,6 +12904,52 @@ def check_call(name, raw_args, names, tools=None) -> tuple:
         return None, (f"{name} was not run because its arguments are wrong: {shown}. "
                       f"Write the call again with these fixed.")
     return args, None
+
+
+#: A whole number written as text ("1261"), a decimal ("2.5"), and "true" or
+#: "false". Anchored at both ends, so "thirty", "30 seconds" or "1e9" never match.
+_WHOLE_TEXT = re.compile(r"^-?[0-9]{1,15}$")
+_DECIMAL_TEXT = re.compile(r"^-?[0-9]{1,15}(\.[0-9]{1,15})?$")
+
+
+def _same_value_other_spelling(schema: dict, args: dict) -> dict:
+    """The model's top-level arguments, with a value that is the SAME value in
+    the other spelling put the way the tool's schema wants it (2026-12-12).
+
+    The tool-by-tool review found ten GitHub tools whose pull request number is
+    a text field: a model that wrote `"number": 1261` - the shape a small model
+    writes most often - was refused with "'number' must be text" and lost its
+    one retry. The retirement what-if already did this for its own fields
+    ("models often write a bare 40"); this does it for every tool, and only
+    where nothing can change meaning:
+
+    - a whole number (not true/false) where the field wants text: 1261 -> "1261";
+    - whole-number text where it wants a whole number: "30" -> 30;
+    - number text where it wants a number: "2.5" -> 2.5;
+    - "true"/"false" (any case) where it wants true or false.
+
+    Anything else is left exactly as it came, so "thirty", a list or a missing
+    field still gets the same plain refusal from `_schema_problems`. Nested
+    values (a plan's steps, a list of requests) are not touched."""
+    props = schema.get("properties") if isinstance(schema, dict) else None
+    if not isinstance(props, dict) or not isinstance(args, dict):
+        return args
+    out = dict(args)
+    for key, val in args.items():
+        want = (props.get(key) or {}).get("type") if isinstance(props.get(key), dict) else None
+        if want == "string" and not isinstance(val, bool):
+            if isinstance(val, int) or (isinstance(val, float) and val.is_integer()):
+                out[key] = str(int(val))
+        elif isinstance(val, str):
+            text = val.strip()
+            if want == "integer" and _WHOLE_TEXT.match(text):
+                out[key] = int(text)
+            elif want == "number" and _DECIMAL_TEXT.match(text):
+                num = float(text)
+                out[key] = int(num) if "." not in text else num
+            elif want == "boolean" and text.lower() in ("true", "false"):
+                out[key] = text.lower() == "true"
+    return out
 
 
 def _json_type(val) -> str:
@@ -18351,28 +18398,36 @@ def _manner_now(conversation_id: Optional[str] = None) -> Optional[str]:
         return None
 
 
-def manner_message(manner: Optional[str], *, crisis: bool = False) -> Optional[dict]:
+def manner_message(manner: Optional[str], *, crisis: bool = False,
+                   conversation_id: Optional[str] = None) -> Optional[dict]:
     """The system message for the active way of talking, or None.
 
     A CHOSEN PERSONALITY (2026-10-22) sends its whole compact persona block -
     the style, the dials, the two cadence exemplars - and, when this turn is a
     crisis turn, the calm support block INSTEAD of every persona line (the
     hard safety override; nobody can configure it away). A PC that never chose
-    a preset keeps the old one-line manner note exactly as before."""
+    a preset keeps the old one-line manner note exactly as before.
+
+    `conversation_id` (2026-12-12): a temporary chat can switch personality
+    for itself alone ("act like a skeptic" there), kept in memory by
+    jarvis_manner.set_temporary_personality. Without the id the switch was
+    announced and the model still got the PC's saved preset."""
     if manner is None:
         return None
     try:
         import jarvis_manner
-        if jarvis_manner.personality_chosen():
+        if jarvis_manner.personality_chosen(conversation_id):
             return {"role": "system",
-                    "content": jarvis_manner.prompt_block(crisis_active=crisis)}
+                    "content": jarvis_manner.prompt_block(
+                        crisis_active=crisis, conversation_id=conversation_id)}
         return {"role": "system", "content": jarvis_manner.note(manner)}
     except Exception:
         return None
 
 
 def with_manner_note(msgs: list, manner: Optional[str], *,
-                     crisis: bool = False, spoken_live: bool = False) -> list:
+                     crisis: bool = False, spoken_live: bool = False,
+                     conversation_id: Optional[str] = None) -> list:
     """A new list: `msgs` with the way-of-talking note(s) just before the
     newest user message - never first (see with_spoken_note, whose placing
     this is). `msgs` itself is not changed; no manner, or no user message,
@@ -18388,15 +18443,16 @@ def with_manner_note(msgs: list, manner: Optional[str], *,
     A crisis turn inserts the calm support block instead of the persona
     (manner_message does that). A PC with no chosen personality gets exactly
     the old single note."""
-    note = manner_message(manner, crisis=crisis)
+    note = manner_message(manner, crisis=crisis, conversation_id=conversation_id)
     users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
     if note is None or not users:
         return list(msgs)
     insert = [note]
     try:
         import jarvis_manner
-        if jarvis_manner.personality_chosen() and not crisis:
-            hint = jarvis_manner.post_history_hint(spoken_live=bool(spoken_live))
+        if jarvis_manner.personality_chosen(conversation_id) and not crisis:
+            hint = jarvis_manner.post_history_hint(spoken_live=bool(spoken_live),
+                                                   conversation_id=conversation_id)
             if hint:
                 insert.append({"role": "system", "content": hint})
     except Exception:
@@ -19744,7 +19800,8 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
                    cut_off: str = "", crisis: bool = False,
                    antislop: str = "", grant_note: str = "",
                    tool_note: str = "",
-                   capability_card: Optional[dict] = None) -> list:
+                   capability_card: Optional[dict] = None,
+                   conversation_id: Optional[str] = None) -> list:
     """The notes a local turn adds to its (already trimmed) messages, in
     their order - grant, manner, the typed layout, focus, next-time, spoken,
     live, cut-off, crisis, each just before
@@ -19783,7 +19840,8 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
     # before the spoken note so that one is nearer the question. A Live turn
     # passes its own mark on, so the final-step persona hint says the answer
     # is said aloud rather than pointed at, exactly as `live` is read below.
-    out = with_manner_note(out, manner, crisis=crisis, spoken_live=live)
+    out = with_manner_note(out, manner, crisis=crisis, spoken_live=live,
+                           conversation_id=conversation_id)
     if not spoken:
         # The typed answer's layout (jarvis_answer_style.py, 2026-11-25):
         # bullet points when an answer has several parts. Never on a spoken
@@ -21234,7 +21292,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             spoken=watch.spoken, live=watch.live,
             cut_off=watch.cut_off, crisis=watch.crisis,
             grant_note=grant_line, tool_note=tool_note,
-            capability_card=capability_card)
+            capability_card=capability_card,
+            conversation_id=conv_id if isinstance(conv_id, str) else None)
         body = chat_body(cur["model"], sent_messages, opts,
                          offer["schemas"] if offer_tools else None,
                          spoken=watch.spoken, question=question_text, role="everyday",
@@ -23371,7 +23430,15 @@ _MEMORY_FORGET_ASK = re.compile(
     r"\bforget\b[^.!?\n]{0,40}?\b(?:this|that|the)\s+fact\b"
     r"|\bforget\s+(?:what|everything)\s+(?:you|i)\b[^.!?\n]{0,40}?"
     r"\b(?:know|remember|told|said|learned)\b"
-    r"|\b(?:delete|remove)\b[^.!?\n]{0,30}?\b(?:memory|memories|saved\s+fact)\b",
+    r"|\b(?:delete|remove)\b[^.!?\n]{0,30}?\b(?:memory|memories|saved\s+fact)\b"
+    # The memory and health review of 2026-12-12: "forget that I like jazz"
+    # and "please forget my old address" got no line at all, so the answer
+    # could say it had forgotten with nothing behind it. Casual "forget I
+    # asked" / "forget my question" are not requests about a saved fact.
+    r"|\bforget\s+(?:that\s+|about\s+)?(?:i|i'm|i've|i\s+am|i\s+have)\b"
+    r"(?!\s+(?:asked|said|mentioned|brought|even))"
+    r"|\bforget\s+(?:that\s+|about\s+)?my\b"
+    r"(?!\s+(?:question|last|earlier|previous|message|request))",
     re.I)
 
 #: "Don't forget this fact" is a request to REMEMBER it, not to forget it. The
@@ -23385,7 +23452,7 @@ _MEMORY_FORGET_NEGATED = re.compile(
 MEMORY_FORGET_CORRECTION = (
     "(I cannot remove a single saved fact from chat - there is no tool for that, "
     "so no approval card can be raised here. Open the Memory screen (Brain, "
-    "Memory): every fact Jarvis has saved about you is listed there with its own "
+    "Memory): every fact Atlas has saved about you is listed there with its own "
     "Forget, and it asks you to confirm first because forgetting cannot be undone.)")
 
 
