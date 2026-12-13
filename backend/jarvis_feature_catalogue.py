@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 185 rows from features/features.json.
+The owner's feature list, as data: 186 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 58c5c1235e3eeaf5ee66a475b7031b9357d7185d909883a12b98e79c1b069f80); the apps' Features pages read their own
+`features/features.json` (sha256 8f92e89a7aa525c9f54aa7e929750412632cfa10a83c4110150b464d0687f074); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "58c5c1235e3eeaf5ee66a475b7031b9357d7185d909883a12b98e79c1b069f80"
+SOURCE_SHA256 = "8f92e89a7aa525c9f54aa7e929750412632cfa10a83c4110150b464d0687f074"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -1061,6 +1061,18 @@ FEATURES = (
         "surface": "both",
         "aliases": ["mood tracker", "mood log", "mood journal", "mood diary", "keeps a mood log"],
         "covers": ["brain.work.mood"],
+    },
+    {
+        "id": "workout-coach",
+        "group": "Money and health",
+        "title": "Workout coach",
+        "what": "A workout coach built around your own style: you describe how you train in your own words, and it keeps that and your settings on this PC.",
+        "where": "In chat, on the PC or the phone: say \"my workout style is ...\", \"show my workout style\", \"I train 4 days a week\", \"rest 90 seconds between sets\", \"progress by feel\" or \"clear my workout style\" and it answers at once, with no model. Both apps also have a Workout coach card where you write how you train in your own words and pick the settings the coach reads: weights in lb or kg, days a week, rest between sets, how to move forward (add weight, add reps, by feel, or off) and anything to stay away from. PC: Brain, Work, Workout coach. Phone: Brain, Money and time, Workout coach. The routes are GET/POST /api/workout/profile in backend/jarvis_workout.py, installed by the drop-in folder plugins/ready/workout.",
+        "asks": "No card: your style and settings are your own words and choices, like a note.",
+        "limit": "Step one of seven: it keeps your style and settings only. It gives no medical advice, never pushes you harder, and your words are never learned as facts.",
+        "surface": "both",
+        "aliases": ["workout coach", "training style", "workout style", "fitness coach"],
+        "covers": ["brain.work.workout"],
     },
     {
         "id": "product-check",

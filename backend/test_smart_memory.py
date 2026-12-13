@@ -377,8 +377,19 @@ def t_unused_cards():
 
 
 def t_tidy_table_kinds():
-    src = (HERE / "rebuilt" / "jarvis_memory.py").read_text(encoding="utf-8")
-    check("the tidy ledger names the two new kinds", "'worth' | 'unused'" in src)
+    # What the ledger really holds, not what its comment says: every store
+    # the card tests above wrote (the worth-keeping and the unused cards run
+    # first) is read back, and both new kinds must be rows in it.
+    kinds = set()
+    for db in sorted(_TMP.glob("memory-*.db")):
+        with closing(sqlite3.connect(db)) as c:
+            try:
+                kinds.update(r[0] for r in c.execute(
+                    f"SELECT DISTINCT kind FROM {M.TIDY_TABLE}"))
+            except sqlite3.Error:
+                pass
+    check("the tidy ledger records the two new kinds", {"worth", "unused"} <= kinds,
+          sorted(kinds))
 
 
 
