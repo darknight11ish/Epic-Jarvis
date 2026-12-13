@@ -1464,9 +1464,11 @@ class VoiceSession(
             when (WakeRules.verdict(heard)) {
                 // Not addressed to Jarvis (the desktop did not hear "hey
                 // Jarvis" in it, or not from the owner): dropped without a
-                // word, the way the desktop dropped it.
+                // spoken word, the way the desktop dropped it - but the
+                // screen says why (WakeIgnored; field test 2026-12-13).
                 WakeRules.Verdict.IGNORE -> {
                     setPhase(turn, Phase.OFF)
+                    WakeIgnored.notice(heard)?.let { setNotice(turn, it) }
                     return heard
                 }
                 // "Hey Jarvis." and nothing after it: the listener records
