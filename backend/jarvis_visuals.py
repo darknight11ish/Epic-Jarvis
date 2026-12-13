@@ -276,4 +276,5 @@ def describe(visual: dict) -> str:
     if t == "chart":
         n = len(visual["points"])
         return f"{visual['title']}: a {visual['kind']} chart of {n} value{'s' if n != 1 else ''}"
-    return f"{visual['title']}: a flowchart of {len(visual['nodes'])} steps"
+    n = len(visual["nodes"])
+    return f"{visual['title']}: a flowchart of {n} step{'s' if n != 1 else ''}"

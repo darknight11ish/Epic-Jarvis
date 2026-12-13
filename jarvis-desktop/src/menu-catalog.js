@@ -2151,7 +2151,8 @@ export const MENUS = [
     "title": "Loaded now / Resources",
     "about": "What is loaded into Jarvis right now, on which graphics card, at which context, and what Jarvis itself is using.",
     "apps": [
-      "desktop"
+      "desktop",
+      "phone"
     ],
     "area": "brain",
     "view": "faculties",
@@ -2171,7 +2172,8 @@ export const MENUS = [
     "title": "Measured results",
     "about": "What benchmarks have already measured on this PC: the speed runs and the five-suite scorecards.",
     "apps": [
-      "desktop"
+      "desktop",
+      "phone"
     ],
     "area": "brain",
     "view": "faculties",

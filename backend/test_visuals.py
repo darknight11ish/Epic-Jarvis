@@ -92,5 +92,15 @@ check("21 edges refused", refused({**FL, "nodes": [{"id": f"n{i}", "text": "a"} 
 check("a cycle with no start refused", refused({**FL, "nodes": [{"id": "n1", "text": "a"}, {"id": "n2", "text": "b"}],
                                                "edges": [{"from": "n1", "to": "n2"}, {"from": "n2", "to": "n1"}]}))
 
+check("one step is said as one step",
+      V.describe(V.validate({**FL, "nodes": [{"id": "n1", "text": "a"}], "edges": []})).endswith("1 step"))
+
+# both apps draw from ONE contract written from this module (slices 2 and 3)
+import subprocess  # noqa: E402
+r = subprocess.run([sys.executable, "-B", str(HERE.parent / "tools" / "gen_visual_cases.py"), "--check"],
+                   capture_output=True, text=True)
+check("tools/gen_visual_cases.py --check: both apps' visual-cards-cases.json are current "
+      "(python3 tools/gen_visual_cases.py)", r.returncode == 0, r.stdout + r.stderr)
+
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)
