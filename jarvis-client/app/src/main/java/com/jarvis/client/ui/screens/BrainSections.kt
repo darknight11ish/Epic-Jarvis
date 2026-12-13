@@ -296,6 +296,8 @@ internal object BrainSections {
                 // Habits and Mood (2026-12-10, HabitsMoodPlate.kt): beside Coming up.
                 Plate("habits", guard = "brain.work.habits"),
                 Plate("mood", guard = "brain.work.mood"),
+                // Workout coach (2026-12-12, WorkoutPlate.kt): beside Mood.
+                Plate("workout", guard = "brain.work.workout"),
                 Plate("spending", guard = "settings.spending"),
                 // Not guarded: the phone has no menu id for the chatbot money
                 // limits page (the desktop's own "Chatbot API keys" id is

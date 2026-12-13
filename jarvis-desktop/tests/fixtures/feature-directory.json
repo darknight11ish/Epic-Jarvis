@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "source": "contract/feature-controls.json",
-  "source_sha256": "f569d17d06ab8a14275cffad3252528f2aaf66b26e15c2a1e23a595055b577ad",
-  "feature_count": 184,
+  "source_sha256": "2c9a5c98c662fbe9899717de390690ac08b0e5ff41ba95708468fa65118e976a",
+  "feature_count": 185,
   "label_order": [
     "Switchable / Adjustable (Typed & Settings)",
     "Settings-Only (By Design — Security Boundary)",
@@ -1419,6 +1419,22 @@
       "status": "not-a-setting",
       "label_note": "",
       "example": "turn on Mood log",
+      "example_ok": true,
+      "where": "desktop Settings: All features and abilities; phone: All features and abilities",
+      "where_desktop": "All features and abilities",
+      "where_phone": "All features and abilities",
+      "note": "",
+      "not_a_control": true
+    },
+    {
+      "id": "workout-coach",
+      "title": "Workout coach",
+      "group": "Money and health",
+      "surface": "both",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "status": "not-a-setting",
+      "label_note": "",
+      "example": "turn on Workout coach",
       "example_ok": true,
       "where": "desktop Settings: All features and abilities; phone: All features and abilities",
       "where_desktop": "All features and abilities",
