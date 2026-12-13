@@ -1,6 +1,36 @@
 {
  "cases": {
   "pc_github_group_card_waiting": {
+   "app_notes": {
+    "can_loosen": true,
+    "choices": [
+     {
+      "cons": "One more card after Atlas learns something about an app.",
+      "id": "offer",
+      "label": "Offer to save, one card each time (recommended)",
+      "pros": "You read every note before it is kept, so nothing odd slips in."
+     },
+     {
+      "cons": "These notes come from what Atlas saw on a screen, not from your own words, so an app or page could plant a misleading one. It is the one exception to \"learn only from what you say\". Look over the list now and then.",
+      "id": "auto",
+      "label": "Save automatically, with a Forget button",
+      "pros": "No cards: Atlas gets better at your apps on its own. Switched on with one card and Windows Hello on the PC."
+     },
+     {
+      "cons": "Atlas works each app out from scratch every time.",
+      "id": "off",
+      "label": "Don't remember",
+      "pros": "Nothing about your apps is kept, and saved notes are not used."
+     }
+    ],
+    "detail": "When Atlas works out how to use an app on your phone - where its search is, which tab holds your albums - it can keep a short note for next time. Only apps on your phone's app list, never an address, code or password, and every saved note is listed below with a Forget.",
+    "label": "Remembering how to use an app",
+    "last": null,
+    "mode": "offer",
+    "notes": [],
+    "waiting": null,
+    "why": ""
+   },
    "available": true,
    "browser": {
     "can_loosen": true,
@@ -3234,6 +3264,36 @@
    "waiting": null
   },
   "pc_github_group_on": {
+   "app_notes": {
+    "can_loosen": true,
+    "choices": [
+     {
+      "cons": "One more card after Atlas learns something about an app.",
+      "id": "offer",
+      "label": "Offer to save, one card each time (recommended)",
+      "pros": "You read every note before it is kept, so nothing odd slips in."
+     },
+     {
+      "cons": "These notes come from what Atlas saw on a screen, not from your own words, so an app or page could plant a misleading one. It is the one exception to \"learn only from what you say\". Look over the list now and then.",
+      "id": "auto",
+      "label": "Save automatically, with a Forget button",
+      "pros": "No cards: Atlas gets better at your apps on its own. Switched on with one card and Windows Hello on the PC."
+     },
+     {
+      "cons": "Atlas works each app out from scratch every time.",
+      "id": "off",
+      "label": "Don't remember",
+      "pros": "Nothing about your apps is kept, and saved notes are not used."
+     }
+    ],
+    "detail": "When Atlas works out how to use an app on your phone - where its search is, which tab holds your albums - it can keep a short note for next time. Only apps on your phone's app list, never an address, code or password, and every saved note is listed below with a Forget.",
+    "label": "Remembering how to use an app",
+    "last": null,
+    "mode": "offer",
+    "notes": [],
+    "waiting": null,
+    "why": ""
+   },
    "available": true,
    "browser": {
     "can_loosen": true,
@@ -6463,6 +6523,36 @@
    "waiting": null
   },
   "pc_github_group_partial": {
+   "app_notes": {
+    "can_loosen": true,
+    "choices": [
+     {
+      "cons": "One more card after Atlas learns something about an app.",
+      "id": "offer",
+      "label": "Offer to save, one card each time (recommended)",
+      "pros": "You read every note before it is kept, so nothing odd slips in."
+     },
+     {
+      "cons": "These notes come from what Atlas saw on a screen, not from your own words, so an app or page could plant a misleading one. It is the one exception to \"learn only from what you say\". Look over the list now and then.",
+      "id": "auto",
+      "label": "Save automatically, with a Forget button",
+      "pros": "No cards: Atlas gets better at your apps on its own. Switched on with one card and Windows Hello on the PC."
+     },
+     {
+      "cons": "Atlas works each app out from scratch every time.",
+      "id": "off",
+      "label": "Don't remember",
+      "pros": "Nothing about your apps is kept, and saved notes are not used."
+     }
+    ],
+    "detail": "When Atlas works out how to use an app on your phone - where its search is, which tab holds your albums - it can keep a short note for next time. Only apps on your phone's app list, never an address, code or password, and every saved note is listed below with a Forget.",
+    "label": "Remembering how to use an app",
+    "last": null,
+    "mode": "offer",
+    "notes": [],
+    "waiting": null,
+    "why": ""
+   },
    "available": true,
    "browser": {
     "can_loosen": true,
@@ -9700,6 +9790,36 @@
    "waiting": null
   },
   "pc_lockdown_off_card_waiting": {
+   "app_notes": {
+    "can_loosen": true,
+    "choices": [
+     {
+      "cons": "One more card after Atlas learns something about an app.",
+      "id": "offer",
+      "label": "Offer to save, one card each time (recommended)",
+      "pros": "You read every note before it is kept, so nothing odd slips in."
+     },
+     {
+      "cons": "These notes come from what Atlas saw on a screen, not from your own words, so an app or page could plant a misleading one. It is the one exception to \"learn only from what you say\". Look over the list now and then.",
+      "id": "auto",
+      "label": "Save automatically, with a Forget button",
+      "pros": "No cards: Atlas gets better at your apps on its own. Switched on with one card and Windows Hello on the PC."
+     },
+     {
+      "cons": "Atlas works each app out from scratch every time.",
+      "id": "off",
+      "label": "Don't remember",
+      "pros": "Nothing about your apps is kept, and saved notes are not used."
+     }
+    ],
+    "detail": "When Atlas works out how to use an app on your phone - where its search is, which tab holds your albums - it can keep a short note for next time. Only apps on your phone's app list, never an address, code or password, and every saved note is listed below with a Forget.",
+    "label": "Remembering how to use an app",
+    "last": null,
+    "mode": "offer",
+    "notes": [],
+    "waiting": null,
+    "why": ""
+   },
    "available": true,
    "browser": {
     "can_loosen": true,
@@ -12942,6 +13062,36 @@
    "waiting": null
   },
   "pc_lockdown_on": {
+   "app_notes": {
+    "can_loosen": true,
+    "choices": [
+     {
+      "cons": "One more card after Atlas learns something about an app.",
+      "id": "offer",
+      "label": "Offer to save, one card each time (recommended)",
+      "pros": "You read every note before it is kept, so nothing odd slips in."
+     },
+     {
+      "cons": "These notes come from what Atlas saw on a screen, not from your own words, so an app or page could plant a misleading one. It is the one exception to \"learn only from what you say\". Look over the list now and then.",
+      "id": "auto",
+      "label": "Save automatically, with a Forget button",
+      "pros": "No cards: Atlas gets better at your apps on its own. Switched on with one card and Windows Hello on the PC."
+     },
+     {
+      "cons": "Atlas works each app out from scratch every time.",
+      "id": "off",
+      "label": "Don't remember",
+      "pros": "Nothing about your apps is kept, and saved notes are not used."
+     }
+    ],
+    "detail": "When Atlas works out how to use an app on your phone - where its search is, which tab holds your albums - it can keep a short note for next time. Only apps on your phone's app list, never an address, code or password, and every saved note is listed below with a Forget.",
+    "label": "Remembering how to use an app",
+    "last": null,
+    "mode": "offer",
+    "notes": [],
+    "waiting": null,
+    "why": ""
+   },
    "available": true,
    "browser": {
     "can_loosen": true,
@@ -16184,6 +16334,36 @@
    "waiting": null
   },
   "pc_shipped": {
+   "app_notes": {
+    "can_loosen": true,
+    "choices": [
+     {
+      "cons": "One more card after Atlas learns something about an app.",
+      "id": "offer",
+      "label": "Offer to save, one card each time (recommended)",
+      "pros": "You read every note before it is kept, so nothing odd slips in."
+     },
+     {
+      "cons": "These notes come from what Atlas saw on a screen, not from your own words, so an app or page could plant a misleading one. It is the one exception to \"learn only from what you say\". Look over the list now and then.",
+      "id": "auto",
+      "label": "Save automatically, with a Forget button",
+      "pros": "No cards: Atlas gets better at your apps on its own. Switched on with one card and Windows Hello on the PC."
+     },
+     {
+      "cons": "Atlas works each app out from scratch every time.",
+      "id": "off",
+      "label": "Don't remember",
+      "pros": "Nothing about your apps is kept, and saved notes are not used."
+     }
+    ],
+    "detail": "When Atlas works out how to use an app on your phone - where its search is, which tab holds your albums - it can keep a short note for next time. Only apps on your phone's app list, never an address, code or password, and every saved note is listed below with a Forget.",
+    "label": "Remembering how to use an app",
+    "last": null,
+    "mode": "offer",
+    "notes": [],
+    "waiting": null,
+    "why": ""
+   },
    "available": true,
    "browser": {
     "can_loosen": true,
@@ -19421,6 +19601,36 @@
    "waiting": null
   },
   "pc_stricter_lights_on": {
+   "app_notes": {
+    "can_loosen": true,
+    "choices": [
+     {
+      "cons": "One more card after Atlas learns something about an app.",
+      "id": "offer",
+      "label": "Offer to save, one card each time (recommended)",
+      "pros": "You read every note before it is kept, so nothing odd slips in."
+     },
+     {
+      "cons": "These notes come from what Atlas saw on a screen, not from your own words, so an app or page could plant a misleading one. It is the one exception to \"learn only from what you say\". Look over the list now and then.",
+      "id": "auto",
+      "label": "Save automatically, with a Forget button",
+      "pros": "No cards: Atlas gets better at your apps on its own. Switched on with one card and Windows Hello on the PC."
+     },
+     {
+      "cons": "Atlas works each app out from scratch every time.",
+      "id": "off",
+      "label": "Don't remember",
+      "pros": "Nothing about your apps is kept, and saved notes are not used."
+     }
+    ],
+    "detail": "When Atlas works out how to use an app on your phone - where its search is, which tab holds your albums - it can keep a short note for next time. Only apps on your phone's app list, never an address, code or password, and every saved note is listed below with a Forget.",
+    "label": "Remembering how to use an app",
+    "last": null,
+    "mode": "offer",
+    "notes": [],
+    "waiting": null,
+    "why": ""
+   },
    "available": true,
    "browser": {
     "can_loosen": true,
@@ -22653,6 +22863,36 @@
    "waiting": null
   },
   "pc_unlisted_tool_turned_off": {
+   "app_notes": {
+    "can_loosen": true,
+    "choices": [
+     {
+      "cons": "One more card after Atlas learns something about an app.",
+      "id": "offer",
+      "label": "Offer to save, one card each time (recommended)",
+      "pros": "You read every note before it is kept, so nothing odd slips in."
+     },
+     {
+      "cons": "These notes come from what Atlas saw on a screen, not from your own words, so an app or page could plant a misleading one. It is the one exception to \"learn only from what you say\". Look over the list now and then.",
+      "id": "auto",
+      "label": "Save automatically, with a Forget button",
+      "pros": "No cards: Atlas gets better at your apps on its own. Switched on with one card and Windows Hello on the PC."
+     },
+     {
+      "cons": "Atlas works each app out from scratch every time.",
+      "id": "off",
+      "label": "Don't remember",
+      "pros": "Nothing about your apps is kept, and saved notes are not used."
+     }
+    ],
+    "detail": "When Atlas works out how to use an app on your phone - where its search is, which tab holds your albums - it can keep a short note for next time. Only apps on your phone's app list, never an address, code or password, and every saved note is listed below with a Forget.",
+    "label": "Remembering how to use an app",
+    "last": null,
+    "mode": "offer",
+    "notes": [],
+    "waiting": null,
+    "why": ""
+   },
    "available": true,
    "browser": {
     "can_loosen": true,
@@ -25901,6 +26141,36 @@
    "waiting": null
   },
   "pc_unlisted_tools_on": {
+   "app_notes": {
+    "can_loosen": true,
+    "choices": [
+     {
+      "cons": "One more card after Atlas learns something about an app.",
+      "id": "offer",
+      "label": "Offer to save, one card each time (recommended)",
+      "pros": "You read every note before it is kept, so nothing odd slips in."
+     },
+     {
+      "cons": "These notes come from what Atlas saw on a screen, not from your own words, so an app or page could plant a misleading one. It is the one exception to \"learn only from what you say\". Look over the list now and then.",
+      "id": "auto",
+      "label": "Save automatically, with a Forget button",
+      "pros": "No cards: Atlas gets better at your apps on its own. Switched on with one card and Windows Hello on the PC."
+     },
+     {
+      "cons": "Atlas works each app out from scratch every time.",
+      "id": "off",
+      "label": "Don't remember",
+      "pros": "Nothing about your apps is kept, and saved notes are not used."
+     }
+    ],
+    "detail": "When Atlas works out how to use an app on your phone - where its search is, which tab holds your albums - it can keep a short note for next time. Only apps on your phone's app list, never an address, code or password, and every saved note is listed below with a Forget.",
+    "label": "Remembering how to use an app",
+    "last": null,
+    "mode": "offer",
+    "notes": [],
+    "waiting": null,
+    "why": ""
+   },
    "available": true,
    "browser": {
     "can_loosen": true,
@@ -29144,6 +29414,36 @@
    "waiting": null
   },
   "phone_cards_waiting": {
+   "app_notes": {
+    "can_loosen": false,
+    "choices": [
+     {
+      "cons": "One more card after Atlas learns something about an app.",
+      "id": "offer",
+      "label": "Offer to save, one card each time (recommended)",
+      "pros": "You read every note before it is kept, so nothing odd slips in."
+     },
+     {
+      "cons": "These notes come from what Atlas saw on a screen, not from your own words, so an app or page could plant a misleading one. It is the one exception to \"learn only from what you say\". Look over the list now and then.",
+      "id": "auto",
+      "label": "Save automatically, with a Forget button",
+      "pros": "No cards: Atlas gets better at your apps on its own. Switched on with one card and Windows Hello on the PC."
+     },
+     {
+      "cons": "Atlas works each app out from scratch every time.",
+      "id": "off",
+      "label": "Don't remember",
+      "pros": "Nothing about your apps is kept, and saved notes are not used."
+     }
+    ],
+    "detail": "When Atlas works out how to use an app on your phone - where its search is, which tab holds your albums - it can keep a short note for next time. Only apps on your phone's app list, never an address, code or password, and every saved note is listed below with a Forget.",
+    "label": "Remembering how to use an app",
+    "last": null,
+    "mode": "offer",
+    "notes": [],
+    "waiting": null,
+    "why": ""
+   },
    "available": true,
    "browser": {
     "can_loosen": false,
@@ -32380,6 +32680,36 @@
    }
   },
   "phone_lockdown_on": {
+   "app_notes": {
+    "can_loosen": false,
+    "choices": [
+     {
+      "cons": "One more card after Atlas learns something about an app.",
+      "id": "offer",
+      "label": "Offer to save, one card each time (recommended)",
+      "pros": "You read every note before it is kept, so nothing odd slips in."
+     },
+     {
+      "cons": "These notes come from what Atlas saw on a screen, not from your own words, so an app or page could plant a misleading one. It is the one exception to \"learn only from what you say\". Look over the list now and then.",
+      "id": "auto",
+      "label": "Save automatically, with a Forget button",
+      "pros": "No cards: Atlas gets better at your apps on its own. Switched on with one card and Windows Hello on the PC."
+     },
+     {
+      "cons": "Atlas works each app out from scratch every time.",
+      "id": "off",
+      "label": "Don't remember",
+      "pros": "Nothing about your apps is kept, and saved notes are not used."
+     }
+    ],
+    "detail": "When Atlas works out how to use an app on your phone - where its search is, which tab holds your albums - it can keep a short note for next time. Only apps on your phone's app list, never an address, code or password, and every saved note is listed below with a Forget.",
+    "label": "Remembering how to use an app",
+    "last": null,
+    "mode": "offer",
+    "notes": [],
+    "waiting": null,
+    "why": ""
+   },
    "available": true,
    "browser": {
     "can_loosen": false,
@@ -35622,6 +35952,36 @@
    "waiting": null
   },
   "phone_shipped": {
+   "app_notes": {
+    "can_loosen": false,
+    "choices": [
+     {
+      "cons": "One more card after Atlas learns something about an app.",
+      "id": "offer",
+      "label": "Offer to save, one card each time (recommended)",
+      "pros": "You read every note before it is kept, so nothing odd slips in."
+     },
+     {
+      "cons": "These notes come from what Atlas saw on a screen, not from your own words, so an app or page could plant a misleading one. It is the one exception to \"learn only from what you say\". Look over the list now and then.",
+      "id": "auto",
+      "label": "Save automatically, with a Forget button",
+      "pros": "No cards: Atlas gets better at your apps on its own. Switched on with one card and Windows Hello on the PC."
+     },
+     {
+      "cons": "Atlas works each app out from scratch every time.",
+      "id": "off",
+      "label": "Don't remember",
+      "pros": "Nothing about your apps is kept, and saved notes are not used."
+     }
+    ],
+    "detail": "When Atlas works out how to use an app on your phone - where its search is, which tab holds your albums - it can keep a short note for next time. Only apps on your phone's app list, never an address, code or password, and every saved note is listed below with a Forget.",
+    "label": "Remembering how to use an app",
+    "last": null,
+    "mode": "offer",
+    "notes": [],
+    "waiting": null,
+    "why": ""
+   },
    "available": true,
    "browser": {
     "can_loosen": false,

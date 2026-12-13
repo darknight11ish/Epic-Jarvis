@@ -714,7 +714,7 @@ def _app_notes_by_name() -> dict:
         return {}
 
 
-def list_apps(*, apps: Optional[dict] = None) -> dict:def list_apps(*, apps: Optional[dict] = None) -> dict:
+def list_apps(*, apps: Optional[dict] = None) -> dict:
     """The owner's allow-list, by the names they wrote - and nothing else.
 
     READ-ONLY, and it touches no phone: there is no adb command here at all, so

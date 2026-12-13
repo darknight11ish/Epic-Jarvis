@@ -9923,6 +9923,9 @@ def _app_note_without_card(name: str, state) -> bool:
         return False
     try:
         import jarvis_asks_first as AF
+        # Lockdown wins, as for every other cardless step: a note then asks.
+        if AF.lockdown_on():
+            return False
         return AF.app_notes_mode() == "auto"
     except Exception:
         return False
