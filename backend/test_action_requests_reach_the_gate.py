@@ -275,6 +275,27 @@ def t_1_forget_one_fact_names_the_memory_door():
     check("forget-fact: a plain 'forget this fact' still names the Memory screen",
           "Memory screen" in AG._memory_forget_line("Forget this fact: I like tea."),
           AG._memory_forget_line("Forget this fact: I like tea."))
+    # The memory and health review of 2026-12-12: everyday wordings got no
+    # line, so a model could say "I've forgotten that" with nothing behind it.
+    for ask in ("forget that I like jazz", "Please forget my old address",
+                "forget about my ex", "Forget that I am vegan"):
+        check(f"forget-fact: {ask!r} names the Memory screen",
+              "Memory screen" in AG._memory_forget_line(ask), AG._memory_forget_line(ask))
+    for casual in ("never mind, forget I asked", "forget my question", "forget it"):
+        check(f"forget-fact: casual {casual!r} is not a request about a saved fact",
+              AG._memory_forget_line(casual) == "", AG._memory_forget_line(casual))
+    check("forget-fact: the line says Atlas, not the old name",
+          "Atlas" in AG.MEMORY_FORGET_CORRECTION and "Jarvis" not in AG.MEMORY_FORGET_CORRECTION)
+    import jarvis_claims as CL
+    for said in ("Okay, I've forgotten that you like jazz.",
+                 "I have removed that from my memory.",
+                 "Done, I deleted that fact from memory.",
+                 "I've updated my memory: you live in Seattle now."):
+        check(f"claims: {said!r} is an action claim, not a harmless remembering line",
+              CL.sentence_claims_action(said))
+    for said in ("I've noted that you prefer tea.", "I'll remember that you prefer tea."):
+        check(f"claims: {said!r} is still the honest remembering exemption",
+              not CL.sentence_claims_action(said))
 
 
 def t_2_delete_a_note_is_a_real_carded_action_and_a_claim_is_corrected():

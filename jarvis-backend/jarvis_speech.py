@@ -996,6 +996,18 @@ def prewarm() -> dict:
     return out
 
 
+def reload_tts() -> None:
+    """Drop ONLY the cached voice engine, so a change of where it runs
+    (`[voice] tts_provider`, the "Make Atlas's voice on a graphics card" row in
+    jarvis_limits) is used by the next spoken answer. Speech-to-text and the
+    speech finder are kept: dropping them would make the next question pay a
+    cold load (2.78 s measured) for a change that does not touch them."""
+    global _tts_cache, _TTS_VOICES
+    with _LOCK:
+        _tts_cache = _UNSET
+        _TTS_VOICES = ""
+
+
 def reload_engines() -> None:
     """Drop the cached STT/TTS/VAD engines (and the wake-word models) so a
     config change - a new model path - takes effect on the next call rather
@@ -1061,8 +1073,12 @@ def _write_wake(enabled: bool) -> Optional[str]:
     p = _wake_state_path()
     try:
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(json.dumps({"enabled": bool(enabled), "set_at": time.time()}),
-                     encoding="utf-8")
+        # Atomic (.tmp + os.replace): a crash mid-write must not leave a
+        # half-written switch that reads back as "off".
+        tmp = p.with_name(p.name + ".tmp")
+        tmp.write_text(json.dumps({"enabled": bool(enabled), "set_at": time.time()}),
+                       encoding="utf-8")
+        os.replace(tmp, p)
     except OSError as exc:
         return f"{type(exc).__name__}: {exc}"
     return None
@@ -1331,6 +1347,8 @@ def _close_awake() -> None:
     _close_question()
     with _SAME_WAKE_LOCK:
         _SAME_WAKE.clear()
+        _WAKE_SEEN.clear()
+        _WAKE_WAITING.clear()
 
 
 # --------------------------------------------------------------------------
@@ -1368,21 +1386,82 @@ SAME_WAKE_SECONDS = 1.5
 #: for an app that wants to say it.
 OTHER_DEVICE_REASON = "answered on your other device"
 
+#   The device that heard it best answers (the Hey Atlas review,
+#   2026-12-12). First-to-arrive used to win, which is whichever device
+#   happened to finish first - often the farther one. Now, while the owner
+#   evidently has two devices listening (another microphone sent a passing
+#   wake clip within OTHER_LISTENING_SECONDS), a passing clip waits up to
+#   SAME_WAKE_HOLD_SECONDS for the other copy, and the copy whose wake phrase
+#   THIS PC's own spotter scored higher is answered - one model scores both,
+#   so the clearer copy (usually the nearer device) wins. A tie goes to the
+#   earlier arrival. With only one device listening nothing waits, so a
+#   single device is exactly as fast as before. It only ever chooses WHICH
+#   copy is answered; it never answers a clip that would have been refused.
+
+#: How long a passing clip waits for the owner's other device. A first
+#: guess, small next to the speech-to-text time already spent; to be
+#: measured on the owner's devices.
+SAME_WAKE_HOLD_SECONDS = 0.35
+
+#: Another microphone counts as listening this long after its last passing
+#: wake clip. Before any second device has been heard, nothing waits.
+OTHER_LISTENING_SECONDS = 30 * 60
+
 _SAME_WAKE_LOCK = threading.Lock()
+_SAME_WAKE_COND = threading.Condition(_SAME_WAKE_LOCK)
 _SAME_WAKE: dict = {}            # {"mic", "at"}: the last claimed clip
+_WAKE_SEEN: dict = {}            # mic -> monotonic time of its last passing clip
+_WAKE_WAITING: list = []         # [{"mic", "at", "score"}] clips in the hold
 
 
-def _claim_wake(mic: str, arrived: float) -> bool:
+def _claimed_elsewhere(mic: str, arrived: float) -> bool:
+    return bool(_SAME_WAKE) and _SAME_WAKE["mic"] != mic \
+        and abs(arrived - _SAME_WAKE["at"]) <= SAME_WAKE_SECONDS
+
+
+def _claim_wake(mic: str, arrived: float, score: float = 0.0) -> bool:
     """True: act on this passing wake-word clip from `mic`, which arrived at
-    `arrived` (time.monotonic()). False: another microphone's clip, arrived
-    within SAME_WAKE_SECONDS of this one, was already acted on."""
+    `arrived` (time.monotonic()) and whose wake phrase this PC scored
+    `score`. False: another microphone's copy of the same words (arrived
+    within SAME_WAKE_SECONDS) was acted on, or scored higher in the hold."""
     mic = _norm_mic(mic)
-    with _SAME_WAKE_LOCK:
-        if _SAME_WAKE and _SAME_WAKE["mic"] != mic \
-                and abs(arrived - _SAME_WAKE["at"]) <= SAME_WAKE_SECONDS:
+    try:
+        score = float(score)
+    except (TypeError, ValueError):
+        score = 0.0
+    with _SAME_WAKE_COND:
+        now = time.monotonic()
+        others = any(m != mic and now - t <= OTHER_LISTENING_SECONDS
+                     for m, t in _WAKE_SEEN.items())
+        _WAKE_SEEN[mic] = now
+        if _claimed_elsewhere(mic, arrived):
             return False
+        if others and SAME_WAKE_HOLD_SECONDS > 0:
+            me = {"mic": mic, "at": arrived, "score": score}
+            _WAKE_WAITING.append(me)
+            _SAME_WAKE_COND.notify_all()
+            deadline = now + SAME_WAKE_HOLD_SECONDS
+            try:
+                while True:
+                    if _claimed_elsewhere(mic, arrived):
+                        return False
+                    rivals = [c for c in _WAKE_WAITING
+                              if c is not me and c["mic"] != mic
+                              and abs(c["at"] - arrived) <= SAME_WAKE_SECONDS]
+                    if any(c["score"] > score or (c["score"] == score and c["at"] < arrived)
+                           for c in rivals):
+                        return False      # the other copy heard it better
+                    left = deadline - time.monotonic()
+                    if left <= 0 or rivals:
+                        break             # nobody better came, or the better one is this
+                    _SAME_WAKE_COND.wait(left)
+            finally:
+                if me in _WAKE_WAITING:
+                    _WAKE_WAITING.remove(me)
+                _SAME_WAKE_COND.notify_all()
         _SAME_WAKE.clear()
         _SAME_WAKE.update(mic=mic, at=arrived)
+        _SAME_WAKE_COND.notify_all()
         return True
 
 
@@ -3972,7 +4051,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
                 found, rest = False, text
             if found and rest:
                 text = rest
-        if wake and text.strip() and not _claim_wake(mic, t_in):
+        if wake and text.strip() and not _claim_wake(mic, t_in, spot.score if spot else 0.0):
             return other_device()
         # "Let's talk" starts Live only from a clip that was really checked.
         # The phone's mic press is not (2026-11-02), so on that one surface the
@@ -4010,7 +4089,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
         # "Hey Jarvis." on its own, heard by two devices: only the first
         # opens a window (its own), so the owner's next sentence is taken by
         # that device alone.
-        if not _claim_wake(mic, t_in):
+        if not _claim_wake(mic, t_in, spot.score if spot else 0.0):
             return other_device()
         offer = _offer_move(mic, engine, common)
         if offer is not None:
@@ -4024,7 +4103,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
         _note_short(mic)
         return Heard(True, text="", engine=engine, wake_heard=True, too_short=True,
                      min_seconds=need, reason=_too_short_reason(spoken, need), **common)
-    if not _claim_wake(mic, t_in):
+    if not _claim_wake(mic, t_in, spot.score if spot else 0.0):
         return other_device()
     said = _live_phrase(rest)
     started = _live_start(mic) if said is not None and said[0] == "start" else None
