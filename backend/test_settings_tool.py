@@ -1868,6 +1868,85 @@ def t_small_approvals_undo_puts_the_fingerprint_rule_back():
         owners.restore()
 
 
+def t_the_tool_never_passes_itself_off_as_this_pc():
+    """DEF-034, measured 2026-12-12: the tool passed no peer, and
+    `from_this_pc(None)` answers True, so a phone chat could loosen the
+    fingerprint on small cards through the model - a change the spoken path
+    refuses from the phone. Now every setter is handed SETTINGS_TOOL_PEER,
+    which the REAL `from_this_pc` reads as "not this PC", and the answer says
+    plainly why nothing changed."""
+    import jarvis_owner_check as real_oc
+    real_from_this_pc = real_oc.from_this_pc
+    check("the peer the tool passes is one the real check reads as NOT this PC",
+          real_from_this_pc(AG.SETTINGS_TOOL_PEER) is False,
+          repr(AG.SETTINGS_TOOL_PEER))
+    seen = []
+
+    def set_(on, *, peer="unset", local="unset"):
+        seen.append((peer, local))
+        return R.Outcome(True, "Done.")
+
+    run_tool("a test setting", "on",
+             table=(R.BoolSetting("a test setting", ("a test setting",), None, set_),))
+    check("a switch's setter is handed that peer, never None",
+          seen == [(AG.SETTINGS_TOOL_PEER, None)], repr(seen))
+    owners = _Owners().install()
+    try:
+        sys.modules["jarvis_owner_check"].from_this_pc = real_from_this_pc
+        owners._set_approvals_mode("risky")
+        out, _steps, _events, _w = run_tool("the fingerprint for small approvals", "skip")
+        check("loosening the fingerprint through the tool changes nothing",
+              owners._approvals_mode() == "risky", owners._approvals_mode())
+        check("...and is not reported as changed",
+              out.get("changed") is False and out.get("ok") is False, repr(out))
+        check("...and says it cannot tell which device asked",
+              out.get("said") == AG.SETTINGS_PC_ONLY_WORDS, repr(out.get("said")))
+    finally:
+        owners.restore()
+
+
+def t_the_tool_leaves_the_same_undo_receipt_as_the_spoken_path():
+    """DEF-034: a cardless change made through the model's tool wrote no
+    receipt, so "undo" in that chat had nothing to take back. It now writes
+    the spoken path's own receipt, and "undo" puts the switch back."""
+    import time
+
+    import jarvis_receipts as RC
+
+    switch = _Switch()
+    real = R.BOOL_SETTINGS
+    R.BOOL_SETTINGS = tuple(real) + (switch.setting(key="a tool receipt setting"),)
+    conv = "settings-tool-receipt-0001"
+    try:
+        rows = len(RC.recent(200))
+        convo, steps = [], []
+        AG._settings_call({"setting": "a tool receipt setting", "value": "on"},
+                          {"id": "c1"}, convo, steps, lambda *a, **k: None,
+                          watch=_watch(conversation_id=conv))
+        check("the change happened", switch.calls == [True], switch.calls)
+        now_rows = RC.recent(200)
+        check("...and left exactly ONE receipt", len(now_rows) == rows + 1,
+              (rows, len(now_rows)))
+        newest = now_rows[0] if now_rows else {}
+        check("...under the settings receipt's name, undoable",
+              newest.get("tool_name") == Q.SETTINGS_RECEIPT_TOOL
+              and RC.is_undoable(newest) is True, newest)
+        undo = Q._run_undo({"noun": None, "soft": False}, _SchedStub(), time.time(), conv)
+        check("'undo' in the same chat turns it back off",
+              undo is not None and switch.calls == [True, False],
+              (switch.calls, None if undo is None else undo.reply))
+        waiting = _Switch(waiting=True)
+        R.BOOL_SETTINGS = tuple(real) + (waiting.setting(key="a carded tool setting"),)
+        rows = len(RC.recent(200))
+        AG._settings_call({"setting": "a carded tool setting", "value": "on"},
+                          {"id": "c2"}, [], [], lambda *a, **k: None,
+                          watch=_watch(conversation_id=conv))
+        check("a change still waiting on its card writes no receipt",
+              len(RC.recent(200)) == rows, (rows, len(RC.recent(200))))
+    finally:
+        R.BOOL_SETTINGS = real
+
+
 def t_a_refused_undo_quotes_the_setter_and_keeps_the_chat_pointer():
     """A plain setter refusal is NOT a card, and a failed undo is not the end.
 
@@ -1998,6 +2077,8 @@ if __name__ == "__main__":
                t_every_named_choice_undoes_to_its_own_value_read_back_by_its_own_reader,
                t_small_approvals_undo_puts_the_fingerprint_rule_back,
                t_a_refused_undo_quotes_the_setter_and_keeps_the_chat_pointer,
+               t_the_tool_never_passes_itself_off_as_this_pc,
+               t_the_tool_leaves_the_same_undo_receipt_as_the_spoken_path,
                t_only_a_real_unanswered_card_says_the_card_thing,
                t_it_ships_on_so_a_turn_really_offers_it,
                t_its_description_tells_the_model_to_call_it,

@@ -4484,9 +4484,14 @@ class MainActivity : FragmentActivity() {
                         state = HomeState(
                             link = link,
                             linkDetail = linkDetail,
-                            phoneFallbackReady = com.jarvis.client.localai.LocalAiSettings(
-                                com.jarvis.client.localai.SharedPrefsLocalAiFlags(this@MainActivity),
-                            ).enabled,
+                            phoneFallbackReady = run {
+                                // Read so Home redraws when the switch changes from a chat
+                                // sentence ("turn on the phone's model", 2026-12-12).
+                                com.jarvis.client.localai.LocalAiSettings.changes.collectAsState().value
+                                com.jarvis.client.localai.LocalAiSettings(
+                                    com.jarvis.client.localai.SharedPrefsLocalAiFlags(this@MainActivity),
+                                ).enabled
+                            },
                             vpnLine = vpnLine,
                             stale = stale,
                             activity = activity,
@@ -5760,6 +5765,7 @@ class MainActivity : FragmentActivity() {
     override fun onStart() {
         super.onStart()
         com.jarvis.client.ui.Haptics.appVisible = true
+        JarvisRuntime.setInSight(true)
         if (JarvisRuntime.isInitialized) {
             lockSession.returned(SystemClock.elapsedRealtime(), currentSecurity())
             lockTick.intValue += 1
@@ -5769,6 +5775,8 @@ class MainActivity : FragmentActivity() {
     override fun onStop() {
         super.onStop()
         com.jarvis.client.ui.Haptics.appVisible = false
+        // A rotation is not "away" for the Home-only reads either.
+        if (!isChangingConfigurations) JarvisRuntime.setInSight(false)
         // A rotation stops and restarts the activity. That is not "away".
         if (!isChangingConfigurations) lockSession.left(SystemClock.elapsedRealtime())
     }
