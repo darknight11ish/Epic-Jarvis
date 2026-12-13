@@ -530,9 +530,11 @@ def t_the_resources_route_is_wired_read_only_and_pc_only():
               and h.sent[0][1].get("probe") == "called", h.sent)
         phone = cls("/api/models/resources", peer="100.64.0.9")
         phone.do_GET()
-        check("... and a phone is refused before the read",
-              phone.sent and phone.sent[0][0] == 403
-              and "pc" in json.dumps(phone.sent[0][1]).lower(), phone.sent)
+        # 2026-12-12: the owner made the phone their main app, so this read is
+        # one of the two a paired phone may make (PHONE_READABLE).
+        check("... and a paired phone may make the same read (2026-12-12)",
+              phone.sent and phone.sent[0][0] == 200
+              and phone.sent[0][1].get("probe") == "called", phone.sent)
 
         def boom():
             raise RuntimeError("nvidia-smi exploded")
@@ -589,8 +591,9 @@ def t_the_measured_route_is_wired_read_only_and_pc_only():
               and h.sent[0][1].get("probe") == "called", h.sent)
         phone = cls("/api/models/measured", peer="100.64.0.9")
         phone.do_GET()
-        check("... and a phone is refused before the read",
-              phone.sent and phone.sent[0][0] == 403, phone.sent)
+        check("... and a paired phone may make the same read (2026-12-12)",
+              phone.sent and phone.sent[0][0] == 200
+              and phone.sent[0][1].get("probe") == "called", phone.sent)
 
         def boom(**kw):
             raise RuntimeError("bench store exploded")

@@ -31,6 +31,12 @@ data class WakeStats(
     val dropPct: Int = 0,
     /** Milliseconds of those counted sessions. */
     val dropMs: Long = 0,
+    /**
+     * The owner's real "Hey Atlas", answered on the PC's own microphone
+     * because it heard the same words too (the PC's `other_device`). Kept
+     * apart from [ignored], which is read as the sign of a wrong wake.
+     */
+    val otherDevice: Int = 0,
 ) {
     fun onHeard() = copy(heard = heard + 1)
 
@@ -41,6 +47,8 @@ data class WakeStats(
     }
 
     fun onNotSent() = copy(notSent = notSent + 1)
+
+    fun onOtherDevice() = copy(otherDevice = otherDevice + 1)
 
     /**
      * One finished listening session. [startPct] and [endPct] are battery
@@ -54,7 +62,7 @@ data class WakeStats(
         return t.copy(dropPct = t.dropPct + (startPct - endPct).coerceAtLeast(0), dropMs = t.dropMs + ms)
     }
 
-    fun encode(): String = listOf(heard, accepted, ignored, notSent, listenMs, dropPct, dropMs).joinToString(",")
+    fun encode(): String = listOf(heard, accepted, ignored, notSent, listenMs, dropPct, dropMs, otherDevice).joinToString(",")
 
     /** The owner-facing sentence, or null while there is nothing to say yet. */
     fun sentence(): String? {
@@ -62,7 +70,9 @@ data class WakeStats(
         val hours = listenMs / HOUR_MS.toDouble()
         val parts = ArrayList<String>()
         parts += "Switched on for ${hoursText(listenMs)}: heard \"${OrtWakeModels.WAKE_PHRASE}\" $heard time${if (heard == 1) "" else "s"}, " +
-            "your PC took $accepted and ignored $ignored" + (if (notSent > 0) ", $notSent not sent (link down)" else "") + "."
+            "your PC took $accepted and ignored $ignored" +
+            (if (otherDevice > 0) ", $otherDevice answered on your PC instead" else "") +
+            (if (notSent > 0) ", $notSent not sent (link down)" else "") + "."
         if (ignored > 0 && hours >= 1.0) {
             parts += "That is about ${"%.1f".format(java.util.Locale.ROOT, ignored / hours)} ignored per hour - the nearest sign of wrong wake-ups, " +
                 "though it also counts someone else's voice."
@@ -82,9 +92,13 @@ data class WakeStats(
 
         fun decode(s: String?): WakeStats {
             val p = s?.split(",")?.map { it.trim() } ?: return WakeStats()
-            if (p.size != 7) return WakeStats()
+            // 7 numbers before the other-device count was added (2026-12-12); 8 since.
+            if (p.size != 7 && p.size != 8) return WakeStats()
             return runCatching {
-                WakeStats(p[0].toInt(), p[1].toInt(), p[2].toInt(), p[3].toInt(), p[4].toLong(), p[5].toInt(), p[6].toLong())
+                WakeStats(
+                    p[0].toInt(), p[1].toInt(), p[2].toInt(), p[3].toInt(), p[4].toLong(), p[5].toInt(), p[6].toLong(),
+                    if (p.size == 8) p[7].toInt() else 0,
+                )
             }.getOrDefault(WakeStats())
         }
     }

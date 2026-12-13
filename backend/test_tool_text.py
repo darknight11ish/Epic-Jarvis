@@ -227,7 +227,12 @@ PER_TOOL_EXCEPT = {"browser_control": 600, "control_phone": 540,
                    # with the full-name measurement below. Paid only when the
                    # `github` group is opened, never on every turn.
                    "github_pr_review": 360, "github_list": 400,
-                   "github_workflow": 330,
+                   # RAISED 330 -> 370 on 2026-12-12 (the tool cleanup): its
+                   # new "use github_rerun_workflow" line, shown only when that
+                   # tool is in the same turn, measured 356 with every line in
+                   # (308 alone). The line replaces a wrong "prefer
+                   # github_workflow" sentence on the other tool.
+                   "github_workflow": 370,
                    # 2026-11-30 (PR-G1): the deprecated alias now says it is the
                    # same action as github_workflow(action="rerun_failed") and to
                    # prefer that one (measured 339; 360 keeps the headroom).
@@ -306,7 +311,13 @@ PER_TOOL_EXCEPT = {"browser_control": 600, "control_phone": 540,
                    # one free-text field would make the model hand-write a format
                    # it gets wrong. Paid only on a turn that opens the `documents`
                    # group, never on the sixteen measured above.
-                   "my_files": 605,
+                   # RAISED 605 -> 645 on 2026-12-12, by the same rule, for the
+                   # recording transcripts (`transcribe` and `transcripts`: one
+                   # recording into ONE new transcript file beside it after one card,
+                   # and how those are going; jarvis_transcripts.py). Measured 639:
+                   # two action names, one description line and a longer `path` hint.
+                   # Paid only on a turn that opens the `documents` group.
+                   "my_files": 645,
                    # set_reminder (2026-11-09, wave 13): the parameter text now
                    # carries the rule that fixed the owner's live bug - the
                    # whole sentence became the reminder's title - so it says the
@@ -350,7 +361,10 @@ CONFUSABLE = (("memory_search", "notes_search"), ("home_read", "home_control"),
               # web_search (2026-09-25): three searches the model could reach for
               # instead - the owner's facts, the owner's notes, GitHub's libraries.
               ("web_search", "memory_search"), ("web_search", "notes_search"),
-              ("web_search", "github_search"))
+              ("web_search", "github_search"),
+              # The two GitHub re-run tools (2026-12-12): the whole run or a check
+              # named by its pull request, against cancel or failed jobs only.
+              ("github_rerun_workflow", "github_workflow"))
 
 
 def check(name, cond, detail=""):

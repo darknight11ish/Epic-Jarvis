@@ -46,6 +46,7 @@ of date.
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | **Read first.** How the pieces fit, the rules every feature follows, and the one way anything asks for your OK. |
 | [INSTALL.md](INSTALL.md) | Setting Atlas up on a Windows PC and a phone, step by step. |
+| [USER-GUIDE.md](USER-GUIDE.md) | **Using Atlas day to day**, in plain words: chat, voice, approval cards, settings by asking, phone vs desktop, privacy and troubleshooting. |
 | [JARVIS-API.md](JARVIS-API.md) | Every address the two apps call on the PC, and what each one answers. Long; use it as a reference. |
 | [MODEL-TOPOLOGY.md](MODEL-TOPOLOGY.md) | Which AI model runs on the graphics card, and how much it can hold in mind. |
 | [../backend/README.md](../backend/README.md) | The changes (patches) made to the backend on the PC, and what each one fixes. |

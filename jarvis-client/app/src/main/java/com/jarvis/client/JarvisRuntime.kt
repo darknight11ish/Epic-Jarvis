@@ -273,7 +273,10 @@ object JarvisRuntime {
      */
     private val crashes = CoroutineExceptionHandler { _, t ->
         Log.e(TAG, "unhandled in the runtime scope", t)
-        _notice.value = t.message ?: "Something went wrong in the background."
+        // The app's own sentence, never the platform's: an exception's message
+        // is for the log above (it can name internals, addresses and ports).
+        _notice.value = if (t is java.io.IOException) com.jarvis.client.net.PlainErrors.networkSays(t)
+        else "Something went wrong in the background. Try again."
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + crashes)
@@ -642,6 +645,50 @@ object JarvisRuntime {
         return readMemoriesCommand(change)
     }
 
+    /**
+     * "Turn on the phone's model" / "turn off local AI" / "is the phone's model
+     * on?", typed in chat or said in Atlas Live
+     * ([com.jarvis.client.localai.LocalAiCommand], the owner's ask of
+     * 2026-12-12: phone features are adjustable in Settings, by chat and by Live).
+     *
+     * Answered on the phone rather than sent to the model, for the same reason
+     * as [readMemoriesCommand]: the switch is this phone's own preference, so
+     * the PC cannot change it and the model has no tool for it. Turning it off
+     * also frees a model the fallback may still hold, at once, rather than at
+     * the end of the five-minute idle wait.
+     */
+    fun localAiCommand(change: com.jarvis.client.localai.LocalAiCommand.Change): String {
+        val app = appContext ?: return com.jarvis.client.localai.LocalAiCommand.stateLine(false)
+        val settings = com.jarvis.client.localai.LocalAiSettings(
+            com.jarvis.client.localai.SharedPrefsLocalAiFlags(app),
+        )
+        return when (change) {
+            com.jarvis.client.localai.LocalAiCommand.Change.ASK ->
+                com.jarvis.client.localai.LocalAiCommand.stateLine(settings.enabled)
+            com.jarvis.client.localai.LocalAiCommand.Change.ON -> {
+                settings.setEnabled(true)
+                com.jarvis.client.localai.LocalAiCommand.SAID_ON
+            }
+            com.jarvis.client.localai.LocalAiCommand.Change.OFF -> {
+                settings.setEnabled(false)
+                releasePhoneFallback()
+                com.jarvis.client.localai.LocalAiCommand.SAID_OFF
+            }
+        }
+    }
+
+    /**
+     * Every sentence about one of THIS PHONE's own switches, read from the
+     * owner's own words in the typed box: the line to show, or null when the
+     * words are an ordinary question for the PC. Nothing is sent when a line
+     * comes back, so a model can never flip one of these switches.
+     */
+    fun phoneLocalCommand(text: String?): String? {
+        readMemoriesLocalCommand(text)?.let { return it }
+        val change = com.jarvis.client.localai.LocalAiCommand.command(text) ?: return null
+        return localAiCommand(change)
+    }
+
 
     /** True while "Start the local model" is being asked and watched. */
     private val _laneStarting = MutableStateFlow(false)
@@ -829,6 +876,22 @@ object JarvisRuntime {
      * kept up on an old reading.
      */
     private val _presetLoading = MutableStateFlow<PresetLoading.Item?>(null)
+
+    /**
+     * True while MainActivity is on screen (its onStart to its onStop). The
+     * reads that only feed what Home draws - the preset line and the inbox
+     * tidy Undo strip - run only while this is true, because EventService
+     * keeps this runtime alive with the app out of sight (2026-12-12, battery
+     * check). It never gates an approval card, a notification or a widget:
+     * those must keep arriving in a pocket ([QueueBeat] keeps its own beat).
+     */
+    private val _inSight = MutableStateFlow(false)
+    val inSight: StateFlow<Boolean> = _inSight.asStateFlow()
+
+    /** Called by MainActivity's onStart (true) and onStop (false). */
+    fun setInSight(seen: Boolean) {
+        _inSight.value = seen
+    }
     val presetLoading: StateFlow<PresetLoading.Item?> = _presetLoading.asStateFlow()
 
     /** One read of the PC's `now` list; what is not provable is not shown. */
@@ -1299,6 +1362,11 @@ object JarvisRuntime {
             // phone's own, so the phone changes it - the same parser the typed
             // box uses, so the two surfaces cannot disagree.
             onReadMemoriesCommand = { change -> readMemoriesCommand(change) },
+            // "turn on the phone's model" / "turn off local AI" / the state
+            // question, said in Atlas Live (2026-12-12): the switch is this
+            // phone's own, so the phone changes it - the same parser the typed
+            // box uses, so the two surfaces cannot disagree.
+            onLocalAiCommand = { change -> localAiCommand(change) },
             // Jarvis Live (voice/LiveRules.kt): lowered, not paused, while
             // the PC checks another voice; no tap buttons while a card of
             // THIS session waits (LiveRules.cardInSession - an older card
@@ -1406,14 +1474,24 @@ object JarvisRuntime {
         // open to Undo, read every POLL_MS while connected - a tiny read of
         // counts and words, never a sender or a subject. The clock ticks even
         // while the link is down, so an Undo whose ten minutes are up goes.
+        //
+        // Only while the app is in sight (2026-12-12, battery check): the Undo
+        // strip is drawn on Home and nowhere else, and EventService keeps this
+        // runtime alive all day, so the read used to run every 20 seconds with
+        // the phone in a pocket. It starts again, at once, the moment the app
+        // is back in sight - and that first pass also moves the clock, so an
+        // Undo whose ten minutes ran out while the app was away goes at once.
         scope.launch {
-            while (true) {
-                if (_link.value == LinkState.CONNECTED) {
-                    runCatching { refreshInboxTidy() }
-                } else {
-                    _inboxTidyClock.value = SystemClock.elapsedRealtime()
+            _inSight.collectLatest { seen ->
+                if (!seen) return@collectLatest
+                while (true) {
+                    if (_link.value == LinkState.CONNECTED) {
+                        runCatching { refreshInboxTidy() }
+                    } else {
+                        _inboxTidyClock.value = SystemClock.elapsedRealtime()
+                    }
+                    delay(InboxTidy.POLL_MS)
                 }
-                delay(InboxTidy.POLL_MS)
             }
         }
 
@@ -1448,10 +1526,23 @@ object JarvisRuntime {
 
         // The "Loading the ... preset" line above Home's chat box: one small
         // read of the PC's own list of what it is working on.
+        //
+        // Only while the app is in sight (2026-12-12, battery check). This was
+        // a read every 4 seconds, all day, because EventService keeps the
+        // runtime alive in the background - about 21,000 requests a day for a
+        // line nobody could see, and a phone radio that never got to rest.
+        // Out of sight the line is cleared (an old reading is never shown);
+        // back in sight it is read again at once.
         scope.launch {
-            while (true) {
-                runCatching { refreshPresetLoading() }
-                delay(PresetLoading.POLL_MS)
+            _inSight.collectLatest { seen ->
+                if (!seen) {
+                    _presetLoading.value = null
+                    return@collectLatest
+                }
+                while (true) {
+                    runCatching { refreshPresetLoading() }
+                    delay(PresetLoading.POLL_MS)
+                }
             }
         }
 
@@ -6053,14 +6144,19 @@ object JarvisRuntime {
         }
     }
 
-    fun actionBlocker(): String? =
-        if (_stale.value || _link.value != LinkState.CONNECTED) {
-            // The plain words both apps use for a link that is catching up
-            // (PlainErrors "link_stale"): what is happening, then what to do.
+    fun actionBlocker(): String? = when {
+        // The link is down, not merely catching up: "wait a moment" was
+        // wrong for a PC that had been asleep for hours (2026-12-12), so
+        // say it isn't answering and what to check (PlainErrors
+        // "pc_unreachable", the words both apps use).
+        _link.value == LinkState.OFFLINE ->
+            com.jarvis.client.net.PlainErrors.shown("pc_unreachable").text
+        // Reconnecting, or up but not trusted yet: the plain words both apps
+        // use for a link that is catching up (PlainErrors "link_stale").
+        _stale.value || _link.value != LinkState.CONNECTED ->
             com.jarvis.client.net.PlainErrors.shown("link_stale").text
-        } else {
-            null
-        }
+        else -> null
+    }
 
     // -------------------------------------------------------- decisions ----
 
@@ -6584,6 +6680,16 @@ object JarvisRuntime {
 
     /** `GET /api/update/status` - what the PC's update state is, in its own words. */
     suspend fun updateStatus(): ApiResult<JsonObject> = api.updateStatus()
+
+    // ------------------------------------------------------ model status ----
+    // "Loaded now" and "Measured results" (docs/JARVIS-API.md 160.1 and 160.2;
+    // net/ModelStatus.kt). Reads only: nothing is loaded, switched or measured.
+
+    /** `GET /api/models/resources` - what is loaded on the PC, in its own words. */
+    suspend fun modelResources(): ApiResult<JsonObject> = api.modelResources()
+
+    /** `GET /api/models/measured` - what benchmarks already measured on the PC. */
+    suspend fun modelMeasured(): ApiResult<JsonObject> = api.modelMeasured()
 
     /**
      * Ask the PC for the update. ONE approval card is raised there; nothing is
@@ -8831,6 +8937,38 @@ object JarvisRuntime {
             com.jarvis.client.net.LifeLog.CLEAR_MOOD_BODY,
             "Removed.",
         )
+
+    // ------------------------------------------------------ Workout coach ----
+    // See [com.jarvis.client.net.Workout] and ui/screens/WorkoutPlate.kt. Step 1
+    // of seven: the owner's own training style and the coach's settings.
+    // Cardless: it is personal logging, and the store is never learned from.
+    // Every change is held on a stale link.
+
+    private val _workoutTick = MutableStateFlow(0)
+
+    /** Goes up by one after every change made from this phone, so the plate reads itself again. */
+    val workoutTick: StateFlow<Int> = _workoutTick.asStateFlow()
+
+    /** `GET /api/workout/profile`. A read: never held. */
+    suspend fun workout(): ApiResult<JsonObject> = api.workout()
+
+    private suspend fun workoutChange(json: String, ok: String): Pair<Boolean, String> {
+        actionBlocker()?.let { return false to it }
+        val result = when (val r = api.goalsWrite(com.jarvis.client.net.Workout.PROFILE_PATH, json)) {
+            is ApiResult.Ok -> com.jarvis.client.net.Workout.said(r.value, ok)
+            is ApiResult.Failed -> false to ("Not changed. " + describe(r.error))
+        }
+        if (result.first) _workoutTick.update { n -> n + 1 }
+        return result
+    }
+
+    /** Saves only the fields in [json] (built by [com.jarvis.client.net.Workout.changedBody]). No card. */
+    suspend fun saveWorkout(json: String): Pair<Boolean, String> =
+        workoutChange(json, "Saved your workout style.")
+
+    /** Forgets the style and puts every setting back to the start. No card, immediate. */
+    suspend fun clearWorkout(): Pair<Boolean, String> =
+        workoutChange(com.jarvis.client.net.Workout.CLEAR_BODY, "Cleared. Your settings are back to the start.")
 
     // --------------------------------------------------------------- Quiz ----
     // "Quiz me on a text" (docs/STUDY-FROM-TEXT-DESIGN.md sections 3 and 11) -

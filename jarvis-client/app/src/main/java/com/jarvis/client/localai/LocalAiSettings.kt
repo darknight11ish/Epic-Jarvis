@@ -1,6 +1,9 @@
 package com.jarvis.client.localai
 
 import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * The tiny key/value seam between the Local AI switch and where it is saved.
@@ -25,7 +28,7 @@ interface LocalAiFlagStore {
  * fallback, so a fresh install, a cleared data directory, an unreadable
  * preference and a prefs file that never carried the key all answer the same
  * thing: off. There is no code path that turns it on except the owner tapping
- * the switch.
+ * the switch, or saying so in their own words ([LocalAiCommand]).
  *
  * The switch is stored on this phone only. It is not the PC's setting, it is
  * never sent anywhere, and it does not gate the rest of Jarvis: the ordinary
@@ -40,6 +43,7 @@ class LocalAiSettings(private val store: LocalAiFlagStore) {
     /** Writes the owner's choice. Nothing else changes here. */
     fun setEnabled(on: Boolean) {
         store.writeBoolean(KEY_ENABLED, on)
+        writes.value = writes.value + 1
     }
 
     companion object {
@@ -50,8 +54,18 @@ class LocalAiSettings(private val store: LocalAiFlagStore) {
         /** The one key in it. */
         const val KEY_ENABLED = "enabled"
 
-        /** OFF, always, until the owner taps. The whole feature ships dark. */
+        /** OFF, always, until the owner taps or says so. The whole feature ships dark. */
         const val DEFAULT_ENABLED = false
+
+        private val writes = MutableStateFlow(0L)
+
+        /**
+         * Climbs by one every time the switch is written, from any screen or
+         * from a chat sentence ([LocalAiCommand]). A screen that shows
+         * something depending on the switch reads this so it redraws when the
+         * switch changes elsewhere; the value itself means nothing.
+         */
+        val changes: StateFlow<Long> = writes.asStateFlow()
     }
 }
 

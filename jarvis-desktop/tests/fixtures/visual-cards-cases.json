@@ -1,0 +1,1473 @@
+{
+  "about": "Visual cards (the owner's choice of 2026-12-08): the menu and limits of the PC's checker (backend/jarvis_visuals.py), descriptions it accepts with the checked description it rebuilds, descriptions it refuses, the words both apps show, and worked examples of the four drawing rules (flowchart rows and step order, how a step is said, the chart's value scale, how a value is said). Written by tools/gen_visual_cases.py: the desktop's visual-card.js and the phone's VisualCards.kt are tested against it.",
+  "menu": {
+    "types": [
+      "flashcards",
+      "chart",
+      "flowchart"
+    ],
+    "chart_kinds": [
+      "bar",
+      "line"
+    ],
+    "shapes": [
+      "start",
+      "step",
+      "decision",
+      "end"
+    ],
+    "top_keys": {
+      "flashcards": [
+        "type",
+        "title",
+        "cards"
+      ],
+      "chart": [
+        "type",
+        "title",
+        "kind",
+        "unit",
+        "points"
+      ],
+      "flowchart": [
+        "type",
+        "title",
+        "nodes",
+        "edges"
+      ]
+    },
+    "required": {
+      "flashcards": [
+        "type",
+        "title",
+        "cards"
+      ],
+      "chart": [
+        "type",
+        "title",
+        "kind",
+        "points"
+      ],
+      "flowchart": [
+        "type",
+        "title",
+        "nodes",
+        "edges"
+      ]
+    },
+    "limits": {
+      "title": 60,
+      "text": 80,
+      "front": 120,
+      "back": 300,
+      "unit": 12,
+      "cards": 20,
+      "points_bar": 12,
+      "points_line": 24,
+      "nodes": 12,
+      "edges": 20,
+      "value": 1000000000.0
+    }
+  },
+  "words": {
+    "card_of": "Card {n} of {total}",
+    "front": "Front",
+    "back": "Back",
+    "turn_over": "Turn over",
+    "previous_card": "Previous card",
+    "next_card": "Next card",
+    "step_of": "Step {n} of {total}",
+    "previous_step": "Previous step",
+    "next_step": "Next step",
+    "all_steps": "All the steps",
+    "table_caption": "The numbers in this chart",
+    "table_label": "Label",
+    "table_value": "Value",
+    "tap_a_bar": "Tap a bar to see its value.",
+    "tap_a_point": "Tap a point to see its value.",
+    "model_numbers": "These numbers came from the model's answer, not from your own data. Check them before you rely on them.",
+    "unreadable": "This picture could not be drawn, so it was left out."
+  },
+  "accepted": [
+    {
+      "name": "flashcards",
+      "input": {
+        "type": "flashcards",
+        "title": "Spanish verbs",
+        "cards": [
+          {
+            "front": "hablar",
+            "back": "to speak"
+          },
+          {
+            "front": "comer",
+            "back": "to eat"
+          },
+          {
+            "front": "vivir",
+            "back": "to live"
+          }
+        ]
+      },
+      "checked": {
+        "type": "flashcards",
+        "title": "Spanish verbs",
+        "cards": [
+          {
+            "front": "hablar",
+            "back": "to speak"
+          },
+          {
+            "front": "comer",
+            "back": "to eat"
+          },
+          {
+            "front": "vivir",
+            "back": "to live"
+          }
+        ]
+      },
+      "describe": "Spanish verbs: 3 flashcards"
+    },
+    {
+      "name": "bar chart",
+      "input": {
+        "type": "chart",
+        "title": "Sleep this week",
+        "kind": "bar",
+        "unit": "hours",
+        "points": [
+          {
+            "label": "Mon",
+            "value": 7.5
+          },
+          {
+            "label": "Tue",
+            "value": 6
+          },
+          {
+            "label": "Wed",
+            "value": 8.25
+          }
+        ]
+      },
+      "checked": {
+        "type": "chart",
+        "title": "Sleep this week",
+        "kind": "bar",
+        "points": [
+          {
+            "label": "Mon",
+            "value": 7.5
+          },
+          {
+            "label": "Tue",
+            "value": 6.0
+          },
+          {
+            "label": "Wed",
+            "value": 8.25
+          }
+        ],
+        "unit": "hours"
+      },
+      "describe": "Sleep this week: a bar chart of 3 values",
+      "scale": {
+        "lo": 0.0,
+        "hi": 8.25
+      },
+      "value_words": [
+        "7.5 hours",
+        "6 hours",
+        "8.25 hours"
+      ]
+    },
+    {
+      "name": "line chart with a negative",
+      "input": {
+        "type": "chart",
+        "title": "Savings",
+        "kind": "line",
+        "points": [
+          {
+            "label": "Jan",
+            "value": -120
+          },
+          {
+            "label": "Feb",
+            "value": 40.5
+          },
+          {
+            "label": "Mar",
+            "value": 1250
+          },
+          {
+            "label": "Apr",
+            "value": 980
+          }
+        ]
+      },
+      "checked": {
+        "type": "chart",
+        "title": "Savings",
+        "kind": "line",
+        "points": [
+          {
+            "label": "Jan",
+            "value": -120.0
+          },
+          {
+            "label": "Feb",
+            "value": 40.5
+          },
+          {
+            "label": "Mar",
+            "value": 1250.0
+          },
+          {
+            "label": "Apr",
+            "value": 980.0
+          }
+        ]
+      },
+      "describe": "Savings: a line chart of 4 values",
+      "scale": {
+        "lo": -120.0,
+        "hi": 1250.0
+      },
+      "value_words": [
+        "-120",
+        "40.5",
+        "1,250",
+        "980"
+      ]
+    },
+    {
+      "name": "flat chart",
+      "input": {
+        "type": "chart",
+        "title": "No change",
+        "kind": "bar",
+        "unit": "",
+        "points": [
+          {
+            "label": "a",
+            "value": 0
+          },
+          {
+            "label": "b",
+            "value": 0
+          }
+        ]
+      },
+      "checked": {
+        "type": "chart",
+        "title": "No change",
+        "kind": "bar",
+        "points": [
+          {
+            "label": "a",
+            "value": 0.0
+          },
+          {
+            "label": "b",
+            "value": 0.0
+          }
+        ],
+        "unit": ""
+      },
+      "describe": "No change: a bar chart of 2 values",
+      "scale": {
+        "lo": 0.0,
+        "hi": 1.0
+      },
+      "value_words": [
+        "0",
+        "0"
+      ]
+    },
+    {
+      "name": "flowchart with a loop back",
+      "input": {
+        "type": "flowchart",
+        "title": "Reset the router",
+        "nodes": [
+          {
+            "id": "n1",
+            "text": "Unplug it",
+            "shape": "start"
+          },
+          {
+            "id": "n2",
+            "text": "Wait ten seconds"
+          },
+          {
+            "id": "n3",
+            "text": "Light on?",
+            "shape": "decision"
+          },
+          {
+            "id": "n4",
+            "text": "Call the provider"
+          },
+          {
+            "id": "n5",
+            "text": "Done",
+            "shape": "end"
+          }
+        ],
+        "edges": [
+          {
+            "from": "n1",
+            "to": "n2"
+          },
+          {
+            "from": "n2",
+            "to": "n3"
+          },
+          {
+            "from": "n3",
+            "to": "n5",
+            "label": "yes"
+          },
+          {
+            "from": "n3",
+            "to": "n4",
+            "label": "no"
+          },
+          {
+            "from": "n4",
+            "to": "n1",
+            "label": "try again"
+          }
+        ]
+      },
+      "checked": {
+        "type": "flowchart",
+        "title": "Reset the router",
+        "nodes": [
+          {
+            "id": "n1",
+            "text": "Unplug it",
+            "shape": "start"
+          },
+          {
+            "id": "n2",
+            "text": "Wait ten seconds",
+            "shape": "step"
+          },
+          {
+            "id": "n3",
+            "text": "Light on?",
+            "shape": "decision"
+          },
+          {
+            "id": "n4",
+            "text": "Call the provider",
+            "shape": "step"
+          },
+          {
+            "id": "n5",
+            "text": "Done",
+            "shape": "end"
+          }
+        ],
+        "edges": [
+          {
+            "from": "n1",
+            "to": "n2"
+          },
+          {
+            "from": "n2",
+            "to": "n3"
+          },
+          {
+            "from": "n3",
+            "to": "n5",
+            "label": "yes"
+          },
+          {
+            "from": "n3",
+            "to": "n4",
+            "label": "no"
+          },
+          {
+            "from": "n4",
+            "to": "n1",
+            "label": "try again"
+          }
+        ]
+      },
+      "describe": "Reset the router: a flowchart of 5 steps",
+      "flow": {
+        "rows": [
+          [
+            "n1"
+          ],
+          [
+            "n2"
+          ],
+          [
+            "n3"
+          ],
+          [
+            "n4",
+            "n5"
+          ]
+        ],
+        "order": [
+          "n1",
+          "n2",
+          "n3",
+          "n4",
+          "n5"
+        ]
+      },
+      "step_lines": {
+        "n1": "Unplug it",
+        "n2": "Wait ten seconds",
+        "n3": "Light on?; yes: Done; no: Call the provider",
+        "n4": "Call the provider; try again: Unplug it",
+        "n5": "Done"
+      }
+    },
+    {
+      "name": "flowchart with two starts and a loop nothing reaches",
+      "input": {
+        "type": "flowchart",
+        "title": "Two ways in",
+        "nodes": [
+          {
+            "id": "n1",
+            "text": "Phone"
+          },
+          {
+            "id": "n2",
+            "text": "Desktop"
+          },
+          {
+            "id": "n3",
+            "text": "Ask Atlas"
+          },
+          {
+            "id": "n7",
+            "text": "On its own"
+          },
+          {
+            "id": "n8",
+            "text": "Loop a"
+          },
+          {
+            "id": "n9",
+            "text": "Loop b"
+          }
+        ],
+        "edges": [
+          {
+            "from": "n1",
+            "to": "n3"
+          },
+          {
+            "from": "n2",
+            "to": "n3"
+          },
+          {
+            "from": "n8",
+            "to": "n9"
+          },
+          {
+            "from": "n9",
+            "to": "n8"
+          }
+        ]
+      },
+      "checked": {
+        "type": "flowchart",
+        "title": "Two ways in",
+        "nodes": [
+          {
+            "id": "n1",
+            "text": "Phone",
+            "shape": "step"
+          },
+          {
+            "id": "n2",
+            "text": "Desktop",
+            "shape": "step"
+          },
+          {
+            "id": "n3",
+            "text": "Ask Atlas",
+            "shape": "step"
+          },
+          {
+            "id": "n7",
+            "text": "On its own",
+            "shape": "step"
+          },
+          {
+            "id": "n8",
+            "text": "Loop a",
+            "shape": "step"
+          },
+          {
+            "id": "n9",
+            "text": "Loop b",
+            "shape": "step"
+          }
+        ],
+        "edges": [
+          {
+            "from": "n1",
+            "to": "n3"
+          },
+          {
+            "from": "n2",
+            "to": "n3"
+          },
+          {
+            "from": "n8",
+            "to": "n9"
+          },
+          {
+            "from": "n9",
+            "to": "n8"
+          }
+        ]
+      },
+      "describe": "Two ways in: a flowchart of 6 steps",
+      "flow": {
+        "rows": [
+          [
+            "n1",
+            "n2",
+            "n7"
+          ],
+          [
+            "n3"
+          ],
+          [
+            "n8",
+            "n9"
+          ]
+        ],
+        "order": [
+          "n1",
+          "n2",
+          "n7",
+          "n3",
+          "n8",
+          "n9"
+        ]
+      },
+      "step_lines": {
+        "n1": "Phone",
+        "n2": "Desktop",
+        "n3": "Ask Atlas",
+        "n7": "On its own",
+        "n8": "Loop a",
+        "n9": "Loop b"
+      }
+    },
+    {
+      "name": "one-step flowchart",
+      "input": {
+        "type": "flowchart",
+        "title": "Just one",
+        "nodes": [
+          {
+            "id": "n1",
+            "text": "Breathe"
+          }
+        ],
+        "edges": []
+      },
+      "checked": {
+        "type": "flowchart",
+        "title": "Just one",
+        "nodes": [
+          {
+            "id": "n1",
+            "text": "Breathe",
+            "shape": "step"
+          }
+        ],
+        "edges": []
+      },
+      "describe": "Just one: a flowchart of 1 step",
+      "flow": {
+        "rows": [
+          [
+            "n1"
+          ]
+        ],
+        "order": [
+          "n1"
+        ]
+      },
+      "step_lines": {
+        "n1": "Breathe"
+      }
+    },
+    {
+      "name": "text the checker cleans and cuts",
+      "input": {
+        "type": "flashcards",
+        "title": "  a<b>  title  with\tspaces  ",
+        "cards": [
+          {
+            "front": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "back": "line one\nline two"
+          }
+        ]
+      },
+      "checked": {
+        "type": "flashcards",
+        "title": "ab title with spaces",
+        "cards": [
+          {
+            "front": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "back": "line one line two"
+          }
+        ]
+      },
+      "describe": "ab title with spaces: 1 flashcard"
+    }
+  ],
+  "refused": [
+    {
+      "name": "an unknown type",
+      "input": {
+        "type": "html",
+        "title": "Spanish verbs",
+        "cards": [
+          {
+            "front": "hablar",
+            "back": "to speak"
+          },
+          {
+            "front": "comer",
+            "back": "to eat"
+          },
+          {
+            "front": "vivir",
+            "back": "to live"
+          }
+        ]
+      },
+      "why": "the visual type is not on the menu"
+    },
+    {
+      "name": "an unknown top key",
+      "input": {
+        "type": "flashcards",
+        "title": "Spanish verbs",
+        "cards": [
+          {
+            "front": "hablar",
+            "back": "to speak"
+          },
+          {
+            "front": "comer",
+            "back": "to eat"
+          },
+          {
+            "front": "vivir",
+            "back": "to live"
+          }
+        ],
+        "color": "red"
+      },
+      "why": "the visual has a key that is not on the menu: 'color'"
+    },
+    {
+      "name": "an unknown card key",
+      "input": {
+        "type": "flashcards",
+        "title": "Spanish verbs",
+        "cards": [
+          {
+            "front": "a",
+            "back": "b",
+            "style": "x"
+          }
+        ]
+      },
+      "why": "card 1 has a key that is not on the menu: 'style'"
+    },
+    {
+      "name": "a missing key",
+      "input": {
+        "type": "flashcards",
+        "title": "x"
+      },
+      "why": "the visual is missing 'cards'"
+    },
+    {
+      "name": "a web address",
+      "input": {
+        "type": "flashcards",
+        "title": "Spanish verbs",
+        "cards": [
+          {
+            "front": "see https://evil.test",
+            "back": "b"
+          }
+        ]
+      },
+      "why": "card 1 front has a web address in it"
+    },
+    {
+      "name": "a bare domain",
+      "input": {
+        "type": "flashcards",
+        "title": "go to evil.com",
+        "cards": [
+          {
+            "front": "hablar",
+            "back": "to speak"
+          },
+          {
+            "front": "comer",
+            "back": "to eat"
+          },
+          {
+            "front": "vivir",
+            "back": "to live"
+          }
+        ]
+      },
+      "why": "the title has a web address in it"
+    },
+    {
+      "name": "javascript:",
+      "input": {
+        "type": "flashcards",
+        "title": "javascript:alert(1)",
+        "cards": [
+          {
+            "front": "hablar",
+            "back": "to speak"
+          },
+          {
+            "front": "comer",
+            "back": "to eat"
+          },
+          {
+            "front": "vivir",
+            "back": "to live"
+          }
+        ]
+      },
+      "why": "the title has a web address in it"
+    },
+    {
+      "name": "an empty title",
+      "input": {
+        "type": "flashcards",
+        "title": "   ",
+        "cards": [
+          {
+            "front": "hablar",
+            "back": "to speak"
+          },
+          {
+            "front": "comer",
+            "back": "to eat"
+          },
+          {
+            "front": "vivir",
+            "back": "to live"
+          }
+        ]
+      },
+      "why": "the title is empty"
+    },
+    {
+      "name": "a huge number",
+      "input": {
+        "type": "chart",
+        "title": "Sleep this week",
+        "kind": "bar",
+        "unit": "hours",
+        "points": [
+          {
+            "label": "a",
+            "value": 1000000000000.0
+          }
+        ]
+      },
+      "why": "point 1 value is out of range"
+    },
+    {
+      "name": "a true for a number",
+      "input": {
+        "type": "chart",
+        "title": "Sleep this week",
+        "kind": "bar",
+        "unit": "hours",
+        "points": [
+          {
+            "label": "a",
+            "value": true
+          }
+        ]
+      },
+      "why": "point 1 value is not a number"
+    },
+    {
+      "name": "a number as text",
+      "input": {
+        "type": "chart",
+        "title": "Sleep this week",
+        "kind": "bar",
+        "unit": "hours",
+        "points": [
+          {
+            "label": "a",
+            "value": "7"
+          }
+        ]
+      },
+      "why": "point 1 value is not a number"
+    },
+    {
+      "name": "no cards",
+      "input": {
+        "type": "flashcards",
+        "title": "Spanish verbs",
+        "cards": []
+      },
+      "why": "cards needs at least 1"
+    },
+    {
+      "name": "21 cards",
+      "input": {
+        "type": "flashcards",
+        "title": "Spanish verbs",
+        "cards": [
+          {
+            "front": "a",
+            "back": "b"
+          },
+          {
+            "front": "a",
+            "back": "b"
+          },
+          {
+            "front": "a",
+            "back": "b"
+          },
+          {
+            "front": "a",
+            "back": "b"
+          },
+          {
+            "front": "a",
+            "back": "b"
+          },
+          {
+            "front": "a",
+            "back": "b"
+          },
+          {
+            "front": "a",
+            "back": "b"
+          },
+          {
+            "front": "a",
+            "back": "b"
+          },
+          {
+            "front": "a",
+            "back": "b"
+          },
+          {
+            "front": "a",
+            "back": "b"
+          },
+          {
+            "front": "a",
+            "back": "b"
+          },
+          {
+            "front": "a",
+            "back": "b"
+          },
+          {
+            "front": "a",
+            "back": "b"
+          },
+          {
+            "front": "a",
+            "back": "b"
+          },
+          {
+            "front": "a",
+            "back": "b"
+          },
+          {
+            "front": "a",
+            "back": "b"
+          },
+          {
+            "front": "a",
+            "back": "b"
+          },
+          {
+            "front": "a",
+            "back": "b"
+          },
+          {
+            "front": "a",
+            "back": "b"
+          },
+          {
+            "front": "a",
+            "back": "b"
+          },
+          {
+            "front": "a",
+            "back": "b"
+          }
+        ]
+      },
+      "why": "cards has more than 20"
+    },
+    {
+      "name": "13 bars",
+      "input": {
+        "type": "chart",
+        "title": "Sleep this week",
+        "kind": "bar",
+        "unit": "hours",
+        "points": [
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          }
+        ]
+      },
+      "why": "points has more than 12"
+    },
+    {
+      "name": "25 line points",
+      "input": {
+        "type": "chart",
+        "title": "Savings",
+        "kind": "line",
+        "points": [
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          },
+          {
+            "label": "a",
+            "value": 1
+          }
+        ]
+      },
+      "why": "points has more than 24"
+    },
+    {
+      "name": "a pie chart",
+      "input": {
+        "type": "chart",
+        "title": "Sleep this week",
+        "kind": "pie",
+        "unit": "hours",
+        "points": [
+          {
+            "label": "Mon",
+            "value": 7.5
+          },
+          {
+            "label": "Tue",
+            "value": 6
+          },
+          {
+            "label": "Wed",
+            "value": 8.25
+          }
+        ]
+      },
+      "why": "the chart kind is not on the menu"
+    },
+    {
+      "name": "an edge to a missing step",
+      "input": {
+        "type": "flowchart",
+        "title": "Reset the router",
+        "nodes": [
+          {
+            "id": "n1",
+            "text": "Unplug it",
+            "shape": "start"
+          },
+          {
+            "id": "n2",
+            "text": "Wait ten seconds"
+          },
+          {
+            "id": "n3",
+            "text": "Light on?",
+            "shape": "decision"
+          },
+          {
+            "id": "n4",
+            "text": "Call the provider"
+          },
+          {
+            "id": "n5",
+            "text": "Done",
+            "shape": "end"
+          }
+        ],
+        "edges": [
+          {
+            "from": "n1",
+            "to": "n9"
+          }
+        ]
+      },
+      "why": "edge 1 points at a node that is not there"
+    },
+    {
+      "name": "an edge to its own step",
+      "input": {
+        "type": "flowchart",
+        "title": "Reset the router",
+        "nodes": [
+          {
+            "id": "n1",
+            "text": "Unplug it",
+            "shape": "start"
+          },
+          {
+            "id": "n2",
+            "text": "Wait ten seconds"
+          },
+          {
+            "id": "n3",
+            "text": "Light on?",
+            "shape": "decision"
+          },
+          {
+            "id": "n4",
+            "text": "Call the provider"
+          },
+          {
+            "id": "n5",
+            "text": "Done",
+            "shape": "end"
+          }
+        ],
+        "edges": [
+          {
+            "from": "n1",
+            "to": "n1"
+          }
+        ]
+      },
+      "why": "edge 1 points at its own node"
+    },
+    {
+      "name": "a step twice",
+      "input": {
+        "type": "flowchart",
+        "title": "Just one",
+        "nodes": [
+          {
+            "id": "n1",
+            "text": "Breathe"
+          },
+          {
+            "id": "n1",
+            "text": "Breathe"
+          }
+        ],
+        "edges": []
+      },
+      "why": "node n1 is there twice"
+    },
+    {
+      "name": "an edge twice",
+      "input": {
+        "type": "flowchart",
+        "title": "Reset the router",
+        "nodes": [
+          {
+            "id": "n1",
+            "text": "Unplug it",
+            "shape": "start"
+          },
+          {
+            "id": "n2",
+            "text": "Wait ten seconds"
+          },
+          {
+            "id": "n3",
+            "text": "Light on?",
+            "shape": "decision"
+          },
+          {
+            "id": "n4",
+            "text": "Call the provider"
+          },
+          {
+            "id": "n5",
+            "text": "Done",
+            "shape": "end"
+          }
+        ],
+        "edges": [
+          {
+            "from": "n1",
+            "to": "n2"
+          },
+          {
+            "from": "n1",
+            "to": "n2"
+          }
+        ]
+      },
+      "why": "edge n1->n2 is there twice"
+    },
+    {
+      "name": "a bad step id",
+      "input": {
+        "type": "flowchart",
+        "title": "Just one",
+        "nodes": [
+          {
+            "id": "x; drop",
+            "text": "a"
+          }
+        ],
+        "edges": []
+      },
+      "why": "node 1 id must look like n1"
+    },
+    {
+      "name": "a shape not on the menu",
+      "input": {
+        "type": "flowchart",
+        "title": "Just one",
+        "nodes": [
+          {
+            "id": "n1",
+            "text": "a",
+            "shape": "star"
+          }
+        ],
+        "edges": []
+      },
+      "why": "node n1 shape is not on the menu"
+    },
+    {
+      "name": "13 steps",
+      "input": {
+        "type": "flowchart",
+        "title": "Just one",
+        "nodes": [
+          {
+            "id": "n0",
+            "text": "a"
+          },
+          {
+            "id": "n1",
+            "text": "a"
+          },
+          {
+            "id": "n2",
+            "text": "a"
+          },
+          {
+            "id": "n3",
+            "text": "a"
+          },
+          {
+            "id": "n4",
+            "text": "a"
+          },
+          {
+            "id": "n5",
+            "text": "a"
+          },
+          {
+            "id": "n6",
+            "text": "a"
+          },
+          {
+            "id": "n7",
+            "text": "a"
+          },
+          {
+            "id": "n8",
+            "text": "a"
+          },
+          {
+            "id": "n9",
+            "text": "a"
+          },
+          {
+            "id": "n10",
+            "text": "a"
+          },
+          {
+            "id": "n11",
+            "text": "a"
+          },
+          {
+            "id": "n12",
+            "text": "a"
+          }
+        ],
+        "edges": []
+      },
+      "why": "nodes has more than 12"
+    },
+    {
+      "name": "a loop with nowhere to start",
+      "input": {
+        "type": "flowchart",
+        "title": "Just one",
+        "nodes": [
+          {
+            "id": "n1",
+            "text": "a"
+          },
+          {
+            "id": "n2",
+            "text": "b"
+          }
+        ],
+        "edges": [
+          {
+            "from": "n1",
+            "to": "n2"
+          },
+          {
+            "from": "n2",
+            "to": "n1"
+          }
+        ]
+      },
+      "why": "the flowchart has no place to start"
+    },
+    {
+      "name": "not an object",
+      "input": [
+        1
+      ],
+      "why": "the visual is not an object"
+    }
+  ],
+  "value_words": [
+    {
+      "value": 7.5,
+      "unit": "hours",
+      "words": "7.5 hours"
+    },
+    {
+      "value": 6,
+      "unit": "hours",
+      "words": "6 hours"
+    },
+    {
+      "value": 8.25,
+      "unit": "",
+      "words": "8.25"
+    },
+    {
+      "value": -120,
+      "unit": "",
+      "words": "-120"
+    },
+    {
+      "value": 1250,
+      "unit": "steps",
+      "words": "1,250 steps"
+    },
+    {
+      "value": 1234567.891,
+      "unit": "",
+      "words": "1,234,567.89"
+    },
+    {
+      "value": 0.004,
+      "unit": "",
+      "words": "0"
+    },
+    {
+      "value": -0.001,
+      "unit": "kg",
+      "words": "0 kg"
+    },
+    {
+      "value": 1000000000,
+      "unit": "",
+      "words": "1,000,000,000"
+    },
+    {
+      "value": 0.1,
+      "unit": "%",
+      "words": "0.1 %"
+    },
+    {
+      "value": -2.5,
+      "unit": "",
+      "words": "-2.5"
+    },
+    {
+      "value": 0.125,
+      "unit": "",
+      "words": "0.13"
+    },
+    {
+      "value": 99.999,
+      "unit": "",
+      "words": "100"
+    }
+  ]
+}

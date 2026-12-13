@@ -2151,7 +2151,8 @@ export const MENUS = [
     "title": "Loaded now / Resources",
     "about": "What is loaded into Jarvis right now, on which graphics card, at which context, and what Jarvis itself is using.",
     "apps": [
-      "desktop"
+      "desktop",
+      "phone"
     ],
     "area": "brain",
     "view": "faculties",
@@ -2171,7 +2172,8 @@ export const MENUS = [
     "title": "Measured results",
     "about": "What benchmarks have already measured on this PC: the speed runs and the five-suite scorecards.",
     "apps": [
-      "desktop"
+      "desktop",
+      "phone"
     ],
     "area": "brain",
     "view": "faculties",
@@ -2468,6 +2470,28 @@ export const MENUS = [
     "names": [
       "mood",
       "mood log"
+    ]
+  },
+  {
+    "id": "brain.work.workout",
+    "title": "Workout coach",
+    "about": "Your own training style and the coach's settings.",
+    "apps": [
+      "desktop",
+      "phone"
+    ],
+    "area": "brain",
+    "view": "work",
+    "kind": "card",
+    "group": null,
+    "parent": "brain.tab.work",
+    "hide": true,
+    "collapse": true,
+    "why": "",
+    "names": [
+      "workout coach",
+      "workout style",
+      "workout settings"
     ]
   },
   {
@@ -3410,6 +3434,9 @@ export const ALIASES = {
   "wiki": "brain.memory.wiki",
   "windows hello": "settings.security",
   "work": "brain.tab.work",
+  "workout coach": "brain.work.workout",
+  "workout settings": "brain.work.workout",
+  "workout style": "brain.work.workout",
   "youtube link": "brain.work.quiz.youtube"
 };
 export const DEFAULTS = {
