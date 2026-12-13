@@ -242,6 +242,22 @@ def a_turn(*, url: str = POOLED, tools=STACK, prompt_tokens=None, messages=None,
     AG._CTX_CACHE.clear()
     AG._TOOLS_CACHE.clear()
     AG._reasoning_field_refused = False
+    # "hi" matches no tool hint. Since 2026-12-12 such a turn sends a small
+    # fallback list (jarvis_agent.small_fallback), not every tool, so it would
+    # no longer carry the 28-tool stack this file is about. The measured defect
+    # was the full stack, so these turns ask for the old full-list fallback
+    # through its own switch.
+    real_full = AG.full_list_fallback_on
+    AG.full_list_fallback_on = lambda: True
+    try:
+        out = _a_turn_sent(msgs, model, url, streamed, tools, announce, opener,
+                           context_length)
+    finally:
+        AG.full_list_fallback_on = real_full
+    return out, calls, streamed
+
+
+def _a_turn_sent(msgs, model, url, streamed, tools, announce, opener, context_length):
     with NoNet(ps_ctx=WINDOW):
         out = AG.run_local_turn(
             msgs, model, ollama_url=url, stream_out=streamed.append,
@@ -250,7 +266,7 @@ def a_turn(*, url: str = POOLED, tools=STACK, prompt_tokens=None, messages=None,
             on_step=lambda s: None, context_length=context_length,
             request={"conversation_id": "conv-window", "stream": True,
                      "messages": msgs})
-    return out, calls, streamed
+    return out
 
 
 # ---------------------------------------------------------------------------

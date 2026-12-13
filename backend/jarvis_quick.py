@@ -1961,6 +1961,16 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- "show my playbook" / "keep playbook note 3" -------------------------
+    # (jarvis_playbook.py, 2026-12-12): the Trigger, Instruction, Pitfall notes
+    # the overnight tidy proposed from the owner's own corrections. Listing is
+    # read-only; keep, discard and forget change ONE note (or forget them all)
+    # and are the owner's own typed choice. Keeping a note does not make it
+    # live: a regression run must pass with it first.
+    got = _playbook_prompt(s)
+    if got is not None:
+        return got
+
     # --- the data removal tool's LAW lane (2026-11-28) -----------------------
     # How many brokers Atlas knows, what law covers the owner's place, what a
     # broker's reply means, who to complain to, and what the tool can do. Asked
@@ -2331,6 +2341,9 @@ def _match(text, now: float, conversation: Optional[str] = None,
     _NOTE_RAW["text"] = text            # the owner's own capitals, for note titles
     got = _note_asking(s, now)
     _NOTE_RAW["text"] = ""
+    if got is not None:
+        return got
+    got = _calendar_preference_prompt(s)
     if got is not None:
         return got
     got = _local_calendar_prompt(s)
@@ -3140,7 +3153,12 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if m and (re.search(r"\b(?:done|complete|completed|finished)\b", s)
               or re.match(r"(?:tick|check|cross)\s+off\b", s) or "todo" in s):
         text = m.group(1).strip()
-        if text and text not in ("it", "that", "this", "everything", "all"):
+        # A project's WORK ITEM is not a to-do (2026-12-12, the tool exam's
+        # coverage cases): "mark the paint the fence work item as done" ticked a
+        # to-do called "the paint the fence work item". Work items live in the
+        # plan store and are moved by the model's work_item_update_status tool.
+        if text and text not in ("it", "that", "this", "everything", "all") \
+                and not re.search(r"\bwork[\s-]?items?\b", text):
             return Intent("todo_done", {"text": text})
     m = re.fullmatch(r"(?:remove|delete|take|scratch)\s+(.+?)\s+(?:from|off)\s+(?:my|the)\s+todo"
                      r"(?:\s+list)?", s)
@@ -7303,6 +7321,14 @@ def _from_now_on(s: str) -> Optional[Intent]:
     got = _answer_style_cmd(tail)
     if got is not None:
         return got
+    # "From now on, be a skeptic" / "... talk to me like a butler" / "... keep
+    # answers short" (2026-12-12): the personality grammar's own sentences,
+    # through its own runner. Before this, every one of them fell to the
+    # unmapped reply, which said only warm and plain existed - untrue since
+    # the ten presets landed (2026-10-22).
+    got = _personality(tail)
+    if got is not None and got.name in ("personality_set", "personality_dial"):
+        return got
     return Intent("manner_from_now_on", {"manner": None})
 
 
@@ -7401,6 +7427,36 @@ _P_SWITCH_MODE = re.compile(
 _P_TALK_LIKE = re.compile(r"(?:please\s+)?(?:talk|speak|answer)\s+to\s+me\s+(?:like|as)\s+(.+)")
 _P_ACT_LIKE = re.compile(r"(?:please\s+)?act\s+like\s+(.+)")
 _P_BE_MORE = re.compile(r"(?:please\s+)?be\s+(?:more|a\s+(?:bit|little)\s+more)\s+(.+)")
+# 2026-12-12: the plain ways people ask for a character that the switch
+# grammar above missed - "be a skeptic", "play devil's advocate", "switch to
+# butler", "use the calm personality", "go back to normal". Each one switches
+# ONLY when its tail resolves to a preset through normalize_personality_id, so
+# "be a dear" or "switch to dark mode" stay ordinary chat.
+_P_BE_A = re.compile(
+    r"(?:please\s+)?(?:be|become|play|act\s+as|you(?:'re|\s+are)\s+now)\s+(?:a|an|the|my)\s+"
+    r"(.+?)(?:\s+(?:for\s+(?:me|a\s+bit|now)|now|today))?")
+_P_SWITCH_TO = re.compile(
+    r"(?:please\s+)?(?:switch|change|go)\s+(?:back\s+)?to\s+(?:the\s+|my\s+|your\s+)?(.+?)"
+    r"(?:\s+(?:personality|persona|mode|one))?")
+_P_USE = re.compile(
+    r"(?:please\s+)?use\s+(?:the\s+|your\s+|my\s+)?(.+?)\s+(?:personality|persona)")
+#: Bare "be <word>" - a short, closed list, because "be quiet" or "be
+#: careful" must never change a personality.
+_BE_BARE_PRESET = {
+    "skeptical": "devils_advocate", "critical": "devils_advocate",
+    "blunt": "devils_advocate", "brutally honest": "devils_advocate",
+    "sarcastic": "dry_wit", "deadpan": "dry_wit",
+}
+_P_BE_BARE = re.compile(r"(?:please\s+)?be\s+(" + "|".join(
+    re.escape(w) for w in sorted(_BE_BARE_PRESET, key=len, reverse=True)) + r")"
+    r"(?:\s+with\s+me)?")
+#: Whole sentences that ask to be challenged: the No-Nonsense Critic.
+_P_CRITIC_ASK = re.compile(
+    r"(?:please\s+)?(?:stop\s+(?:agreeing\s+with\s+(?:me|everything)|being\s+(?:so\s+)?agreeable)"
+    r"|challenge\s+me(?:\s+(?:on\s+(?:this|that|it)|more))?"
+    r"|push\s+back(?:\s+on\s+me)?(?:\s+more)?"
+    r"|poke\s+holes\s+in\s+(?:this|that|it|my\s+(?:plan|idea|thinking))"
+    r"|play\s+(?:the\s+)?devil'?s\s+advocate(?:\s+(?:for\s+me|on\s+(?:this|that|it)))?)")
 _P_HUMOR_SET = re.compile(r"(?:please\s+)?set\s+(?:the\s+)?(?:humou?r|wit|wittiness)\s+to\s+(.+)")
 _P_BREVITY_SET = re.compile(
     r"(?:please\s+)?set\s+(?:the\s+)?(?:brevity|answer\s+length|length\s+of\s+answers?)\s+to\s+(.+)")
@@ -7491,6 +7547,7 @@ _BE_MORE_PRESET = {
     "warm": "warm_peer", "friendly": "warm_peer", "normal": "warm_peer",
     "friday": "friday_partner", "technical": "friday_partner",
     "socratic": "socratic_mentor", "critical": "devils_advocate", "skeptical": "devils_advocate",
+    "skeptic": "devils_advocate", "blunt": "devils_advocate", "challenging": "devils_advocate",
 }
 _BE_MORE_DIAL = {
     "concise": ("brevity", "concise"), "short": ("brevity", "concise"),
@@ -7570,12 +7627,18 @@ def _personality(s: str) -> Optional[Intent]:
     got = _personality_describe(s)
     if got is not None:
         return got
-    for pattern in (_P_SWITCH, _P_SWITCH_MODE, _P_TALK_LIKE, _P_ACT_LIKE):
+    for pattern in (_P_SWITCH, _P_SWITCH_MODE, _P_TALK_LIKE, _P_ACT_LIKE,
+                    _P_BE_A, _P_SWITCH_TO, _P_USE):
         m = pattern.fullmatch(s)
         if m:
-            got = _personality_target(m.group(1).strip())
+            got = _personality_target(_clean_tail(m.group(1)))
             if got is not None:
                 return got
+    m = _P_BE_BARE.fullmatch(s)
+    if m:
+        return Intent("personality_set", {"personality": _BE_BARE_PRESET[m.group(1)]})
+    if _P_CRITIC_ASK.fullmatch(s):
+        return Intent("personality_set", {"personality": "devils_advocate"})
     m = _P_BE_MORE.fullmatch(s)
     if m:
         word = _clean_tail(m.group(1))
@@ -15071,6 +15134,82 @@ def _at_words(display: str) -> str:
     return f"{shown} {part}"
 
 
+# WHICH CALENDAR THE OWNER PREFERS (2026-12-12). Said once, kept in the calendar's
+# own settings file (`jarvis_local_calendar.set_preferred`), and read back by
+# the add-event sentence. A preference, so no card either way - it aims a later
+# add at one calendar and writes nothing to either of them.
+_CAL_WHICH = (r"(?P<c>google|gmail|atlas|jarvis|local|my own|android|phone|"
+              r"the phone|apple|icloud|outlook)(?: calendar)?")
+_CAL_PREF_SET = (
+    re.compile(r"(?:remember (?:that )?)?(?:i prefer|i like|i use|i want to use|"
+               r"use) (?:my |the )?" + _CAL_WHICH + r" calendar"
+               r"(?: for (?:new |my )?(?:events|everything|appointments)"
+               r"| by default| from now on)?"),
+    re.compile(r"(?:remember (?:that )?)?my (?:preferred|favou?rite|default) "
+               r"calendar is (?:my |the )?" + _CAL_WHICH),
+    re.compile(r"(?:set|make) (?:my |the )?" + _CAL_WHICH + r" calendar "
+               r"(?:as )?my (?:preferred|favou?rite|default)(?: calendar)?"),
+)
+_CAL_PREF_ASK = re.compile(
+    r"(?:which|what) calendar do i prefer|what(?:'s| is) my "
+    r"(?:preferred|favou?rite|default) calendar")
+_CAL_PREF_CLEAR = re.compile(
+    r"(?:forget|clear|reset) (?:my |the )?(?:preferred|favou?rite|default)? ?"
+    r"calendar(?: preference)?")
+
+
+def _calendar_preference_prompt(s: str) -> Optional[Intent]:
+    """The calendar-preference sentences, or None."""
+    if _CAL_PREF_ASK.fullmatch(s):
+        return Intent("calendar_preference", {"do": "read"})
+    if _CAL_PREF_CLEAR.fullmatch(s) and "preference" in s:
+        return Intent("calendar_preference", {"do": "set", "choice": "ask"})
+    for rx in _CAL_PREF_SET:
+        m = rx.fullmatch(s)
+        if m:
+            return Intent("calendar_preference",
+                          {"do": "set", "choice": m.group("c").strip()})
+    return None
+
+
+def _run_calendar_preference(f: dict) -> Optional[Result]:
+    """Read or save the preferred calendar. No card: a preference."""
+    LC = _local_calendar_module()
+    if LC is None:
+        return None
+    if f.get("do") == "read":
+        try:
+            now_pref = LC.preferred()
+        except Exception:
+            return None
+        if now_pref == "ask":
+            return Result("You have not told me which calendar you prefer. Say "
+                          "\"I prefer my Google calendar\" or \"I prefer the "
+                          "Atlas calendar\" and I will remember it.",
+                          "calendar_preference")
+        return Result("You prefer your Google calendar." if now_pref == "google"
+                      else "You prefer the Atlas calendar on your PC.",
+                      "calendar_preference")
+    word = str(f.get("choice") or "").strip()
+    if word in ("google", "gmail"):
+        choice = "google"
+    elif word in ("atlas", "jarvis", "local", "my own"):
+        choice = "local"
+    elif word == "ask":
+        choice = "ask"
+    else:
+        return Result(
+            "I can only add to your Google calendar or to the Atlas calendar on "
+            "your PC, so I cannot prefer \"" + word + "\" yet. Nothing was "
+            "changed.", "calendar_preference")
+    try:
+        LC.set_preferred(choice)
+    except Exception:
+        return Result("I could not save that on this PC. Nothing was changed.",
+                      "calendar_preference")
+    return Result(LC.preferred_words(choice), "calendar_preference")
+
+
 def _local_calendar_prompt(s: str) -> Optional[Intent]:
     """The local-calendar READ sentences this PC can answer, or None."""
     for rx, window in _CAL_READ_PATTERNS:
@@ -15964,6 +16103,82 @@ def _run_cloud_lessons_change(f: dict) -> Result:
                       else "There were no cloud lessons to forget.", "cloud_lessons_change")
     status, body = CL.set_switch(kind == "on")
     return Result(str(body.get("message") or "Nothing was changed."), "cloud_lessons_change")
+
+
+# --- the playbook in chat (jarvis_playbook.py, 2026-12-12) ------------------
+_PB_THING = r"(?:(?:my|the)\s+)?playbook(?:\s+notes?)?"
+_PB_SHOW = re.compile(
+    r"(?:(?:show|list|open|read)(?:\s+me)?\s+" + _PB_THING + r"|what(?:'s|\s+is)\s+in\s+"
+    + _PB_THING + r"|what\s+(?:playbook\s+)?notes\s+(?:have\s+you|did\s+you)\s+"
+    r"(?:made|written|proposed)(?:\s+from\s+my\s+corrections)?|is\s+" + _PB_THING
+    + r"\s+(?:on|live))")
+_PB_ONE = re.compile(r"(keep|discard|forget|delete|remove)\s+(?:the\s+)?playbook\s+note\s+"
+                     r"(?:number\s+|#\s*)?(\d{1,6})")
+_PB_ALL = re.compile(r"(?:forget|delete|clear|erase)\s+(?:all\s+(?:of\s+)?)?"
+                     r"(?:my\s+|the\s+)?playbook(?:\s+notes)?")
+
+
+def _playbook_prompt(s: str) -> Optional[Intent]:
+    if _PB_SHOW.fullmatch(s):
+        return Intent("playbook", {})
+    m = _PB_ONE.fullmatch(s)
+    if m:
+        kind = {"delete": "forget", "remove": "forget"}.get(m.group(1), m.group(1))
+        return Intent("playbook_change", {"kind": kind, "id": int(m.group(2))})
+    if _PB_ALL.fullmatch(s):
+        return Intent("playbook_change", {"kind": "forget_all"})
+    return None
+
+
+def _run_playbook(f: dict) -> Result:
+    """READ-ONLY: the switch, the notes and whether the kept ones are live."""
+    try:
+        import jarvis_playbook as PB
+        st = PB.status()
+        rows = PB.notes(limit=8)
+    except Exception:                                       # noqa: BLE001
+        return Result("The playbook is not set up on this PC, so there are no notes.",
+                      "playbook")
+    head = ("Making playbook notes from your corrections is {0}.".format(
+        "on" if st["on"] else "off (the [learning] playbook setting)"))
+    if not rows:
+        return Result(head + " There are no notes yet.", "playbook")
+    if st["kept"]:
+        head += (" Your kept notes are live." if st["live"] else
+                 " Your kept notes are not live yet: they wait for a passing "
+                 "regression run.")
+    lines = [head]
+    for n in rows:
+        lines.append('- Note {0} ({1}{2}): for "{3}". {4} Pitfall: {5}'.format(
+            n["id"], n["state"], ", live" if n["live"] else "", n["trigger"],
+            n["instruction"], n["pitfall"]))
+    lines.append('Say "keep playbook note N", "discard playbook note N" or '
+                 '"forget playbook note N".')
+    # The notes quote the owner's own corrections, so it is a private reply.
+    return Result("\n".join(lines), "playbook", private=True)
+
+
+def _run_playbook_change(f: dict) -> Result:
+    try:
+        import jarvis_playbook as PB
+    except Exception:                                       # noqa: BLE001
+        return Result("The playbook is not set up on this PC, so nothing was changed.",
+                      "playbook_change")
+    kind = str(f.get("kind") or "")
+    if kind == "forget_all":
+        n = PB.forget_all()
+        return Result("Forgot {0} playbook note(s).".format(n) if n
+                      else "There were no playbook notes to forget.", "playbook_change")
+    nid = f.get("id")
+    done = {"keep": PB.keep, "discard": PB.discard, "forget": PB.forget}.get(kind)
+    if done is None or not done(nid):
+        return Result("There is no playbook note {0}, so nothing was changed.".format(nid),
+                      "playbook_change")
+    words = {"keep": "Kept playbook note {0}. It goes live only after a regression run "
+                     "passes with it.",
+             "discard": "Discarded playbook note {0}. It will not be suggested again.",
+             "forget": "Forgot playbook note {0}."}[kind]
+    return Result(words.format(nid), "playbook_change")
 
 
 # --- the personal data removal tool (2026-11-26, PR 1 and PR 2 of 3) ---------
@@ -20593,6 +20808,13 @@ def _github_connect_receipt_intent(s: str) -> Optional[Intent]:
         return None
     if _GITHUB_ACCESS_ASK.fullmatch(low):
         return Intent("github_connect_receipt", {"shape": "status"})
+    if _self_review(low) is not None:
+        # "REVIEW MY BRANCH BEFORE I PUSH" IS NOT A PUSH (2026-12-12, the tool
+        # exam's coverage cases): "push" and "branch" are both in that sentence,
+        # so the never-list below answered "I never push" to the owner's own
+        # request for the pre-push review packet or record check. Those two
+        # sentences belong to `_self_review`, which runs later in `match()`.
+        return None
     if _GITHUB_CODE_VERB.search(low) and _GITHUB_CODE_CONTEXT.search(low):
         # "can you clone ...", "do you push code?", and a bare "clone my repo"
         # all get the one answer about changing code (jarvis_github.CODE_WORDS):
@@ -21282,7 +21504,7 @@ _RECORD_CHECK_SENT = re.compile(
     r"(?:change'?s?\s+)?records?\b.*"
     r"|(?:are|is)\s+(?:my|the|this)\s+(?:change'?s?\s+)?records?\s+"
     r"(?:ready|in order|in place)\b.*"
-    r"|(?:am\s+i|is\s+(?:this|it))\s+ready\s+to\s+push\b.*"
+    r"|(?:am\s+i|is\s+(?:this|it|(?:my|this|the)\s+(?:branch|change)))\s+ready\s+to\s+push\b.*"
     r"|(?:do|run)\s+(?:a\s+)?record\s+check\b.*"
     r"|check\s+(?:the\s+)?bookkeeping\b.*")
 _REVIEW_PR = re.compile(
@@ -34677,6 +34899,12 @@ def _run_phone_link() -> Result:
     return Result(said, "phone_link")
 
 
+#: An "open ..." sentence about one of the owner's KEPT conversations: an old,
+#: earlier or past chat, or a chat "about"/"from"/"where" something.
+_OPEN_OLD_CHAT = re.compile(
+    r"\b(?:old|older|earlier|previous|past|last|kept|archived)\s+(?:chats?|conversations?)\b"
+    r"|\b(?:chat|conversation)s?\s+(?:about|from|where|when|regarding)\b", re.I)
+
 #: An "open ..." name that ends by naming the phone.
 _OPEN_ON_PHONE = re.compile(r"\s(?:on|in|from)\s+(?:my|the)\s+phone\s*$", re.I)
 
@@ -34724,6 +34952,14 @@ def _open(s: str) -> Optional[Intent]:
                                       "subject": "Opening an app on your phone",
                                       "action": "control_phone"})
     opened = OPEN.resolve(what, is_jarvis)
+    # "OPEN MY OLD CONVERSATION" IS NOT AN APP (2026-12-12, the tool exam's
+    # coverage cases): "open my old conversation about the car loan" asked this
+    # PC to open a PROGRAM called "old conversation about the car loan". A kept
+    # conversation is opened by the model's conversation_find/conversation_open
+    # tools, so only a sentence that resolved to a program is handed back; one
+    # that names Atlas's own place ("open chat history") keeps its answer.
+    if getattr(opened, "kind", "") == "app" and _OPEN_OLD_CHAT.search(str(s or "")):
+        return None
     return Intent("open_app", {"opened": opened})
 
 
@@ -39254,8 +39490,9 @@ def _run_search(intent: Intent) -> Result:
 #: "From now on ..." for a tail that does not map to a real dial (only
 #: warm/plain exist today) - said plainly rather than pretended.
 FROM_NOW_ON_UNMAPPED = (
-    "Jarvis can only change between warm-and-brief and plain right now, not that. Try "
-    "\"from now on, be more plain\" or \"from now on, be warmer.\"")
+    "I can't make that a standing rule. I can change how I talk, though: try "
+    "\"from now on, be a skeptic\", \"talk to me like a butler\" or \"keep answers "
+    "short\", or ask \"what personalities do you have?\" for the list.")
 
 #: Said when a temporary chat asks for a change but this request carries no
 #: usable conversation id to keep it in - so there is no chat to keep it in.
@@ -39355,8 +39592,9 @@ def _personality_words() -> str:
     builtin = jarvis_manner._BUILTIN
     words = (f"You're using {active['title']}. Humour {dials['humor']}/3, "
              f"{dials['brevity']} answers, {dials['formality'].replace('_', ' ')} formality, "
-             f"addressing you as {dials['address'].replace('_', ' ')}. "
-             f"The ten personalities are: " + "; ".join(p["title"] for p in builtin) + ".")
+             + ("using no title for you. " if dials["address"] == "none" else
+                f"addressing you as {dials['address'].replace('_', ' ')}. ")
+             + "The ten personalities are: " + "; ".join(p["title"] for p in builtin) + ".")
     saved = jarvis_manner.user_personalities()
     if saved:
         words += " Your own: " + "; ".join(str(u.get("name") or u.get("id")) for u in saved) + "."
@@ -42421,6 +42659,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     # own rule (fast path off, model instead) still applies.
     if n == "local_calendar_read":
         return _run_local_calendar_read(f, now)
+    if n == "calendar_preference":
+        return _run_calendar_preference(f)
     if n == "honest_chat":
         return _run_honest_chat(f)
     if n == "cloud_honesty":
@@ -42449,6 +42689,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_cloud_lessons(f)
     if n == "cloud_lessons_change":
         return _run_cloud_lessons_change(f)
+    if n == "playbook":
+        return _run_playbook(f)
+    if n == "playbook_change":
+        return _run_playbook_change(f)
     # The personal data removal tool (2026-11-26, PR 1 and PR 2 of 3). The
     # QUESTIONS read this PC's own mode, mail details, key presence and tracker
     # (no model, no card, no write); the CHANGE goes through the settings
@@ -44071,6 +44315,9 @@ READ_ONLY_INTENTS = frozenset({
     # The saved-cloud-lessons question reads one file; its change intent
     # ("cloud_lessons_change") is absent on purpose - it writes.
     "cloud_lessons",
+    # The playbook list reads the notebook; "playbook_change" writes, so it is
+    # absent on purpose.
+    "playbook",
     # The two Wave-9 fixed refusals (2026-11-07): the phone-connect trap's
     # answer and the cloud switch's read-only rule question write nothing, so
     # they may not take away what "cancel that" would undo.

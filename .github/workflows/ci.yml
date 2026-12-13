@@ -1429,6 +1429,8 @@ jobs:
             'test_picture_text.py',
             'test_places.py',
             'test_plan.py',
+            'test_playbook.py',
+            'test_playbook_split.py',
             'test_power_switch.py',
             'test_private_aloud.py',
             'test_profiles.py',

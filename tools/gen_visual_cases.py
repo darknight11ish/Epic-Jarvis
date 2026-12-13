@@ -19,10 +19,11 @@ ONE source for:
   * the words both apps show, word for word (the desktop's visual-card.js and the
     phone's VisualCards.kt are held to them by visual-card.mjs and
     VisualCardsTest.kt);
-  * worked examples of the four small drawing rules both apps run: where a
+  * worked examples of the five small drawing rules both apps run: where a
     flowchart's steps go (rows, and the order "Next step" walks them), how one
-    step is said in words, the value scale a chart is drawn on, and how a value
-    is said.
+    step is said in words, the value scale a chart is drawn on, how a value
+    is said, and the line a quiz shows after each possible tap (quizzes and
+    step-by-step guides were added 2026-12-12).
 
 The apps check again what the PC already checked. That is not distrust of the
 PC; it is the same rule the widgets keep (tools/gen_widget_cases.py): an app
@@ -60,8 +61,9 @@ V = _load()
 ABOUT = ("Visual cards (the owner's choice of 2026-12-08): the menu and limits of the PC's "
          "checker (backend/jarvis_visuals.py), descriptions it accepts with the checked "
          "description it rebuilds, descriptions it refuses, the words both apps show, and "
-         "worked examples of the four drawing rules (flowchart rows and step order, how a "
-         "step is said, the chart's value scale, how a value is said). Written by tools/gen_visual_cases.py: "
+         "worked examples of the five drawing rules (flowchart rows and step order, how a "
+         "step is said, the chart's value scale, how a value is said, the line a quiz "
+         "shows after a tap). Written by tools/gen_visual_cases.py: "
          "the desktop's visual-card.js and the phone's VisualCards.kt are tested against it.")
 
 WORDS = {
@@ -83,6 +85,18 @@ WORDS = {
     "model_numbers": ("These numbers came from the model's answer, not from your own data. "
                       "Check them before you rely on them."),
     "unreadable": "This picture could not be drawn, so it was left out.",
+    "question_of": "Question {n} of {total}",
+    "right": "Right.",
+    "not_quite": "Not quite.",
+    "the_answer": "The answer:",
+    "your_answer": "Your answer",
+    "right_answer": "Right answer",
+    "next_question": "Next question",
+    "see_score": "See your score",
+    "score": "You got {n} of {total} right.",
+    "try_again": "Try again",
+    "pick_an_answer": "Tap an answer to check it.",
+    "not_saved": "Your answers stay on this screen and are not saved.",
 }
 
 # ── The three drawing rules, in Python, so the worked examples have ONE author ──
@@ -145,6 +159,24 @@ def chart_scale(visual):
     return {"lo": lo, "hi": hi}
 
 
+def quiz_line(question, picked):
+    """The line a quiz shows once a choice is tapped, said in words so colour is
+    never the only sign: "Right." for the right choice, otherwise "Not quite. The
+    answer: <the right choice>." (no second full stop when the choice already
+    ends in ".", "?" or "!"). Then the explanation, if the question has one,
+    after a space. Nothing about the tap is kept."""
+    if picked == question["answer"]:
+        out = WORDS["right"]
+    else:
+        answer = question["choices"][question["answer"]]
+        out = f"{WORDS['not_quite']} {WORDS['the_answer']} {answer}"
+        if answer[-1] not in ".?!":
+            out += "."
+    if question.get("explain"):
+        out += " " + question["explain"]
+    return out
+
+
 def value_words(value, unit=""):
     """How a value is said: rounded to hundredths (half away from zero, worked in
     whole hundredths so every app gets the same digits), no trailing zeros, a
@@ -190,13 +222,30 @@ BRANCHY = {"type": "flowchart", "title": "Two ways in",
            "edges": [{"from": "n1", "to": "n3"}, {"from": "n2", "to": "n3"},
                      {"from": "n8", "to": "n9"}, {"from": "n9", "to": "n8"}]}
 ONE = {"type": "flowchart", "title": "Just one", "nodes": [{"id": "n1", "text": "Breathe"}], "edges": []}
+QUIZ = {"type": "quiz", "title": "Capitals",
+        "questions": [{"question": "What is the capital of France?",
+                       "choices": ["Paris", "Lyon", "Nice"], "answer": 0,
+                       "explain": "Paris has been the capital for centuries."},
+                      {"question": "And of Japan?", "choices": ["Osaka", "Tokyo"], "answer": 1}]}
+QUIZ_ONE = {"type": "quiz", "title": "One question",
+            "questions": [{"question": "Is water wet?", "choices": ["Yes", "No", "It depends", "Ask me again?"],
+                           "answer": 3, "explain": ""}]}
+STEPS = {"type": "steps", "title": "Make tea",
+         "steps": [{"text": "Boil the water"},
+                   {"text": "Add the tea bag", "detail": "One bag for each cup."},
+                   {"text": "Wait three minutes", "detail": ""},
+                   {"text": "Take the bag out"}]}
+STEPS_TWO = {"type": "steps", "title": "Two steps", "steps": [{"text": "First"}, {"text": "Second"}]}
 CLEANED = {"type": "flashcards", "title": "  a<b>  title  with\tspaces  ",
            "cards": [{"front": "x" * 200, "back": "line one\nline two"}]}
 
 ACCEPTED = (("flashcards", FC), ("bar chart", BAR), ("line chart with a negative", LINE),
             ("flat chart", FLAT), ("flowchart with a loop back", FLOW),
             ("flowchart with two starts and a loop nothing reaches", BRANCHY),
-            ("one-step flowchart", ONE), ("text the checker cleans and cuts", CLEANED))
+            ("one-step flowchart", ONE), ("text the checker cleans and cuts", CLEANED),
+            ("quiz with and without an explanation", QUIZ),
+            ("quiz of one question with four choices and an empty explanation", QUIZ_ONE),
+            ("step-by-step guide with details", STEPS), ("two-step guide", STEPS_TWO))
 
 REFUSED = (
     ("an unknown type", {**FC, "type": "html"}),
@@ -226,6 +275,26 @@ REFUSED = (
      {**ONE, "nodes": [{"id": "n1", "text": "a"}, {"id": "n2", "text": "b"}],
       "edges": [{"from": "n1", "to": "n2"}, {"from": "n2", "to": "n1"}]}),
     ("not an object", [1]),
+    ("a quiz choice alone", {**QUIZ, "questions": [{"question": "q", "choices": ["a"], "answer": 0}]}),
+    ("five quiz choices", {**QUIZ, "questions": [{"question": "q", "choices": list("abcde"), "answer": 0}]}),
+    ("a quiz choice twice", {**QUIZ, "questions": [{"question": "q", "choices": ["Paris", "paris "], "answer": 0}]}),
+    ("an answer past the choices", {**QUIZ, "questions": [{"question": "q", "choices": ["a", "b"], "answer": 2}]}),
+    ("a negative answer", {**QUIZ, "questions": [{"question": "q", "choices": ["a", "b"], "answer": -1}]}),
+    ("a true for an answer", {**QUIZ, "questions": [{"question": "q", "choices": ["a", "b"], "answer": True}]}),
+    ("an answer as text", {**QUIZ, "questions": [{"question": "q", "choices": ["a", "b"], "answer": "a"}]}),
+    ("an answer with a fraction", {**QUIZ, "questions": [{"question": "q", "choices": ["a", "b"], "answer": 0.5}]}),
+    ("a question with no answer", {**QUIZ, "questions": [{"question": "q", "choices": ["a", "b"]}]}),
+    ("an unknown question key", {**QUIZ, "questions": [{"question": "q", "choices": ["a", "b"], "answer": 0,
+                                                        "hint": "x"}]}),
+    ("a web address in a choice", {**QUIZ, "questions": [{"question": "q", "choices": ["a", "evil.com"],
+                                                          "answer": 0}]}),
+    ("no questions", {**QUIZ, "questions": []}),
+    ("11 questions", {**QUIZ, "questions": [{"question": "q", "choices": ["a", "b"], "answer": 0}] * 11}),
+    ("a guide of one step", {**STEPS, "steps": [{"text": "a"}]}),
+    ("a guide of 13 steps", {**STEPS, "steps": [{"text": "a"}] * 13}),
+    ("an empty step", {**STEPS_TWO, "steps": [{"text": "a"}, {"text": "  "}]}),
+    ("an unknown step key", {**STEPS_TWO, "steps": [{"text": "a"}, {"text": "b", "link": "x"}]}),
+    ("a step that is not an object", {**STEPS_TWO, "steps": [{"text": "a"}, "b"]}),
 )
 
 VALUE_EXAMPLES = ((7.5, "hours"), (6, "hours"), (8.25, ""), (-120, ""), (1250, "steps"),
@@ -245,6 +314,9 @@ def render() -> str:
             row["scale"] = chart_scale(checked)
             row["value_words"] = [value_words(p["value"], checked.get("unit", ""))
                                   for p in checked["points"]]
+        if checked["type"] == "quiz":
+            row["quiz_lines"] = [[quiz_line(q, i) for i in range(len(q["choices"]))]
+                                 for q in checked["questions"]]
         accepted.append(row)
     refused = []
     for name, obj in REFUSED:
@@ -267,6 +339,10 @@ def render() -> str:
                 "back": V.MAX_BACK, "unit": V.MAX_UNIT, "cards": V.MAX_CARDS,
                 "points_bar": V.MAX_POINTS_BAR, "points_line": V.MAX_POINTS_LINE,
                 "nodes": V.MAX_NODES, "edges": V.MAX_EDGES, "value": V.MAX_VALUE,
+                "question": V.MAX_QUESTION, "choice": V.MAX_CHOICE, "explain": V.MAX_EXPLAIN,
+                "choices_min": V.MIN_CHOICES, "choices": V.MAX_CHOICES,
+                "questions": V.MAX_QUESTIONS, "step": V.MAX_STEP, "detail": V.MAX_DETAIL,
+                "steps_min": V.MIN_STEPS, "steps": V.MAX_STEPS,
             },
         },
         "words": WORDS,
