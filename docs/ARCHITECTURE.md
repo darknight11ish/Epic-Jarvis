@@ -3101,6 +3101,20 @@ backend routes, in both directions; the rest are listed here only.
   for every real action is unchanged. It is send-only: no reply is read, and approving never happens by
   text. A "commands back" step is not built and needs the owner's go-ahead first. Settings screens for
   it in both apps would land together, not one side first.
+- **Replying to Atlas from a notification is phone-only** (2026-12-12). A finished job's notice on
+  the phone has a Reply box (`net/NotificationReply.kt`, `ScheduleNotifier.replyAction`): the words go
+  to Atlas as a typed chat message, with the notice's title before it tagged "shared", and the notice
+  then says whether it was sent - never Atlas's answer, which stays in the app. It is offered only when
+  the notice is not hidden (App lock, "Hide memory lists", no secure lock), needs the phone unlocked
+  before it runs, and is a chat message, never an answer to a card. The desktop has no such box on
+  purpose: its quick bar is one key away (Alt+Space) on the same screen as the toast, so a reply box
+  in a Windows toast would be a second chat entry for no gain.
+
+- **NFC tags and automation-app triggers are phone-only** (2026-12-12). A tag holding
+  `atlas://do/<name>`, or an intent from Tasker and the like, makes the phone app do one of seven
+  safe things it already does from a shortcut or the widget (`AtlasTriggers.kt`,
+  docs/PHONE-NFC-AND-AUTOMATION.md). The PC has no NFC reader, and its own automation route is the
+  quick bar and the existing local API, so there is nothing to mirror.
 - **Naming the microphone "Hey Atlas" hears you on is phone-only** (2026-12-12). Under "Listen on
   this phone" a line says whether Android routed the wake recorder to the phone's own microphone,
   a wired or USB headset, or a Bluetooth headset (`voice/WakeMic.kt`). It only names the route; the
