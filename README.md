@@ -10,7 +10,7 @@ Your private material stays on your own machine. The everyday model runs on your
 
 It is also **working software with honest gaps**, not a finished product. See [Honest limits](#honest-limits).
 
-**Last refreshed 2026-12-09.**
+**Last refreshed 2026-12-12.**
 
 ## Contents
 
@@ -153,6 +153,7 @@ A short version. [docs/ATLAS-IN-DETAIL.md](docs/ATLAS-IN-DETAIL.md) has the long
 - **Voice:** hands-free **Atlas Live** on the phone, and on the PC a check that a clip is your voice before the words are used. Speech recognition and speech output run locally.
 - **Money and study helpers:** read bank files for spending, and study with flashcards graded without a model.
 - **PC help:** what each graphics card is doing, and why the PC feels slow.
+- **Habits and a mood log:** tick a habit or log a mood from a card in both apps, or just say it in chat ("I did stretching", "log my mood as 4"). No scores, and nothing is learned from them.
 - **Focus presets:** switch the local model for the job from the Presets menu, with optional cloud lanes that are off by default and capped by a monthly spending limit.
 
 The app also answers questions about itself from a generated list of its features (the in-app **Abilities & commands** directory), so the apps cannot drift apart from what they say they can do.
@@ -165,7 +166,7 @@ This project says what is not done. One of its own architecture rules is that **
 - **Voice latency and echo cancellation are not measured on real hardware**, and no phone microphone has been driven for the "Hey Atlas" phone model. Its false-accept rate is unmeasured.
 - **The memory database is not encrypted at rest** (it is plain SQLite behind your Windows account and BitLocker); chat history and backups are encrypted.
 - **The approval gap is narrowed, not closed.** A program written specifically to attack Atlas can still get around it, and a token in Windows Credential Manager can be read by any program running as you.
-- **Some features are built but not reachable yet** (for example habit and mood logs, the accounts view and the storage scan have no screen on either app).
+- **A few features are reachable only by chat** (for example the connected-accounts view and the storage cleanup have no screen of their own on either app yet).
 - **Some things are deliberately absent:** no always-on screen watching, no approve-all, no deleting notes, no flight booking, no speech-to-text on the phone, no add-on marketplace.
 - **Setup is not push-button.** It is a self-hosted install with a few PowerShell steps, which is why [docs/INSTALL.md](docs/INSTALL.md) has a "Known rough edges" list.
 

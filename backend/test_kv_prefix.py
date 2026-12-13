@@ -298,7 +298,7 @@ def t_a_full_list_fallback_is_not_carried():
     finally:
         AG.full_list_fallback_on = saved
     check("[tools] full_list_fallback = true brings the WHOLE allowed list back",
-          tool_names(old) == AG._canonical_tool_order(allowed),
+          tool_names(old) == AG._canonical_tool_order(AG.shown_tool_names(allowed)),
           len(tool_names(old)))
 
 

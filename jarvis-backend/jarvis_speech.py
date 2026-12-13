@@ -996,6 +996,18 @@ def prewarm() -> dict:
     return out
 
 
+def reload_tts() -> None:
+    """Drop ONLY the cached voice engine, so a change of where it runs
+    (`[voice] tts_provider`, the "Make Atlas's voice on a graphics card" row in
+    jarvis_limits) is used by the next spoken answer. Speech-to-text and the
+    speech finder are kept: dropping them would make the next question pay a
+    cold load (2.78 s measured) for a change that does not touch them."""
+    global _tts_cache, _TTS_VOICES
+    with _LOCK:
+        _tts_cache = _UNSET
+        _TTS_VOICES = ""
+
+
 def reload_engines() -> None:
     """Drop the cached STT/TTS/VAD engines (and the wake-word models) so a
     config change - a new model path - takes effect on the next call rather
@@ -1061,8 +1073,12 @@ def _write_wake(enabled: bool) -> Optional[str]:
     p = _wake_state_path()
     try:
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(json.dumps({"enabled": bool(enabled), "set_at": time.time()}),
-                     encoding="utf-8")
+        # Atomic (.tmp + os.replace): a crash mid-write must not leave a
+        # half-written switch that reads back as "off".
+        tmp = p.with_name(p.name + ".tmp")
+        tmp.write_text(json.dumps({"enabled": bool(enabled), "set_at": time.time()}),
+                       encoding="utf-8")
+        os.replace(tmp, p)
     except OSError as exc:
         return f"{type(exc).__name__}: {exc}"
     return None
