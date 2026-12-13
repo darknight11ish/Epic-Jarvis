@@ -44247,6 +44247,9 @@ _ADDING_INTENTS = frozenset({
 })
 
 READ_ONLY_INTENTS = frozenset({
+    # "Repeat that" and "carry on" (2026-12-13, Atlas Live): both only read the
+    # conversation the app sent and say part of the last answer again.
+    "repeat_answer", "carry_on",
     # A "did you mean" question only asks; the picks are their own intents.
     "did_you_mean",
     # The preset advisor's question (2026-12-10): reads the task and the preset
@@ -45389,6 +45392,153 @@ def answer(text, *, sched=None, now: Optional[float] = None,
 
 
 # --------------------------------------------------------------------------
+#   "Repeat that" and "carry on" after a cut-off (2026-12-13, Atlas Live)
+# --------------------------------------------------------------------------
+# The owner asked for Atlas Live to talk "to the point of Gemini Live, complete
+# with interruptions, and more". Two things a person says right after cutting a
+# voice answer off used to reach the model, which re-wrote the answer instead
+# of saying it again:
+#
+#   * "repeat that" / "say that again" / "what did you say" - the LAST answer in
+#     this conversation, word for word;
+#   * "carry on" / "go on" / "what were you saying" - the rest of the last
+#     answer from the sentence the owner last HEARD. That sentence is the
+#     `interrupted` field the apps already send with the next question after a
+#     cut-off (docs/JARVIS-API.md section 17, 6; VoiceFlow.kt `CutOff`,
+#     voice-flow.js `createCutOff`). Without it "carry on" is not ours: "carry on
+#     with the story" and a plain "continue" go to the model as before.
+#
+# Both only READ the messages the app sent with this turn: nothing is written,
+# no model runs, and the whole sentence must match. A private chat is left to
+# the model, the same as every other read here.
+_REPLAY_LEAD = re.compile(r"^(?:(?:hey|hi|ok|okay|alright|all right|so|well|um|uh|er|"
+                          r"sorry|please|atlas|jarvis|yes|yeah|no|oh|right)\b[\s,]*)+")
+_REPLAY_TRAIL = re.compile(r"(?:[\s,]+(?:please|atlas|jarvis|then|for me|sorry))+$")
+REPEAT_PHRASES = frozenset({
+    "repeat that", "repeat", "repeat it", "repeat yourself", "repeat that again",
+    "say that again", "say it again", "say again", "come again", "once more", "repeat the answer",
+    "repeat your answer", "repeat what you said", "repeat what you just said",
+    "say that", "say it", "say what you said", "say what you just said",
+    "can you repeat that", "could you repeat that", "can you say that", "could you say that",
+    "what did you say", "what did you just say", "what was that", "come again",
+    "pardon", "pardon me", "i didn't catch that", "i didn't hear that",
+    "i missed that", "i missed what you said",
+})
+CARRY_ON_PHRASES = frozenset({
+    "carry on", "go on", "keep going", "continue", "go ahead", "you can carry on",
+    "you can go on", "you can continue", "what were you saying", "you were saying",
+    "where were you", "where was i", "finish what you were saying",
+    "finish your answer", "finish your sentence", "keep talking", "resume",
+    "go on with what you were saying", "carry on with what you were saying",
+    "carry on where you left off", "continue where you left off",
+    "pick up where you left off",
+})
+REPEAT_NOTHING = "There's nothing for me to repeat yet in this chat."
+CARRY_ON_END = "That was the end of my answer."
+
+
+def _replay_words(text) -> str:
+    t = str(text or "").lower().replace("\u2019", "'").replace("\u2018", "'")
+    t = re.sub(r"[^a-z0-9' ]+", " ", t)
+    t = " ".join(t.split()).strip("' ")
+    prev = None
+    while prev != t:
+        prev = t
+        t = _REPLAY_LEAD.sub("", t).strip()
+        t = _REPLAY_TRAIL.sub("", t).strip()
+    return t
+
+
+def _message_words(message) -> str:
+    """A message's own words: a string content, or the text parts of a list."""
+    content = message.get("content") if isinstance(message, dict) else None
+    if isinstance(content, str):
+        return content.strip()
+    if isinstance(content, list):
+        parts = [str(p.get("text") or "") for p in content
+                 if isinstance(p, dict) and p.get("type") in (None, "text")]
+        return "\n".join(x for x in parts if x).strip()
+    return ""
+
+
+def _last_answer_and_cut(messages):
+    """(the last answer's words, where the owner cut it off) from the messages
+    the app sent: the newest assistant message BEFORE the newest user message,
+    and that user message's `interrupted` field. ("", "") when there is none."""
+    if not isinstance(messages, list):
+        return "", ""
+    newest = None
+    for i in range(len(messages) - 1, -1, -1):
+        m = messages[i]
+        if isinstance(m, dict) and m.get("role") == "user":
+            newest = i
+            break
+    if newest is None:
+        return "", ""
+    cut = messages[newest].get("interrupted")
+    cut = cut.strip() if isinstance(cut, str) else ""
+    for m in reversed(messages[:newest]):
+        if isinstance(m, dict) and m.get("role") == "assistant":
+            words = _message_words(m)
+            if words:
+                return words, cut
+    return "", cut
+
+
+def rest_after(answer: str, heard: str) -> Optional[str]:
+    """The part of `answer` after the sentence `heard`, or None when `heard`
+    cannot be found in it. Spaces and line breaks are compared loosely. A
+    `heard` the app shortened (it ends in "..." or is long) is found by its
+    whole words, and the rest starts after the end of that sentence."""
+    said = str(heard or "").strip()
+    shortened = re.search(r"(?:\.\.\.|\u2026)$", said) is not None
+    said = re.sub(r"(?:\.\.\.|\u2026)+$", "", said).strip()
+    if not said or not answer:
+        return None
+    words = said.split()
+    if shortened and len(words) > 1:
+        words = words[:-1]          # the last word may be cut in half
+    pattern = r"\s+".join(re.escape(w) for w in words)
+    m = re.search(pattern, answer, flags=re.I)
+    if m is None and not shortened and len(said) > 40:
+        shortened = True
+        head = said[:40].rsplit(" ", 1)[0].split()
+        pattern = r"\s+".join(re.escape(w) for w in head)
+        m = re.search(pattern, answer, flags=re.I) if head else None
+    if m is None:
+        return None
+    if not shortened:
+        return answer[m.end():].strip()
+    # Run on to the end of that sentence.
+    tail = answer[m.end():]
+    stop = re.search(r"[.!?\u2026][\"')\]\u201d\u2019]*(?=\s|$)", tail)
+    return tail[stop.end():].strip() if stop else ""
+
+
+def replay(text, messages, *, private: bool = False) -> Optional[Result]:
+    """ "Repeat that" or "carry on" (see above), or None when the sentence is
+    not one of them (or a private chat, or "carry on" with no cut-off)."""
+    if private:
+        return None
+    said = _replay_words(text)
+    if said in REPEAT_PHRASES:
+        last, _cut = _last_answer_and_cut(messages)
+        return Result(last or REPEAT_NOTHING, "repeat_answer")
+    if said in CARRY_ON_PHRASES:
+        last, cut = _last_answer_and_cut(messages)
+        if not last or not cut:
+            return None
+        rest = rest_after(last, cut)
+        if rest is None:
+            return None
+        rest = rest.lstrip(" \t\r\n,;:")
+        # The heard sentence may end in its own closing quote or bracket.
+        rest = re.sub(r"^[\"')\]\u201d\u2019]+\s*", "", rest)
+        return Result(rest or CARRY_ON_END, "carry_on")
+    return None
+
+
+# --------------------------------------------------------------------------
 #   "Did you mean ...?" for a near-miss command (2026-12-12, chat gaps item 5)
 # --------------------------------------------------------------------------
 # A typo or a slightly different wording of a command the fast path knows used to
@@ -45450,6 +45600,11 @@ def _answer_one(text, *, sched=None, now: Optional[float] = None,
     `_live_body` in `answer_turn`, and used only for a carded setting change's
     one calm line."""
     now = time.time() if now is None else now
+    # "Repeat that" / "carry on" (2026-12-13): the last answer again, or its
+    # rest after where the owner cut it off. Reads only; see `replay`.
+    _again = replay(text, messages, private=private)
+    if _again is not None:
+        return _again
     # Chat co-creation of a personality (2026-10-25, jarvis_personality_creator.py):
     # "make me a personality like ..." drafts it with the LOCAL model in the
     # conversation; "save it" stores it through jarvis_manner's own save path.
