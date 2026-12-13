@@ -22,8 +22,8 @@
  * Pure: no DOM, no Tauri - so node can run it (tests/look-rules.mjs).
  */
 
-export const TITLE = "Jarvis is watching";
-export const PAUSED_TITLE = "Jarvis is watching - paused";
+export const TITLE = "Atlas is watching";
+export const PAUSED_TITLE = "Atlas is watching - paused";
 export const ENDED_TITLE = "Watching ended";
 export const STOP = "Stop watching";
 export const MORE = "20 more minutes";
