@@ -965,6 +965,13 @@ def t_the_shared_self_code_rule_matches_the_draft_rule():
         got = bool(M.self_code_refusal("backend/test_alpha.py", change))
         check(f"an existing-test rule for change {change}: refused={refused}",
               got == refused, M.self_code_refusal("backend/test_alpha.py", change))
+    for path in ("tools/tool_eval/sealed/cases.json", "tools/tool_eval/sealed/new_case.json",
+                 "tools/tool_eval/sealed_eval.py", "tools/tool_eval/sealed_guard.py"):
+        for change in ("A", "M", "D", "R"):
+            check(f"sealed {path} ({change}) is refused",
+                  "sealed test set" in M.self_code_refusal(path, change))
+    check("a note beside the sealed set is not sealed",
+          M.self_code_refusal("tools/tool_eval/sealed_cases_notes.md") == "")
     check("an ordinary file is allowed", M.self_code_refusal("backend/jarvis_alpha.py") == "")
     check("the refusal is plain words with no code jargon",
           "Atlas never changes" in M.self_code_refusal("backend/jarvis_gate.py"))
