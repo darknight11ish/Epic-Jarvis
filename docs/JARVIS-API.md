@@ -43256,3 +43256,10 @@ The PC does the speech-to-text on the whole clip and answers with words only; th
 box and are never a chat turn. At most 8 pieces and 60 seconds in all. Nothing is stored on the
 phone's disk, and nothing is sent until that tap.
 
+
+## Think harder and try again (2026-12-13)
+
+No new route. Under a local answer that fails its quick check (blank, cut off, stuck repeating, or "I can't answer that"), both apps now show **Think harder and try again** first, once per question, before any cloud offer. The tap sends the SAME question to `POST /api/chat` again with `"think": true`, the one-question thinking field the phone's Think key already sends (`jarvis_thinking.asked_for_this_turn`). Nothing leaves the PC and `cloud_yes` is never sent. An answer that was already asked with thinking on does not get the button again, so the next step is the cloud offer.
+
+- **Desktop:** `#think-again-try` under the answer (`main.js` `thinkAgain()`, `stream_chat`'s `think` argument, `commands.rs` `add_chat_think`). **Phone:** `CloudCheck.THINK_AGAIN` under the reply (`ChatSession.thinkAgainForLast`). The HUD page does not have it yet.
+- **Tests:** `jarvis-desktop/tests/cloud-check.mjs`, `commands.rs` `think_rides_only_when_asked`, `CloudCheckTest.kt`. **Not field-tested**, and the phone half was not compiled where it was written.

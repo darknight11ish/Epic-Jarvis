@@ -1504,15 +1504,6 @@ class ChatSession(
     }
 
     /**
-     * The owner's yes to [CloudOffer]'s "Try the cloud model" - the same
-     * shape as [retryLast]: the same words, tag and shared text, as a new
-     * [send], this time with `cloudYes = true`. A genuinely new turn, not a
-     * replacement - the old answer stays on screen until this one streams
-     * in over it, same as any other question. False when there is nothing
-     * to ask again (a new conversation was started since the offer, or the
-     * owner already moved on to a different question).
-     */
-    /**
      * "Think harder and try again" (2026-12-12): the SAME question, asked again
      * on this PC with thinking on for that one question ([Thinking.ONE_SHOT]).
      * Nothing leaves the PC. False when there is nothing to ask again.
@@ -1524,6 +1515,15 @@ class ChatSession(
         return true
     }
 
+    /**
+     * The owner's yes to [CloudOffer]'s "Try the cloud model" - the same
+     * shape as [retryLast]: the same words, tag and shared text, as a new
+     * [send], this time with `cloudYes = true`. A genuinely new turn, not a
+     * replacement - the old answer stays on screen until this one streams
+     * in over it, same as any other question. False when there is nothing
+     * to ask again (a new conversation was started since the offer, or the
+     * owner already moved on to a different question).
+     */
     suspend fun tryCloudForLast(): Boolean {
         val (message, provenance, shared) = lastAsked ?: return false
         // The quiet offer sends the failed local answer back for the PC's own
