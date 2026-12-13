@@ -841,7 +841,8 @@ def asking_answer_is_the_pages_own_rows():
     check("it says where the full list is",
           '"What asks first"' in reply and "Settings" in reply)
     # It must not be a made-up "all tools ask": the page says some do not.
-    check("it does not claim every action asks", len(want) < 136, str(len(want)))
+    every = [row for group in view.get("groups") or () for row in group.get("rows") or ()]
+    check("it does not claim every action asks", len(want) < len(every), f"{len(want)} of {len(every)}")
 
 
 # ---------------------------------------------------------------------------
