@@ -2066,6 +2066,56 @@ JOB_PAGE_READ_RISK = Repair(
 )
 
 
+#: Turning a recording into a transcript file (jarvis_transcripts.py, 2026-12-12):
+#: the `my_files` tool's `transcribe` is asked under `recording_transcript_write`.
+#: Three rows, all copied from the published base's end-of-file block; a live
+#: install predates them, and without them the card would read as an
+#: unclassified action that leaves the PC and a denial would offer a standing "no".
+TRANSCRIPT_TOOL_ACTION = Repair(
+    name="transcript-tool-action",
+    filename="jarvis_gate.py",
+    probes=('"recording_transcript_write": "recording_transcript_write"',),
+    anchor="_TOOL_ACTIONS: dict[str, str] = {\n",
+    replace_with=(
+        "_TOOL_ACTIONS: dict[str, str] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-12): the transcript write\n"
+        "    # maps to itself. Copied from jarvis-backend/jarvis_gate.py.\n"
+        '    "recording_transcript_write": "recording_transcript_write",\n'
+    ),
+    why="without the mapping the transcribe action resolves to unclassified_tool",
+)
+
+TRANSCRIPT_RISK = Repair(
+    name="transcript-risk",
+    filename="jarvis_gate.py",
+    probes=('"recording_transcript_write": ("yes", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-12): a recording's transcript.\n"
+        "    # Copied from jarvis-backend/jarvis_gate.py byte for byte.\n"
+        '    "recording_transcript_write": ("yes", "local", "turns the speech in one recording into words on this PC and saves them as ONE new transcript file beside it; the recording is not changed, no existing file is overwritten (a new name is used instead), nothing is sent anywhere, and the new file can be deleted again, which is the whole change"),\n'
+    ),
+    why="without this row a local, reversible file write is classified as an "
+        "unclassified action that leaves the PC, so its card demands Windows Hello",
+)
+
+TRANSCRIPT_NO_RULE = Repair(
+    name="transcript-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"recording_transcript_write",  # jarvis_transcripts.py acts only on tier "ask"',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-12): a denied transcript card\n"
+        "    # answers that one recording, never a standing rule.\n"
+        '    "recording_transcript_write",  # jarvis_transcripts.py acts only on tier "ask": ONE card per recording; a denial answers that recording, never a standing rule (2026-12-12)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing "
+        "rule that stops Atlas ever offering to make a transcript again",
+)
+
+
 REPAIRS = {r.name: r for r in (JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,
@@ -2078,6 +2128,7 @@ REPAIRS = {r.name: r for r in (JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESS
                               PRICE_RADAR_RISK, PRICE_RADAR_NO_RULE,
                               PRODUCT_CHECK_ENABLE_RISK, PRODUCT_CHECK_ENABLE_NO_RULE,
                               OFFICE_FILE_TOOL_ACTION, OFFICE_FILE_RISK, OFFICE_FILE_NO_RULE,
+                              TRANSCRIPT_TOOL_ACTION, TRANSCRIPT_RISK, TRANSCRIPT_NO_RULE,
                               LOCK_FILE_RISK, LOCK_FILE_NO_RULE,
                               UPLOAD_CARD_ROWS,
                               GATE_TOOL_ACTIONS, VAULT_TOOL_ACTIONS,

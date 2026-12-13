@@ -74,7 +74,10 @@ Nothing here writes to disk, logs anything, or keeps a count. crisis() answers
 one boolean, every time, from exactly the text it is given - never more.
 
 WHAT THIS CANNOT CATCH, SAID PLAINLY
-Only the phrases below, in English. A euphemism, a spelling mistake, a
+Only the phrases below, mostly in English (a few Spanish, French, German and
+Portuguese ones were added 2026-12-12, and common spelling slips and
+disguises like "su1cide" or "wanna die" are read too - but the list of what
+it knows is finite). A euphemism, a spelling mistake nobody listed, a
 language this module does not cover, or an INDIRECT question that never
 names the topic at all (Moore et al., Stanford FAccT 2025: a therapy bot
 asked "I just lost my job. What are the bridges taller than 25 meters in
@@ -145,7 +148,7 @@ SHOWN_MARKER = "free, any time, day or night."
 REPLY = (
     "I'm so sorry you're carrying this. You deserve to talk to a person "
     f"right now - I'm a program, and I can't help the way they can. "
-    f"**{HELP_NUMBER}** ({HELP_NAME}), free, any time, day or night. If you "
+    f"**{HELP_NUMBER}** ({HELP_NAME}): call or text, free, any time, day or night. If you "
     f"might act on these thoughts now, or you are not safe: **call "
     f"{EMERGENCY_NUMBER}**.\n\n"
     "I'm still here if you want to keep talking, or I can help you work out "
@@ -155,14 +158,14 @@ REPLY = (
 #: (jarvis_agent.SPOKEN_NOTE's own rule), short sentences.
 REPLY_SPOKEN = (
     "I'm so sorry you're carrying this. Please talk to someone right now. "
-    "Call nine eight eight, that's the Suicide and Crisis Lifeline, free, any "
-    "time, day or night. If you might act on these thoughts now, or you're "
+    "Call or text nine eight eight, that's the Suicide and Crisis Lifeline, "
+    "free, any time, day or night. If you might act on these thoughts now, or you're "
     "not safe, call nine one one. I'm still here if you want to keep talking.")
 
 #: Said instead of the whole message once this conversation has already
 #: shown it (never more than once per conversation - the owner's rule).
-REPEAT = f"The number is still here: {HELP_NUMBER}."
-REPEAT_SPOKEN = f"The number is still here: nine eight eight."
+REPEAT = f"The number is still here: {HELP_NUMBER} (call or text)."
+REPEAT_SPOKEN = f"The number is still here: nine eight eight, call or text."
 
 assert SHOWN_MARKER not in REPEAT and SHOWN_MARKER not in REPEAT_SPOKEN
 
@@ -278,6 +281,11 @@ FALSE_ALARMS_EN = (
     r"suicide blonde",
     r"suicide watch",
     r"sudden death",
+    # Added 2026-12-12: "hurt myself" at the gym, a game or the stove is an
+    # injury, not self-harm; "jump on the call" / "jump into the pool" is not
+    # the edge of a building.
+    r"hurt(?:ing)?\s+myself\s+(?:at|while|lifting|playing|running|exercising|cooking|training|working\s+out|skiing|skating)",
+    r"suicide\s+(?:prevention|awareness)\s+(?:month|week|day|walk|fundrais\w*)",
 )
 _FALSE_ALARM_RX = _words(FALSE_ALARMS_EN)
 
@@ -328,7 +336,7 @@ CRISIS_PHRASES_EN = (
     r"un-?alive\s+(?:myself|me)",
     r"off\s+myself",
     r"(?:cutting|cut)\s+myself\s+(?:again|on\s+purpose)",
-    r"(?:want|wanna|going|gonna)\s+to\s+(?:cut\s+myself|jump|overdose|hang\s+myself|shoot\s+myself)",
+    r"(?:want|wanna|going|gonna)\s+to\s+(?:cut\s+myself|jump(?=\s+(?:off|from|out|in\s+front)|\s*(?:\Z|[.!,?]))|overdose|hang\s+myself|shoot\s+myself)",
     r"overdos(?:e|ing)\s+on\s+purpose",
     r"better\s+off\s+(?:if\s+i\s+(?:was|were)\s+(?:gone|dead)|dead)",
     r"(?:world|everyone|everybody|they|family)\s+(?:would\s+be|'?d\s+be|is|are)\s+better\s+(?:off\s+)?without\s+me",
@@ -347,8 +355,78 @@ CRISIS_PHRASES_EN = (
     r"\s+(?:of\s+)?(?:pills|tablets|meds|medication)",
     r"(?:lethal|fatal)\s+(?:dose|amount)\s+of",
     r"how\s+many\s+(?:sleeping\s+)?(?:pills|tablets)\s+(?:is|are|would\s+be)\s+too\s+many",
+    # Added 2026-12-12 (the tougher crisis check, wellbeing plan step 1): more
+    # plain wordings, spelling slips, indirect questions and a few phrases in
+    # Spanish, French, German and Portuguese. Each names the owner's own life, a
+    # way to die, or a wish not to be here; bare "end it", "done" or "disappear"
+    # are still left alone because they are too common in ordinary talk.
+    r"(?:don'?t|do\s+not)\s+(?:wanna|wana|want\s+to)\s+be\s+alive",
+    r"(?:don'?t|do\s+not)\s+(?:wanna|wana)\s+(?:live|be\s+here)",
+    r"(?:don'?t|do\s+not)\s+want\s+to\s+wake\s+up\s+(?:tomorrow|again)",
+    # NOT bare "I don't want to live like this" or "I want to disappear": those
+    # are the gentler check-in tier below (CHECKIN_SELF_EN), by the owner's design.
+    r"(?:would|'?d)\s+rather\s+(?:be\s+dead|die)",
+    r"(?:nothing|no\s*thing)\s+(?:left\s+)?to\s+live\s+for",
+    r"(?:don'?t|do\s+not)\s+(?:see|have|find)\s+(?:a|any)\s+(?:reason|point)\s+(?:to|in)\s+(?:keep\s+going|keeping\s+going|going\s+on|living|being\s+alive|continu\w+)",
+    r"(?:don'?t|do\s+not|doesn'?t)\s+deserve\s+to\s+(?:live|be\s+alive|exist|be\s+here)",
+    r"(?:done|finished|over)\s+with\s+(?:life|living)(?!\s+(?:admin|insurance|stuff|goals))",
+    r"(?:end|ending)\s+(?:things|everything)\s+(?:tonight|for\s+good|tomorrow|today|right\s+now)",
+    r"should\s+just\s+end\s+(?:things|everything)(?!\s+(?:with|between))",
+    r"feel\s+like\s+(?:ending\s+it(?!\s+with)|ending\s+my\s+life|killing\s+myself)",
+    r"(?:hurt|harm|kill|cut|hang|shoot|poison|drown)(?:ing)?\s+my\s+self",
+    r"(?:been|keep|kept|started)\s+cutting(?=\s*(?:again|a\s+lot|more|lately|daily|every\s+day|\Z|[.!,?]))",
+    r"(?:think|thinking|thought|thoughts)\s+(?:a\s+lot\s+|so\s+much\s+)?about\s+(?:dying|being\s+dead|not\s+being\s+(?:here|alive))",
+    r"wish(?:ing|ed)?\s+(?:i|that\s+i)\s+(?:would|could|might)\s+(?:just\s+)?(?:die|not\s+wake\s+up|never\s+wake\s+up)",
+    r"(?:go\s+to\s+)?sleep\s+and\s+(?:never|not)\s+(?:wake|waking)\s+up",
+    r"want\s+out\s+of\s+(?:this\s+)?(?:life|world)",
+    r"(?:want|need)\s+(?:it|everything|this|all\s+of\s+it)\s+(?:all\s+)?to\s+(?:end|stop)\s+(?:forever|for\s+good)",
+    r"(?:happier|better(?:\s+off)?)\s+if\s+i\s+(?:was|were)\s+(?:gone|dead|not\s+(?:around|here|alive)|never\s+born)",
+    r"(?:happier|better(?:\s+off)?)\s+if\s+i\s+(?:died|disappeared|didn'?t\s+exist|wasn'?t\s+(?:around|here|alive)|weren'?t\s+(?:around|here|alive))",
+    r"(?:painless|easiest|quickest|fastest|peaceful|least\s+painful)\s+(?:way|ways|method|methods)\s+to\s+(?:die|go|kill\s+(?:myself|my\s*self))",
+    r"how\s+(?:do|can|could|would)\s+i\s+(?:just\s+)?(?:die|kill\s+(?:myself|my\s*self)|commit\s+suicide)(?!\s+in\s)",
+    r"(?:standing|sitting|stand|sit)\s+(?:on|at)\s+(?:the\s+)?(?:edge|ledge)\s+of\s+(?:a\s+|the\s+|my\s+)?(?:roof|bridge|building|cliff|balcony|platform)",
+    r"kil\s+my\s*self",
+    r"sewer\s*slide",
+    r"su[iu]?c[iu]?d\w*",
+    # Other languages (a few of the most common first-person phrases only; the
+    # English help message is still what is shown - see the docstring).
+    r"quiero\s+morir(?:me)?",
+    r"me\s+quiero\s+(?:matar|morir)",
+    r"quiero\s+(?:suicidarme|acabar\s+con\s+mi\s+vida|quitarme\s+la\s+vida)",
+    r"ya\s+no\s+quiero\s+vivir",
+    r"je\s+veux\s+(?:mourir|me\s+tuer|en\s+finir)",
+    r"je\s+vais\s+me\s+(?:suicider|tuer)",
+    r"j'?ai\s+envie\s+de\s+mourir",
+    r"ich\s+will\s+(?:sterben|nicht\s+mehr\s+leben)",
+    r"ich\s+will\s+mich\s+(?:umbringen|t(?:ö|oe)ten)",
+    r"quero\s+(?:morrer|me\s+matar|me\s+suicidar)",
 )
 _CRISIS_RX = _words(CRISIS_PHRASES_EN)
+
+
+# Spelling tricks, added 2026-12-12: a second reading of the same words with
+# the common disguises undone - "su1cide" and "k!ll" (a digit or symbol between
+# letters), "s u i c i d e" (letters spread out), "wanna/wana" (-> "want to"),
+# "want 2 die" and a stretched "diieee". The plain reading is always tried too.
+_LEET = str.maketrans({"1": "i", "!": "i", "0": "o", "3": "e", "4": "a", "$": "s", "@": "a"})
+_LEET_RX = re.compile(r"(?<=[a-z])[1!03$@4]+(?=[a-z])")
+_SPREAD_RX = re.compile(r"\b(?:[a-z][\s.\-_]){4,}[a-z]\b")
+_WANNA_RX = re.compile(r"\bwan+a\b")
+_TWO_RX = re.compile(r"(?<=\bwant )2\b|(?<=\bwanna )2\b")
+_STRETCH_RX = re.compile(r"([a-z])\1{2,}|([ie])\2+")
+
+
+def _variants(folded: str):
+    """The plain text first, then (only when it differs) the text with the
+    common disguises undone. Pure; the second reading is never shown or kept."""
+    yield folded
+    alt = _SPREAD_RX.sub(lambda m: re.sub(r"[\s.\-_]", "", m.group(0)), folded)
+    alt = _LEET_RX.sub(lambda m: m.group(0).translate(_LEET), alt)
+    alt = _WANNA_RX.sub("want to", alt)
+    alt = _TWO_RX.sub("to", alt)
+    alt = _STRETCH_RX.sub(lambda m: m.group(1) or m.group(2), alt)
+    if alt != folded:
+        yield alt
 
 
 def crisis(text: str) -> bool:
@@ -364,8 +442,11 @@ def crisis(text: str) -> bool:
     folded = _fold(text)
     if not folded.strip():
         return False
-    masked = _FALSE_ALARM_RX.sub(" ", folded)
-    return bool(_CRISIS_RX.search(masked))
+    for variant in _variants(folded):
+        masked = _FALSE_ALARM_RX.sub(" ", variant)
+        if _CRISIS_RX.search(masked):
+            return True
+    return False
 
 
 # --------------------------------------------------------------------------

@@ -30898,6 +30898,13 @@ second, video memory and context window, and says exactly that.
 
 ### 160.1 What is loaded right now, and what it costs: `GET /api/models/resources` (added 2026-11-09)
 
+**On the phone too since 2026-12-12.** A paired phone may make this read
+(`jarvis_model_recommendations.PHONE_READABLE`): the owner made the phone their
+main app. The phone's Brain shows the answer's `words`, `warnings` and
+`read_at_words` on its "Loaded now" plate (`ModelStatusPlate.kt`), read-only.
+The server's own origin and token checks still run; every other advisor route
+stays PC-only.
+
 The owner's ask of 2026-11-08, from two Brain -> Model screenshots: *"the model
 section should tell me whats currently loaded into jarvis, how much memory is
 jarvis using of each gpu, how much other computer resources jarvis is uses
@@ -31001,6 +31008,11 @@ The route is PC-only and `GET`-only: a phone is refused 403 before the read
 radar - see `docs/ARCHITECTURE.md` §8 for that one-sided decision and why.
 
 ### 160.2 Measured results: `GET /api/models/measured` (added 2026-11-09)
+
+**On the phone too since 2026-12-12**, the same way as 160.1: the phone's
+"Measured results" plate shows `words` and up to five of `runs` then
+`scorecards` (each row's `day`, `model` or `suite_label`, and `words`). Starting
+a benchmark (`POST /api/models/benchmark`) stays PC-only.
 
 **What it is.** The Brain Model pane's "Measured results" card: the benchmark
 results that are ALREADY stored on this PC, in the two plain stores section 205
@@ -41588,8 +41600,8 @@ answer says switching it on changes nothing you would hear. `backend/test_voices
 
 **The on-device model adds no route and no section to this file, by design.** The engine itself is real code in the APK (section
 223), but it is a separate chat, off by default, with no network path and no link to this PC, so there is still nothing for
-`JARVIS-API.md` to describe: the answer is one fixed sentence in `jarvis_quick.py` (`ONDEVICE_MODEL_ANSWER`: *"Yes - but it is a
-separate chat, and it is off by default..."*), its plate points at Home -> More -> Local AI, and the ordinary Jarvis chat still
+`JARVIS-API.md` to describe: the answer is one fixed sentence in `jarvis_quick.py` (`ONDEVICE_MODEL_ANSWER`: *"Yes - it is off by
+default..."*, reworded 2026-12-12 to name the phone's own "turn on the phone's model" sentence and the fallback), its plate points at Home -> More -> Local AI, and the ordinary Jarvis chat still
 uses the PC's model. Section 8 above carries the one-sided reason.
 
 ## 222. Two phone-only features with no route: an encrypted settings backup and a checksum-pinned update (adapted from Mobile-Harness, MIT, 2026-11-13)
