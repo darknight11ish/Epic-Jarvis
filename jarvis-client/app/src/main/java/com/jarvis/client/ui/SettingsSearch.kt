@@ -196,7 +196,8 @@ object SettingsSearch {
             key = "live", title = "Atlas Live",
             label = "Atlas Live; Live; live conversation; how long Live listens; quiet timer; " +
                 "hold on; give me a minute; keep Live open while thinking; finish talking; " +
-                "pause before answering; say it when Live cannot answer",
+                "pause before answering; say it when Live cannot answer; " +
+                "how Live looks; full screen Live; classic layout",
             // The plate's own first line, from `ui/screens/LimitsPlate.kt`.
             quotes = listOf("How long Atlas Live listens, waits and holds while you talk."),
             source = JUMP + listOf("ui/screens/LimitsPlate.kt"),

@@ -5443,6 +5443,16 @@ phone, the desktop lays out its own window differently, and its Limits card was 
 review; grouping it the same way is a small follow-up if the owner wants it. Nothing is sent
 and no route changes.
 
+**Full-screen Live is the phone's only, on purpose** (2026-12-14, the owner's answer "2A":
+full-screen Live on the phone, as a setting). Settings -> Atlas Live -> "How Live looks" picks
+Full screen (the default) or Classic (`ui/LiveLook.kt`, kept in its own file
+`jarvis_live_look`, which a phone settings backup carries). It is a layout of the phone's Live
+screen only: every button calls what the classic one calls, and the screen before Live starts
+and while Live is on the PC is the classic one either way. **The desktop gets no copy**: it has
+no Live screen to lay out (its Live is the always-on-top badge, `live-badge.html`), and a Live
+window on the PC was a separate option the owner did not pick. Nothing is sent and no route
+changes, so `tools/check_parity.py` has nothing to classify.
+
 **Setting a folder-level restriction by plain chat works on BOTH apps, and nothing new is one-sided** (2026-11-04, the owner's own list of phrasings: *"restrict the folder D:\Photos from Jarvis"*, *"stop Jarvis reading C:\X"*, *"don't let Jarvis touch the folder with my medical scans"*, *"unrestrict D:\Photos"*, *"let Jarvis read that folder again"*, *"what folders are restricted?"*, *"is Jarvis blocked from C:\X?"*). Both apps chat through the same `/api/chat`, which runs the same fast path and the same server-side tool loop, so all seven phrasings reach the same routes from either device with no client change: add and remove raise the list's own `protect_item` / `unprotect_item` card, and the two questions are answered from the real store with no card. What stays the desktop's alone is still only `POST /api/protection/add` (the immediate Settings add), for the reason above. This is deliberately NOT a new entry in §8: there is no new one-sided surface to explain.
 
 
