@@ -993,7 +993,8 @@ def the_two_settings_numbers_reconcile():
     # time and its "switch every time" switch joined (three switches, two named
     # choices), 74 -> 79.
     # 2026-12-14: auto-pick's move-up rule, one more named choice, 79 -> 80.
-    check("the registry's own row count is 80", registry_rows == 80,
+    # 2026-12-14: "keep the next model ready in memory" joined BOOL_SETTINGS, 80 -> 81.
+    check("the registry's own row count is 81", registry_rows == 81,
           str(registry_rows))
     check("the spoken answer names how many of its count are those rows",
           f"{registry_rows} of them are the switches, named choices and numbers" in

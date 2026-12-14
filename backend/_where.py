@@ -1573,6 +1573,11 @@ SHIPPED = (
     # and never written (docs/JARVIS-API.md section 160.2). The same entry
     # follows the recommendations one in the script's $SHIPPED.
     "jarvis_model_resources.py",
+    # Keep the next model ready in memory (2026-12-14, the owner's pick): after
+    # a preset loads, the next likely model's FILE is read into the OS file
+    # cache, never loaded, so only one model runs. Same position as its entry
+    # in the script's $SHIPPED.
+    "jarvis_swap_warm.py",
     # A real two-way Google Calendar (2026-10-28, the owner chose "both at
     # once"): the private iCal link (read-only) or a Google sign-in over a
     # LOOPBACK redirect with PKCE and a checked `state` (read/write), one

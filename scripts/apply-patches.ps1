@@ -2984,6 +2984,10 @@ $SHIPPED = @(
 # `jarvis_bench` already stored and starting no run. Same position as its entry
 # in backend/_where.py's SHIPPED.
 'jarvis_model_resources.py'
+# Keep the next model ready in memory (2026-12-14): reads the next likely
+# model's file into the OS file cache and never loads it. Same position as
+# its entry in backend/_where.py's SHIPPED.
+'jarvis_swap_warm.py'
 # A real two-way Google Calendar (2026-10-28, the owner chose "both at once"):
 # the private iCal link (read-only) or a Google sign-in over a LOOPBACK redirect
 # with PKCE and a checked state (read/write), one active at a time. Its routes

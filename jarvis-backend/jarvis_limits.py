@@ -888,6 +888,19 @@ LIMITS: tuple = (
                "are plainly several steps. 3: also longer writing, summaries and "
                "reviews, and messages over 30 words. Suggestions use the same rule.",
           says=_pick_move_up_says),
+    # KEEP THE NEXT MODEL READY IN MEMORY (the owner's pick, 2026-12-14,
+    # jarvis_swap_warm.py): after a preset loads, the file of the model most
+    # likely next is read into Windows' file cache, so that swap reads memory
+    # instead of the disk. It never loads a model (his rule: one model at a
+    # time, ever) and nothing leaves the PC, so neither direction asks.
+    Limit("swap_warm", "swap_warm", "enabled",
+          "Keep the next model ready in memory", "bool", True, app="both",
+          note="On by default. After a model loads, Atlas reads the file of the model "
+               "you are most likely to switch to next into the PC's normal memory, "
+               "without loading it, so that switch reads memory instead of the disk. "
+               "Only one model ever runs. Windows gives that memory back to any "
+               "program that needs it, and Atlas skips it when free memory is low. "
+               "How many seconds it saves on your PC is not measured yet."),
     # `[jobs].max_jobs_per_tick` - how much Jarvis gets on with at once.
     # Nothing leaves the PC and nothing is spent, so neither direction asks.
     Limit("jobs_per_tick", "jobs", "max_jobs_per_tick", "Jobs at once",

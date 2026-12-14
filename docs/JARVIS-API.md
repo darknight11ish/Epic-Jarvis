@@ -24364,6 +24364,7 @@ no-second-copy reason as the numbers below):
 | `model_pick_pin` | auto-pick's override: 0 lets Atlas choose, 9 always the quick model (Everyday's, the 9B today), 26 always the big model (General's, the 26B today) (`[model_pick].pin`) | neither direction asks - auto-pick's own card already approved the switches | both |
 | `model_pick_idle_minutes` | how long the 26B stays after the last request before a quick request goes back to the 9B: 0, 5, 10, 30 or 60 minutes, 10 by default; 0 goes back on the very next quick request (`[model_pick].idle_minutes`) | neither direction asks | both |
 | `model_pick_move_up` | what auto-pick (and suggest-only) treats as hard enough for the big model: 1 only tasks that are plainly several steps, 2 the usual (two or more asks, a plan, research or a comparison, or over 60 words; the default), 3 more often (also longer writing, summaries and reviews, or over 30 words) (`[model_pick].move_up`) | neither direction asks - auto-pick's own card already approved the switches | both |
+| `swap_warm` | whether, after a preset loads, the next likely model's file (the preset just left, or auto-pick's other model) is read into the PC's file cache without being loaded, so that swap reads memory instead of the disk (`[swap_warm].enabled`, on by default; section 123.6) | neither direction asks - it never loads a model and nothing leaves the PC | both |
 | `jobs_per_tick` | how much Jarvis gets on with at once | neither direction asks | desktop, and the route itself refuses another device |
 | `watch_star_jump` | what counts as news from a watched project | neither direction asks | desktop |
 | `watch_star_floor` | ...but never below this many stars | neither direction asks | desktop |
@@ -24646,6 +24647,23 @@ time to 30 minutes", "turn on switching every time"), with Undo. Both modes ship
   long as the answer comes within five minutes.
 * **The Live smaller-model slider** is a separate setting for Live turns only.
   Auto-pick never moves a Live turn, so the two cannot pull against each other.
+
+### 123.6 Keeping the next model ready in memory (added 2026-12-14)
+
+The owner's pick: "keep the waiting model in normal memory so swaps take
+seconds", under his rule "Only one model should run at once. Ever".
+`jarvis_swap_warm.py`, called from `jarvis_presets._apply_body` after an apply
+that answered `ok`, waits `[swap_warm].delay_s` (20 s) and then, on one
+background thread at Windows background priority, READS the model files of
+the presets most likely next and keeps nothing: the preset that was loaded
+before, and, when the new preset is one of auto-pick's two, the other one. The
+files are found from Ollama's own manifest (`[swap_warm].models_dir`, else
+`OLLAMA_MODELS`, else `~/.ollama/models`). A model is skipped, with the reason
+in words, when its file is missing, when it is the model loaded now, or when it
+does not fit in free memory less `[swap_warm].reserve_gb` (8). It makes no
+network call, so it never asks Ollama to load anything; a newer apply stops a
+read still running. No route was added. The saving in seconds is not measured;
+`docs/field-tests/2026-12-14-small-jobs-and-swaps.md` measures it.
 
 ## 124. Which card draws the pictures, and what the chat does about it
 
