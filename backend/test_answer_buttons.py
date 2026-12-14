@@ -28,13 +28,15 @@ def kind(text, **kw):
 # -- choices ----------------------------------------------------------------
 got = B.buttons_for("Which day works for you?\n- **Tuesday**: the quiet one\n- **Thursday** - busier")
 check("a question then a bold list makes choice buttons, named by the bold words",
-      got == {"kind": "choices", "options": ["Tuesday", "Thursday"]}, got)
+      got == {"kind": "choices", "options": ["Tuesday", "Thursday"], "other": "Something else"}, got)
 got = B.buttons_for("I found two flights.\n1. The 7:15\n2. The 9:40\nWhich one should I hold?")
 check("a numbered list then a question makes choice buttons",
-      got == {"kind": "choices", "options": ["The 7:15", "The 9:40"]}, got)
+      got == {"kind": "choices", "options": ["The 7:15", "The 9:40"], "other": "Something else"}, got)
 check("a list with no question gets nothing", kind("Here they are:\n- a\n- b") is None)
 check("one item is not a choice", kind("Which one?\n- only this") is None)
-check("five items is too many", kind("Which?\n- a\n- b\n- c\n- d\n- e") is None)
+check("seven items is too many", kind("Which?\n- a\n- b\n- c\n- d\n- e\n- f\n- g") is None)
+check("five items is fine since 2026-12-14 (the owner may ask for 5)",
+      kind("Which?\n- a\n- b\n- c\n- d\n- e") == "choices")
 check("a link is never an option",
       kind("Which page?\n- https://a.example\n- https://b.example") is None)
 check("a long item is a paragraph, not a button",
@@ -78,6 +80,80 @@ check("the stream line is an SSE comment with JSON and a blank line after it",
       line.startswith(b": jarvis-buttons ") and line.endswith(b"\n\n")
       and json.loads(line[len(b": jarvis-buttons "):].decode())["kind"] == "confirm", line)
 check("no buttons writes no bytes at all", B.stream_line("The sky is blue.") == b"")
+
+# -- the owner's choices (2026-12-14) ------------------------------------------
+import os
+import tempfile
+_tmp = tempfile.mkdtemp()
+os.environ["JARVIS_CONFIG_DIR"] = _tmp
+check("a fresh install reads the defaults", B.current() == B.DEFAULTS, B.current())
+check("the defaults tell the model nothing at all (same request bytes as before)",
+      B.note_text() == "")
+Q = "Which day?\n- **Tuesday (recommended)**: quiet\n- **Thursday**: busy"
+got = B.buttons_for(Q)
+check("a (recommended) mark is not part of the button's words, and is the pick",
+      got and got["options"] == ["Tuesday", "Thursday"] and got.get("pick") == 0, got)
+check("a mark on two items is no pick at all",
+      "pick" not in (B.buttons_for("Which?\n- a (recommended)\n- b (recommended)") or {}))
+check("'show off' means no buttons at all",
+      B.buttons_for(Q, prefs={**B.DEFAULTS, "show": "off"}) is None)
+check("'only lists of choices' drops yes/no and sliders",
+      B.buttons_for("Should I send it?", prefs={**B.DEFAULTS, "kinds": "choices"}) is None
+      and B.buttons_for("From 1 to 5?", prefs={**B.DEFAULTS, "kinds": "choices"}) is None
+      and kind(Q, prefs={**B.DEFAULTS, "kinds": "choices"}) == "choices")
+check("'no pick' hides the pick", "pick" not in B.buttons_for(Q, prefs={**B.DEFAULTS, "pick": "none"}))
+check("'Something else' can be turned off",
+      "other" not in B.buttons_for(Q, prefs={**B.DEFAULTS, "other": "off"}))
+check("a yes or no never gets 'Something else'", "other" not in B.buttons_for("Should I send it?"))
+check("the layout is passed on only when chosen",
+      B.buttons_for(Q, prefs={**B.DEFAULTS, "layout": "list"}).get("layout") == "list"
+      and "layout" not in B.buttons_for(Q))
+saved = B.save({"count": "three", "detail": "pros and cons", "pick": "mark"})
+check("chat words are saved as the real ids", saved["count"] == "3" and saved["detail"] == "full"
+      and saved["pick"] == "mark", saved)
+note = B.note_text()
+check("a changed count, detail and pick reach the model as one note",
+      "give 3 options" in note and "Pros and Cons" in note and "(recommended)" in note
+      and note.endswith(B._LIST_SHAPE), note)
+check("turning the buttons off also stops the note", B.note_text({**B.current(), "show": "off"}) == "")
+try:
+    B.save({"count": "9"})
+    refused = False
+except ValueError:
+    refused = True
+check("a made-up value is refused in words, never quietly defaulted", refused and B.current()["count"] == "3")
+code, out = B.handle_post(B.STATE_PATH, {"layout": "row"})
+check("POST /api/answer-buttons saves one key and says so in words",
+      code == 200 and out["layout"] == "row" and out["count"] == "3" and out["said"].startswith("Done"), out)
+code, out = B.handle_post(B.STATE_PATH, {"colour": "red"})
+check("an unknown key is a 400 with words", code == 400 and "colour" in out["message"], out)
+code, out = B.handle_get(B.STATE_PATH)
+check("GET lists all eight choices with their words, in order",
+      code == 200 and [x["key"] for x in out["settings"]] == list(B.KEYS)
+      and all(x["choices"] and x["value"] for x in out["settings"]), out)
+check("a damaged file reads as the defaults",
+      (Path(_tmp) / B.FILE_NAME).write_text("{oops", encoding="utf-8") and B.current() == B.DEFAULTS)
+check("the base copy is the same file",
+      (HERE / "jarvis_answer_buttons.py").read_bytes()
+      == (HERE.parent / "jarvis-backend" / "jarvis_answer_buttons.py").read_bytes())
+
+# -- the note reaches the model (jarvis_agent.with_style_note) ------------------
+import jarvis_agent as AG  # noqa: E402
+(Path(_tmp) / B.FILE_NAME).unlink()
+first = [{"role": "system", "content": "rules"}, {"role": "user", "content": "hi"}]
+later = first + [{"role": "assistant", "content": "hello"}, {"role": "user", "content": "plan my day"}]
+check("on the defaults a first question is sent exactly as before",
+      AG.with_style_note(first) == first, AG.with_style_note(first))
+B.save({"count": "2"})
+got = AG.with_style_note(first)
+check("a chosen count reaches even a first question, just before it",
+      len(got) == 3 and "give 2 options" in got[1]["content"] and got[2] == first[1], got)
+got = AG.with_style_note(later)
+check("from the second question on it rides with the layout note, before the question",
+      any("give 2 options" in str(m.get("content")) for m in got[:-1]) and got[-1] == later[-1], got)
+B.save({"show": "off"})
+check("buttons off: nothing reaches the model", AG.with_style_note(first) == first)
+(Path(_tmp) / B.FILE_NAME).unlink()
 
 # -- the hook -------------------------------------------------------------------
 # Read as `ast` nodes, not as text, so a renamed comment cannot turn this red

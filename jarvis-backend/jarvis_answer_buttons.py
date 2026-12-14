@@ -36,13 +36,41 @@ answer and before the stream's last chunk, and writes the line it returns:
 know it skips. A `stream: false` body carries the same object as
 `jarvis_buttons`. A spoken answer and a crisis answer get no buttons.
 
+THE OWNER'S CHOICES (2026-12-14: "Give the toggeable options a lot of
+customization that I can change through talking to atlas chat or in the
+settings. Like average number of options, or details, or more"). Eight
+choices, kept in `answer-buttons.json` beside the other settings and read
+fresh on every answer:
+
+  show     on | off                 whether answers get buttons at all
+  count    auto | 2 | 3 | 4 | 5     how many options Atlas usually offers
+  detail   auto | names | short | full   how much each option says
+  pick     auto | mark | none       whether Atlas puts its own pick first
+  often    auto | less | more       how readily Atlas offers choices
+  other    on | off                 a "Something else" button that opens typing
+  kinds    all | choices            which questions get buttons
+  layout   auto | row | list        side by side, or one under another
+
+Every default adds NOTHING to what the model is sent (`note_text()` is "" until
+the owner changes count, detail, pick or often), so the request bytes are what
+they were before this existed. `GET`/`POST /api/answer-buttons` (served by
+`jarvis_answer_style.install`, the same drop-in, so no patch and no new
+plug-in folder) is what both apps' Settings draw; the chat sentence "set the
+number of answer choices to 3" reaches the same `save()` through
+`jarvis_settings_registry` (one row per choice, `answer_buttons_<key>`).
+Cardless both ways: it changes how a question is worded and drawn, never what
+Atlas does, asks or remembers.
+
 Standard library only, and no patch: `jarvis_agent.py` imports it.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import re
+import threading
+from pathlib import Path
 from typing import Optional
 
 #: The SSE comment's prefix. The apps read everything after it as JSON.
@@ -56,8 +84,10 @@ YES_LABEL = "Do it"
 NO_LABEL = "Not now"
 
 #: At most this many option buttons, and each at most this long. A longer list
-#: or a longer option is a paragraph, and a paragraph is not a button.
-MAX_OPTIONS = 4
+#: or a longer option is a paragraph, and a paragraph is not a button. Six
+#: since 2026-12-14, so "5 options" plus a list the model ran one over still
+#: draws; the owner's own count is asked of the model, never cut here.
+MAX_OPTIONS = 6
 MAX_OPTION_CHARS = 48
 #: A number slider only for a range a slider can show sensibly.
 MAX_RANGE = 1000
@@ -65,6 +95,262 @@ MAX_RANGE = 1000
 #: How much of the end of an answer is read. A question with buttons is always
 #: at the end; reading less also keeps this cheap on a long answer.
 TAIL_CHARS = 1200
+
+
+# ---------------------------------------------------------------------------
+#   The owner's choices (2026-12-14)
+# ---------------------------------------------------------------------------
+
+FILE_NAME = "answer-buttons.json"
+STATE_PATH = "/api/answer-buttons"
+
+#: The "Something else" button: it sends nothing, it only opens typing.
+OTHER_LABEL = "Something else"
+
+CHOICES = {
+    "show": ("on", "off"),
+    "count": ("auto", "2", "3", "4", "5"),
+    "detail": ("auto", "names", "short", "full"),
+    "pick": ("auto", "mark", "none"),
+    "often": ("auto", "less", "more"),
+    "other": ("on", "off"),
+    "kinds": ("all", "choices"),
+    "layout": ("auto", "row", "list"),
+}
+DEFAULTS = {"show": "on", "count": "auto", "detail": "auto", "pick": "auto",
+            "often": "auto", "other": "on", "kinds": "all", "layout": "auto"}
+KEYS = tuple(CHOICES)
+
+TITLE = "Answer buttons"
+DETAIL = ("When Atlas asks you to choose, its answer shows buttons you can tap "
+          "instead of typing. A tap only sends those words, so anything it starts "
+          "still asks first.")
+LABELS = {
+    "show": {"title": "Answer buttons",
+             "on": "On - tap to answer when Atlas asks you to choose (default)",
+             "off": "Off - type every answer"},
+    "count": {"title": "How many options",
+              "auto": "Atlas decides, usually 2 to 4 (default)",
+              "2": "2 options", "3": "3 options", "4": "4 options", "5": "5 options"},
+    "detail": {"title": "How much each option says",
+               "auto": "Atlas decides (default)",
+               "names": "Just the names",
+               "short": "A name and one short line",
+               "full": "A name, one line, and pros and cons"},
+    "pick": {"title": "Atlas's own pick",
+             "auto": "Atlas decides (default)",
+             "mark": "Put its pick first and mark it recommended",
+             "none": "No pick - just the options"},
+    "often": {"title": "How often Atlas offers choices",
+              "auto": "When it needs your decision (default)",
+              "less": "Only when it can't go on without you",
+              "more": "Whenever a decision is yours"},
+    "other": {"title": "\"Something else\" button",
+              "on": "Show it, to type your own answer (default)",
+              "off": "Don't show it"},
+    "kinds": {"title": "Which questions get buttons",
+              "all": "Choices, yes or no, and number sliders (default)",
+              "choices": "Only lists of choices"},
+    "layout": {"title": "Button layout",
+               "auto": "Side by side when short, stacked when long (default)",
+               "row": "Always side by side",
+               "list": "Always one under another"},
+}
+
+#: What the model is told for each non-default choice. Only these four reach
+#: the model; show, other, kinds and layout change only what the apps draw.
+_NOTES = {
+    ("count", "2"): "When you offer the owner options to choose from, give 2 options.",
+    ("count", "3"): "When you offer the owner options to choose from, give 3 options.",
+    ("count", "4"): "When you offer the owner options to choose from, give 4 options.",
+    ("count", "5"): "When you offer the owner options to choose from, give 5 options.",
+    ("detail", "names"): "Give each option as a short name only, with no explanation.",
+    ("detail", "short"): "Give each option a short name, then a colon and one short sentence.",
+    ("detail", "full"): ("Give each option a short bold name, then a colon, one sentence on "
+                         "what it means, then Pros and Cons in a few words each - all on "
+                         "that option's one line."),
+    ("pick", "mark"): "Put the option you recommend first and end its name with (recommended).",
+    ("pick", "none"): "Do not recommend any option; just list them.",
+    ("often", "less"): ("Only list options for the owner to choose from when you cannot go "
+                        "on without their decision."),
+    ("often", "more"): ("Whenever your answer leaves the owner a decision, end it with a short "
+                        "question and the options as a list they can tap."),
+}
+_NOTE_ORDER = ("often", "count", "detail", "pick")
+_LIST_SHAPE = ("Write the options as a list after the question, one per line, each "
+               "starting with \"- \".")
+
+_LOCK = threading.Lock()
+_PICK_MARK = re.compile(r"\s*[(\[]\s*(?:recommended|my pick|my recommendation|best)\s*[)\]]\s*"
+                        r"|\s+[-–—]\s*recommended\s*$", re.IGNORECASE)
+
+
+def _config_dir() -> Path:
+    override = str(os.environ.get("JARVIS_CONFIG_DIR", "") or "").strip()
+    if override:
+        return Path(override)
+    for name in ("jarvis_manner", "jarvis_search"):
+        try:
+            return __import__(name)._config_dir()
+        except Exception:                                # noqa: BLE001
+            continue
+    return Path.home() / ".openjarvis"
+
+
+def path() -> Path:
+    """Computed every time, so a test can point JARVIS_CONFIG_DIR at a temp folder."""
+    return _config_dir() / FILE_NAME
+
+
+#: Words an owner (or a model) may use for a value, beyond its own id.
+_ALIASES = {
+    "show": {"true": "on", "yes": "on", "enabled": "on", "false": "off", "no": "off",
+             "disabled": "off"},
+    "other": {"true": "on", "yes": "on", "show": "on", "false": "off", "no": "off",
+              "hide": "off"},
+    "count": {"two": "2", "three": "3", "four": "4", "five": "5", "default": "auto"},
+    "detail": {"name": "names", "just the names": "names", "brief": "short",
+               "one line": "short", "pros and cons": "full", "detailed": "full",
+               "default": "auto"},
+    "pick": {"recommend": "mark", "recommended": "mark", "on": "mark", "off": "none",
+             "no pick": "none", "default": "auto"},
+    "often": {"fewer": "less", "rarely": "less", "often": "more", "default": "auto"},
+    "kinds": {"everything": "all", "lists": "choices", "only choices": "choices"},
+    "layout": {"side by side": "row", "stacked": "list", "column": "list",
+               "default": "auto"},
+}
+
+
+def normalize(key: str, value) -> Optional[str]:
+    """The clean value for `key`, or None when it is not one of the allowed ones."""
+    if key not in CHOICES or isinstance(value, (dict, list)) or value is None:
+        return None
+    if isinstance(value, bool):
+        value = "on" if value else "off"
+    text = " ".join(str(value).strip().casefold().split())
+    if text in CHOICES[key]:
+        return text
+    text = _ALIASES.get(key, {}).get(text, text)
+    return text if text in CHOICES[key] else None
+
+
+def _read() -> dict:
+    try:
+        raw = json.loads(path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return raw if isinstance(raw, dict) else {}
+
+
+def load() -> dict:
+    """Only the choices the owner has saved (valid ones); {} means the defaults."""
+    raw = _read()
+    out = {}
+    for key in KEYS:
+        if key in raw and normalize(key, raw[key]) is not None:
+            out[key] = normalize(key, raw[key])
+    return out
+
+
+def current() -> dict:
+    """Every choice in force: the saved ones over the defaults. A damaged file
+    reads as the defaults, never as an error."""
+    return {**DEFAULTS, **load()}
+
+
+def save(changes: dict) -> dict:
+    """Validate and save `changes`; return `current()`. Raises ValueError for an
+    unknown key or a value that is not allowed - never a quiet default."""
+    if not isinstance(changes, dict) or not changes:
+        raise ValueError("nothing to change")
+    clean = {}
+    for key, value in changes.items():
+        if key not in CHOICES:
+            raise ValueError(f"Answer buttons have no setting called {key}")
+        got = normalize(key, value)
+        if got is None:
+            raise ValueError(f"{key}: not one of {', '.join(CHOICES[key])}")
+        clean[key] = got
+    target = path()
+    with _LOCK:
+        try:
+            doc = _read()
+            doc.update(clean)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            tmp = target.with_suffix(".json.tmp")
+            tmp.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+            os.replace(tmp, target)
+        except OSError as exc:
+            raise ValueError(f"the answer button settings could not be saved: {exc}") from exc
+    return current()
+
+
+def label(key: str, value: str) -> str:
+    return LABELS.get(key, {}).get(str(value), str(value))
+
+
+def said(key: str, value: str) -> str:
+    """The one sentence a change answers with, in both apps and in chat."""
+    title = LABELS[key]["title"]
+    return f"Done - {title}: {label(key, value)}."
+
+
+def note_text(prefs: Optional[dict] = None) -> str:
+    """What the model is told about choices, or "" (the default: nothing at all).
+
+    Empty when buttons are off, and when count, detail, pick and often are all
+    on auto - so an owner who changed nothing sends the same bytes as before."""
+    p = prefs if isinstance(prefs, dict) else current()
+    if p.get("show") == "off":
+        return ""
+    parts = [_NOTES[(k, p.get(k))] for k in _NOTE_ORDER if (k, p.get(k)) in _NOTES]
+    if not parts:
+        return ""
+    return " ".join(parts + [_LIST_SHAPE])
+
+
+def state() -> dict:
+    """What both apps draw: each choice's title, its options in plain words, and
+    the one in force."""
+    cur = current()
+    return {"ok": True, "title": TITLE, "detail": DETAIL, "defaults": dict(DEFAULTS),
+            "settings": [{"key": k, "title": LABELS[k]["title"], "value": cur[k],
+                          "choices": [{"id": v, "label": LABELS[k][v]} for v in CHOICES[k]]}
+                         for k in KEYS],
+            **cur}
+
+
+def handle_set(body) -> tuple:
+    """(ok, said) for ONE or more changes - the route and the chat both use it."""
+    try:
+        now = save(body)
+    except ValueError as exc:
+        return False, f"Not changed - {exc}."
+    keys = list(body)
+    if len(keys) == 1:
+        return True, said(keys[0], now[keys[0]])
+    return True, "Saved. Your next answers will use these."
+
+
+def handle_get(route: str, query: str = "") -> tuple:
+    if route != STATE_PATH:
+        return 404, {"ok": False, "error": "not_found"}
+    return 200, state()
+
+
+def handle_post(route: str, body: object) -> tuple:
+    """POST /api/answer-buttons {"<key>": "<value>", ...} -> (200, state + said)."""
+    if route != STATE_PATH:
+        return 404, {"ok": False, "error": "not_found"}
+    if not isinstance(body, dict) or not body:
+        return 400, {"ok": False, "error": "bad_body",
+                     "message": "send a JSON object with one of: " + ", ".join(KEYS)}
+    ok, words = handle_set(body)
+    if not ok:
+        return 400, {"ok": False, "error": "bad_value", "message": words}
+    out = state()
+    out["said"] = words
+    return 200, out
 
 _BULLET = re.compile(r"^\s*(?:[-*•]|\d{1,2}[.)])\s+(.*\S)\s*$")
 _CONFIRM = re.compile(
@@ -89,18 +375,25 @@ def _clean(text: str) -> str:
 def _option_label(item: str) -> Optional[str]:
     """The words a button shows (and sends) for one list item, or None when
     the item is not a short choice. "**Tuesday**: the quiet day" -> "Tuesday";
-    "Tuesday - the quiet day" -> "Tuesday"; a plain short item is itself."""
+    "Tuesday - the quiet day" -> "Tuesday"; a plain short item is itself. A
+    "(recommended)" mark is not part of the words (see `_is_pick`)."""
     if _NOT_AN_OPTION.search(item):
         return None
     bold = _BOLD.match(item.strip())
     if bold:
         label = bold.group(1) or bold.group(2) or ""
     else:
-        label = re.split(r":\s|\s[-–—]\s", item, maxsplit=1)[0]
-    label = _clean(label).rstrip(":.,;")
+        label = re.split(r":\s|\s[-–—]\s(?!\s*recommended\s*$)", item, maxsplit=1)[0]
+    label = _PICK_MARK.sub(" ", _clean(label)).strip().rstrip(":.,;")
     if not label or len(label) > MAX_OPTION_CHARS:
         return None
     return label
+
+
+def _is_pick(item: str) -> bool:
+    """Did the answer mark this item as its own pick ("(recommended)")?"""
+    head = re.split(r":\s", _clean(item), maxsplit=1)[0]
+    return bool(_PICK_MARK.search(head))
 
 
 def _last_sentence(line: str) -> str:
@@ -133,7 +426,11 @@ def _choices(lines: list) -> Optional[dict]:
         return None
     if len({lab.lower() for lab in labels}) != len(labels):
         return None
-    return {"kind": "choices", "options": labels}
+    found = {"kind": "choices", "options": labels}
+    picks = [i for i, it in enumerate(items) if _is_pick(it)]
+    if len(picks) == 1:
+        found["pick"] = picks[0]
+    return found
 
 
 def _number(question: str) -> Optional[dict]:
@@ -148,15 +445,43 @@ def _number(question: str) -> Optional[dict]:
     return {"kind": "number", "min": lo, "max": hi, "step": step, "value": value}
 
 
-def buttons_for(text: str, *, spoken: bool = False, crisis: bool = False) -> Optional[dict]:
+def buttons_for(text: str, *, spoken: bool = False, crisis: bool = False,
+                prefs: Optional[dict] = None) -> Optional[dict]:
     """The buttons for the end of one finished answer, or None.
 
     None for a spoken answer (the owner is talking, not tapping), a crisis
-    answer (nothing in it may look like a shortcut), and any answer that does
-    not end by asking something with an obvious set of answers. Choices win
-    over a number, and a number over a plain yes or no."""
+    answer (nothing in it may look like a shortcut), when the owner turned the
+    buttons off, and any answer that does not end by asking something with an
+    obvious set of answers. Choices win over a number, and a number over a
+    plain yes or no. `prefs` is the owner's choices (read fresh when None)."""
     if spoken or crisis or not isinstance(text, str):
         return None
+    p = prefs if isinstance(prefs, dict) else _prefs_or_defaults()
+    if p.get("show") == "off":
+        return None
+    found = _raw_buttons(text)
+    if not found:
+        return None
+    if p.get("kinds") == "choices" and found["kind"] != "choices":
+        return None
+    if found["kind"] == "choices":
+        if p.get("pick") == "none":
+            found.pop("pick", None)
+        if p.get("other", "on") == "on":
+            found["other"] = OTHER_LABEL
+    if p.get("layout") in ("row", "list"):
+        found["layout"] = p["layout"]
+    return found
+
+
+def _prefs_or_defaults() -> dict:
+    try:
+        return current()
+    except Exception:                                    # noqa: BLE001
+        return dict(DEFAULTS)
+
+
+def _raw_buttons(text: str) -> Optional[dict]:
     lines = _lines(text)
     if not lines:
         return None
@@ -176,10 +501,11 @@ def buttons_for(text: str, *, spoken: bool = False, crisis: bool = False) -> Opt
     return None
 
 
-def stream_line(text: str, *, spoken: bool = False, crisis: bool = False) -> bytes:
+def stream_line(text: str, *, spoken: bool = False, crisis: bool = False,
+                prefs: Optional[dict] = None) -> bytes:
     """The bytes to write into an SSE stream for this answer: the comment line
     and its blank line, or nothing at all."""
-    found = buttons_for(text, spoken=spoken, crisis=crisis)
+    found = buttons_for(text, spoken=spoken, crisis=crisis, prefs=prefs)
     if not found:
         return b""
     body = json.dumps(found, ensure_ascii=False, separators=(",", ":"))
