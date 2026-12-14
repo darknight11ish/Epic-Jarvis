@@ -313,10 +313,59 @@ class _VoiceBar:
                                     f"({exc}), so nothing was changed")
 
 
+#: "Live speed" (the owner's pick 5A, 2026-12-14): one choice that sets the
+#: Live rows below it at once. The number is the choice's id; 0 is "Custom" -
+#: the rows hold something no choice sets, because the owner changed one of
+#: them on its own, which he asked to stay possible.
+LIVE_SPEED_SOURCE = "live_speed"
+LIVE_SPEED_CUSTOM = 0
+#: id -> (name, {row key: value}). The voice on a graphics card is NOT in any of
+#: them: turning it on asks a card, and it is not timed on the owner's cards
+#: yet, so it stays its own switch (and its own Auto).
+LIVE_SPEEDS: dict = {
+    1: ("Fastest", {"live_finish_wait": 900, "live_smaller_model": True,
+                    "live_early_start": True}),
+    2: ("Balanced", {"live_finish_wait": 1500, "live_smaller_model": False,
+                     "live_early_start": True}),
+    3: ("Best answers", {"live_finish_wait": 2500, "live_smaller_model": False,
+                         "live_early_start": True}),
+}
+
+
+class _LiveSpeed:
+    """The "Live speed" row's value, made from the rows it sets.
+
+    Nothing is stored for this row itself: `read` looks at the three rows and
+    names the choice they match (or Custom), and `write` changes those rows
+    through `set_limit`, each the way its own Settings row would. So the
+    choice can never disagree with the rows, and a row changed on its own
+    simply makes this one read "Custom"."""
+
+    name = LIVE_SPEED_SOURCE
+    module = "jarvis_live"
+    owner = "jarvis_live.py"
+
+    def read(self) -> int:
+        now = {key: value_of(find(key)) for key in LIVE_SPEEDS[2][1]}
+        for sid, (_name, rows) in LIVE_SPEEDS.items():
+            if all(now.get(k) == v for k, v in rows.items()):
+                return sid
+        return LIVE_SPEED_CUSTOM
+
+    def check(self, value) -> None:
+        if value not in LIVE_SPEEDS:
+            raise SettingsFileError("Choose Fastest, Balanced or Best answers.")
+
+    def write(self, value) -> None:
+        self.check(value)
+        for key, want in LIVE_SPEEDS[value][1].items():
+            set_limit(key, want)
+
+
 #: The non-toml homes a row may name, by the name the row uses. A source is the
 #: ONLY thing that reads or writes that row's value, and a row naming one
 #: carries no `[table].key` at all.
-SOURCES: dict = {VOICE_BAR_SOURCE: _VoiceBar()}
+SOURCES: dict = {VOICE_BAR_SOURCE: _VoiceBar(), LIVE_SPEED_SOURCE: _LiveSpeed()}
 
 
 # ---------------------------------------------------------------------------
@@ -380,6 +429,12 @@ class Limit:
     #: every older row. A failure here never undoes the write: the value is in
     #: the file and is read at the latest when Atlas restarts.
     after: Optional[Callable[[], None]] = None
+    #: A NAME for each of `choices`, in the same order (2026-12-14, the owner's
+    #: "Quick, Balanced and Patient" and "Fastest, Balanced, Best answers").
+    #: Sent to both apps as the view's additive `labels`; an app that does not
+    #: know the field draws the numbers, as it always has. Empty on every older
+    #: row.
+    labels: tuple = ()
 
     @property
     def loosen_up(self) -> bool:
@@ -444,6 +499,23 @@ def _reload_voice() -> None:
         jarvis_speech.reload_tts()
     except Exception:
         pass
+
+
+def _finish_wait_says(v) -> str:
+    """Quick / Balanced / Patient, with the length; any other length is the
+    precise row's own words (it was set there, or by asking)."""
+    name = {900: "Quick", 1500: "Balanced", 2500: "Patient"}.get(int(v))
+    return f"{name} ({_finish_pause_says(v)})" if name else f"Custom ({_finish_pause_says(v)})"
+
+
+def _live_speed_says(v) -> str:
+    row = LIVE_SPEEDS.get(int(v))
+    return row[0] if row else "Custom (you changed one of its settings on its own)"
+
+
+def _voice_auto_says(v) -> str:
+    return ("let Atlas use the graphics card for its voice when it was timed faster" if v
+            else "do not pick the graphics card for the voice by itself")
 
 
 def _live_idle_says(v) -> str:
@@ -799,6 +871,65 @@ LIMITS: tuple = (
           card_more="The voice then uses some of a graphics card's memory, which "
                     "the chat model may need.",
           says=_voice_card_says, after=_reload_voice),
+    # THE VOICE'S "AUTO" (the owner's pick 1A, 2026-12-14: "Auto, On or Off").
+    # `[voice] tts_auto`: with it on, `jarvis_speech._tts_provider()` uses a
+    # graphics card for the voice only when `tools/measure_tts_gpu.py --save`
+    # timed the card on THIS PC, saw it really used, and saw it faster. On
+    # (the row above) still means always and wins; both off is the processor.
+    # OFF by default until the owner's own timing exists; ON asks the same card
+    # the row above asks, for the same reason (a card's memory).
+    Limit("voice_graphics_card_auto", "voice", "tts_auto",
+          "Let Atlas pick the graphics card for its voice when it's faster",
+          "bool", False, loosening="up", app="both",
+          on_text="on", off_text="off",
+          note="Auto. Off by default. When on, the voice uses a graphics card only "
+               "after it has been timed on this PC and the card was faster; until "
+               "then it stays on the processor. \"Make Atlas's voice on a graphics "
+               "card\" above means always, and wins.",
+          card_more="The voice may then use some of a graphics card's memory, which "
+                    "the chat model may need.",
+          says=_voice_auto_says, after=_reload_voice),
+    # LIVE SPEED (the owner's picks 2A, 3B and 5A, 2026-12-14). Four rows:
+    #  - `live_finish_wait`: Quick, Balanced (today's 1.5 s) or Patient. The
+    #    SAME `[live].max_pause_ms` the precise row above writes; this row is the
+    #    three named choices, that one the exact length. A length set there that
+    #    is none of the three reads "Custom" here.
+    #  - `live_early_start`: start turning the owner's words into text while
+    #    Live waits to be sure he has finished (jarvis_speech._Draft). ON by
+    #    default - the owner's own choice, made knowing it was not yet measured
+    #    on his phone; the field-test page measures it.
+    #  - `live_smaller_model`: `[live] own_model`, the smaller, faster model in
+    #    Live (`[live] model`, qwen3:8b by default) instead of the chat's own.
+    #    OFF by default: the big model is the owner's default (2026-12-13).
+    #  - `live_speed`: the one choice that sets the three above (LIVE_SPEEDS).
+    # None of them loosens anything: Live must already be running, and none
+    # opens a microphone, reads or sends anything new.
+    Limit("live_speed", "", "", "Live speed", "int", 2,
+          choices=(1, 2, 3), labels=("Fastest", "Balanced", "Best answers"),
+          app="both", source=LIVE_SPEED_SOURCE,
+          note="Sets the three Live settings below at once. Fastest: quick pause and "
+               "the smaller model. Balanced: today's pause and the big model. Best "
+               "answers: a patient pause and the big model. Each can still be "
+               "changed on its own, and this then reads Custom.",
+          says=_live_speed_says),
+    Limit("live_finish_wait", "live", "max_pause_ms",
+          "How quickly Live answers after you pause",
+          "int", 1500, choices=(900, 1500, 2500),
+          labels=("Quick", "Balanced", "Patient"), app="both", unit="milliseconds",
+          note="Quick answers sooner but may cut you off when you stop to think. "
+               "Patient gives you more time. Balanced is today's 1.5 seconds.",
+          says=_finish_wait_says),
+    Limit("live_early_start", "live", "early_start",
+          "Start on your words before you've fully finished", "bool", True,
+          app="both",
+          note="On by default. While Live waits to be sure you've finished, it "
+               "starts turning your words into text, and throws that away if you "
+               "keep talking. It never answers or speaks early."),
+    Limit("live_smaller_model", "live", "own_model",
+          "Use the smaller, faster model in Live", "bool", False, app="both",
+          note="Off by default, so Live uses the same big model as chat. On answers "
+               "sooner with a smaller model, which can mean simpler answers, and "
+               "it loads a second model on a graphics card."),
     # `[jobs].max_jobs_per_tick` - how much Jarvis gets on with at once.
     # Nothing leaves the PC and nothing is spent, so neither direction asks.
     Limit("jobs_per_tick", "jobs", "max_jobs_per_tick", "Jobs at once",
@@ -1292,7 +1423,10 @@ def view(*, app: Optional[str] = None) -> dict:
                      # one tap of the apps' -/+ moves this row. A screen that
                      # ignores it steps by one, which is what every row but the
                      # Live idle window wants anyway.
-                     "step": limit.step})
+                     "step": limit.step,
+                     # ADDITIVE, 2026-12-14: a name for each choice, in the
+                     # order of `choices`, or [] when the numbers are the names.
+                     "labels": list(limit.labels)})
     return {"ok": True, "available": True, "limits": rows}
 
 

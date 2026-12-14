@@ -309,6 +309,17 @@ object LiveRules {
         limit(status, "max_pause_ms", TURN_MAX_PAUSE_MS.toInt()).toLong()
             .coerceIn(TURN_MAX_PAUSE_LOW_MS, TURN_MAX_PAUSE_HIGH_MS)
 
+    /**
+     * "Start working early" (the owner's pick 3B, 2026-12-14): may this phone
+     * send the PC a draft of the clip while it waits to be sure the owner has
+     * finished? Only when the PC's Live status says `limits.early_start` is
+     * true. A PC that does not send the field is older than drafts and would
+     * not know one from an ordinary clip, so it is never sent one.
+     */
+    fun earlyStart(status: JsonObject?): Boolean =
+        ((status?.get("limits") as? JsonObject)?.get("early_start") as? JsonPrimitive)
+            ?.takeIf { !it.isString }?.booleanOrNull == true
+
     /** How far Jarvis's voice drops while another voice is being checked. */
     const val DUCK_VOLUME = 0.3f
     const val MAX_CHIPS = 3

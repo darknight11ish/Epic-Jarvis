@@ -2456,6 +2456,94 @@ def t_a_live_answer_is_said_never_pointed_at():
           and live_msgs[-1]["content"] == "what's on my list", live_msgs)
 
 
+# ------------------------------------------------- start working early (3B)
+
+def t_live_draft_words_wait_for_the_real_clip():
+    """The owner's pick 3B (2026-12-14): while the phone waits to be sure the
+    owner has finished, a DRAFT of the clip is turned into words and kept. The
+    real clip, when it is the very same clip, uses those words; any other clip
+    throws them away. A draft never answers, checks, acts or ends Live."""
+    with T.Temp() as t:
+        S._DRAFTS.clear()
+        sp = Speech(t)
+        sp.w.engine.start("phone")
+        check("early start is ON by default (no [live] key)", L.early_start_on() is True)
+        check("...and Live's status tells the apps so",
+              L.live_limits().get("early_start") is True, L.live_limits())
+        d = sp.hear(words="what is on my calendar", source="live_draft")
+        check("a draft answers with NO words and nothing to act on",
+              not d["ok"] and d["text"] == "" and d["reason"] == S.DRAFT_KEPT, d)
+        check("...the words were made, and nothing else ran (no voice check)",
+              sp.calls == ["stt"], sp.calls)
+        check("...and they are kept for the real clip", S._DRAFTS.held())
+        sp.calls.clear()
+        h = sp.hear(words="SHOULD NOT BE MADE")
+        check("the same clip as the real turn uses the draft's words",
+              h["ok"] and h["text"] == "what is on my calendar", h)
+        check("...without making them a second time", "stt" not in sp.calls, sp.calls)
+        check("...and the voice check still ran on the real clip",
+              "owner_check" in sp.calls, sp.calls)
+        check("a draft is used once: the slot is empty after the turn",
+              not S._DRAFTS.held())
+
+        # The owner carried on: the real clip is longer, so it is another clip.
+        sp.calls.clear()
+        sp.hear(words="the start of a thought", source="live_draft", seconds=2.5)
+        h = sp.hear(words="the start of a thought and the rest of it", seconds=3.5)
+        check("a longer real clip does NOT take the draft's words",
+              h["ok"] and h["text"] == "the start of a thought and the rest of it", h)
+        check("...the draft is thrown away, not kept for later", not S._DRAFTS.held())
+
+        # A stranger: the draft's words are never returned.
+        sp.calls.clear()
+        sp.hear(who="stranger", words="a stranger's words", source="live_draft")
+        h = sp.hear(who="stranger", words="a stranger's words")
+        check("a draft of another voice: the real clip is refused and no words come back",
+              not h["ok"] and h["text"] == "" and "stranger" not in json.dumps(h), h)
+        check("...and nothing is left in the slot", not S._DRAFTS.held())
+
+        # A Live phrase in a draft ends nothing.
+        sp.hear(words="Goodbye Atlas", source="live_draft")
+        check("\"goodbye\" in a draft does not end Live (only a real turn can)",
+              sp.w.engine.accepts("phone").get("ok") is True)
+        S._DRAFTS.clear()
+
+        # A stale draft is not used.
+        with mock.patch.object(S, "DRAFT_KEEP_S", -1.0):
+            sp.hear(words="old words", source="live_draft")
+            h = sp.hear(words="fresh words")
+        check("a draft older than DRAFT_KEEP_S is not used",
+              h["ok"] and h["text"] == "fresh words", h)
+
+
+def t_live_draft_refused_when_it_may_not_run():
+    with T.Temp() as t:
+        S._DRAFTS.clear()
+        sp = Speech(t)
+        d = sp.hear(words="hello", source="live_draft")
+        check("no Live session: a draft is refused and nothing is transcribed",
+              not d["ok"] and d["live"] == "off" and sp.calls == [] and not S._DRAFTS.held(), d)
+        sp.w.engine.start("phone")
+        with mock.patch.object(L, "early_start_on", return_value=False):
+            d = sp.hear(words="hello", source="live_draft")
+        check("early start switched off: refused in plain words, nothing transcribed",
+              d["reason"] == S.DRAFT_OFF and d["available"] is False
+              and sp.calls == [] and not S._DRAFTS.held(), d)
+        sp.w.engine.mute(True, "phone")
+        d = sp.hear(words="hello", source="live_draft")
+        check("Live muted: refused, nothing transcribed",
+              not d["ok"] and sp.calls == [] and not S._DRAFTS.held(), d)
+
+
+def t_early_start_setting_reads_off_only_when_plainly_off():
+    for raw, want in ((None, True), (True, True), ("on", True), ("true", True),
+                      (False, False), ("off", False), ("false", False), ("no", False),
+                      ("0", False), ("maybe", True)):
+        with mock.patch.object(L, "_live_cfg", lambda k, d=None, raw=raw: d if raw is None else raw):
+            got = L.early_start_on()
+        check(f"[live] early_start = {raw!r} reads {want}", got is want, got)
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("t_") and callable(fn) and fn.__module__ == "__main__":

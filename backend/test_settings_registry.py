@@ -1807,12 +1807,14 @@ def t_every_setting_reads_back_and_never_guesses():
 
     patched = _private_config_dirs()
     try:
-        check("twenty-one named-choice settings (ten voice-check rows joined 2026-12-02)", len(R.CHOICE_SETTINGS) == 21,
+        # 2026-12-14: the Live speed and how quickly Live answers, 21 -> 23.
+        check("twenty-three named-choice settings (Live speed joined 2026-12-14)", len(R.CHOICE_SETTINGS) == 23,
               len(R.CHOICE_SETTINGS))
         # 2026-12-12: the rest of Live's timings and switches joined the quiet
         # timeout (three lengths and three on/off rows), 1 -> 7.
-        check("seven number settings (Live's timings and switches joined 2026-12-12)",
-              len(R.NUMBER_SETTINGS) == 7,
+        # 2026-12-14: three more Live speed switches, 7 -> 10.
+        check("ten number settings (three Live speed switches joined 2026-12-14)",
+              len(R.NUMBER_SETTINGS) == 10,
               len(R.NUMBER_SETTINGS))
         unreadable = []
         for choice in R.CHOICE_SETTINGS:

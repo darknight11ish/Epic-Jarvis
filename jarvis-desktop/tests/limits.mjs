@@ -19,7 +19,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { normaliseLimits, problemWords, rowWords, stepped, validTime, valueFor } from "../src/limits.js";
+import { choiceLabel, normaliseLimits, problemWords, rowWords, stepped, validTime, valueFor } from "../src/limits.js";
 import * as K from "./uikit.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -390,6 +390,23 @@ await check("CONTROL: both commands sit with Settings only, read GET / write POS
   const sends = js.match(/invoke\("set_limit"[^\n]*/g) || [];
   assert.equal(sends.length, 1, "one call, in one place");
   assert.doesNotMatch(sends[0], /loosen|raise|lower|direction|dir\b/i);
+});
+
+await check("a choice the PC names shows its name, and anything else its number", async () => {
+  const { rows } = normaliseLimits({ ok: true, available: true, limits: [
+    { key: "live_speed", title: "Live speed", kind: "int", value: 2, choices: [1, 2, 3],
+      labels: ["Fastest", "Balanced", "Best answers"], unit: "" },
+    { key: "odd", title: "Odd", kind: "int", value: 1, choices: [1, 2], labels: ["One"],
+      unit: "steps" },
+    { key: "undo", title: "Undo", kind: "int", value: 24, choices: [1, 24], unit: "hours" },
+  ] });
+  const [speed, odd, undo] = rows;
+  assert.deepEqual(speed.labels, ["Fastest", "Balanced", "Best answers"]);
+  assert.equal(choiceLabel(speed, 3), "Best answers");
+  assert.deepEqual(odd.labels, [], "names that do not match the choices are dropped");
+  assert.equal(choiceLabel(odd, 2), "2 steps");
+  assert.equal(choiceLabel(undo, 24), "24 hours", "a PC that sends no names reads as before");
+  assert.match(read("src/limits-settings.js"), /const label = choiceLabel\(limit, choice\);/);
 });
 
 if (fails.length) {

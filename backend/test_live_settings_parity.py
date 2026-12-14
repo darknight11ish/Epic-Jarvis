@@ -479,6 +479,9 @@ def t_live_s_other_timings_and_switches_change_the_same_way_in_both_doors():
         "live_hold_words": ("turn on the live hold on words", True),
         "live_say_failures": ("turn off the live failure line", False),
         "voice_on_graphics_card": ("turn on the voice on the graphics card", True),
+        "voice_graphics_card_auto": ("turn on the auto gpu voice", True),
+        "live_early_start": ("turn off the live early start", False),
+        "live_smaller_model": ("turn on the smaller model in live", True),
     }
     rows = [r for r in R.NUMBER_SETTINGS if r.key != "live_idle_seconds"]
     check("every other number row has a case here",
