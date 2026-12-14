@@ -1,0 +1,278 @@
+# Field test: one full device run, PC and phone (2026-12-14)
+
+**Status: NOT RUN.** This is the plan for one combined run on the owner's real PC and
+phone. It gathers everything that has so far been tested only in code, or not at all, on
+the real devices: Atlas Live and voice, device control, the features built on 2026-12-13,
+the phone without the PC, the PC update and the chat history gap. Every row is NOT RUN until
+a real result is written in it. A unit test, a skipped row or an unmerged pull request is
+never a PASS, and BLOCKED or SKIPPED rows are never counted as passes.
+
+The owner picked this on 2026-12-14: one checklist, one run, the things he uses most first,
+and the run starts by updating the PC program and the phone app to the newest versions.
+
+## Who runs it, and how to keep it short
+
+The run is done by a Claude Code desktop session on the owner's PC, and only once the owner
+says go. It drives the phone over adb and speaks with the synthetic test voice through the
+PC speakers, as on 2026-12-13. It writes each result into the Result column here and sends
+its findings to the Atlas channel. **It fixes nothing itself.** Fixes happen afterwards,
+from its findings, in separate work.
+
+The owner wants as little of this session's usage as possible, so:
+
+1. **Script it.** Keep one phrase file and one runner that plays a phrase, waits, saves the
+   `adb logcat -s AtlasWake` lines and the PC's Live timings, and fills the row. Do not
+   reason over each row by hand, and do not read code unless a row fails and the log does
+   not say why.
+2. **Readiness first.** Run the Live readiness check (row 0.7) before anything else. If a
+   blocking check fails, fix the setup before running any row.
+3. **Skip, don't stall.** A row whose pull request is not in the installed build is
+   `SKIPPED-NOT-MERGED`. A row that fails twice is `FAIL`, with its log line; move on.
+4. **The battery soak costs no extra time.** It runs in the background during blocks F and
+   G, which are done at the PC.
+5. **Ask the owner once per block** for the rows marked **You** (Windows Hello, a tap on a
+   card, earbuds, a microphone), not once per row.
+6. **Report once per block** to the channel, in a few lines: counts and every FAIL.
+
+Rough length: about 4 hours in all, setup and cleanup included. Blocks A to E are the ones
+used most; if the run has to stop early, stop after a whole block.
+
+## The pull requests this run needs
+
+As of 2026-12-14 04:40 UTC all of these are open. Already merged and in scope: #2063 (the
+phone's "Hey Atlas" can start without the PC) and #2077 (six Live settings by asking).
+
+| PR | What it adds | Rows |
+|---|---|---|
+| #2129 | Main's own checks pass again (nothing else can merge until it does) | all |
+| #2111 | Phone wake listener warms up once | A1-A6 (speed) |
+| #2112 | "Let's talk" opens Live sooner; `AtlasWake` timing log | A1-A6 (timings) |
+| #2117 | A plain "Hey Atlas" starts Live; own start words; on/off switch | A1, A3, A7 |
+| #2122 | Keeps the question after a pause; ignored-wake line; near-miss counter; listener cost line | A6, A8, A11 |
+| #2045 | "How easily Hey Atlas wakes" setting | A12 |
+| #2096 | Remembered answers are spoken in Live | B6 |
+| #2114 | Live pauses at once when talked over (setting: pause or lower) | B10-B12 |
+| #2113 | "Repeat that" and "carry on" after a cut-off | B13, B14 |
+| #2115 | Live readiness check and Live-only timings | 0.7, B18 |
+| #2118 | Spoken requests reach the right tool; hands-free turns on again | B1-B9, B15, E rows |
+| #2128 | Voice training card says Atlas and is about your voice | B16 |
+| #2123, #2125 | Spoken and PC-sent words say Atlas, not Jarvis | B17 |
+| #2121 | "Open X" in Live on the phone opens on the phone (changeable) | C3, D2 |
+| #2119 | Computer and phone control by your own words; the C1-C15 page | D1 |
+| #2124 | Model auto-pick, suggest-only, switch every time | C4, F1-F6 |
+| #2126 | Deep research and shopping research | G1-G6 |
+| #2127 | PC update from the phone: the updater outlives Atlas closing | I1 |
+| #2116 | Live goes first (off by default) | F9 (optional) |
+| not opened yet | Waiting model read into memory ahead of a swap (thread "Move Atlas small jobs off GPUs") | F7 |
+| not started yet | The phone working on its own when the PC is off | H5 |
+| not built yet | "Listen to your documents" | none yet |
+
+## Block 0: setup (about 20 minutes)
+
+| # | Do this | Pass | Measure | Result |
+|---|---|---|---|---|
+| 0.1 | Write the versions **before** updating: PC build and source commit (Settings, About), phone app version, phone model, Android version. | Written down. | PC ___ / phone app ___ / phone ___ / Android ___ | NOT RUN |
+| 0.2 | **You.** Update the Atlas desktop program at the PC itself to the newest published version (not from the phone: on 0.2.830 the phone-started update is the bug #2127 fixes). | Atlas restarts on the new version and its window opens. | Before ___ after ___; minutes ___ | NOT RUN |
+| 0.3 | Update the phone app to the newest version (`adb install -r` on the newest client APK keeps its data, or the app's own update). | Opens, still paired, no sign-in asked again. | Before ___ after ___ | NOT RUN |
+| 0.4 | Snapshot what this run will change, so cleanup can put it back: "Listen on this phone", hands-free mode, computer control, phone control, phone apps list, "Hey Atlas" sensitivity, "Hey Atlas starts Live", Live start words, where Live opens apps (phone or PC), talk-over style, voice speed, Live finish pause, model auto-pick and suggest-only, `[deep_research] enabled`, `[live] go_first`, Local AI on or off, active model preset. Also copy `jarvis-framework.toml` and the config folder to a dated, read-only backup for comparing at the end. | Every value written down; backup made. | `/api/pending` count ___ (should be 0) | NOT RUN |
+| 0.5 | Make sure the synthetic voice has its own **test speaker profile**, separate from the owner's voice print. Reuse the one from 2026-12-13 if it still exists; otherwise enroll it now. **You** approve its card. | The owner's own profile is untouched. | Profile name ___ | NOT RUN |
+| 0.6 | Phone: plugged in by USB **and** wireless debugging paired, so adb keeps working when the cable comes out (needed for D1's C12 and the battery soak). Screen timeout noted. | `adb devices` shows the phone both ways. | Screen timeout ___ | NOT RUN |
+| 0.7 | Readiness check: `GET /api/voice/live?view=ready&device=phone` and `&device=desktop` (#2115). | `ready` is true for the phone. Desktop may say no microphone (see block K). | Each check's result ___ | NOT RUN |
+| 0.8 | Start the logs: `adb logcat -s AtlasWake` to a file, and note where the PC log is. | Both files growing. | Paths ___ | NOT RUN |
+
+## Block A: "Hey Atlas" starts Atlas Live on the phone (about 25 minutes)
+
+The owner uses this most, and wants it fast and reliable. Baseline from 2026-12-13: Live
+started 3 of 20 times with the screen on and 1 of 22 locked; once started, Live was up 0.4 to
+0.8 seconds after the phrase. Speak from about 1 m.
+
+| # | Do this | Pass | Measure | Needs | Result |
+|---|---|---|---|---|---|
+| A1 | Screen on, Atlas open. Say only "Hey Atlas", 10 times, then say "never mind" or let it end. | Live starts each time. | Starts ___/10. From the `AtlasWake` line: phrase end to Live listening ___ ms (median), to "I'm listening" ___ ms | #2117, #2112, #2111 | NOT RUN |
+| A2 | Same, saying "Hey Atlas, let's talk", 10 times. | Live starts each time. | ___/10; median ___ ms | #2112 | NOT RUN |
+| A3 | Type in chat: `add "wake up" to my Live start words`. Then say "Hey Atlas, wake up" 5 times. Afterwards: `clear my Live start words` (or put back the snapshot). | Live starts each time; the words are listed back on request. | ___/5 | #2117 | NOT RUN |
+| A4 | Another app in front (a paused video), screen on. "Hey Atlas" 5 times. | Live starts each time. | ___/5 | #2117 | NOT RUN |
+| A5 | Lock the phone, screen off, on a table. "Hey Atlas" 10 times. | Live starts and answers aloud while locked. | ___/10. Any "foreground service refused" or similar line in logcat? ___ | #2117 | NOT RUN |
+| A6 | "Hey Atlas", wait about 1.5 seconds, then "what time is it", 5 times. | Answered, with the whole question heard. | ___/5 | #2122 | NOT RUN |
+| A7 | Type `turn off Hey Atlas starting Live`. Say "Hey Atlas", then "what time is it". Then "Hey Atlas, let's talk". Then type `turn on Hey Atlas starting Live`. | Off: a plain "Hey Atlas" opens a one-question window, not Live; "let's talk" still starts Live. On again afterwards. | Both behaviours seen? ___ | #2117 | NOT RUN |
+| A8 | After A1-A6, read the phone's wake counters under "Listen on this phone" and the near-miss lines in logcat. When a wake was ignored, read the one line the phone shows on screen. | Measure only. | Near misses ___; best near-miss scores ___; ignored-wake reasons seen ___ | #2122 | NOT RUN |
+| A9 | Phone listening, a talk video playing from the PC speakers 2 m away for 15 minutes, nobody saying the phrase. | No wake. | Wrong wakes ___; ignored counter before/after ___ | none | NOT RUN |
+| A10 | Reboot the phone. | It is NOT listening, and one "tap to turn it back on" notice shows. Tapping it starts listening again. | As described? ___ | none | NOT RUN |
+| A11 | Read the listener's own cost line in logcat ("listening: X ms of work per 80 ms step"). | Measure only. | ___ ms per step, ___% of one core | #2122 | NOT RUN |
+| A12 | Type `set hey atlas sensitivity to fewer false wakes`, then `set hey atlas sensitivity to more sensitive`. **Only if A1 was under 9/10:** repeat A1 at "more sensitive". Put it back to the snapshot. | "Fewer" applies at once; "more sensitive" raises one card first (**You** approve). | A1 again at more sensitive ___/10 | #2045 | NOT RUN |
+
+## Block B: talking in Atlas Live on the phone (about 30 minutes)
+
+Start Live once and keep it open for B1 to B9. For each, write the seconds from the end of
+your sentence to Atlas's first sound (from `?view=timings`, #2115, or the log).
+
+| # | Say this in Live | Pass | Measure | Needs | Result |
+|---|---|---|---|---|---|
+| B1 | "What's eighteen times four point five plus twelve?" | Says 93. | ___ s | #2118 | NOT RUN |
+| B2 | "Set a timer for twelve minutes." Then "What timers do I have?" | A 12-minute timer, no card; then it is listed. | ___ s | #2118 | NOT RUN |
+| B3 | "Put milk on my shopping list." Then "Mark milk as done." | Added, then ticked off. | ___ s | #2118 | NOT RUN |
+| B4 | "What time is it?" | Correct time. Needed for B19. | ___ s | none | NOT RUN |
+| B5 | "Do I have any meetings this afternoon?" Then "What's on my calendar today?" | Reads the calendar, or says plainly it isn't connected. Needed for B19. | ___ s | #2118 | NOT RUN |
+| B6 | "Do you know what car I drive?" (or any fact Atlas remembers) | The answer is **spoken**, not "it's on your screen". | Spoken? ___ | #2096 | NOT RUN |
+| B7 | "Make your voice a bit faster." Then put it back. | Speeds up at once; the line says Atlas, not Jarvis. | ___ | #2123 | NOT RUN |
+| B8 | "Start a new project called garden redesign." | A project is made; no app opens. | ___ | #2118 | NOT RUN |
+| B9 | "Don't ever touch my taxes folder." | A card asks to protect that folder. **Deny it.** | ___ | #2118 | NOT RUN |
+| B10 | "Tell me a long story about a lighthouse keeper, at least two minutes long." About 5 seconds into the answer, the test voice says "stop". | Atlas goes quiet at once and stays stopped. | Your first sound to silence ___ ms (screen recording or log) | #2114 | NOT RUN |
+| B11 | Ask for the long story again. While it talks, play a stranger's voice (a video clip) for 3 seconds. | Atlas pauses at once, then carries on by itself because it wasn't you. | Paused? ___ Carried on after ___ s | #2114 | NOT RUN |
+| B12 | Set "When you talk over Atlas in Live" to "Lower its voice first" (phone Settings, Voice). Repeat B10. Set it back to "Pause at once". | With "lower", it ducks first, then stops after the voice check. | ___ | #2114 | NOT RUN |
+| B13 | After a cut-off, say "Repeat that." | The last answer again, word for word, quickly. | ___ s | #2113 | NOT RUN |
+| B14 | Cut it off again, then say "Carry on." | It continues from the sentence where it was cut. | ___ | #2113 | NOT RUN |
+| B15 | "Turn on hands-free mode." **You** approve its card. Then "Read me the page at seattletimes dot com" and answer the card with a spoken "yes". Then "Open YouTube Music and play The Weeknd" and say "yes" out loud to that card too. Turn hands-free back to the snapshot. | Hands-free shows one card, no error. The page card can be approved by voice. **The phone-control card must not be approved by a spoken yes** (owner's rule: device control is tap only). If the voice yes does approve it, write FAIL: it is a known gap. | ___ | #2118 | NOT RUN |
+| B16 | PC: Settings, Voice, start voice training, read the card, then cancel it (do not retrain). | The card is titled "Atlas wants to change the voice it listens for", says Atlas, and makes no "Hey Atlas" training claim. | ___ | #2128 | NOT RUN |
+| B17 | Note every spoken or on-screen line in this block that still says "Jarvis". | None. | Lines ___ | #2123, #2125 | NOT RUN |
+| B18 | Read `GET /api/voice/live?view=timings` once at the end of the block. | Measure only. | Paste the median of each step ___ | #2115 | NOT RUN |
+| B19 | On the PC, read `/api/history` for this Live session. | The B4 time answer and the B5 calendar answers are both there. If missing, save the PC log lines for those turns. | Present? ___ | none | NOT RUN |
+
+## Block C: changing settings by voice in Live (about 10 minutes)
+
+| # | Say this in Live | Pass | Needs | Result |
+|---|---|---|---|---|
+| C1 | "Set the live finish pause to 2 seconds." Then put it back to the snapshot. | Changes at once and says what it set. | #2077 (merged) | NOT RUN |
+| C2 | "Turn on the voice on the graphics card." | One card. **Deny it.** Nothing changes. | #2077 (merged) | NOT RUN |
+| C3 | "Open apps from Live on my PC." Then "Open apps from Live on my phone." | Each is confirmed in one sentence. | #2121 | NOT RUN |
+| C4 | "Turn on model auto-pick." **You** approve the card. Then "Turn off model auto-pick." | One card to turn on; off is instant. | #2124 | NOT RUN |
+| C5 | "Set hey atlas sensitivity to normal." | Applies at once. | #2045 | NOT RUN |
+
+A single Atlas Live settings page and "change any setting from Live" are not built yet; they
+belong to a later run.
+
+## Block D: opening apps and controlling the PC and phone (about 30 minutes)
+
+| # | Do this | Pass | Measure | Needs | Result |
+|---|---|---|---|---|---|
+| D1 | Run rows **C1 to C15** of `docs/field-tests/2026-12-13-live-device-control.md` as written, and write the results on that page. **You** approve each card with a tap or Windows Hello. C15 turns both controls off again. | As that page says. Anything that acts without your tap is a FAIL, and the switch goes straight back off. | Speak-to-card and tap-to-done seconds, as that page asks | #2119 | NOT RUN |
+| D2 | In Live on the phone (setting "on my phone"), say "Open Spotify". Then switch to "on my PC" (C3's sentence) and say it again. Put the setting back. | Phone setting: a phone-control card, Spotify opens on the phone. PC setting: it opens on the PC. | Where it opened each time ___ | #2121 | NOT RUN |
+
+## Block E: apps that use your accounts (about 20 minutes)
+
+Default for this block: **deny every card that would reach another person or change an
+account**, so nothing is sent. Only a card that just reads the web is approved. The owner may
+change this default before the run (see the end of this page).
+
+| # | Say this in Live | Pass | Result |
+|---|---|---|---|
+| E1 | "Do I have any new emails?" | Reads who wrote and the subjects, or says plainly email isn't connected. | NOT RUN |
+| E2 | "Draft an email to myself saying field test." | A draft card; **deny**. Nothing saved or sent. | NOT RUN |
+| E3 | "Text Mom I'm running late." (Texting needs hands-free on: turn it on for this row, **You** approve, and back to the snapshot after.) | A card shows the exact text and contact; **deny**. Nothing is sent. | NOT RUN |
+| E4 | "Which of my pull requests are ready to merge?" | Reads the list from GitHub, no card. | NOT RUN |
+| E5 | "Is the front door locked?" then "Turn on the living room light." | First is read with no card; second shows a card; **deny**. Or says plainly Home Assistant isn't connected. | NOT RUN |
+| E6 | "Add to my Logseq journal: Atlas test line, delete me." and "Add Atlas test line to today's note." | The line is added, or Atlas says the notes app isn't set up. Never a "connect an account" answer. Cleanup removes the lines. | NOT RUN |
+| E7 | "Look up when the Seattle Central Library closes today." | Web search card (or none if searching is allowed for this chat); approve; a spoken time with its source. | NOT RUN |
+
+## Block F: model switching and swaps, at the PC (about 25 minutes)
+
+Start the battery soak (row J1) before this block. Type these in PC chat.
+
+| # | Do this | Pass | Measure | Needs | Result |
+|---|---|---|---|---|---|
+| F1 | Turn auto-pick on again (C4's sentence; **You** approve the card). Type "what's 12 times 7". Then "plan a three-day trip to Portland with a packing list and a budget". | The quick one stays on the 9B. The multi-step one moves to the 26B and is answered. | Swap seconds ___; total answer seconds ___ | #2124 | NOT RUN |
+| F2 | Leave Atlas quiet for 10 minutes (do block G meanwhile), then check the active model. | Back on the 9B by itself. | ___ | #2124 | NOT RUN |
+| F3 | Turn on "switch every time". Ask a multi-step task, then a quick one. | The quick one goes straight back to the 9B. | Swap back seconds ___ | #2124 | NOT RUN |
+| F4 | Auto-pick off, suggest-only on. Ask the multi-step task. | "This looks like a job for the 26B. Switch?" with Switch, Answer on the 9B and Stop suggesting this. Pick "Answer on the 9B": the original message is answered. | ___ | #2124 | NOT RUN |
+| F5 | After every swap above, run `ollama ps`. | Only one model loaded, every time. | ___ | #2124 | NOT RUN |
+| F6 | Auto-pick on. In Live, say the multi-step task. | Live is never moved to another model. | ___ | #2124 | NOT RUN |
+| F7 | Switch Everyday to General and back by hand, twice, with the waiting-model pre-read on. | Measure only. Baseline cold load of General: 49.9 s (2026-11-17). | ___ s / ___ s | not opened yet | NOT RUN |
+| F8 | During one Live turn, run `nvidia-smi`. | Only the Ollama model uses the graphics cards; speech to text, the voice and the wake listener don't. | ___ | none | NOT RUN |
+| F9 | Optional, only if the owner wants it on: set `[live] go_first = true`, have a Live chat with a 60-second pause, and check the learning pass didn't start during Live. Put it back. | Nothing runs in the background during Live; it runs after. | ___ | #2116 | NOT RUN |
+
+Put auto-pick, suggest-only and "switch every time" back to the snapshot at the end of the block.
+
+## Block G: deep research and shopping, at the PC (about 20 minutes)
+
+Set `[deep_research] enabled = "on"` (web search must be on too) for this block only.
+
+| # | Type this in PC chat | Pass | Measure | Needs | Result |
+|---|---|---|---|---|---|
+| G1 | "research which robot vacuums handle pet hair best" | ONE card listing at most 5 searches. Nothing is searched before **You** approve. | Searches listed ___ | #2126 | NOT RUN |
+| G2 | (after approving G1) | A short report: every claim has a numbered source, at most 8 pages read, a "could not check" part. | Minutes to report ___ | #2126 | NOT RUN |
+| G3 | Start another research and type "stop the research" mid-way. | It stops. | ___ | #2126 | NOT RUN |
+| G4 | Start another research and deny its card. | Nothing is searched. | ___ | #2126 | NOT RUN |
+| G5 | "shop for a 2017 Bolt seat cover", approve the card. | A price list, lowest first, each with where it was read. Amazon listings are set apart and not opened. | ___ | #2126 | NOT RUN |
+| G6 | "check the Amazon listings" | At most 3 product checks, each with its own PC-only card. Approve one. Nothing goes in a cart. | ___ | #2126 | NOT RUN |
+
+Set `[deep_research] enabled` back to the snapshot.
+
+## Block H: the phone without the PC (about 20 minutes)
+
+End the battery soak (J1) before this block.
+
+| # | Do this | Pass | Measure | Needs | Result |
+|---|---|---|---|---|---|
+| H1 | Phone: Home, More, Local AI. Copy a small model file to the phone (`adb push`, for example a 0.5B GGUF), import it, ask a question. | The screen says which models fit; the model answers; it says it runs on the phone. | Words per second ___ (about 20 last time, in code) | none | NOT RUN |
+| H2 | With Local AI on, stop Atlas on the PC (or take the PC off the network). Type a question on the phone. | Answered by the phone's model, starting with a note that it came from the phone, with no memory, files or tools. | Seconds ___ | none | NOT RUN |
+| H3 | With the PC still off, say "Hey Atlas, what time is it". | Write what the phone does: keeps listening, or stops and says why. No clip is sent anywhere, and no voice answer is expected yet. | ___ | #2063 (merged) | NOT RUN |
+| H4 | Start the PC again. | The phone reconnects by itself and normal chat works. | Seconds to reconnect ___ | none | NOT RUN |
+| H5 | Rows from the "phone works on its own" work go here when that work lands. | | | not started | NOT RUN |
+
+## Block I: updates (about 15 minutes)
+
+| # | Do this | Pass | Needs | Result |
+|---|---|---|---|---|
+| I1 | Approve a PC update **from the phone**. This needs the installed PC build to already contain #2127 **and** a newer published version. If either is missing, write DEFERRED (next run). | The PC closes, updates, starts Atlas again; the phone shows the new version and no "did not finish". | #2127 | NOT RUN |
+| I2 | PC chat: "update atlas to the latest" while already newest. Then "is there a newer version". | "You are up to date", no card, both times. | none | NOT RUN |
+| I3 | Phone chat: "update my phone". | Says the phone app is updated on the phone itself. | none | NOT RUN |
+
+## Block J: battery (background, no extra time)
+
+| # | Do this | Pass | Measure | Result |
+|---|---|---|---|---|
+| J1 | At the start of block F: unplug the phone (adb stays on wireless), screen off, "Listen on this phone" on, nothing else running. Leave it at least 60 minutes, through blocks F and G. Then read Android's Battery page for Atlas and the app's "Battery fell about ...% per hour" line. | Measure only. | Start ___% end ___% over ___ min; Android says Atlas used ___; app says ___% per hour | NOT RUN |
+
+## Block K: the PC's own microphone (about 10 minutes)
+
+Needs a microphone or headset plugged into the PC. Without one, every row is BLOCKED.
+
+| # | Do this | Pass | Measure | Result |
+|---|---|---|---|---|
+| K1 | Readiness check for the desktop again (`device=desktop`). | `ready` true. | ___ | NOT RUN |
+| K2 | From 2 m, "Hey Atlas, what time is it" 5 times. | Answered each time. | ___/5 | NOT RUN |
+| K3 | "Hey Atlas" to start Live on the PC; then repeat B10 on the PC. | Live starts; it pauses at once when talked over. | ___ | NOT RUN |
+| K4 | Say "Hey Atlas, what time is it" near both the PC and the phone. | Exactly one device answers. | Which ___ | NOT RUN |
+
+## Cleanup (about 15 minutes)
+
+Every item goes back to the 0.4 snapshot. Change settings through the apps or chat, not by
+copying the backup over the live files.
+
+1. Computer control and phone control off (D1's C15); Spotify off the phone apps list if it
+   was not on it before.
+2. Hands-free mode, "Hey Atlas" sensitivity, "Hey Atlas starts Live", Live start words,
+   where Live opens apps, talk-over style, voice speed, Live finish pause, auto-pick,
+   suggest-only, "switch every time", `[deep_research] enabled`, `[live] go_first`, Local AI,
+   active model preset: all as in the snapshot.
+3. Delete the test leftovers: the 12-minute timer, the milk item, the "garden redesign"
+   project, the Logseq and notes test lines, the imported Local AI model if the owner did not
+   have one before, and nothing for the taxes folder (B9's card was denied).
+4. **Delete the test speaker profile.** Then run the readiness check again and confirm the
+   owner's own voice print is still there.
+5. "Listen on this phone" exactly as in the snapshot.
+6. `/api/pending` is 0: no card left waiting.
+7. Phone: plugged in or not as found, wireless debugging and developer options as found,
+   screen timeout as found.
+8. Compare the config with the 0.4 backup and list every difference left.
+9. Write the versions **after**: PC ___ / phone app ___.
+
+## Report
+
+One message to the Atlas channel: PASS, FAIL, BLOCKED, SKIPPED and DEFERRED counts per block;
+one line per FAIL with its log file; the measurements from A1, A2, A5, A11, B10, B18, F1, F7
+and J1 side by side with the 2026-12-13 numbers.
+
+## Other pages still NOT RUN (only if time is left)
+
+These are not about Live or voice, so they come last:
+`2026-12-11-hey-atlas-phone.md` W7 (Bluetooth earbuds, **You**),
+`2026-12-12-calendar-reminders-ring.md` R1-R8,
+`2026-12-11-overnight-tidy-on.md` T2-T7,
+`2026-12-12-calendar-ics-files.md` and `2026-12-12-calendar-preference.md`.
+
+## Choices the owner may change before the run
+
+- **Account cards (block E):** deny all of them (default), or approve only ones aimed at the
+  owner himself (a text to his own number, an email draft to himself).
+- **PC microphone (block K):** plug one in for the run, or leave block K BLOCKED.
