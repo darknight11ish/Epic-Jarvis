@@ -24,7 +24,8 @@
  *                   never garbled)
  *   isSideTalk /    an answer that is only "[not for me]" is never spoken;
  *   couldBeSideTalk speech waits while an answer could still be it
- *   liveBarge       interrupting: another voice LOWERS Jarvis's volume; it
+ *   liveBarge       interrupting: another voice PAUSES Atlas (or LOWERS its voice
+ *                   under "Lower its voice first"); it
  *                   stops only when the PC says it was the owner
  *   liveFold        a second thought before Jarvis's first sound joins the
  *                   question
@@ -131,6 +132,26 @@ export const INTERRUPT = Object.freeze([
   },
 ]);
 export const STOP_TALKING = "Stop talking";
+/** "When you talk over Atlas in Live": what Atlas does in the second the PC
+ *  takes to check whose voice cut in - the phone's words too (the owner's
+ *  answer of 2026-12-13: pause at once, carry on if it wasn't him). */
+export const BARGE_TITLE = "When you talk over Atlas in Live";
+export const BARGE_PAUSE = "pause";
+export const BARGE_LOWER = "lower";
+export const BARGE_STYLE = Object.freeze([
+  {
+    id: BARGE_PAUSE,
+    label: "Pause at once",
+    recommended: true,
+    detail: "Atlas goes quiet the moment it hears a voice, then carries on if the voice wasn't yours. Feels quickest, but a loud TV can cause short pauses.",
+  },
+  {
+    id: BARGE_LOWER,
+    label: "Lower its voice first",
+    recommended: false,
+    detail: "Atlas keeps talking quietly while it checks the voice, and stops only once it knows it was you. Fewer false pauses, but cutting in feels slower.",
+  },
+]);
 /** Smart Turn in Live: an unfinished-sounding sentence may pause this long. */
 export const TURN = Object.freeze({ askAfterMs: 200, maxPauseMs: 1500 });
 /** How far Jarvis's voice drops while another voice is being checked. */
@@ -341,9 +362,13 @@ export function couldBeSideTalk(partial) {
   return Boolean(p) && (SIDE_TALK_MARK.startsWith(p) || isSideTalk(p));
 }
 
-/** Interrupting in Live: "onset" -> duck; "owner" -> stop; anything else -> restore. */
-export function liveBarge(event) {
-  return event === "onset" ? "duck" : event === "owner" ? "stop" : "restore";
+/** Interrupting in Live: "onset" -> "pause" (or "duck" when `style` is
+ *  "lower"); "owner" -> "stop"; anything else -> "restore". `style` is the
+ *  "When you talk over Atlas in Live" setting (loadBargeStyle); anything but
+ *  "lower" pauses (the owner's answer of 2026-12-13). */
+export function liveBarge(event, style = BARGE_PAUSE) {
+  if (event === "onset") return style === BARGE_LOWER ? "duck" : "pause";
+  return event === "owner" ? "stop" : "restore";
 }
 
 /** A second thought before Jarvis's first sound joins the question. */
@@ -446,6 +471,29 @@ export function saveInterrupt(value, storage = globalThis.localStorage) {
   try {
     if (!storage) return false;
     storage.setItem(INTERRUPT_KEY, CHOICE_IDS.includes(value) ? value : "voice");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** "When you talk over Atlas in Live", kept on this PC (localStorage). */
+export const BARGE_STYLE_KEY = "jarvis.live.bargeStyle";
+
+/** The setting as stored here; anything else, or nothing, is "pause". */
+export function loadBargeStyle(storage = globalThis.localStorage) {
+  try {
+    return storage && storage.getItem(BARGE_STYLE_KEY) === BARGE_LOWER ? BARGE_LOWER : BARGE_PAUSE;
+  } catch {
+    return BARGE_PAUSE;
+  }
+}
+
+/** Saves it. Returns whether it could be saved. */
+export function saveBargeStyle(value, storage = globalThis.localStorage) {
+  try {
+    if (!storage) return false;
+    storage.setItem(BARGE_STYLE_KEY, value === BARGE_LOWER ? BARGE_LOWER : BARGE_PAUSE);
     return true;
   } catch {
     return false;

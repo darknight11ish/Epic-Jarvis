@@ -46,12 +46,17 @@ import {
 } from "./jarvis-link.js";
 import { INTERRUPT_CHOICES_NOTE } from "./barge-in.js";
 import {
+  BARGE_STYLE,
+  BARGE_STYLE_KEY,
+  BARGE_TITLE,
   INTERRUPT,
   INTERRUPT_KEY,
   INTERRUPT_TITLE,
+  loadBargeStyle,
   loadInterrupt,
   OLD_BARGE_IN_KEY,
   OLD_LIVE_INTERRUPT_KEY,
+  saveBargeStyle,
   saveInterrupt,
 } from "./live-rules.js";
 import { mountCardLink } from "./card-link.js";
@@ -4995,6 +5000,42 @@ if (interruptBox) {
     if ([INTERRUPT_KEY, OLD_BARGE_IN_KEY, OLD_LIVE_INTERRUPT_KEY].includes(event.key)) paintInterrupt();
   });
   paintInterrupt();
+}
+
+/* "When you talk over Atlas in Live" - this PC's own setting (live-rules.js):
+   what Atlas does in the second the PC takes to check whose voice cut in.
+   Pause at once is the default (the owner's answer of 2026-12-13); "Lower its
+   voice first" is the older behaviour. Only matters under "Interrupt by
+   voice"; no card either way, since it only changes how this PC sounds. */
+const bargeStyleBox = $("voice-barge-style");
+const bargeStyleNote = $("voice-barge-style-note");
+
+function paintBargeStyle() {
+  if (!bargeStyleBox) return;
+  const chosen = loadBargeStyle();
+  bargeStyleBox.replaceChildren(...BARGE_STYLE.map((c) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "choice";
+    b.textContent = c.recommended ? `${c.label} (recommended)` : c.label;
+    b.dataset.value = c.id;
+    b.setAttribute("aria-pressed", String(c.id === chosen));
+    b.addEventListener("click", () => {
+      if (!saveBargeStyle(c.id)) announce("That could not be saved on this PC.", "assertive");
+      paintBargeStyle();
+      announce(`${BARGE_TITLE}: ${c.label}.`);
+    });
+    return b;
+  }));
+  const picked = BARGE_STYLE.find((c) => c.id === chosen) || BARGE_STYLE[0];
+  bargeStyleNote.textContent = picked.detail;
+}
+
+if (bargeStyleBox) {
+  window.addEventListener("storage", (event) => {
+    if (event.key === BARGE_STYLE_KEY) paintBargeStyle();
+  });
+  paintBargeStyle();
 }
 
 /* "Say 'One moment' if I'm kept waiting" - TWO stores, ANDed at use time

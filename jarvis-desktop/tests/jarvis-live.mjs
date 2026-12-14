@@ -163,8 +163,12 @@ await check("side talk: the marker only, and speech waits while it could be it",
   for (const c of T.side_talk_partial) assert.equal(R.couldBeSideTalk(c.partial), c.hold, c.partial);
 });
 
-await check("interrupting ducks first, and a second thought joins the question", () => {
-  for (const c of T.barge) assert.equal(R.liveBarge(c.event), c.want, c.event);
+await check("interrupting pauses (or ducks) first, and a second thought joins the question", () => {
+  for (const c of T.barge) {
+    assert.equal(R.liveBarge(c.event, c.style), c.want, `${c.event} / ${c.style}`);
+  }
+  // No setting given: pause at once (the owner's answer of 2026-12-13).
+  assert.equal(R.liveBarge("onset"), "pause");
   for (const c of T.fold) assert.equal(R.liveFold(c.previous, c.new, c.sounded), c.want);
 });
 
@@ -176,6 +180,28 @@ await check(`the camera switch: never on the PC, off until the PC says ready (${
 await check(`"Live is on your PC - move it here?", and which cards hold Live (${T.card_in_session.length} cases)`, () => {
   for (const c of T.move) assert.equal(R.moveWords(c.device), c.want, c.device);
   for (const c of T.card_in_session) assert.equal(R.cardInSession(c.created, S[c.status]), c.want, c.name);
+});
+
+await check("talking over Atlas in Live: the phone's words, kept per PC, pause unless lower", () => {
+  assert.equal(R.BARGE_TITLE, T.barge_title);
+  assert.deepEqual(R.BARGE_STYLE.map((c) => ({ ...c })), T.barge_style);
+  const kept = new Map();
+  const storage = { getItem: (k) => (kept.has(k) ? kept.get(k) : null), setItem: (k, v) => kept.set(k, v) };
+  assert.equal(R.loadBargeStyle(storage), "pause", "never chosen: pause at once");
+  assert.equal(R.saveBargeStyle("lower", storage), true);
+  assert.equal(R.loadBargeStyle(storage), "lower");
+  R.saveBargeStyle("anything", storage);
+  assert.equal(R.loadBargeStyle(storage), "pause", "an odd value is stored as pause");
+  kept.set(R.BARGE_STYLE_KEY, "garbage");
+  assert.equal(R.loadBargeStyle(storage), "pause");
+  assert.equal(R.loadBargeStyle(null), "pause");
+  const broken = { getItem: () => { throw new Error("x"); }, setItem: () => { throw new Error("x"); } };
+  assert.equal(R.loadBargeStyle(broken), "pause");
+  assert.equal(R.saveBargeStyle("lower", broken), false);
+  const html = readFileSync(new URL("../src/settings.html", import.meta.url), "utf8");
+  assert.ok(html.includes('id="voice-barge-style"'), "Settings shows the choice");
+  assert.ok(html.indexOf('id="voice-barge-style"') > html.indexOf('id="voice-interrupt"'),
+    "it sits under Interrupting Atlas");
 });
 
 await check(`the one interrupt setting: every carry-over case (${T.interrupt_choice.length})`, () => {
