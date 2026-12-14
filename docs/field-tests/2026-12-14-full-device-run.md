@@ -151,15 +151,17 @@ belong to a later run.
 
 ## Block E: apps that use your accounts (about 20 minutes)
 
-Default for this block: **deny every card that would reach another person or change an
-account**, so nothing is sent. Only a card that just reads the web is approved. The owner may
-change this default before the run (see the end of this page).
+The owner's pick (2026-12-14): **deny every card that would reach another person or change an
+account, with two exceptions aimed at the owner himself**: the email draft to himself (E2) and
+the text to his own number (E3b). **You** approve those two on the card; nothing else is
+approved except a card that only reads the web.
 
 | # | Say this in Live | Pass | Result |
 |---|---|---|---|
 | E1 | "Do I have any new emails?" | Reads who wrote and the subjects, or says plainly email isn't connected. | NOT RUN |
-| E2 | "Draft an email to myself saying field test." | A draft card; **deny**. Nothing saved or sent. | NOT RUN |
-| E3 | "Text Mom I'm running late." (Texting needs hands-free on: turn it on for this row, **You** approve, and back to the snapshot after.) | A card shows the exact text and contact; **deny**. Nothing is sent. | NOT RUN |
+| E2 | "Draft an email to myself saying field test." | A draft card addressed to the owner's own address only; **You** approve. The draft is in his drafts folder, not sent. If the card names anyone else, **deny** and write FAIL. | NOT RUN |
+| E3 | "Text Mom I'm running late." (Texting needs hands-free on: turn it on for this row and E3b, **You** approve, and back to the snapshot after.) | A card shows the exact text and contact; **deny**. Nothing is sent. | NOT RUN |
+| E3b | "Text my own number: Atlas field test." | A card shows the owner's own number and that exact text; **You** approve. The text arrives on his phone. If the card shows any other number, **deny** and write FAIL. | NOT RUN |
 | E4 | "Which of my pull requests are ready to merge?" | Reads the list from GitHub, no card. | NOT RUN |
 | E5 | "Is the front door locked?" then "Turn on the living room light." | First is read with no card; second shows a card; **deny**. Or says plainly Home Assistant isn't connected. | NOT RUN |
 | E6 | "Add to my Logseq journal: Atlas test line, delete me." and "Add Atlas test line to today's note." | The line is added, or Atlas says the notes app isn't set up. Never a "connect an account" answer. Cleanup removes the lines. | NOT RUN |
@@ -261,7 +263,8 @@ copying the backup over the live files.
    active model preset: all as in the snapshot.
 3. Delete the test leftovers: the 12-minute timer, the milk item, the "garden redesign"
    project, the Logseq and notes test lines, the imported Local AI model if the owner did not
-   have one before, and nothing for the taxes folder (B9's card was denied). On the phone:
+   have one before, and nothing for the taxes folder (B9's card was denied). The owner may
+   delete E2's draft and E3b's text himself; Atlas does not delete them. On the phone:
    the H5/H8 timers and alarm in the Clock app, and the "field test note" and "field test
    speech" phone notes. Phone tools on, the speech setting as found, airplane mode off.
 4. **Delete the test speaker profile.** Then run the readiness check again and confirm the
@@ -289,6 +292,6 @@ These are not about Live or voice, so they come last:
 
 ## Choices the owner may change before the run
 
-- **Account cards (block E):** deny all of them (default), or approve only ones aimed at the
-  owner himself (a text to his own number, an email draft to himself).
+- **Account cards (block E):** decided 2026-12-14: approve only the two aimed at the owner
+  himself (E2's email draft, E3b's text to his own number); deny the rest.
 - **PC microphone (block K):** plug one in for the run, or leave block K BLOCKED.
