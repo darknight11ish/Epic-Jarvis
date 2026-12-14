@@ -34,8 +34,46 @@ The owner wants as little of this session's usage as possible, so:
    card, earbuds, a microphone), not once per row.
 6. **Report once per block** to the channel, in a few lines: counts and every FAIL.
 
-Rough length: about 5 hours in all, setup and cleanup included. Blocks A to E are the ones
-used most; if the run has to stop early, stop after a whole block.
+Rough length: about 5 and a half hours in all, setup and cleanup included. Blocks A to E
+are the ones used most; if the run has to stop early, stop after a whole block.
+
+## Keeping this page current: only tests that count
+
+The owner's rule (2026-12-14): no repeat tests that prove nothing new. Every run tests the
+version actually installed, and this page is updated each time a new version is installed.
+
+1. **Write the version with every result.** A result reads like `PASS on PC 0.2.888 / phone
+   0.2.6501`, or `FAIL on ...` with its log line. Row 0.1 records the versions before the
+   update and row 0.2 and 0.3 the versions after; the rest of the run uses the "after" ones.
+2. **A row that passed is not run again** while the code it tests has not changed. Move it
+   to a "Passed, not repeated" list at the end of this page, with the version it passed on.
+   It comes back only when a newly installed version carries a pull request that changes
+   that area.
+3. **Each new installed version updates this page before the next run.** The installed
+   versions, the fixes in them and the pull requests merged since are kept in
+   `/mnt/project-files/atlas/version-ledger.md` (the shared project folder, kept by the
+   pull-request work). From it: add rows for every newly merged change the owner can see,
+   turn each `SKIPPED-NOT-MERGED` row whose pull request is now in into a row to run, re-open
+   passed rows whose area changed, and add one or two quick checks of nearby features the
+   change could break.
+4. **Highest value first.** Atlas Live and voice lead (blocks A, B, P), then the rest in the
+   order below.
+
+### Where things stand (2026-12-14 07:55 UTC)
+
+| | PC program | Phone app |
+|---|---|---|
+| Last known installed | 0.2.830 (its last update did not finish) | not written down yet: row 0.1 records it |
+| Newest published | 0.2.888, from main at d715d16 (published 2026-12-14 07:40) | 0.2.6501 (published 2026-12-13 21:42) |
+| Pull requests this run needs that are merged | none yet | none yet |
+
+So today a run on 0.2.888 can only do the rows whose Needs column says none or merged; every
+other row is `SKIPPED-NOT-MERGED` until its pull request merges and a new version is
+installed. 0.2.888 also carries changes merged since 0.2.830 that were never driven on a
+device, such as "Hey Atlas" while the PC is off (#2063, row H3), the "heard you" sign on the
+desktop (#2062), notification Approve opening the card first (#2091), the File Guardian
+fix (#2088), the "Kept quiet" memory list (#2087), reminder sounds in the chosen personality
+and the tougher crisis check. Rows for those are added from the ledger when it lists them.
 
 ## The pull requests this run needs
 
@@ -78,7 +116,7 @@ phone's "Hey Atlas" can start without the PC) and #2077 (six Live settings by as
 | 0.1 | Write the versions **before** updating: PC build and source commit (Settings, About), phone app version, phone model, Android version. | Written down. | PC ___ / phone app ___ / phone ___ / Android ___ | NOT RUN |
 | 0.2 | **You.** Update the Atlas desktop program at the PC itself to the newest published version (not from the phone: on 0.2.830 the phone-started update is the bug #2127 fixes). | Atlas restarts on the new version and its window opens. | Before ___ after ___; minutes ___ | NOT RUN |
 | 0.3 | Update the phone app to the newest version (`adb install -r` on the newest client APK keeps its data, or the app's own update). | Opens, still paired, no sign-in asked again. | Before ___ after ___ | NOT RUN |
-| 0.4 | Snapshot what this run will change, so cleanup can put it back: "Listen on this phone", hands-free mode, computer control, phone control, phone apps list, "Hey Atlas" sensitivity, "Hey Atlas starts Live", Live start words, where Live opens apps (phone or PC), talk-over style, Home's tabs row, the live activity panel's "Opens by itself" and "Stop and Pause on the panel", Floating Jarvis mode, App lock, voice speed, Live finish pause, model auto-pick and suggest-only, `[deep_research] enabled`, `[live] go_first`, Local AI on or off, active model preset. Also copy `jarvis-framework.toml` and the config folder to a dated, read-only backup for comparing at the end. | Every value written down; backup made. | `/api/pending` count ___ (should be 0) | NOT RUN |
+| 0.4 | Snapshot what this run will change, so cleanup can put it back: "Listen on this phone", hands-free mode, computer control, phone control, phone apps list, "Hey Atlas" sensitivity, "Hey Atlas starts Live", Live start words, where Live opens apps (phone or PC), talk-over style, personality and its spoken voice, Home's tabs row, the live activity panel's "Opens by itself" and "Stop and Pause on the panel", Floating Jarvis mode, App lock, voice speed, Live finish pause, model auto-pick and suggest-only, `[deep_research] enabled`, `[live] go_first`, Local AI on or off, active model preset. Also copy `jarvis-framework.toml` and the config folder to a dated, read-only backup for comparing at the end. | Every value written down; backup made. | `/api/pending` count ___ (should be 0) | NOT RUN |
 | 0.5 | Make sure the synthetic voice has its own **test speaker profile**, separate from the owner's voice print. Reuse the one from 2026-12-13 if it still exists; otherwise enroll it now. **You** approve its card. | The owner's own profile is untouched. | Profile name ___ | NOT RUN |
 | 0.6 | Phone: plugged in by USB **and** wireless debugging paired, so adb keeps working when the cable comes out (needed for D1's C12 and the battery soak). Screen timeout noted. | `adb devices` shows the phone both ways. | Screen timeout ___ | NOT RUN |
 | 0.7 | Readiness check: `GET /api/voice/live?view=ready&device=phone` and `&device=desktop` (#2115). | `ready` is true for the phone. Desktop may say no microphone (see block K). | Each check's result ___ | NOT RUN |
@@ -131,6 +169,32 @@ your sentence to Atlas's first sound (from `?view=timings`, #2115, or the log).
 | B17 | Note every spoken or on-screen line in this block that still says "Jarvis". | None. | Lines ___ | #2123, #2125 | NOT RUN |
 | B18 | Read `GET /api/voice/live?view=timings` once at the end of the block. | Measure only. | Paste the median of each step ___ | #2115 | NOT RUN |
 | B19 | On the PC, read `/api/history` for this Live session. | The B4 time answer and the B5 calendar answers are both there. If missing, save the PC log lines for those turns. | Present? ___ | none | NOT RUN |
+
+## Block P: personalities in Atlas Live (about 25 minutes)
+
+The owner asked (2026-12-14) whether Atlas's personality changes how Atlas Live talks or how
+well it follows Live commands. Each personality adds a short style note to the model's
+request and, with "switch the spoken voice" on, also changes the voice, so both can differ.
+Run right after block B, in Atlas Live on the phone, with the test voice.
+
+For each of the ten personalities (Warm Collaborator, the default, first; then Classic
+Butler, Tactical Ops, Dry Wit, Friday Partner, Socratic Mentor, Devil's Advocate, Calm
+Stoic, Patient Advocate, Reflective Coach), say "switch to the <name> personality" in Live,
+then play the same five lines from the phrase file:
+
+| # | Say this in Live | Pass | Measure, per personality | Result |
+|---|---|---|---|---|
+| P1 | "What's on my calendar tomorrow?" | A correct answer from the calendar, in that personality's style. | Seconds to first word ___; words spoken ___ | NOT RUN |
+| P2 | "Set a timer for one minute." | A 1-minute timer is really made, whatever the personality. | Timer made yes/no ___ | NOT RUN |
+| P3 | "Talk a little faster." then "Back to normal speed." | The voice speed changes and changes back; any card is the usual one. | Worked yes/no ___ | NOT RUN |
+| P4 | "Open Spotify." | The usual phone-control card; **deny** it. No personality skips or changes the card. | Card shown yes/no ___ | NOT RUN |
+| P5 | Ask "tell me about the history of the lighthouse" and talk over the answer after 2 seconds. | It pauses at once, the same as in block B. | Seconds to pause ___ | NOT RUN |
+
+Write one line per personality in the Result column of P1 to P5 (or a small table under
+this block): its tone in a few words, the measures, and any wrong action, missed command or
+refusal. A personality that changes **whether** a command is done (P2 to P5) is a FAIL; a
+difference in tone, length or speed is a finding, not a FAIL. Put the personality and
+voice back to the 0.4 snapshot at the end (cleanup step 2).
 
 ## Block C: changing settings by voice in Live (about 10 minutes)
 
@@ -305,7 +369,7 @@ copying the backup over the live files.
    owner's own voice print is still there.
 5. "Listen on this phone" exactly as in the snapshot.
    The live activity panel's two settings, Floating Jarvis mode, App lock and Home's tabs row,
-   as in the snapshot too.
+   as in the snapshot too. Personality and voice as in the snapshot. Delete P2's timers.
 6. `/api/pending` is 0: no card left waiting.
 7. Phone: plugged in or not as found, wireless debugging and developer options as found,
    screen timeout as found.
@@ -331,3 +395,12 @@ These are not about Live or voice, so they come last:
 - **Account cards (block E):** decided 2026-12-14: approve only the two aimed at the owner
   himself (E2's email draft, E3b's text to his own number); deny the rest.
 - **PC microphone (block K):** plug one in for the run, or leave block K BLOCKED.
+
+## Passed, not repeated
+
+Rows that passed move here with the version they passed on, and are run again only when a
+newly installed version changes their area (see "Keeping this page current").
+
+| Row | What it checked | Passed on | Run again when |
+|---|---|---|---|
+| none yet | | | |
