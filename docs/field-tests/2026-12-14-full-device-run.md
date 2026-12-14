@@ -66,6 +66,7 @@ phone's "Hey Atlas" can start without the PC) and #2077 (six Live settings by as
 | #2133 (on top of #2124) | Small jobs stay on the processor; the next model is read into memory ahead of a swap ("Keep the next model ready in memory") | F7, F8 |
 | #2131 | Phone tools with the PC off: timers, alarms, reminders and notes go to the phone's own apps | H5, H8 |
 | #2132 | Talking to the phone with the PC off: the talk button, Android's offline speech, answers read aloud | H6, H8 |
+| #2136 | Live activity panel on the phone: a pill and panel showing Atlas's steps, in the app and over other apps from the floating face | L1-L8 |
 | not built yet | "Listen to your documents" | none yet |
 
 ## Block 0: setup (about 20 minutes)
@@ -75,7 +76,7 @@ phone's "Hey Atlas" can start without the PC) and #2077 (six Live settings by as
 | 0.1 | Write the versions **before** updating: PC build and source commit (Settings, About), phone app version, phone model, Android version. | Written down. | PC ___ / phone app ___ / phone ___ / Android ___ | NOT RUN |
 | 0.2 | **You.** Update the Atlas desktop program at the PC itself to the newest published version (not from the phone: on 0.2.830 the phone-started update is the bug #2127 fixes). | Atlas restarts on the new version and its window opens. | Before ___ after ___; minutes ___ | NOT RUN |
 | 0.3 | Update the phone app to the newest version (`adb install -r` on the newest client APK keeps its data, or the app's own update). | Opens, still paired, no sign-in asked again. | Before ___ after ___ | NOT RUN |
-| 0.4 | Snapshot what this run will change, so cleanup can put it back: "Listen on this phone", hands-free mode, computer control, phone control, phone apps list, "Hey Atlas" sensitivity, "Hey Atlas starts Live", Live start words, where Live opens apps (phone or PC), talk-over style, voice speed, Live finish pause, model auto-pick and suggest-only, `[deep_research] enabled`, `[live] go_first`, Local AI on or off, active model preset. Also copy `jarvis-framework.toml` and the config folder to a dated, read-only backup for comparing at the end. | Every value written down; backup made. | `/api/pending` count ___ (should be 0) | NOT RUN |
+| 0.4 | Snapshot what this run will change, so cleanup can put it back: "Listen on this phone", hands-free mode, computer control, phone control, phone apps list, "Hey Atlas" sensitivity, "Hey Atlas starts Live", Live start words, where Live opens apps (phone or PC), talk-over style, the live activity panel's "Opens by itself" and "Stop and Pause on the panel", Floating Jarvis mode, App lock, voice speed, Live finish pause, model auto-pick and suggest-only, `[deep_research] enabled`, `[live] go_first`, Local AI on or off, active model preset. Also copy `jarvis-framework.toml` and the config folder to a dated, read-only backup for comparing at the end. | Every value written down; backup made. | `/api/pending` count ___ (should be 0) | NOT RUN |
 | 0.5 | Make sure the synthetic voice has its own **test speaker profile**, separate from the owner's voice print. Reuse the one from 2026-12-13 if it still exists; otherwise enroll it now. **You** approve its card. | The owner's own profile is untouched. | Profile name ___ | NOT RUN |
 | 0.6 | Phone: plugged in by USB **and** wireless debugging paired, so adb keeps working when the cable comes out (needed for D1's C12 and the battery soak). Screen timeout noted. | `adb devices` shows the phone both ways. | Screen timeout ___ | NOT RUN |
 | 0.7 | Readiness check: `GET /api/voice/live?view=ready&device=phone` and `&device=desktop` (#2115). | `ready` is true for the phone. Desktop may say no microphone (see block K). | Each check's result ___ | NOT RUN |
@@ -250,6 +251,23 @@ Needs a microphone or headset plugged into the PC. Without one, every row is BLO
 | K3 | "Hey Atlas" to start Live on the PC; then repeat B10 on the PC. | Live starts; it pauses at once when talked over. | ___ | NOT RUN |
 | K4 | Say "Hey Atlas, what time is it" near both the PC and the phone. | Exactly one device answers. | Which ___ | NOT RUN |
 
+## Block L: the live activity panel on the phone (about 15 minutes)
+
+The panel shows step numbers and tool names only. Run L1 to L4 **during D1** (or any
+device-control row), so no extra task is needed. Leave "Opens by itself" on "Driving
+devices" (the default) unless a row says otherwise.
+
+| # | Do this | Pass | Measure | Needs | Result |
+|---|---|---|---|---|---|
+| L1 | During a D1 row that drives the PC or the phone, watch the Atlas app on the phone. | The panel opens by itself at the first step, shows "Step N of M: ..." with PC, PC browser or Phone, and each step gets a tick when the next arrives. The pill shows "Working" with a running clock. | Seconds from the PC's step to the row on the phone ___ | #2136 | NOT RUN |
+| L2 | Tap Close on the panel mid-run, then start another device-control row. | Stays closed (the pill remains) for the rest of that run; opens by itself again on the next run. | ___ | #2136 | NOT RUN |
+| L3 | During a long task, tap Pause, then Resume, then Stop on the panel. | Atlas pauses, resumes, then stops; the status line says Paused, then Working, then Stopped. | ___ | #2136 | NOT RUN |
+| L4 | While a card is waiting (any D1 card), look at the panel, tap "Open the card", then **deny** the card on Home. | The panel says "Waiting for your OK"; the button only opens Home on that card; nothing is approved from the panel. | ___ | #2136 | NOT RUN |
+| L5 | Floating Jarvis on Overlay, another app in front. While Atlas works, tap the floating face; tap it again; then, with nothing running for over a minute, tap it once more. | First tap: the panel shows beside the face. Second tap: it hides. Last tap: the Atlas app opens, as before. Dragging the face closes the panel. | ___ | #2136 | NOT RUN |
+| L6 | App lock on, repeat L5's first tap while Atlas works. | The panel over other apps shows the status line and "App lock is on" only, no steps. | ___ | #2136 | NOT RUN |
+| L7 | Settings, Floating Jarvis, Live activity panel: set "Any work" and type "what's 12 times 7"; then set "Off" and type it again. | "Any work": the panel opens by itself. "Off": no pill and no panel. | ___ | #2136 | NOT RUN |
+| L8 | Through L1 to L7, read every line the panel showed. | No window title, address, file name or typed text; no "Jarvis". | Lines that broke this ___ | #2136 | NOT RUN |
+
 ## Cleanup (about 15 minutes)
 
 Every item goes back to the 0.4 snapshot. Change settings through the apps or chat, not by
@@ -270,6 +288,7 @@ copying the backup over the live files.
 4. **Delete the test speaker profile.** Then run the readiness check again and confirm the
    owner's own voice print is still there.
 5. "Listen on this phone" exactly as in the snapshot.
+   The live activity panel's two settings, Floating Jarvis mode and App lock, as in the snapshot too.
 6. `/api/pending` is 0: no card left waiting.
 7. Phone: plugged in or not as found, wireless debugging and developer options as found,
    screen timeout as found.
