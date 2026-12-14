@@ -37,15 +37,21 @@
  * "New conversation" and by dismissing the window with Esc - the same moment
  * the answer card itself is cleared.
  *
- * How much. The model has 16,384 tokens in all (jarvis-primary.Modelfile).
- * Set aside: 2,048 for the answer (generous - every window now gets 1,024,
- * the Modelfile's num_predict), 250 for the Modelfile's SYSTEM prompt and
- * the chat template, 400 for the recalled-facts block, 2,600 for the tool
- * list (13 tools, 7,851 characters of JSON in backend/jarvis_agent.py), and
- * 3,000 for the new question with anything pasted in. That leaves about
- * 8,000. History gets at most MAX_CHARS = 18,000 characters - 6,000 tokens
- * even at a pessimistic 3 characters per token - and at most MAX_EXCHANGES =
- * 10 pairs.
+ * How much. These limits were set for a 16,384-token model
+ * (jarvis-primary.Modelfile): 2,048 for the answer, 250 for the SYSTEM
+ * prompt and the chat template, 400 for the recalled-facts block, 2,600 for
+ * what was then a 13-tool list, and 3,000 for the new question, which left
+ * about 8,000. History gets at most MAX_CHARS = 18,000 characters - 6,000
+ * tokens even at a pessimistic 3 characters per token - and at most
+ * MAX_EXCHANGES = 10 pairs.
+ *
+ * What is true now (checked 2026-12-13): the everyday lane runs at 196,608
+ * tokens (scripts/start-lane.ps1 -ContextLength), and the full tool list is
+ * 99 tools, 83,367 characters of JSON, about 27,700 tokens - so the old
+ * 2,600 is no longer what the tools cost, and the old 16,384 is no longer the
+ * window. The limits here still fit comfortably; they are only far smaller
+ * than the window allows. Raising them is the owner's decision (context-size
+ * review, weak spot 3), so they are unchanged.
  *
  * When it outgrows either limit, the oldest pairs go until it is down to
  * KEEP_EXCHANGES and KEEP_CHARS, not just one: the model re-reads its whole

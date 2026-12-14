@@ -2570,7 +2570,7 @@ checks the origin and the token like every other private route.
 | `POST /api/task/resume` | `{}` | **202** `{"ok", "task", "asking": true, "message"}`; **409** nothing paused / a resume card already waiting | **Runs nothing.** Raises ONE approval card (same action, so the same tier, as the original task) listing every remaining step via the module's own `describe()`. Runs those steps only on an allowed verdict. |
 | `POST /api/task/note` | `{"note": "…"}` (≤ 1000 chars kept) | 200; **400** empty; **409** nothing to attach to | Kept with the running (else paused) task. Given to the model when the current step finishes; shown on a resume card. Changes no step. |
 | `POST /api/pending/<id>/amend` | `{"note": "…"}` (≤ 1000 chars kept) | 200 `{"ok", "id", "kept": true, "message"}`; **400** empty; **409** card no longer waiting; **503** queue unreadable | Kept with that one card, which does not change. Given to the model with the owner's answer, approve or deny. |
-| `GET /api/task` | — | `{"available", "now", "running", "paused", "last_resumed", "recent"}`; `now` (2026-12-04) lists what is being worked on: `{"kind": "task"\|"benchmark"\|"preset"\|"answer"\|"approval"\|"download"\|"tool"\|"tidy"\|"job", "title", "step", "of", "percent", "seconds", "seconds_left", "estimated"}`, with `null` wherever there is nothing real to count, and never any chat, note or search text. Each `running` entry is `{"id", "tool", "started"}` (`started` in seconds since 1970, the PC's clock) | Ids, tool names and step counts. Never a note's text. Since 2026-09-28 the desktop widget reads it, every 2 s and only while `activity` is `"working"`, for "Jarvis is working on your screen, 0:42 - Stop": shown while a `running` entry has `tool: "control_computer"`, timed from its `started` (or from when first seen, if the two clocks disagree by hours). That Stop calls the same stop as the Stop everything key (`POST /api/stop_all`). Since 2026-12-08 the `now` item with `kind: "preset"` is also drawn as one line in the desktop command bar and above the phone's Home chat box ("Loading the \"General\" preset · 23 s so far · about 17 s left (estimate)" - the PC's title, then times; `seconds_left` only when it has an estimate from last time), cleared when the PC stops listing it. Since 2026-12-11 `now` also lists a waiting approval card ("Waiting for your OK: <the gate's own safe title>", never the card's text), a model download, a tool that has run 3 s or more, the overnight memory tidy once it has run 3 s, and a background job; and while a card waits, the `activity_detail` beside "thinking"/"working" says the same instead of staying empty (`effective_activity`). Chat answers "how's it going", "any update", "is it done yet" and similar from this list. The phone reads this route with GET only and draws nothing else from it. The screen-control widget line is desktop only (ARCHITECTURE §8). |
+| `GET /api/task` | — | `{"available", "now", "running", "paused", "last_resumed", "recent"}`; `now` (2026-12-04) lists what is being worked on: `{"kind": "task"\|"benchmark"\|"preset"\|"answer"\|"approval"\|"download"\|"tool"\|"tidy"\|"job", "title", "step", "of", "percent", "seconds", "seconds_left", "estimated"}`, with `null` wherever there is nothing real to count, and never any chat, note or search text. Each `running` entry is `{"id", "tool", "started"}` (`started` in seconds since 1970, the PC's clock) | Ids, tool names and step counts. Never a note's text. Since 2026-09-28 the desktop widget reads it, every 2 s and only while `activity` is `"working"`, for "Jarvis is working on your screen, 0:42 - Stop": shown while a `running` entry has `tool: "control_computer"`, timed from its `started` (or from when first seen, if the two clocks disagree by hours). That Stop calls the same stop as the Stop everything key (`POST /api/stop_all`). Since 2026-12-08 the `now` item with `kind: "preset"` is also drawn as one line in the desktop command bar and above the phone's Home chat box ("Loading the \"General\" preset · 23 s so far · about 17 s left (estimate)" - the PC's title, then times; `seconds_left` only when it has an estimate from last time), cleared when the PC stops listing it. Since 2026-12-11 `now` also lists a waiting approval card ("Waiting for your OK: <the gate's own safe title>", never the card's text), a model download, a tool that has run 3 s or more, the overnight memory tidy once it has run 3 s, and a background job. Since 2026-12-13 a `job` item's title names the job in everyday words (`JOB_NAMES` in `jarvis_task_control.py`, or "A background job: <its code name in plain words>" for one it does not know), never the job's label; its `seconds` counts from the run's start (or, if a row somehow has none, its last sign of life, then when it was made); and once the job has been silent longer than `[jobs] stale_running_seconds` it also carries `"stuck": true` and a fixed `"note"` ("No word from it for N min, so it may be stuck. You can cancel it in Work."), which the floating box and chat both say (a row that never beat is judged from when it was made). Those two keys appear on a stuck job only. Since the same day `POST /api/jobs/cancel` ends a running job at once when it has been quiet past that limit (it used to only set the flag, which nobody was left to read), and the start-up clean-up judges a row by `COALESCE(heartbeat, started, created)`, so a row marked running that never beat - one from a 2026-11-16 test sat in the owner's box for four weeks - is failed as "never started" instead of kept forever; while a card waits, the `activity_detail` beside "thinking"/"working" says the same instead of staying empty (`effective_activity`). Chat answers "how's it going", "any update", "is it done yet" and similar from this list. The phone reads this route with GET only and draws nothing else from it. The screen-control widget line is desktop only (ARCHITECTURE §8). |
 
 `activity: "paused"` (with `activity_detail` like "Paused with 2 steps not
 run…") is reported from the moment a run stops at a pause until it is
@@ -6012,6 +6012,21 @@ it was never said again. A fact whose own words gave the day it became true
 January 2021" to the row's small line (the memory review's I10, 2026-09-27,
 `jarvis_auto_learn._true_from_day`). No field when the fact became true when
 it was saved - `saved_at` says that already.
+Since 2026-12-13 (the memory review's findings 2 and 3) a row also carries
+`"said": "<the owner's own sentence>"` (at most 240 characters) when the fact
+was learned with it kept, which both apps show as "Your words", and
+`"quiet": true` when the owner tapped "Don't bring this up", which both apps
+show as "Kept quiet" with "Bring it up again" (`POST /api/memory/feedback
+{"id", "kind": "quiet", "on": false}`, §6). No field otherwise. "Erase the
+words" drops `said` with the rest of the words.
+
+`GET /api/memory/auto?quiet=1` (2026-12-13) - "Kept quiet": every current
+fact marked "Don't bring this up", whatever saved it (not only automatic
+learning), newest first, at most 200, a topic switched off left out:
+`{"facts": [{"id", "text", "saved_at", "source", "said"?, "quiet": true}],
+"quiet_list": true}`. An app shows the list only when `quiet_list` is true:
+an older PC ignores `quiet=1` and answers the ordinary list above, which has
+no such field.
 
 `POST /api/memory/forget {"id": <fact id>}` - unchanged (§6): one fact per
 request, retired, not deleted. Now **also called by the phone**, for this
@@ -43323,6 +43338,19 @@ No new route. The phone records a message in pieces, keeps them in memory, and w
 The PC does the speech-to-text on the whole clip and answers with words only; they go in the chat
 box and are never a chat turn. At most 8 pieces and 60 seconds in all. Nothing is stored on the
 phone's disk, and nothing is sent until that tap.
+
+## 242. One-button clipboard push (added 2026-12-12)
+
+KDE Connect idea 3 (ideas only). In `backend/jarvis_devices.py`. Not a synced clipboard: text moves only when a person presses a button, waits in ONE holding slot per direction, and reaches the other device's clipboard only when a person presses Copy there.
+
+- **`POST /api/clip/push`** `{"text"}` - a phone's button (device key only; `400 not_a_device` otherwise). Lands in the PC's slot. **200** `{"ok", "chars"}`; **400** `bad_request` / `empty` / `too_long` (20,000 characters) / `bad_text` (a NUL).
+- **`POST /api/clip/send`** `{"text"}` - the PC's button (this PC only, else `403 pc_only`). Same checks. Lands in the phone's slot.
+- **`GET /api/clip/inbox`** - what is held for the phone: `{"ok", "has": false}` or `{"ok", "has": true, "chars", "at", "expires_in", "text"}`. **`GET /api/clip/held`** - what a phone sent, the same shape plus `from` (PC only).
+- **`POST /api/clip/clear`** `{"which": "to_phone" | "from_phone"}` - the PC may clear either; a phone only `to_phone`.
+- **Privacy:** memory only (never the registry), forgotten after ten minutes (`CLIP_TTL_S`) or on restart; the audit lines `devices.clip_push` / `devices.clip_send` carry a device id and a length, never text. No approval card: the text lands in a slot, never on a clipboard.
+- **Switches** (section 239), on by default: `clip_send` (`/api/clip/push`) and `clip_receive` (`/api/clip/inbox`, `/api/clip/clear`). A switched-off one answers 423 `ability_off`.
+- **Desktop:** Settings, Devices, Clipboard (`devices_clip`, five fixed actions; Send reads this PC's clipboard in Rust and is held on a stale link; Copy writes a private copy). **Phone:** Settings, Clipboard (`ClipboardPlate.kt`; reads the phone's clipboard only on the button press; Copy marks the text sensitive).
+- **Tests:** `backend/test_devices.py` (`t_clipboard_push_one_button`), `jarvis-desktop/tests/devices.mjs`, `DevicesTest.kt`. **Not field-tested on a real phone.**
 
 ## 243. The workout coach: your training style (2026-12-12)
 

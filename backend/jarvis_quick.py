@@ -15040,6 +15040,17 @@ def _feature_difference_intent(raw, first: str, second: str):
             return Intent("feature_unknown",
                           {"words": f"{first} and {second}".strip()})
         return None
+    # ONE side found only by a LOOSE find and the other side nothing at all is
+    # ordinary conversation, not a feature comparison (2026-12-12, the tool
+    # exam's pick-39: "the difference between a list and a tuple in python"
+    # loosely read "a list" as Coming up and answered about timers). It stays a
+    # feature question when the sentence says Atlas/feature, or when the found
+    # side names its row exactly.
+    if combined is None and (row_a is None) != (row_b is None) \
+            and not _feature_context_ok(raw):
+        found_side = first if row_a is not None else second
+        if _feature_discussion_row(raw, found_side) is None:
+            return None
     return Intent("feature_difference",
                   {"first": row_a["id"] if row_a is not None else first,
                    "second": row_b["id"] if row_b is not None else second})
@@ -24517,7 +24528,11 @@ def _notion(s: str) -> Optional[Intent]:
                           r"make|save)\b", s)
             and re.search(r"\b(?:download|file|files|zip|markdown|folder|notes?)\b", s)
             and re.search(r"\b(?:obsidian|my\s+obsidian|an?\s+obsidian\s+(?:note|vault))\b", s)
-            and not re.search(r"\b(?:tomorrow|tonight|next\s+week|at\s+\d)\b", s)):
+            and not re.search(r"\b(?:tomorrow|tonight|next\s+week|at\s+\d)\b", s)
+            # "put 'call the plumber' in today's obsidian daily note" adds a
+            # line to the daily note; it is not a file to convert (2026-12-12,
+            # the tool exam's pick-36).
+            and not re.search(r"\b(?:daily\s+note|journal)\b|today'?s\s+(?:obsidian\s+)?note", s)):
         return Intent("file_to_obsidian_help")
     return None
 
@@ -24634,6 +24649,13 @@ _CONNECT_EVENT = re.compile(
     r"interviews?|classes|lessons?)\b")
 
 
+#: An "add" that writes INTO a notes app rather than connecting it: a colon
+#: ("add to my journal: ...") or "to my/the/today's ... journal|note|page".
+_CONNECT_WRITE_INTO = re.compile(
+    r":|\bto\s+(?:my\s+|the\s+|today'?s\s+|this\s+week'?s\s+)?(?:[a-z]+\s+){0,2}"
+    r"(?:journal|daily\s+note|note|notes|notebook|page|entry)\b")
+
+
 def _connect(s: str) -> Optional[Intent]:
     """"connect my calendar", "set up github", "is my calendar connected?".
 
@@ -24678,6 +24700,13 @@ def _connect(s: str) -> Optional[Intent]:
         return None
     start = _CONNECT_START.match(s)
     if not start:
+        return None
+    # "add to my logseq journal: finished the fence" and "add milk to my
+    # obsidian daily note" WRITE into a notes app; they do not connect it
+    # (2026-12-12, the tool exam's pick-35 got the connect answer). An "add"
+    # or "put" with a colon, or one that adds something TO a journal, note or
+    # page, is left for the writing tools.
+    if start.group("verb") in ("add",) and _CONNECT_WRITE_INTO.search(s):
         return None
     try:
         import jarvis_connect_account as C
@@ -31720,6 +31749,9 @@ def _run_working_now() -> Result:
             said += f", about {i['seconds_left']} s left"
         elif i.get("seconds") is not None:
             said += f", {i['seconds']} s so far"
+        if i.get("note"):
+            # A job that has gone quiet says so (jarvis_task_control._job_items).
+            said += f". {i['note']}"
         lines.append("- " + said)
     return Result("Right now:\n" + "\n".join(lines), "working_now")
 
@@ -39062,7 +39094,7 @@ def _forget_range(s: str, now: float) -> Optional[Intent]:
     return Intent("forget_range", {"got": got})
 
 
-FORGET_RANGE_MISSING = ("Your PC's Jarvis cannot forget a time frame yet - run apply-patches.ps1 "
+FORGET_RANGE_MISSING = ("Your PC's Atlas cannot forget a time frame yet - run apply-patches.ps1 "
                         "on the PC.")
 
 
