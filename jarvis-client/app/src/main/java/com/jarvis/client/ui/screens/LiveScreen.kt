@@ -94,6 +94,9 @@ data class LiveFace(
  */
 private const val LIVE_FACE_WEIGHT = 1.6f
 
+/** The top bar's way to Live's own settings (2026-12-14). */
+internal const val LIVE_SETTINGS = "Live settings"
+
 /**
  * The face, filling whatever the caller's [modifier] gives it.
  *
@@ -195,6 +198,12 @@ fun LiveScreen(
     onAskLiveMicrophone: () -> Unit = {},
     /** "[Open app permission settings]": the app's Android page, for a "don't ask again". */
     onOpenAppPermissionSettings: () -> Unit = {},
+    /**
+     * "Live settings" in the top bar (2026-12-14): Settings, opened at the
+     * Limits card, whose first heading is Atlas Live (LimitsGroups). Before
+     * this, Live's own settings were three taps and a long scroll away.
+     */
+    onOpenLiveSettings: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val chrome = LocalChrome.current
@@ -279,7 +288,12 @@ fun LiveScreen(
     }
 
     Column(modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding().imePadding()) {
-        TopBar(LiveRules.TITLE, onBack = onBack, subtitle = "Talk back and forth - no \"Hey Atlas\" needed")
+        TopBar(
+            LiveRules.TITLE,
+            onBack = onBack,
+            subtitle = "Talk back and forth - no \"Hey Atlas\" needed",
+            trailing = { Quiet(LIVE_SETTINGS, onClick = onOpenLiveSettings) },
+        )
         // The face first, and the larger share of everything below the status
         // line: the sign, the captions and the buttons scroll in what is left.
         // Weighted rather than a fixed size, so a tall phone gives it more room

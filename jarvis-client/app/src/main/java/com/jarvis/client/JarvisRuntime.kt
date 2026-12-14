@@ -1444,6 +1444,7 @@ object JarvisRuntime {
             // used to hide them for good); every reply that is about Live,
             // not a question; and the first sound of a Live answer.
             liveOn = { liveOnHere() },
+            bargeStyle = { clientSettings.liveBargeStyle.value },
             cardShown = { liveCardHolds() },
             onLive = { heard -> onLiveReply(heard) },
             onLiveSound = { liveAnswerSounded() },
