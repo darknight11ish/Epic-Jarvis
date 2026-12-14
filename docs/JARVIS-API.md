@@ -6012,6 +6012,21 @@ it was never said again. A fact whose own words gave the day it became true
 January 2021" to the row's small line (the memory review's I10, 2026-09-27,
 `jarvis_auto_learn._true_from_day`). No field when the fact became true when
 it was saved - `saved_at` says that already.
+Since 2026-12-13 (the memory review's findings 2 and 3) a row also carries
+`"said": "<the owner's own sentence>"` (at most 240 characters) when the fact
+was learned with it kept, which both apps show as "Your words", and
+`"quiet": true` when the owner tapped "Don't bring this up", which both apps
+show as "Kept quiet" with "Bring it up again" (`POST /api/memory/feedback
+{"id", "kind": "quiet", "on": false}`, §6). No field otherwise. "Erase the
+words" drops `said` with the rest of the words.
+
+`GET /api/memory/auto?quiet=1` (2026-12-13) - "Kept quiet": every current
+fact marked "Don't bring this up", whatever saved it (not only automatic
+learning), newest first, at most 200, a topic switched off left out:
+`{"facts": [{"id", "text", "saved_at", "source", "said"?, "quiet": true}],
+"quiet_list": true}`. An app shows the list only when `quiet_list` is true:
+an older PC ignores `quiet=1` and answers the ordinary list above, which has
+no such field.
 
 `POST /api/memory/forget {"id": <fact id>}` - unchanged (§6): one fact per
 request, retired, not deleted. Now **also called by the phone**, for this
