@@ -855,8 +855,65 @@ def t_a_finished_update_is_reported_from_the_state_file():
           got.get("to") == "0.2.460", got)
     check("... and the caught reason (or its absence) comes through as text",
           isinstance(got.get("reason"), str), got.get("reason"))
+    # The field test of 2026-12-13: the phone said "The last update did not
+    # finish" with nothing under it, because a dead helper wrote no reason.
+    check("... and a dead helper's empty reason becomes where it stopped",
+          "closed before it finished" in got.get("reason", "")
+          and U.PHASE_WORDS["checking"].rstrip(".") in got.get("reason", ""),
+          got.get("reason"))
     clean_files()
     reset_module()
+
+
+def t_the_helper_leaves_the_desktop_apps_job_or_does_not_start():
+    """The desktop app keeps the backend in a job that ends all of it when the
+    app closes, and the updater closes the app (field test, 2026-12-13: PC app
+    0.2.830, "The last update did not finish"). The helper asks to leave the
+    job; where the job will not let it, nothing starts and the phone is told
+    why, instead of Atlas on the PC being closed and never started again."""
+    seen = []
+
+    class FakePopen:
+        def __init__(self, argv, **kwargs):
+            seen.append(kwargs)
+            self.pid = os.getpid()
+
+    doc = {"script": str(Path("C:/fake/repo/scripts/update-jarvis.ps1")),
+           "backend": str(Path("C:/fake/backend")),
+           "from": "0.2.830", "to": "0.2.871", "request_id": "req-job"}
+    real_popen, real_job = U.subprocess.Popen, U._job_kills_on_close
+    try:
+        U.subprocess.Popen = FakePopen
+        clean_files()
+        U._job_kills_on_close = lambda: True
+        why = U._start_helper(dict(doc))
+        state = U.read_state()
+        check("a job that would end the updater: nothing is started",
+              seen == [], seen)
+        check("... the request is answered with the plain sentence",
+              why == U.STUCK_IN_JOB, why)
+        check("... and the phone reads it as the failure's reason",
+              state.get("phase") == U.FAILED and state.get("reason") == U.STUCK_IN_JOB,
+              state)
+        check("... which says what to do, with no job or process jargon",
+              "at the PC" in U.STUCK_IN_JOB and "job" not in U.STUCK_IN_JOB.lower()
+              and "Jarvis" not in U.STUCK_IN_JOB, U.STUCK_IN_JOB)
+        clean_files()
+        U._job_kills_on_close = lambda: False
+        why = U._start_helper(dict(doc))
+        check("a job that lets it leave (or none): the helper is started",
+              why is None and len(seen) == 1, (why, seen))
+        flags = U._helper_creationflags()
+        check("... on Windows detached, in its own group, and out of the "
+              "desktop app's job",
+              flags & 0x00000008 and flags & 0x00000200 and flags & 0x01000000,
+              hex(flags))
+    finally:
+        U.subprocess.Popen, U._job_kills_on_close = real_popen, real_job
+        clean_files()
+        reset_module()
+    check("off Windows the job question is never asked of Windows",
+          U._job_kills_on_close() is False or os.name == "nt", os.name)
 
 
 # ---------------------------------------------------------------------------
@@ -1209,6 +1266,7 @@ if __name__ == "__main__":
             t_the_status_route_reads_and_changes_nothing,
             t_the_status_and_the_request_cannot_disagree,
             t_a_finished_update_is_reported_from_the_state_file,
+            t_the_helper_leaves_the_desktop_apps_job_or_does_not_start,
             t_the_helper_argv_is_fixed_and_owned_by_this_module,
             t_no_child_of_the_updater_is_given_the_pairing_token,
             t_the_locks_are_shared_and_never_stolen,
