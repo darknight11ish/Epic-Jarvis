@@ -166,12 +166,12 @@ IDLE = "idle"
 #: new build" is the desktop app, and every line says what the PC is doing.
 PHASE_WORDS = {
     IDLE: "Nothing is updating.",
-    "starting": "Jarvis on the PC is getting the update ready.",
-    "closing": "Jarvis on the PC is closing so the update can be applied.",
+    "starting": "Atlas on the PC is getting the update ready.",
+    "closing": "Atlas on the PC is closing so the update can be applied.",
     "patching": "The backend on the PC is being patched.",
-    "installing": "The new build of Jarvis is being installed on the PC.",
-    "restarting": "Jarvis is starting again on the PC.",
-    "checking": "Jarvis is checking itself after the update.",
+    "installing": "The new build of Atlas is being installed on the PC.",
+    "restarting": "Atlas is starting again on the PC.",
+    "checking": "Atlas is checking itself after the update.",
     DONE: "The update finished - the script's own last line is below.",
     FAILED: "The update did not finish - the reason is below.",
 }
@@ -1246,6 +1246,91 @@ def helper_argv(*, state: Path, script: Path, backend: Path,
     ]
 
 
+#: Windows' `CREATE_BREAKAWAY_FROM_JOB`: the child leaves the job this process
+#: is in. Not in `subprocess` by name before Python 3.7 on every build.
+_BREAKAWAY_FROM_JOB = 0x01000000
+
+#: Said when the helper could not leave a job that would end it (the field
+#: test of 2026-12-13: the phone showed "The last update did not finish" with
+#: nothing under it, PC app 0.2.830 against 0.2.871 published).
+STUCK_IN_JOB = ("Atlas on this PC can't update itself from the phone yet: "
+                "closing Atlas for the update would close the updater too. "
+                "Update it once at the PC, and updates from the phone work "
+                "after that.")
+
+
+def _job_kills_on_close() -> bool:
+    """Is THIS process in a Windows job that ends everything in it on close?
+
+    The desktop app starts the backend inside such a job (`proctree.rs`, and
+    the second latch in `sidecar.rs`), so a crash of the app never leaves a
+    backend behind. A plain detached child inherits that job - and the
+    updater's first real step closes the desktop app, which closes the job and
+    ends the updater with it. `QueryInformationJobObject` with a null job asks
+    about the job of the calling process. False off Windows, outside a job, or
+    when the question cannot be asked.
+    """
+    if os.name != "nt":
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class _Basic(ctypes.Structure):
+            _fields_ = [("PerProcessUserTimeLimit", ctypes.c_int64),
+                        ("PerJobUserTimeLimit", ctypes.c_int64),
+                        ("LimitFlags", wintypes.DWORD),
+                        ("MinimumWorkingSetSize", ctypes.c_size_t),
+                        ("MaximumWorkingSetSize", ctypes.c_size_t),
+                        ("ActiveProcessLimit", wintypes.DWORD),
+                        ("Affinity", ctypes.c_size_t),
+                        ("PriorityClass", wintypes.DWORD),
+                        ("SchedulingClass", wintypes.DWORD)]
+
+        class _Io(ctypes.Structure):
+            _fields_ = [(name, ctypes.c_uint64) for name in (
+                "ReadOperationCount", "WriteOperationCount", "OtherOperationCount",
+                "ReadTransferCount", "WriteTransferCount", "OtherTransferCount")]
+
+        class _Extended(ctypes.Structure):
+            _fields_ = [("BasicLimitInformation", _Basic),
+                        ("IoInfo", _Io),
+                        ("ProcessMemoryLimit", ctypes.c_size_t),
+                        ("JobMemoryLimit", ctypes.c_size_t),
+                        ("PeakProcessMemoryUsed", ctypes.c_size_t),
+                        ("PeakJobMemoryUsed", ctypes.c_size_t)]
+
+        kernel32 = ctypes.windll.kernel32
+        in_job = wintypes.BOOL()
+        if not kernel32.IsProcessInJob(kernel32.GetCurrentProcess(), None,
+                                       ctypes.byref(in_job)) or not in_job.value:
+            return False
+        info = _Extended()
+        if not kernel32.QueryInformationJobObject(
+                None, 9, ctypes.byref(info), ctypes.sizeof(info), None):
+            return False                    # 9 = JobObjectExtendedLimitInformation
+        flags = info.BasicLimitInformation.LimitFlags
+        # KILL_ON_JOB_CLOSE (0x2000) without BREAKAWAY_OK (0x800): the updater
+        # can neither outlive the job nor leave it.
+        return bool(flags & 0x2000) and not flags & 0x800
+    except Exception:                                   # noqa: BLE001
+        return False
+
+
+def _helper_creationflags() -> int:
+    """The Windows creation flags of the detached helper.
+
+    Detached and in its own process group, so the updater's `Stop-Process` on
+    the backend does not take it down; and CREATE_BREAKAWAY_FROM_JOB, because
+    the desktop app keeps the backend in a job that ends everything in it when
+    the app closes - and the updater closes the app. The job allows this one
+    way out (JOB_OBJECT_LIMIT_BREAKAWAY_OK); outside a job the flag does nothing.
+    """
+    return (getattr(subprocess, "DETACHED_PROCESS", 0x00000008)
+            | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
+            | _BREAKAWAY_FROM_JOB)
+
+
 def _start_helper(doc: dict) -> Optional[str]:
     """Start the detached worker that runs the updater.
 
@@ -1271,6 +1356,14 @@ def _start_helper(doc: dict) -> Optional[str]:
                      from_version=doc.get("from"), to_version=doc.get("to"),
                      request_id=doc.get("request_id"))
         return reason
+    if _job_kills_on_close():
+        # Starting it anyway would close Atlas on the PC and leave it closed:
+        # the updater would end with the desktop app, before "starting Atlas
+        # again". An older desktop app (before BREAKAWAY_OK) is this case.
+        _write_state(FAILED, finished_at=time.time(), reason=STUCK_IN_JOB,
+                     from_version=doc.get("from"), to_version=doc.get("to"),
+                     request_id=doc.get("request_id"))
+        return STUCK_IN_JOB
     argv = helper_argv(state=state_path(), script=Path(script), backend=Path(backend),
                        from_version=str(doc.get("from") or ""),
                        to_version=str(doc.get("to") or ""))
@@ -1282,9 +1375,7 @@ def _start_helper(doc: dict) -> Optional[str]:
         "stderr": subprocess.DEVNULL,
     }
     if os.name == "nt":
-        kwargs["creationflags"] = (
-            getattr(subprocess, "DETACHED_PROCESS", 0x00000008)
-            | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200))
+        kwargs["creationflags"] = _helper_creationflags()
     else:
         kwargs["start_new_session"] = True
     # `env=` is written out here, not hidden in `kwargs`: the child is given
@@ -1585,6 +1676,13 @@ def status(*, state: Optional[dict] = None,
     live = running(st)
     dead = stale(st)
     shown = FAILED if dead else phase
+    reason = str(st.get("reason") or "")
+    if dead and not reason:
+        # The helper writes a reason on every ending it reaches; a dead one
+        # reached none. Say where it stopped instead of an empty "below".
+        step = PHASE_WORDS.get(phase, "").rstrip(".")
+        reason = ("the updater was closed before it finished, so it could "
+                  "not say why. It stopped at this step: " + step + ".")
     out = {
         "ok": True,
         "action": ACTION,
@@ -1605,7 +1703,7 @@ def status(*, state: Optional[dict] = None,
         "from": st.get("from"),
         "to": st.get("to"),
         "ending": str(st.get("ending") or ""),
-        "reason": str(st.get("reason") or ""),
+        "reason": reason,
         "tail": str(st.get("tail") or "")[-TAIL_CHARS:],
     }
     with _PENDING_LOCK:
