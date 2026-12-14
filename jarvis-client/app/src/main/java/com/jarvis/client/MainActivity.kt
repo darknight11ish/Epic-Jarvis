@@ -3960,7 +3960,7 @@ class MainActivity : FragmentActivity() {
                         // "Show the card": the cards are on Home. Back comes
                         // back to Live (the review's C7: it reset the stack).
                         onOpenCards = { nav.go(Screen.HOME) },
-                        // "Jarvis Live didn't start: it needs your voice
+                        // "Atlas Live didn't start: it needs your voice
                         // trained first - Settings, then Train my voice."
                         onTrainVoice = { nav.go(Screen.VOICE) },
                         // The face the owner asked for on 2026-10-13 ("when i

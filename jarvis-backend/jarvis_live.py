@@ -106,7 +106,7 @@ IN PLAIN WORDS, WHAT HAPPENS
 THE RULES ADDED BY THE RULES REVIEW (2026-09-28, before anything shipped):
   * NO LIVE WITHOUT A REAL VOICE CHECK: owner mode, a trained voice print for
     that microphone and the voice-ID model installed (voice_ready) - else
-    "Jarvis Live didn't start: it needs your voice trained first - " and
+    "Atlas Live didn't start: it needs your voice trained first - " and
     where that app trains it (needs_voice_words).
   * A CRISIS TURN (note_crisis, from jarvis_agent.note_crisis_turn) turns the
     quiet timeout and the "minutes left" warning off for the rest of the

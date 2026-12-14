@@ -220,7 +220,7 @@ object LiveRules {
     const val CARD_WORDS = "Waiting for the card - approve or deny it, and Live carries on"
 
     /** How the PC's "no voice trained yet" refusal starts (jarvis_live.NEEDS_VOICE). */
-    const val NEEDS_VOICE = "Jarvis Live didn't start: it needs your voice trained first"
+    const val NEEDS_VOICE = "Atlas Live didn't start: it needs your voice trained first"
 
     /** Fixed lines Jarvis SAYS (jarvis_live.LINES). */
     val LINES: Map<String, String> = linkedMapOf(

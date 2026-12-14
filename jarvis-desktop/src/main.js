@@ -7278,10 +7278,12 @@ function liveScheduleEndedRepaint() {
 
 /** Why Live did not start, in the strip; "Settings, then Voice" gets a button. */
 function liveRefused(why) {
-  const text = String(why || "").trim() || "Jarvis Live could not start.";
+  const text = String(why || "").trim() || "Atlas Live could not start.";
   live.noticeNeedsVoice = text.startsWith(NEEDS_VOICE);
   live.resuming = false;
-  live.notice = /^Jarvis Live/.test(text) ? text : `Jarvis Live didn't start. ${text}`;
+  // An older PC still says "Jarvis Live": that line is shown as it is too,
+  // so it is never given a second "didn't start" in front.
+  live.notice = /^(Atlas|Jarvis) Live/.test(text) ? text : `Atlas Live didn't start. ${text}`;
   clearTimeout(live.noticeTimer);
   live.noticeTimer = setTimeout(() => {
     live.notice = "";
@@ -7507,7 +7509,7 @@ function liveHeard(heard) {
     case "refused": {
       // "Hey Jarvis, let's talk" the PC would not start: said aloud, in the
       // PC's fixed words, and shown (the review's #7).
-      const why = String(heard.reason || "Jarvis Live could not start.");
+      const why = String(heard.reason || "Atlas Live could not start.");
       liveRefused(why);
       sayAside(why);
       break;

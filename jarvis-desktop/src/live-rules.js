@@ -67,7 +67,7 @@ export const SEEN = Object.freeze({
 
 /** How the PC's "no voice trained yet" refusal starts (jarvis_live
  *  NEEDS_VOICE, without its full stop: the PC adds where to train it). */
-export const NEEDS_VOICE = "Jarvis Live didn't start: it needs your voice trained first";
+export const NEEDS_VOICE = "Atlas Live didn't start: it needs your voice trained first";
 
 /** How each device is named (jarvis_live.DEVICE_WORDS): never "desktop". */
 export const DEVICE_WORDS = Object.freeze({ desktop: "PC", phone: "phone" });

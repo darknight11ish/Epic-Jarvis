@@ -10608,7 +10608,7 @@ object JarvisRuntime {
                 }
             }
             com.jarvis.client.voice.LiveRules.Action.REFUSED -> {
-                val why = heard.reason.ifBlank { "Jarvis Live could not start." }
+                val why = heard.reason.ifBlank { "Atlas Live could not start." }
                 liveNotice(why)
                 // Said aloud, in the PC's fixed words (the review's #7).
                 scope.launch { voice.sayLine(why) }
