@@ -468,8 +468,7 @@ def describe(count: int, seconds: float, mic: str = "", rounds: int = 1,
         f"{parts}, {seconds:.0f} seconds in all.\n\n"
         f"If you say yes: from now on only a voice that matches these clips can talk "
         f"to Atlas, on your phone and on this PC. Any voice trained before is "
-        f"replaced. The sentences that start with \"{wake_phrase_words()}\" also "
-        f"teach it how you say that.\n\n"
+        f"replaced.\n\n"
         f"If you did not just do this {where}, say no - someone else may be "
         f"trying to make Atlas obey their voice.\n\n"
         f"If you say no: nothing changes, and the recordings are deleted."
@@ -709,7 +708,10 @@ def _decide(pid: str, *, gate: Callable, enroll: Callable,
     # and an audit line; neither is a place for audio. The free-speech counts
     # (when any clip answered a prompt) are counts too: they name the prompt,
     # never the words spoken, so the row is a receipt of what was trained.
-    detail = {"text": text, "clips": count, "seconds": seconds, "mic": mic,
+    # `subject` is a fixed marker, not words: the card's title reads it
+    # (approval-notice.patch) so the card says it is about the owner's voice.
+    detail = {"subject": "owner_voice",
+              "text": text, "clips": count, "seconds": seconds, "mic": mic,
               "rounds": rounds, "add": add,
               "what": ("add to the enrolled owner voice print" if add else
                        "replace the enrolled owner voice print")}

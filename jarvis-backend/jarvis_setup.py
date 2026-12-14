@@ -1187,7 +1187,7 @@ BOOL_LABELS = {
 CHOICE_LABELS = {
     "personality": "Personality",
     "antislop_mode": "Anti-Slop mode",
-    "voice_speed": "How fast Jarvis speaks",
+    "voice_speed": "How fast Atlas speaks",
     "small_approvals": "The fingerprint on small approvals",
 }
 NUMBER_LABELS = {"live_idle_seconds": "How long Atlas Live waits"}

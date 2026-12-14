@@ -16150,7 +16150,7 @@
     },
     "speed_faster": {
       "body": {
-        "message": "Jarvis now speaks faster.",
+        "message": "Atlas now speaks faster.",
         "ok": true,
         "speed": {
           "choice": "faster",
@@ -16171,7 +16171,7 @@
           "default": "normal",
           "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
           "note": "",
-          "title": "How fast Jarvis speaks",
+          "title": "How fast Atlas speaks",
           "value": 1.15
         }
       },
@@ -16392,7 +16392,7 @@
         "kind": "switch",
         "outcome": "switched",
         "voice": "grandpa",
-        "why": "Jarvis now speaks in \"Grandpa\"."
+        "why": "Atlas now speaks in \"Grandpa\"."
       },
       "limits": {
         "max_clip_bytes": 2900000,
@@ -16483,7 +16483,7 @@
         "default": "normal",
         "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
         "note": "",
-        "title": "How fast Jarvis speaks",
+        "title": "How fast Atlas speaks",
         "value": 1.0
       },
       "timings": [
@@ -16718,7 +16718,7 @@
         "kind": "switch",
         "outcome": "switched",
         "voice": "grandpa",
-        "why": "Jarvis now speaks in \"Grandpa\"."
+        "why": "Atlas now speaks in \"Grandpa\"."
       },
       "limits": {
         "max_clip_bytes": 2900000,
@@ -16809,7 +16809,7 @@
         "default": "normal",
         "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
         "note": "",
-        "title": "How fast Jarvis speaks",
+        "title": "How fast Atlas speaks",
         "value": 1.15
       },
       "timings": [
@@ -17129,7 +17129,7 @@
         "default": "normal",
         "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
         "note": "",
-        "title": "How fast Jarvis speaks",
+        "title": "How fast Atlas speaks",
         "value": 1.0
       },
       "timings": [],
@@ -17428,7 +17428,7 @@
         "default": "normal",
         "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
         "note": "",
-        "title": "How fast Jarvis speaks",
+        "title": "How fast Atlas speaks",
         "value": 1.0
       },
       "timings": [],
@@ -17723,7 +17723,7 @@
         "default": "normal",
         "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
         "note": "",
-        "title": "How fast Jarvis speaks",
+        "title": "How fast Atlas speaks",
         "value": 1.0
       },
       "timings": [],
@@ -18018,7 +18018,7 @@
         "default": "normal",
         "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
         "note": "",
-        "title": "How fast Jarvis speaks",
+        "title": "How fast Atlas speaks",
         "value": 1.0
       },
       "timings": [],
@@ -18313,7 +18313,7 @@
         "default": "normal",
         "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
         "note": "",
-        "title": "How fast Jarvis speaks",
+        "title": "How fast Atlas speaks",
         "value": 1.0
       },
       "timings": [],
@@ -18614,7 +18614,7 @@
         "default": "normal",
         "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
         "note": "",
-        "title": "How fast Jarvis speaks",
+        "title": "How fast Atlas speaks",
         "value": 1.0
       },
       "timings": [],
@@ -18829,7 +18829,7 @@
         "kind": "switch",
         "outcome": "switched",
         "voice": "grandpa",
-        "why": "Jarvis now speaks in \"Grandpa\"."
+        "why": "Atlas now speaks in \"Grandpa\"."
       },
       "limits": {
         "max_clip_bytes": 2900000,
@@ -18920,7 +18920,7 @@
         "default": "normal",
         "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
         "note": "",
-        "title": "How fast Jarvis speaks",
+        "title": "How fast Atlas speaks",
         "value": 1.15
       },
       "timings": [
@@ -19240,7 +19240,7 @@
         "default": "normal",
         "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
         "note": "",
-        "title": "How fast Jarvis speaks",
+        "title": "How fast Atlas speaks",
         "value": 1.0
       },
       "timings": [],
@@ -19535,7 +19535,7 @@
         "default": "normal",
         "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
         "note": "",
-        "title": "How fast Jarvis speaks",
+        "title": "How fast Atlas speaks",
         "value": 1.0
       },
       "timings": [],
@@ -19835,7 +19835,7 @@
         "default": "normal",
         "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
         "note": "",
-        "title": "How fast Jarvis speaks",
+        "title": "How fast Atlas speaks",
         "value": 1.0
       },
       "timings": [],
@@ -20130,7 +20130,7 @@
         "default": "normal",
         "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
         "note": "",
-        "title": "How fast Jarvis speaks",
+        "title": "How fast Atlas speaks",
         "value": 1.0
       },
       "timings": [],
@@ -20340,7 +20340,7 @@
         "kind": "switch",
         "outcome": "switched",
         "voice": "grandpa",
-        "why": "Jarvis now speaks in \"Grandpa\"."
+        "why": "Atlas now speaks in \"Grandpa\"."
       },
       "limits": {
         "max_clip_bytes": 2900000,
@@ -20431,7 +20431,7 @@
         "default": "normal",
         "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
         "note": "",
-        "title": "How fast Jarvis speaks",
+        "title": "How fast Atlas speaks",
         "value": 1.15
       },
       "timings": [
@@ -20756,7 +20756,7 @@
         "default": "normal",
         "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
         "note": "",
-        "title": "How fast Jarvis speaks",
+        "title": "How fast Atlas speaks",
         "value": 1.0
       },
       "timings": [],
@@ -20966,7 +20966,7 @@
         "kind": "switch",
         "outcome": "switched",
         "voice": "grandpa",
-        "why": "Jarvis now speaks in \"Grandpa\"."
+        "why": "Atlas now speaks in \"Grandpa\"."
       },
       "limits": {
         "max_clip_bytes": 2900000,
@@ -21057,7 +21057,7 @@
         "default": "normal",
         "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
         "note": "",
-        "title": "How fast Jarvis speaks",
+        "title": "How fast Atlas speaks",
         "value": 1.15
       },
       "timings": [
@@ -21292,7 +21292,7 @@
         "kind": "switch",
         "outcome": "switched",
         "voice": "grandpa",
-        "why": "Jarvis now speaks in \"Grandpa\"."
+        "why": "Atlas now speaks in \"Grandpa\"."
       },
       "limits": {
         "max_clip_bytes": 2900000,
@@ -21383,7 +21383,7 @@
         "default": "normal",
         "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
         "note": "",
-        "title": "How fast Jarvis speaks",
+        "title": "How fast Atlas speaks",
         "value": 1.0
       },
       "timings": [
@@ -21701,7 +21701,7 @@
         "default": "normal",
         "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
         "note": "",
-        "title": "How fast Jarvis speaks",
+        "title": "How fast Atlas speaks",
         "value": 1.0
       },
       "timings": [],
@@ -22012,7 +22012,7 @@
         "default": "normal",
         "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
         "note": "",
-        "title": "How fast Jarvis speaks",
+        "title": "How fast Atlas speaks",
         "value": 1.0
       },
       "timings": [],
@@ -22333,7 +22333,7 @@
         "default": "normal",
         "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
         "note": "",
-        "title": "How fast Jarvis speaks",
+        "title": "How fast Atlas speaks",
         "value": 1.0
       },
       "timings": [],
@@ -22649,7 +22649,7 @@
         "default": "normal",
         "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
         "note": "",
-        "title": "How fast Jarvis speaks",
+        "title": "How fast Atlas speaks",
         "value": 1.0
       },
       "timings": [],
@@ -22970,7 +22970,7 @@
         "default": "normal",
         "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
         "note": "",
-        "title": "How fast Jarvis speaks",
+        "title": "How fast Atlas speaks",
         "value": 1.0
       },
       "timings": [],
@@ -23281,7 +23281,7 @@
         "default": "normal",
         "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
         "note": "",
-        "title": "How fast Jarvis speaks",
+        "title": "How fast Atlas speaks",
         "value": 1.0
       },
       "timings": [],
@@ -23491,7 +23491,7 @@
         "kind": "switch",
         "outcome": "switched",
         "voice": "grandpa",
-        "why": "Jarvis now speaks in \"Grandpa\"."
+        "why": "Atlas now speaks in \"Grandpa\"."
       },
       "limits": {
         "max_clip_bytes": 2900000,
@@ -23582,7 +23582,7 @@
         "default": "normal",
         "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
         "note": "",
-        "title": "How fast Jarvis speaks",
+        "title": "How fast Atlas speaks",
         "value": 1.15
       },
       "timings": [
@@ -23817,7 +23817,7 @@
         "kind": "switch",
         "outcome": "switched",
         "voice": "grandpa",
-        "why": "Jarvis now speaks in \"Grandpa\"."
+        "why": "Atlas now speaks in \"Grandpa\"."
       },
       "limits": {
         "max_clip_bytes": 2900000,
@@ -23908,7 +23908,7 @@
         "default": "normal",
         "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
         "note": "",
-        "title": "How fast Jarvis speaks",
+        "title": "How fast Atlas speaks",
         "value": 1.0
       },
       "timings": [
@@ -24153,7 +24153,7 @@
         "kind": "switch",
         "outcome": "switched",
         "voice": "grandpa",
-        "why": "Jarvis now speaks in \"Grandpa\"."
+        "why": "Atlas now speaks in \"Grandpa\"."
       },
       "limits": {
         "max_clip_bytes": 2900000,
@@ -24244,7 +24244,7 @@
         "default": "normal",
         "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
         "note": "",
-        "title": "How fast Jarvis speaks",
+        "title": "How fast Atlas speaks",
         "value": 1.15
       },
       "timings": [
@@ -24575,7 +24575,7 @@
         "default": "normal",
         "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
         "note": "",
-        "title": "How fast Jarvis speaks",
+        "title": "How fast Atlas speaks",
         "value": 1.0
       },
       "timings": [],
@@ -24886,7 +24886,7 @@
         "default": "normal",
         "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
         "note": "",
-        "title": "How fast Jarvis speaks",
+        "title": "How fast Atlas speaks",
         "value": 1.0
       },
       "timings": [],
@@ -25197,7 +25197,7 @@
         "default": "normal",
         "detail": "Every voice made on your PC speaks at this speed. It changes nothing else, so it never asks first.",
         "note": "",
-        "title": "How fast Jarvis speaks",
+        "title": "How fast Atlas speaks",
         "value": 1.0
       },
       "timings": [],
