@@ -4,21 +4,28 @@
  * Nothing is invented here and the page can do nothing but read the theme.
  */
 const TAURI = globalThis.__TAURI__;
-const list = document.getElementById("list");
+const list = globalThis.document ? document.getElementById("list") : null;
 
-function span(seconds) {
+export function span(seconds) {
   const s = Math.max(0, Math.round(seconds));
-  return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`;
+  if (s < 60) return `${s} s`;
+  if (s < 3600) return `${Math.floor(s / 60)} min ${s % 60} s`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min`;
+  const days = Math.floor(s / 86400);
+  return `${days} ${days === 1 ? "day" : "days"} ${Math.floor((s % 86400) / 3600)} h`;
 }
 
-function line(item) {
+// The line under a title is never blank (2026-12-13: the owner's box said only
+// "A background job" with nothing under it). When the PC gave no step and no
+// time, it still says the work is going on.
+export function line(item) {
   const parts = [];
   if (item.step) parts.push(item.of ? `${item.step} of ${item.of}` : String(item.step));
   if (Number.isFinite(item.seconds)) parts.push(`${span(item.seconds)} so far`);
   if (Number.isFinite(item.seconds_left) && item.seconds_left >= 1) {
     parts.push(`about ${span(item.seconds_left)} left${item.estimated ? " (estimate)" : ""}`);
   }
-  return parts.join(" · ");
+  return parts.join(" · ") || "Running now";
 }
 
 function render(items) {
@@ -32,6 +39,13 @@ function render(items) {
       detail.className = "line";
       detail.textContent = line(item);
       li.append(title, detail);
+      if (item.note) {
+        // A job that has gone quiet says it may be stuck (backend _job_items).
+        const note = document.createElement("span");
+        note.className = item.stuck ? "line stuck" : "line";
+        note.textContent = String(item.note);
+        li.append(note);
+      }
       if (Number.isFinite(item.percent)) {
         const bar = document.createElement("progress");
         bar.max = 100;
