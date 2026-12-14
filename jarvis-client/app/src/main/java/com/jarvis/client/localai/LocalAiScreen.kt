@@ -450,6 +450,16 @@ fun LocalAiScreen(
                     }
                 }
 
+                item(key = "model-from-link") {
+                    // A model fetched from a link the owner pastes (2026-12-14):
+                    // checked for size and fit first, fetched only on a tap,
+                    // and kept through the same store as an imported file.
+                    com.jarvis.client.modeldl.ModelFromLinkPlate(
+                        enabled = !state.busy && !state.generating,
+                        onLanded = { scope.launch { controller.refreshModels() } },
+                    )
+                }
+
                 if (state.busy && state.importName != null) {
                     item(key = "import-progress") {
                         Text(
