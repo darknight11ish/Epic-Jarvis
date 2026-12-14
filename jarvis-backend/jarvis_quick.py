@@ -10053,6 +10053,15 @@ def _settings_adjust(s: str, said: Optional[str] = None) -> Optional[Intent]:
     got = _phone_control_intent(s)
     if got is not None:
         return got
+    # COMPUTER CONTROL IN THE OWNER'S OWN WORDS (2026-12-13), the PC twin of
+    # the phone lane above. "turn on computer control" was answered by the
+    # feature lane with the false "Command-Only ... no switch needed" sentence,
+    # while `control_computer` ships OFF in `[tools].enabled`; only the
+    # registry's own "turn on control computer" reached the switch. Nothing is
+    # raised here either: the run lane calls `request_tool_enable`.
+    got = _computer_control_intent(s)
+    if got is not None:
+        return got
     # NOTES SEARCH IN THE OWNER'S OWN WORDS (2026-11-29). The same act as phone
     # control, one sentence further: "Turn on your ability to search my notes."
     # fell to the model, which told him to go to Settings - or invented a card
@@ -24641,6 +24650,16 @@ def _connect_names_a_tool(s: str) -> bool:
     return False
 
 
+#: A sentence about the phone's APP LIST, not an account (2026-12-13): "add
+#: Spotify to my phone apps", "add YouTube Music to the apps on my phone",
+#: "add Maps to my phone". Searched, not matched whole, because the app's name
+#: sits in the middle; every shape needs the word phone.
+_CONNECT_PHONE_APP = re.compile(
+    r"\bphone\s+apps?\b"
+    r"|\bapps?\b.{0,40}\b(?:my|the)\s+phone\b"
+    r"|\b(?:to|onto|on)\s+(?:my|the)\s+phone\s*$")
+
+
 #: Nouns that name an account this file CANNOT connect yet (Phase 1 is the
 #: calendar and GitHub). A sentence that names one is answered honestly rather
 #: than handed to the model, which would invent a way. Kept to the inventory in
@@ -24695,6 +24714,13 @@ def _connect(s: str) -> Optional[Intent]:
     # tool grammar (which does claim it, earlier) or the model, never the
     # GitHub token card. See `_connect_names_a_tool`.
     if _connect_names_a_tool(s):
+        return None
+    # NOT the connect card when the sentence puts an APP on the PHONE (2026-12-13):
+    # "add Spotify to my phone apps" asks for one row in `[phone_apps]` - the
+    # `phone_apps` tool's ONE card per app (DECISIONS 2026-11-02) - and was
+    # answered "Spotify can't be connected yet" because `spotify` is in
+    # `_CONNECT_LATER`. Found while measuring phone control for Atlas Live.
+    if _CONNECT_PHONE_APP.search(s):
         return None
     # NOT a sentence about a reminder, an alarm or a watch: "set a reminder for
     # my calendar" names a calendar and must never raise a connect card. The
@@ -36843,6 +36869,57 @@ def _phone_control_intent(s: str) -> Optional[Intent]:
     else:
         on = True
     return Intent("tool_switch_offer", {"tool": PHONE_CONTROL_TOOL, "on": bool(on)})
+
+
+#: COMPUTER CONTROL (2026-12-13). `control_computer` - click and type in another
+#: Windows program by naming its controls (jarvis_ui_control.py) - ships OFF in
+#: `[tools].enabled`, exactly like `control_phone`. The registry's aliases are
+#: "control computer" / "the control computer tool", so the natural "turn on
+#: computer control" missed the tool grammar and reached the feature lane, which
+#: called the ability "Command-Only (runs when you ask, no switch needed)" - not
+#: true while the tool is off. Found while measuring PC and phone control for
+#: Atlas Live (the owner's pick 3A, 2026-12-13). The SAME lane and card as phone
+#: control: `tool_switch_offer` -> `request_tool_enable`, tier "ask", Windows
+#: Hello, nothing written before a person approves; OFF is instant.
+COMPUTER_CONTROL_TOOL = "control_computer"
+
+#: Whole-sentence shapes only (`fullmatch`): "turn on the computer" and a
+#: sentence about a control inside some other program are not this lane's.
+_COMPUTER_CONTROL_SWITCH = re.compile(
+    # turn/switch on|off [the] computer control [tool] / pc control
+    r"(?:turn|switch)\s+(on|off)\s+(?:the\s+|my\s+|your\s+)?"
+    r"(?:(?:computer|pc)\s+control|control\s+(?:computer|pc))(?:\s+tool)?"
+    # activate/enable/disable [the] computer control [tool]
+    r"|(activate|enable|disable)\s+(?:the\s+|my\s+|your\s+)?"
+    r"(?:(?:computer|pc)\s+control|control\s+(?:computer|pc))(?:\s+tool)?"
+    # "let you control my computer", "allow atlas to click and type on my pc"
+    r"|(?:let|allow)\s+(?:you|jarvis|atlas)\s+(?:to\s+)?"
+    r"(?:control|use|click\s+and\s+type\s+on)\s+(?:my|the|this)\s+(?:computer|pc)"
+    r"|give\s+(?:you|jarvis|atlas)\s+(?:control|access)\s+(?:of|over|to)\s+"
+    r"(?:my|the|this)\s+(?:computer|pc)"
+    # the card itself, asked for
+    r"|(?:raise|open|show|offer)\s+(?:a\s+|an\s+|the\s+|me\s+a\s+|me\s+the\s+)?"
+    r"(?:approval\s+)?card\s+(?:for|to)\s+(?:the\s+)?"
+    r"(?:(?:computer|pc)\s+control|control\s+(?:computer|pc))(?:\s+tool)?")
+
+
+def _computer_control_intent(s: str) -> Optional[Intent]:
+    """"turn on computer control" and friends -> the tool-switch lane, or None.
+
+    The phone lane's twin (`_phone_control_intent`): whole sentences only, the
+    `on` flag read from the sentence, and OFF is the route's instant half.
+    """
+    m = _COMPUTER_CONTROL_SWITCH.fullmatch(" ".join(str(s or "").split()))
+    if m is None:
+        return None
+    groups = m.groups()
+    if groups[0] is not None:
+        on = groups[0] == "on"
+    elif groups[1] is not None:
+        on = groups[1] in ("activate", "enable")
+    else:
+        on = True
+    return Intent("tool_switch_offer", {"tool": COMPUTER_CONTROL_TOOL, "on": bool(on)})
 
 
 #: NOTES SEARCH (2026-11-29). The owner's own live sentence: "Turn on your
