@@ -24051,10 +24051,10 @@ _MEMORY_FORGET_NEGATED = re.compile(
     r"won['\u2019]?t|will\s+not)\s+(?:ever\s+)?$", re.I)
 
 MEMORY_FORGET_CORRECTION = (
-    "(I cannot remove a single saved fact from chat - there is no tool for that, "
-    "so no approval card can be raised here. Open the Memory screen (Brain, "
-    "Memory): every fact Atlas has saved about you is listed there with its own "
-    "Forget, and it asks you to confirm first because forgetting cannot be undone.)")
+    "(Nothing was forgotten by this answer. To forget a saved fact, say "
+    "\"forget that\" and the fact, for example \"forget that I like jazz\", and "
+    "Atlas puts up a card to approve. Or open the Memory screen (Brain, Memory): "
+    "every fact Atlas has saved about you is listed there with its own Forget.)")
 
 
 def _memory_forget_line(owner_words: str) -> str:

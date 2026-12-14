@@ -2392,6 +2392,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _forget_range(s, now)
     if got is not None:
         return got
+    # "forget that I like jazz": ONE saved fact, after ONE card (2026-12-13).
+    got = _forget_fact(s)
+    if got is not None:
+        return got
     # WHERE the chats are kept (2026-11-13, the architect's section 5.6): a
     # self-fact about storage, history or privacy is answered from this PC's own
     # code or refused, never composed by the model. Asked "where are the chat
@@ -39098,6 +39102,239 @@ def _run_forget_range(f: dict, now: float) -> Result:
     return Result(reply, "forget_range", open_brain="forget-range" if opens else None)
 
 
+# --- "forget that I like jazz" (Mark, 2026-12-13) ----------------------------
+#
+# ONE saved fact, forgotten from chat or Atlas Live, after ONE approval card.
+# Until now chat had no way to forget a single fact: the honest line pointed
+# to the Memory screen (jarvis_agent.MEMORY_FORGET_CORRECTION), and a model
+# reply that said "I've forgotten that" was a false claim (#2065).
+#
+# WHAT HAPPENS
+#   * The owner's words are searched among the facts still in use. A fact is
+#     a candidate only when it shares a real word with what was said, so a
+#     meaning-only search hit about something else is never offered.
+#   * None: say so, and name the Memory screen. Nothing is raised.
+#   * Two or three: ask which, with numbered choices (_ask_choice); the pick
+#     only chooses WHICH fact and then raises the same one card.
+#   * One: raise ONE approval card (gate action `memory_manage`, "change what
+#     it remembers", tier "ask" only - any other tier and nothing is raised)
+#     that quotes the fact's own words. A person approves it by tapping on
+#     either app; a spoken "yes" approves nothing.
+#   * Approved: the fact is retired with the same `retire()` Memory's Forget
+#     calls - it stops being recalled and stays in the history, marked
+#     forgotten. Only when it is still in use and its words are unchanged.
+# Nothing is forgotten before the card is approved, and the reply says so.
+
+#: The gate action the card is raised under. Existing, tier "ask".
+FORGET_FACT_ACTION = "memory_manage"
+#: The most facts offered as choices.
+FORGET_FACT_MOST = CHOICE_MOST
+
+_FORGET_FACT = re.compile(
+    r"(?:(?:please|atlas|jarvis|hey\s+atlas|hey\s+jarvis)[,\s]+)*"
+    r"(?:(?:can|could|would|will)\s+you\s+)?(?:please\s+)?"
+    r"(?:forget|stop\s+remembering)\s+"
+    r"(?:(?:the\s+fact\s+(?:that|about)\s+)|(?:that\s+|about\s+))?"
+    r"(?P<w>(?:i|i'm|im|i've|ive|my)\b(?!\s+(?:asked|said|mentioned|brought|even|question"
+    r"|last|earlier|previous|message|request)\b).{2,160}?)"
+    r"(?:[,\s]+please)?")
+_FORGET_FACT_THE = re.compile(
+    r"(?:please\s+)?forget\s+the\s+fact\s+(?:that|about)\s+(?P<w>.{3,160}?)(?:[,\s]+please)?")
+_FORGET_FACT_STOP = frozenset((
+    "i", "im", "i'm", "ive", "i've", "my", "me", "the", "a", "an", "and", "or", "that",
+    "this", "about", "owner", "owners", "owner's", "user", "is", "am", "are", "was",
+    "have", "has", "had", "do", "does", "to", "of", "in", "on", "at", "for", "with",
+    "it", "its", "be", "been", "please", "forget", "fact", "old"))
+
+#: Words that name a part of Atlas, not a saved fact: "forget my timeline",
+#: "forget my chats", "forget everything" belong to their own answers.
+_FORGET_FACT_NOT_A_FACT = frozenset((
+    "timeline", "history", "chat", "chats", "conversation", "conversations", "message",
+    "messages", "everything", "all", "data", "memory", "memories", "password",
+    "passwords", "token", "tokens", "account", "accounts", "login", "logins", "setting",
+    "settings", "note", "notes", "file", "files", "search", "searches", "location",
+    "voice", "recording", "recordings", "screenshot", "screenshots", "photo", "photos",
+    "picture", "pictures", "profile", "card", "about", "topic", "topics", "reminder",
+    "reminders", "calendar", "email", "emails", "key", "keys", "name"))
+
+_FORGET_FACT_LOCK = threading.Lock()
+_FORGET_FACT_WAITING: set = set()
+
+
+def _forget_fact(s: str) -> Optional[Intent]:
+    """Whole sentences only: "forget that I like jazz", "please forget my old
+    address", "forget the fact that I live in Leeds"."""
+    t = s.strip().strip(" .!?")
+    m = _FORGET_FACT.fullmatch(t) or _FORGET_FACT_THE.fullmatch(t)
+    if not m:
+        return None
+    # "forget my github token" is the connected account's own Remove card
+    # (_self_accounts, 2026-12-10), never a saved fact.
+    if _ACCOUNT_REMOVE_ASK.fullmatch(t):
+        try:
+            import jarvis_connect_account as C
+            if C.removal_target_from_words(t):
+                return None
+        except Exception:                   # noqa: BLE001 - module absent
+            pass
+    words = " ".join(m.group("w").split()).strip(" .!?,")
+    plain = {w.strip("'") for w in re.findall(r"[a-z0-9']+", words.lower())}
+    if not _forget_fact_terms(words) or not (plain - _FORGET_FACT_STOP - _FORGET_FACT_NOT_A_FACT):
+        return None
+    return Intent("forget_fact", {"words": words})
+
+
+def _forget_fact_terms(text) -> set:
+    out = set()
+    for w in re.findall(r"[a-z0-9']+", str(text or "").lower()):
+        w = w.strip("'")
+        if len(w) < 3 or w in _FORGET_FACT_STOP:
+            continue
+        for suf in ("ing", "es", "s"):
+            if len(w) - len(suf) >= 3 and w.endswith(suf):
+                w = w[:-len(suf)]
+                break
+        out.add(w)
+    return out
+
+
+def _forget_fact_candidates(words: str) -> list:
+    """The facts in use that share a real word with `words`, best first."""
+    import jarvis_memory as JM
+    want = _forget_fact_terms(words)
+    # topics="all": the owner is naming a fact to forget, and a fact in a
+    # paused topic is still theirs to forget (the Memory screen lists it too).
+    hits = JM.store().search(words, k=FORGET_FACT_MOST + 3, topics="all") or []
+    out = []
+    for h in hits:
+        if not isinstance(h, dict) or h.get("id") is None:
+            continue
+        if h.get("current") is False:
+            continue
+        if want & _forget_fact_terms(h.get("text")):
+            out.append({"id": int(h["id"]), "text": " ".join(str(h.get("text") or "").split())})
+    return out
+
+
+def _forget_fact_card_text(text: str) -> str:
+    return "\n".join([
+        "Forget this saved fact?",
+        "",
+        f"“{text}”",
+        "",
+        "Atlas stops using it in answers. It is not deleted: it stays in Memory's "
+        "history, marked forgotten.",
+        "",
+        "If you say no: nothing changes.",
+    ])
+
+
+def _forget_fact_audit(event: str, data: dict) -> None:
+    try:
+        import jarvis_framework as fw
+        fw.audit_log("memory.forget_from_chat", {"event": event, **data})
+    except Exception:
+        pass
+
+
+def _forget_fact_decide(fid: int, text: str, gate=None) -> str:
+    """Raise the card and act on the answer. Returns the outcome word. Runs on
+    its own thread in a live turn (the card waits for a person)."""
+    card = _forget_fact_card_text(text)
+    try:
+        if gate is None:
+            v = _gate_module().check(FORGET_FACT_ACTION,
+                                  {"text": card, "what": "forget one saved fact",
+                                   "fact_id": int(fid), "leaves_this_pc": False},
+                                  prompt=card)
+        else:
+            v = gate(FORGET_FACT_ACTION, {"text": card, "fact_id": int(fid)}, card)
+        allowed = getattr(v, "allowed", False) is True
+        vtier = getattr(v, "tier", "unknown")
+        outcome = getattr(v, "outcome", None) or ("approved" if allowed else "refused")
+        if not (allowed and vtier == "ask" and outcome == "approved"):
+            _forget_fact_audit("card", {"id": int(fid), "outcome": str(outcome)})
+            return str(outcome if outcome in ("denied", "timed_out") else "refused")
+        import jarvis_memory as JM
+        st = JM.store()
+        row = st.get(int(fid))
+        still = (isinstance(row, dict) and row.get("retired_at") is None
+                 and (row.get("valid_to") is None or float(row["valid_to"]) > time.time()))
+        if not still or " ".join(str(row.get("text") or "").split()) != text:
+            _forget_fact_audit("card", {"id": int(fid), "outcome": "changed"})
+            return "changed"
+        ok = bool(st.retire(int(fid)))
+        _forget_fact_audit("card", {"id": int(fid), "outcome": "forgotten" if ok else "failed"})
+        return "forgotten" if ok else "failed"
+    except Exception as exc:                    # noqa: BLE001 - said in the audit, never raised
+        _forget_fact_audit("card", {"id": int(fid), "outcome": "failed",
+                                    "why": type(exc).__name__})
+        return "failed"
+    finally:
+        with _FORGET_FACT_LOCK:
+            _FORGET_FACT_WAITING.discard(int(fid))
+
+
+def _forget_fact_spawn(fn) -> None:
+    threading.Thread(target=fn, name="jarvis-forget-fact-card", daemon=True).start()
+
+
+#: Tests replace these two to run the card without a gate or a thread.
+_forget_fact_runner = _forget_fact_spawn
+_forget_fact_gate = None
+
+
+def _forget_fact_raise(fid: int, text: str) -> Result:
+    try:
+        import jarvis_framework as fw
+        tier = str(fw.action_tier(FORGET_FACT_ACTION))
+    except Exception:
+        tier = "unreadable"
+    if tier != "ask":
+        return Result("I can't forget a fact from chat right now: forgetting is set not to ask "
+                      "first on this PC, and it only runs after a card. Nothing was forgotten. "
+                      "Brain, Memory has its own Forget on every saved fact.", "forget_fact")
+    with _FORGET_FACT_LOCK:
+        if int(fid) in _FORGET_FACT_WAITING:
+            return Result(f"A card to forget “{text}” is already waiting for you. "
+                          "Nothing is forgotten until you approve it.", "forget_fact",
+                          private=True, facts=[int(fid)])
+        _FORGET_FACT_WAITING.add(int(fid))
+    _forget_fact_runner(lambda: _forget_fact_decide(int(fid), text, gate=_forget_fact_gate))
+    return Result(f"I found this saved fact: “{text}”. I put up a card to forget "
+                  "it. Nothing is forgotten until you approve it on the card. Forgetting stops "
+                  "Atlas using it, and it stays in Memory's history.", "forget_fact",
+                  private=True, facts=[int(fid)])
+
+
+def _run_forget_fact(f: dict, conversation, now: float) -> Result:
+    if f.get("id") is not None:
+        return _forget_fact_raise(int(f["id"]), str(f.get("text") or ""))
+    words = str(f.get("words") or "")
+    try:
+        found = _forget_fact_candidates(words)
+    except Exception as exc:                    # noqa: BLE001
+        return Result(f"Your saved facts could not be read ({type(exc).__name__}), so nothing "
+                      "was forgotten.", "forget_fact")
+    if not found:
+        return Result(f"I found no saved fact like “{words}”, so nothing was "
+                      "forgotten. Brain, Memory lists every saved fact with its own Forget.",
+                      "forget_fact")
+    if len(found) == 1 or not conversation:
+        if len(found) > 1:
+            names = "; ".join(f"“{x['text']}”" for x in found[:FORGET_FACT_MOST])
+            return Result(f"More than one saved fact fits ({names}). Say the fact's own words, "
+                          "and nothing was forgotten.", "forget_fact", private=True)
+        return _forget_fact_raise(found[0]["id"], found[0]["text"])
+    options = [(x["text"], "Forget this one",
+                Intent("forget_fact", {"id": x["id"], "text": x["text"]}))
+               for x in found[:FORGET_FACT_MOST]]
+    res = _ask_choice(conversation, f"{len(options)} saved facts fit. Which one should I forget?",
+                      options, now, intent="forget_fact")
+    res.private = True
+    return res
+
+
 # --- "label this chat Work" (chat tags, 2026-09-30) ---------------------------
 _TAG_NAME = r"(?:the\s+)?(?:tag\s+)?(?P<n>[^\s].{0,59})"
 #: This chat: "label this chat Work", "label this chat as Work", "file this
@@ -43637,6 +43874,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_topic_mode(f, conversation, temporary, messages)
     if n == "forget_range":
         return _run_forget_range(f, now)
+    if n == "forget_fact":
+        return _run_forget_fact(f, conversation, now)
     if n == "missed":
         return _run_missed(sched, now, seen)
     if n == "snooze":
@@ -45648,7 +45887,7 @@ def _answer_multi(text, *, now, conversation, private, kw) -> "Optional[Result]"
             it = None
         intents.append(it)
     if any(_MULTI_BULK_RX.search(c) for c in uniq) or any(
-            it is not None and it.name in ("forget_range", "forget_all", "chat_tag") for it in intents):
+            it is not None and it.name in ("forget_range", "forget_fact", "forget_all", "chat_tag") for it in intents):
         return None
     matched = [it for it in intents if it is not None]
     if not matched:
