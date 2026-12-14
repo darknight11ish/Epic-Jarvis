@@ -65,21 +65,24 @@ version actually installed, and this page is updated each time a new version is 
 |---|---|---|
 | Installed | not confirmed: the build from 2026-12-13 12:28 PM PT, or 0.2.888 if the update ran after 11:40 PM PT. Row 0.1 records it. | not confirmed: row 0.1 records it |
 | Newest finished build | 0.2.888 (2026-12-13 11:40 PM PT, last pull request #2088) | the phone download says 0.2.6501, built 2026-12-13 21:42 UTC, but names an October commit, so how new phone changes reach the phone is not confirmed yet |
-| Pull requests this run needs that are merged | none yet | none yet |
+| Pull requests this run needs that are merged | #2113, #2115, #2116, #2123, and #2127, #2128, #2129, #2137 (in #2143), in no published build yet when this was written | the same; phone builds are not published from main yet (row 0.3) |
 
 So a run today can only do the rows whose Needs column says none or merged, plus block N
 below; every other row is `SKIPPED-NOT-MERGED` until its pull request merges and a new
-version is installed. #2129, #2127, #2128 and #2137 now travel together in the batch pull
-request #2143; when it merges, their rows open together.
+version is installed. #2127, #2128, #2129 and #2137 merged together inside the batch #2143, so their
+rows open together once a build with #2143 is installed.
 
 ## The pull requests this run needs
 
-As of 2026-12-14 04:40 UTC all of these are open. Already merged and in scope: #2063 (the
-phone's "Hey Atlas" can start without the PC) and #2077 (six Live settings by asking).
+Merged into main by 2026-12-14 09:40 UTC (marked **merged** below): #2113, #2115, #2116 and
+#2123, and #2127, #2128, #2129 and #2137, which went in together inside the batch #2143. Also
+merged earlier and in scope: #2063 (the phone's "Hey Atlas" can start without the PC) and
+#2077 (six Live settings by asking). A merged row still needs a build that contains it to be
+**installed** before it can run; row 0.1 records what is installed.
 
 | PR | What it adds | Rows |
 |---|---|---|
-| #2129 | Main's own checks pass again (nothing else can merge until it does) | all |
+| #2129 **merged** | Main's own checks pass again (nothing else can merge until it does) | all |
 | #2111 | Phone wake listener warms up once | A1-A6 (speed) |
 | #2112 | "Let's talk" opens Live sooner; `AtlasWake` timing log | A1-A6 (timings) |
 | #2117 | A plain "Hey Atlas" starts Live; own start words; on/off switch | A1, A3, A7 |
@@ -87,22 +90,22 @@ phone's "Hey Atlas" can start without the PC) and #2077 (six Live settings by as
 | #2045 | "How easily Hey Atlas wakes" setting | A12 |
 | #2096 | Remembered answers are spoken in Live | B6 |
 | #2114 | Live pauses at once when talked over (setting: pause or lower) | B10-B12 |
-| #2113 | "Repeat that" and "carry on" after a cut-off | B13, B14 |
-| #2115 | Live readiness check and Live-only timings | 0.7, B18 |
+| #2113 **merged** | "Repeat that" and "carry on" after a cut-off | B13, B14 |
+| #2115 **merged** | Live readiness check and Live-only timings | 0.7, B18 |
 | #2118 | Spoken requests reach the right tool; hands-free turns on again | B1-B9, B15, E rows |
-| #2128 | Voice training card says Atlas and is about your voice | B16 |
-| #2123, #2125 | Spoken and PC-sent words say Atlas, not Jarvis | B17 |
+| #2128 **merged** | Voice training card says Atlas and is about your voice | B16 |
+| #2123 **merged**, #2125 | Spoken and PC-sent words say Atlas, not Jarvis | B17 |
 | #2121 | "Open X" in Live on the phone opens on the phone (changeable) | C3, D2 |
 | #2119 | Computer and phone control by your own words; the C1-C15 page | D1 |
 | #2124 | Model auto-pick, suggest-only, switch every time | C4, F1-F6 |
 | #2126 | Deep research and shopping research | G1-G6 |
-| #2127 | PC update from the phone: the updater outlives Atlas closing | I1 |
-| #2116 | Live goes first (off by default) | F9 (optional) |
+| #2127 **merged** | PC update from the phone: the updater outlives Atlas closing | I1 |
+| #2116 **merged** | Live goes first (off by default) | F9 (optional) |
 | #2133 (on top of #2124) | Small jobs stay on the processor; the next model is read into memory ahead of a swap ("Keep the next model ready in memory") | F7, F8 |
 | #2131 | Phone tools with the PC off: timers, alarms, reminders and notes go to the phone's own apps | H5, H8 |
 | #2132 | Talking to the phone with the PC off: the talk button, Android's offline speech, answers read aloud | H6, H8 |
 | #2136 | Live activity panel on the phone: a pill and panel showing Atlas's steps, in the app and over other apps from the floating face | L1-L8 |
-| #2137 | A phone yes on the desktop chat's update card starts the update | I4, I5 |
+| #2137 **merged** | A phone yes on the desktop chat's update card starts the update | I4, I5 |
 | #2139 | Phone app tidy-up: Limits under headings, a "Live settings" button on the Live screen, choose Home's tab buttons | M1 to M3 |
 | not built yet | "Listen to your documents" | none yet |
 
