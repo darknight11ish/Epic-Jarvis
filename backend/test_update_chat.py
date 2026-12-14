@@ -26,7 +26,9 @@ file supplies, and every gate call is a fake too. What it proves:
    words name both halves, the version, the restart, the pace, the signature
    check and "only on this PC".
 4. THE GATE IS THE ONLY DOOR. The module downloads no installer, runs no
-   program and installs nothing: the card thread calls the gate and returns.
+   program and installs nothing: the card thread calls the gate and hands the
+   verdict to `jarvis_update` (a phone yes starts its updater helper there;
+   `backend/test_phone_yes_starts_chat_update.py`).
    `desktop_update` is tier "ask" and still risky, so the PC asks Windows Hello
    first; since 2026-11-18 it is no longer in `PC_ONLY_ACTIONS`, because the same
    card may now be answered on the phone with its own fingerprint

@@ -118,6 +118,13 @@ def expected_tier(name: str, shipped: set) -> str:
     # of the tools it stands in for is (jarvis_agent.offered_tools).
     if name in getattr(A, "COMBINED_TOOLS", {}) and set(A.combined_members(name)) & shipped:
         return "always-available"
+    # ... and when none of them ships, it is switched on by switching on one of
+    # them, so it takes their tier when they all share one (2026-12-12, the
+    # second cleanup; jarvis_quick reads its state from them).
+    if name in getattr(A, "COMBINED_TOOLS", {}):
+        tiers = {expected_tier(m, shipped) for m in A.combined_members(name)}
+        if len(tiers) == 1:
+            return tiers.pop()
     if name in shipped and name not in ON_WITH_A_SWITCH:
         return "always-available"
     if name in OWN_SWITCH_TOOLS:
@@ -410,6 +417,11 @@ def t_always_available_really_is():
 def t_switchable_matches_the_in_app_switches():
     shipped = shipped_tools()
     switchable = {n for n, p in T.PROFILES.items() if p["tier"] == "switchable"}
+    # A combined tool (2026-12-12) is switched by its members' switches, so it
+    # counts when every one of them is a real switch.
+    switchable = {n for n in switchable
+                  if not (n in getattr(A, "COMBINED_TOOLS", {})
+                          and set(A.combined_members(n)) <= set(AF.TOOLS_SWITCHABLE))}
     check("every switchable profile is a real in-app switch (TIER_A or TIER_B)",
           switchable <= set(AF.TOOLS_SWITCHABLE),
           f"claimed but not switchable: {sorted(switchable - set(AF.TOOLS_SWITCHABLE))}")

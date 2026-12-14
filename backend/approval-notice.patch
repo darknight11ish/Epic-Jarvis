@@ -1,6 +1,6 @@
 --- a/jarvis_gate.py
 +++ b/jarvis_gate.py
-@@ -319,6 +319,160 @@
+@@ -319,6 +319,179 @@
      }
  
  
@@ -96,6 +96,23 @@
 +                 else "Jarvis is asking for your approval")
 +    if tool_name:
 +        title = f'Jarvis wants to offer "{tool_name}" to the AI model'
++    # THE VOICE-TRAINING CARD NAMES ITS SUBJECT TOO (field test, 2026-12-13:
++    # its title said only "change one of its settings"). Training a voice is
++    # raised as the shared `change_own_config`; jarvis_voice_enroll.py marks
++    # its detail with the fixed `subject` "owner_voice". Only that exact
++    # marker is compared - no word of the row reaches the title.
++    voice_card = False
++    if action == "change_own_config":
++        try:
++            import json as _json
++            _detail = item.get("detail")
++            if isinstance(_detail, str) and _detail.strip().startswith("{"):
++                _detail = _json.loads(_detail)
++            voice_card = isinstance(_detail, dict) and _detail.get("subject") == "owner_voice"
++        except Exception:
++            voice_card = False
++    if voice_card:
++        title = "Atlas wants to change the voice it listens for"
 +
 +    # Heavy means "interrupt them". Any one of three things earns it: it cannot
 +    # be undone, it leaves the machine, or outside text pushed the tier up.
@@ -142,6 +159,8 @@
 +        summary = summary or full.strip() or title
 +    if tool_name:
 +        summary = f'Offer "{tool_name}" to the AI model.'
++    if voice_card:
++        summary = "Change the voice Atlas listens for."
 +
 +    return {
 +        "title": title,
@@ -161,7 +180,7 @@
  # Strictness order. A prompt that matches several patterns is judged by the
  # strongest one, never the weakest.
  _RANK = {"auto": 0, "notify": 1, "ask": 2, "never": 3}
-@@ -750,7 +873,7 @@
+@@ -750,7 +892,7 @@
          # broker. An ntfy.sh topic is a URL with no authentication: anyone who
          # knows or guesses the string reads every message. On this tier there
          # is no human in the loop at all, so nothing else was going to catch it.
@@ -170,7 +189,7 @@
          return Verdict(True, tier, action, "tier is notify; you were told after",
                         outcome="notify")
  
-@@ -788,8 +911,14 @@
+@@ -788,8 +930,14 @@
      # approval event follows. `prompt` is the human-readable request text and
      # can quote an email body or a file path; the fallback to it was the wider
      # of the two leaks, because it is prose rather than a dict of keys.
@@ -187,7 +206,7 @@
  
      deadline = time.time() + (APPROVAL_TIMEOUT if timeout is None else timeout)
      # One connection for the whole wait rather than one per poll.
-@@ -1075,6 +1204,10 @@
+@@ -1075,6 +1223,10 @@
      for r in rows:
          d = dict(r)
          d["risk"] = risk_for(d.get("action", ""))

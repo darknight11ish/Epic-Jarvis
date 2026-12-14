@@ -118,14 +118,14 @@ class ScheduleTest {
     fun aNotificationShowsTheWordsOnlyWhenNothingIsLocked() {
         val job = Schedule.parseOne(obj(
             """{"job":{"id":"s0000000003","kind":"reminder","text":"call Mum","state":"fired",
-               "lock_screen":"Jarvis: a reminder is due.","missed":"missed at 07:00","fired_at":1.0}}""",
+               "lock_screen":"Atlas: a reminder is due.","missed":"missed at 07:00","fired_at":1.0}}""",
         ))
         assertEquals("Reminder" to "call Mum (missed at 07:00 - the PC was off or asleep.)",
             Schedule.notification("reminder", job, private = false))
         val locked = Schedule.notification("reminder", job, private = true)
-        assertEquals("Reminder" to "Jarvis: a reminder is due.", locked)
+        assertEquals("Reminder" to "Atlas: a reminder is due.", locked)
         assertFalse(locked.second.contains("Mum"))
-        assertEquals("Timer done" to "Jarvis: your timer is done.", Schedule.notification("timer", null, false))
+        assertEquals("Timer done" to "Atlas: your timer is done.", Schedule.notification("timer", null, false))
         assertEquals(
             "s0000000001" to "timer",
             Schedule.firedFrom(obj("""{"id":"s0000000001","kind":"timer","state":"fired","late":false}""")),
@@ -353,12 +353,12 @@ class ScheduleTest {
     fun aChosenPersonalityWordsTheNoticeButNeverWhenLocked() {
         val job = Schedule.parseOne(obj(
             """{"job":{"id":"s0000000003","kind":"reminder","text":"call Mum","state":"fired",
-               "lock_screen":"Jarvis: a reminder is due.","fired_at":1.0,
+               "lock_screen":"Atlas: a reminder is due.","fired_at":1.0,
                "voice":{"title":"Gentle nudge","body":"Heads up: call Mum"}}}""",
         ))
         assertEquals("Gentle nudge" to "Heads up: call Mum",
             Schedule.notification("reminder", job, private = false))
-        assertEquals("Reminder" to "Jarvis: a reminder is due.",
+        assertEquals("Reminder" to "Atlas: a reminder is due.",
             Schedule.notification("reminder", job, private = true))
         val plain = Schedule.parseOne(obj(
             """{"job":{"id":"s0000000004","kind":"reminder","text":"call Mum","state":"fired","fired_at":1.0}}""",
@@ -451,7 +451,7 @@ class ScheduleTest {
         assertFalse(Schedule.heardLate(null, went, ageSeconds = 100.0))
         assertTrue(Schedule.heardLate(null, went, ageSeconds = 601.0))
         assertEquals("Missed at 07:00. Wake up", Schedule.missedWords("07:00", "Wake up"))
-        assertEquals("Missed earlier. Jarvis: alarm.", Schedule.missedWords("", "Jarvis: alarm."))
+        assertEquals("Missed earlier. Atlas: alarm.", Schedule.missedWords("", "Atlas: alarm."))
         // The desktop's words, word for word.
         val rs = listOf(java.io.File("../../jarvis-desktop/src-tauri/src/brain/schedule.rs"),
             java.io.File("../jarvis-desktop/src-tauri/src/brain/schedule.rs"))
