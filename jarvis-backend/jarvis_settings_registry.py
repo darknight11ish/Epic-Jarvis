@@ -1321,6 +1321,13 @@ def set_model_auto_pick(on: bool, *, peer=None, local=None) -> Outcome:
                            peer=peer, local=local)
 
 
+def set_model_switch_every_time(on: bool, *, peer=None, local=None) -> Outcome:
+    """Auto-pick's "switch every time" mode. No card either way: the one card
+    that turned auto-pick on already approved its switches."""
+    return _set_model_pick("model_pick_every_time", bool(on),
+                           "switch-every-time setting", peer=peer, local=local)
+
+
 def set_model_pick_pin(value, *, peer=None, local=None) -> Outcome:
     """Auto-pick's pin: 0 (let Atlas choose), 9 or 26. No card: it narrows."""
     return _set_model_pick("model_pick_pin", int(value), "auto-pick pin",
@@ -3017,6 +3024,12 @@ BOOL_SETTINGS: tuple = (
                 "automatic model picking", "auto model switching",
                 "automatic model switching", "auto-pick models"),
                None, set_model_auto_pick),
+    # Auto-pick's "switch every time" mode (the owner's pick, 2026-12-14).
+    BoolSetting("model_switch_every_time",
+               ("switching every time", "switch every time", "swap every time",
+                "swapping every time", "model switching every time",
+                "switching models every time"),
+               None, set_model_switch_every_time),
     # "Occasional light humour in answers" (settings.html id="mn-humor").
     # Wording only: it never changes what Jarvis does, so no card either way.
     BoolSetting("humor",

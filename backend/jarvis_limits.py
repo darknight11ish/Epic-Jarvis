@@ -415,6 +415,12 @@ def _pick_pin_says(v) -> str:
             26: "always the 26B (General)"}.get(int(v), "let Atlas choose")
 
 
+def _pick_every_says(v) -> str:
+    """Auto-pick's "switch every time" mode in the owner's words."""
+    return ("back to the 9B on every quick request" if v
+            else "back to the 9B after the return time")
+
+
 def _pick_idle_says(v) -> str:
     """When auto-pick goes back to the 9B, in the owner's words."""
     v = int(v)
@@ -840,6 +846,13 @@ LIMITS: tuple = (
                "Atlas Live. Turning it on asks one card.",
           card_more="Atlas may then switch between the 9B and the 26B by itself. "
                     "Each switch pauses the answer while the model loads."),
+    Limit("model_pick_every_time", "model_pick", "every_time",
+          "Auto-pick: switch every time", "bool", False, app="both",
+          note="Off by default: the 26B stays until the return time below has "
+               "passed. On: every quick request goes straight back to the 9B, so "
+               "each message gets its model but each change pauses the answer "
+               "while the model loads. Only one model is ever loaded at a time.",
+          says=_pick_every_says),
     Limit("model_pick_pin", "model_pick", "pin",
           "Auto-pick: pin a model", "int", 0, low=0, high=26,
           choices=(0, 9, 26), app="both",

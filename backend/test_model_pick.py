@@ -106,7 +106,8 @@ def t_shipped_defaults():
     check("no pin, and back to the 9B after 10 quiet minutes",
           o["pin"] == 0 and o["idle_minutes"] == 10, o)
     check("the status line says both are off", "both off" in o["said"], o["said"])
-    for key in (MP.KEY_SUGGEST, MP.KEY_AUTO, MP.KEY_PIN, MP.KEY_IDLE):
+    check("switch every time ships OFF", o["every_time"] is False, o)
+    for key in (MP.KEY_SUGGEST, MP.KEY_AUTO, MP.KEY_EVERY, MP.KEY_PIN, MP.KEY_IDLE):
         row = L.find(key)
         check(f"{key} is a Limits row on BOTH apps", row is not None and row.app == "both", row)
 
@@ -131,6 +132,9 @@ def t_turning_auto_on_is_one_card_and_off_is_at_once():
         code, out = L.change({"key": MP.KEY_AUTO, "value": False})
         check("auto-pick OFF is at once, with no card", code == 200 and len(cards) == 1,
               (code, out, cards))
+        code, out = L.change({"key": MP.KEY_EVERY, "value": True})
+        check("switch every time needs no card (auto-pick's card covers its switches)",
+              code == 200 and len(cards) == 1 and MP.every_time_on(), (code, out, cards))
         code, out = L.change({"key": MP.KEY_SUGGEST, "value": True})
         check("suggestions ON need no card (they only ask)", code == 200 and len(cards) == 1,
               (code, out, cards))
@@ -175,6 +179,19 @@ def t_plan():
     got = MP.plan(QUICK, now=7001)
     check("return time 0: the very next quick request goes back to the 9B",
           got is not None and got.target == MP.EVERYDAY, got)
+
+    settings(auto=True, idle_minutes=60, every_time=True)
+    ACTIVE["id"] = MP.BIG
+    MP.plan(MULTI, now=7500)
+    got = MP.plan(QUICK, now=7501)
+    check("switch every time: the next quick request goes back to the 9B, "
+          "whatever the return time says", got is not None and got.target == MP.EVERYDAY, got)
+    check("...and the status line says so", "every quick request" in MP.status_words(),
+          MP.status_words())
+    ACTIVE["id"] = MP.EVERYDAY
+    got = MP.plan(MULTI, now=7502)
+    check("...and a multi-step task still moves up", got is not None and got.target == MP.BIG,
+          got)
 
     settings(auto=True, pin=26)
     ACTIVE["id"] = MP.EVERYDAY

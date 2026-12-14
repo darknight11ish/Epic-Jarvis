@@ -766,6 +766,7 @@ STATE_READERS = {
     # Model auto-pick (2026-12-13), read through its own limits rows.
     "model_suggestions": lambda: _read_notify("model_pick_suggest"),
     "model_auto_pick": lambda: _read_notify("model_pick_auto"),
+    "model_switch_every_time": lambda: _read_notify("model_pick_every_time"),
     "humor": _read_humor,
     "voice_follows_face": _read_voice_follows_face,
     "better_voice": _read_better_voice,

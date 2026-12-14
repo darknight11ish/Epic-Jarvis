@@ -19399,7 +19399,7 @@ CHANGE_BY_ASKING = frozenset({
     # 2026-12-13, model auto-pick: suggestions are instant both ways; auto-pick
     # is ON with ONE raise_a_limit card, OFF at once. Both read back through
     # their limits rows (`_read_notify`), so the receipt is a read.
-    "model_suggestions", "model_auto_pick",
+    "model_suggestions", "model_auto_pick", "model_switch_every_time",
     # Everything below asks on ONE direction through its OWN module's card
     # (and is immediate on the narrowing direction). The lane does not decide
     # that - the setter does, exactly as it does for the Settings switch.

@@ -24339,11 +24339,11 @@ The limits are not a module each: they are **rows in one table**
 (`jarvis_limits.LIMITS`), because a new patch costs this repository real work and
 the next limit is a line in that table. Each row says where its value lives,
 whether a bigger number is the direction that asks, which app may change it, and
-the owner's own words for it. Twenty-five of them (`jarvis_limits.LIMITS` holds these
-twenty-five written by hand, and `_notify_rows()` appends **eight more** notification
+the owner's own words for it. Twenty-six of them (`jarvis_limits.LIMITS` holds these
+twenty-six written by hand, and `_notify_rows()` appends **eight more** notification
 rows - `notif_alarms`, `notif_reminders`, `notif_briefing`, `notif_handoff`,
 `notif_setup` and the three Quiet-hours rows - so the table a client receives is
-thirty-three rows long. Only the twenty-five are listed here; the eight are built from
+thirty-four rows long. Only the twenty-six are listed here; the eight are built from
 `_NOTIFY_ROWS` and are not copied into this document, for the same
 no-second-copy reason as the numbers below):
 
@@ -24360,6 +24360,7 @@ no-second-copy reason as the numbers below):
 | `voice_on_graphics_card` | whether the built-in voice (Kokoro) is made on a graphics card instead of the processor (`[voice].tts_provider`, a word - `cuda` or `cpu`; off by default and not timed on the owner's cards yet). A change drops the built voice, so the next spoken answer uses it | turning it ON (the voice then uses some graphics card memory the chat model may need) | both |
 | `model_pick_suggest` | whether Atlas, on the 9B (Everyday), asks "This looks like a job for the 26B. Switch?" before a multi-step task (`[model_pick].suggest`, off by default; at most once in 10 minutes; the switch itself is the ordinary `switch_model` card; section 123.5) | neither direction asks - it only asks | both |
 | `model_pick_auto` | whether Atlas moves between the 9B (Everyday) and the 26B (General) by itself: up for a multi-step task, back after the return time (`[model_pick].auto`, off by default; never on a Live, crisis or picture turn; section 123.5) | turning it ON (one `raise_a_limit` card, which approves the switches; each switch pauses the answer while the model loads) | both |
+| `model_pick_every_time` | auto-pick's "switch every time" mode: a quick request on the 26B goes straight back to the 9B, whatever the return time says (`[model_pick].every_time`, off by default) | neither direction asks - auto-pick's own card already approved the switches | both |
 | `model_pick_pin` | auto-pick's override: 0 lets Atlas choose, 9 always the 9B, 26 always the 26B (`[model_pick].pin`) | neither direction asks - auto-pick's own card already approved the switches | both |
 | `model_pick_idle_minutes` | how long the 26B stays after the last request before a quick request goes back to the 9B: 0, 5, 10, 30 or 60 minutes, 10 by default; 0 goes back on the very next quick request (`[model_pick].idle_minutes`) | neither direction asks | both |
 | `jobs_per_tick` | how much Jarvis gets on with at once | neither direction asks | desktop, and the route itself refuses another device |
@@ -24589,7 +24590,7 @@ multi-step tasks to the 26B ... You can turn it off or pin a model", and
 holds both; its four settings are the `[model_pick]` rows in the table above,
 and the settings registry reads them out by chat and voice ("turn on model
 auto-pick", "set the auto-pick pin to the 26B", "set the auto-pick return
-time to 30 minutes"), with Undo. Both modes ship OFF.
+time to 30 minutes", "turn on switching every time"), with Undo. Both modes ship OFF.
 
 * **What counts as multi-step.** Words only, never a model: two or more asks
   in one message (the same splitter the chat's own "and then" uses), a
@@ -24602,6 +24603,12 @@ time to 30 minutes"), with Undo. Both modes ship OFF.
   request (0 = the next quick request). The pin (`model_pick_pin`) overrides the
   choice. It only ever moves between Everyday and General: any other chosen
   preset is left alone, and a Live, crisis or picture turn is never moved.
+  **Switch every time** (`model_pick_every_time`, no card, off by default)
+  sends every quick request on the 26B straight back to the 9B, whatever the
+  return time says; a multi-step task still moves up.
+* **Only one model, ever.** The owner's rule, restated for this feature on
+  2026-12-14: "Only one model should run at once. Ever". Auto-pick SWAPS the
+  two presets; it never keeps both loaded, and no mode of it will.
   The switch runs after the answer's keepalives have started, says "Switching to
   the 26B for this task, which takes about N seconds.", and goes through
   `jarvis_presets.apply_for_model_pick`, which re-reads the setting and the pair

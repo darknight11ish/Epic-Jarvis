@@ -989,8 +989,9 @@ def the_two_settings_numbers_reconcile():
     # switch joined, 63 -> 64.
     # 2026-12-11: the vault organizer and the three timeline sources joined, 64 -> 68.
     # 2026-12-13: model suggestions, model auto-pick, its pin and its return
-    # time joined (two switches, two named choices), 68 -> 72.
-    check("the registry's own row count is 72", registry_rows == 72,
+    # time joined (two switches, two named choices), 68 -> 72. 2026-12-14:
+    # auto-pick's "switch every time" switch joined, 72 -> 73.
+    check("the registry's own row count is 73", registry_rows == 73,
           str(registry_rows))
     check("the spoken answer names how many of its count are those rows",
           f"{registry_rows} of them are the switches, named choices and numbers" in

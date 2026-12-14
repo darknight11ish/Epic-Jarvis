@@ -10925,6 +10925,25 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed and Live paths work (jarvis_settings_registry); both apps draw it on the Limits screen as a [model_pick] row, not as a generated Settings toggle row"
+    },
+    {
+      "key": "model_switch_every_time",
+      "names": [
+        "switching every time",
+        "switch every time",
+        "swap every time",
+        "swapping every time",
+        "model switching every time",
+        "switching models every time"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on switching every time",
+      "turn_off": "turn off switching every time",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work (jarvis_settings_registry); both apps draw it on the Limits screen as a [model_pick] row, not as a generated Settings toggle row"
     }
   ],
   "setting_rows": [

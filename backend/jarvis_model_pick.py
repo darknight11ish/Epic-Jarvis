@@ -71,6 +71,7 @@ PAIR = (EVERYDAY, BIG)
 SECTION = "model_pick"
 KEY_SUGGEST = "model_pick_suggest"
 KEY_AUTO = "model_pick_auto"
+KEY_EVERY = "model_pick_every_time"
 KEY_PIN = "model_pick_pin"
 KEY_IDLE = "model_pick_idle_minutes"
 
@@ -152,6 +153,12 @@ def suggest_on() -> bool:
 
 def auto_on() -> bool:
     return _value(KEY_AUTO, False) is True
+
+
+def every_time_on() -> bool:
+    """"Switch every time": a quick request on the 26B goes back to the 9B at
+    once, whatever the return time says (the owner's pick, 2026-12-14)."""
+    return _value(KEY_EVERY, False) is True
 
 
 def pin() -> int:
@@ -263,7 +270,7 @@ def plan(text, *, now: Optional[float] = None, live: bool = False,
         return Plan(BIG, verdict.why)
     if here == EVERYDAY:
         return None
-    wait = idle_minutes() * 60
+    wait = 0 if every_time_on() else idle_minutes() * 60
     if wait == 0 or last is None or now - last >= wait:
         return Plan(EVERYDAY, "a quick request after a quiet spell")
     return None
@@ -412,8 +419,10 @@ def status_words() -> str:
         p = pin()
         if p:
             return f"Auto-pick is on and pinned: {pin_words(p)}."
+        back = ("back to the 9B on every quick request" if every_time_on()
+                else idle_words(idle_minutes()))
         return ("Auto-pick is on: multi-step tasks move up to the 26B, and Atlas goes "
-                f"{idle_words(idle_minutes())}.")
+                f"{back}.")
     if sug:
         return ("Auto-pick is off. Suggestions are on: on the 9B, Atlas asks before "
                 "a multi-step task whether to switch to the 26B.")
@@ -423,5 +432,6 @@ def status_words() -> str:
 def overview() -> dict:
     """What the settings say now, for a test, a status line or an app."""
     return {"suggest": suggest_on(), "auto": auto_on(), "pin": pin(),
-            "idle_minutes": idle_minutes(), "active": active_preset(),
+            "idle_minutes": idle_minutes(), "every_time": every_time_on(),
+            "active": active_preset(),
             "said": status_words()}
