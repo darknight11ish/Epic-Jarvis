@@ -985,6 +985,11 @@ data class FaceFrame(
     val dim: Float,
     val overlay: Spec.Overlay,
     val clockFrac: Float,
+    /**
+     * Whether approval's clock ticks (ApprovalLook.TICK) - drawn with the
+     * twelve marks of a clock face and a bright tip - or sweeps once and holds.
+     */
+    val clockTicks: Boolean = false,
     val hitchPhase: Float,
     val shake: Offset,
     val flinch: Offset,
@@ -1687,6 +1692,9 @@ class FaceHost {
         angle += (dt * rate * tf.dir * faceSpeed * motionK).toDouble()
         tableAngle += (dt * rate * faceSpeed * motionK).toDouble()
 
+        // How approval's clock moves (ApprovalLook), kept for snapshot().
+        approvalTicks = ApprovalLook.ticks(bindings.of(FaceState.APPROVAL))
+
         // Colour: resolve the target, then crossfade from what is on screen.
         val target = resolve(bindings.of(state), t, drive, governor, strobeBudget, seed)
         colEase = min(1f, colEase + dt / Spec.COLOR_EASE_S)
@@ -1753,6 +1761,9 @@ class FaceHost {
         return AnimalPace.restFps(state, pace.target, pace.headroom, moment || happening)
     }
 
+    /** Whether approval's clock ticks, from the bindings advance() was last given. */
+    private var approvalTicks = true
+
     fun snapshot(): FaceFrame {
         val tf = Spec.transformFor(state)
         val sinceTap = t - tapStartedAt
@@ -1797,11 +1808,16 @@ class FaceHost {
         }
         lastDrive = drive
 
-        // The clock overlay closes over twenty seconds, with the first 220 ms
-        // sweeping to 12% so the ring is on screen before the tint.
+        // The clock overlay. Ticking (the approval look's default,
+        // ApprovalLook.TICK): one twelfth a second, round and round, for as
+        // long as the card waits. Sweeping (the two green looks): closes over
+        // twenty seconds, with the first 220 ms sweeping to 12% so the ring is
+        // on screen before the tint, and then holds.
+        val clockTicks = approvalTicks
         val clockFrac = if (state == FaceState.APPROVAL) {
             val since = t - clockStartedAt
-            if (since < 0.22f) (since / 0.22f) * 0.12f
+            if (clockTicks) ApprovalLook.tickFrac(since)
+            else if (since < 0.22f) (since / 0.22f) * 0.12f
             else min(1f, 0.12f + (since - 0.22f) / Spec.APPROVAL_CLOCK_S)
         } else {
             0f
@@ -1833,6 +1849,7 @@ class FaceHost {
             awakeDim = awakeDim,
             overlay = tf.overlay,
             clockFrac = clockFrac,
+            clockTicks = clockTicks,
             hitchPhase = hitch,
             shake = shake,
             flinch = flinch,
@@ -2140,6 +2157,30 @@ private fun DrawScope.drawApprovalClock(
         size = Size(ring * 2, ring * 2),
         style = Stroke(width = max(1.5f, w * 0.010f), cap = StrokeCap.Round),
     )
+
+    // The ticking clock (ApprovalLook.TICK): the twelve marks of a clock face
+    // just outside the ring, and a bright tip where the arc ends, so it reads
+    // as a second hand stepping round. Still and unflashing between steps.
+    if (f.clockTicks) {
+        val inner = big * 0.98f
+        val outer = big * 1.03f
+        for (i in 0 until TICK_STEPS) {
+            val a = (i.toFloat() / TICK_STEPS) * 2f * PI.toFloat() - PI.toFloat() / 2f
+            drawLine(
+                color = tint.copy(alpha = 0.45f),
+                start = Offset(cx + cos(a) * inner, cy + sin(a) * inner),
+                end = Offset(cx + cos(a) * outer, cy + sin(a) * outer),
+                strokeWidth = max(1f, w * 0.005f),
+                cap = StrokeCap.Round,
+            )
+        }
+        val tip = f.clockFrac * 2f * PI.toFloat() - PI.toFloat() / 2f
+        drawCircle(
+            color = tint,
+            radius = max(2f, w * 0.014f),
+            center = Offset(cx + cos(tip) * ring, cy + sin(tip) * ring),
+        )
+    }
 
     // The knock: a ring leaving the core every 1.6 s. It repeats, it is
     // directional, and it stops the moment you answer.
