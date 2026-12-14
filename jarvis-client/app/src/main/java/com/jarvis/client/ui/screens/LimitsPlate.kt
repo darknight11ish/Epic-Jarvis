@@ -212,18 +212,32 @@ internal fun LimitsSection(canAct: Boolean) {
                 )
                 v.isEmpty() -> Text(Limits.EMPTY, style = MaterialTheme.typography.bodySmall,
                     color = chrome.textMid)
-                else -> v.forEach { r ->
-                    LimitRow(
-                        row = r,
-                        enabled = canAct && !busy,
-                        // The answer belongs to the row it was asked for, and is
-                        // drawn under that row's own control - the one place the
-                        // owner is certainly looking at, whatever the scroll.
-                        said = if (saidFor == r.key) said else null,
-                        saidFailed = saidFailed,
-                        onChange = { value -> change(r.key, value) },
-                        onPickTime = { picking = r.key },
+                // Under small headings since 2026-12-14 (LimitsGroups): Atlas
+                // Live first, then approvals, quiet hours and the rest, each in
+                // the PC's own order. Only the drawing is grouped; every row is
+                // the same row, with the same control and the same write.
+                else -> com.jarvis.client.ui.LimitsGroups.group(v) { it.key }.forEachIndexed { i, (title, inGroup) ->
+                    if (i > 0) Gap(12)
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = chrome.textHi,
+                        modifier = Modifier.semantics { heading() },
                     )
+                    Gap(4)
+                    inGroup.forEach { r ->
+                        LimitRow(
+                            row = r,
+                            enabled = canAct && !busy,
+                            // The answer belongs to the row it was asked for, and is
+                            // drawn under that row's own control - the one place the
+                            // owner is certainly looking at, whatever the scroll.
+                            said = if (saidFor == r.key) said else null,
+                            saidFailed = saidFailed,
+                            onChange = { value -> change(r.key, value) },
+                            onPickTime = { picking = r.key },
+                        )
+                    }
                 }
             }
         }

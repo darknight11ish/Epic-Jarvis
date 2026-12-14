@@ -3987,6 +3987,16 @@ class MainActivity : FragmentActivity() {
                         // "Jarvis Live didn't start: it needs your voice
                         // trained first - Settings, then Train my voice."
                         onTrainVoice = { nav.go(Screen.VOICE) },
+                        // "Live settings" (2026-12-14): Settings at the Limits
+                        // card, whose first heading is Atlas Live. Shown for the
+                        // visit even if the owner hid that card, like the tile
+                        // link above; back comes back to Live.
+                        onOpenLiveSettings = {
+                            JarvisRuntime.menus.showForVisit("settings.limits")
+                            pendingSection = "limits"
+                            pendingSectionScreen = Screen.SETTINGS.name
+                            nav.go(Screen.SETTINGS)
+                        },
                         // The face the owner asked for on 2026-10-13 ("when i
                         // start jarvis live, i dont see the face of jarvis ...
                         // should be the largest part of my phone screen").
