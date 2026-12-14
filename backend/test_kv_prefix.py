@@ -373,7 +373,9 @@ def t_this_turns_own_diet_is_never_cut_to_reach_the_cap():
     chain = ("check my email inbox, search my notes for the invoice pdf, add it "
              "to my to-do list, turn the living room lamp off, calculate 20% of "
              "my spending, and remind me")
-    own = AG.tool_diet(chain, allowed)
+    # The diet runs over what a turn can show (jarvis_agent.tool_offer): the
+    # offered tools less those a combined tool stands in for (2026-12-12).
+    own = AG.tool_diet(chain, AG.shown_tool_names(allowed))
     body = turn(chain, cid="conv-kv-full")[0][0]
     names = tool_names(body)
     check("the chain's own diet really is bigger than the carried-tools cap",

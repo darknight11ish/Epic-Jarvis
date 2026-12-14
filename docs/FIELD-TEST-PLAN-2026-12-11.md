@@ -260,3 +260,15 @@ Status: NOT TESTED on a real PC. Unit tests only, against a fake Docker.
 | B7 | `python jarvis_code_box.py mode box_only`, Docker still off, ask for a build | Refused in words, nothing runs. NOT TESTED |
 | B8 | `python jarvis_code_box.py mode off`, ask for a build | The card says the box is turned off. NOT TESTED |
 | B9 | Put `mode box_when_ready` back | Builds use the box again. NOT TESTED |
+
+## Updates approved on the phone (added 2026-12-14) - NOT TESTED
+
+Field report of 2026-12-13: "update Atlas" typed in the desktop chat, the card
+approved on the phone with a fingerprint, and nothing ran. The phone's yes now starts
+the same updater the phone's own update request uses; an Approve on the PC app still
+runs the app's own updater, and only one of them can run at a time.
+
+| Row | What to do | You should see |
+|---|---|---|
+| U1 | With a newer release out, type `update Atlas` in the desktop chat, then approve the card on the phone with its fingerprint. Do not touch the PC's card | The update starts within a few seconds: the progress card on the PC moves past "starting", Atlas closes and comes back on the newer version, and the activity log has an `update.requested` line saying `started`, by `phone`. NOT TESTED |
+| U2 | Do the same, but approve the card on the PC with Windows Hello | One update runs (the app's own), never two: the activity log's `update.requested` line says `left_to_pc_app`. NOT TESTED |
