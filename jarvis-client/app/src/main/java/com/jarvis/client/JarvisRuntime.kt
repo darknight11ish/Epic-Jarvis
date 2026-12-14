@@ -7444,6 +7444,36 @@ object JarvisRuntime {
     }
 
     /**
+     * The one-button clipboard push, phone to PC (2026-12-12): sends [text]
+     * ONLY because the owner pressed the button, to a holding slot on the PC.
+     * Nothing is written to the PC's clipboard until a person presses Copy
+     * there. @return the sentence to show.
+     */
+    suspend fun pushClipboard(text: String?): String {
+        com.jarvis.client.net.Devices.clipProblem(text)?.let { return it }
+        return when (val r = api.devicesPost(
+            com.jarvis.client.net.Devices.CLIP_PUSH_PATH,
+            com.jarvis.client.net.Devices.clipPushBody(text.orEmpty()),
+        )) {
+            is ApiResult.Ok -> com.jarvis.client.net.Devices.clipPushSaid(r.value.first, r.value.second)
+            is ApiResult.Failed -> "Not sent. " + describe(r.error)
+        }
+    }
+
+    /** What the PC is holding for this phone (text), or null. A read; never copies anything. */
+    suspend fun clipInbox(): String? =
+        (api.probe(com.jarvis.client.net.Devices.CLIP_INBOX_PATH) as? ApiResult.Ok)
+            ?.let { com.jarvis.client.net.Devices.clipInbox(it.value) }
+
+    /** Forgets what the PC held for this phone (after it was copied or dismissed). */
+    suspend fun clearClipInbox() {
+        api.devicesPost(
+            com.jarvis.client.net.Devices.CLIP_CLEAR_PATH,
+            com.jarvis.client.net.Devices.CLIP_CLEAR_BODY,
+        )
+    }
+
+    /**
      * How full the PC's battery is, in words, or null when it could not be
      * read (including the owner having switched it off for this phone). A read.
      */
@@ -10791,6 +10821,43 @@ object JarvisRuntime {
         val answer = sendTypedChatNow(message, picture, provenance, shared, attachment)
         afterTypedAnswer(answer)
         return answer
+    }
+
+    /**
+     * Whether a finished job's notice may carry the Reply box right now
+     * ([com.jarvis.client.net.NotificationReply.offered]): never while the
+     * notice itself is hidden (App lock, "Hide memory lists", no secure lock).
+     */
+    fun notificationReplyOffered(): Boolean =
+        com.jarvis.client.net.NotificationReply.offered(notificationsLockedNow())
+
+    /**
+     * A reply typed into a notice's Reply box (2026-12-12;
+     * [com.jarvis.client.net.NotificationReply]). It goes to Atlas as a typed
+     * chat message, with the notice's title before it as "shared" context -
+     * or joins the follow-up list when Atlas is still answering, because a new
+     * send would cut that answer off. Refused, unsent, while the phone or
+     * Atlas is locked, and when the link is not live ([live]). Returns the
+     * words the notice changes to. It answers no card and approves nothing.
+     */
+    suspend fun replyFromNotification(raw: CharSequence?, title: String?, live: Boolean): String {
+        val reply = com.jarvis.client.net.NotificationReply
+        val words = reply.clean(raw) ?: return reply.EMPTY
+        if (!::settings.isInitialized || !::chat.isInitialized) return reply.LOCKED
+        val appLocked = appLockWouldLock(SystemClock.elapsedRealtime(), settings.security.value)
+        if (!reply.sendable(screenLocked(), appLocked, notificationsLockedNow())) return reply.LOCKED
+        if (!live) return reply.OFFLINE
+        val provenance = reply.provenance(words)
+        if (chat.streaming.value) {
+            return if (followUps.add(words, provenance) == com.jarvis.client.net.FollowUpQueue.Add.ADDED) {
+                kickFollowUps()
+                reply.QUEUED
+            } else {
+                reply.FAILED
+            }
+        }
+        val answer = sendTypedChat(words, provenance = provenance, shared = reply.context(title))
+        return if (answer.isNullOrBlank()) reply.FAILED else reply.SENT
     }
 
     /**
