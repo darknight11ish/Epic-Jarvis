@@ -1439,6 +1439,23 @@ def _goals_section(now: float, cal_lines: Optional[list] = None,
     return _section("goals", "Goals", "ok", summary, items)
 
 
+def _learned_week_section(now: float) -> Optional[dict]:
+    """"Learned this week" (jarvis_learned_week.py, 2026-12-14): once a week, on
+    the day the owner chose, what Atlas learned about him in the last seven
+    days, with the sentence that keeps or forgets each. None on every other
+    day, when it is switched off, when nothing is new, or when the module is
+    absent - so the briefing is exactly as before."""
+    try:
+        import jarvis_learned_week as LW
+        sec = LW.briefing_section(now)
+    except Exception:                       # noqa: BLE001 - absent or unreadable: left out
+        return None
+    if not isinstance(sec, dict):
+        return None
+    return _section("learned_week", LW.TITLE, "ok", _clean(sec.get("summary") or "", 400),
+                    [_clean(x) for x in (sec.get("items") or [])])
+
+
 def _approvals_section(deps: Deps) -> dict:
     n = deps.pending_count()
     if n is None:
@@ -1586,6 +1603,9 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
     goals_sec = _goals_section(now, goal_cal, goal_todo)
     if goals_sec is not None:
         sections.append(goals_sec)
+    learned = _learned_week_section(now)
+    if learned is not None:
+        sections.append(learned)
     sections.append(approvals)
     if "email" in got:
         sections.append(got["email"])
