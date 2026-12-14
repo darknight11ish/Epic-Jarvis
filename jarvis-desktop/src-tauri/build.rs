@@ -782,6 +782,7 @@ fn main() {
             "devices_remove",
             "devices_label",
             "devices_abilities",
+            "devices_clip",
             "devices_shared",
             // The owner's dry-run-first clean-up of duplicate/inactive devices
             // (Gemini ruling 5.6, 2026-11-21): the dry run is a READ; the
@@ -1031,6 +1032,11 @@ fn main() {
             "brain_workout",
             "brain_workout_save",
             "brain_workout_clear",
+            "brain_workout_log",
+            "brain_workout_log_add",
+            "brain_workout_log_delete",
+            "brain_workout_progress",
+            "brain_workout_ideas",
             // Activity heatmap and balance chart (docs/GOALS-PROGRESS-DESIGN.md
             // part C, JARVIS-API.md section 105): read the days, read the
             // balance areas, save the picked areas. No card; the save held on a

@@ -1368,6 +1368,9 @@ HARD_LIMITS = frozenset({
     # Locking or unlocking a private file (jarvis_lock_card.py, 2026-12-11): ONE card per change;
     # locking is stricter, but unlocking is looser and both ride the one action, so never loosened.
     "lock_private_file",
+    # Undoing a tool update (jarvis_tool_updates.py, 2026-12-13): ONE card listing every package
+    # and the version it goes back to; the module refuses any other tier, so never loosened.
+    "tool_update_undo",
     # Updating Jarvis itself (2026-10-26): the module refuses anything but a
     # person's yes, and the card replaces this PC's executable and patches the
     # folder Jarvis runs from. It must never become a standing yes.
@@ -1632,10 +1635,14 @@ GROUPS = (
                       "recording_transcript_write",
                       # Locking or unlocking a private file (jarvis_lock_card.py, 2026-12-11).
                       "lock_private_file",
+                      # Undoing a tool update (jarvis_tool_updates.py, 2026-12-13).
+                      "tool_update_undo",
                       "control_browser", "browser_form_submit", "obscura_enable",
                       "post_to_external_service",
                       "open_public_tunnel",
                       "news_read", "page_read", "read_web_page", "read_web_pages", "job_page_read",
+                      # Deep research (jarvis_deep_research.py, 2026-12-12): two cards per report.
+                      "deep_research_search", "deep_research_read",
                       # The product check (jarvis_product_check.py, 2026-11-04):
                       # ONE PC-only card per Amazon product page, read once in
                       # the owner's own signed-in browser. A card can name it, so

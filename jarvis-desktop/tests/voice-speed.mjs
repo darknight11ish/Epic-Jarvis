@@ -3,7 +3,7 @@
  * 2026-09-28; docs/LIPSYNC.md "At every pace").
  *
  * The owner can slow Jarvis's voice down or speed it up (an animal's own
- * pace times "How fast Jarvis speaks": 0.7225x to 1.3225x from the apps).
+ * pace times "How fast Atlas speaks": 0.7225x to 1.3225x from the apps).
  * The mouth follows the sound at every pace (lipsync.mjs checks the mouth
  * itself on the slowest and fastest committed clips); this checks the two
  * things around it that depend on how fast the words come:

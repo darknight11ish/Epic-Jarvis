@@ -789,7 +789,7 @@ EXTENDED_REPLACES = (
     "restore_backup", "register_approval_key", "memory_forget_range",
     "delete_file", "delete_joplin_note", "delete_logseq_page",
     "edit_joplin_note", "edit_logseq_page", "modify_own_code",
-    "app_merge_change",
+    "app_merge_change", "tool_update_undo",
 )
 
 #: Review ruling 8.1: each action maps to exactly ONE warning category, and
@@ -808,6 +808,7 @@ REPLACE_CATEGORIES = {
     "register_approval_key": "replaces_code_or_state",
     "modify_own_code": "replaces_code_or_state",
     "app_merge_change": "replaces_code_or_state",
+    "tool_update_undo": "replaces_code_or_state",
 }
 
 #: The claim each note must make, checked as a substring: a kept copy is named
@@ -825,6 +826,7 @@ REPLACE_CLAIMS = {
     "register_approval_key": "remove the device in Settings",
     "modify_own_code": "backup is the only way back",
     "app_merge_change": "older version stays in the app's git history",
+    "tool_update_undo": "updating them again is the way back",
 }
 
 

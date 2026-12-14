@@ -1809,7 +1809,10 @@ def t_every_setting_reads_back_and_never_guesses():
     try:
         check("twenty-two named-choice settings (chat history joined 2026-12-13)", len(R.CHOICE_SETTINGS) == 22,
               len(R.CHOICE_SETTINGS))
-        check("one number setting", len(R.NUMBER_SETTINGS) == 1,
+        # 2026-12-12: the rest of Live's timings and switches joined the quiet
+        # timeout (three lengths and three on/off rows), 1 -> 7.
+        check("seven number settings (Live's timings and switches joined 2026-12-12)",
+              len(R.NUMBER_SETTINGS) == 7,
               len(R.NUMBER_SETTINGS))
         unreadable = []
         for choice in R.CHOICE_SETTINGS:
