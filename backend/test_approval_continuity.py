@@ -442,7 +442,19 @@ def t_the_carried_web_search_runs_with_no_second_card():
         convo: list = []
         steps: list = []
         out = AG._Out(lambda b: None, sse=True)
-        verdict = AG._AlreadyApproved("card-search-0001", WS.ACTION_SEARCH)
+        # The fingerprint of the words the approved card showed - what a real
+        # record keeps (2026-12-13). Built the same way _web_search_call
+        # builds the card, so the replay sees the same words.
+        lines = AG.web_search_card_lines(watch, False, "what is new?")
+        text = "Search the web for: what is new?\n\n" + "\n".join(lines)
+        shaped = watch.shaped_by({"query": "what is new?"})
+        if shaped:
+            text = f"{text}\n\nWhat shaped this request:\n{shaped}"
+        approved_words = ({"text": text},
+                          AG._gate_prompt("web_search", {"query": "what is new?"}))
+        verdict = AG._AlreadyApproved(
+            "card-search-0001", WS.ACTION_SEARCH,
+            AG._card_fingerprint(WS.ACTION_SEARCH, *approved_words))
         call = {"id": "call_search", "type": "function",
                 "function": {"name": "web_search",
                              "arguments": {"query": "what is new?"}}}
@@ -1181,6 +1193,136 @@ def t_the_outside_text_note_goes_above_a_carried_reading_tool():
 #   6. The shipped copy of the agent is the one the tests read
 # --------------------------------------------------------------------------
 
+# --------------------------------------------------------------------------
+#   10. A carried step runs only for the exact card words that were approved
+# --------------------------------------------------------------------------
+
+def t_a_carried_step_whose_card_words_changed_is_not_run():
+    """2026-12-13: prepare() runs again at replay, and the plan it makes can
+    differ from the card the person read (a file or a draft changed in the
+    minutes between). Then the step must NOT run on the old yes: it is dropped
+    with a plain line that it needs a fresh card, and no second card is
+    raised in its place."""
+    AG.forget_owed()
+    ran = []
+    real = _count_runs(ran)
+    real_prepare = AG.TOOLS["calculator"].prepare
+    plans = iter(["Evaluate: the plan the person read",
+                  "Evaluate: a DIFFERENT plan made later"])
+    AG.TOOLS["calculator"].prepare = lambda args: (dict(args), next(plans))
+    gate = Gate(wait=0.12)
+    out = []
+    try:
+        _turn([calc_call(), ("done", "stop")], gate=gate,
+              stream_out=_dead_stream_after_the_card())
+        check("the yes was kept for the re-send", AG.owed_pending(CONV) is True)
+        asked = list(gate.asked)
+        s2, calls2 = _turn([("content", "It changed."), ("done", "stop")],
+                           gate=gate, stream_out=out.append)
+    finally:
+        AG.TOOLS["calculator"].prepare = real_prepare
+        AG.TOOLS["calculator"].execute = real
+    said = b"".join(out).decode("utf-8", "replace")
+    check("the changed step did NOT run", ran == [], repr(ran))
+    check("no second card was raised in its place", gate.asked == asked, repr(gate.asked))
+    check("the owner is told plainly it needs a fresh card",
+          "was not run" in said and "fresh card" in said, repr(said[:400]))
+    check("the model reads a plain refusal, not a result",
+          any("fresh card" in (m.get("content") or "") for m in tool_messages(calls2)),
+          repr(tool_messages(calls2)))
+    check("the record is spent, so it cannot run later either",
+          AG.owed_pending(CONV) is False)
+    check("the drop is in the audit log with its reason",
+          any(l.get("event") == "agent.owed_dropped"
+              and (l.get("detail") or l).get("reason") == "card_changed"
+              for l in audit_lines()) or
+          any("card_changed" in json.dumps(l) for l in audit_lines()),
+          "no agent.owed_dropped card_changed line")
+
+
+def t_a_carried_step_with_the_same_words_still_runs():
+    """The same check passes when nothing changed: prepare() made the same
+    plan, so the card's words match and the step runs on its one yes."""
+    AG.forget_owed()
+    ran = []
+    real = _count_runs(ran)
+    real_prepare = AG.TOOLS["calculator"].prepare
+    AG.TOOLS["calculator"].prepare = lambda args: (dict(args), "Evaluate: same words")
+    gate = Gate(wait=0.12)
+    try:
+        _turn([calc_call(), ("done", "stop")], gate=gate,
+              stream_out=_dead_stream_after_the_card())
+        _turn([("content", "4."), ("done", "stop")], gate=gate)
+    finally:
+        AG.TOOLS["calculator"].prepare = real_prepare
+        AG.TOOLS["calculator"].execute = real
+    check("the unchanged step ran once", ran == [{"expression": "2+2"}], repr(ran))
+    check("and only the one card was ever asked", len(gate.asked) == 1, repr(gate.asked))
+
+
+def t_a_record_without_a_card_fingerprint_is_not_run():
+    """A record with no fingerprint (an older record, or one whose words could
+    not be fingerprinted) fails closed: it is dropped, never run."""
+    AG.forget_owed()
+    ran = []
+    real = _count_runs(ran)
+    call = {"id": "call_calc", "type": "function",
+            "function": {"name": "calculator", "arguments": {"expression": "2+2"}}}
+    try:
+        recorded = AG.owed_record(CONV, _Verdict(True, "approved", "card-nofp-0001",
+                                                 "calculator"),
+                                  "calculator", "calculator", call,
+                                  {"expression": "2+2"})
+        check("the record itself is kept", recorded is True)
+        _turn([("content", "Nothing ran."), ("done", "stop")], gate=Gate())
+    finally:
+        AG.TOOLS["calculator"].execute = real
+    check("with no fingerprint, the step did NOT run", ran == [], repr(ran))
+    check("and it is spent", AG.owed_pending(CONV) is False)
+
+
+def t_a_carried_search_whose_words_changed_is_not_searched():
+    """The search's own path: a carried search whose card words are not the
+    approved ones sends nothing."""
+    AG.forget_owed()
+    try:
+        import jarvis_search as WS
+    except Exception as exc:                                  # noqa: BLE001
+        return skip(f"jarvis_search is not importable here ({type(exc).__name__}: {exc})")
+    import types
+    ran = []
+    real = {name: getattr(WS, name) for name in
+            ("settings", "plan", "describe", "run", "tool_result")}
+    try:
+        WS.settings = lambda: {"ask_every_time": False}
+        WS.plan = lambda query, s=None: types.SimpleNamespace(
+            problem="", query=query, providers=["stub"])
+        WS.describe = lambda p: f"Search the web for: {p.query}"
+        WS.run = lambda p, approved=False: ran.append(p.query) or {"ok": True}
+        WS.tool_result = lambda r: r
+        watch = AG._TurnWatch([{"role": "user", "content": "what is new?"}], {})
+        convo: list = []
+        steps: list = []
+        verdict = AG._AlreadyApproved(
+            "card-search-0002", WS.ACTION_SEARCH,
+            AG._card_fingerprint(WS.ACTION_SEARCH, {"text": "some OTHER words"}, "x"))
+        call = {"id": "call_search", "type": "function",
+                "function": {"name": "web_search", "arguments": {"query": "what is new?"}}}
+        AG._web_search_call({"query": "what is new?"}, call, convo, steps,
+                            lambda *a: (_ for _ in ()).throw(AssertionError("asked")),
+                            None, AG._Out(lambda b: None, sse=True), lambda *a, **k: None,
+                            watch=watch, pre_approved=verdict)
+    finally:
+        for name, fn in real.items():
+            setattr(WS, name, fn)
+    check("the changed search sent nothing", ran == [], repr(ran))
+    check("its step says card_changed and did not run",
+          len(steps) == 1 and steps[0].get("outcome") == "card_changed"
+          and steps[0].get("ran") is False, repr(steps))
+    check("the model reads a plain refusal",
+          len(convo) == 1 and "fresh card" in convo[0]["content"], repr(convo))
+
+
 def t_the_shipped_copies_are_the_same_file():
     """jarvis_agent.py is shipped WHOLE (the $SHIPPED list in
     scripts/apply-patches.ps1 copies it in; no patch targets it), so the base
@@ -1225,6 +1367,10 @@ if __name__ == "__main__":
                t_the_record_and_the_replay_are_in_the_audit_log,
                t_the_carried_step_leaves_the_ordinary_multi_step_transcript,
                t_the_outside_text_note_goes_above_a_carried_reading_tool,
+               t_a_carried_step_whose_card_words_changed_is_not_run,
+               t_a_carried_step_with_the_same_words_still_runs,
+               t_a_record_without_a_card_fingerprint_is_not_run,
+               t_a_carried_search_whose_words_changed_is_not_searched,
                t_the_shipped_copies_are_the_same_file):
         print(f"\n--- {fn.__name__} ---")
         try:

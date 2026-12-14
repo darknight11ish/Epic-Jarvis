@@ -692,6 +692,9 @@ def t_the_newly_covered_databases_and_named_files_really_go_in():
     # backend module that nobody accounted for is exactly the silence this pair
     # of checks exists to close - and backing up somebody else's browser key
     # store is the one thing this archive must never do.
+    # 24 + 13 since 2026-12-12: `workout.db` (the workout coach's style and log)
+    # is backed up with the habit ticks and the mood log, beside main's
+    # `knowledge_graph.db` (the brain map's entities and links) the same day.
     # 22 + 13 since 2026-12-08: `corrections.db` (the private corrections notebook) is backed up
     # with the other personal stores.
     # 21 + 13 since 2026-12-02: `vault-meaning.db` (the derived numbers behind finding notes
@@ -706,8 +709,8 @@ def t_the_newly_covered_databases_and_named_files_really_go_in():
     check("every covered database is in SOURCE_DBS or in NOT_BACKED_UP",
           not ({n for n in B.SOURCE_DBS} & {n for n in B.NOT_BACKED_UP}),
           "a database is in both lists")
-    check("the databases this program names, split 23 + 13, are all accounted for",
-          len(B.SOURCE_DBS) == 23 and len(B.NOT_BACKED_UP) == 13,
+    check("the databases this program names, split 24 + 13, are all accounted for",
+          len(B.SOURCE_DBS) == 24 and len(B.NOT_BACKED_UP) == 13,
           f"{len(B.SOURCE_DBS)} backed up, {len(B.NOT_BACKED_UP)} excluded")
 
 

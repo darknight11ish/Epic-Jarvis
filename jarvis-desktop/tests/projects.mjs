@@ -198,7 +198,12 @@ await check("CONTROL: the Brain's three commands, held on a stale link except Sh
   const sets = read("src-tauri/permissions/surfaces.toml").split("[[set]]").slice(1);
   const holders = (cmd) => sets.filter((s) => s.includes(`"allow-${cmd.replace(/_/g, "-")}"`))
     .map((s) => s.match(/identifier = "([^"]+)"/)[1]);
-  for (const cmd of ["projects_read", "projects_write", "projects_choose_folder"]) {
+  // The bar's "Chat about this project" menu reads the list too (2026-12-12),
+  // so the quickbar's set holds the READ alone; writing and choosing a folder
+  // stay the Brain's.
+  assert.deepEqual(holders("projects_read").sort(), ["brain-projects", "quickbar-surface"],
+    "projects_read");
+  for (const cmd of ["projects_write", "projects_choose_folder"]) {
     assert.deepEqual(holders(cmd), ["brain-projects"], cmd);
   }
   const caps = (win) => JSON.parse(read(`src-tauri/capabilities/${win}.json`)).permissions;

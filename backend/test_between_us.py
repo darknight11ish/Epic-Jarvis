@@ -216,8 +216,51 @@ def t_with_profile_manner_leaves_pins_alone():
           "pinning is its own, separate choice",
           any(p.get("id") == joke and p.get("pinned") for p in out_plain), out_plain)
     check("the ordinary search hit is still there too", any(h.get("id") == plain for h in out_plain))
-    check("no `manner` argument at all: unchanged, exactly as before this feature",
-          M.with_profile(st, [hit], k=5) == M.with_profile(st, [hit], k=5, manner=None))
+    check("an explicit manner=None filters nothing, exactly as before this feature",
+          any(p.get("id") == joke for p in M.with_profile(st, [hit], k=5, manner=None)))
+
+
+def t_no_manner_passed_reads_the_saved_manner():
+    """The chat path (jarvis_hud.py) calls with_profile(store, hits, MEMORY_K)
+    with no manner. Until 2026-12-12 that handed a Plain-manner chat turn the
+    "Between us" facts ARCHITECTURE section 5 says it never sees; leaving
+    `manner` out now reads the owner's saved manner."""
+    st = fresh("nomanner")
+    joke = st.add(JOKE)
+    st.shared(joke, True)
+    plain = st.add(PLAIN_FACT)
+    hits = [{"id": joke, "text": JOKE, "meta": json.dumps({"kind": "shared"})},
+            {"id": plain, "text": PLAIN_FACT, "meta": json.dumps({})}]
+    real = M._saved_manner
+    try:
+        M._saved_manner = lambda: "plain"
+        ids = [h.get("id") for h in M.with_profile(st, hits, k=5)]
+        check("no manner passed, owner on Plain: the shared joke is left out", joke not in ids, ids)
+        check("... and the ordinary fact is still there", plain in ids, ids)
+        M._saved_manner = lambda: "warm"
+        ids = [h.get("id") for h in M.with_profile(st, hits, k=5)]
+        check("no manner passed, owner on Warm: the shared joke may come through", joke in ids, ids)
+        M._saved_manner = lambda: None
+        ids = [h.get("id") for h in M.with_profile(st, hits, k=5)]
+        check("manner cannot be read: nothing is filtered, as before", joke in ids, ids)
+    finally:
+        M._saved_manner = real
+    # Walk the chat path's code rather than match its text: the HUD binds
+    # `_pin = getattr(jarvis_memory, "with_profile", None)` and calls it with
+    # the store, the hits and the limit, and no `manner` - the case above.
+    import ast
+    tree = ast.parse((REPO / "jarvis-backend" / "jarvis_hud.py").read_text(encoding="utf-8"))
+    bound = {t.id for n in ast.walk(tree) if isinstance(n, ast.Assign)
+             and isinstance(n.value, ast.Call) and isinstance(n.value.func, ast.Name)
+             and n.value.func.id == "getattr" and len(n.value.args) >= 2
+             and isinstance(n.value.args[1], ast.Constant)
+             and n.value.args[1].value == "with_profile"
+             for t in n.targets if isinstance(t, ast.Name)}
+    calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call)
+             and isinstance(n.func, ast.Name) and n.func.id in bound]
+    check("the chat path still calls with_profile with NO manner - the case this covers",
+          bool(calls) and all(len(c.args) == 3 and not any(k.arg == "manner" for k in c.keywords)
+                              for c in calls), [ast.dump(c)[:120] for c in calls])
 
 
 def t_memory_search_tool_honours_manner():

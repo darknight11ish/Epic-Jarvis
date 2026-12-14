@@ -216,13 +216,25 @@ def t_live_is_shown_exactly_what_typed_chat_is_shown():
         live = shown(L.live_tool_limit(), question)
         check(f"a Live turn is shown the same tools as typed chat: {label}",
               live == typed, {"typed": typed, "live": live})
+    # 2026-12-12: an unrecognised question shows the SMALL fallback (the
+    # settings door, plus what the chat carries) instead of every tool, for a
+    # spoken turn exactly as for a typed one. With `[tools] full_list_fallback
+    # = true` the whole list comes back - and then the Live floor still must
+    # not cut it to six (the measured 32 -> 6 defect above).
     typed = shown(None, "book a table for two at the italian place")
+    check("...the small fallback is the same for a spoken turn as a typed one",
+          shown(L.live_tool_limit(), "book a table for two at the italian place") == typed,
+          typed)
     floor = getattr(L, "LIVE_TOOL_FLOOR", 0)
-    check("...and that is more than six: the fallback is no longer cut",
-          len(typed) > floor and
-          len(shown(L.live_tool_limit(),
-                    "book a table for two at the italian place")) == len(typed),
-          (len(typed), floor))
+    saved = A.full_list_fallback_on
+    A.full_list_fallback_on = lambda: True
+    try:
+        typed = shown(None, "book a table for two at the italian place")
+        live = shown(L.live_tool_limit(), "book a table for two at the italian place")
+    finally:
+        A.full_list_fallback_on = saved
+    check("...and with the full-list fallback on, more than six: the fallback is not cut",
+          len(typed) > floor and len(live) == len(typed), (len(typed), floor))
 
 
 def t_the_live_tool_limit_is_a_floor_not_a_cut():

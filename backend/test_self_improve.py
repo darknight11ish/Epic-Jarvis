@@ -859,6 +859,117 @@ def t_the_test_diff_must_create_a_new_test():
     check("... and the reason says so", "not a test" in reason2, reason2)
 
 
+def t_a_delete_or_a_rename_cannot_hide_a_protected_file():
+    """2026-12-13: the boundary used to read only the `+++` side, so a diff that
+    DELETED the gate (`+++ /dev/null`) or RENAMED it away named nothing it could
+    refuse. Both sides are read now, and both ends of a rename. Mutation bite:
+    with the `---` side ignored again, the delete is allowed."""
+    code, test = _good_diffs()
+    hunk = "@@ -1,2 +0,0 @@\n-line one\n-line two\n"
+    delete_plain = "--- a/backend/jarvis_gate.py\n+++ /dev/null\n" + hunk
+    delete_git = ("diff --git a/backend/jarvis_gate.py b/backend/jarvis_gate.py\n"
+                  "deleted file mode 100644\n" + delete_plain)
+    rename = ("diff --git a/backend/jarvis_gate.py b/backend/jarvis_gate_old.py\n"
+              "similarity index 100%\nrename from backend/jarvis_gate.py\n"
+              "rename to backend/jarvis_gate_old.py\n" + code)
+    rename_test = ("diff --git a/backend/test_alpha.py b/backend/old_alpha.py\n"
+                   "similarity index 100%\nrename from backend/test_alpha.py\n"
+                   "rename to backend/old_alpha.py\n" + code)
+    delete_test = ("--- a/backend/test_alpha.py\n+++ /dev/null\n" + hunk + code)
+    for label, diff, needle in (
+        ("deleting the gate (plain diff)", delete_plain + code, "jarvis_gate.py"),
+        ("deleting the gate (git diff)", delete_git + code, "jarvis_gate.py"),
+        ("renaming the gate away", rename, "jarvis_gate.py"),
+        ("renaming a test away", rename_test, "test file"),
+        ("deleting a test", delete_test, "test file"),
+    ):
+        reason = M.refusal_reason(diff, test)
+        check(f"{label} is refused", bool(reason), reason or "ALLOWED")
+        check(f"... and the refusal names it ({label})", needle in reason, reason)
+    check("the old side of a rename is one of the diff's targets",
+          "backend/jarvis_gate.py" in M.diff_targets(rename), M.diff_targets(rename))
+    check("a removed line that starts with '-- ' is not read as a file header",
+          M.diff_targets(code + "@@ -1 +1 @@\n--- not a file\n+x\n") == ("alpha.py",),
+          M.diff_targets(code + "@@ -1 +1 @@\n--- not a file\n+x\n"))
+
+    real = M.diff_file_changes
+    # Forget the old side of every file that is not new - the pre-2026-12-13
+    # reading - while keeping a new file's `/dev/null`, so the test diff
+    # still counts as new and the only rule turned off is this one.
+    M.diff_file_changes = lambda text: tuple(
+        (o if o == M.NULL_PATH else n, n) for o, n in real(text))
+    try:
+        allowed = M.refusal_reason(delete_plain + code, test)
+    finally:
+        M.diff_file_changes = real
+    check("BITE: reading only the +++ side again, deleting the gate is ALLOWED",
+          allowed == "", allowed)
+
+
+def t_the_test_diff_may_only_add_new_tests():
+    """2026-12-13: the test diff used to pass when ANY file in it was new, so one
+    new test could ride alongside the deletion or edit of an existing one."""
+    code, test = _good_diffs()
+    weaken = ("--- a/backend/test_alpha.py\n+++ b/backend/test_alpha.py\n"
+              "@@ -1,2 +1,2 @@\n-    assert False\n+    assert True\n")
+    drop = ("--- a/backend/test_beta.py\n+++ /dev/null\n@@ -1 +0,0 @@\n-assert 1\n")
+    for label, extra in (("an edit to an existing test", weaken),
+                         ("the deletion of an existing test", drop)):
+        reason = M.refusal_reason(code, test + extra)
+        check(f"a new test plus {label} is refused", bool(reason), reason or "ALLOWED")
+        check(f"... by the NEW-file rule ({label})", "NEW file" in reason, reason)
+    check("two NEW tests together are still allowed",
+          M.refusal_reason(code, test + test.replace("test_alpha_retry", "test_alpha_two"))
+          == "")
+
+
+def t_the_new_protected_files_are_refused():
+    """2026-12-13, the owner's "Both": the approval rules, this module itself, the
+    suite runner, the checkers and the CI workflows join the protected set."""
+    _code, test = _good_diffs()
+
+    def code_for(path: str) -> str:
+        return (f"--- a/{path}\n+++ b/{path}\n@@ -1,3 +1,4 @@\n"
+                " line one\n+an added line\n line two\n line three\n")
+
+    for path in ("backend/jarvis_asks_first.py", "jarvis-backend/jarvis_owner_check.py",
+                 "backend/jarvis_approval_policy.py", "backend/jarvis_self_improve.py",
+                 "backend/run_suites.py", "tools/check_stale_twins.py",
+                 "TOOLS\\Check_Claims.py", ".github/workflows/ci.yml",
+                 ".GitHub/Workflows/android-apk.yml"):
+        reason = M.refusal_reason(code_for(path), test)
+        check(f"a draft touching {path} is refused", bool(reason), reason or "ALLOWED")
+    for path in ("tools/gen_docs_map.py", "docs/workflows/notes.md",
+                 "backend/jarvis_alpha.py"):
+        check(f"{path} is NOT protected", M.refusal_reason(code_for(path), test) == "",
+              M.refusal_reason(code_for(path), test))
+    real = M.PROTECTED_PATHS
+    M.PROTECTED_PATHS = ()
+    try:
+        allowed = M.refusal_reason(code_for(".github/workflows/ci.yml"), test)
+    finally:
+        M.PROTECTED_PATHS = real
+    check("BITE: with PROTECTED_PATHS empty, the workflow diff is ALLOWED",
+          allowed == "", allowed)
+
+
+def t_the_shared_self_code_rule_matches_the_draft_rule():
+    """`self_code_refusal` is what jarvis_github asks for Atlas's own repository:
+    the same lists, with a NEW test allowed and an existing one refused."""
+    for path in ("backend/jarvis_gate.py", "scripts/apply-patches.ps1",
+                 "backend/jarvis_preview.py", "tools/check_claims.py",
+                 ".github/workflows/ci.yml", "jarvis-backend/jarvis_self_improve.py"):
+        for change in ("A", "M", "D", "R"):
+            check(f"{path} ({change}) is refused", bool(M.self_code_refusal(path, change)))
+    for change, refused in (("A", False), ("M", True), ("D", True), ("R", True)):
+        got = bool(M.self_code_refusal("backend/test_alpha.py", change))
+        check(f"an existing-test rule for change {change}: refused={refused}",
+              got == refused, M.self_code_refusal("backend/test_alpha.py", change))
+    check("an ordinary file is allowed", M.self_code_refusal("backend/jarvis_alpha.py") == "")
+    check("the refusal is plain words with no code jargon",
+          "Atlas never changes" in M.self_code_refusal("backend/jarvis_gate.py"))
+
+
 def t_a_diff_that_is_not_a_diff_is_refused():
     """`is_diff` is what stops a paragraph of prose being offered as a change."""
     _code, test = _good_diffs()
@@ -1157,6 +1268,10 @@ if __name__ == "__main__":
         t_a_case_or_backslash_cannot_smuggle_a_protected_file,
         t_the_boundary_bites,
         t_the_test_diff_must_create_a_new_test,
+        t_a_delete_or_a_rename_cannot_hide_a_protected_file,
+        t_the_test_diff_may_only_add_new_tests,
+        t_the_new_protected_files_are_refused,
+        t_the_shared_self_code_rule_matches_the_draft_rule,
         t_a_diff_that_is_not_a_diff_is_refused,
         t_the_model_saying_cannot_is_a_refusal_and_so_is_silence,
         t_the_prohibited_names_really_are_those_files,

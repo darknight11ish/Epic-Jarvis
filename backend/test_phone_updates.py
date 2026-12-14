@@ -135,7 +135,7 @@ for text, do in (("send a test update to my phone", "test"), ("Send me a test up
     got = Q._phone_updates_phrase(text)
     check(f"phrase {text!r}", got is not None and got.name == "phone_updates" and got.f["do"] == do, str(got))
 for text in ("send a test email to bob", "what is the progress on my goal", "send an update to my boss",
-             "turn on the lights", "are updates available"):
+             "turn on the lights", "are updates available", "Is Updates on?", "turn on updates"):
     check(f"not a phrase: {text!r}", Q._phone_updates_phrase(text) is None)
 
 # ---- the hook in jarvis_tasks ------------------------------------------------

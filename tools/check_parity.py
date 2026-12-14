@@ -768,6 +768,7 @@ CLASSIFICATION = {
     "/api/habits/{id}/stop": ("ported", "Stops tracking a habit and keeps every tick. No card, immediate, no confirm dialog - the rule every stop-tracking control here follows. Held on a stale link (brain_habits_stop)."),
     "/api/habits/{id}": ("ported", "One habit with a year of ticks (?days=365), as rows, for its year grid and month calendar (2026-12-11, Streak step 1). A read, never held; display only. No card. (brain_habit_days on the desktop, JarvisRuntime.habitDays on the phone.)"),
     "/api/mood": ("ported", "One 1-5 number a day with optional words (GET reads the last 30 days as rows, POST logs or clears today). No card, nothing learned, never the crisis path. Held on a stale link (brain_mood, brain_mood_set, brain_mood_clear)."),
+    "/api/workout/profile": ("ported", "The workout coach's style profile: the owner's own words on how they train, units, days a week, rest between sets, how to move forward, things to avoid (GET reads, POST saves or clears). No card, nothing learned, words hidden while private lists are hidden. Held on a stale link (brain_workout, brain_workout_save, brain_workout_clear)."),
     # Quiz me on a text (the owner's decision of 2026-09-30; JARVIS-API.md
     # section 98; backend jarvis_quiz.py, quiz.patch). Both apps: the desktop's
     # Brain -> Quiz (brain/quiz.rs) and the phone's Brain -> Quiz (net/Quiz.kt).

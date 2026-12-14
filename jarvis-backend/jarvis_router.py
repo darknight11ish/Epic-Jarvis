@@ -338,20 +338,61 @@ def _mask(excerpt: str) -> str:
     return f"{head}{'…' if len(excerpt) > 4 else ''} ({len(excerpt)} characters)"
 
 
+# A PASTED CARD NUMBER OR SOCIAL SECURITY NUMBER (2026-12-12, the cloud
+# escalation review). The table above holds key and token SHAPES; a payment
+# card number or a US Social Security number pasted with no word naming it
+# ("is 4111 1111 1111 1111 still good?", "fill this in: 123-45-6789") matched
+# nothing - `is_private()` needs the WORD ("credit card", "ssn"), and
+# docs/CLOUD-BRAIN-DESIGN.md section 2 names exactly this card-number case as
+# one the cloud card could not catch. These two are checked HERE and not added
+# to `_SECRET_PATTERNS`, because that table is also jarvis_scrub.py's
+# backend.log scrubber, and a bare digit run would scrub every millisecond
+# timestamp in the log. A card number must also pass the Luhn check and start
+# with a card network's first digit (3, 4, 5 or 6), so an order number, a
+# phone number or a timestamp is not one. A false positive keeps a safe
+# question on this PC, which costs quality, never privacy - the same trade the
+# table above makes. Neither finding repeats a digit of the number.
+_CARD_RUN = re.compile(r"(?<![\d.-])[3-6](?:[ -]?\d){12,18}(?![\d.-])")
+_SSN = re.compile(r"(?<![\d-])(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?![\d-])")
+
+
+def _luhn_ok(digits: str) -> bool:
+    total = 0
+    for i, ch in enumerate(reversed(digits)):
+        n = ord(ch) - 48
+        if i % 2:
+            n *= 2
+            if n > 9:
+                n -= 9
+        total += n
+    return total % 10 == 0
+
+
+def _number_secret(s: str) -> Optional[str]:
+    """A pasted card or Social Security number, named without its digits."""
+    for m in _CARD_RUN.finditer(s):
+        digits = re.sub(r"[ -]", "", m.group(0))
+        if 13 <= len(digits) <= 19 and _luhn_ok(digits):
+            return f"a payment card number ({len(digits)} digits)"
+    if _SSN.search(s):
+        return "a US Social Security number"
+    return None
+
+
 def looks_like_a_secret(text: str) -> Optional[str]:
     """The kind of secret found (masked, human-readable), or None.
 
     Shape, not topic - see the module note above. Checked in declaration
     order and returns on the first match, so a message tripping several
     patterns is still reported once, with the earliest and most specific
-    match winning.
+    match winning. A pasted card or Social Security number is checked last.
     """
     s = str(text or "")
     for kind, pattern in _SECRET_PATTERNS:
         m = pattern.search(s)
         if m:
             return f"{kind} ({_mask(m.group(0))})"
-    return None
+    return _number_secret(s)
 
 
 # --------------------------------------------------------------------------

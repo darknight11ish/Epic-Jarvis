@@ -1131,6 +1131,254 @@ def t_the_open_tool_wires_the_new_stages():
           "checks were never run" in row["limit"], row["limit"])
 
 
+# --------------------------------------------------------------------------
+#   6. The self-code rule (2026-12-13): in Atlas's OWN repository, the write
+#      and push steps refuse the same files a draft refuses
+# --------------------------------------------------------------------------
+
+#: A miniature of Atlas's own tree: an ordinary module, the files the rule
+#: protects, and a test that already exists.
+OWN_FILES = {
+    "backend/app.py": "def main():\n    return 1\n",
+    "backend/jarvis_gate.py": "TIER = 'ask'\n",
+    "jarvis-backend/jarvis_gate.py": "TIER = 'ask'\n",
+    "backend/jarvis_preview.py": "_RANK = {}\n",
+    "backend/jarvis_asks_first.py": "ASK = True\n",
+    "backend/run_suites.py": "print('suites')\n",
+    "tools/check_stale_twins.py": "print('twins')\n",
+    ".github/workflows/ci.yml": "name: ci\n",
+    "backend/test_app.py": "assert True\n",
+}
+
+OWN_NEEDLE = "in its own repository"
+
+
+def _commit(copy, message):
+    code, _out, err = _git(["add", "-A", "--", "."], cwd=copy.path)
+    assert code == 0, err
+    code, _out, err = _git(
+        ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test",
+         "commit", "-qm", message], cwd=copy.path)
+    assert code == 0, err
+
+
+def _record_checks(copy):
+    """A passing check record for the copy's HEAD, as the check stage leaves it."""
+    head = _git(["rev-parse", "HEAD"], cwd=copy.path)[1].strip()
+    marker = GH._read_marker(copy.path)
+    marker["checks"] = {"head": head, "base": copy.sha, "ran_at": 0.0,
+                        "verdict": "pass",
+                        "checks": [{"name": "git diff --check", "status": "pass",
+                                    "seconds": 0.1, "why": ""}]}
+    GH._write_marker(copy.path, marker)
+    return head
+
+
+def _push_refusal(copy):
+    try:
+        GH.plan_fix_and_push(_push_args(copy), git=_git)
+    except GH.GitHubError as exc:
+        return str(exc)
+    return ""
+
+
+def t_own_repo_writes_refuse_the_rule_files_and_existing_tests():
+    copy = Copy(repo=GH.OWN_REPO, files=dict(OWN_FILES))
+    for path in ("backend/jarvis_gate.py", "jarvis-backend/jarvis_gate.py",
+                 "backend/jarvis_preview.py", "backend/jarvis_asks_first.py",
+                 "backend/run_suites.py", "tools/check_stale_twins.py",
+                 ".github/workflows/ci.yml", "backend/test_app.py",
+                 "Backend/JARVIS_GATE.py"):
+        before = copy.read(path) if os.path.exists(copy.file(path)) else None
+        said = _refused(f"writing {path} in Atlas's own repository",
+                        _write_args(copy, path=path, content="changed\n"),
+                        OWN_NEEDLE)
+        check(f"... the refusal is one plain sentence that says nothing changed "
+              f"({path})", "Nothing was changed." in said, said)
+        if before is not None:
+            check(f"... and {path} is untouched", copy.read(path) == before)
+    said = _refused("editing an existing test in Atlas's own repository",
+                    _write_args(copy, path="backend/test_app.py", content=None,
+                                edits=[{"old_text": "True", "new_text": "False"}]),
+                    "already exists")
+    check("... and it says a new test is still allowed",
+          "may add a new test" in said, said)
+    r = _plan(copy, path="backend/test_new_thing.py", content="assert 1\n",
+              message="Add a test")
+    check("a NEW test file in Atlas's own repository is allowed, as a draft's is",
+          r.action == GH.ACTION_FIX_WRITE, r.action)
+    r = _plan(copy, path="backend/app.py")
+    check("an ordinary file in Atlas's own repository is allowed",
+          r.action == GH.ACTION_FIX_WRITE, r.action)
+    check("no card was raised for any refused file and the copy is clean",
+          copy.dirty() == "", copy.dirty())
+
+
+def t_the_rule_is_only_for_atlas_own_code():
+    foreign = Copy(files={"backend/jarvis_gate.py": "x = 1\n",
+                          "backend/test_app.py": "assert True\n"})
+    r = _plan(foreign, path="backend/jarvis_gate.py", content="x = 2\n")
+    check("someone else's repository may have its own jarvis_gate.py changed",
+          r.action == GH.ACTION_FIX_WRITE, r.action)
+    r = _plan(foreign, path="backend/test_app.py", content="assert 1\n")
+    check("... and its own tests too", r.action == GH.ACTION_FIX_WRITE, r.action)
+    fork = Copy(repo="someone/atlas-fork",
+                files={"jarvis-backend/jarvis_gate.py": "x = 1\n",
+                       "backend/app.py": "y = 1\n"})
+    _refused("a copy whose tree has jarvis-backend/jarvis_gate.py (a fork or "
+             "renamed copy of Atlas) counts as Atlas's own",
+             _write_args(fork, path="jarvis-backend/jarvis_gate.py",
+                         content="x = 2\n"), OWN_NEEDLE)
+
+
+def t_the_write_run_stage_refuses_again_so_no_mode_can_skip_it():
+    """Full GitHub mode's per-file grant skips the CARD, never the run stage. So
+    a write that reaches the run stage without the planner's refusal (here: a
+    request whose file was swapped after planning) is still refused there."""
+    import dataclasses
+    copy = Copy(repo=GH.OWN_REPO, files=dict(OWN_FILES))
+    r = _plan(copy, path="backend/app.py")
+    gate_before = copy.read("backend/jarvis_gate.py")
+    swapped = dataclasses.replace(r, file_path="backend/jarvis_gate.py",
+                                  file_before=gate_before)
+    out = GH.run(swapped, approved=True, git=_git)
+    check("the run stage refuses a protected file on its own",
+          out.get("ok") is False and OWN_NEEDLE in str(out.get("error")), out)
+    check("... and the gate file is untouched",
+          copy.read("backend/jarvis_gate.py") == gate_before)
+    check("... and no commit was made", len(copy.commits()) == 1, copy.commits())
+    src = Path(GH.__file__).read_text(encoding="utf-8")
+    start = src.index("def _self_code_refusal(")
+    body = src[start:src.index("\ndef ", start + 10)]
+    check("the rule does not read full GitHub mode at all",
+          "github_mode" not in body and "grant" not in body.lower(), body[:200])
+
+
+def t_own_repo_pushes_recheck_every_file_in_the_commits():
+    # A protected file that reached a commit another way (a hand edit).
+    copy = Copy(repo=GH.OWN_REPO, files=dict(OWN_FILES))
+    copy.write("backend/jarvis_gate.py", "TIER = 'auto'\n")
+    _commit(copy, "loosen the gate by hand")
+    _record_checks(copy)
+    said = _push_refusal(copy)
+    check("a push carrying a change to jarvis_gate.py is refused",
+          OWN_NEEDLE in said and "jarvis_gate.py" in said, said)
+    check("... in a plain sentence saying nothing was pushed",
+          "Nothing was pushed." in said, said)
+
+    # Changed in one commit and changed back in the next: still refused.
+    copy = Copy(repo=GH.OWN_REPO, files=dict(OWN_FILES))
+    copy.write(".github/workflows/ci.yml", "name: off\n")
+    _commit(copy, "switch the checks off")
+    copy.write(".github/workflows/ci.yml", "name: ci\n")
+    copy.write("backend/app.py", "def main():\n    return 2\n")
+    _commit(copy, "put it back")
+    _record_checks(copy)
+    said = _push_refusal(copy)
+    check("a workflow changed in one commit and restored in the next is refused",
+          OWN_NEEDLE in said and "ci.yml" in said, said)
+
+    for label, act in (
+        ("deleting an existing test",
+         lambda c: os.remove(c.file("backend/test_app.py"))),
+        ("renaming an existing test",
+         lambda c: _git(["mv", "backend/test_app.py", "backend/test_moved.py"],
+                        cwd=c.path)),
+        ("deleting a checker",
+         lambda c: os.remove(c.file("tools/check_stale_twins.py"))),
+    ):
+        copy = Copy(repo=GH.OWN_REPO, files=dict(OWN_FILES))
+        act(copy)
+        _commit(copy, label)
+        _record_checks(copy)
+        said = _push_refusal(copy)
+        check(f"a push {label} is refused", OWN_NEEDLE in said, said)
+
+    copy = Copy(repo=GH.OWN_REPO, files=dict(OWN_FILES))
+    copy.write("backend/test_brand_new.py", "assert 1\n")
+    copy.write("backend/app.py", "def main():\n    return 3\n")
+    _commit(copy, "a fix and its new test")
+    copy.write("backend/test_brand_new.py", "assert 2\n")
+    _commit(copy, "tidy the new test")
+    _record_checks(copy)
+    push = GH.plan_fix_and_push(_push_args(copy), git=_git)
+    check("a push that adds a NEW test (changed again before the push) is allowed",
+          push.action == GH.ACTION_FIX_PUSH and push.fix_stage == "push", push)
+
+    # The run stage's own re-check, against the live folder.
+    copy = Copy(repo=GH.OWN_REPO, files=dict(OWN_FILES))
+    copy.write("backend/jarvis_asks_first.py", "ASK = False\n")
+    _commit(copy, "stop asking")
+    why, _state = GH._safe_push({"repo": GH.OWN_REPO, "head_ref": BRANCH,
+                                 "base": copy.sha}, copy.path, _git)
+    check("the push run stage refuses the same file on its own",
+          OWN_NEEDLE in why and "jarvis_asks_first.py" in why, why)
+
+    # Fail closed: a git read that fails is a refusal, never a pass.
+    def broken(args, cwd=None, env=None):
+        if list(args[:2]) == ["diff", "--name-status"]:
+            return 1, "", "fatal: bad object"
+        return _git(args, cwd=cwd, env=env)
+
+    copy = _fix_copy(repo=GH.OWN_REPO)
+    _record_checks(copy)
+    try:
+        GH.plan_fix_and_push(_push_args(copy), git=broken)
+        said = ""
+    except GH.GitHubError as exc:
+        said = str(exc)
+    check("when Atlas cannot read what the commits change, the push is refused",
+          "could not check them" in said, said)
+
+
+def t_the_open_pr_push_follows_the_same_rule():
+    copy = _open_copy(repo=GH.OWN_REPO)
+    copy.write(".github/workflows/new.yml", "name: new\n")
+    _commit(copy, "add a workflow")
+    open_args = {"repo": copy.repo, "base": "main", "branch": copy.branch,
+                 "stage": "open", "worktree": copy.path,
+                 "title": "Add a workflow", "body": "Adds one."}
+    try:
+        GH.plan_open_pr(open_args, git=_git)
+        said = ""
+    except GH.GitHubError as exc:
+        said = str(exc)
+    check("opening a pull request that adds a CI workflow to Atlas's own "
+          "repository is refused", OWN_NEEDLE in said and "new.yml" in said, said)
+
+
+def t_the_rule_fails_closed_when_it_cannot_be_loaded():
+    saved = sys.modules.get("jarvis_self_improve")
+    sys.modules["jarvis_self_improve"] = None      # makes `import` raise
+    try:
+        why = GH._self_code_refusal(GH.OWN_REPO, "", [("M", "backend/app.py")])
+        foreign = GH._self_code_refusal("owner/repo", "", [("M", "backend/app.py")])
+    finally:
+        if saved is None:
+            sys.modules.pop("jarvis_self_improve", None)
+        else:
+            sys.modules["jarvis_self_improve"] = saved
+    check("with the shared rule missing, Atlas's own repository is refused",
+          why == GH.SELF_CODE_UNREADABLE, why)
+    check("... and someone else's repository is not affected", foreign == "", foreign)
+    check("the shared rule is jarvis_self_improve's, not a copy here",
+          "PROTECTED" not in Path(GH.__file__).read_text(encoding="utf-8")
+          .split("def _self_code_refusal(", 1)[1].split("\ndef ", 1)[0])
+
+
+def t_a_twin_change_runs_the_same_suites_as_backend():
+    copy = _fix_copy()
+    twin = [c[0] for c in GH._check_commands(
+        copy.path, ["jarvis-backend/jarvis_quick.py"], copy.sha)]
+    plain = [c[0] for c in GH._check_commands(
+        copy.path, ["backend/jarvis_quick.py"], copy.sha)]
+    check("a change to jarvis-backend/jarvis_quick.py runs backend/test_quick.py",
+          "backend/test_quick.py" in twin, twin)
+    check("... the same suites a change to backend/jarvis_quick.py runs",
+          [n for n in twin if n.startswith("backend/test_")]
+          == [n for n in plain if n.startswith("backend/test_")], (twin, plain))
+
+
 
 if __name__ == "__main__":
     print(f"  file  {HERE / 'jarvis_github.py'}")
@@ -1157,7 +1405,14 @@ if __name__ == "__main__":
                    t_the_ci_answer_can_target_one_failing_job,
                    t_no_parameter_can_point_outside_the_prepared_copy,
                    t_the_open_flow_reads_edits_and_checks_its_own_copy,
-                   t_the_open_tool_wires_the_new_stages):
+                   t_the_open_tool_wires_the_new_stages,
+                   t_own_repo_writes_refuse_the_rule_files_and_existing_tests,
+                   t_the_rule_is_only_for_atlas_own_code,
+                   t_the_write_run_stage_refuses_again_so_no_mode_can_skip_it,
+                   t_own_repo_pushes_recheck_every_file_in_the_commits,
+                   t_the_open_pr_push_follows_the_same_rule,
+                   t_the_rule_fails_closed_when_it_cannot_be_loaded,
+                   t_a_twin_change_runs_the_same_suites_as_backend):
             print(f"\n--- {fn.__name__} ---")
             try:
                 fn()

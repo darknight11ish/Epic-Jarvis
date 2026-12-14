@@ -611,7 +611,7 @@
   "type": "function",
   "function": {
    "name": "github_rerun_workflow",
-   "description": "Ask GitHub to run an existing workflow run AGAIN. Name it by its run id, or by a pull request number plus the check's name (\"face-shots\"). You approve it on a card first; it changes no code or setting and never merges, pushes, commits, closes or deletes anything. It is the same action as `github_workflow` with `action=\"rerun_failed\"`; prefer that one - this name is kept for older chats. \"Epic-Jarvis\" (that is darknight11ish/Epic-Jarvis), or \"my repo\"/\"this repository\", is a valid repository: Atlas fills in the owner, so call the tool - do not ask who owns it. ",
+   "description": "Ask GitHub to run an existing workflow run AGAIN. Name it by its run id, or by a pull request number plus the check's name (\"face-shots\"). You approve it on a card first; it changes no code or setting and never merges, pushes, commits, closes or deletes anything. \"Epic-Jarvis\" (that is darknight11ish/Epic-Jarvis), or \"my repo\"/\"this repository\", is a valid repository: Atlas fills in the owner, so call the tool - do not ask who owns it.  To cancel a run, or re-run only its failed jobs, use github_workflow.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -972,7 +972,7 @@
   "type": "function",
   "function": {
    "name": "github_workflow",
-   "description": "Do ONE thing to ONE existing workflow run: \"cancel\" a run that is still going, or \"rerun_failed\" to run only the jobs that failed in a finished run. It shows which run and which action on a card first; it never dispatches a workflow, never starts a new run and changes no code or setting. \"Epic-Jarvis\" (that is darknight11ish/Epic-Jarvis), or \"my repo\"/\"this repository\", is a valid repository: Atlas fills in the owner, so call the tool - do not ask who owns it.  To see how the newest run ended, use github_ci_status.",
+   "description": "Do ONE thing to ONE existing workflow run: \"cancel\" a run that is still going, or \"rerun_failed\" to run only the jobs that failed in a finished run. It shows which run and which action on a card first; it never dispatches a workflow, never starts a new run and changes no code or setting. \"Epic-Jarvis\" (that is darknight11ish/Epic-Jarvis), or \"my repo\"/\"this repository\", is a valid repository: Atlas fills in the owner, so call the tool - do not ask who owns it.  To see how the newest run ended, use github_ci_status. To re-run a whole run, or a check named by its pull request, use github_rerun_workflow.",
    "parameters": {
     "type": "object",
     "properties": {

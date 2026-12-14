@@ -1297,6 +1297,32 @@ class Router(unittest.TestCase):
                   "here is a hash: d41d8cd98f00b204e9800998ecf8427e"]:
             self.assertIsNone(RT.looks_like_a_secret(q), f"false positive on {q!r}")
 
+    def test_a_pasted_card_or_social_security_number_is_caught(self):
+        """A card number or SSN pasted with no word naming it (2026-12-12).
+        is_private() needs "credit card" or "ssn"; this is the value itself."""
+        for q, kind, digits in (
+                ("is 4111 1111 1111 1111 still good?", "payment card", "4111"),
+                ("card 5555-5555-5555-4444 please", "payment card", "5555"),
+                ("amex 378282246310005", "payment card", "3782"),
+                ("fill this in: 123-45-6789", "Social Security", "6789")):
+            found = RT.looks_like_a_secret(q)
+            self.assertIsNotNone(found, q)
+            self.assertIn(kind, found)
+            self.assertNotIn(digits, found, "the finding must not repeat the number")
+        for q in ("my order number is 4471829", "call me at 425-555-1234",
+                  "timestamp 1734000000000", "the date is 2026-12-12",
+                  "4111 1111 1111 1112 fails the Luhn check",
+                  "version 4.12.3-56", "pi is 3.14159265358979",
+                  "0.4111111111111111 as a decimal", "000-12-3456"):
+            self.assertIsNone(RT.looks_like_a_secret(q), f"false positive on {q!r}")
+
+    def test_a_pasted_card_number_pins_the_turn_local(self):
+        q = ("explain in detail step by step and compare the trade-offs of "
+             "paying with 4111 1111 1111 1111 versus cash at the shop " * 2)
+        d = RT.choose(q, local_model="local", lanes=self.LANES, owner_said_yes=True)
+        self.assertEqual(d.gate, "secret")
+        self.assertEqual(d.lane, "local")
+
     def test_a_secret_is_never_shown_in_full(self):
         secret = "sk-" + "x" * 40
         found = RT.looks_like_a_secret(secret)

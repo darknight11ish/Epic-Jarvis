@@ -1,0 +1,1 @@
+- **The AI model's tool descriptions say Atlas:** 18 tools still told the model about "Jarvis" (its settings, its features, the Protected from Jarvis list, the Personalize Jarvis quiz), so it could repeat the old name back to you. They now say Atlas. Tool names, file names and the repository name "Epic-Jarvis" stay as they are.

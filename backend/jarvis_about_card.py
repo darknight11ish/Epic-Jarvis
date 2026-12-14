@@ -247,6 +247,11 @@ def eligible(fact: dict) -> bool:
     meta = _meta(fact)
     if meta.get("sensitive") or meta.get("kind") == "shared":
         return False
+    if meta.get("quiet"):
+        # "Don't bring this up" (2026-12-06): the owner asked for this fact
+        # only when a question touches it, and the card's core goes into
+        # every local turn (the memory and health review of 2026-12-12).
+        return False
     if _TENTATIVE.search(text):
         return False
     return True
@@ -495,6 +500,10 @@ def _fact_is_live(row) -> bool:
     if not isinstance(row, dict) or not _clean_line(row.get("text")):
         return False
     if row.get("retired_at") or row.get("erased_at"):
+        return False
+    if _meta(row).get("quiet"):
+        # A line built from a fact the owner later marked "Don't bring this
+        # up" comes off the card, as Forget's does (2026-12-12).
         return False
     valid_to = row.get("valid_to")
     return not (isinstance(valid_to, (int, float)) and valid_to <= time.time())

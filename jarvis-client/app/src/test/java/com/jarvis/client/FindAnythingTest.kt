@@ -301,8 +301,10 @@ class FindAnythingTest {
             // 136 -> 138 (2026-12-10): Habits and Mood got their own menus,
             // `brain.work.habits` and `brain.work.mood`, because both apps now
             // draw a card for each.
+            // 138 -> 139 (2026-12-12): the Workout coach, `brain.work.workout`,
+            // drawn as a card in both apps.
             "the catalogue must still carry the names at all",
-            138,
+            139,
             MenuCatalog.MENUS.size,
         )
         assertTrue(

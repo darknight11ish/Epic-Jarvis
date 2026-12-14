@@ -1848,6 +1848,23 @@
     ]
   },
   {
+    "id": "workout-coach",
+    "group": "Money and health",
+    "title": "Workout coach",
+    "what": "A workout coach built around your own style: you describe how you train in your own words, and it keeps that and your settings on this PC.",
+    "where": "In chat, on the PC or the phone: say \"my workout style is ...\", \"show my workout style\", \"I train 4 days a week\", \"rest 90 seconds between sets\", \"progress by feel\" or \"clear my workout style\" and it answers at once, with no model. Both apps also have a Workout coach card where you write how you train in your own words and pick the settings the coach reads: weights in lb or kg, days a week, rest between sets, how to move forward (add weight, add reps, by feel, or off) and anything to stay away from. PC: Brain, Work, Workout coach. Phone: Brain, Money and time, Workout coach. The routes are GET/POST /api/workout/profile in backend/jarvis_workout.py, installed by the drop-in folder plugins/ready/workout.",
+    "asks": "No card: your style and settings are your own words and choices, like a note.",
+    "limit": "Step one of seven: it keeps your style and settings only. It gives no medical advice, never pushes you harder, and your words are never learned as facts.",
+    "surface": "both",
+    "covers": ["brain.work.workout"],
+    "aliases": [
+      "workout coach",
+      "training style",
+      "workout style",
+      "fitness coach"
+    ]
+  },
+  {
     "id": "product-check",
     "group": "Money and health",
     "title": "Check a product's reviews",

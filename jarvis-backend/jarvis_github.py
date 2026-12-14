@@ -2458,6 +2458,122 @@ def _credential_path(path: str) -> bool:
     return os.path.splitext(low)[1] in CRED_EXTS
 
 
+# --------------------------------------------------------------------------
+#   THE SELF-CODE RULE (2026-12-13): Atlas's own repository, Atlas's own rules
+# --------------------------------------------------------------------------
+# The owner chose, on 2026-12-13, that Atlas's GitHub write and push steps
+# refuse the same files its drafts refuse ("Both"): the approval gate, the
+# approval rules, the shipped lists, the checks and CI workflows, the tier
+# tables, and any test that already exists. Before this, a draft could not
+# touch `jarvis_gate.py` but the GitHub fix tool could write it and push it,
+# which made the draft rule easy to walk around. The LISTS are not copied here:
+# `jarvis_self_improve.self_code_refusal` is the one place they live, and this
+# module only asks it.
+#
+# The rule applies only to Atlas's OWN repository. Two ways to know a repository
+# is Atlas's own: its name is `OWN_REPO` (compared without caring about
+# capital letters), or the copy on this PC has `jarvis-backend/jarvis_gate.py`
+# in it - the gate file only Atlas's code has. The second catches a fork or a
+# renamed copy of Atlas's code, which is still Atlas's own rules being edited.
+# Neither "full GitHub mode" nor its per-file grant changes any of this: the
+# refusal happens in the planner (before any card) AND again in the run stage,
+# and neither of those reads the mode.
+
+SELF_CODE_UNREADABLE = (
+    "Atlas could not load the rule that says which of its own files it may "
+    "change (jarvis_self_improve.py), so it did not check this change and will "
+    "not make it.")
+
+
+def _is_atlas_own_repo(repo: str, worktree: str = "") -> bool:
+    """True when this repository holds Atlas's own code (see the note above)."""
+    if str(repo or "").strip().lower() == OWN_REPO.lower():
+        return True
+    if worktree:
+        gate = os.path.join(str(worktree), "jarvis-backend", "jarvis_gate.py")
+        return os.path.isfile(gate)
+    return False
+
+
+def _self_code_refusal(repo: str, worktree: str, changes) -> str:
+    """A plain sentence when a change breaks the self-code rule, else "".
+
+    `changes` is a list of (git letter, path): "A" added, "M" changed, "D"
+    deleted, "R" renamed away. A repository that is not Atlas's own is never
+    refused here. If the shared rule cannot be loaded, the answer is a refusal,
+    never a silent pass.
+    """
+    if not _is_atlas_own_repo(repo, worktree):
+        return ""
+    try:
+        import jarvis_self_improve as SI
+        rule = SI.self_code_refusal
+    except Exception:                        # noqa: BLE001 - missing means refuse
+        return SELF_CODE_UNREADABLE
+    for letter, path in changes or ():
+        why = rule(str(path), str(letter or "M"))
+        if why:
+            return f"Atlas will not do that in its own repository: {why}."
+    return ""
+
+
+def _name_status_changes(text: str) -> list:
+    """(letter, path) pairs from `git diff --name-status` output.
+
+    A rename (`R100<TAB>old<TAB>new`) gives TWO pairs: the old path as "R"
+    (renamed away) and the new path as "A". A copy (`C`) only adds its new path.
+    """
+    out = []
+    for line in str(text or "").splitlines():
+        pieces = [x.strip().strip('"') for x in line.split("\t")]
+        if len(pieces) < 2 or not pieces[0] or not pieces[1]:
+            continue
+        letter = pieces[0][:1].upper()
+        if letter in ("R", "C") and len(pieces) >= 3:
+            if letter == "R":
+                out.append(("R", pieces[1]))
+            out.append(("A", pieces[2]))
+        else:
+            out.append((letter if letter in ("A", "D") else "M", pieces[-1]))
+    return out
+
+
+def _self_code_push_refusal(git: Callable, repo: str, worktree: str, base: str,
+                            names=()) -> str:
+    """The self-code rule for a PUSH: every file the commits change, re-read.
+
+    Checked on the folder's own git record, not on what the write step saw,
+    because a file can reach a commit another way (a hand edit, a cherry-pick).
+    Two reads: the net change since `base` with what happened to each file (so a
+    NEW test is allowed and a changed one is not), and every file any single
+    commit touched (so a protected file changed in one commit and changed back
+    in the next is still refused). `names` is the list the caller already read;
+    a name the status read missed is treated as changed, never as allowed.
+    """
+    if not _is_atlas_own_repo(repo, worktree):
+        return ""
+    code, status_text, _err = _git(git, ["diff", "--name-status", "-M", base],
+                                   cwd=worktree)
+    if code != 0:
+        return ("Atlas could not read which files those commits change, so it "
+                "could not check them against the rule for its own files.")
+    changes = _name_status_changes(status_text)
+    seen = {path for _letter, path in changes}
+    changes += [("M", n) for n in (names or ()) if n and n not in seen]
+    # `--pretty=format:` (an empty format) and not `--format=`: this module's
+    # tests treat any git argument containing "-f" as a force flag.
+    code, log_text, _err = _git(git, ["log", "--name-only", "--pretty=format:",
+                                      f"{base}..HEAD"], cwd=worktree)
+    if code != 0:
+        return ("Atlas could not read which files each commit touches, so it "
+                "could not check them against the rule for its own files.")
+    # "A" here: a file any one commit touched is checked for the always-refused
+    # files only; whether a TEST was changed is decided by the net read above.
+    changes += [("A", line.strip()) for line in str(log_text or "").splitlines()
+                if line.strip()]
+    return _self_code_refusal(repo, worktree, changes)
+
+
 #: The file the prepare stage leaves in its scratch checkout's `.git` folder, so
 #: the push stage can know which pull request the folder belongs to WITHOUT a
 #: socket. It holds no token: the repository name, the pull request number, the
@@ -2921,6 +3037,12 @@ def _write_arguments(args: dict) -> dict:
             "That file looks like it holds a key, a password or a token "
             f"({rel}), and Atlas never reads or writes a file like that. "
             "Nothing was changed.")
+    # THE SELF-CODE RULE (2026-12-13): the same files a draft may not touch.
+    why = _self_code_refusal(
+        str(_copy_marker(worktree).get("repo") or ""), worktree,
+        [("M" if os.path.exists(target) else "A", rel)])
+    if why:
+        raise GitHubError(why + " Nothing was changed.")
     for name in DESTRUCTIVE_ARGS:
         value = args.get(name)
         if value not in (None, "", False):
@@ -3171,6 +3293,11 @@ def _check_commands(worktree: str, changed: list, base: str) -> list:
     suites = []
     for path in changed:
         candidates = []
+        # `jarvis-backend/<name>.py` is the published twin of `backend/<name>.py`
+        # (byte-for-byte the same file), so it is owned by the SAME suites
+        # (2026-12-13). Before this, a fix that changed only the twin ran none.
+        if path.startswith("jarvis-backend/"):
+            path = "backend/" + path[len("jarvis-backend/"):]
         if path.startswith("backend/jarvis_") and path.endswith(".py"):
             candidates.append("backend/test_" + path[len("backend/jarvis_"):])
         elif path.startswith("backend/test_") and path.endswith(".py"):
@@ -4685,6 +4812,9 @@ def _push_arguments(args: dict, git: Callable) -> dict:
             "One of the changed files looks like it holds a key, a password or a "
             f"token ({bad[0]}), and that must never be pushed to GitHub. Remove "
             "it from the commit first; nothing was pushed.")
+    why = _self_code_push_refusal(git, repo, worktree, base, files)
+    if why:
+        raise GitHubError(why + " Nothing was pushed.")
     checks = marker.get("failing_checks") or []
     checks = [c for c in checks if isinstance(c, dict)]
     pending = marker.get("pending_checks") or []
@@ -5140,6 +5270,10 @@ def _open_arguments(args: dict, git: Callable) -> dict:
                           f"password or a token ({bad[0]}), and that must never "
                           "be pushed to GitHub. Remove it from the commits "
                           "first; nothing was pushed.")
+    why = _self_code_push_refusal(git, repo, worktree, base_sha,
+                                  [rel for _status, rel in changes])
+    if why:
+        raise GitHubError(why + " Nothing was pushed.")
     code, commits_text, err = _git(git, ["log", "--oneline", f"{base_sha}..HEAD"],
                                    cwd=worktree)
     if code != 0:
@@ -7635,6 +7769,10 @@ def _safe_push(parts: dict, worktree: str, git: Callable) -> tuple:
         return ("One of the changed files looks like it holds a key, a password or "
                 f"a token ({bad[0]}), and that must never be pushed to GitHub. "
                 f"Nothing was pushed.", "")
+    why = _self_code_push_refusal(git, parts.get("repo", ""), worktree,
+                                  parts["base"], files)
+    if why:
+        return (why + " Nothing was pushed.", "")
     command = ["push", "origin", f"HEAD:refs/heads/{parts['head_ref']}"]
     banned = [a for a in command if str(a).lower() in BANNED_GIT_FLAGS]
     if banned:
@@ -7803,6 +7941,13 @@ def _run_fix_write(r: Request, git: Callable) -> dict:
     if _credential_path(rel):
         return no("That file looks like it holds a key, a password or a token "
                   f"({rel}), and Atlas never writes a file like that.")
+    # THE SELF-CODE RULE, AGAIN (2026-12-13). Read here as well as in the
+    # planner, because full GitHub mode's per-file grant skips the card, not
+    # this stage.
+    why = _self_code_refusal(r.repo, worktree,
+                             [("M" if os.path.exists(target) else "A", rel)])
+    if why:
+        return no(why)
     if _reparse_point(target):
         return no("That file is a link, and Atlas writes only ordinary files "
                   "inside the prepared copy.")

@@ -354,7 +354,9 @@ LEAKS = [
      "900461"),
     ("a US phone number", "Is (555) 123-" + "4567 a real line?", "phone", "4567"),
     ("a local phone number", "Ring 555-" + "1234 after six.", "phone", "1234"),
-    ("a card-sized number", "Is 4111 1111 " + "1111 1111 valid?", "phone", "1111 1111"),
+    # A card number that passes the card checksum is now caught as a secret
+    # (2026-12-12), the stricter kind; it was caught as a phone-like number before.
+    ("a card-sized number", "Is 4111 1111 " + "1111 1111 valid?", "secret", "1111 1111"),
     ("a street address", "Is 42 Birch " + "Lane a quiet street?", "address", "Birch"),
     ("a US state and ZIP", "What's the weather in Springfield, IL " + "62704?", "address",
      "62704"),

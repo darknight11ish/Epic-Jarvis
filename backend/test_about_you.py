@@ -158,11 +158,17 @@ def t_forget_takes_the_line_with_it():
     check("the other fact's line and the owner's own line stay",
           "Drives a Volvo" in left and "Prefers mornings" in left, left)
 
+    st.feedback(c, "quiet", on=True)    # "Don't bring this up"
+    AC.reconcile_store(st)
+    left = [x["text"] for x in AC.load()["about"]]
+    check("a fact later marked \"Don't bring this up\" takes its line off the card too",
+          "Drives a Volvo" not in left and "Prefers mornings" in left, left)
+
     class Broken:
         def get(self, i):
             raise RuntimeError("boom")
     check("a store that cannot answer drops nothing and does not raise",
-          AC.reconcile_store(Broken()) == 0 and len(AC.load()["about"]) == 2)
+          AC.reconcile_store(Broken()) == 0 and len(AC.load()["about"]) == 1)
 
 
 def t_weekly_check():

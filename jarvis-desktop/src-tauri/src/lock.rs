@@ -2246,6 +2246,7 @@ mod capture_probe {
             include_str!("brain/topics.rs"),
             include_str!("brain/used.rs"),
             include_str!("brain/widgets.rs"),
+            include_str!("brain/workout.rs"),
             include_str!("brain/youtube.rs"),
             include_str!("browser_engine.rs"),
             include_str!("chatbot_money.rs"),

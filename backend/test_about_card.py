@@ -58,6 +58,7 @@ def _facts():
         {"id": 6, "text": "Old address", "valid_to": time.time() - 100, "meta": "{}"},
         {"id": 7, "text": "Works on Atlas", "meta": {}},
         {"id": 8, "text": "", "meta": "{}"},
+        {"id": 9, "text": "Supports the local football club", "meta": '{"quiet": true}'},
     ]
 
 
@@ -79,6 +80,8 @@ def t_draft_rules():
     check("sensitive fact left out", "Has a card ending 4417" not in texts)
     check("shared joke left out", "Calls the printer the beast" not in texts)
     check("expired fact left out", "Old address" not in texts)
+    check("a fact marked \"Don't bring this up\" left out (it would ride every turn)",
+          "Supports the local football club" not in texts)
     check("empty fact left out", all(t for t in texts))
     check("current facts kept", {"Lives in York", "Works on Atlas"} <= set(texts), repr(texts))
     check("every fact line names its fact", all(x["fact_id"] for x in lines))
