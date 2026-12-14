@@ -195,7 +195,8 @@ def t_the_counts_and_the_readers_are_the_registrys_own():
     # layout dial beside the manner pair), so ten -> eleven. Measured from the
     # registry, not chosen.
     check("22 CHOICE_SETTINGS (where Live opens apps joined 2026-12-13)", len(R.CHOICE_SETTINGS) == 22, len(R.CHOICE_SETTINGS))
-    check("1 NUMBER_SETTINGS", len(R.NUMBER_SETTINGS) == 1, len(R.NUMBER_SETTINGS))
+    # 2026-12-12: Live's other timings and switches joined the quiet timeout.
+    check("7 NUMBER_SETTINGS", len(R.NUMBER_SETTINGS) == 7, len(R.NUMBER_SETTINGS))
     gap = [b.key for b in R.BOOL_SETTINGS if b.key not in G.STATE_READERS]
     check("every switch has a state reader (the guide's own table)", not gap, gap)
     check("every choice row answers `now` (its own reader)",
@@ -314,6 +315,20 @@ def t_every_printed_phrase_resolves_through_the_real_matcher():
         for n in R.NUMBER_SETTINGS:
             name = n.names[0]
             words = R.explain_setting_words(R.find_explain_setting(name) or {})
+            if n.is_switch():
+                # One of Live's on/off rows (2026-12-12): the answer prints the
+                # on/off phrases, and each one really changes that row.
+                ons = [m.groups() for phrase in _quoted(words)
+                       for m in [re.match(r"turn (on|off) (.+)$", phrase)] if m]
+                check(f"switch row {n.key!r}: the answer prints turn on and turn off",
+                      sorted(o for o, _ in ons) == ["off", "on"], words)
+                for state, label in ons:
+                    got = Q.match(f"turn {state} {label}")
+                    check(f"switch row {n.key!r}: 'turn {state} {label}' changes it",
+                          got is not None and got.name == "settings_limit"
+                          and got.f.get("key") == n.key
+                          and got.f.get("value") is (state == "on"), got)
+                continue
             pairs = [m.groups() for phrase in _quoted(words)
                      for m in [re.match(r"set (.+?) to (.+)$", phrase)] if m]
             check(f"number {n.key!r}: the answer prints a set-to phrase",
@@ -325,8 +340,13 @@ def t_every_printed_phrase_resolves_through_the_real_matcher():
                       R.find_number_setting_words(label))
                 got = Q.match(f"set {label} to {value}")
                 check(f"number {n.key!r}: ...and the real sentence sets that number",
-                      got is not None and got.name == "live_idle_set"
-                      and isinstance(got.f.get("seconds"), int), got)
+                      got is not None
+                      and ((got.name == "live_idle_set"
+                            and isinstance(got.f.get("seconds"), int))
+                           or (got.name == "settings_limit"
+                               and got.f.get("key") == n.key
+                               and isinstance(got.f.get("value"), (int, float)))),
+                      got)
     finally:
         _restore_server(previous)
 
