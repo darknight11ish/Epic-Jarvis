@@ -95,8 +95,10 @@ READERS = {
     # What I learned this week (2026-12-14): the owner's own Keep-or-Forget list of
     # the facts saved in the last seven days, by the same saved_between window
     # Forget a time frame reads. It shows the owner what Atlas learned so he can
-    # forget any of it, so it sees every current fact in the window on purpose.
-    "jarvis_learned_week.py": ("owner", "the owner's weekly Keep-or-Forget list: saved_between, like Forget a time frame"),
+    # forget any of it. Like every memory list it leaves out facts in an Off
+    # topic (topic_blocked('visible')); its briefing section, which can be read
+    # aloud, also leaves out topics that may not be used (topic_blocked('use')).
+    "jarvis_learned_week.py": ("owner", "the owner's weekly Keep-or-Forget list: saved_between, like Forget a time frame, minus Off topics"),
     "jarvis_sources.py": ("owner", "'Where this came from': ids of an answer's facts"),
     "jarvis_backup.py": ("mentions", "copies memory.db whole; modes ride along in the file"),
     "jarvis_data_health.py": ("mentions", "checks the file exists"),
@@ -138,14 +140,6 @@ READERS = {
     # The self-check (2026-12-06): builds its questions from the owner's USE-visible
     # facts only (current_facts topics="use", search topics="use", and its own
     # retired-pair SQL skips topic_blocked ids), and writes numbers, never fact text.
-    # What I learned this week (2026-12-14): the owner's own list of facts
-    # saved in the last 7 days, with Keep or Forget, leaves out Off topics like
-    # every memory list; its briefing section, which can be read aloud, leaves
-    # out every topic that may not be used. Reads through saved_between and
-    # topic_blocked; no .search() call.
-    "jarvis_learned_week.py": ("owner", "the weekly Keep or Forget list: saved_between "
-                                        "minus topic_blocked('visible'), the briefing "
-                                        "section minus topic_blocked('use')"),
     "jarvis_self_check.py": ("use", "questions come from use-visible facts; the retired-pair SQL skips topic_blocked ids"),
 }
 
