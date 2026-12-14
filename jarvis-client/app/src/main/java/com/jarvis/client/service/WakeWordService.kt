@@ -218,7 +218,13 @@ class WakeWordService : Service() {
     private suspend fun listen() {
         val voice = JarvisRuntime.voice
         voice.refreshStatus()
-        WakeRules.mayListen(voice.answered.value, voice.status.value)?.let { return fail(it) }
+        // "Listen while my PC is off" (2026-12-13): with no answer from the PC
+        // this may still start, in outage mode, when the owner's switch allows
+        // it and "Hey Atlas" was on when the PC last answered.
+        val st = JarvisRuntime.settings
+        val answeredAtStart = voice.answered.value
+        WakeRules.mayStart(answeredAtStart, voice.status.value, st.wakeAway.value, st.wakeLastOn)
+            ?.let { return fail(it) }
         if (!hasMicPermission()) {
             return fail("Jarvis needs the microphone for this. Allow it, then switch listening on again.")
         }
@@ -251,8 +257,10 @@ class WakeWordService : Service() {
             val ring = WakeClip.Ring((WakeClip.PREROLL_SECONDS * RATE).toInt())
             var lastCheck = SystemClock.elapsedRealtime()
             // The PC's threshold, held through an outage (WakeRules.heldThreshold).
-            var threshold = WakeRules.threshold(voice.status.value)
-            var outage = false
+            // Started while away: the threshold the PC last gave, and outage mode
+            // from the first moment, so nothing is sent until it answers.
+            var threshold = if (answeredAtStart) WakeRules.threshold(voice.status.value) else st.wakeLastThreshold
+            var outage = !answeredAtStart
             while (running) {
                 // The talk button owns the microphone while it records,
                 // Jarvis Live while it is on on this phone (LiveService), call
@@ -279,7 +287,7 @@ class WakeWordService : Service() {
                     spotter.reset()
                     ring.clear()
                     _state.value = WakeListen.Listening
-                    goForeground(getString(R.string.wake_listening_text))
+                    goForeground(if (outage) WakeRules.OUTAGE_LISTENING else getString(R.string.wake_listening_text))
                     val buf = ShortArray(WakeSpotter.CHUNK)
                     while (running && voice.phase.value == VoiceSession.Phase.OFF &&
                         !JarvisRuntime.liveOnHere() &&

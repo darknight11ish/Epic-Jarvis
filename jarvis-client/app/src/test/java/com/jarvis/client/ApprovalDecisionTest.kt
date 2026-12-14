@@ -168,7 +168,7 @@ class ApprovalDecisionTest {
         // POST the PC refused or never took has to come back as "not sent".
         val plain = body(
             mainActivity(),
-            "private suspend fun approveItem(item: PendingItem, fromNotification: Boolean = false): Boolean",
+            "private suspend fun approveItem(item: PendingItem): Boolean",
         )
             .substringAfter("SignedApproval.Path.PLAIN ->")
             .substringBefore("SignedApproval.Path.SIGNED ->")
