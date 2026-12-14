@@ -1527,6 +1527,7 @@ class _Owners:
             # jarvis_limits rows. The stand-in keeps the row's own VALUE.
             "model_pick_pin": 0,
             "model_pick_idle": 10,
+            "model_pick_move_up": 2,
         }
         self.calls = []
         self._saved = {}
@@ -1757,7 +1758,8 @@ class _Owners:
         import jarvis_limits as real_lim
         lim = types.ModuleType("jarvis_limits")
         mine = {"model_pick_pin": "model_pick_pin",
-                "model_pick_idle_minutes": "model_pick_idle"}
+                "model_pick_idle_minutes": "model_pick_idle",
+                "model_pick_move_up": "model_pick_move_up"}
 
         def _value_of(row):
             if getattr(row, "key", None) in mine:

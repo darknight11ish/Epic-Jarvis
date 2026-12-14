@@ -13575,6 +13575,13 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed and Live paths work through jarvis_limits.change (2026-12-13); both apps draw it on the Limits screen as a [model_pick] row"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "model_pick_move_up",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_limits.change (2026-12-14); both apps draw it on the Limits screen as a [model_pick] row"
     }
   ],
   "settings_only": [
@@ -14451,10 +14458,16 @@
         "atlas chooses": 0,
         "no pin": 0,
         "unpinned": 0,
+        "the quick model": 9,
+        "quick model": 9,
+        "always the quick model": 9,
         "the 9b": 9,
         "9b": 9,
         "always the 9b": 9,
         "everyday": 9,
+        "the big model": 26,
+        "big model": 26,
+        "always the big model": 26,
         "the 26b": 26,
         "26b": 26,
         "always the 26b": 26,
@@ -14496,6 +14509,36 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed and Live paths work through jarvis_limits.change (2026-12-13); both apps draw it on the Limits screen as a [model_pick] row"
+    },
+    {
+      "key": "model_pick_move_up",
+      "names": [
+        "the auto-pick move-up rule",
+        "auto-pick's move-up rule",
+        "what moves auto-pick up",
+        "when auto-pick moves up"
+      ],
+      "section": null,
+      "options": {
+        "only clear multi-step tasks": 1,
+        "only clear tasks": 1,
+        "only clear ones": 1,
+        "fewer tasks": 1,
+        "less often": 1,
+        "the usual": 2,
+        "usual": 2,
+        "the usual tasks": 2,
+        "normal": 2,
+        "more often": 3,
+        "more tasks": 3,
+        "longer writing too": 3
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_model_pick_move_up",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_limits.change (2026-12-14); both apps draw it on the Limits screen as a [model_pick] row"
     },
     {
       "key": "handoff_mode",
