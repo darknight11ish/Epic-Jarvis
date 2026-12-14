@@ -29,6 +29,7 @@ import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.ApiError
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.AutoLearn
+import com.jarvis.client.net.KeptQuiet
 import com.jarvis.client.net.LearningRow
 import com.jarvis.client.net.MemoryErase
 import com.jarvis.client.net.MemoryProfile
@@ -268,6 +269,8 @@ internal fun SavedAutomaticallySection(
     var erasing by remember { mutableStateOf(false) }
     var pinning by remember { mutableStateOf(false) }
     var sharing by remember { mutableStateOf(false) }
+    // 2026-12-13: "Bring it up again" on a fact kept quiet.
+    var unquieting by remember { mutableStateOf(false) }
     // "Always keep in mind": which facts are pinned, as the PC last said.
     val pinned by JarvisRuntime.pinnedIds.collectAsState()
     val profileTick by JarvisRuntime.profileTick.collectAsState()
@@ -379,6 +382,16 @@ internal fun SavedAutomaticallySection(
                         }
                         // "not used in answers": its topic is "Learn, but don't use".
                         com.jarvis.client.net.Topics.notUsedTag(fact.topic, topicView)?.let { Pill(it) }
+                        // 2026-12-13: "Don't bring this up" was tapped on it.
+                        if (fact.quiet) {
+                            Pill(KeptQuiet.MARK, modifier = Modifier.semantics {
+                                contentDescription = KeptQuiet.MARK_NOTE
+                            })
+                        }
+                    }
+                    // 2026-12-13: the owner's own words, when the PC kept them.
+                    KeptQuiet.saidLine(fact)?.let {
+                        Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
                     }
                     if (confirmId == fact.id) {
                         Text(AutoLearn.FORGET_CONFIRM, style = MaterialTheme.typography.bodySmall,
@@ -545,8 +558,41 @@ internal fun SavedAutomaticallySection(
                                     },
                                 )
                             }
+                            if (fact.quiet) {
+                                Quiet(
+                                    KeptQuiet.UNQUIET_LABEL,
+                                    enabled = canAct && busyId == null,
+                                    onClick = {
+                                        confirmId = null
+                                        confirmEraseId = null
+                                        busyId = fact.id
+                                        unquieting = true
+                                        said = null
+                                        scope.launch {
+                                            try {
+                                                val (done, sentence) = JarvisRuntime.memoryFeedback(
+                                                    fact.id, com.jarvis.client.net.MemoryFeedback.QUIET, on = false,
+                                                )
+                                                if (done) {
+                                                    facts = facts?.map {
+                                                        if (it.id == fact.id) it.copy(quiet = false) else it
+                                                    }
+                                                }
+                                                said = sentence
+                                            } finally {
+                                                busyId = null
+                                                unquieting = false
+                                            }
+                                        }
+                                    },
+                                )
+                            }
                             Quiet(
-                                if (busyId == fact.id && !erasing && !pinning && !sharing) "Forgetting…" else "Forget",
+                                if (busyId == fact.id && !erasing && !pinning && !sharing && !unquieting) {
+                                    "Forgetting…"
+                                } else {
+                                    "Forget"
+                                },
                                 color = chrome.badInk,
                                 enabled = canAct && busyId == null,
                                 onClick = { confirmEraseId = null; confirmId = fact.id },

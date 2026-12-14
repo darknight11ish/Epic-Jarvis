@@ -357,10 +357,10 @@ object Schedule {
 
     /** What a locked screen may show, by kind, when the PC did not say. */
     fun lockScreen(kind: String): String = when (kind) {
-        "timer" -> "Jarvis: your timer is done."
-        "alarm" -> "Jarvis: alarm."
-        "reminder" -> "Jarvis: a reminder is due."
-        "todo" -> "Jarvis: a to-do item is due."
+        "timer" -> "Atlas: your timer is done."
+        "alarm" -> "Atlas: alarm."
+        "reminder" -> "Atlas: a reminder is due."
+        "todo" -> "Atlas: a to-do item is due."
         Briefing.KIND -> Briefing.LOCK_SCREEN
         TELLME -> TELLME_LOCK_SCREEN
         QUOTE -> QUOTE_LOCK_SCREEN
