@@ -205,7 +205,7 @@ desktop (#2062) is K2.
 
 | # | Do this | Pass | Needs | Result |
 |---|---|---|---|---|
-| N1 | Force-stop the phone app, then open it; do it 3 times. | It opens to Home each time. | Seconds to Home ___ (no baseline: write it down for next time) | #2029 (merged) | NOT RUN |
+| N1 | Force-stop the phone app, then open it; do it 3 times. | It opens to Home each time. Seconds to Home ___ (no baseline yet: write it down for next time). | #2029 (merged) | NOT RUN |
 | N2 | Make a to-do, then tick it off, with the face on screen. | The face gives a small cheer. | #2035 (merged) | NOT RUN |
 | N3 | Phone chat: ask a long question, then cancel the reply while it streams. | The reply stops; no spinner stays stuck; the next question works. | #2068 (merged) | NOT RUN |
 | N4 | Trigger any card (for example "Open Spotify" in D1), then press Approve **in the phone notification**. | The card opens first; nothing is approved from the notification alone. **Deny** it in the card unless the row it belongs to says approve. | #2091 (merged) | NOT RUN |
