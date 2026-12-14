@@ -351,6 +351,15 @@ data class HomeState(
     val laneAutoFailure: String? = null,
     /** Messages typed while Atlas was answering, waiting their turn. */
     val followUps: com.jarvis.client.net.FollowUpQueue.State = com.jarvis.client.net.FollowUpQueue.State(),
+    /** Typed messages kept on this phone for the PC while it was off (offline/PcWait.kt). */
+    val pcWait: com.jarvis.client.offline.PcWaitList.State = com.jarvis.client.offline.PcWaitList.State(),
+    /**
+     * "Keep my messages while my PC is off" is on, so Send stays usable with
+     * the link down ([com.jarvis.client.offline.PcWaitRules.sendsWithoutLink]):
+     * the message really goes to the PC first and is kept only when it surely
+     * did not arrive.
+     */
+    val pcWaitKeepOn: Boolean = false,
     val pending: List<PendingItem>,
     val attention: Attention,
     val notice: String?,
@@ -919,6 +928,9 @@ data class HomeActions(
     val onEditQueued: (Long) -> Unit = {},
     val onRemoveQueued: (Long) -> Unit = {},
     val onSendNextQueued: () -> Unit = {},
+    /** Send one message kept for the PC now, or drop it (offline/PcWait.kt). */
+    val onSendKept: (Long) -> Unit = {},
+    val onRemoveKept: (Long) -> Unit = {},
     val onApprove: (PendingItem) -> Unit,
     val onDeny: (PendingItem) -> Unit,
     val onApproveWithReset: ((PendingItem, onReset: () -> Unit) -> Unit)? = null,
@@ -5545,6 +5557,7 @@ private fun Composer(
     val canSend = (text.isNotBlank() || state.sharedLine != null) &&
         (state.link == LinkState.CONNECTED ||
             com.jarvis.client.localai.PhoneFallbackPolicy.sendsWithoutLink(false, state.phoneFallbackReady) ||
+            com.jarvis.client.offline.PcWaitRules.sendsWithoutLink(linkUp = false, keepOn = state.pcWaitKeepOn) ||
             com.jarvis.client.localai.PhoneLocalCommands.matches(text)) &&
         !state.pictureBusy && !state.attachBusy
     // Said here - this screen's own words, not Jarvis's bubble and not the
@@ -5660,6 +5673,13 @@ private fun Composer(
         onEdit = actions.onEditQueued,
         onRemove = actions.onRemoveQueued,
         onSendNext = actions.onSendNextQueued,
+    )
+    com.jarvis.client.ui.parts.KeptForPcList(
+        state = state.pcWait,
+        canSend = state.link == LinkState.CONNECTED && !state.stale && !busy,
+        isStale = { com.jarvis.client.offline.PcWaitList.isStale(it, System.currentTimeMillis()) },
+        onSend = actions.onSendKept,
+        onRemove = actions.onRemoveKept,
     )
     // Atlas offers a project when the words name one (net/ProjectOffer.kt).
     state.projectOffer?.let {
@@ -6067,6 +6087,7 @@ private fun VoiceBar(
     val canSend = (text.isNotBlank() || state.sharedLine != null) &&
         (state.link == LinkState.CONNECTED ||
             com.jarvis.client.localai.PhoneFallbackPolicy.sendsWithoutLink(false, state.phoneFallbackReady) ||
+            com.jarvis.client.offline.PcWaitRules.sendsWithoutLink(linkUp = false, keepOn = state.pcWaitKeepOn) ||
             com.jarvis.client.localai.PhoneLocalCommands.matches(text)) &&
         !state.pictureBusy && !state.attachBusy &&
         !state.streaming
