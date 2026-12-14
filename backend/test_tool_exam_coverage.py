@@ -129,7 +129,11 @@ def main() -> int:
             continue
         for picker in tool_exam.PICKERS:
             shown = tool_exam.shown_for(case, picker, jarvis_agent)
-            verdict = tool_exam.judge(case, shown)
+            # A combined tool (jarvis_agent.COMBINED_TOOLS, PR 2056) stands in
+            # for its members, exactly as tools/tool_exam.py scores it: the
+            # model reaches project_seed_plan through project_plan's `do`.
+            verdict = tool_exam.judge(case, shown,
+                                      jarvis_agent.expand_shown(shown))
             check(f"{tool}: the {picker!r} picker shows it",
                   verdict["passed"],
                   "long list" if verdict["dumped"] else f"shown {shown}")
