@@ -58,7 +58,83 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # WHICH PARTS A PULL REQUEST TOUCHES (2026-12-14, the owner's ask: keep the
+  # checks running efficiently). GitHub runs 20 jobs at a time for this
+  # repository and one pull request's run is about 23 of them, so with many
+  # pull requests open every run waited behind every other. The jobs below
+  # that can only be broken by a change to certain folders now skip when the
+  # pull request touches none of them. A job skipped by its `if` reports
+  # success to a required check, so each rule has to be safe on its own:
+  #
+  #   rust          the desktop's Rust reads jarvis-desktop/, jarvis-client's
+  #                 shared test cases, contract/, tools/ and this workflow.
+  #   windows       the Windows backend shards, Credential Manager and the live
+  #                 browser suite test the BACKEND's code; a change elsewhere
+  #                 is still read by the same suites on Linux (backend-shard,
+  #                 which always runs), so only an OS-specific break in
+  #                 backend code could hide, and only backend code can make one.
+  #   powershell    every .ps1, scripts/, and the backend the apply-patches
+  #                 step patches.
+  #   phone         the phone's unit tests read jarvis-client/, the backend,
+  #                 the desktop's pages and Rust, contract/ and keystore/.
+  #
+  # FAILS OPEN: a push to main, a list that cannot be read, or a pull request
+  # with 3000 files or more (the API's limit) runs EVERY job, and every gated
+  # job below also runs when this job did not succeed - so a broken filter can
+  # only cost time, never skip a check. The frontend, backend (Linux) and audit
+  # jobs are never gated: they read the whole tree.
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      rust: ${{ steps.pick.outputs.rust }}
+      windows: ${{ steps.pick.outputs.windows }}
+      powershell: ${{ steps.pick.outputs.powershell }}
+      phone: ${{ steps.pick.outputs.phone }}
+    steps:
+      - name: Which parts this change touches
+        id: pick
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -uo pipefail
+          every() {
+            echo "$1 - every job runs"
+            for k in rust windows powershell phone; do echo "$k=true" >> "$GITHUB_OUTPUT"; done
+            exit 0
+          }
+          [ "$EVENT" = "pull_request" ] || every "not a pull request"
+          if ! files=$(gh api "repos/$REPO/pulls/$PR/files?per_page=100" --paginate \
+                --jq '.[] | .filename, (.previous_filename // empty)'); then
+            every "the changed files could not be listed"
+          fi
+          count=$(printf '%s\n' "$files" | grep -c . || true)
+          [ "$count" -gt 0 ] || every "no changed files were listed"
+          [ "$count" -lt 3000 ] || every "3000 or more files changed (the list may be cut)"
+          pick() {
+            if printf '%s\n' "$files" | grep -qE "$2"; then v=true; else v=false; fi
+            echo "$1=$v" >> "$GITHUB_OUTPUT"
+            echo "$1: $v"
+          }
+          echo "$count changed file(s)"
+          pick rust '^(jarvis-desktop|jarvis-client|contract|tools|\.github)/|^VERSION$'
+          pick windows '^(backend|jarvis-backend|scripts|tools|plugins|contract|server|\.github)/|\.(py|ps1|toml)$|^VERSION$'
+          pick powershell '\.ps1$|^(scripts|backend|jarvis-backend|plugins|tools|\.github)/|^VERSION$'
+          pick phone '^(jarvis-client|jarvis-android|backend|jarvis-backend|jarvis-desktop|contract|keystore|tools|\.github)/|^VERSION$'
+
   rust:
+    # Gated by `changes` (above): skipped only when the pull request touches
+    # nothing this job reads.
+    needs: [changes]
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.rust == 'true') }}
     # The product is a Windows app. Checking it anywhere else would type-check
     # the wrong half of every `#[cfg(windows)]`.
     runs-on: windows-latest
@@ -937,6 +1013,10 @@ jobs:
   # FAIL (and the grep below catches the skip line as well). A green line from
   # this job means 66 checks really ran against a real Chromium.
   backend-browser-live:
+    # Gated by `changes` (above): skipped only when the pull request touches
+    # nothing this job reads.
+    needs: [changes]
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.windows == 'true') }}
     name: backend-browser-live
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -999,6 +1079,10 @@ jobs:
   # two-file rule is the one check this job has always carried that a shard
   # alone could quietly lose, and the required check must keep proving it.
   backend-windows-shard:
+    # Gated by `changes` (above): skipped only when the pull request touches
+    # nothing this job reads.
+    needs: [changes]
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.windows == 'true') }}
     name: backend-windows-shard (${{ matrix.shard }}/${{ strategy.job-total }})
     # The Windows half of the backend job above. CI ran the backend suites on
     # Ubuntu only, which is why about fifteen of them turned out to assume
@@ -1601,7 +1685,7 @@ jobs:
   # aggregator with one tiny check.
   backend-windows:
     name: backend-windows
-    needs: [backend-windows-shard]
+    needs: [changes, backend-windows-shard]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -1625,6 +1709,14 @@ jobs:
           set -euo pipefail
           result="${{ needs.backend-windows-shard.result }}"
           echo "backend-windows-shard result: ${result}"
+          # Skipped ON PURPOSE is a pass: `changes` ran, succeeded, and found
+          # no file the Windows backend shards read. Any other skip is not.
+          if [ "${result}" = "skipped" ] \
+             && [ "${{ needs.changes.result }}" = "success" ] \
+             && [ "${{ needs.changes.outputs.windows }}" = "false" ]; then
+            echo "Skipped: this pull request changes nothing the Windows backend shards test."
+            exit 0
+          fi
           if [ "${result}" != "success" ]; then
             echo "::error::one or more Windows backend shards did not succeed (${result})"
             exit 1
@@ -1632,6 +1724,10 @@ jobs:
           echo "All Windows backend shards succeeded."
 
   credential-manager:
+    # Gated by `changes` (above): skipped only when the pull request touches
+    # nothing this job reads.
+    needs: [changes]
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.windows == 'true') }}
     # The pairing token lives in Windows Credential Manager (CLAUDE.md rule 3,
     # backend/jarvis_token_store.py). Linux has no Credential Manager, so the
     # backend job above only tests the logic against a stand-in; this runs the
@@ -1652,6 +1748,10 @@ jobs:
         run: python backend/test_account_secrets.py
 
   powershell-5:
+    # Gated by `changes` (above): skipped only when the pull request touches
+    # nothing this job reads.
+    needs: [changes]
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.powershell == 'true') }}
     # The owner runs these scripts in Windows PowerShell 5.1, not 7. 5.1 does
     # not know `??`, `?:`, `&&` or `||`, and reads a script file that has no
     # BOM as ANSI (Windows-1252), not UTF-8 - so a non-ASCII character in
@@ -2840,6 +2940,10 @@ jobs:
   # incidents are phone tests, and the plate-placement incident happened in
   # ScrollToKeyTest - in the tests whose invocation was optional.
   phone-unit-tests:
+    # Gated by `changes` (above): skipped only when the pull request touches
+    # nothing this job reads.
+    needs: [changes]
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.phone == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
