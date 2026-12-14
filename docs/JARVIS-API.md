@@ -15554,9 +15554,13 @@ the words couldn't be made out - say it again" and keeps listening.
 - **Read aloud or on screen**: every §16 rule, unchanged. `read_camera`
   joins `read_screen` on the read-aloud list (`STEP_READS`,
   `private-aloud-cases.json`).
-- **Interrupting**: another voice LOWERS Jarvis's voice while the PC checks
-  it (`source=barge_in`); only the owner's stops it - the first 3 seconds of
-  a reply included.
+- **Interrupting**: another voice PAUSES Atlas at once while the PC checks
+  it (`source=barge_in`); only the owner's stops it for good, and anyone
+  else's (or no answer within `WAIT_MAX_MS`) lets it carry on - the first 3
+  seconds of a reply included. "When you talk over Atlas in Live" (each
+  app's own Settings, `LiveRules.BARGE_STYLE` / `live-rules.js`
+  `BARGE_STYLE`) can instead only LOWER the voice while it checks, the
+  behaviour before 2026-12-13.
 - **Calls**: the phone reads Android's audio mode (no permission); the PC
   reads Windows' record of which program uses the microphone. Either mutes
   Live with `why` `call`/`mic_in_use` and unmutes after.
