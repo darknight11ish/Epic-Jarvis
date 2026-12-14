@@ -79,6 +79,23 @@ class ClientSettings(context: Context) : HostSource {
         _interrupt.value = v
     }
 
+    private val _liveBargeStyle = MutableStateFlow(LiveRules.bargeStyle(prefs.getString(KEY_LIVE_BARGE_STYLE, null)))
+
+    /**
+     * "When you talk over Atlas in Live" on this phone (voice.LiveRules.BARGE_STYLE):
+     * "pause" (Atlas goes quiet at once and carries on if the voice wasn't the
+     * owner's - the default, the owner's answer of 2026-12-13) or "lower" (it
+     * keeps talking quietly until the PC says it was the owner). This phone's
+     * own; it changes only how this phone sounds, never what is trusted.
+     */
+    val liveBargeStyle: StateFlow<String> = _liveBargeStyle.asStateFlow()
+
+    fun setLiveBargeStyle(value: String) {
+        val v = LiveRules.bargeStyle(value)
+        prefs.edit { putString(KEY_LIVE_BARGE_STYLE, v) }
+        _liveBargeStyle.value = v
+    }
+
     private val _oneMoment = MutableStateFlow(prefs.getBoolean(KEY_ONE_MOMENT, true))
 
     /**
@@ -549,6 +566,7 @@ class ClientSettings(context: Context) : HostSource {
         const val KEY_READ_MEMORIES_ALOUD = "read_memories_aloud"
         const val KEY_LIVE_INTERRUPT = "live_interrupt"
         const val KEY_INTERRUPT = "interrupt"
+        const val KEY_LIVE_BARGE_STYLE = "live_barge_style"
         const val KEY_WATCH_NOTIFICATIONS = "watch_notifications"
         const val KEY_PHONE_NOTIFICATIONS = "phone_notifications"
         const val KEY_KEEP_ALIVE_OFFERED = "keep_alive_offered"
