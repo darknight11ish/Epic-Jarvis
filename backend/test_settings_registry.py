@@ -267,8 +267,12 @@ def t_every_real_settings_card_is_listed():
     # quietly passing. Its desktop half really does not exist (no route, no
     # approval card, nothing sent to the PC), which the Section's app="phone"
     # says.
+    # "live" (2026-12-14, the owner's "2b") is "model-lane"'s shape: Atlas
+    # Live's own phone section is the PC's existing `live_*` limit rows drawn
+    # apart from the Limits card - the same /api/limits route, no new setting
+    # and no registry setter - so it has no Section of its own.
     phone_ok = {"appearance", "tail", "floating-avatar", "jump-list", "jarvis-notify",
-                "app-control", "model-lane", "on-device-model", "edit-hud"}
+                "app-control", "model-lane", "on-device-model", "edit-hud", "live"}
     check("every desktop settings card is a SECTION",
           not (desktop_ids - listed), sorted(desktop_ids - listed))
     check("every phone Settings row is a SECTION (bar the named spacers)",

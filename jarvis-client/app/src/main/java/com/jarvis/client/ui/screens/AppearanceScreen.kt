@@ -492,6 +492,9 @@ fun AppearanceScreen(
                                     onPick = { onLookChange(look.copy(navAlwaysShown = it)) },
                                 )
                             }
+                            // Which tabs, and in what order (2026-12-14). Its own
+                            // file and its own store: see NavTabsSetting.
+                            NavTabsSetting()
                         }
                     }
                 }
