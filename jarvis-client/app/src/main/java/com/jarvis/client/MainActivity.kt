@@ -1659,6 +1659,8 @@ class MainActivity : FragmentActivity() {
         val faceId by appearance.faceId.collectAsState()
         val bindings by appearance.bindings.collectAsState()
         val faceSize by appearance.faceSize.collectAsState()
+        // The palette the faces paint with (OKLCH redo or classic): this phone only.
+        val paletteScheme by appearance.paletteScheme.collectAsState()
         // The Galaxy's look (2026-10-28): shared with the desktop, unlike
         // faceSize above - it is the same key in the same appearance document.
         val galaxy by appearance.galaxy.collectAsState()
@@ -4348,6 +4350,9 @@ class MainActivity : FragmentActivity() {
                         // taste, not part of the vocabulary shared with the desktop.
                         faceSize = faceSize,
                         onPickFaceSize = appearance::setFaceSize,
+                        // Not pushed either: each device keeps its own palette.
+                        paletteScheme = paletteScheme,
+                        onPickPaletteScheme = appearance::setPaletteScheme,
                         onBack = { nav.back() },
                         notice = notice,
                         onDismissNotice = { JarvisRuntime.clearNotice() },
