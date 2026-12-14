@@ -2593,6 +2593,14 @@ say_failures = "off"
 # Windows-Hello-class check, the phone path on the phone with its own lock -
 # and OFF takes effect immediately from either side and closes any open stream.
 stream = false
+# "Live goes first" (2026-12-13, the Atlas Live research plan's step 2). OFF by
+# default, and a missing key is OFF. ON: while a Live session is on, the PC's
+# own background model work waits - the learning pass (it runs after 45 s of
+# quiet, which a pause in Live is) and the background job queue's heartbeat
+# tick - so a spoken question never queues behind it. Only one model call
+# runs at a time on this PC. Nothing is dropped: both run after Live ends.
+# Not measured on the owner's PC yet, which is why it ships OFF.
+go_first = false
 
 # ------------------------------------------------------------------------
 # APP CONTROL - the PC side of the phone's accessibility option (2026-10-19)
