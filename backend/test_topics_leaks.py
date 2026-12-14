@@ -92,6 +92,11 @@ READERS = {
     "jarvis_history_purge.py": ("owner", "the owner's Clear old chats sees every fact in the "
                                          "window it deletes, like Forget a time frame"),
     "jarvis_brain_reads.py": ("owner", "one fact's history, by id"),
+    # What I learned this week (2026-12-14): the owner's own Keep-or-Forget list of
+    # the facts saved in the last seven days, by the same saved_between window
+    # Forget a time frame reads. It shows the owner what Atlas learned so he can
+    # forget any of it, so it sees every current fact in the window on purpose.
+    "jarvis_learned_week.py": ("owner", "the owner's weekly Keep-or-Forget list: saved_between, like Forget a time frame"),
     "jarvis_sources.py": ("owner", "'Where this came from': ids of an answer's facts"),
     "jarvis_backup.py": ("mentions", "copies memory.db whole; modes ride along in the file"),
     "jarvis_data_health.py": ("mentions", "checks the file exists"),
