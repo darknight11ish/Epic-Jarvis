@@ -3101,6 +3101,20 @@ backend routes, in both directions; the rest are listed here only.
   for every real action is unchanged. It is send-only: no reply is read, and approving never happens by
   text. A "commands back" step is not built and needs the owner's go-ahead first. Settings screens for
   it in both apps would land together, not one side first.
+- **Replying to Atlas from a notification is phone-only** (2026-12-12). A finished job's notice on
+  the phone has a Reply box (`net/NotificationReply.kt`, `ScheduleNotifier.replyAction`): the words go
+  to Atlas as a typed chat message, with the notice's title before it tagged "shared", and the notice
+  then says whether it was sent - never Atlas's answer, which stays in the app. It is offered only when
+  the notice is not hidden (App lock, "Hide memory lists", no secure lock), needs the phone unlocked
+  before it runs, and is a chat message, never an answer to a card. The desktop has no such box on
+  purpose: its quick bar is one key away (Alt+Space) on the same screen as the toast, so a reply box
+  in a Windows toast would be a second chat entry for no gain.
+
+- **NFC tags and automation-app triggers are phone-only** (2026-12-12). A tag holding
+  `atlas://do/<name>`, or an intent from Tasker and the like, makes the phone app do one of seven
+  safe things it already does from a shortcut or the widget (`AtlasTriggers.kt`,
+  docs/PHONE-NFC-AND-AUTOMATION.md). The PC has no NFC reader, and its own automation route is the
+  quick bar and the existing local API, so there is nothing to mirror.
 - **Naming the microphone "Hey Atlas" hears you on is phone-only** (2026-12-12). Under "Listen on
   this phone" a line says whether Android routed the wake recorder to the phone's own microphone,
   a wired or USB headset, or a Bluetooth headset (`voice/WakeMic.kt`). It only names the route; the
@@ -3112,6 +3126,13 @@ backend routes, in both directions; the rest are listed here only.
   always-open phone microphone are phone things; the PC listens from the wall. The PC's own wake
   word has no such counter yet - its false wake-ups are counted by hand (field test B23/W12).
   Whole numbers only, kept on the phone, never audio or words, never sent.
+- **The clipboard push is two buttons that meet in a holding slot** (2026-12-12). The phone presses
+  "Send my clipboard to the PC" (`POST /api/clip/push`) and the PC presses "Send my clipboard to my
+  phone" (`POST /api/clip/send`); each side's text waits in memory for ten minutes and is copied only
+  when a person presses Copy on the receiving device, so a stolen key can never swap what you paste.
+  The desktop reads what a phone sent from `/api/clip/held` (PC only) and the phone reads what the PC
+  sent from `/api/clip/inbox`; each app calls only its own half on purpose. Not a synced clipboard.
+
 - **Battery both ways: the phone reports and asks, the desktop only reads** (2026-12-12). The phone
   sends `POST /api/devices/battery` (a whole number and charging or not, on app open) and reads
   `GET /api/pc/battery`; the desktop IS the PC, so it shows each phone's charge from the `battery`
@@ -6143,6 +6164,23 @@ loosening still asks for the fingerprint or PIN first (`MainActivity.changeSecur
 What does **not** carry a change: the HUD window's chat (a vendored page that reads no
 route keys) and Live's stream mode (off by default, no route header) - the Jarvis bar
 and ordinary Live turns do.
+
+**"Listen while my PC is off" is the phone's alone, on purpose** (the owner's
+answer of 2026-12-13: *"Make this a setting too Hey Atlas on the phone with the
+PC off: yes"*). One phone switch, ON by default, decides whether "Listen on this
+phone" may START while the PC cannot be reached (`WakeRules.mayStart`): it may
+only when "Hey Atlas" was ON the last time the PC answered (remembered on the
+phone as `wake_last_on`, with that answer's threshold), so an outage never
+overrides a switch the owner turned off. It changes when the microphone may run,
+never what leaves the phone: `WakeRules.mayPost` still refuses every clip until
+the PC answers, the notification says so (`OUTAGE_LISTENING`), and the PC's own
+"off" still stops it. It is set from the Settings -> Voice switch, by a typed
+sentence and by voice or Live (`voice/WakeAwayCommand.kt`, answered on the phone
+the way `ReadMemoriesCommand` is, because it must work with the PC away and a
+model answer must never toggle it). **The desktop gets no copy**: its listener
+runs on the PC itself, so "while my PC is off" has no meaning there. No route,
+no card: nothing is sent and nothing on the PC changes.
+
 
 ## 9. Where the backend lives
 

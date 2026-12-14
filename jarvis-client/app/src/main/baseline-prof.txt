@@ -1,0 +1,35 @@
+# Start-up profile for the Atlas phone app (added 2026-12-12).
+#
+# What this is: a list of the app's own code that Android should compile ahead
+# of time instead of interpreting on first use. The build packs it into the APK,
+# and androidx.profileinstaller (already in the app through Compose and
+# androidx.activity) hands it to Android on first launch. Android then compiles
+# these parts in the background, so later launches skip the slow warm-up.
+#
+# Compose, Material 3 and the other AndroidX libraries already ship their own
+# profiles inside their AARs and the build merges them in. What was missing was
+# this app's OWN code, which is what the lines below cover: the app's top-level
+# classes (MainActivity, JarvisApp, JarvisRuntime and friends), the screens, the
+# face, the network client and the stored settings - the code that runs before
+# the first screen appears.
+#
+# Hand-written with wildcards, not recorded by a Macrobenchmark run, because the
+# repository has no benchmark module. On GrapheneOS, which compiles every app in
+# full ahead of time, this file changes nothing.
+#
+# Format: H = hot, S = start-up, P = post-start-up; "L...;" lines are classes.
+
+Lcom/jarvis/client/*;
+HSPLcom/jarvis/client/*;->**(**)**
+
+Lcom/jarvis/client/ui/**;
+HSPLcom/jarvis/client/ui/**->**(**)**
+
+Lcom/jarvis/client/face/**;
+HSPLcom/jarvis/client/face/**->**(**)**
+
+Lcom/jarvis/client/net/**;
+HSPLcom/jarvis/client/net/**->**(**)**
+
+Lcom/jarvis/client/data/**;
+HSPLcom/jarvis/client/data/**->**(**)**
