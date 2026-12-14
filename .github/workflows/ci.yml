@@ -1235,7 +1235,24 @@ jobs:
     #        used for a whole run, and the other 123 checks passed there). The
     #        same-second name collision the checks exist for is untouched: it is
     #        a backup FILE name (jarvis-backup-<stamp>-2), not a folder name.
-    runs-on: windows-latest
+    #
+    # OPTIONAL: THE OWNER'S OWN PC AS THE WINDOWS RUNNER (added 2026-12-14).
+    # The repository is public, so GitHub runs 20 jobs at a time for it, and
+    # these four Windows shards wait longest in that queue. When the repository
+    # variable ATLAS_PC_RUNNER is "true", and only then, the shards run on a
+    # self-hosted runner carrying the labels self-hosted, Windows and atlas-pc.
+    # With the variable unset (the default) nothing changes: windows-latest.
+    #
+    # NEVER FOR A FORK. Anyone can open a pull request on a public repository,
+    # and a self-hosted runner runs that pull request's code on the machine. So
+    # the PC is used only for a push to this repository or a pull request whose
+    # branch lives in this repository; a fork's pull request always gets
+    # windows-latest, whatever the variable says.
+    #
+    # NO AUTOMATIC FALLBACK. GitHub does not move a job to its own runners when
+    # a self-hosted one is offline: the shards would wait for the PC. Turn the
+    # variable off (or delete it) whenever the PC will be off for a while.
+    runs-on: ${{ (vars.ATLAS_PC_RUNNER == 'true' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON('["self-hosted", "Windows", "atlas-pc"]') || 'windows-latest' }}
     # 60 MINUTES PER SHARD, derived from the recorded whole-job measurement
     # rather than guessed. Measured on the owner's 24-core PC while another
     # audit was running: 31 minutes of suite time in repo mode with the live
