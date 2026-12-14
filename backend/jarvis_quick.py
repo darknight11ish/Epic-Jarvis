@@ -39048,7 +39048,7 @@ def _forget_range(s: str, now: float) -> Optional[Intent]:
     return Intent("forget_range", {"got": got})
 
 
-FORGET_RANGE_MISSING = ("Your PC's Jarvis cannot forget a time frame yet - run apply-patches.ps1 "
+FORGET_RANGE_MISSING = ("Your PC's Atlas cannot forget a time frame yet - run apply-patches.ps1 "
                         "on the PC.")
 
 
