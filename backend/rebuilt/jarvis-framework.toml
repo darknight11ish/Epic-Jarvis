@@ -2886,3 +2886,19 @@ auto = false          # switch between the quick and the big model by itself
 every_time = false   # true = back to the quick model on every quick request (ignores idle_minutes)
 pin = 0               # 0 = let Atlas choose, 9 = always the quick model (Everyday), 26 = always the big model (General)
 idle_minutes = 10    # back to the quick model after this long with no requests (0 = next quick one)
+
+# ------------------------------------------------------------------------
+# KEEP THE NEXT MODEL READY IN MEMORY - faster swaps, still one model.
+# (2026-12-14, jarvis_swap_warm.py). After a preset loads, Atlas reads the
+# file of the model it will most likely switch to next (the one you just left,
+# or auto-pick's other model) into Windows' file cache, so that swap reads it
+# from memory instead of from the disk. It never asks Ollama to load anything:
+# only one model ever runs. Windows gives that memory back to any program that
+# needs it. Skipped when the file does not fit in free memory less reserve_gb.
+# Limits on the PC and the phone, or say "turn off keeping the next model ready".
+# ------------------------------------------------------------------------
+[swap_warm]
+enabled = true        # false = read nothing ahead of time
+reserve_gb = 8        # memory always kept back for everything else, in GB
+delay_s = 20          # seconds to wait after a preset loads before reading
+models_dir = ""       # Ollama's models folder; empty = OLLAMA_MODELS, else ~/.ollama/models

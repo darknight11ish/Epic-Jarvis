@@ -546,6 +546,19 @@ merely decided: the memory search loads its ONNX models with the CPU provider
 only (`CPUExecutionProvider` is the one provider named in
 `jarvis_memory.py`), so no graphics card is offered them at all.
 
+**Every small job is on the processor, and a test keeps it there (2026-12-14).**
+Speech to text (Parakeet), the voice (Kokoro, unless the off-by-default
+`[voice] tts_provider = "cuda"` row is turned on), the PC's wake word, Smart
+Turn, the memory search, the writing-style check and the mouth timing all run
+on the processor. `backend/test_small_jobs_on_processor.py` fails if any of
+them names a graphics card provider. Only the chat model uses the cards.
+
+**The next model's file is read ahead, never loaded (2026-12-14).** After a
+preset loads, `jarvis_swap_warm.py` reads the file of the model most likely
+next into the Windows file cache, so a swap reads memory instead of the disk.
+Nothing is loaded, so one model at a time still holds. It skips a file that
+does not fit in free memory less 8 GB. Section 123.6 of JARVIS-API.md.
+
 **`jarvis_persona.memory_top_k` is dead.** Personas declare 4, 6, 8, 10 or 16
 and every one of them gets 5, because the number was hardcoded in the search
 call. `memory-prefix.patch` lifts it to `MEMORY_K` / `JARVIS_MEMORY_K`, which
