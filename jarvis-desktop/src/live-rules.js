@@ -379,6 +379,34 @@ export function liveFold(previous, next, sounded) {
   return `${prev} ${now}`.trim();
 }
 
+/**
+ * The PC's fixed "could not answer" line for one Live clip
+ * (`live_fail_say`, `jarvis_live.SAY_FAILED`), or "" - carried only while
+ * Settings -> "Say it out loud when Live cannot answer" is on. The PC's own
+ * name and the desktop's camelCase one (voice.rs HeardReply), as `liveReply`.
+ */
+export function liveFailSay(heard) {
+  const h = obj(heard);
+  return String(h.live_fail_say ?? h.liveFailSay ?? "").trim();
+}
+
+/**
+ * Should the bar say the fixed "could not answer" line now? The phone's rule
+ * (VoiceSession.kt): only for a Live voice turn that ended with NOTHING said
+ * and nothing answered, never for side talk, never when the owner stopped it
+ * or muted Atlas, and never while a second sentence waits to be sent (that
+ * one is about to be answered). Returns the line to say, or "". It is a
+ * FIXED sentence: it never carries anything heard or remembered.
+ */
+export function liveFailLine({
+  failSay = "", liveTurn = false, sideTalk = false, stopped = false,
+  muted = false, sounded = false, answered = false, waiting = false,
+} = {}) {
+  const line = String(failSay || "").trim();
+  if (!line || !liveTurn || sideTalk || stopped || muted || sounded || answered || waiting) return "";
+  return line;
+}
+
 /** A card raised this long before Live started still counts (jarvis_live.CARD_SLACK_S). */
 export const CARD_SLACK_S = 2;
 
