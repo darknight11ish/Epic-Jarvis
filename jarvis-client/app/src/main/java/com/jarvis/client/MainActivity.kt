@@ -3987,6 +3987,15 @@ class MainActivity : FragmentActivity() {
                         // "Jarvis Live didn't start: it needs your voice
                         // trained first - Settings, then Train my voice."
                         onTrainVoice = { nav.go(Screen.VOICE) },
+                        // "Live settings" (2026-12-14): Settings at Atlas Live's
+                        // own section (the owner's "2b"). That row is always
+                        // drawn - it has no menu to hide it - so nothing needs
+                        // showing for the visit; back comes back to Live.
+                        onOpenLiveSettings = {
+                            pendingSection = "live"
+                            pendingSectionScreen = Screen.SETTINGS.name
+                            nav.go(Screen.SETTINGS)
+                        },
                         // The face the owner asked for on 2026-10-13 ("when i
                         // start jarvis live, i dont see the face of jarvis ...
                         // should be the largest part of my phone screen").
