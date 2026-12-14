@@ -2815,9 +2815,23 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- the owner's standing rules (jarvis_standing_rules.py, 2026-12-14) -----
+    # "new rule: ...", "show my rules", "remove rule 2", "pause my rules". Read
+    # from the RAW text so a rule keeps the owner's own case and spelling.
+    got = _standing_rules(text)
+    if got is not None:
+        return got
+
     # --- "from now on ..." (jarvis_manner.py, 2026-09-27) -----------------------
     got = _from_now_on(s)
     if got is not None:
+        # A "from now on, ..." no fixed dial took becomes the owner's own
+        # standing rule (2026-12-14), in his words, instead of "I can't make
+        # that a standing rule".
+        if got.name == "manner_from_now_on" and got.f.get("manner") is None:
+            words = _standing_rule_words(text)
+            if words:
+                return Intent("standing_rules", {"words": text, "add": words})
         return got
 
     # --- the typed answer's layout (jarvis_answer_style.py, 2026-11-25) --------
@@ -20499,6 +20513,42 @@ def _run_ui_layout(intent: Intent) -> Result:
         said = None
     return Result(said or "I could not change the screen just now. Nothing was changed.",
                   intent.name)
+
+
+def _standing_rules(text: str) -> Optional[Intent]:
+    """A sentence about the owner's STANDING RULES (jarvis_standing_rules.py):
+    add one in his own words, list them, remove one or all, pause or resume.
+    Whole sentences only; anything else returns None and carries on."""
+    try:
+        import jarvis_standing_rules as RULES
+        if RULES.parse(text) is not None:
+            return Intent("standing_rules", {"words": text})
+    except Exception:                       # noqa: BLE001 - absent or broken: not ours
+        return None
+    return None
+
+
+def _standing_rule_words(text: str) -> str:
+    """The tail of an unmapped "from now on, ..." in the owner's own words, or ""."""
+    try:
+        import jarvis_standing_rules as RULES
+        return RULES.from_now_on_words(text)
+    except Exception:                       # noqa: BLE001 - absent: the old refusal stands
+        return ""
+
+
+def _run_standing_rules(intent: Intent, temporary: bool) -> Result:
+    try:
+        import jarvis_standing_rules as RULES
+        add = intent.f.get("add")
+        if add:
+            said = RULES.add(add, temporary=temporary)
+        else:
+            said = RULES.handle(intent.f.get("words", ""), temporary=temporary)
+    except Exception:                       # noqa: BLE001 - said, not hidden
+        said = None
+    return Result(said or "I could not change your standing rules just now. Nothing was "
+                  "changed.", intent.name)
 
 
 def _modes(s: str) -> Optional[Intent]:
@@ -43987,6 +44037,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_ui_layout(intent)
     if n == "modes":
         return _run_modes(intent)
+    if n == "standing_rules":
+        return _run_standing_rules(intent, temporary)
     if n == "how_memory":
         return _run_how_memory(intent)
     if n == "how_jobs":
