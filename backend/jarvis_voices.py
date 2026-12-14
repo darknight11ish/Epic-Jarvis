@@ -298,7 +298,7 @@ def _speed() -> float:
 
 
 # --------------------------------------------------------------------------
-#   How fast Jarvis speaks (the speaking-speed setting, 2026-09-26)
+#   How fast Atlas speaks (the speaking-speed setting, 2026-09-26)
 # --------------------------------------------------------------------------
 #
 # Three choices, set from either app (POST /api/voice/voices/speed), kept in
@@ -317,12 +317,12 @@ SPEEDS = (("slower", 0.85), ("normal", 1.0), ("faster", 1.15))
 SPEED_VALUE = dict(SPEEDS)
 SPEED_DEFAULT = "normal"
 SPEED_LABEL = {"slower": "Slower", "normal": "Normal", "faster": "Faster"}
-SPEED_TITLE = "How fast Jarvis speaks"
+SPEED_TITLE = "How fast Atlas speaks"
 SPEED_DETAIL = ("Every voice made on your PC speaks at this speed. It changes nothing "
                 "else, so it never asks first.")
-SPEED_SAID = {"slower": "Jarvis now speaks more slowly.",
-              "normal": "Jarvis now speaks at its normal speed.",
-              "faster": "Jarvis now speaks faster."}
+SPEED_SAID = {"slower": "Atlas now speaks more slowly.",
+              "normal": "Atlas now speaks at its normal speed.",
+              "faster": "Atlas now speaks faster."}
 
 
 def speed() -> float:
@@ -3295,7 +3295,7 @@ def _last_words(kind: str, name: str, outcome: str, reason: str) -> str:
     if outcome == "created":
         return f"The voice \"{name}\" was added. Switch to it to hear it."
     if outcome == "switched":
-        return f"Jarvis now speaks in \"{name}\"."
+        return f"Atlas now speaks in \"{name}\"."
     if outcome == "denied":
         return f"You said no, so nothing changed ({mid} was not " \
                f"{'added' if kind == 'create' else 'turned on'})."

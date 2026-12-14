@@ -185,8 +185,8 @@ def view() -> dict:
     out = {"ok": True, "available": True, "apps": rows, "count": len(rows),
            "empty": not rows, "note": "", "why": ""}
     if not rows:
-        out["note"] = ("No apps are allowed yet, so Jarvis cannot open any app on "
-                       "your phone. Add one here, or ask Jarvis in chat.")
+        out["note"] = ("No apps are allowed yet, so Atlas cannot open any app on "
+                       "your phone. Add one here, or ask Atlas in chat.")
     elif ignored:
         out["note"] = (f"{ignored} line(s) under [phone_apps] are not a plain name "
                        f"and a plain package name, so they are ignored.")
