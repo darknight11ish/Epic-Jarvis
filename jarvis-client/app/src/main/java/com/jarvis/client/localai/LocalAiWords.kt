@@ -150,6 +150,27 @@ object LocalAiWords {
         "Stopped: one reply is limited to 3 minutes, so the phone stays usable. " +
             "What arrived is shown."
 
+    /**
+     * Said after a reply when something was left out so the question would
+     * fit what the loaded model can read at once; null when nothing was. The
+     * words name what was cut, so the owner knows why an earlier detail may
+     * be missing from the answer.
+     */
+    fun trimmed(droppedTurns: Int, messageShortened: Boolean): String? {
+        val dropped = when {
+            droppedTurns <= 0 -> null
+            droppedTurns == 1 -> "left out the oldest message of this chat"
+            else -> "left out the $droppedTurns oldest messages of this chat"
+        }
+        val start = "To fit what this phone's model can read at once, Atlas "
+        return when {
+            dropped != null && messageShortened -> "$start$dropped and used only the start of your message."
+            dropped != null -> "$start$dropped."
+            messageShortened -> "${start}used only the start of your message."
+            else -> null
+        }
+    }
+
     /** The short line under the reply itself, when the cap ended it. */
     const val HARD_CAP_SHORT = "Stopped at the 3-minute limit for one reply."
 

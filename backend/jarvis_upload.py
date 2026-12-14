@@ -1168,16 +1168,41 @@ def _notion_zip_problem(path: str) -> str:
     return ""
 
 
-def _free_name(folder: str, name: str) -> str:
-    """`name`, or `name (2)`, `name (3)` ... - never over the owner's file."""
-    want = os.path.join(folder, name)
-    if not os.path.exists(want):
+#: How many "name (N)" tries before giving up, so a folder that is already
+#: full of copies cannot keep the loop below spinning for ever.
+MAX_NAME_TRIES = 10000
+
+
+def _claim_free_name(folder: str, name: str) -> str:
+    """RESERVE `name`, or `name (2)`, `name (3)` ... and return its path ("" if none).
+
+    The name is reserved by creating an empty file with O_CREAT|O_EXCL. The
+    operating system refuses that create, in one step, when anything at all
+    (a file, a folder, a link) already has the name - so two uploads finishing
+    at the same moment can never be given the same name.
+
+    Why not "check, then write" (the old `_free_name`): it asked whether the
+    name was free and moved the file there a moment later. Up to 3 uploads run
+    at once, so a second one could take the same name in between, and the
+    move (os.replace) would silently overwrite it. Fixed 2026-12-13.
+    """
+    first = os.path.join(folder, name)
+    base, ext = os.path.splitext(first)
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
+    for i in range(1, MAX_NAME_TRIES + 1):
+        want = first if i == 1 else f"{base} ({i}){ext}"
+        try:
+            handle = os.open(want, flags, 0o644)
+        except OSError:
+            # Taken (FileExistsError, or on Windows sometimes PermissionError
+            # for a folder or a file being deleted): try the next number.
+            # Any other failure means this folder cannot take a new file.
+            if os.path.lexists(want):
+                continue
+            return ""
+        os.close(handle)
         return want
-    base, ext = os.path.splitext(want)
-    i = 2
-    while os.path.exists(f"{base} ({i}){ext}"):
-        i += 1
-    return f"{base} ({i}){ext}"
+    return ""
 
 
 def _land(entry: dict, part: str) -> tuple:
@@ -1201,10 +1226,19 @@ def _land(entry: dict, part: str) -> tuple:
         said = _P.path_refusal(sub, write=True)
         if said:
             return None, _sentence(said)
-    final = _free_name(sub, str(entry["name"]))
+    final = _claim_free_name(sub, str(entry["name"]))
+    if not final:
+        return None, COULD_NOT_SAVE
     try:
+        # `final` is OUR OWN empty placeholder, so replacing it overwrites
+        # nothing of the owner's. os.replace (not os.rename) because on
+        # Windows os.rename refuses a target that exists, and ours does.
         os.replace(part, final)
     except OSError:
+        try:
+            os.remove(final)          # do not leave an empty file behind
+        except OSError:
+            pass
         return None, COULD_NOT_SAVE
     # The landing must really be readable afterwards, by the SAME rule every
     # read goes through - otherwise the file would sit somewhere the owner can

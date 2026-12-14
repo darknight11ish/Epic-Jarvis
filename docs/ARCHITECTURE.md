@@ -679,8 +679,10 @@ follows from it, and the one the next change must keep:
   (`jarvis_agent._off_tool_lines`); "Jarvis cannot send email" is false.
 - **Three of the six have no card to raise, and the answer names the real
   door** - driven by the owner's own words, never guessed from the model's
-  answer: a single saved fact is forgotten on the Memory screen's own Forget
-  (2026-09-24 decision; there is no tool that forgets one fact); the phone's
+  answer: a single saved fact is forgotten on the Memory screen's own Forget,
+  or from chat and Atlas Live with "forget that ..." (2026-12-13: the quick
+  path `jarvis_quick._run_forget_fact` finds the fact and raises ONE
+  `memory_manage` card; the model still has no tool that forgets); the phone's
   "Read out answers that use what Jarvis remembers" is a **phone-local** switch
   (§8, one-sided on purpose), so this PC cannot change it and no card exists for
   it; and a skill pack or plugin is a file or folder ON THIS PC - there is no
@@ -3163,6 +3165,19 @@ backend routes, in both directions; the rest are listed here only.
   flags is not saved. Both apps reach it by chat and show the card; the job helper's screens are
   step 4 of the build order, in both apps together, so this is "not built yet in either".
 
+- **Deep research is a chat phrase with two approval cards, and has no screen in either app
+  yet** (2026-12-12). "Deep research: <question>" (or "research <question> in depth") has the
+  local model plan up to four sets of search words, raises ONE `deep_research_search` card that
+  prints every set in full, runs them through the owner's own web search provider
+  (`jarvis_search.run`, so the web search switch and its key rules apply), then raises ONE
+  `deep_research_read` card listing up to five https page addresses (at most two per website,
+  never a private address) before any is read. `jarvis_deep_research.py` makes one guarded GET
+  of each, and the local model writes the report as JSON; every point must quote its page, and a
+  quote that is not on the page is dropped and counted. With no checked point there is no
+  summary. Only the search words and the addresses leave the PC; it refuses while Lockdown is on
+  or a chat is private; nothing is written to disk. The phone and the desktop reach it the same
+  way, by the chat phrase, and both apps already show every approval card, so there is nothing
+  one-sided. On unless `[deep_research] enabled` is "off".
 - **Reading a job page is a chat phrase with one approval card, and has no screen in either
   app yet** (2026-12-11). "Read this job page: <https address>" raises ONE `job_page_read`
   card (tier "ask", one page per card, the address in full, nothing fetched before the yes)
