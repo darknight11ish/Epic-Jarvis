@@ -237,3 +237,10 @@ Status: NOT TESTED on a real phone. Unit tests only.
 3. Tap "Write it down". The words from the remaining pieces should appear in the chat box, in order, and nothing is sent to Atlas until you tap Send.
 4. Turn the PC off or break the link and tap "Write it down": the pieces must stay, with a plain sentence saying it could not reach the desktop.
 5. Close the app and reopen: the draft is gone (by design, it is never saved).
+
+## Tool-use chat fixes (added 2026-12-12) - NOT TESTED
+
+| Row | What to do | You should see |
+|---|---|---|
+| T1 | Type `add to my logseq journal: finished the fence today` (with Logseq set up) | Atlas offers to add the line to the journal, not a message about connecting accounts. NOT TESTED |
+| T2 | Type `what's the difference between a list and a tuple in python` | An ordinary answer about Python, not one about timers or Coming up. NOT TESTED |
