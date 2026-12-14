@@ -23518,19 +23518,42 @@ def _update_spawn(fn) -> None:
     threading.Thread(target=fn, name="jarvis-update-card", daemon=True).start()
 
 
-def _update_card_thread(detail: dict, prompt: str, gate=None) -> None:
-    """Wait for the owner's answer, and nothing else.
+def _update_after_yes(verdict, detail: dict) -> dict:
+    """Hand a verdict on the desktop chat's update card to `jarvis_update`.
 
-    A yes is what makes the DESKTOP shell run its own update (`commands.rs`
-    `answer_approval` sees this card's action and calls `update.rs`); this
-    thread must never download, install or start anything itself, and a denied,
-    timed-out or refused card simply ends here with nothing changed. The gate
-    records the card and its decision in the approvals store, which is the
-    audit line the desktop updater did not have before (S3).
+    `jarvis_update.start_after_chat_card` decides from the verdict and from WHO
+    answered: the PC app's own Approve runs its own updater (`commands.rs`
+    `answer_approval`), so nothing starts here for that one; a yes from the
+    phone (or the HUD page), which nothing else carries out, starts the same
+    detached helper the phone's own update request uses. A refusal, a denial, a
+    timeout or an answerer that cannot be read starts nothing.
+    """
+    import jarvis_update
+    return jarvis_update.start_after_chat_card(
+        verdict, from_version=detail.get("from"), to_version=detail.get("to"))
+
+
+def _update_card_thread(detail: dict, prompt: str, gate=None, after=None) -> None:
+    """Wait for the owner's answer, then pass it to the one place that acts on it.
+
+    This thread itself never downloads or starts anything. Approve on the PC
+    app makes the DESKTOP shell run its own update (`commands.rs`
+    `answer_approval` sees this card's action and calls `update.rs`). A yes
+    given anywhere else - the phone's fingerprint, which the card offers -
+    reaches only this backend, so `after` (`_update_after_yes`) has
+    `jarvis_update` start its updater helper for it (the field report of
+    2026-12-13: a phone yes on this card started nothing). A denied, timed-out
+    or refused card ends with nothing changed. The gate records the card and its
+    decision in the approvals store.
     """
     gate = gate or _update_gate
+    after = after or _update_after_yes
     try:
-        gate(UPDATE_ACTION, detail, prompt)
+        verdict = gate(UPDATE_ACTION, detail, prompt)
+    except Exception:
+        return
+    try:
+        after(verdict, detail)
     except Exception:
         return
 
@@ -24161,6 +24184,9 @@ def _run_update_start(desktop, *, fetch=None, tier_of=None, spawn=None) -> Resul
     detail = {
         "text": (f"Update Jarvis on this PC: backend first, then Jarvis Desktop "
                  f"{available}, then the app restarts."),
+        # Read by `_update_after_yes` when the yes comes from the phone: the
+        # helper's progress and its audit line name the move.
+        "from": f.get("current"), "to": available,
         "what": ("patch the Python backend, then install the signed Jarvis Desktop "
                  "release, then restart the app"),
         # The download comes from GitHub, so this card does leave this PC - the
@@ -24185,7 +24211,7 @@ def _run_update_start(desktop, *, fetch=None, tier_of=None, spawn=None) -> Resul
         f"One card is waiting for your yes. Approving it patches the backend first, "
         f"then installs Jarvis Desktop {available}, then restarts the app. Nothing "
         f"has been downloaded or changed yet, and nothing will be unless you "
-        f"approve it - on this PC.", kind)
+        f"approve it - on this PC or on your phone.", kind)
 
 
 # --------------------------------------------------------------------------
