@@ -4419,6 +4419,12 @@ class MainActivity : FragmentActivity() {
                                     com.jarvis.client.localai.SharedPrefsLocalAiFlags(this@MainActivity),
                                 ).enabled
                             },
+                            phoneHearsAway = run {
+                                com.jarvis.client.offline.speech.PhoneSpeechSettings.changes.collectAsState().value
+                                com.jarvis.client.offline.speech.PhoneSpeechRules.micWithoutLink(
+                                    JarvisRuntime.phoneSpeechSettings(this@MainActivity).engine,
+                                )
+                            },
                             vpnLine = vpnLine,
                             stale = stale,
                             activity = activity,

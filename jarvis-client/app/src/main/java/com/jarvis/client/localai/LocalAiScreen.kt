@@ -284,6 +284,53 @@ fun LocalAiScreen(
                 }
             }
 
+            item(key = "phone-speech") {
+                // Hearing the owner on this phone while the PC is off
+                // (2026-12-14): one choice of three. Each row's switch picks it;
+                // turning the chosen one off goes back to "your PC only".
+                val speechChanges by com.jarvis.client.offline.speech.PhoneSpeechSettings.changes.collectAsState()
+                val speech = remember(context) {
+                    com.jarvis.client.offline.speech.PhoneSpeechSettings(SharedPrefsLocalAiFlags(context))
+                }
+                val engine = remember(speechChanges) { speech.engine }
+                Plate {
+                    Column {
+                        Text(
+                            com.jarvis.client.offline.speech.PhoneSpeechWords.LABEL,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = chrome.textHi,
+                        )
+                        Text(
+                            com.jarvis.client.offline.speech.PhoneSpeechWords.detail(engine),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = chrome.textMid,
+                        )
+                        for (choice in listOf(
+                            com.jarvis.client.offline.speech.PhoneSpeechSettings.Engine.PHONE_MODEL,
+                            com.jarvis.client.offline.speech.PhoneSpeechSettings.Engine.ANDROID_OFFLINE,
+                        )) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    com.jarvis.client.offline.speech.PhoneSpeechWords.choice(choice),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = chrome.textHi,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Toggle(
+                                    checked = engine == choice,
+                                    enabled = true,
+                                    onCheckedChange = { on ->
+                                        speech.setEngine(
+                                            if (on) choice else com.jarvis.client.offline.speech.PhoneSpeechSettings.Engine.PC_ONLY,
+                                        )
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             val notice = state.notice
             if (notice != null) {
                 item(key = "notice") {

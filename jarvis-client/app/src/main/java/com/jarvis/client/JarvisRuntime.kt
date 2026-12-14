@@ -702,6 +702,7 @@ object JarvisRuntime {
         readMemoriesLocalCommand(text)?.let { return it }
         com.jarvis.client.voice.WakeAwayCommand.command(text)?.let { return wakeAwayCommand(it) }
         com.jarvis.client.offline.PhoneToolsCommand.command(text)?.let { return phoneToolsCommand(it) }
+        text?.let { com.jarvis.client.offline.speech.PhoneSpeechCommand.parse(it) }?.let { return phoneSpeechCommand(it) }
         com.jarvis.client.localai.LocalAiCommand.command(text)?.let { return localAiCommand(it) }
         // Timers, alarms, reminders and notes on the phone alone - ONLY while
         // the PC cannot be reached (2026-12-14). With the link up the words go
@@ -719,6 +720,71 @@ object JarvisRuntime {
             com.jarvis.client.offline.PhoneToolsCommand.Change.ASK -> c.stateLine(settings.enabled)
             com.jarvis.client.offline.PhoneToolsCommand.Change.ON -> { settings.setEnabled(true); c.SAID_ON }
             com.jarvis.client.offline.PhoneToolsCommand.Change.OFF -> { settings.setEnabled(false); c.SAID_OFF }
+        }
+    }
+
+    /** "use Android speech when my PC is off" and the rest ([com.jarvis.client.offline.speech.PhoneSpeechCommand]). */
+    fun phoneSpeechCommand(asked: com.jarvis.client.offline.speech.PhoneSpeechCommand.Asked): String {
+        val app = appContext ?: return com.jarvis.client.offline.speech.PhoneSpeechWords.stateLine(
+            com.jarvis.client.offline.speech.PhoneSpeechSettings.Engine.PC_ONLY,
+        )
+        val settings = phoneSpeechSettings(app)
+        return when (asked) {
+            com.jarvis.client.offline.speech.PhoneSpeechCommand.Asked.Ask ->
+                com.jarvis.client.offline.speech.PhoneSpeechWords.stateLine(settings.engine)
+            is com.jarvis.client.offline.speech.PhoneSpeechCommand.Asked.Use -> {
+                settings.setEngine(asked.engine)
+                com.jarvis.client.offline.speech.PhoneSpeechCommand.said(asked.engine)
+            }
+        }
+    }
+
+    fun phoneSpeechSettings(app: Context): com.jarvis.client.offline.speech.PhoneSpeechSettings =
+        com.jarvis.client.offline.speech.PhoneSpeechSettings(com.jarvis.client.localai.SharedPrefsLocalAiFlags(app))
+
+    /**
+     * Hearing and answering on this phone while the PC is off (2026-12-14,
+     * `offline/speech`). The words go to this phone's own commands, then its
+     * timers, alarms and notes, then its model if Local AI is on - nothing is
+     * sent anywhere. The question and answer are put in the chat.
+     */
+    private val phoneHearing = object : com.jarvis.client.offline.speech.PhoneHearing {
+        override val engine: com.jarvis.client.offline.speech.PhoneSpeechSettings.Engine
+            get() = appContext?.let { phoneSpeechSettings(it).engine }
+                ?: com.jarvis.client.offline.speech.PhoneSpeechSettings.Engine.PC_ONLY
+
+        override fun linkUp(): Boolean = _link.value == LinkState.CONNECTED
+
+        override suspend fun words(wav: ByteArray): com.jarvis.client.offline.speech.PhoneHeard {
+            val app = appContext ?: return com.jarvis.client.offline.speech.PhoneHeard.No(
+                com.jarvis.client.offline.speech.PhoneSpeechWords.ANDROID_UNAVAILABLE,
+            )
+            return when (engine) {
+                com.jarvis.client.offline.speech.PhoneSpeechSettings.Engine.ANDROID_OFFLINE ->
+                    com.jarvis.client.offline.speech.AndroidOfflineSpeech.words(app, wav)
+                // Atlas's own speech model is the next step; until it is on the
+                // phone, the owner is told how to use Android's instead.
+                else -> com.jarvis.client.offline.speech.PhoneHeard.No(
+                    com.jarvis.client.offline.speech.PhoneSpeechWords.NO_MODEL,
+                )
+            }
+        }
+
+        override suspend fun answer(text: String): String? {
+            val app = appContext ?: return null
+            val line = phoneLocalCommand(text)
+                ?: phoneToolAnswer(text)
+                ?: run {
+                    val on = com.jarvis.client.localai.LocalAiSettings(
+                        com.jarvis.client.localai.SharedPrefsLocalAiFlags(app),
+                    ).enabled
+                    if (!on) return null
+                    // Already labelled as the phone's answer for the chat.
+                    runCatching { phoneFallback(app).answer(text) }.getOrNull()?.takeIf { it.isNotBlank() }
+                }
+                ?: return null
+            chat.showPhoneAnswer(text, line)
+            return com.jarvis.client.offline.speech.PhoneSpeechWords.spoken(line)
         }
     }
 
@@ -1417,6 +1483,7 @@ object JarvisRuntime {
             // phone's own, so the phone changes it - the same parser the typed
             // box uses, so the two surfaces cannot disagree.
             onLocalAiCommand = { change -> localAiCommand(change) },
+            phoneHearing = phoneHearing,
             // Jarvis Live (voice/LiveRules.kt): lowered, not paused, while
             // the PC checks another voice; no tap buttons while a card of
             // THIS session waits (LiveRules.cardInSession - an older card

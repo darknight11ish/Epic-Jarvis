@@ -299,6 +299,12 @@ data class HomeState(
      */
     val phoneFallbackReady: Boolean = false,
     /**
+     * "Hear me on this phone while my PC is off" is not Off (2026-12-14,
+     * `offline/speech`): the talk button stays usable with the link down, and
+     * the clip is heard on this phone, never sent.
+     */
+    val phoneHearsAway: Boolean = false,
+    /**
      * "Tailscale (or Meshnet) is off on this phone", or null - shown under
      * a link that is down ([com.jarvis.client.LinkWords.vpnOffLine]).
      */
@@ -5893,7 +5899,7 @@ private fun Composer(
                 // 2026-11-13, "Stop speaking when I press the mic"). Without
                 // it the greyed button made the press impossible, which was
                 // half of what the owner was reporting.
-                enabled = state.link == LinkState.CONNECTED && !handsfreeNow.listening &&
+                enabled = (state.link == LinkState.CONNECTED || state.phoneHearsAway) && !handsfreeNow.listening &&
                     (!state.streaming || state.micPressStopsSpeech()),
                 capturing = state.voicePhase == VoiceSession.Phase.CAPTURING,
                 micLevel = micLevel,
@@ -5968,6 +5974,7 @@ private fun Composer(
             // A press that stops the reply being spoken is not "Jarvis is
             // answering" - the line would name a reason that no longer holds.
             bargeIn = state.micPressStopsSpeech(),
+            hearsOnPhone = state.phoneHearsAway,
         )?.let { why ->
             Text(
                 why,
@@ -6186,7 +6193,7 @@ private fun VoiceBar(
                     if (state.voiceOffered) {
                         VoiceButton(
                             enabled = state.voiceOffered &&
-                                state.link == LinkState.CONNECTED &&
+                                (state.link == LinkState.CONNECTED || state.phoneHearsAway) &&
                                 (!state.streaming || state.micPressStopsSpeech()),
                             capturing = state.voicePhase == VoiceSession.Phase.CAPTURING,
                             micLevel = micLevel,
@@ -6235,6 +6242,7 @@ private fun VoiceBar(
             // A press that stops the reply being spoken is not "Jarvis is
             // answering" - the line would name a reason that no longer holds.
             bargeIn = state.micPressStopsSpeech(),
+            hearsOnPhone = state.phoneHearsAway,
         )?.let { why ->
             Gap(6)
             Text(
