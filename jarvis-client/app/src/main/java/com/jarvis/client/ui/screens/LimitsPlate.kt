@@ -53,7 +53,7 @@ private const val NOTIFY_HOME =
 /**
  * Atlas Live's own section in Settings (2026-12-14, the owner's answer "2b":
  * "Atlas Live gets its own section in Settings"). It is THIS plate drawn a
- * second time with `liveOnly = true`: the same `GET /api/limits` read, the
+ * second time with `liveOnly = true`: the same read of the PC's limits, the
  * same rows, the same controls and the same write, but only the `live_*`
  * rows ([LimitsGroups.LIVE]). The Limits card then leaves those rows out and
  * says where they went ([LIVE_HOME]) - ONE home per setting, the rule
@@ -173,12 +173,12 @@ internal fun LimitsSection(canAct: Boolean, liveOnly: Boolean = false) {
                 // pointer below is only shown when a row was really taken out.
                 val offered = Limits.offered(r.value)
                 notifMoved = offered.any { it.key in NotifyRows.KEYS }
-                val kept = offered.filterNot { it.key in NotifyRows.KEYS }
                 // ONE home for Atlas Live's rows too (2026-12-14): the Atlas Live
                 // section draws them, and this card does not.
                 val isLive = com.jarvis.client.ui.LimitsGroups::isLive
-                liveMoved = !liveOnly && kept.any { isLive(it.key) }
-                rows = if (liveOnly) kept.filter { isLive(it.key) } else kept.filterNot { isLive(it.key) }
+                liveMoved = !liveOnly && offered.any { it.key !in NotifyRows.KEYS && isLive(it.key) }
+                rows = offered.filterNot { it.key in NotifyRows.KEYS }
+                    .filter { isLive(it.key) == liveOnly }
                 missing = false
                 readError = null
             }
