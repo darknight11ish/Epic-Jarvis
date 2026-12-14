@@ -6197,6 +6197,24 @@ runs on the PC itself, so "while my PC is off" has no meaning there. No route,
 no card: nothing is sent and nothing on the PC changes.
 
 
+**The locked box for code Atlas runs is the PC's alone, on purpose** (the
+owner's choice of 2026-12-14: *"C (my pick): when Atlas writes and runs its own
+code or builds an app for you, do it inside a box, so a mistake can't touch your
+files."*). `jarvis_code_box.py` runs an Android app build inside a Docker
+container that sees only that task's copy, has no network, drops every extra
+power and is thrown away after the run (`--network none`, `--pull never`,
+`--cap-drop ALL`, `no-new-privileges`, limits on processes, memory and CPU). The
+build card says which way it will run. Both apps show that card as they always
+have, so nothing about answering it is one-sided. **What is one-sided is the
+setting** (`code-box.json`: box when ready, which is the default; box only; or
+off): it is changed by `python jarvis_code_box.py mode <name>` on the PC, and
+neither app has a switch for it yet. The box exists only on the PC that builds,
+the phone never runs code, and a wrong switch could make builds run unboxed, so
+it waits for a both-apps setting with its own card rather than a quiet toggle.
+Preparing the box downloads (a Java image, Gradle, the plugin and SDK parts), so
+it is a command the owner types on the PC and never a route, a card or a chat
+step. No route, no card of its own.
+
 ## 9. Where the backend lives
 
 **The owner's live copies are not in this repo.** The owner keeps

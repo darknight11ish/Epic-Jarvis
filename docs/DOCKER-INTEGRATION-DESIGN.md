@@ -468,3 +468,64 @@ With the settings-and-phone layer of section 7a applied,
    `tools/gen_settings_cases.py` is on `main`.
 4. Then, and only then, the rest of option (a) — logs, restart, per-service
    toggles — and options (b) and (c) if the owner picks them.
+
+## 10. Option (c) built for Android app builds (2026-12-14)
+
+The owner picked it on 2026-12-14: *"C (my pick): when Atlas writes and runs its
+own code or builds an app for you, do it inside a box, so a mistake can't touch
+your files."* The first slice is `backend/jarvis_code_box.py`, used by
+`jarvis_android_builder.py`.
+
+**What runs in the box.** An Android app build (Gradle's own wrapper,
+`--offline assembleDebug`), in a container that:
+
+- sees exactly one folder, the task's own copy, at `/work`;
+- has no network (`--network none`) and never downloads an image (`--pull never`);
+- drops every Linux capability and can never gain one (`--cap-drop ALL`, `no-new-privileges`);
+- runs as an ordinary user, with limits on processes, memory and CPU;
+- is thrown away after the run (`--rm`) and is stopped by name if it runs too long.
+
+**How the box gets its tools.** `python jarvis_code_box.py prepare`, typed by
+the owner on the PC, builds the image `atlas-code-box:gradle<ver>-agp<ver>-r<n>`
+from a pinned Java base image. It copies the licence records the owner's own
+Android SDK already holds (it never agrees to a licence) and runs one build of
+Atlas's own template WITH the network, so Gradle, the plugin and the SDK parts
+are inside the image. Every later build runs offline. Section 3.2 still holds:
+this download is never started from a chat, a route or a card.
+
+**The setting.** `code-box.json` in the config folder, changed with
+`python jarvis_code_box.py mode box_when_ready|box_only|off`:
+
+- `box_when_ready` (the default, and what a missing or damaged file means): box
+  when Docker is running Linux containers and the image is prepared; otherwise
+  build as before, and the card says why and how to prepare it.
+- `box_only`: refuse to build when the box is not ready, in words.
+- `off`: build as before, and the card says the box is turned off.
+
+**Safety, checked.** The card's command is the boxed `docker run`, and
+`run_build` compares what runs against it, so a changed flag is refused. A box
+that stopped being ready after the card was shown runs nothing.
+`backend/test_code_box.py` proves all of this against a fake Docker, and reads
+the module's source to show that no other path pulls, builds, mounts a second
+folder, passes an environment value, publishes a port or asks for privileges.
+
+**What is NOT claimed.** No real boxed build has run yet: the machine that wrote
+this has no Docker engine. The device checklist row in
+`docs/FIELD-TEST-PLAN-2026-12-11.md` is the test. A container shares the PC's
+kernel, so this is a strong wall against mistakes, not a wall against a
+determined attacker. An app built earlier outside the box was signed with a
+different debug key, so the phone may need the old copy removed before the first
+boxed copy installs.
+
+**Not boxed yet.** Atlas has no runner yet for a project's own tests, app
+builder npm runs or larger scripts. When one is built, it uses `box_argv` with
+its own command inside, the same flags and the same folder rule. The Python data
+helper (`jarvis_sandbox_exec.py`) keeps its own allowlist and is unchanged.
+
+**Audit (bugs, both apps, fit).** Bugs: the folder rule refuses the apps folder
+itself, anything outside it and any path with a comma or quote (it would split
+the mount); a box name must be one this module made. Both apps: the card text is
+the only thing either app sees, and both already show build cards; the setting
+is PC-only (ARCHITECTURE section 8, one-sided on purpose). Fit: Windows-only code
+(PowerShell, the desktop app, phone installs over adb) keeps running on Windows
+as before; only the build moves into the box.
