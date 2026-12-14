@@ -63,7 +63,7 @@ phone's "Hey Atlas" can start without the PC) and #2077 (six Live settings by as
 | #2126 | Deep research and shopping research | G1-G6 |
 | #2127 | PC update from the phone: the updater outlives Atlas closing | I1 |
 | #2116 | Live goes first (off by default) | F9 (optional) |
-| not opened yet | Waiting model read into memory ahead of a swap (thread "Move Atlas small jobs off GPUs") | F7 |
+| #2133 (on top of #2124) | Small jobs stay on the processor; the next model is read into memory ahead of a swap ("Keep the next model ready in memory") | F7, F8 |
 | #2131 | Phone tools with the PC off: timers, alarms, reminders and notes go to the phone's own apps | H5, H8 |
 | #2132 | Talking to the phone with the PC off: the talk button, Android's offline speech, answers read aloud | H6, H8 |
 | not built yet | "Listen to your documents" | none yet |
@@ -177,11 +177,14 @@ Start the battery soak (row J1) before this block. Type these in PC chat.
 | F4 | Auto-pick off, suggest-only on. Ask the multi-step task. | "This looks like a job for the 26B. Switch?" with Switch, Answer on the 9B and Stop suggesting this. Pick "Answer on the 9B": the original message is answered. | ___ | #2124 | NOT RUN |
 | F5 | After every swap above, run `ollama ps`. | Only one model loaded, every time. | ___ | #2124 | NOT RUN |
 | F6 | Auto-pick on. In Live, say the multi-step task. | Live is never moved to another model. | ___ | #2124 | NOT RUN |
-| F7 | Switch Everyday to General and back by hand, twice, with the waiting-model pre-read on. | Measure only. Baseline cold load of General: 49.9 s (2026-11-17). | ___ s / ___ s | not opened yet | NOT RUN |
-| F8 | During one Live turn, run `nvidia-smi`. | Only the Ollama model uses the graphics cards; speech to text, the voice and the wake listener don't. | ___ | none | NOT RUN |
+| F7 | Run rows S1 to S6 of [`2026-12-14-small-jobs-and-swaps.md`](2026-12-14-small-jobs-and-swaps.md): switch Everyday to General with "Keep the next model ready in memory" off, then on, watch Task Manager's Cached memory, check only one model is loaded, open a big program, and turn the setting off by voice. Write the results on that page. | As that page says. Leave the setting as the 0.4 snapshot had it. | Swap off ___ s / on ___ s (baseline cold load of General: 49.9 s, 2026-11-17) | #2133 | NOT RUN |
+| F8 | Run rows G1 and G2 of the same page: one Live turn while `nvidia-smi -l 1` runs, then ask "where do your small jobs run?". | Only the Ollama model uses the graphics cards; speech to text, the voice and the wake listener don't, and Atlas says so. | ___ | #2133 (G1 alone runs without it) | NOT RUN |
 | F9 | Optional, only if the owner wants it on: set `[live] go_first = true`, have a Live chat with a 60-second pause, and check the learning pass didn't start during Live. Put it back. | Nothing runs in the background during Live; it runs after. | ___ | #2116 | NOT RUN |
 
 Put auto-pick, suggest-only and "switch every time" back to the snapshot at the end of the block.
+
+The small-jobs page names its rows G1, G2 and S1 to S6, and G1 and G2 clash with this page's
+block G. In the report write the page with the row, for example "small-jobs S2".
 
 ## Block G: deep research and shopping, at the PC (about 20 minutes)
 
@@ -254,7 +257,7 @@ copying the backup over the live files.
    was not on it before.
 2. Hands-free mode, "Hey Atlas" sensitivity, "Hey Atlas starts Live", Live start words,
    where Live opens apps, talk-over style, voice speed, Live finish pause, auto-pick,
-   suggest-only, "switch every time", `[deep_research] enabled`, `[live] go_first`, Local AI,
+   suggest-only, "switch every time", "Keep the next model ready in memory", `[deep_research] enabled`, `[live] go_first`, Local AI,
    active model preset: all as in the snapshot.
 3. Delete the test leftovers: the 12-minute timer, the milk item, the "garden redesign"
    project, the Logseq and notes test lines, the imported Local AI model if the owner did not
