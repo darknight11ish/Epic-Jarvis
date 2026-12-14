@@ -1305,8 +1305,7 @@ pub(crate) fn wants_toast(data: &serde_json::Value) -> bool {
 /// "Tell me when" - what a locked screen, and a toast while App lock or the
 /// hidden lists are on, ever says about one (jarvis_tellme.LOCK_SCREEN; the
 /// phone's `Schedule.TELLME_LOCK_SCREEN`).
-pub(crate) const TELLME_LOCK_SCREEN: &str =
-    "Atlas: something you asked to be told about happened.";
+pub(crate) const TELLME_LOCK_SCREEN: &str = "Atlas: something you asked to be told about happened.";
 
 /// A "tell me when" that cannot look (2026-09-28) - what a toast says about
 /// it while App lock or the hidden lists are on (jarvis_tellme's
