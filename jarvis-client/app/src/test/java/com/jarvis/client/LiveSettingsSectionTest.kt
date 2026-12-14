@@ -51,7 +51,7 @@ class LiveSettingsSectionTest {
         assertTrue(
             "one home per setting: each half takes the rows the other leaves",
             plate.contains(
-                "rows = if (liveOnly) kept.filter { isLive(it.key) } else kept.filterNot { isLive(it.key) }",
+                ".filter { isLive(it.key) == liveOnly }",
             ),
         )
         assertTrue("the Limits card says where the rows went", plate.contains("if (liveMoved) {"))
