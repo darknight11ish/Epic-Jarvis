@@ -50,7 +50,7 @@ export const ENGINES = Object.freeze({
 });
 
 /**
- * "How fast Jarvis speaks": `{show, choice, choices: [{id, label}], title,
+ * "How fast Atlas speaks": `{show, choice, choices: [{id, label}], title,
  * detail, note}` from the PC's own `speed` block. The choices and every
  * word are the PC's (a new choice needs no app release); `show` is false on
  * a PC too old to have it. No card either way.
@@ -67,7 +67,7 @@ export function speedView(status) {
     show: true,
     choice: typeof sp.choice === "string" ? sp.choice : "",
     choices,
-    title: String(sp.title || "How fast Jarvis speaks"),
+    title: String(sp.title || "How fast Atlas speaks"),
     detail: String(sp.detail || ""),
     note: String(sp.note || ""),
   };

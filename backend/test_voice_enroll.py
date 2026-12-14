@@ -453,7 +453,7 @@ def t_nothing_logs_audio_or_tokens():
     card = json.dumps(detail) + prompt
     check("the card carries no audio", not any(s[:40] in card for s in b64))
     check("the card says how many clips and what it replaces",
-          "5 clips" in prompt and "Replace the voice Jarvis listens for" in prompt, prompt)
+          "5 clips" in prompt and "Replace the voice Atlas listens for" in prompt, prompt)
     check("the card says what refusing costs", "If you say no" in prompt)
     check("no token anywhere", TOKEN not in blob + card + printed)
     st = json.dumps(E.state())

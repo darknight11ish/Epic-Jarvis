@@ -237,3 +237,22 @@ Status: NOT TESTED on a real phone. Unit tests only.
 3. Tap "Write it down". The words from the remaining pieces should appear in the chat box, in order, and nothing is sent to Atlas until you tap Send.
 4. Turn the PC off or break the link and tap "Write it down": the pieces must stay, with a plain sentence saying it could not reach the desktop.
 5. Close the app and reopen: the draft is gone (by design, it is never saved).
+
+## Tool-use chat fixes (added 2026-12-12) - NOT TESTED
+
+| Row | What to do | You should see |
+|---|---|---|
+| T1 | Type `add to my logseq journal: finished the fence today` (with Logseq set up) | Atlas offers to add the line to the journal, not a message about connecting accounts. NOT TESTED |
+| T2 | Type `what's the difference between a list and a tuple in python` | An ordinary answer about Python, not one about timers or Coming up. NOT TESTED |
+
+## Updates approved on the phone (added 2026-12-14) - NOT TESTED
+
+Field report of 2026-12-13: "update Atlas" typed in the desktop chat, the card
+approved on the phone with a fingerprint, and nothing ran. The phone's yes now starts
+the same updater the phone's own update request uses; an Approve on the PC app still
+runs the app's own updater, and only one of them can run at a time.
+
+| Row | What to do | You should see |
+|---|---|---|
+| U1 | With a newer release out, type `update Atlas` in the desktop chat, then approve the card on the phone with its fingerprint. Do not touch the PC's card | The update starts within a few seconds: the progress card on the PC moves past "starting", Atlas closes and comes back on the newer version, and the activity log has an `update.requested` line saying `started`, by `phone`. NOT TESTED |
+| U2 | Do the same, but approve the card on the PC with Windows Hello | One update runs (the app's own), never two: the activity log's `update.requested` line says `left_to_pc_app`. NOT TESTED |
