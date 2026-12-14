@@ -116,19 +116,22 @@ PRIVATE_CHAT_ALLOWED = []
 #: and are offered like any other enabled tool - `conversation_clear` is not a
 #: tool at all, so it cannot appear here.
 OFFERED_FRESH = [
-    "approval_policy", "approve_web_search_for_conversation", "calculator",
+    # atlas_abilities, project_plan and work_items: the second cleanup's
+    # combined tools (2026-12-12) whose members ship on.
+    "approval_policy", "approve_web_search_for_conversation", "atlas_abilities",
+    "calculator",
     "change_setting", "check_records", "cloud_escalation", "coming_up",
     "conversation_find", "conversation_open", "feature_guide", "github_mode",
     "memory_search",
     "pack_inspect", "pack_install", "pack_list", "pack_remove", "phone_apps",
     "plugin_list", "plugin_switch",
     "project_checkpoint_reflect", "project_create", "project_decompose_plan",
-    "project_export_obsidian_hub", "project_seed_plan",
+    "project_export_obsidian_hub", "project_plan", "project_seed_plan",
     "refresh_abilities", "review_changes",
     "self_portrait", "set_reminder", "set_timer", "skills_and_plugins",
     "stop_web_search_approval",
     "todo_add", "todo_done", "web_search", "work_item_add",
-    "work_item_link_dependency", "work_item_update_status",
+    "work_item_link_dependency", "work_item_update_status", "work_items",
 ]
 
 #: (d) Every tool that exists, pinned in full. A future tool must be added
@@ -141,7 +144,8 @@ OFFERED_FRESH = [
 #: ask rides with `web_search` - it is not a capability, and its card is the
 #: permission.
 CATALOGUE = [
-    # Every tool that exists, sorted, pinned in full (82 at full GitHub mode's
+    # Every tool that exists, sorted, pinned in full (107 at the second tool
+    # cleanup's eight combined tools, 2026-12-12; 82 at full GitHub mode's
     # chat tool, 2026-11-25; 81 at the scheduling review's cancel tool,
     # 2026-11-24; 80 at the Android app builder's entry
     # point, DEF-068, 2026-11-14; 79 at the GitHub union of 2026-11-11). A
@@ -153,6 +157,7 @@ CATALOGUE = [
     "append_obsidian_daily",
     "approval_policy",
     "approve_web_search_for_conversation",
+    "atlas_abilities",
     "browser_control",
     "calculator",
     "calendar_read",
@@ -177,6 +182,7 @@ CATALOGUE = [
     "github_create_repo",
     "github_edit_pr",
     "github_fix_and_push",
+    "github_issue_edit",
     "github_issue_labels",
     "github_issue_state",
     "github_list",
@@ -185,6 +191,7 @@ CATALOGUE = [
     "github_open_issue",
     "github_open_pr",
     "github_pr_detail",
+    "github_pr_read",
     "github_pr_review",
     "github_pr_scan",
     "github_read_file",
@@ -192,6 +199,7 @@ CATALOGUE = [
     "github_search",
     "github_workflow",
     "goal_add",
+    "goal_change",
     "goal_done",
     "goal_progress",
     "goals_list",
@@ -200,6 +208,7 @@ CATALOGUE = [
     "memory_search",
     "my_files",
     "my_spending",
+    "notes_app_add",
     "notes_search",
     "pack_inspect",
     "pack_install",
@@ -213,12 +222,14 @@ CATALOGUE = [
     "project_create",
     "project_decompose_plan",
     "project_export_obsidian_hub",
+    "project_plan",
     "project_read",
     "project_seed_plan",
     "propose_plan",
     "protect_from_jarvis",
     "quiz_me",
     "rea_investigate",
+    "read_web",
     "read_web_page",
     "read_web_pages",
     "refresh_abilities",
@@ -247,6 +258,7 @@ CATALOGUE = [
     "work_item_add",
     "work_item_link_dependency",
     "work_item_update_status",
+    "work_items",
 ]
 
 PASSED, FAILED, SKIPPED = [], [], []

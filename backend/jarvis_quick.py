@@ -48370,10 +48370,23 @@ def _run_tool_can_do(f: dict) -> Result:
     state = ""
     tier = str(prof.get("tier") or "")
     if tier == "switchable":
+        # A combined tool (the tool cleanup of 2026-12-12) has no switch of its
+        # own: it is offered while any tool it stands in for is on, and it is
+        # turned on by turning on one of those. So its state is read from them,
+        # and the "turn on" line names the first of them.
+        try:
+            import jarvis_agent as A
+            members = tuple(A.combined_members(tool))
+        except Exception:                   # noqa: BLE001 - no members known
+            members = ()
+        if members:
+            label = _toolq2_label(members[0])
         try:
             import jarvis_settings_registry as R
 
-            on = R.reading_tool_now(tool)
+            reads = [R.reading_tool_now(m) for m in (members or (tool,))]
+            on = (True if any(r is True for r in reads)
+                  else None if any(r is None for r in reads) else False)
         except Exception:                   # noqa: BLE001 - unreadable is said
             on = None
         if on is None:
