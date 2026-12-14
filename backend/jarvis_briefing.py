@@ -1404,6 +1404,21 @@ def _todo_section(sched, now: float) -> dict:
     return _section("todo", "To-do list", "ok", summary, items)
 
 
+def _lessons_section(now: float) -> Optional[dict]:
+    """"Lessons from your corrections" (jarvis_learn_mistakes, 2026-12-14): how
+    many new playbook lessons wait for the owner's Keep, and what last night's
+    automatic check found. Counts only, never the lessons' words. None when
+    there is nothing to say or the module is missing."""
+    try:
+        import jarvis_learn_mistakes as LM
+        got = LM.briefing_section(now)
+    except Exception:
+        return None
+    if not got:
+        return None
+    return _section(got["key"], got["title"], "ok", got["summary"], got["items"])
+
+
 MAX_GOAL_ITEMS = 3
 
 
@@ -1597,6 +1612,9 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
     quiet = _quiet_section(quiet_rows)
     if quiet is not None:
         sections.append(quiet)
+    lessons = _lessons_section(now)
+    if lessons is not None:
+        sections.append(lessons)
     approvals_n = 0
     for s in sections:
         if s.get("key") == "approvals" and s.get("state") == "ok":
