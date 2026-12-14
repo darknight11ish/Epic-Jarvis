@@ -56,6 +56,12 @@ object LimitsGroups {
     }
 
     /**
+     * Whether a row belongs to Atlas Live's own Settings section (2026-12-14,
+     * the owner's "2b"), which draws these rows instead of the Limits card.
+     */
+    fun isLive(key: String): Boolean = headingFor(key) == LIVE
+
+    /**
      * [items] under their headings, in [ORDER], each heading's items in the
      * order they came. Empty headings are left out.
      */

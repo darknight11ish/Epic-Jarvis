@@ -51,6 +51,31 @@ private const val NOTIFY_HOME =
     "Your PC's notification settings are under Notifications from Jarvis."
 
 /**
+ * Atlas Live's own section in Settings (2026-12-14, the owner's answer "2b":
+ * "Atlas Live gets its own section in Settings"). It is THIS plate drawn a
+ * second time with `liveOnly = true`: the same `GET /api/limits` read, the
+ * same rows, the same controls and the same write, but only the `live_*`
+ * rows ([LimitsGroups.LIVE]). The Limits card then leaves those rows out and
+ * says where they went ([LIVE_HOME]) - ONE home per setting, the rule
+ * [NOTIFY_HOME] already follows, so no switch is drawn twice.
+ */
+internal const val LIVE_SECTION_TITLE = "Atlas Live"
+internal const val LIVE_SECTION_DETAIL =
+    "How long Atlas Live listens, waits and holds while you talk. These are your PC's " +
+        "settings, so they apply to Live in both apps."
+
+/** Live's two switches that are this phone's own, and where they are drawn. */
+internal const val LIVE_SECTION_VOICE =
+    "Interrupting Atlas while it talks, and starting Live on a locked phone, are under Voice."
+
+/** Older PCs send no `live_*` rows: said plainly rather than an empty card. */
+internal const val LIVE_SECTION_EMPTY = "Your PC has no Atlas Live settings to change yet."
+
+/** Where the Limits card's Atlas Live rows went (the twin of [NOTIFY_HOME]). */
+internal const val LIVE_HOME =
+    "Atlas Live's settings have their own section, Atlas Live, near the top of Settings."
+
+/**
  * "Limits and how often Jarvis does things" - the phone's Settings row for the
  * PC's own limit table (`backend/jarvis_limits.py`, 2026-10-08; [Limits]).
  *
@@ -111,7 +136,7 @@ private const val NOTIFY_HOME =
  * `pc_only` cannot appear here even if a PC sends one.
  */
 @Composable
-internal fun LimitsSection(canAct: Boolean) {
+internal fun LimitsSection(canAct: Boolean, liveOnly: Boolean = false) {
     val chrome = LocalChrome.current
     val scope = rememberCoroutineScope()
     var reads by remember { mutableIntStateOf(0) }
@@ -136,6 +161,8 @@ internal fun LimitsSection(canAct: Boolean) {
     var picking by remember { mutableStateOf<String?>(null) }
     /** The PC offered at least one of its own notification rows here. */
     var notifMoved by remember { mutableStateOf(false) }
+    /** The PC offered Atlas Live rows, which the Atlas Live section draws instead. */
+    var liveMoved by remember { mutableStateOf(false) }
 
     LaunchedEffect(reads) {
         when (val r = JarvisRuntime.limits()) {
@@ -146,7 +173,12 @@ internal fun LimitsSection(canAct: Boolean) {
                 // pointer below is only shown when a row was really taken out.
                 val offered = Limits.offered(r.value)
                 notifMoved = offered.any { it.key in NotifyRows.KEYS }
-                rows = offered.filterNot { it.key in NotifyRows.KEYS }
+                val kept = offered.filterNot { it.key in NotifyRows.KEYS }
+                // ONE home for Atlas Live's rows too (2026-12-14): the Atlas Live
+                // section draws them, and this card does not.
+                val isLive = com.jarvis.client.ui.LimitsGroups::isLive
+                liveMoved = !liveOnly && kept.any { isLive(it.key) }
+                rows = if (liveOnly) kept.filter { isLive(it.key) } else kept.filterNot { isLive(it.key) }
                 missing = false
                 readError = null
             }
@@ -184,10 +216,21 @@ internal fun LimitsSection(canAct: Boolean) {
         }
     }
 
-    Section(Limits.TITLE, trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
+    Section(
+        if (liveOnly) LIVE_SECTION_TITLE else Limits.TITLE,
+        trailing = { Quiet("Refresh", onClick = { reads += 1 }) },
+    ) {
         Plate {
-            Text(Limits.DETAIL, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+            Text(
+                if (liveOnly) LIVE_SECTION_DETAIL else Limits.DETAIL,
+                style = MaterialTheme.typography.labelSmall,
+                color = chrome.textLo,
+            )
             Gap(4)
+            if (liveOnly) {
+                Text(LIVE_SECTION_VOICE, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+                Gap(4)
+            }
             // Said ONCE, above the rows: what a tap up does, and what a tap down
             // does not. Never repeated per row, never softened.
             Text(Limits.LOOSEN_NOTE, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
@@ -196,8 +239,12 @@ internal fun LimitsSection(canAct: Boolean) {
             // only when the PC really offered one of them: a line saying "they
             // are over there" while the other card has nothing to show would be
             // a promise this screen cannot keep.
-            if (notifMoved) {
+            if (notifMoved && !liveOnly) {
                 Text(NOTIFY_HOME, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+                Gap(6)
+            }
+            if (liveMoved) {
+                Text(LIVE_HOME, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
                 Gap(6)
             }
             val v = rows
@@ -210,21 +257,25 @@ internal fun LimitsSection(canAct: Boolean) {
                     style = MaterialTheme.typography.bodySmall,
                     color = if (err != null) chrome.warnInk else chrome.textLo,
                 )
-                v.isEmpty() -> Text(Limits.EMPTY, style = MaterialTheme.typography.bodySmall,
+                v.isEmpty() -> Text(if (liveOnly) LIVE_SECTION_EMPTY else Limits.EMPTY, style = MaterialTheme.typography.bodySmall,
                     color = chrome.textMid)
                 // Under small headings since 2026-12-14 (LimitsGroups): Atlas
                 // Live first, then approvals, quiet hours and the rest, each in
                 // the PC's own order. Only the drawing is grouped; every row is
                 // the same row, with the same control and the same write.
                 else -> com.jarvis.client.ui.LimitsGroups.group(v) { it.key }.forEachIndexed { i, (title, inGroup) ->
-                    if (i > 0) Gap(12)
-                    Text(
-                        title,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = chrome.textHi,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    Gap(4)
+                    // The Atlas Live section is one heading already, so it draws
+                    // no second "Atlas Live" heading above its rows.
+                    if (!liveOnly) {
+                        if (i > 0) Gap(12)
+                        Text(
+                            title,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = chrome.textHi,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                        Gap(4)
+                    }
                     inGroup.forEach { r ->
                         LimitRow(
                             row = r,

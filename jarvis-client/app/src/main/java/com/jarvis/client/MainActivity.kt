@@ -3987,13 +3987,12 @@ class MainActivity : FragmentActivity() {
                         // "Jarvis Live didn't start: it needs your voice
                         // trained first - Settings, then Train my voice."
                         onTrainVoice = { nav.go(Screen.VOICE) },
-                        // "Live settings" (2026-12-14): Settings at the Limits
-                        // card, whose first heading is Atlas Live. Shown for the
-                        // visit even if the owner hid that card, like the tile
-                        // link above; back comes back to Live.
+                        // "Live settings" (2026-12-14): Settings at Atlas Live's
+                        // own section (the owner's "2b"). That row is always
+                        // drawn - it has no menu to hide it - so nothing needs
+                        // showing for the visit; back comes back to Live.
                         onOpenLiveSettings = {
-                            JarvisRuntime.menus.showForVisit("settings.limits")
-                            pendingSection = "limits"
+                            pendingSection = "live"
                             pendingSectionScreen = Screen.SETTINGS.name
                             nav.go(Screen.SETTINGS)
                         },

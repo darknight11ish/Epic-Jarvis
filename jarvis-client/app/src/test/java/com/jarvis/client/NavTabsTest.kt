@@ -76,12 +76,12 @@ class NavTabsTest {
     }
 
     @Test
-    fun `Live's top bar opens Settings at the Limits card`() {
+    fun `Live's top bar opens Settings at Atlas Live's own section`() {
         val live = SourceFile.read("jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/LiveScreen.kt")
         assertTrue(live.contains("trailing = { Quiet(LIVE_SETTINGS, onClick = onOpenLiveSettings) }"))
         val activity = SourceFile.read("jarvis-client/app/src/main/java/com/jarvis/client/MainActivity.kt")
         val wire = activity.substringAfter("onOpenLiveSettings = {").substringBefore("},")
-        assertTrue(wire.contains("pendingSection = \"limits\""))
+        assertTrue(wire.contains("pendingSection = \"live\""))
         assertTrue(wire.contains("nav.go(Screen.SETTINGS)"))
     }
 }

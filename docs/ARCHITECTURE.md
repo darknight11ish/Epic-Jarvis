@@ -5408,17 +5408,22 @@ half, so `tools/check_parity.py` classifies nothing new.
 **Picture-in-picture is the phone's, and the platform is why** (2026-10-30, the owner's settled design of 2026-10-11: *"can you add a picture in picture mode to jarvis that's similar to Google maps"*; `docs/PIP-DESIGN.md`). Android's own PiP - a small Jarvis window that stays on screen while other apps are in front - is the activity itself, resized by the OS: `MainActivity` declares `supportsPictureInPicture`, draws its own compact layout while `isInPictureInPictureMode` is true, and shows the face and the first line of the answer, the last few messages, or Jarvis Live (`data/PipMode.kt`, `ui/PipWindow.kt`). **The PC has no such window**: its nearest equivalent is the floating face over other windows (`docs/JARVIS-API.md` §57), which is a window of Jarvis's own and not an OS-managed miniature of the whole activity, so there is no desktop PiP layout to build and no desktop Settings row of the same name - the mode is saved on that phone only (`ClientSettings.pipMode`, key `pip_mode`), like every other display setting. It adds **no route and no permission**: the window is fed by the existing chat and Live flows, and its only system action is Expand. Two rules are the reason it is a design rather than a shrunken screen: it never approves anything (`JarvisRuntime.decide` is not reachable from that surface at all), and while "Hide memory lists and chat history" or App lock hides content it draws a dimmed face and the owner's own sentence - "Hidden while Jarvis is locked." - never the answer or the conversation (`docs/PIP-DESIGN.md` §4, §5, §9.1). `tools/check_parity.py` has nothing to classify here.
 **Protecting things from Jarvis is a list both apps read, and only the PC can add to it** (2026-10-31, the owner's ask: *"add a list of file folders, and programs that i can manually add to (or ask jarvis to exclude in chat and get a card) that blocks jarvis from having any access ... or the ability to make certain files or folders or programs read only"*; JARVIS-API §170). The store, the two modes (blocked, and read-only - the owner's *"see it, never act"* for programs) and every refusal sentence are the PC's, and both apps read them through `GET /api/protection`; Remove asks exactly ONE card on the PC from either app, so no app can loosen the list by itself. **What is the desktop's alone is `POST /api/protection/add`** - the immediate add with NO card, from Windows' own folder/file/program pickers, which only TIGHTENS what Jarvis may reach. The phone has no file browser to drive those dialogs, and adding from the phone is not missing, only one step slower: the owner asks in chat, which goes through `/api/protection/propose` and its ONE `protect_item` card, the same card and the same store (that chat door is backend-only, so `tools/check_parity.py` classifies the add route `deliberate` and the propose route under `BACKEND_ONLY`). No second list and no second mode exists on either side.
 
-**Three phone-screen tidy-ups are the phone's only, on purpose** (2026-12-14, the owner's
+**Four phone-screen tidy-ups are the phone's only, on purpose** (2026-12-14, the owner's
 *"review and streamline the phone app UI and add greater flexibility"*). (1) The phone's
-Limits card draws its rows under small headings (`ui/LimitsGroups.kt`: Atlas Live first, then
+Limits card draws its rows under small headings (`ui/LimitsGroups.kt`: Atlas Live first - drawn in its own section since (4) - then
 Approvals and undo, Quiet hours, Voice, Background jobs and watching, Memory, chats and study,
 Other), grouped by each row's key, so the PC and `GET /api/limits` are unchanged and a newer
 PC's row still shows (a `live_*` key under Atlas Live, anything else under Other). (2) The Live
-screen's top bar has "Live settings", which opens Settings at that card. (3) Appearance ->
+screen's top bar has "Live settings", which opens Settings at Atlas Live's own section (4,
+below). (3) Appearance ->
 Home -> "Buttons on the tabs row" picks which of Home's six tab buttons show and in what order
 (`ui/NavTabs.kt`, kept in its own file `jarvis_nav_tabs`, which a phone settings backup
 carries); Settings can be moved but not hidden, because Appearance is opened from it, and the
-default is the old row exactly. **The desktop gets no copy for now**: the ask was about the
+default is the old row exactly. (4) Atlas Live has its own section in Settings, under
+"Talking and learning" right after Hands-free (the owner's answer "2b"): it is the same
+Limits card drawn for the `live_*` rows only (`LimitsSection(liveOnly = true)`), and the Limits
+card leaves those rows out and says where they went, so each Live setting has one home; it
+has no menu id and is always drawn. **The desktop gets no copy for now**: the ask was about the
 phone, the desktop lays out its own window differently, and its Limits card was not part of this
 review; grouping it the same way is a small follow-up if the owner wants it. Nothing is sent
 and no route changes.

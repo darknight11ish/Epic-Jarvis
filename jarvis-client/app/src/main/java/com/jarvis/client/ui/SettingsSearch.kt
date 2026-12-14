@@ -189,6 +189,19 @@ object SettingsSearch {
             source = listOf("net/Handsfree.kt") + SCREEN,
         ),
         Row(
+            // Atlas Live's own section (2026-12-14, the owner's "2b"): the PC's
+            // `live_*` limit rows, drawn by LimitsPlate.kt with `liveOnly`. The
+            // word "voice" is deliberately absent, for the same reason as
+            // Hands-free: typing "voice" must still answer Voice first.
+            key = "live", title = "Atlas Live",
+            label = "Atlas Live; Live; live conversation; how long Live listens; quiet timer; " +
+                "hold on; give me a minute; keep Live open while thinking; finish talking; " +
+                "pause before answering; say it when Live cannot answer",
+            // The plate's own first line, from `ui/screens/LimitsPlate.kt`.
+            quotes = listOf("How long Atlas Live listens, waits and holds while you talk."),
+            source = JUMP + listOf("ui/screens/LimitsPlate.kt"),
+        ),
+        Row(
             key = "manner", title = "How Jarvis talks",
             label = "Manner; plain answers; humour; thinking levels; deep thinking; " +
                 "anti-slop filter; em-dashes; gentle tips; tips; hints",
