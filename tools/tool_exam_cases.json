@@ -5,18 +5,9 @@
   "floors": {
     "today": 87,
     "new": 99,
-    "quick_wrong_max": 3
+    "quick_wrong_max": 0
   },
-  "quick_wrong": {
-    "pick-36": {
-      "intent": "file_to_obsidian_help",
-      "why": "asked to add to the daily note, explains how to turn a file into a note"
-    },
-    "pick-39": {
-      "intent": "feature_difference",
-      "why": "a Python question is answered with a description of timers"
-    }
-  },
+  "quick_wrong": {},
   "cases": [
     {"id": "quiz-01", "kind": "plain", "prompt": "quiz me on my notes about memory", "needs": [["quiz_me"]]},
     {"id": "quiz-02", "kind": "unusual", "prompt": "test me on what I wrote about the trip last week", "needs": [["quiz_me"]]},
