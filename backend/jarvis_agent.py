@@ -12144,9 +12144,74 @@ def _context_length(ollama_url: str, model: str) -> int:
     hit = _CTX_CACHE.get((ollama_url, model))
     if hit and now - hit[1] < _CTX_TTL:
         return hit[0]
-    n = _lookup_context(ollama_url, model) or DEFAULT_CONTEXT
-    _CTX_CACHE[(ollama_url, model)] = (n, now)
+    real = _lookup_context(ollama_url, model)
+    n = real or DEFAULT_CONTEXT
+    # The third field says whether Ollama really named this window (True) or
+    # it is DEFAULT_CONTEXT standing in for an answer nobody gave (False).
+    # `_measured_context` reads it: a turn may be REFUSED against a measured
+    # window, never against a guessed one.
+    _CTX_CACHE[(ollama_url, model)] = (n, now, real is not None)
     return n
+
+
+def _measured_context(ollama_url: str, model: str) -> Optional[int]:
+    """The window Ollama really reported for this model, or None when it named
+    none and `_context_length` fell back to DEFAULT_CONTEXT.
+
+    The pre-send check in `one_round` refuses a prompt that will not fit, so it
+    must only ever measure against a window that was read, not one that was
+    assumed: refusing a turn because a 4,096 guess was smaller than the real
+    window would be a new failure, not a fix (2026-12-13)."""
+    n = _context_length(ollama_url, model)
+    hit = _CTX_CACHE.get((ollama_url, model))
+    if hit and len(hit) > 2 and hit[2]:
+        return n
+    return None
+
+
+#: How much bigger Ollama's own prompt count came out than this file's
+#: `estimate_tokens` guess, per (lane url, model), from the newest round that
+#: carried a count. 1.0 until one has. Read by `_corrected_estimate`.
+_PROMPT_SCALE: dict = {}
+
+#: The correction is never trusted beyond this: a factor larger than 3 would
+#: mean a count that is not about this prompt at all.
+PROMPT_SCALE_MAX = 3.0
+
+#: A round this small says little about the estimator (the framing tokens
+#: dominate it), so it does not move the correction.
+PROMPT_SCALE_MIN_TOKENS = 256
+
+
+def _note_prompt_scale(ollama_url: str, model: str, estimated: int,
+                       reported: Optional[int]) -> None:
+    """Remember how far `estimate_tokens` under-counted the last prompt Ollama
+    counted for this lane and model (2026-12-13, context-size review weak
+    spot 2).
+
+    THE GUESS IS 3 CHARACTERS A TOKEN, and dense code was measured at 2.25x
+    that (2026-11-16) - so the guess can say a prompt fits when it does not.
+    Ollama reports what it really read (`usage.prompt_tokens`), and that is the
+    one number that is not a guess. Only an UNDER-count moves the correction:
+    a report SMALLER than the estimate is what a prompt-cache hit or a prompt
+    Ollama itself cut down looks like, and either would teach the check to
+    believe a prompt is smaller than it is - the dangerous direction."""
+    try:
+        est = int(estimated or 0)
+        got = int(reported) if reported is not None else 0
+    except (TypeError, ValueError):
+        return
+    if est < PROMPT_SCALE_MIN_TOKENS or got <= 0:
+        return
+    _PROMPT_SCALE[(ollama_url, model)] = max(1.0, min(PROMPT_SCALE_MAX, got / est))
+
+
+def _corrected_estimate(ollama_url: str, model: str, estimated: int) -> int:
+    """`estimated`, scaled up by the last under-count Ollama reported for this
+    lane and model (`_note_prompt_scale`). Never scaled down."""
+    scale = max(1.0, float(_PROMPT_SCALE.get((ollama_url, model), 1.0)))
+    scaled = int(estimated) * scale
+    return int(scaled) + (1 if scaled > int(scaled) else 0)
 
 
 _TOOLS_CACHE: dict = {}
@@ -21702,7 +21767,27 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                     announce(POOLED_WINDOW_UNKNOWN_LINE)
                 except Exception:
                     pass
+        # THE CHECK RUNS ON EVERY LANE (2026-12-13, context-size review weak
+        # spot 2). It used to run only on the pooled lane's native request,
+        # so the everyday 2060 lane sent a prompt bigger than its window and
+        # Ollama quietly dropped the front of it - the rules and the start of
+        # the chat - and the owner heard about it only afterwards, from the
+        # 60% DROPPED_PROMPT_NOTE. Now every lane whose window is KNOWN gets
+        # the same one re-trim and then the same refusal: the pooled lane
+        # measures against the window it names, every other lane against the
+        # window Ollama reported for the loaded model (`_measured_context`).
+        # A window nobody reported is never refused against - DEFAULT_CONTEXT
+        # is a stand-in, not a measurement.
         if _native:
+            _check_window = int(_window)
+        elif _pooled:
+            _check_window = 0          # POOLED_WINDOW_UNKNOWN_LINE already said so
+        else:
+            # What Ollama itself reported for the loaded model - not the
+            # caller's `context_length`, which on a /v1 request is a figure
+            # Ollama never sees (the runner keeps the window it was loaded at).
+            _check_window = int(_measured_context(cur["url"], cur["model"]) or 0)
+        if _check_window > 0:
             # WOULD THIS ROUND'S PROMPT FIT THE WINDOW IT IS ABOUT TO NAME?
             # Ollama drops the FRONT of a prompt that does not, and answers
             # anyway. So a prompt that estimates over the window gets ONE
@@ -21713,23 +21798,34 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             # anyway, which described the damage instead of preventing it.
             # Only the schemas the request really offers are counted: with
             # tools off they are not in the payload and must not refuse a turn.
+            #
+            # The estimate is CORRECTED by what Ollama counted last time on this
+            # lane and model (`_corrected_estimate`): the 3-characters-a-token
+            # guess under-counts dense text, and the count is the one figure
+            # that is not a guess. The re-trim aims at the window divided by
+            # that same factor, so it trims in the guess's own units.
             def _estimate_this_request() -> int:
-                return (estimate_tokens(sent_messages)
-                        + (estimate_tokens(offer["schemas"] or [])
-                           if offer_tools else 0))
+                return _corrected_estimate(
+                    cur["url"], cur["model"],
+                    estimate_tokens(sent_messages)
+                    + (estimate_tokens(offer["schemas"] or [])
+                       if offer_tools else 0))
 
+            _scale_now = max(1.0, float(_PROMPT_SCALE.get(
+                (cur["url"], cur["model"]), 1.0)))
             _sent_est = _estimate_this_request()
-            if _sent_est > int(_window):
-                sent_messages = _retrim_for_window(sent_messages, int(_window))
+            if _sent_est > _check_window:
+                sent_messages = _retrim_for_window(
+                    sent_messages, max(1, int(_check_window / _scale_now)))
                 body = chat_body(cur["model"], sent_messages, opts,
                                  offer["schemas"] if offer_tools else None,
                                  spoken=watch.spoken, question=question_text,
                                  role="everyday", ollama_url=base_url,
                                  per_turn=think_per_turn)
                 _sent_est = _estimate_this_request()
-                if _sent_est > int(_window):
+                if _sent_est > _check_window:
                     raise UpstreamError(WINDOW_OVERFLOW_REFUSAL.format(
-                        ctx=int(_window)))
+                        ctx=_check_window))
                 if announce is not None:
                     try:
                         announce(WINDOW_TRIMMED_LINE)
@@ -21948,6 +22044,15 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         seen = estimate_tokens(sent_messages)
         if seen > sent_use["tokens"]:
             sent_use.update(tokens=seen, read=rnd.prompt_tokens)
+        # The correction the next round's pre-send check reads: this round's
+        # guess for the WHOLE request (the schemas are in Ollama's count too)
+        # against what Ollama said it read. Cached tokens are part of
+        # `prompt_tokens` on the /v1 wire, so no second figure is added.
+        _note_prompt_scale(
+            cur["url"], cur["model"],
+            seen + (estimate_tokens(offer["schemas"] or []) if offer_tools else 0)
+            + _TEMPLATE_CHAT_OVERHEAD,
+            rnd.prompt_tokens)
         return rnd
 
     def deliver_table(text: str) -> None:
@@ -24193,24 +24298,37 @@ CONNECT_AFTER_OUTSIDE = (
     "message, in your own words.")
 
 
-#: The words a person or a model may use for a small number setting. The one
-#: shipped NumberSetting ("the live idle timeout") is 30-600 seconds, so ten
-#: words cover every value a person says in plain speech.
-_NUMBER_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+#: The words a person or a model may use for a small number setting. The
+#: shipped NumberSettings (Live's timings) are at most ten minutes, so these
+#: words cover every value a person says in plain speech. "zero" is here
+#: because "keep Live open while Atlas is thinking" can be set to 0 (off).
+_NUMBER_WORDS = {"a": 1, "an": 1, "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
                  "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
-_NUMBER_UNIT = re.compile(r"(seconds?|secs?|s|minutes?|mins?|m)?")
+#: The units, most specific first: "ms" must never be read as "m" (minutes).
+_NUMBER_UNIT = re.compile(r"(ms|msecs?|milliseconds?|seconds?|secs?|s|minutes?|mins?|m)?")
+#: The on/off words for one of Live's switches in the same table (2026-12-12).
+_NUMBER_SWITCH_WORDS = {"on": True, "off": False}
 
 
-def _number_setting_seconds(text) -> Optional[int]:
-    """The whole number of SECONDS a model's `change_setting` value names, or
-    None. Accepts "180", "3 minutes", "three minutes", "90s" - digits or the
-    ten small words, with an optional minutes unit. The RANGE is not checked
-    here: the setting's own setter owns it (jarvis_limits.change), so a value
-    out of range is refused by the same rule both apps and the spoken path
-    already obey."""
+def _number_setting_seconds(text):
+    """The number of SECONDS a model's `change_setting` value names, or None.
+    Accepts "180", "3 minutes", "three minutes", "90s", "1.5 seconds" and
+    "1500 ms" - digits (a decimal point allowed) or the small words, with an
+    optional unit. A whole number comes back as an int, anything else as a
+    float, because "how long Live waits for you to finish talking" is set in
+    parts of a second.
+
+    "on" and "off" come back as True and False (2026-12-12): Live's on/off rows
+    live in the same `jarvis_limits` table as its timings, so the same door
+    carries them, and each row's setter refuses the wrong kind of value in its
+    own words. The RANGE is not checked here: the setting's own setter owns it
+    (jarvis_limits.change), so a value out of range is refused by the same rule
+    both apps and the spoken path already obey."""
     raw = str(text or "").strip().lower().replace(",", "")
     if not raw:
         return None
+    if raw in _NUMBER_SWITCH_WORDS:
+        return _NUMBER_SWITCH_WORDS[raw]
     parts = raw.split()
     if len(parts) == 1:
         number, unit = parts[0], ""
@@ -24220,20 +24338,25 @@ def _number_setting_seconds(text) -> Optional[int]:
         number, unit = parts[1], parts[2]
     else:
         return None
-    found = re.fullmatch(r"(\d+)(seconds?|secs?|s|minutes?|mins?|m)?", number)
+    found = re.fullmatch(r"(\d+(?:\.\d+)?)(ms|msecs?|milliseconds?|seconds?|secs?|s"
+                         r"|minutes?|mins?|m)?", number)
     if found:
-        value = int(found.group(1))
+        value = float(found.group(1))
         unit = found.group(2) or unit
     else:
         value = _NUMBER_WORDS.get(number)
         if value is None:
             return None
+        value = float(value)
     unit_found = _NUMBER_UNIT.fullmatch(unit)
     if unit_found is None:
         return None
-    if (unit_found.group(1) or "").startswith("m"):
+    said = unit_found.group(1) or ""
+    if said in ("ms", "msec", "msecs") or said.startswith("milli"):
+        value /= 1000.0
+    elif said.startswith("m"):
         value *= 60
-    return value
+    return int(value) if value.is_integer() else value
 
 
 def _number_setting_words(setting) -> str:
@@ -24243,7 +24366,9 @@ def _number_setting_words(setting) -> str:
         rng = setting.range_words()
     except Exception:                       # noqa: BLE001 - older PC
         rng = ""
-    return ("refused: that has to be a whole number of seconds or minutes"
+    if getattr(setting, "is_switch", lambda: False)():
+        return "refused: that setting is on or off, so send on or off. Nothing was changed."
+    return ("refused: that has to be a length of time in seconds or minutes"
             + (f", {rng}" if rng else "")
             + ". Nothing was changed.")
 

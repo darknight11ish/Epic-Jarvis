@@ -37,8 +37,9 @@ and it is why that row no longer runs the 30B vision model.
 Lanes (this PC, 2026-11-18):
   main    ONE card (the RTX 2060), port 11436 - the everyday lane and the only
           always-on lane. It serves the 9B long-window row (Documents & Notes
-          at 196,608 tokens) and the short-window ones
-          (Agentic + Vision and Fast at 16,384). A heavy preset pauses it.
+          at 196,608 tokens), Agentic + Vision and Fast. All three run at the
+          lane's own 196,608 window: no preset sends a smaller one (2026-12-13).
+          A heavy preset pauses it.
   pooled  ALL THREE cards, port 11450 - the heavy presets' own lane, started on
           demand (2026-11-02). Since 2026-11-18 it carries General's 26B, and
           it also carries Coding, General Uncensored, Pictures & Screens and
@@ -142,8 +143,10 @@ EVIDENCE = (".dsh-scratch/android-verify/MODEL-BENCH-2026-10-10.md",
 
 LANES = {
     # The only always-on lane, and it is ONE card: the RTX 2060 at port 11436
-    # runs the 9B long-window rows (Documents & Browser at 196,608 tokens) and
-    # the short-window rows (Agentic + Vision and Fast at 16,384). General's 26B
+    # runs the 9B long-window rows (Documents & Browser at 196,608 tokens),
+    # Agentic + Vision and Fast - all at the lane's own 196,608, because no row
+    # sends a smaller num_ctx (2026-12-13: the old "16,384" label was the retired
+    # 2080 SUPER lane's window, never sent on this one). General's 26B
     # needs all three cards, so it is NOT here - it names the pooled lane below,
     # which is why a heavy preset pauses this one while it runs. THE CARD WORD
     # IS THE ONE CARD THE TRACKED LOGON TASK PINS: `scripts/start-lane.ps1` with
@@ -543,7 +546,10 @@ PRESETS = (
               "and the faster first-token fallback qwen3-vl:8b-thinking produced NO "
               "answer on the desktop UI (all thinking, done_reason=length), so it is "
               "only a simple-page option.",
-        model="qwen3.5:9b", lane="main", context=16384,
+        # 196,608: the everyday lane's own window (scripts/start-lane.ps1
+        # -ContextLength), which is what this row really runs at - it sends no
+        # num_ctx. It read 16,384 until 2026-12-13, a label nothing ever sent.
+        model="qwen3.5:9b", lane="main", context=196608,
         prompt="agentic", diet="agentic",
         tools=("browser", "phone", "forms", "notes"),
         measured={"tok_s": 40.1, "tok_s_on": "2026-11-17",
@@ -570,22 +576,23 @@ PRESETS = (
     ),
     Preset(
         id="fast", title="Fast", focus="the quickest short answers",
-        what="The quickest preset: qwen3.5:4b at the 16,384-token window it is for, "
-             "on the everyday lane. Since 2026-11-18 there is no separate fast "
+        what="The quickest preset: qwen3.5:4b on the everyday lane, at that "
+             "lane's own 196,608-token window. Since 2026-11-18 there is no separate fast "
              "card: applying it makes qwen3.5:4b the model chat uses, and going "
              "back to General starts the pooled three-card lane for its 26B again.",
         cost="Measured 2026-10-10 on an RTX 2080 SUPER: 77.1 tokens a second and "
              "4.15 GB of video memory at a 65,536-token window (the file is 3.16 GB "
              "on disk). Since 2026-11-18 Fast shares the ONE-card everyday lane "
              "(the RTX 2060), so that 2080 SUPER figure is the model's own "
-             "measurement on this PC rather than a fresh one for the lane; this row "
-             "keeps the 16,384-token window it is for.",
+             "measurement on this PC rather than a fresh one for the lane, and it "
+             "was taken at 65,536 tokens, not the lane's 196,608.",
         worse="The small model: fastest measured writer here, and the bench's three "
               "short prompts were only called broadly correct rather than scored. "
               "Chosen for waiting less, not for care. The 26B does not fit beside it "
               "on the same three cards, so switching back to General costs the "
               "everyday model's cold load (about 50 seconds).",
-        model="qwen3.5:4b", lane="main", context=16384,
+        # 196,608, the everyday lane's own window - see Agentic + Vision above.
+        model="qwen3.5:4b", lane="main", context=196608,
         prompt="fast", diet="fast",
         measured={"tok_s": 83.2, "tok_s_on": "2026-11-17",
                   "tok_s_note": "3.20 GiB, 0 spill, one card (RTX 2080 SUPER), "
@@ -595,7 +602,7 @@ PRESETS = (
                   "source": "measured 2026-10-10 at 65,536 tokens on the RTX 2080 "
                             "SUPER (repo restatement: docs/WORK-SETUPS.md:29, "
                             "jarvis_work.py:262); the everyday lane is the one-card "
-                            "RTX 2060 and this row keeps 16,384"},
+                            "RTX 2060, which runs this row at 196,608"},
         words=("fast", "quick", "quickly", "short answer", "one-off", "hurry",
                "speed", "asap"),
         strong=("quick answer", "as fast as possible", "fast"),
@@ -4614,8 +4621,8 @@ def recommendations() -> dict:
                            "preset has to keep a card free for another. The "
                            "everyday lane (port 11436) is ONE card on this PC and "
                            "serves the 9B rows - Documents & Notes at 196,608 "
-                           "tokens, Fast and Agentic + Vision at "
-                           f"16,384. The pooled lane (port {POOLED_PLAN_PORT}) "
+                           "tokens, and Fast and Agentic + Vision at the same "
+                           f"196,608. The pooled lane (port {POOLED_PLAN_PORT}) "
                            "sees ALL THREE cards and carries every heavy preset - "
                            "General's 26B at 32,768, General Uncensored's measured "
                            "30B MoE at 32,768, Coding, Pictures & Screens and "
@@ -4626,8 +4633,8 @@ def recommendations() -> dict:
                            "split any more."),
                 "cards": [
                     {"role": ("everyday lane: ONE card (the RTX 2060), port 11436 - "
-                              "the 9B long-window row at 196,608; Fast and "
-                              "Agentic + Vision at 16,384"),
+                              "the 9B long-window row, Fast and Agentic + Vision, "
+                              "all at 196,608"),
                      "card": _role_words(cards, roles, "main"), "context": 196608},
                     {"role": ("pooled lane, started on demand: all three cards, "
                               f"port {POOLED_PLAN_PORT} - General's 26B at 32,768, "
