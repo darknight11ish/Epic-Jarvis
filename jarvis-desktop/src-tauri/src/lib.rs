@@ -87,6 +87,7 @@ pub mod limits;
 pub mod live;
 pub mod lock;
 pub mod logfile;
+pub mod machine_install;
 // Best-effort scrubbing for the lines this app writes to its own log
 // (R4, 2026-10-21; README section 8 bullet 15). Pure, no dependency.
 pub mod log_scrub;
