@@ -43390,3 +43390,16 @@ Step 4 of 7, read from the same log. **Ideas only - the owner decides.** An idea
 - **Chat, with no model, on either app:** "what should I do next workout", "what should I lift at the gym next time", "next workout ideas", "workout ideas for next time". The answer is marked private.
 - **Desktop:** an **Ideas for next time** part on the Workout coach card (`brain_workout_ideas` in `src-tauri/src/brain/workout.rs`; `src/workout.js`). **Phone:** the same part on the phone's card (`net/Workout.kt`, `ui/screens/WorkoutPlate.kt`). Both re-read it after a log entry is added or deleted, and neither can change anything from it.
 - **Tests:** `backend/test_workout.py`, `jarvis-desktop/tests/workout.mjs`, `WorkoutTest.kt`, one more Rust unit test. **Not field-tested on the real PC or phone.**
+
+## Deep research by chat (added 2026-12-12)
+
+No new route, and no new field in any answer. `jarvis_deep_research.py`, reached by the chat door in `jarvis_quick.py` (`quick: "deep_research"`).
+
+- **Start:** "deep research: <question>", "do a deep research on <question>", "research <question> in depth" or "write me a research report on <question>". Questions are 3 to 300 characters.
+- **Two cards, both tier "ask":** `deep_research_search` prints every set of search words (the question itself plus up to three the local model plans) and the provider; `deep_research_read` lists up to five https page addresses, at most two per website, never a private address (a real lookup), before any is read. A no on the first card raises no second card.
+- **What leaves the PC:** only the search words (through `jarvis_search.run`, so the web search switch, the password/key check and the provider's own key rules apply) and the page addresses (one guarded GET each, no cookie, a redirect to another website refused).
+- **The report:** written by the local model as JSON. Every point names one page and quotes it; a quote that is not on that page (as the model read it) is dropped and counted. With no checked point there is no summary. The report lists the sources and what was not checked. It is kept in memory until Atlas restarts and never written to disk.
+- **Show:** "show the research report", "how is the research going?" or "is my research ready?". Showing a finished report counts as having read outside text (`read_web_page`), so a later web search in that chat asks first.
+- **Stops:** Lockdown on or a private chat (an unreadable state counts as on). `[deep_research] enabled = "off"` turns it off; it is on when the line is missing.
+- **Tests:** `backend/test_deep_research.py`. **Not field-tested on a real PC or phone.**
+
