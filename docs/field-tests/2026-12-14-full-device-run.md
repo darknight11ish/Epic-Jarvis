@@ -34,7 +34,7 @@ The owner wants as little of this session's usage as possible, so:
    card, earbuds, a microphone), not once per row.
 6. **Report once per block** to the channel, in a few lines: counts and every FAIL.
 
-Rough length: about 4 and a half hours in all, setup and cleanup included. Blocks A to E are the ones
+Rough length: about 5 hours in all, setup and cleanup included. Blocks A to E are the ones
 used most; if the run has to stop early, stop after a whole block.
 
 ## The pull requests this run needs
@@ -67,6 +67,8 @@ phone's "Hey Atlas" can start without the PC) and #2077 (six Live settings by as
 | #2131 | Phone tools with the PC off: timers, alarms, reminders and notes go to the phone's own apps | H5, H8 |
 | #2132 | Talking to the phone with the PC off: the talk button, Android's offline speech, answers read aloud | H6, H8 |
 | #2136 | Live activity panel on the phone: a pill and panel showing Atlas's steps, in the app and over other apps from the floating face | L1-L8 |
+| #2137 | A phone yes on the desktop chat's update card starts the update | I4, I5 |
+| #2139 | Phone app tidy-up: Limits under headings, a "Live settings" button on the Live screen, choose Home's tab buttons | M1 to M3 |
 | not built yet | "Listen to your documents" | none yet |
 
 ## Block 0: setup (about 20 minutes)
@@ -76,7 +78,7 @@ phone's "Hey Atlas" can start without the PC) and #2077 (six Live settings by as
 | 0.1 | Write the versions **before** updating: PC build and source commit (Settings, About), phone app version, phone model, Android version. | Written down. | PC ___ / phone app ___ / phone ___ / Android ___ | NOT RUN |
 | 0.2 | **You.** Update the Atlas desktop program at the PC itself to the newest published version (not from the phone: on 0.2.830 the phone-started update is the bug #2127 fixes). | Atlas restarts on the new version and its window opens. | Before ___ after ___; minutes ___ | NOT RUN |
 | 0.3 | Update the phone app to the newest version (`adb install -r` on the newest client APK keeps its data, or the app's own update). | Opens, still paired, no sign-in asked again. | Before ___ after ___ | NOT RUN |
-| 0.4 | Snapshot what this run will change, so cleanup can put it back: "Listen on this phone", hands-free mode, computer control, phone control, phone apps list, "Hey Atlas" sensitivity, "Hey Atlas starts Live", Live start words, where Live opens apps (phone or PC), talk-over style, the live activity panel's "Opens by itself" and "Stop and Pause on the panel", Floating Jarvis mode, App lock, voice speed, Live finish pause, model auto-pick and suggest-only, `[deep_research] enabled`, `[live] go_first`, Local AI on or off, active model preset. Also copy `jarvis-framework.toml` and the config folder to a dated, read-only backup for comparing at the end. | Every value written down; backup made. | `/api/pending` count ___ (should be 0) | NOT RUN |
+| 0.4 | Snapshot what this run will change, so cleanup can put it back: "Listen on this phone", hands-free mode, computer control, phone control, phone apps list, "Hey Atlas" sensitivity, "Hey Atlas starts Live", Live start words, where Live opens apps (phone or PC), talk-over style, Home's tabs row, the live activity panel's "Opens by itself" and "Stop and Pause on the panel", Floating Jarvis mode, App lock, voice speed, Live finish pause, model auto-pick and suggest-only, `[deep_research] enabled`, `[live] go_first`, Local AI on or off, active model preset. Also copy `jarvis-framework.toml` and the config folder to a dated, read-only backup for comparing at the end. | Every value written down; backup made. | `/api/pending` count ___ (should be 0) | NOT RUN |
 | 0.5 | Make sure the synthetic voice has its own **test speaker profile**, separate from the owner's voice print. Reuse the one from 2026-12-13 if it still exists; otherwise enroll it now. **You** approve its card. | The owner's own profile is untouched. | Profile name ___ | NOT RUN |
 | 0.6 | Phone: plugged in by USB **and** wireless debugging paired, so adb keeps working when the cable comes out (needed for D1's C12 and the battery soak). Screen timeout noted. | `adb devices` shows the phone both ways. | Screen timeout ___ | NOT RUN |
 | 0.7 | Readiness check: `GET /api/voice/live?view=ready&device=phone` and `&device=desktop` (#2115). | `ready` is true for the phone. Desktop may say no microphone (see block K). | Each check's result ___ | NOT RUN |
@@ -233,6 +235,12 @@ whose pull request is not in the installed phone app, and write SKIPPED-NOT-MERG
 | I1 | Approve a PC update **from the phone**. This needs the installed PC build to already contain #2127 **and** a newer published version. If either is missing, write DEFERRED (next run). | The PC closes, updates, starts Atlas again; the phone shows the new version and no "did not finish". | #2127 | NOT RUN |
 | I2 | PC chat: "update atlas to the latest" while already newest. Then "is there a newer version". | "You are up to date", no card, both times. | none | NOT RUN |
 | I3 | Phone chat: "update my phone". | Says the phone app is updated on the phone itself. | none | NOT RUN |
+| I4 | (Row U1 of `docs/FIELD-TEST-PLAN-2026-12-11.md`.) With a newer release out, type `update Atlas` in the **desktop** chat, then approve the card **on the phone** with its fingerprint. Do not touch the PC's card. | Within a few seconds the PC's progress card moves past "starting", Atlas closes and comes back on the newer version, and the activity log has an `update.requested` line saying `started`, by `phone`. | #2137 and #2127 installed | NOT RUN |
+| I5 | (Row U2 of the same page.) The same, but approve the card on the PC with Windows Hello. | One update runs (the desktop app's own), never two; the log line says `left_to_pc_app`. | #2137 | NOT RUN |
+
+I1, I4 and I5 each use up one newer published release, and step 0.2 already brought the PC to
+the newest. Run them in the order I4, I1, I5 as releases allow, and write DEFERRED for the
+rest. Write the U1 and U2 results on the 2026-12-11 plan page too.
 
 ## Block J: battery (background, no extra time)
 
@@ -268,6 +276,14 @@ devices" (the default) unless a row says otherwise.
 | L7 | Settings, Floating Jarvis, Live activity panel: set "Any work" and type "what's 12 times 7"; then set "Off" and type it again. | "Any work": the panel opens by itself. "Off": no pill and no panel. | ___ | #2136 | NOT RUN |
 | L8 | Through L1 to L7, read every line the panel showed. | No window title, address, file name or typed text; no "Jarvis". | Lines that broke this ___ | #2136 | NOT RUN |
 
+## Block M: the phone app's layout (about 5 minutes)
+
+| # | Do this | Pass | Needs | Result |
+|---|---|---|---|---|
+| M1 | Phone: Settings, "AI model, limits and the rest", Limits. Change one Atlas Live row and put it back. | The rows sit under headings, Atlas Live first, then Approvals and undo, Quiet hours, Voice, Background jobs and watching, Memory, chats and study. The PC's answer still shows under the changed row. | #2139 | NOT RUN |
+| M2 | Open Atlas Live, press "Live settings" in the top bar, then Back. | Settings opens with the Limits card in view; Back returns to Live. | #2139 | NOT RUN |
+| M3 | Appearance, Home, "Buttons on the tabs row": hide Help, move Live to the left. Look at Home. Then press "Use the usual six". | Home's tabs row follows at once; Settings has no Hide button; "Use the usual six" puts the row back as it was. | #2139 | NOT RUN |
+
 ## Cleanup (about 15 minutes)
 
 Every item goes back to the 0.4 snapshot. Change settings through the apps or chat, not by
@@ -288,7 +304,8 @@ copying the backup over the live files.
 4. **Delete the test speaker profile.** Then run the readiness check again and confirm the
    owner's own voice print is still there.
 5. "Listen on this phone" exactly as in the snapshot.
-   The live activity panel's two settings, Floating Jarvis mode and App lock, as in the snapshot too.
+   The live activity panel's two settings, Floating Jarvis mode, App lock and Home's tabs row,
+   as in the snapshot too.
 6. `/api/pending` is 0: no card left waiting.
 7. Phone: plugged in or not as found, wireless debugging and developer options as found,
    screen timeout as found.
