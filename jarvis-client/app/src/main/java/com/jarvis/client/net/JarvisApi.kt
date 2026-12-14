@@ -938,6 +938,9 @@ class JarvisApi(
     suspend fun autoFacts(before: Double? = null, limit: Int = AutoLearn.PAGE): ApiResult<JsonObject> =
         probeKeeping503(AutoLearn.listPath(before, limit))
 
+    /** `GET /api/memory/auto?quiet=1` (2026-12-13): every fact kept quiet ([KeptQuiet]). */
+    suspend fun quietFacts(): ApiResult<JsonObject> = probeKeeping503(KeptQuiet.PATH)
+
     /**
      * `GET /api/memory/fault` - the ONE learning-fault banner (2026-11-09,
      * docs/JARVIS-API.md section 213). A read: it carries the PC's own

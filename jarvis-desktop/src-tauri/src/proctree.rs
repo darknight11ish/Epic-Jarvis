@@ -63,7 +63,7 @@ mod platform {
     use windows_sys::Win32::System::JobObjects::{
         AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
         SetInformationJobObject, TerminateJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
-        JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+        JOB_OBJECT_LIMIT_BREAKAWAY_OK, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
     };
     use windows_sys::Win32::System::Threading::{
         OpenThread, ResumeThread, CREATE_NEW_PROCESS_GROUP, CREATE_NO_WINDOW, CREATE_SUSPENDED,
@@ -94,7 +94,16 @@ mod platform {
         // "End task" — Windows closes our handles, the job's last handle
         // closes, and the backend and everything it started go with it.
         let mut limits: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = unsafe { std::mem::zeroed() };
-        limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        //
+        // BREAKAWAY_OK lets ONE kind of child out: a process started with
+        // CREATE_BREAKAWAY_FROM_JOB. Every other child and grandchild stays in
+        // and dies with the job. The backend asks for it for exactly one
+        // process, the phone-approved updater (`jarvis_update.py`), because
+        // that updater closes this app - and without a way out it was ended
+        // with the job half way through (field test, 2026-12-13: "The last
+        // update did not finish", PC app 0.2.830).
+        limits.BasicLimitInformation.LimitFlags =
+            JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_BREAKAWAY_OK;
         // SAFETY: `limits` is a correctly-typed, fully-initialised value of the
         // struct this information class expects, and the size matches.
         let set = unsafe {

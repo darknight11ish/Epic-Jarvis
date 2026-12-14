@@ -28,7 +28,11 @@ What it proves:
  6. THE QUOTA: over the limit the OLDEST unpinned versions are removed first,
     what was removed is named, an under-quota store loses nothing, and a
     PINNED version is never removed - even when that leaves it over quota.
-    A removed version can no longer be shown or restored.
+    A removed version can no longer be shown or restored. "Oldest" is the
+    LAST time a copy was saved, so a note that went back to an earlier state
+    keeps its fresh copy. After pruning, journal lines whose copy is gone and
+    that are older than JOURNAL_KEEP_DAYS are dropped (atomically), every
+    other line is kept, and a copy still in the store can still be restored.
  7. THE REFUSALS: a symlink, a path outside every allowed folder, a folder, a
     missing file, no allowed folder at all, a file over the per-file limit, and
     a file that cannot be read - all plain sentences, with no blob and no row
@@ -106,6 +110,7 @@ import os
 import shutil
 import sys
 import tempfile
+import time
 import traceback
 import types
 import subprocess
@@ -573,6 +578,114 @@ def t_a_pinned_version_is_never_removed():
               and "never" in str(pruned.get("words", "")).lower(), pruned.get("words"))
     finally:
         G.QUOTA_BYTES = real_quota
+
+
+def t_a_copy_saved_again_counts_as_new():
+    """A note that goes back to an earlier state must not lose its newest copy."""
+    fresh()
+    real_quota = G.QUOTA_BYTES
+    G.QUOTA_BYTES = 800
+    try:
+        first = os.urandom(300)
+        note = write("note.bin", first)
+        s1 = snapshot(note, now=1000.0)              # the note's first state
+        other = write("other.bin", os.urandom(300))
+        so = snapshot(other, now=1001.0)
+        note.write_bytes(os.urandom(300))             # the note changes ...
+        note.write_bytes(first)                       # ... and goes back
+        s2 = snapshot(note, now=1002.0)               # the same bytes, saved again
+        check("the same bytes saved again share one copy",
+              s1["before_sha256"] == s2["before_sha256"] and s2.get("stored") is False, s2)
+        check("the copy's age is the LAST time it was saved",
+              G._ages().get(s1["before_sha256"]) == 1002.0, G._ages())
+        last = write("last.bin", os.urandom(300))
+        snapshot(last, now=1003.0)                    # over the quota now
+        check("the copy saved again is KEPT (it is the newest, not the oldest)",
+              blob_path(HOME_A, s1["before_sha256"]).is_file(), blob_names())
+        check("the copy that really is oldest was the one removed",
+              not blob_path(HOME_A, so["before_sha256"]).is_file(), blob_names())
+
+        # A pin still outranks age: pin the oldest, and the next one goes instead.
+        fresh()
+        a = write("a.bin", os.urandom(300))
+        sa = snapshot(a, now=1000.0)
+        G.pin(sa["before_sha256"])
+        b = write("b.bin", os.urandom(300))
+        sb = snapshot(b, now=1001.0)
+        c = write("c.bin", os.urandom(300))
+        snapshot(c, now=1002.0)
+        check("a pinned copy is still never removed, whatever its age",
+              blob_path(HOME_A, sa["before_sha256"]).is_file()
+              and not blob_path(HOME_A, sb["before_sha256"]).is_file(), blob_names())
+    finally:
+        G.QUOTA_BYTES = real_quota
+
+
+def t_the_journal_is_trimmed_after_pruning_and_restore_still_works():
+    fresh()
+    day = 86400.0
+    old = time.time() - (G.JOURNAL_KEEP_DAYS + 110) * day
+    recent = time.time() - 1 * day
+    real_quota = G.QUOTA_BYTES
+    G.QUOTA_BYTES = 1100                              # a pin plus two copies fit
+    try:
+        p = write("p.bin", os.urandom(300))
+        sp = snapshot(p, now=old - 10)
+        G.pin(sp["before_sha256"])
+        a = write("a.bin", os.urandom(300))
+        sa = snapshot(a, now=old)
+        b = write("b.bin", os.urandom(300))
+        sb = snapshot(b, now=recent)
+        # A line that is not a row must survive the rewrite untouched.
+        with open(G.index_path(), "a", encoding="utf-8", newline="\n") as fh:
+            fh.write("this line is not a row\n")
+        c_data = os.urandom(300)
+        c = write("c.bin", c_data)
+        sc = snapshot(c, now=recent + 1)              # over the quota: a goes
+        shas = [r.get("before_sha256") for r in row_list()]
+        check("pruning removed the old unpinned copy",
+              not blob_path(HOME_A, sa["before_sha256"]).is_file(), blob_names())
+        check("its journal line went too: copy gone AND older than the keep window",
+              sa["before_sha256"] not in shas, shas)
+        check("an old line whose copy is still kept (a pin) stays",
+              sp["before_sha256"] in shas, shas)
+        check("a line that is not a row is kept as it was",
+              "this line is not a row" in G.index_path().read_text(encoding="utf-8"))
+        check("no temp file is left beside the journal",
+              not list(G.index_path().parent.glob("*.tmp")),
+              list(G.index_path().parent.glob("*")))
+
+        d = write("d.bin", os.urandom(300))
+        snapshot(d, now=recent + 2)                   # over again: b goes
+        shas = [r.get("before_sha256") for r in row_list()]
+        check("a RECENT line is kept even after its copy was pruned (a receipt may "
+              "still point at it)",
+              not blob_path(HOME_A, sb["before_sha256"]).is_file()
+              and sb["before_sha256"] in shas, (blob_names(), shas))
+
+        c.write_bytes(b"changed after the snapshot\n")
+        cards = Cards("approved")
+        back = G.restore_version(str(c), sc["before_sha256"], gate=cards.gate)
+        check("a copy still in the store is still restored after the trim",
+              ok(back) and c.read_bytes() == c_data, back)
+    finally:
+        G.QUOTA_BYTES = real_quota
+
+
+def t_the_journal_reader_keeps_the_newest_rows():
+    fresh()
+    real_max = G.MAX_ROWS_READ
+    G.MAX_ROWS_READ = 3
+    try:
+        f = write("many.txt", b"v0\n")
+        for i in range(5):
+            f.write_bytes(f"v{i}\n".encode())
+            snapshot(f, now=1000.0 + i)
+        stamps = [r.get("timestamp") for r in row_list()]
+        check("over the read limit, the NEWEST rows are the ones read",
+              stamps == [1002.0, 1003.0, 1004.0], stamps)
+    finally:
+        G.MAX_ROWS_READ = real_max
 
 
 # --------------------------------------------------------------------------

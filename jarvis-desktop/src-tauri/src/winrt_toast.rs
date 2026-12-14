@@ -1329,7 +1329,7 @@ mod tests {
     fn a_timer_that_went_off_offers_snooze_and_stop() {
         let xml = fired_xml(
             "Timer done",
-            "Jarvis: your timer is done.",
+            "Atlas: your timer is done.",
             "s0123456789",
             "Snooze 10 minutes",
             None,

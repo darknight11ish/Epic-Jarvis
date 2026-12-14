@@ -468,13 +468,29 @@ def _reclaim(c: sqlite3.Connection) -> dict:
     now = time.time()
     stale = now - _stale_seconds()
     tries = _max_attempts()
+    # A ROW THAT NEVER BEAT (2026-12-13, the owner's PC): a row can say
+    # `running` with no heartbeat at all - one written by a test on November 16
+    # sat in the floating "Atlas is working" box for four weeks, because
+    # `heartbeat < ?` is never true of NULL and so no branch below ever took
+    # it. Its age is its last sign of life, else its start, else its creation.
+    age = "COALESCE(heartbeat, started, created)"
     # A job cancelled while it was running, whose runner then died, is
     # cancelled - not requeued. The owner already said no.
     c.execute("UPDATE jobs SET state='cancelled', finished=? "
-              "WHERE state='running' AND cancel=1 AND heartbeat < ?", (now, stale))
-    dead = c.execute(
+              f"WHERE state='running' AND cancel=1 AND {age} < ?", (now, stale))
+    # A row that says `running` but never started and never beat was never run
+    # by anybody. It is failed with that said, not requeued: requeuing would
+    # name it "restarted" (it never started) and could raise a card for a job
+    # nobody has thought about in weeks.
+    never = c.execute(
         "UPDATE jobs SET state='failed', finished=?, error=? "
-        "WHERE state='running' AND cancel=0 AND heartbeat < ? AND attempts >= ?",
+        "WHERE state='running' AND cancel=0 AND heartbeat IS NULL "
+        f"AND started IS NULL AND {age} < ?",
+        (now, "it was marked as running but never started, so it was cleared",
+         stale)).rowcount
+    dead = never + c.execute(
+        "UPDATE jobs SET state='failed', finished=?, error=? "
+        f"WHERE state='running' AND cancel=0 AND {age} < ? AND attempts >= ?",
         (now, f"the process running this died {tries} times without finishing",
          stale, tries)).rowcount
     # SAID, NOT SILENT (the owner's choice, 2026-12-04): the job's name says it
@@ -482,7 +498,7 @@ def _reclaim(c: sqlite3.Connection) -> dict:
     back = c.execute(
         "UPDATE jobs SET state='queued', started=NULL, heartbeat=NULL, due=?, "
         "label=CASE WHEN label LIKE ? THEN label ELSE ? || label END "
-        "WHERE state='running' AND cancel=0 AND heartbeat < ?",
+        f"WHERE state='running' AND cancel=0 AND {age} < ?",
         (now, RESTARTED_PREFIX + "%", RESTARTED_PREFIX, stale)).rowcount
     if dead or back:
         _audit("jobs.reclaimed", {"requeued": back, "failed": dead})
@@ -1882,6 +1898,15 @@ def cancel(job_id: str, by: str = "hud") -> bool:
         c.execute("UPDATE jobs SET state='cancelled', finished=? "
                   "WHERE id=? AND state IN ('queued','waiting_approval')",
                   (time.time(), job_id))
+        # A running row that has gone quiet past the stale limit has nobody
+        # left to see the flag (2026-12-13: a row that never beat sat in the
+        # progress box for weeks, and Cancel in Work only set the flag). It is
+        # cancelled now. A runner that is somehow still there cannot undo
+        # that: `_finish` and the heartbeat both require `state='running'`.
+        c.execute("UPDATE jobs SET state='cancelled', finished=? "
+                  "WHERE id=? AND state='running' "
+                  "AND COALESCE(heartbeat, started, created) < ?",
+                  (time.time(), job_id, time.time() - _stale_seconds()))
         c.execute("UPDATE job_grants SET state='denied', decided=?, "
                   "decided_by=? WHERE job_id=? AND state='pending'",
                   (time.time(), f"cancel:{by}"[:64], job_id))
