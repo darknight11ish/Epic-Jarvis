@@ -455,7 +455,9 @@ class LocalAiController(
 
         // The whole prompt, built BEFORE the new line is added: the JNI call
         // takes one string, and the model itself has no memory between calls.
-        val promptForModel = LocalAiPrompt.build(
+        // It is sized to the loaded window first, in whole turns, so the
+        // native trim never has to cut a turn in half without a word.
+        val fitted = LocalAiPrompt.fit(
             modelName = current.loadedModel,
             history = current.lines.map { line ->
                 LocalAiPrompt.Turn(
@@ -468,10 +470,14 @@ class LocalAiController(
                 )
             },
             message = prompt,
+            contextTokens = lastLoad?.contextTokens ?: tier.contextTokens,
+            replyTokens = replyBudget,
             // The owner's personality follows them to the phone's model too
             // (2026-12-12): one short sentence, wording only.
             systemPrompt = LocalPersonaPrompt.system(systemPrompt, runCatching { persona() }.getOrNull()),
         )
+        val promptForModel = fitted.prompt
+        val cutNotice = LocalAiWords.trimmed(fitted.droppedTurns, fitted.messageShortened)
 
         stopRequested = AtomicBoolean(false)
         policy.generationStarted()
@@ -544,7 +550,7 @@ class LocalAiController(
                                 tokensPerSecond = result.stats?.tokensPerSecond,
                                 stoppedAtTimeLimit = stopped,
                             ),
-                            notice = if (stopped) LocalAiWords.HARD_CAP_NOTE else null,
+                            notice = if (stopped) LocalAiWords.HARD_CAP_NOTE else cutNotice,
                             noticeIsProblem = stopped,
                         )
                     }

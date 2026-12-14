@@ -92,7 +92,8 @@ _TARGET_RE = re.compile(r"^\+\+\+ b/(\S+)", re.MULTILINE)
 INDEX_HEADER = (
     "# Every earlier committed version of each patch, newest first per patch.\n"
     "# Written by tools/build_patch_history.py - do not edit by hand.\n"
-    "# Columns: patch, file (under backend/patch-history/), commit, date, subject\n"
+    "# Columns: patch, file (under backend/patch-history/), commit that first wrote it,\n"
+    "# date it was last current, subject\n"
 )
 
 
@@ -246,7 +247,8 @@ def versions(key: str, path: Path) -> list:
     """Distinct earlier texts of one patch, newest first.
 
     [(first_commit, date, subject, bytes)]: the commit that INTRODUCED the text
-    (its oldest appearance), ordered by the text's NEWEST appearance - so a
+    (its oldest appearance), and the date of its NEWEST appearance, ordered by
+    that newest appearance - so a
     text that was current until yesterday is tried before one from last week.
 
     A text that fails `well_formed()` (a corrupt hunk header) is left out
@@ -257,6 +259,7 @@ def versions(key: str, path: Path) -> list:
     rel = path.relative_to(ROOT).as_posix()
     current = lf(path.read_bytes())
     seen = {}     # text -> [commit, date, subject] of its oldest appearance
+    last = {}     # text -> date of its newest appearance (the order's key)
     order = []    # texts, by newest appearance
     for sha, date, subject in log_versions(rel):
         try:
@@ -272,8 +275,12 @@ def versions(key: str, path: Path) -> list:
             continue
         if text not in seen:
             order.append(text)
+            last[text] = date
         seen[text] = (sha, date, subject)  # keeps overwriting: ends on the oldest
-    return [(*seen[t], t) for t in order]
+    # The date given is when the text was last current, so a text that came
+    # back (a later commit put an older text back) is dated by its return and
+    # the list reads newest first by date as well as by the order it is tried.
+    return [(seen[t][0], last[t], seen[t][2], t) for t in order]
 
 
 def build(out_dir: Path) -> int:

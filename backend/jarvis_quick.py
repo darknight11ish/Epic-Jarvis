@@ -2202,6 +2202,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _job_page_phrase(text)
     if got is not None:
         return got
+    # Deep research (2026-12-12): strict phrases; two approval cards inside jarvis_deep_research.
+    got = _deep_research_phrase(text)
+    if got is not None:
+        return got
     # Progress updates to the phone (2026-12-11): strict phrases, fixed local words.
     got = _phone_updates_phrase(text)
     if got is not None:
@@ -2386,6 +2390,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # this intent, which asks which days and names the pinned chats - never a
     # capability blurb handed back to him in place of the question.
     got = _forget_range(s, now)
+    if got is not None:
+        return got
+    # "forget that I like jazz": ONE saved fact, after ONE card (2026-12-13).
+    got = _forget_fact(s)
     if got is not None:
         return got
     # WHERE the chats are kept (2026-11-13, the architect's section 5.6): a
@@ -9831,6 +9839,79 @@ def _live_idle_said_duration(wanted: str):
     return parse_duration(str(wanted or "").strip())
 
 
+#: LIVE'S OTHER TIMINGS AND SWITCHES BY ASKING (2026-12-12). The owner's ask:
+#: "I also want everything throughout atlas adjustable in settings and through
+#: the chat or atlas live". The quiet timeout above has its own grammar; every
+#: other Live row in `jarvis_settings_registry.NUMBER_SETTINGS` is changed with
+#: ONE plain shape - "set <its name> to <a length>" - and a switch row also with
+#: "turn on/off <its name>" (in the on/off block below).
+#:
+#: NARROW ON PURPOSE: the name must be one of the row's own names EXACTLY
+#: (`find_number_setting`, never the tolerant matcher), so "set a timer to 3
+#: minutes" or "set the oven to 200" name no row and fall through as before. A
+#: value that is not a length (or on/off for a switch) is not guessed at either.
+_LIMIT_SET_TO = re.compile(
+    r"(?:set|change|make|adjust|put|update)\s+(?P<name>.+?)\s+(?:to|at)\s+"
+    r"(?P<value>.+?)")
+#: "1500 milliseconds", "800 ms" - a length `parse_duration` does not read.
+_LIMIT_MS = re.compile(r"(\d+(?:\.\d+)?)\s*(?:ms|msecs?|milliseconds?)")
+#: "0", "zero", "0 seconds", "no time" - the one length `parse_duration` refuses,
+#: which "keep Live open while Atlas is thinking" uses for off.
+_LIMIT_ZERO = re.compile(r"(?:0|zero|no)(?:\s+(?:seconds?|secs?|s|time))?")
+
+
+def _limit_row_seconds(words: str):
+    """Seconds from a spoken length, or None: milliseconds, zero, then
+    `parse_duration` (the parser timers use)."""
+    text = " ".join(str(words or "").split()).strip(" .!?")
+    m = _LIMIT_MS.fullmatch(text)
+    if m:
+        return float(m.group(1)) / 1000.0
+    if _LIMIT_ZERO.fullmatch(text):
+        return 0
+    return parse_duration(text)
+
+
+def _limit_row_intent(s: str) -> Optional[Intent]:
+    """"set <a Live row's name> to <value>", or None - see the block above."""
+    m = _LIMIT_SET_TO.fullmatch(s)
+    if not m:
+        return None
+    try:
+        import jarvis_settings_registry as R
+    except Exception:                       # noqa: BLE001 - older PC: fall through
+        return None
+    # A name can hold "to" itself ("how long live waits for me to finish
+    # talking"), so every " to "/" at " is tried as the split, left to right,
+    # and the first one whose left side IS a row's whole name wins.
+    head = s[:m.start("name")]
+    rest = s[m.start("name"):]
+    setting, said = None, ""
+    for cut in re.finditer(r"\s+(?:to|at)\s+", rest):
+        try:
+            found = R.find_number_setting(rest[:cut.start()])
+        except Exception:                   # noqa: BLE001 - older PC: fall through
+            return None
+        if found is not None:
+            setting, said = found, rest[cut.end():].strip(" .!?")
+            break
+    if setting is None or not head:
+        return None
+    if setting.is_switch():
+        if said not in ("on", "off"):
+            return None
+        return Intent("settings_limit", {"key": setting.key, "value": said == "on"})
+    seconds = _limit_row_seconds(said)
+    if seconds is None:
+        return None
+    if setting.key == "live_idle_seconds":
+        return Intent("live_idle_set", {"seconds": int(round(seconds))})
+    seconds = float(seconds)
+    return Intent("settings_limit",
+                  {"key": setting.key,
+                   "value": int(seconds) if seconds.is_integer() else seconds})
+
+
 def _live_idle_intent(s: str) -> Optional[Intent]:
     """The Live quiet-window sentence, or None - see the block above.
 
@@ -9896,6 +9977,11 @@ def _settings_adjust(s: str, said: Optional[str] = None) -> Optional[Intent]:
     # would be read as a timer ("make jarvis live wait 3 minutes" contains
     # "3 minutes").
     got = _live_idle_intent(s)
+    if got is not None:
+        return got
+    # Live's other timings and switches (2026-12-12), for the same reason: a
+    # length left to the blocks below would be read as a timer.
+    got = _limit_row_intent(s)
     if got is not None:
         return got
     # The interruption budget first: its sentences are the most specific ones
@@ -10034,6 +10120,11 @@ def _settings_adjust(s: str, said: Optional[str] = None) -> Optional[Intent]:
             setting = R.find_bool_setting_words(name)
         if setting is not None:
             return Intent("settings_bool", {"key": setting.key, "on": on})
+        # One of Live's on/off rows in the limits table (2026-12-12), by one of
+        # its own names exactly - "turn on the voice on the graphics card".
+        limit_row = R.find_number_setting(name)
+        if limit_row is not None and limit_row.is_switch():
+            return Intent("settings_limit", {"key": limit_row.key, "value": on})
     # "connect my calendar", "set up github", "is my calendar connected?"
     # (2026-10-28, the owner's ask). BEFORE the Settings-only refusal below,
     # because that sentence is exactly what this replaces for these services -
@@ -14940,6 +15031,17 @@ def _feature_difference_intent(raw, first: str, second: str):
             return Intent("feature_unknown",
                           {"words": f"{first} and {second}".strip()})
         return None
+    # ONE side found only by a LOOSE find and the other side nothing at all is
+    # ordinary conversation, not a feature comparison (2026-12-12, the tool
+    # exam's pick-39: "the difference between a list and a tuple in python"
+    # loosely read "a list" as Coming up and answered about timers). It stays a
+    # feature question when the sentence says Atlas/feature, or when the found
+    # side names its row exactly.
+    if combined is None and (row_a is None) != (row_b is None) \
+            and not _feature_context_ok(raw):
+        found_side = first if row_a is not None else second
+        if _feature_discussion_row(raw, found_side) is None:
+            return None
     return Intent("feature_difference",
                   {"first": row_a["id"] if row_a is not None else first,
                    "second": row_b["id"] if row_b is not None else second})
@@ -23426,19 +23528,42 @@ def _update_spawn(fn) -> None:
     threading.Thread(target=fn, name="jarvis-update-card", daemon=True).start()
 
 
-def _update_card_thread(detail: dict, prompt: str, gate=None) -> None:
-    """Wait for the owner's answer, and nothing else.
+def _update_after_yes(verdict, detail: dict) -> dict:
+    """Hand a verdict on the desktop chat's update card to `jarvis_update`.
 
-    A yes is what makes the DESKTOP shell run its own update (`commands.rs`
-    `answer_approval` sees this card's action and calls `update.rs`); this
-    thread must never download, install or start anything itself, and a denied,
-    timed-out or refused card simply ends here with nothing changed. The gate
-    records the card and its decision in the approvals store, which is the
-    audit line the desktop updater did not have before (S3).
+    `jarvis_update.start_after_chat_card` decides from the verdict and from WHO
+    answered: the PC app's own Approve runs its own updater (`commands.rs`
+    `answer_approval`), so nothing starts here for that one; a yes from the
+    phone (or the HUD page), which nothing else carries out, starts the same
+    detached helper the phone's own update request uses. A refusal, a denial, a
+    timeout or an answerer that cannot be read starts nothing.
+    """
+    import jarvis_update
+    return jarvis_update.start_after_chat_card(
+        verdict, from_version=detail.get("from"), to_version=detail.get("to"))
+
+
+def _update_card_thread(detail: dict, prompt: str, gate=None, after=None) -> None:
+    """Wait for the owner's answer, then pass it to the one place that acts on it.
+
+    This thread itself never downloads or starts anything. Approve on the PC
+    app makes the DESKTOP shell run its own update (`commands.rs`
+    `answer_approval` sees this card's action and calls `update.rs`). A yes
+    given anywhere else - the phone's fingerprint, which the card offers -
+    reaches only this backend, so `after` (`_update_after_yes`) has
+    `jarvis_update` start its updater helper for it (the field report of
+    2026-12-13: a phone yes on this card started nothing). A denied, timed-out
+    or refused card ends with nothing changed. The gate records the card and its
+    decision in the approvals store.
     """
     gate = gate or _update_gate
+    after = after or _update_after_yes
     try:
-        gate(UPDATE_ACTION, detail, prompt)
+        verdict = gate(UPDATE_ACTION, detail, prompt)
+    except Exception:
+        return
+    try:
+        after(verdict, detail)
     except Exception:
         return
 
@@ -24069,6 +24194,9 @@ def _run_update_start(desktop, *, fetch=None, tier_of=None, spawn=None) -> Resul
     detail = {
         "text": (f"Update Jarvis on this PC: backend first, then Jarvis Desktop "
                  f"{available}, then the app restarts."),
+        # Read by `_update_after_yes` when the yes comes from the phone: the
+        # helper's progress and its audit line name the move.
+        "from": f.get("current"), "to": available,
         "what": ("patch the Python backend, then install the signed Jarvis Desktop "
                  "release, then restart the app"),
         # The download comes from GitHub, so this card does leave this PC - the
@@ -24093,7 +24221,7 @@ def _run_update_start(desktop, *, fetch=None, tier_of=None, spawn=None) -> Resul
         f"One card is waiting for your yes. Approving it patches the backend first, "
         f"then installs Jarvis Desktop {available}, then restarts the app. Nothing "
         f"has been downloaded or changed yet, and nothing will be unless you "
-        f"approve it - on this PC.", kind)
+        f"approve it - on this PC or on your phone.", kind)
 
 
 # --------------------------------------------------------------------------
@@ -24433,7 +24561,11 @@ def _notion(s: str) -> Optional[Intent]:
                           r"make|save)\b", s)
             and re.search(r"\b(?:download|file|files|zip|markdown|folder|notes?)\b", s)
             and re.search(r"\b(?:obsidian|my\s+obsidian|an?\s+obsidian\s+(?:note|vault))\b", s)
-            and not re.search(r"\b(?:tomorrow|tonight|next\s+week|at\s+\d)\b", s)):
+            and not re.search(r"\b(?:tomorrow|tonight|next\s+week|at\s+\d)\b", s)
+            # "put 'call the plumber' in today's obsidian daily note" adds a
+            # line to the daily note; it is not a file to convert (2026-12-12,
+            # the tool exam's pick-36).
+            and not re.search(r"\b(?:daily\s+note|journal)\b|today'?s\s+(?:obsidian\s+)?note", s)):
         return Intent("file_to_obsidian_help")
     return None
 
@@ -24550,6 +24682,13 @@ _CONNECT_EVENT = re.compile(
     r"interviews?|classes|lessons?)\b")
 
 
+#: An "add" that writes INTO a notes app rather than connecting it: a colon
+#: ("add to my journal: ...") or "to my/the/today's ... journal|note|page".
+_CONNECT_WRITE_INTO = re.compile(
+    r":|\bto\s+(?:my\s+|the\s+|today'?s\s+|this\s+week'?s\s+)?(?:[a-z]+\s+){0,2}"
+    r"(?:journal|daily\s+note|note|notes|notebook|page|entry)\b")
+
+
 def _connect(s: str) -> Optional[Intent]:
     """"connect my calendar", "set up github", "is my calendar connected?".
 
@@ -24594,6 +24733,13 @@ def _connect(s: str) -> Optional[Intent]:
         return None
     start = _CONNECT_START.match(s)
     if not start:
+        return None
+    # "add to my logseq journal: finished the fence" and "add milk to my
+    # obsidian daily note" WRITE into a notes app; they do not connect it
+    # (2026-12-12, the tool exam's pick-35 got the connect answer). An "add"
+    # or "put" with a colon, or one that adds something TO a journal, note or
+    # page, is left for the writing tools.
+    if start.group("verb") in ("add",) and _CONNECT_WRITE_INTO.search(s):
         return None
     try:
         import jarvis_connect_account as C
@@ -31636,6 +31782,9 @@ def _run_working_now() -> Result:
             said += f", about {i['seconds_left']} s left"
         elif i.get("seconds") is not None:
             said += f", {i['seconds']} s so far"
+        if i.get("note"):
+            # A job that has gone quiet says so (jarvis_task_control._job_items).
+            said += f". {i['note']}"
         lines.append("- " + said)
     return Result("Right now:\n" + "\n".join(lines), "working_now")
 
@@ -38978,7 +39127,7 @@ def _forget_range(s: str, now: float) -> Optional[Intent]:
     return Intent("forget_range", {"got": got})
 
 
-FORGET_RANGE_MISSING = ("Your PC's Jarvis cannot forget a time frame yet - run apply-patches.ps1 "
+FORGET_RANGE_MISSING = ("Your PC's Atlas cannot forget a time frame yet - run apply-patches.ps1 "
                         "on the PC.")
 
 
@@ -38993,6 +39142,239 @@ def _run_forget_range(f: dict, now: float) -> Result:
     except Exception:
         return Result(FORGET_RANGE_MISSING, "forget_range")
     return Result(reply, "forget_range", open_brain="forget-range" if opens else None)
+
+
+# --- "forget that I like jazz" (Mark, 2026-12-13) ----------------------------
+#
+# ONE saved fact, forgotten from chat or Atlas Live, after ONE approval card.
+# Until now chat had no way to forget a single fact: the honest line pointed
+# to the Memory screen (jarvis_agent.MEMORY_FORGET_CORRECTION), and a model
+# reply that said "I've forgotten that" was a false claim (#2065).
+#
+# WHAT HAPPENS
+#   * The owner's words are searched among the facts still in use. A fact is
+#     a candidate only when it shares a real word with what was said, so a
+#     meaning-only search hit about something else is never offered.
+#   * None: say so, and name the Memory screen. Nothing is raised.
+#   * Two or three: ask which, with numbered choices (_ask_choice); the pick
+#     only chooses WHICH fact and then raises the same one card.
+#   * One: raise ONE approval card (gate action `memory_manage`, "change what
+#     it remembers", tier "ask" only - any other tier and nothing is raised)
+#     that quotes the fact's own words. A person approves it by tapping on
+#     either app; a spoken "yes" approves nothing.
+#   * Approved: the fact is retired with the same `retire()` Memory's Forget
+#     calls - it stops being recalled and stays in the history, marked
+#     forgotten. Only when it is still in use and its words are unchanged.
+# Nothing is forgotten before the card is approved, and the reply says so.
+
+#: The gate action the card is raised under. Existing, tier "ask".
+FORGET_FACT_ACTION = "memory_manage"
+#: The most facts offered as choices.
+FORGET_FACT_MOST = CHOICE_MOST
+
+_FORGET_FACT = re.compile(
+    r"(?:(?:please|atlas|jarvis|hey\s+atlas|hey\s+jarvis)[,\s]+)*"
+    r"(?:(?:can|could|would|will)\s+you\s+)?(?:please\s+)?"
+    r"(?:forget|stop\s+remembering)\s+"
+    r"(?:(?:the\s+fact\s+(?:that|about)\s+)|(?:that\s+|about\s+))?"
+    r"(?P<w>(?:i|i'm|im|i've|ive|my)\b(?!\s+(?:asked|said|mentioned|brought|even|question"
+    r"|last|earlier|previous|message|request)\b).{2,160}?)"
+    r"(?:[,\s]+please)?")
+_FORGET_FACT_THE = re.compile(
+    r"(?:please\s+)?forget\s+the\s+fact\s+(?:that|about)\s+(?P<w>.{3,160}?)(?:[,\s]+please)?")
+_FORGET_FACT_STOP = frozenset((
+    "i", "im", "i'm", "ive", "i've", "my", "me", "the", "a", "an", "and", "or", "that",
+    "this", "about", "owner", "owners", "owner's", "user", "is", "am", "are", "was",
+    "have", "has", "had", "do", "does", "to", "of", "in", "on", "at", "for", "with",
+    "it", "its", "be", "been", "please", "forget", "fact", "old"))
+
+#: Words that name a part of Atlas, not a saved fact: "forget my timeline",
+#: "forget my chats", "forget everything" belong to their own answers.
+_FORGET_FACT_NOT_A_FACT = frozenset((
+    "timeline", "history", "chat", "chats", "conversation", "conversations", "message",
+    "messages", "everything", "all", "data", "memory", "memories", "password",
+    "passwords", "token", "tokens", "account", "accounts", "login", "logins", "setting",
+    "settings", "note", "notes", "file", "files", "search", "searches", "location",
+    "voice", "recording", "recordings", "screenshot", "screenshots", "photo", "photos",
+    "picture", "pictures", "profile", "card", "about", "topic", "topics", "reminder",
+    "reminders", "calendar", "email", "emails", "key", "keys", "name"))
+
+_FORGET_FACT_LOCK = threading.Lock()
+_FORGET_FACT_WAITING: set = set()
+
+
+def _forget_fact(s: str) -> Optional[Intent]:
+    """Whole sentences only: "forget that I like jazz", "please forget my old
+    address", "forget the fact that I live in Leeds"."""
+    t = s.strip().strip(" .!?")
+    m = _FORGET_FACT.fullmatch(t) or _FORGET_FACT_THE.fullmatch(t)
+    if not m:
+        return None
+    # "forget my github token" is the connected account's own Remove card
+    # (_self_accounts, 2026-12-10), never a saved fact.
+    if _ACCOUNT_REMOVE_ASK.fullmatch(t):
+        try:
+            import jarvis_connect_account as C
+            if C.removal_target_from_words(t):
+                return None
+        except Exception:                   # noqa: BLE001 - module absent
+            pass
+    words = " ".join(m.group("w").split()).strip(" .!?,")
+    plain = {w.strip("'") for w in re.findall(r"[a-z0-9']+", words.lower())}
+    if not _forget_fact_terms(words) or not (plain - _FORGET_FACT_STOP - _FORGET_FACT_NOT_A_FACT):
+        return None
+    return Intent("forget_fact", {"words": words})
+
+
+def _forget_fact_terms(text) -> set:
+    out = set()
+    for w in re.findall(r"[a-z0-9']+", str(text or "").lower()):
+        w = w.strip("'")
+        if len(w) < 3 or w in _FORGET_FACT_STOP:
+            continue
+        for suf in ("ing", "es", "s"):
+            if len(w) - len(suf) >= 3 and w.endswith(suf):
+                w = w[:-len(suf)]
+                break
+        out.add(w)
+    return out
+
+
+def _forget_fact_candidates(words: str) -> list:
+    """The facts in use that share a real word with `words`, best first."""
+    import jarvis_memory as JM
+    want = _forget_fact_terms(words)
+    # topics="all": the owner is naming a fact to forget, and a fact in a
+    # paused topic is still theirs to forget (the Memory screen lists it too).
+    hits = JM.store().search(words, k=FORGET_FACT_MOST + 3, topics="all") or []
+    out = []
+    for h in hits:
+        if not isinstance(h, dict) or h.get("id") is None:
+            continue
+        if h.get("current") is False:
+            continue
+        if want & _forget_fact_terms(h.get("text")):
+            out.append({"id": int(h["id"]), "text": " ".join(str(h.get("text") or "").split())})
+    return out
+
+
+def _forget_fact_card_text(text: str) -> str:
+    return "\n".join([
+        "Forget this saved fact?",
+        "",
+        f"“{text}”",
+        "",
+        "Atlas stops using it in answers. It is not deleted: it stays in Memory's "
+        "history, marked forgotten.",
+        "",
+        "If you say no: nothing changes.",
+    ])
+
+
+def _forget_fact_audit(event: str, data: dict) -> None:
+    try:
+        import jarvis_framework as fw
+        fw.audit_log("memory.forget_from_chat", {"event": event, **data})
+    except Exception:
+        pass
+
+
+def _forget_fact_decide(fid: int, text: str, gate=None) -> str:
+    """Raise the card and act on the answer. Returns the outcome word. Runs on
+    its own thread in a live turn (the card waits for a person)."""
+    card = _forget_fact_card_text(text)
+    try:
+        if gate is None:
+            v = _gate_module().check(FORGET_FACT_ACTION,
+                                  {"text": card, "what": "forget one saved fact",
+                                   "fact_id": int(fid), "leaves_this_pc": False},
+                                  prompt=card)
+        else:
+            v = gate(FORGET_FACT_ACTION, {"text": card, "fact_id": int(fid)}, card)
+        allowed = getattr(v, "allowed", False) is True
+        vtier = getattr(v, "tier", "unknown")
+        outcome = getattr(v, "outcome", None) or ("approved" if allowed else "refused")
+        if not (allowed and vtier == "ask" and outcome == "approved"):
+            _forget_fact_audit("card", {"id": int(fid), "outcome": str(outcome)})
+            return str(outcome if outcome in ("denied", "timed_out") else "refused")
+        import jarvis_memory as JM
+        st = JM.store()
+        row = st.get(int(fid))
+        still = (isinstance(row, dict) and row.get("retired_at") is None
+                 and (row.get("valid_to") is None or float(row["valid_to"]) > time.time()))
+        if not still or " ".join(str(row.get("text") or "").split()) != text:
+            _forget_fact_audit("card", {"id": int(fid), "outcome": "changed"})
+            return "changed"
+        ok = bool(st.retire(int(fid)))
+        _forget_fact_audit("card", {"id": int(fid), "outcome": "forgotten" if ok else "failed"})
+        return "forgotten" if ok else "failed"
+    except Exception as exc:                    # noqa: BLE001 - said in the audit, never raised
+        _forget_fact_audit("card", {"id": int(fid), "outcome": "failed",
+                                    "why": type(exc).__name__})
+        return "failed"
+    finally:
+        with _FORGET_FACT_LOCK:
+            _FORGET_FACT_WAITING.discard(int(fid))
+
+
+def _forget_fact_spawn(fn) -> None:
+    threading.Thread(target=fn, name="jarvis-forget-fact-card", daemon=True).start()
+
+
+#: Tests replace these two to run the card without a gate or a thread.
+_forget_fact_runner = _forget_fact_spawn
+_forget_fact_gate = None
+
+
+def _forget_fact_raise(fid: int, text: str) -> Result:
+    try:
+        import jarvis_framework as fw
+        tier = str(fw.action_tier(FORGET_FACT_ACTION))
+    except Exception:
+        tier = "unreadable"
+    if tier != "ask":
+        return Result("I can't forget a fact from chat right now: forgetting is set not to ask "
+                      "first on this PC, and it only runs after a card. Nothing was forgotten. "
+                      "Brain, Memory has its own Forget on every saved fact.", "forget_fact")
+    with _FORGET_FACT_LOCK:
+        if int(fid) in _FORGET_FACT_WAITING:
+            return Result(f"A card to forget “{text}” is already waiting for you. "
+                          "Nothing is forgotten until you approve it.", "forget_fact",
+                          private=True, facts=[int(fid)])
+        _FORGET_FACT_WAITING.add(int(fid))
+    _forget_fact_runner(lambda: _forget_fact_decide(int(fid), text, gate=_forget_fact_gate))
+    return Result(f"I found this saved fact: “{text}”. I put up a card to forget "
+                  "it. Nothing is forgotten until you approve it on the card. Forgetting stops "
+                  "Atlas using it, and it stays in Memory's history.", "forget_fact",
+                  private=True, facts=[int(fid)])
+
+
+def _run_forget_fact(f: dict, conversation, now: float) -> Result:
+    if f.get("id") is not None:
+        return _forget_fact_raise(int(f["id"]), str(f.get("text") or ""))
+    words = str(f.get("words") or "")
+    try:
+        found = _forget_fact_candidates(words)
+    except Exception as exc:                    # noqa: BLE001
+        return Result(f"Your saved facts could not be read ({type(exc).__name__}), so nothing "
+                      "was forgotten.", "forget_fact")
+    if not found:
+        return Result(f"I found no saved fact like “{words}”, so nothing was "
+                      "forgotten. Brain, Memory lists every saved fact with its own Forget.",
+                      "forget_fact")
+    if len(found) == 1 or not conversation:
+        if len(found) > 1:
+            names = "; ".join(f"“{x['text']}”" for x in found[:FORGET_FACT_MOST])
+            return Result(f"More than one saved fact fits ({names}). Say the fact's own words, "
+                          "and nothing was forgotten.", "forget_fact", private=True)
+        return _forget_fact_raise(found[0]["id"], found[0]["text"])
+    options = [(x["text"], "Forget this one",
+                Intent("forget_fact", {"id": x["id"], "text": x["text"]}))
+               for x in found[:FORGET_FACT_MOST]]
+    res = _ask_choice(conversation, f"{len(options)} saved facts fit. Which one should I forget?",
+                      options, now, intent="forget_fact")
+    res.private = True
+    return res
 
 
 # --- "label this chat Work" (chat tags, 2026-09-30) ---------------------------
@@ -40932,9 +41314,15 @@ def _restore_settings_change(before, peer=None, local=None):
             value = bool(value)
         elif kind == "choice":
             value = _choice_value(setting, value)
+        elif getattr(setting, "is_switch", lambda: False)():
+            # One of Live's on/off rows in the limits table (2026-12-12).
+            value = bool(value)
         else:
             try:
-                value = int(round(float(value)))
+                value = float(value)
+                # A part of a second stays a part (the finish-talking pause is
+                # set in half seconds); a whole number stays whole.
+                value = int(value) if value.is_integer() else value
             except (TypeError, ValueError):
                 _settings_refuse(f"the receipt did not hold a number for {key}, so "
                                  f"nothing was changed")
@@ -42697,6 +43085,58 @@ def _run_live_idle_set(f: dict, peer, local,
         f"change it in Settings on your PC or phone too.", "live_idle_set")
 
 
+def _run_settings_limit(f: dict, peer, local,
+                        conversation: Optional[str] = None) -> Result:
+    """One of Live's other timings or switches, changed by asking (2026-12-12).
+
+    THE ONE WRITER IS THE ROUTE'S OWN: the row's setter in
+    `jarvis_settings_registry.NUMBER_SETTINGS` calls `jarvis_limits.change`, the
+    function both Settings screens POST to. So the range check, the card (the
+    graphics-card voice asks one before it turns on) and the sentence are the
+    ones Settings gives, and this runner adds only the undo receipt for a change
+    that really happened - in the setter's own unit, so "undo" puts it back
+    through the same door."""
+    try:
+        import jarvis_settings_registry as R
+        import jarvis_limits as JL
+    except Exception:
+        return Result(SETTINGS_MISSING, "settings_limit")
+    key = str(f.get("key") or "")
+    setting = next((n for n in R.NUMBER_SETTINGS if n.key == key), None)
+    row = None if setting is None else setting.limit()
+    if setting is None or row is None:
+        return Result(SETTINGS_MISSING, "settings_limit")
+    value = f.get("value")
+    try:
+        before = R.limit_setter_value(setting, JL.value_of(row))
+    except Exception:                       # noqa: BLE001 - no receipt without it
+        before = None
+    since = _newest_receipt_id()
+    try:
+        out = setting.set(value, peer=peer, local=local)
+    except Exception as exc:                # noqa: BLE001 - said, never swallowed
+        return Result(f"{setting.title()} could not be changed "
+                      f"({type(exc).__name__}), so nothing was changed.",
+                      "settings_limit")
+    said = str(getattr(out, "said", "") or "").strip()
+    if getattr(out, "waiting", False):
+        if not re.search(r"approv|a card", said, re.I):
+            said = (said + " " if said else "") + (
+                "A card is waiting for your approval. Nothing has changed yet.")
+        return Result(said, "settings_limit")
+    if not getattr(out, "ok", False):
+        return Result(said or "That did not work, so nothing was changed.",
+                      "settings_limit")
+    if before is not None and before != value:
+        _settings_receipt(
+            conversation, setting,
+            {"kind": "number", "key": key, "value": before},
+            {"kind": "number", "key": key, "value": value},
+            f"Changed {setting.title()} to {setting.words(value if row.kind == 'bool' else JL.value_of(row))}",
+            since=since, label=str(setting.title()))
+    return Result(said or "Done.", "settings_limit")
+
+
 def _run_setting_explain(f: dict) -> Result:
     """The settings-registry answer to a how/where/explain question (Q6 Step A).
 
@@ -43259,6 +43699,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_job_file(intent.f)
     if n == "phone_updates":
         return _run_phone_updates(intent.f)
+    if n == "deep_research":
+        return _run_deep_research(intent.f)
     if n == "gtasks":
         return _run_gtasks(intent.f)
     if n == "voicestudio_state":
@@ -43285,6 +43727,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_live_idle_ask()
     if n == "live_idle_set":
         return _run_live_idle_set(f, peer, local, conversation=conversation)
+    if n == "settings_limit":
+        return _run_settings_limit(f, peer, local, conversation=conversation)
     if n == "settings_choice":
         return _run_settings_choice(f, peer, local, live=live,
                                     conversation=conversation)
@@ -43472,6 +43916,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_topic_mode(f, conversation, temporary, messages)
     if n == "forget_range":
         return _run_forget_range(f, now)
+    if n == "forget_fact":
+        return _run_forget_fact(f, conversation, now)
     if n == "missed":
         return _run_missed(sched, now, seen)
     if n == "snooze":
@@ -44408,6 +44854,9 @@ _ADDING_INTENTS = frozenset({
 })
 
 READ_ONLY_INTENTS = frozenset({
+    # "Repeat that" and "carry on" (2026-12-13, Atlas Live): both only read the
+    # conversation the app sent and say part of the last answer again.
+    "repeat_answer", "carry_on",
     # A "did you mean" question only asks; the picks are their own intents.
     "did_you_mean",
     # The preset advisor's question (2026-12-10): reads the task and the preset
@@ -44708,6 +45157,9 @@ READ_ONLY_INTENTS = frozenset({
     # Progress updates to the phone by chat (2026-12-11): a status line or ONE fixed test line to the
     # owner's own server; nothing for "cancel that" to take back.
     "phone_updates",
+    # Deep research by chat (2026-12-12): every search and every page waits on its own approval
+    # card inside jarvis_deep_research; the report is kept in memory only - nothing to take back.
+    "deep_research",
     # Google Tasks by chat (2026-12-10): a read, or a write that waits on its own
     # approval card inside jarvis_google_tasks - nothing here for "cancel that"
     # to take back, because an approved write is already at Google.
@@ -45480,7 +45932,7 @@ def _answer_multi(text, *, now, conversation, private, kw) -> "Optional[Result]"
             it = None
         intents.append(it)
     if any(_MULTI_BULK_RX.search(c) for c in uniq) or any(
-            it is not None and it.name in ("forget_range", "forget_all", "chat_tag") for it in intents):
+            it is not None and it.name in ("forget_range", "forget_fact", "forget_all", "chat_tag") for it in intents):
         return None
     matched = [it for it in intents if it is not None]
     if not matched:
@@ -45550,6 +46002,153 @@ def answer(text, *, sched=None, now: Optional[float] = None,
 
 
 # --------------------------------------------------------------------------
+#   "Repeat that" and "carry on" after a cut-off (2026-12-13, Atlas Live)
+# --------------------------------------------------------------------------
+# The owner asked for Atlas Live to talk "to the point of Gemini Live, complete
+# with interruptions, and more". Two things a person says right after cutting a
+# voice answer off used to reach the model, which re-wrote the answer instead
+# of saying it again:
+#
+#   * "repeat that" / "say that again" / "what did you say" - the LAST answer in
+#     this conversation, word for word;
+#   * "carry on" / "go on" / "what were you saying" - the rest of the last
+#     answer from the sentence the owner last HEARD. That sentence is the
+#     `interrupted` field the apps already send with the next question after a
+#     cut-off (docs/JARVIS-API.md section 17, 6; VoiceFlow.kt `CutOff`,
+#     voice-flow.js `createCutOff`). Without it "carry on" is not ours: "carry on
+#     with the story" and a plain "continue" go to the model as before.
+#
+# Both only READ the messages the app sent with this turn: nothing is written,
+# no model runs, and the whole sentence must match. A private chat is left to
+# the model, the same as every other read here.
+_REPLAY_LEAD = re.compile(r"^(?:(?:hey|hi|ok|okay|alright|all right|so|well|um|uh|er|"
+                          r"sorry|please|atlas|jarvis|yes|yeah|no|oh|right)\b[\s,]*)+")
+_REPLAY_TRAIL = re.compile(r"(?:[\s,]+(?:please|atlas|jarvis|then|for me|sorry))+$")
+REPEAT_PHRASES = frozenset({
+    "repeat that", "repeat", "repeat it", "repeat yourself", "repeat that again",
+    "say that again", "say it again", "say again", "come again", "once more", "repeat the answer",
+    "repeat your answer", "repeat what you said", "repeat what you just said",
+    "say that", "say it", "say what you said", "say what you just said",
+    "can you repeat that", "could you repeat that", "can you say that", "could you say that",
+    "what did you say", "what did you just say", "what was that", "come again",
+    "pardon", "pardon me", "i didn't catch that", "i didn't hear that",
+    "i missed that", "i missed what you said",
+})
+CARRY_ON_PHRASES = frozenset({
+    "carry on", "go on", "keep going", "continue", "go ahead", "you can carry on",
+    "you can go on", "you can continue", "what were you saying", "you were saying",
+    "where were you", "where was i", "finish what you were saying",
+    "finish your answer", "finish your sentence", "keep talking", "resume",
+    "go on with what you were saying", "carry on with what you were saying",
+    "carry on where you left off", "continue where you left off",
+    "pick up where you left off",
+})
+REPEAT_NOTHING = "There's nothing for me to repeat yet in this chat."
+CARRY_ON_END = "That was the end of my answer."
+
+
+def _replay_words(text) -> str:
+    t = str(text or "").lower().replace("\u2019", "'").replace("\u2018", "'")
+    t = re.sub(r"[^a-z0-9' ]+", " ", t)
+    t = " ".join(t.split()).strip("' ")
+    prev = None
+    while prev != t:
+        prev = t
+        t = _REPLAY_LEAD.sub("", t).strip()
+        t = _REPLAY_TRAIL.sub("", t).strip()
+    return t
+
+
+def _message_words(message) -> str:
+    """A message's own words: a string content, or the text parts of a list."""
+    content = message.get("content") if isinstance(message, dict) else None
+    if isinstance(content, str):
+        return content.strip()
+    if isinstance(content, list):
+        parts = [str(p.get("text") or "") for p in content
+                 if isinstance(p, dict) and p.get("type") in (None, "text")]
+        return "\n".join(x for x in parts if x).strip()
+    return ""
+
+
+def _last_answer_and_cut(messages):
+    """(the last answer's words, where the owner cut it off) from the messages
+    the app sent: the newest assistant message BEFORE the newest user message,
+    and that user message's `interrupted` field. ("", "") when there is none."""
+    if not isinstance(messages, list):
+        return "", ""
+    newest = None
+    for i in range(len(messages) - 1, -1, -1):
+        m = messages[i]
+        if isinstance(m, dict) and m.get("role") == "user":
+            newest = i
+            break
+    if newest is None:
+        return "", ""
+    cut = messages[newest].get("interrupted")
+    cut = cut.strip() if isinstance(cut, str) else ""
+    for m in reversed(messages[:newest]):
+        if isinstance(m, dict) and m.get("role") == "assistant":
+            words = _message_words(m)
+            if words:
+                return words, cut
+    return "", cut
+
+
+def rest_after(answer: str, heard: str) -> Optional[str]:
+    """The part of `answer` after the sentence `heard`, or None when `heard`
+    cannot be found in it. Spaces and line breaks are compared loosely. A
+    `heard` the app shortened (it ends in "..." or is long) is found by its
+    whole words, and the rest starts after the end of that sentence."""
+    said = str(heard or "").strip()
+    shortened = re.search(r"(?:\.\.\.|\u2026)$", said) is not None
+    said = re.sub(r"(?:\.\.\.|\u2026)+$", "", said).strip()
+    if not said or not answer:
+        return None
+    words = said.split()
+    if shortened and len(words) > 1:
+        words = words[:-1]          # the last word may be cut in half
+    pattern = r"\s+".join(re.escape(w) for w in words)
+    m = re.search(pattern, answer, flags=re.I)
+    if m is None and not shortened and len(said) > 40:
+        shortened = True
+        head = said[:40].rsplit(" ", 1)[0].split()
+        pattern = r"\s+".join(re.escape(w) for w in head)
+        m = re.search(pattern, answer, flags=re.I) if head else None
+    if m is None:
+        return None
+    if not shortened:
+        return answer[m.end():].strip()
+    # Run on to the end of that sentence.
+    tail = answer[m.end():]
+    stop = re.search(r"[.!?\u2026][\"')\]\u201d\u2019]*(?=\s|$)", tail)
+    return tail[stop.end():].strip() if stop else ""
+
+
+def replay(text, messages, *, private: bool = False) -> Optional[Result]:
+    """ "Repeat that" or "carry on" (see above), or None when the sentence is
+    not one of them (or a private chat, or "carry on" with no cut-off)."""
+    if private:
+        return None
+    said = _replay_words(text)
+    if said in REPEAT_PHRASES:
+        last, _cut = _last_answer_and_cut(messages)
+        return Result(last or REPEAT_NOTHING, "repeat_answer")
+    if said in CARRY_ON_PHRASES:
+        last, cut = _last_answer_and_cut(messages)
+        if not last or not cut:
+            return None
+        rest = rest_after(last, cut)
+        if rest is None:
+            return None
+        rest = rest.lstrip(" \t\r\n,;:")
+        # The heard sentence may end in its own closing quote or bracket.
+        rest = re.sub(r"^[\"')\]\u201d\u2019]+\s*", "", rest)
+        return Result(rest or CARRY_ON_END, "carry_on")
+    return None
+
+
+# --------------------------------------------------------------------------
 #   "Did you mean ...?" for a near-miss command (2026-12-12, chat gaps item 5)
 # --------------------------------------------------------------------------
 # A typo or a slightly different wording of a command the fast path knows used to
@@ -45611,6 +46210,11 @@ def _answer_one(text, *, sched=None, now: Optional[float] = None,
     `_live_body` in `answer_turn`, and used only for a carded setting change's
     one calm line."""
     now = time.time() if now is None else now
+    # "Repeat that" / "carry on" (2026-12-13): the last answer again, or its
+    # rest after where the owner cut it off. Reads only; see `replay`.
+    _again = replay(text, messages, private=private)
+    if _again is not None:
+        return _again
     # Chat co-creation of a personality (2026-10-25, jarvis_personality_creator.py):
     # "make me a personality like ..." drafts it with the LOCAL model in the
     # conversation; "save it" stores it through jarvis_manner's own save path.
@@ -48202,10 +48806,23 @@ def _run_tool_can_do(f: dict) -> Result:
     state = ""
     tier = str(prof.get("tier") or "")
     if tier == "switchable":
+        # A combined tool (the tool cleanup of 2026-12-12) has no switch of its
+        # own: it is offered while any tool it stands in for is on, and it is
+        # turned on by turning on one of those. So its state is read from them,
+        # and the "turn on" line names the first of them.
+        try:
+            import jarvis_agent as A
+            members = tuple(A.combined_members(tool))
+        except Exception:                   # noqa: BLE001 - no members known
+            members = ()
+        if members:
+            label = _toolq2_label(members[0])
         try:
             import jarvis_settings_registry as R
 
-            on = R.reading_tool_now(tool)
+            reads = [R.reading_tool_now(m) for m in (members or (tool,))]
+            on = (True if any(r is True for r in reads)
+                  else None if any(r is None for r in reads) else False)
         except Exception:                   # noqa: BLE001 - unreadable is said
             on = None
         if on is None:
@@ -48735,6 +49352,54 @@ def _run_phone_updates(f: dict) -> Result:
     except Exception:                                        # noqa: BLE001 - older PC
         return Result("Progress updates to the phone are not on this backend yet.", "phone_updates", private=True)
     return Result(PP.chat((f or {}).get("do") or "status"), "phone_updates", private=True)
+
+
+# Deep research (2026-12-12): a report with sources, behind TWO approval cards (search words, then
+# pages). Strict, whole-sentence phrases; the question is carried to jarvis_deep_research as typed.
+_DR_Q = r"(.{3,300}?)"
+_DR_START = re.compile(
+    r"^\W*(?:please\s+)?(?:can\s+you\s+|could\s+you\s+)?(?:"
+    r"(?:do|run|start)\s+(?:a\s+|some\s+)?deep\s+research\s+(?:on|into|about|for)\s+" + _DR_Q +
+    r"|deep\s*research\s*(?::|-|on|into|about|for)?\s+" + _DR_Q +
+    r"|research\s+" + _DR_Q + r"\s+(?:in\s+depth|in\s+detail|thoroughly|deeply)(?:\s+for\s+me)?"
+    r"|(?:write|make|give)\s+(?:me\s+)?a\s+research\s+report\s+(?:on|about|into)\s+" + _DR_Q +
+    r")\s*[.!?]*$", re.I | re.S)
+_DR_SHOW = re.compile(
+    r"^\W*(?:(?:show|read|give)\s+(?:me\s+)?(?:the\s+|my\s+)?(?:last\s+|latest\s+)?(?:deep\s+)?research(?:\s+report)?"
+    r"|how(?:'s|\s+is)\s+(?:the\s+|my\s+)?(?:deep\s+)?research(?:\s+report)?\s+(?:going|coming\s+along|doing)"
+    r"|is\s+(?:the\s+|my\s+)?(?:deep\s+)?research(?:\s+report)?\s+(?:ready|done|finished))\s*[?.!]*$", re.I)
+
+
+def _deep_research_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 400:
+            return None
+        if _DR_SHOW.match(head):
+            return Intent("deep_research", {"do": "show"})
+        m = _DR_START.match(head)
+        if m:
+            q = next((g for g in m.groups() if g), "").strip()
+            if q:
+                return Intent("deep_research", {"do": "start", "question": q})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_deep_research(f: dict) -> Result:
+    """Start a research report (two approval cards first), or show how the last one stands."""
+    try:
+        import jarvis_deep_research as DR
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Deep research is not on this backend yet, so nothing was searched.", "deep_research",
+                      private=True)
+    f = f or {}
+    if f.get("do") == "show":
+        said = DR.chat_result()
+        return Result(said, "deep_research", private=True,
+                      read=["read_web_page"] if said.startswith("Research report:") else [])
+    return Result(DR.chat_start(f.get("question")), "deep_research", private=True)
 
 
 _GT_TAIL = r"(?:in|on|to|into|from)\s+(?:my\s+)?google\s+tasks"

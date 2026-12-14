@@ -501,13 +501,15 @@ class FocusPresetsTest {
         assertEquals("qwen3.5:4b", fast.model)
         // Since 2026-11-18 Fast shares the ONE everyday lane: the separate
         // 2080 SUPER lane on 11435 is retired, so there is no "coding" card
-        // left to name. The window it is for did not change.
+        // left to name.
         assertEquals("main", fast.lane.key)
         // The everyday lane is ONE card: the tracked logon task pins the 2060
         // with one -GpuUuid (tools/check_lane_launcher.py enforces it).
         assertEquals("RTX 2060", fast.lane.card)
         assertEquals("the everyday lane", fast.lane.words)
-        assertEquals(16384, fast.context)
+        // 196,608 since 2026-12-13: the everyday lane's own window, which Fast really
+        // runs at (it sends no num_ctx). The old 16,384 was a label only.
+        assertEquals(196608, fast.context)
         // The everyday lane is already running, so applying Fast starts nothing
         // any more: the contract's own rule is `lane_start = lane != main`, and
         // Fast's lane IS main now. The on-demand starter belonged to :11435.
