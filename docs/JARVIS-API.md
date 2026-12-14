@@ -24339,11 +24339,11 @@ The limits are not a module each: they are **rows in one table**
 (`jarvis_limits.LIMITS`), because a new patch costs this repository real work and
 the next limit is a line in that table. Each row says where its value lives,
 whether a bigger number is the direction that asks, which app may change it, and
-the owner's own words for it. Twenty-six of them (`jarvis_limits.LIMITS` holds these
-twenty-six written by hand, and `_notify_rows()` appends **eight more** notification
+the owner's own words for it. Twenty-seven of them (`jarvis_limits.LIMITS` holds these
+twenty-seven written by hand, and `_notify_rows()` appends **eight more** notification
 rows - `notif_alarms`, `notif_reminders`, `notif_briefing`, `notif_handoff`,
 `notif_setup` and the three Quiet-hours rows - so the table a client receives is
-thirty-four rows long. Only the twenty-six are listed here; the eight are built from
+thirty-five rows long. Only the twenty-seven are listed here; the eight are built from
 `_NOTIFY_ROWS` and are not copied into this document, for the same
 no-second-copy reason as the numbers below):
 
@@ -24363,6 +24363,7 @@ no-second-copy reason as the numbers below):
 | `model_pick_every_time` | auto-pick's "switch every time" mode: a quick request on the 26B goes straight back to the 9B, whatever the return time says (`[model_pick].every_time`, off by default) | neither direction asks - auto-pick's own card already approved the switches | both |
 | `model_pick_pin` | auto-pick's override: 0 lets Atlas choose, 9 always the quick model (Everyday's, the 9B today), 26 always the big model (General's, the 26B today) (`[model_pick].pin`) | neither direction asks - auto-pick's own card already approved the switches | both |
 | `model_pick_idle_minutes` | how long the 26B stays after the last request before a quick request goes back to the 9B: 0, 5, 10, 30 or 60 minutes, 10 by default; 0 goes back on the very next quick request (`[model_pick].idle_minutes`) | neither direction asks | both |
+| `model_pick_move_up` | what auto-pick (and suggest-only) treats as hard enough for the big model: 1 only tasks that are plainly several steps, 2 the usual (two or more asks, a plan, research or a comparison, or over 60 words; the default), 3 more often (also longer writing, summaries and reviews, or over 30 words) (`[model_pick].move_up`) | neither direction asks - auto-pick's own card already approved the switches | both |
 | `swap_warm` | whether, after a preset loads, the next likely model's file (the preset just left, or auto-pick's other model) is read into the PC's file cache without being loaded, so that swap reads memory instead of the disk (`[swap_warm].enabled`, on by default; section 123.6) | neither direction asks - it never loads a model and nothing leaves the PC | both |
 | `jobs_per_tick` | how much Jarvis gets on with at once | neither direction asks | desktop, and the route itself refuses another device |
 | `watch_star_jump` | what counts as news from a watched project | neither direction asks | desktop |
@@ -24593,6 +24594,14 @@ and the settings registry reads them out by chat and voice ("turn on model
 auto-pick", "set the auto-pick pin to the 26B", "set the auto-pick return
 time to 30 minutes", "turn on switching every time"), with Undo. Both modes ship OFF.
 
+* **What moves up is his to choose** (`model_pick_move_up`, 2026-12-14, the
+  owner's "with flexibility and preferences I can choose"). 1 moves up only for
+  tasks that are plainly several steps (two or more asks, "step by step", "first
+  ... then ... finally"); 2, the shipped rule, is the one described above; 3
+  also moves up for longer writing ("write me an email", "summarize",
+  "review", "explain why") and for any message over 30 words. Suggest-only
+  uses the same rule, so it asks exactly when auto-pick would move. Say "set
+  the auto-pick move-up rule to more often" or change it on the Limits screen.
 * **Which models.** Auto-pick moves between two PRESETS, Everyday
   (`agentic_vision`) and General, never two model names. The quick model is
   whatever Everyday runs and the big one whatever General runs (qwen3.5:9b and

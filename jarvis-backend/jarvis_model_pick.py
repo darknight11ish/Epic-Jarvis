@@ -78,12 +78,22 @@ KEY_AUTO = "model_pick_auto"
 KEY_EVERY = "model_pick_every_time"
 KEY_PIN = "model_pick_pin"
 KEY_IDLE = "model_pick_idle_minutes"
+KEY_MOVE_UP = "model_pick_move_up"
 
 #: 9 = the quick model (Everyday), 26 = the big model (General). The numbers are
 #: codes kept from the first build; the model each one means is the preset's own.
 PIN_CHOICES = (0, 9, 26)
 PIN_PRESET = {9: EVERYDAY, 26: BIG}
 IDLE_DEFAULT = 10
+
+#: What counts as hard enough to move up (the owner's "with flexibility and
+#: preferences I can choose", 2026-12-14). 1 = only clear multi-step tasks,
+#: 2 = the usual (the shipped rules), 3 = more often. Suggest-only uses the
+#: same level, so it asks exactly when auto-pick would move.
+MOVE_UP_CHOICES = (1, 2, 3)
+MOVE_UP_DEFAULT = 2
+#: Level 3 also treats a message over this many words as a task.
+EAGER_WORDS = 30
 
 #: Suggest mode asks at most once in this long, across every conversation, and
 #: not again in a conversation where the owner said "answer on the 9B".
@@ -108,6 +118,23 @@ _STEPS = re.compile(
     re.I | re.S)
 
 
+#: Level 1 keeps only the shapes that are plainly several steps.
+_STRICT = re.compile(
+    r"(?:\bthen\b.+\bthen\b)"
+    r"|(?:\b(?:first|1[.)])\b.+\b(?:second|then|2[.)])\b.+\b(?:third|finally|lastly|3[.)])\b)"
+    r"|\b(?:step[- ]by[- ]step|multi-?step|several steps|in steps)\b",
+    re.I | re.S)
+
+#: Level 3 adds the asks that make a long piece of work, not a one-line answer.
+_EAGER = re.compile(
+    r"\b(?:write|draft) (?:me )?(?:a |an )?(?:essay|email|e-mail|letter|report|story|"
+    r"post|article|summary|proposal|speech|cover letter)\b"
+    r"|\b(?:summari[sz]e|analy[sz]e|review|rewrite|proofread|outline|brainstorm)\b"
+    r"|\bexplain (?:how|why|in detail)\b"
+    r"|\b(?:pros and cons|in detail|in depth|thorough(?:ly)?)\b",
+    re.I | re.S)
+
+
 @dataclass
 class Verdict:
     kind: str          # "multi_step" | "quick"
@@ -120,8 +147,13 @@ class Plan:
     why: str
 
 
-def classify(text) -> Verdict:
-    """Quick one-tool request, or multi-step task? Words only; never raises."""
+def classify(text, level: Optional[int] = None) -> Verdict:
+    """Quick one-tool request, or multi-step task? Words only; never raises.
+
+    `level` is the owner's "what moves auto-pick up" (1 only clear multi-step
+    tasks, 2 the usual, 3 more often); None reads the setting."""
+    level = move_up() if level is None else level
+    level = level if level in MOVE_UP_CHOICES else MOVE_UP_DEFAULT
     t = " ".join(str(text or "").split())
     if not t:
         return Verdict("quick", "there is nothing to read")
@@ -133,10 +165,17 @@ def classify(text) -> Verdict:
     if len(parts) >= 2:
         return Verdict("multi_step",
                        f"the message asks for {len(parts)} separate things")
+    if level == 1:
+        if _STRICT.search(t):
+            return Verdict("multi_step", "the message asks for a task in several steps")
+        return Verdict("quick", "the message is not plainly several steps")
     if _STEPS.search(t):
         return Verdict("multi_step", "the message asks for a task in several steps")
-    if len(t.split()) > LONG_WORDS:
-        return Verdict("multi_step", f"the message is longer than {LONG_WORDS} words")
+    long_words = EAGER_WORDS if level == 3 else LONG_WORDS
+    if len(t.split()) > long_words:
+        return Verdict("multi_step", f"the message is longer than {long_words} words")
+    if level == 3 and _EAGER.search(t):
+        return Verdict("multi_step", "the message asks for a longer piece of work")
     return Verdict("quick", "the message is one short request")
 
 
@@ -180,6 +219,24 @@ def idle_minutes() -> int:
         return max(0, int(_value(KEY_IDLE, IDLE_DEFAULT)))
     except (TypeError, ValueError):
         return IDLE_DEFAULT
+
+
+def move_up() -> int:
+    try:
+        v = int(_value(KEY_MOVE_UP, MOVE_UP_DEFAULT))
+    except (TypeError, ValueError):
+        return MOVE_UP_DEFAULT
+    return v if v in MOVE_UP_CHOICES else MOVE_UP_DEFAULT
+
+
+def move_up_words(v) -> str:
+    try:
+        v = int(v)
+    except (TypeError, ValueError):
+        v = MOVE_UP_DEFAULT
+    return {1: "only clear multi-step tasks",
+            3: "more often, also for longer writing and reviews"}.get(
+                v, "the usual multi-step tasks")
 
 
 def pin_words(v) -> str:
@@ -461,7 +518,9 @@ def status_words() -> str:
             return f"Auto-pick is on and pinned: {pin_words(p)}."
         back = (f"back to {quick_name()} on every quick request" if every_time_on()
                 else idle_words(idle_minutes()))
-        return (f"Auto-pick is on: multi-step tasks move up to {big_name()}, and "
+        what = {1: "only clear multi-step tasks",
+                3: "multi-step tasks and longer writing"}.get(move_up(), "multi-step tasks")
+        return (f"Auto-pick is on: {what} move up to {big_name()}, and "
                 f"Atlas goes {back}.")
     if sug:
         return (f"Auto-pick is off. Suggestions are on: on {quick_name()}, Atlas asks "
@@ -473,5 +532,6 @@ def overview() -> dict:
     """What the settings say now, for a test, a status line or an app."""
     return {"suggest": suggest_on(), "auto": auto_on(), "pin": pin(),
             "idle_minutes": idle_minutes(), "every_time": every_time_on(),
+            "move_up": move_up(),
             "active": active_preset(),
             "said": status_words()}

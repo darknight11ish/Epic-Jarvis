@@ -423,6 +423,12 @@ def _pick_every_says(v) -> str:
             else f"back to {MP.quick_name()} after the return time")
 
 
+def _pick_move_up_says(v) -> str:
+    """What moves auto-pick up to the big model, in the owner's words."""
+    import jarvis_model_pick as MP
+    return MP.move_up_words(v)
+
+
 def _pick_idle_says(v) -> str:
     """When auto-pick goes back to the quick model, in the owner's words."""
     import jarvis_model_pick as MP
@@ -871,6 +877,17 @@ LIMITS: tuple = (
                "request goes back to the quick model. 0 switches back on the very next "
                "quick request.",
           says=_pick_idle_says),
+    # What counts as hard enough to move up (the owner's "with flexibility and
+    # preferences I can choose", 2026-12-14). It only changes which messages
+    # the approved switch is used for, so neither direction asks.
+    Limit("model_pick_move_up", "model_pick", "move_up",
+          "Auto-pick: what moves up to the big model", "int", 2, low=1, high=3,
+          choices=(1, 2, 3), app="both",
+          note="2, the usual: two or more asks in one message, a plan, research "
+               "or a comparison, or a message over 60 words. 1: only tasks that "
+               "are plainly several steps. 3: also longer writing, summaries and "
+               "reviews, and messages over 30 words. Suggestions use the same rule.",
+          says=_pick_move_up_says),
     # KEEP THE NEXT MODEL READY IN MEMORY (the owner's pick, 2026-12-14,
     # jarvis_swap_warm.py): after a preset loads, the file of the model most
     # likely next is read into Windows' file cache, so that swap reads memory

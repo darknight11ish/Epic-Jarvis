@@ -2886,6 +2886,7 @@ auto = false          # switch between the quick and the big model by itself
 every_time = false   # true = back to the quick model on every quick request (ignores idle_minutes)
 pin = 0               # 0 = let Atlas choose, 9 = always the quick model (Everyday), 26 = always the big model (General)
 idle_minutes = 10    # back to the quick model after this long with no requests (0 = next quick one)
+move_up = 2          # what moves up: 1 = only clear multi-step tasks, 2 = the usual, 3 = more often (also longer writing)
 
 # ------------------------------------------------------------------------
 # KEEP THE NEXT MODEL READY IN MEMORY - faster swaps, still one model.

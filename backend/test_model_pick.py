@@ -339,6 +339,49 @@ def t_follows_the_presets_models():
           MP.PIN_PRESET[9] == MP.EVERYDAY and MP.PIN_PRESET[26] == MP.BIG)
 
 
+def t_move_up_preference():
+    """The owner's "with flexibility and preferences I can choose" (2026-12-14):
+    he picks what counts as hard enough to move up. 2 is the shipped rule."""
+    write = "write me an email to Sam about Friday"
+    research = "research flights to Tokyo"
+    settings()
+    check("ships at 2, the usual", MP.move_up() == 2 and MP.overview()["move_up"] == 2)
+    check("2: research moves up, a writing ask does not",
+          MP.classify(research).kind == "multi_step" and MP.classify(write).kind == "quick")
+    settings(move_up=1)
+    check("1: research stays on the quick model", MP.classify(research).kind == "quick",
+          MP.classify(research))
+    check("1: a plainly several-step task still moves up",
+          MP.classify(MULTI).kind == "multi_step"
+          and MP.classify("do it step by step").kind == "multi_step")
+    check("1: a long message alone does not move up",
+          MP.classify("tell me " + "very " * 70 + "much").kind == "quick")
+    settings(move_up=3)
+    check("3: a writing ask moves up", MP.classify(write).kind == "multi_step",
+          MP.classify(write))
+    check("3: so does a summary or a message over 30 words",
+          MP.classify("summarize this article").kind == "multi_step"
+          and MP.classify("tell me " + "very " * 30 + "much").kind == "multi_step")
+    check("3: a quick question is still quick", MP.classify(QUICK).kind == "quick")
+    ACTIVE["id"] = MP.EVERYDAY
+    settings(auto=True, move_up=3)
+    check("auto-pick uses his rule", MP.plan(write, now=10, note=False) is not None
+          and MP.plan(write, now=10, note=False).target == MP.BIG)
+    check("...and the status line says it",
+          "multi-step tasks and longer writing" in MP.status_words(), MP.status_words())
+    settings(suggest=True, move_up=1)
+    check("suggestions use the same rule",
+          MP.should_suggest(research, "c9", now=5000) is None
+          and MP.should_suggest(MULTI, "c9", now=5000) is not None)
+    settings(move_up=7)
+    check("a value outside 1, 2 and 3 reads as the usual",
+          MP.move_up() == 2 and MP.classify(research).kind == "multi_step")
+    check("the Limits row's own words",
+          LIM_says("model_pick_move_up", 1) == "only clear multi-step tasks"
+          and LIM_says("model_pick_move_up", 2) == "the usual multi-step tasks")
+    settings()
+
+
 def LIM_says(key, value):
     import jarvis_limits as LIM
     row = next(r for r in LIM.LIMITS if r.key == key)
@@ -475,7 +518,7 @@ def main() -> int:
     for t in (t_classify, t_shipped_defaults,
               t_turning_auto_on_is_one_card_and_off_is_at_once, t_plan, t_switch,
               t_preset_road_checks_again, t_suggest_gating, t_replay, t_quick_answers,
-              t_agent, t_follows_the_presets_models):
+              t_agent, t_follows_the_presets_models, t_move_up_preference):
         try:
             t()
         except Exception as exc:                        # noqa: BLE001 - reported

@@ -1341,6 +1341,14 @@ def set_model_pick_idle(value, *, peer=None, local=None) -> Outcome:
                            "auto-pick return time", peer=peer, local=local)
 
 
+def set_model_pick_move_up(value, *, peer=None, local=None) -> Outcome:
+    """What moves auto-pick up: 1 only clear multi-step tasks, 2 the usual,
+    3 more often. No card either way: it only picks which messages use the
+    switch that auto-pick's own card already approved."""
+    return _set_model_pick("model_pick_move_up", int(value),
+                           "auto-pick move-up rule", peer=peer, local=local)
+
+
 def set_keep_next_model_ready(on: bool, *, peer=None, local=None) -> Outcome:
     """"Keep the next model ready in memory" (jarvis_swap_warm, 2026-12-14): a
     `[swap_warm]` Limits row. It never loads a model and nothing leaves the PC,
@@ -4797,6 +4805,16 @@ CHOICE_SETTINGS: tuple = (
         set_model_pick_idle,
         "how long auto-pick keeps the big model before going back to the quick model"),
     ChoiceSetting(
+        "model_pick_move_up",
+        ("the auto-pick move-up rule", "auto-pick's move-up rule",
+         "what moves auto-pick up", "when auto-pick moves up"),
+        None, {"only clear multi-step tasks": 1, "only clear tasks": 1,
+               "only clear ones": 1, "fewer tasks": 1, "less often": 1,
+               "the usual": 2, "usual": 2, "the usual tasks": 2, "normal": 2,
+               "more often": 3, "more tasks": 3, "longer writing too": 3},
+        set_model_pick_move_up,
+        "which requests are hard enough for auto-pick to move up to the big model"),
+    ChoiceSetting(
         "handoff_mode",
         ("the captcha hand-off", "the handoff", "the hand-off",
          "the hand-off when my phone does not answer", "handoff mode"),
@@ -5592,10 +5610,11 @@ def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
     the fixed honest sentence."""
     key = str(getattr(setting, "key", "") or "")
     try:
-        if key in ("model_pick_pin", "model_pick_idle"):
+        if key in ("model_pick_pin", "model_pick_idle", "model_pick_move_up"):
             import jarvis_limits as LIM
-            row = LIM.find("model_pick_pin" if key == "model_pick_pin"
-                           else "model_pick_idle_minutes")
+            row = LIM.find({"model_pick_pin": "model_pick_pin",
+                            "model_pick_idle": "model_pick_idle_minutes",
+                            "model_pick_move_up": "model_pick_move_up"}[key])
             # The row's OWN word (`_option_words`), never the Limits
             # sentence: the word he hears is the word he may say back, and
             # "undo" resolves it through `choice_from_words`.
