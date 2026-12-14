@@ -1061,6 +1061,132 @@ def _finish_request(pid: str, outcome: str, **extra) -> dict:
 
 
 # --------------------------------------------------------------------------
+#   A yes on the DESKTOP CHAT's card, given anywhere but the PC's own shell
+# --------------------------------------------------------------------------
+#
+# THE FIELD REPORT (2026-12-13). The owner typed "update Atlas" in the desktop
+# app's chat, approved the card on his phone with his fingerprint, and nothing
+# happened. The PC's logs showed the approval recorded and accepted at 20:48,
+# and then nothing: no `update.requested` line, no update step in the desktop
+# app's log.
+#
+# WHY. That card is raised by `jarvis_quick._run_update_start`, and its yes was
+# only ever carried out by the desktop shell: `commands.rs` `answer_approval`
+# runs `update.rs` when ITS OWN Approve button answers the card. An answer from
+# the phone resolves the same card through `POST /api/approve`, which the shell
+# never sees, and the card's own thread ignored the verdict. The card itself
+# says "or on your phone with its fingerprint or PIN", so that yes has to start
+# the update too.
+#
+# THE RULE. The shell answers with `by: "desktop_spotlight"` and starts its own
+# updater; any other recorded answerer (the phone sends "phone", the HUD page
+# "hud") has no updater of its own, so this backend starts the same detached
+# helper the phone's own update request uses. An answerer that cannot be read
+# starts nothing, which is what happened before this fix. The PC's shared
+# update lock still stops two updates running at once.
+
+#: The answerer names whose own client runs the updater after its Approve, so
+#: the backend must NOT start a second one.
+SHELL_DECIDERS = frozenset({"desktop_spotlight"})
+
+
+def decided_by(request_id: Optional[str], *, history: Optional[Callable] = None) -> str:
+    """Who answered card `request_id`, as the approvals store recorded it.
+
+    "" when the id is empty, the row cannot be found, or the store cannot be
+    read - every one of which starts nothing.
+    """
+    if not request_id:
+        return ""
+    try:
+        if history is None:
+            import jarvis_gate
+            history = jarvis_gate.history
+        rows = history(500)
+    except Exception:                                   # noqa: BLE001
+        return ""
+    for row in rows or ():
+        try:
+            if row.get("id") == request_id:
+                return str(row.get("decided_by") or "")[:64]
+        except Exception:                               # noqa: BLE001
+            continue
+    return ""
+
+
+def start_after_chat_card(verdict, *, from_version: Optional[str] = None,
+                          to_version: Optional[str] = None,
+                          who: Optional[Callable[[Optional[str]], str]] = None,
+                          backend: Optional[Callable[[], Optional[Path]]] = None,
+                          script: Optional[Callable[[], Optional[Path]]] = None,
+                          spawn_helper: Optional[Callable[[dict], Optional[str]]] = None,
+                          ) -> dict:
+    """Carry out a yes on the desktop chat's update card, when the shell will not.
+
+    `verdict` is what `jarvis_gate.check` returned for that card. Returns what
+    happened, also written to the audit log as `update.requested`:
+
+      * "not_approved"   - no person said yes at tier "ask"; nothing starts;
+      * "left_to_pc_app" - the PC app's own Approve answered it, and the app
+                           runs its own updater; nothing starts here;
+      * "unknown_answer" - who answered cannot be read; nothing starts;
+      * "failed"         - the helper could not be started (the reason says why,
+                           including "an update was already running");
+      * "started"        - the detached helper is running the updater.
+    """
+    rid = getattr(verdict, "request_id", None)
+    vtier = getattr(verdict, "tier", "unknown")
+    allowed = getattr(verdict, "allowed", False) is True
+    outcome = getattr(verdict, "outcome", None)
+    if outcome is None:
+        outcome = "approved" if (allowed and vtier == "ask") else "refused"
+
+    def done(result: str, reason: str = "", by: str = "") -> dict:
+        out = {"outcome": result, "request_id": rid, "by": by, "to": to_version,
+               "reason": reason}
+        try:
+            import jarvis_framework as FW
+            FW.audit_log("update.requested", {"outcome": result, "to": to_version,
+                                              "request_id": rid, "by": by,
+                                              "via": "desktop_chat"})
+        except Exception:                               # noqa: BLE001
+            pass
+        return out
+
+    if not (vtier == "ask" and allowed and outcome == "approved"):
+        return done("not_approved", "no person said yes to this card")
+    by = (who or decided_by)(rid)
+    if by in SHELL_DECIDERS:
+        return done("left_to_pc_app", "the PC app runs its own updater", by)
+    if not by:
+        return done("unknown_answer", "who answered the card could not be read")
+    folder = (backend or backend_folder)()
+    updater = (script or script_path)()
+    if not folder or not updater:
+        reason = ("the backend folder or the updater could not be found, so "
+                  "nothing was changed")
+        _write_state(FAILED, finished_at=time.time(), reason=reason,
+                     from_version=from_version, to_version=to_version,
+                     request_id=rid)
+        return done("failed", reason, by)
+    doc = {"phase": "starting", "pid": None, "from": from_version,
+           "to": to_version, "started_at": time.time(),
+           "updated_at": time.time(), "finished_at": None, "request_id": rid,
+           "script": str(updater), "backend": str(folder)}
+    try:
+        why = (spawn_helper or _start_helper)(dict(doc))
+    except Exception as exc:                            # noqa: BLE001
+        reason = f"the update could not be started ({type(exc).__name__})"
+        _write_state(FAILED, finished_at=time.time(), reason=reason,
+                     from_version=from_version, to_version=to_version,
+                     request_id=rid)
+        return done("failed", reason, by)
+    if why:
+        return done("failed", str(why)[:200], by)
+    return done("started", "", by)
+
+
+# --------------------------------------------------------------------------
 #   The detached helper - the only part that survives the restart
 # --------------------------------------------------------------------------
 
