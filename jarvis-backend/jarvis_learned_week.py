@@ -137,19 +137,28 @@ def set_day(day: int) -> str:
 #   What was learned
 # --------------------------------------------------------------------------
 
-def _facts(start: float, end: float) -> tuple:
+def _facts(start: float, end: float, kind: str = "visible") -> tuple:
     """(facts in use saved in [start, end), how many) - or ([], None) when the
-    memory cannot be read."""
+    memory cannot be read.
+
+    Topic controls (docs/TOPIC-CONTROLS-DESIGN.md 4.4): `kind` "visible" (the
+    owner's own "what did you learn about me" list) leaves out facts in an Off
+    topic, as every memory list does; "use" (the morning briefing, which can be
+    read aloud) also leaves out "Learn but don't use" topics. If the topic ids
+    cannot be read, no fact is shown rather than a blocked one."""
     try:
         import jarvis_memory as JM
         st = JM.store()
         _, total = st.saved_between(start, end, 0)
         rows, total = st.saved_between(start, end, max(int(total), 0))
+        blocked = st.topic_blocked("use" if kind == "use" else "visible")
     except Exception:
         return [], None
     out = []
     for r in rows or []:
         if not isinstance(r, dict) or r.get("id") is None or r.get("retired_at") is not None:
+            continue
+        if int(r["id"]) in blocked:
             continue
         text = " ".join(str(r.get("text") or "").split())
         if text:
@@ -189,11 +198,12 @@ def _corrections(start: float, end: float) -> int:
     return n
 
 
-def collect(now: Optional[float] = None) -> dict:
-    """Everything new in the last seven days, read only."""
+def collect(now: Optional[float] = None, kind: str = "visible") -> dict:
+    """Everything new in the last seven days, read only. `kind` is the topic
+    rule for the facts: "visible" for the owner's list, "use" for the briefing."""
     end = float(time.time() if now is None else now) + 1
     start = end - 1 - WEEK
-    facts, total = _facts(start, end)
+    facts, total = _facts(start, end, kind)
     return {"since": start, "facts": facts, "facts_read": total is not None,
             "rules": _rules(start, end), "corrections": _corrections(start, end)}
 
@@ -249,7 +259,7 @@ def briefing_section(now: Optional[float] = None) -> Optional[dict]:
     s = settings()
     if not s["on"] or datetime.fromtimestamp(now).weekday() != s["day"]:
         return None
-    c = collect(now)
+    c = collect(now, "use")
     said = summary(c)
     if not said:
         return None

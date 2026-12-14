@@ -85,6 +85,37 @@ check("an older fact and a forgotten one are left out",
 check("the summary counts them", LW.summary(c).startswith("In the last 7 days I learned 2 new facts"),
       LW.summary(c))
 
+# --- 1b. topic controls: Off topics stay out of the list, and the briefing
+#     (which can be read aloud) also leaves out "Learn but don't use" ----------
+from contextlib import closing  # noqa: E402
+
+
+def put_in_topic(store, fid, mode):
+    with closing(store._connect()) as cx:
+        tid = 9001
+        cx.execute("INSERT OR IGNORE INTO topics (id, name, mode, created) VALUES (?, ?, ?, ?)",
+                   (tid, "Test topic", mode, NOW))
+        cx.execute("UPDATE topics SET mode=? WHERE id=?", (mode, tid))
+        cx.execute("DELETE FROM fact_topics WHERE fact_id=?", (fid,))
+        cx.execute("INSERT INTO fact_topics (fact_id, topic_id, assigned) VALUES (?, ?, ?)",
+                   (fid, tid, NOW))
+        cx.commit()
+
+
+main_store = st
+st = fresh_store()
+seen = add_fact(st, "I like my tea green", NOW - 2 * DAY)
+hush = add_fact(st, "I keep a secret diary", NOW - 1 * DAY)
+put_in_topic(st, hush, "off")
+ids = [f["id"] for f in LW.collect(NOW)["facts"]]
+check("a fact in an Off topic is left out of the owner's list", seen in ids and hush not in ids, ids)
+put_in_topic(st, hush, "learn_only")
+ids = [f["id"] for f in LW.collect(NOW)["facts"]]
+check("a 'Learn but don't use' fact stays on the owner's list", hush in ids, ids)
+ids = [f["id"] for f in LW.collect(NOW, "use")["facts"]]
+check("... but the briefing's reading leaves it out", seen in ids and hush not in ids, ids)
+st = M._store = main_store
+
 # --- 2. in chat: Keep or Forget -------------------------------------------------
 for ask in ("what did you learn about me this week", "What have you learned about me lately?",
             "Atlas, what did you learn about me", "show my weekly learned review",

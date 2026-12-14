@@ -133,6 +133,14 @@ READERS = {
     # The self-check (2026-12-06): builds its questions from the owner's USE-visible
     # facts only (current_facts topics="use", search topics="use", and its own
     # retired-pair SQL skips topic_blocked ids), and writes numbers, never fact text.
+    # What I learned this week (2026-12-14): the owner's own list of facts
+    # saved in the last 7 days, with Keep or Forget, leaves out Off topics like
+    # every memory list; its briefing section, which can be read aloud, leaves
+    # out every topic that may not be used. Reads through saved_between and
+    # topic_blocked; no .search() call.
+    "jarvis_learned_week.py": ("owner", "the weekly Keep or Forget list: saved_between "
+                                        "minus topic_blocked('visible'), the briefing "
+                                        "section minus topic_blocked('use')"),
     "jarvis_self_check.py": ("use", "questions come from use-visible facts; the retired-pair SQL skips topic_blocked ids"),
 }
 
