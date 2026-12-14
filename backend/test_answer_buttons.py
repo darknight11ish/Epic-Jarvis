@@ -155,6 +155,43 @@ B.save({"show": "off"})
 check("buttons off: nothing reaches the model", AG.with_style_note(first) == first)
 (Path(_tmp) / B.FILE_NAME).unlink()
 
+# -- chat: every choice can be changed by typing (2026-12-14) ------------------
+import time  # noqa: E402
+import jarvis_quick as QK  # noqa: E402
+import jarvis_settings_registry as SR  # noqa: E402
+for key in B.KEYS:
+    row = next((c for c in SR.CHOICE_SETTINGS if c.key == "answer_buttons_" + key), None)
+    check(f"the {key} choice has its own chat row, saying the module's own labels",
+          row is not None and set(row.options().values()) == set(B.CHOICES[key]), row)
+for sentence, key, value in (
+        ("turn off the answer buttons", "show", "off"),
+        ("turn the answer buttons back on", "show", "on"),
+        ("from now on, give me three options", "count", "3"),
+        ("always offer me 5 choices", "count", "5"),
+        ("include pros and cons in the options from now on", "detail", "full"),
+        ("always mark your pick", "pick", "mark"),
+        ("give me choices more often from now on", "often", "more"),
+        ("set the answer choice detail to just the names", "detail", "names"),
+        ("set the something else button to off", "other", "off"),
+        ("set which questions get answer buttons to only lists of choices", "kinds", "choices"),
+        ("set the answer button arrangement to stacked", "layout", "list")):
+    intent = QK.match(sentence)
+    ok = intent is not None and intent.name == "settings_choice" \
+        and intent.f.get("key") == "answer_buttons_" + key
+    if ok:
+        QK.run(intent, None, time.time())
+    check(f"chat: {sentence!r} sets {key} to {value}", ok and B.current()[key] == value,
+          (intent, B.current()))
+for question in ("give me 3 options", "give me 3 options for dinner",
+                 "what options do I have for a loan?", "include pros and cons in the options"):
+    intent = QK.match(question)
+    check(f"chat: {question!r} is a request for this answer, not a setting",
+          intent is None or intent.f.get("key", "").startswith("answer_buttons_") is False, intent)
+check("the chat row reads the value back in the Settings words",
+      "one under another" in str(SR.current_value(
+          next(c for c in SR.CHOICE_SETTINGS if c.key == "answer_buttons_layout"))).lower())
+(Path(_tmp) / B.FILE_NAME).unlink()
+
 # -- the hook -------------------------------------------------------------------
 # Read as `ast` nodes, not as text, so a renamed comment cannot turn this red
 # and a moved call cannot keep it green.
