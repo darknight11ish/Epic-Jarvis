@@ -4,7 +4,8 @@ docs/JARVIS-API.md section 78).
 NEW MODULE, shipped whole, no patch of its own: it is a kind of job on the
 one scheduler (jarvis_schedule.KIND_MODULES imports it), switched on and off
 by the owner's existing "Overnight memory tidying" switch (rebuilt/
-jarvis_sleep.py, [memory.sleep_time] enabled, OFF by default).
+jarvis_sleep.py, [memory.sleep_time] enabled, ON in a fresh install since
+2026-12-11; an existing install keeps its own setting).
 
 WHAT WAS THERE BEFORE. Only the daily OFFER card ("Overnight memory tidying
 - not built yet"): switching it on recorded a wish, and nothing ran. The
@@ -41,7 +42,8 @@ WHAT ONE NIGHT DOES (run_night)
      was never true, so there is nothing to keep as history.
 
   4. "Said twice" (the duplicate look, 2026-12-08, its own switch
-     `[memory] tidy_duplicates`, OFF by default). Two current facts that say
+     `[memory] tidy_duplicates`, ON in a fresh install since 2026-12-11).
+     Two current facts that say
      the same thing in nearly the same words ("Owner likes oat milk" / "Owner
      likes oat milk in coffee"... only when the words match almost entirely,
      and never when a number or a "not" differs) raise ONE card about the

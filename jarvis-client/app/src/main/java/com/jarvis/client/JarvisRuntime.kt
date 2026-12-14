@@ -7954,6 +7954,9 @@ object JarvisRuntime {
         limit: Int = com.jarvis.client.net.AutoLearn.PAGE,
     ): ApiResult<JsonObject> = api.autoFacts(before, limit)
 
+    /** `GET /api/memory/auto?quiet=1` (2026-12-13), "Kept quiet" in About you. A read: never held. */
+    suspend fun quietFacts(): ApiResult<JsonObject> = api.quietFacts()
+
     /**
      * `GET /api/memory/fault` - the ONE learning-fault banner (2026-11-09,
      * docs/JARVIS-API.md section 213). A read: never held. It carries the
@@ -12242,20 +12245,30 @@ object JarvisRuntime {
      * tap on ONE fact under an answer - [com.jarvis.client.net.MemoryFeedback]
      * `WRONG`, `NOT_RELEVANT` or `QUIET`. No approval card (each only makes
      * Atlas say less); held on a stale link like Forget. The question a "not
-     * relevant" tap sends is the last one asked in this chat. @return whether
-     * it went through, and the sentence to show.
+     * relevant" tap sends is the last one asked in this chat. [on] false is
+     * "Bring it up again" on a quiet fact (2026-12-13, [com.jarvis.client.net.KeptQuiet]).
+     * @return whether it went through, and the sentence to show.
      */
-    suspend fun memoryFeedback(id: Long, kind: String): Pair<Boolean, String> {
+    suspend fun memoryFeedback(id: Long, kind: String, on: Boolean = true): Pair<Boolean, String> {
         actionBlocker()?.let { return false to it }
         val question = if (kind == com.jarvis.client.net.MemoryFeedback.NOT_RELEVANT) {
             chat.thread.value.lastOrNull()?.question
         } else {
             null
         }
-        val json = com.jarvis.client.net.MemoryFeedback.body(id, kind, question)
+        val json = com.jarvis.client.net.MemoryFeedback.body(id, kind, question, on)
             ?: return false to com.jarvis.client.net.MemoryFeedback.NO_QUESTION
         return when (val r = api.memoryFeedback(json)) {
-            is ApiResult.Ok -> com.jarvis.client.net.MemoryFeedback.said(r.value, kind).also { (done, _) ->
+            is ApiResult.Ok -> com.jarvis.client.net.MemoryFeedback.said(r.value, kind).let { said ->
+                // Turned back off, the done line is the quiet list's own.
+                if (!on && kind == com.jarvis.client.net.MemoryFeedback.QUIET &&
+                    said == (true to com.jarvis.client.net.MemoryFeedback.doneLine(kind))
+                ) {
+                    true to com.jarvis.client.net.KeptQuiet.UNQUIET_DONE
+                } else {
+                    said
+                }
+            }.also { (done, _) ->
                 // A fact marked wrong leaves "Always keep in mind" too.
                 if (done && kind == com.jarvis.client.net.MemoryFeedback.WRONG) {
                     _profileTick.update { it + 1 }
