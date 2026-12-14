@@ -1287,7 +1287,8 @@ def set_pc_quiet_hours(on: bool, *, peer=None, local=None) -> Outcome:
 
 # --- model auto-pick (jarvis_model_pick.py, 2026-12-13) --------------------
 #
-# The owner's ask: the 9B for quick requests, the 26B for multi-step tasks, as
+# The owner's ask: the quick model (Everyday's, the 9B when built) for quick
+# requests, the big model (General's, the 26B) for multi-step tasks, as
 # a suggestion or by itself, with an override. All four values are rows in
 # jarvis_limits (`[model_pick]`), so these setters call `jarvis_limits.change`
 # - the same function both apps' Limits screens POST to. That function decides
@@ -1310,13 +1311,13 @@ def _set_model_pick(key: str, value, what: str, *, peer=None, local=None) -> Out
 
 
 def set_model_suggestions(on: bool, *, peer=None, local=None) -> Outcome:
-    """"Suggest the 26B for multi-step tasks": no card either way (it only asks)."""
+    """"Suggest the big model for multi-step tasks": no card either way (it only asks)."""
     return _set_model_pick("model_pick_suggest", bool(on), "model suggestion setting",
                            peer=peer, local=local)
 
 
 def set_model_auto_pick(on: bool, *, peer=None, local=None) -> Outcome:
-    """"Let Atlas pick the 9B or the 26B": ON is ONE card, OFF at once."""
+    """"Let Atlas pick the quick or the big model": ON is ONE card, OFF at once."""
     return _set_model_pick("model_pick_auto", bool(on), "auto-pick setting",
                            peer=peer, local=local)
 
@@ -1335,7 +1336,7 @@ def set_model_pick_pin(value, *, peer=None, local=None) -> Outcome:
 
 
 def set_model_pick_idle(value, *, peer=None, local=None) -> Outcome:
-    """When auto-pick goes back to the 9B, in minutes (0 = next quick request)."""
+    """When auto-pick goes back to the quick model, in minutes (0 = next quick request)."""
     return _set_model_pick("model_pick_idle_minutes", int(value),
                            "auto-pick return time", peer=peer, local=local)
 
@@ -3017,6 +3018,7 @@ BOOL_SETTINGS: tuple = (
     BoolSetting("model_suggestions",
                ("model suggestions", "the model suggestions", "suggest the 26b",
                 "26b suggestions", "the 26b suggestions", "model pick suggestions",
+                "suggest the big model", "big model suggestions",
                 "suggestions to switch models"),
                None, set_model_suggestions),
     BoolSetting("model_auto_pick",
@@ -4758,10 +4760,13 @@ CHOICE_SETTINGS: tuple = (
         ("the auto-pick pin", "auto-pick's pin", "the model auto-pick pin",
          "which model auto-pick uses"),
         None, {"let atlas choose": 0, "atlas chooses": 0, "no pin": 0, "unpinned": 0,
+               "the quick model": 9, "quick model": 9, "always the quick model": 9,
                "the 9b": 9, "9b": 9, "always the 9b": 9, "everyday": 9,
+               "the big model": 26, "big model": 26, "always the big model": 26,
                "the 26b": 26, "26b": 26, "always the 26b": 26, "general": 26},
         set_model_pick_pin,
-        "whether auto-pick chooses, or always uses the 9B or the 26B"),
+        "whether auto-pick chooses, or always uses the quick model (Everyday) or "
+        "the big model (General)"),
     ChoiceSetting(
         "model_pick_idle",
         ("the auto-pick return time", "auto-pick's return time",
@@ -4771,7 +4776,7 @@ CHOICE_SETTINGS: tuple = (
                "10 minutes": 10, "ten minutes": 10, "30 minutes": 30,
                "thirty minutes": 30, "an hour": 60, "1 hour": 60, "60 minutes": 60},
         set_model_pick_idle,
-        "how long auto-pick keeps the 26B before going back to the 9B"),
+        "how long auto-pick keeps the big model before going back to the quick model"),
     ChoiceSetting(
         "handoff_mode",
         ("the captcha hand-off", "the handoff", "the hand-off",

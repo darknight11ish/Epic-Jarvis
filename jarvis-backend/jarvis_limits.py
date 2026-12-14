@@ -410,23 +410,23 @@ def _ttl_says(v) -> str:
 
 
 def _pick_pin_says(v) -> str:
-    """Auto-pick's pin in the owner's words (jarvis_model_pick, 2026-12-13)."""
-    return {0: "let Atlas choose", 9: "always the 9B (Everyday)",
-            26: "always the 26B (General)"}.get(int(v), "let Atlas choose")
+    """Auto-pick's pin in the owner's words (jarvis_model_pick, 2026-12-13).
+    The sizes are the presets' own models now, so they follow a model change."""
+    import jarvis_model_pick as MP
+    return MP.pin_words(v)
 
 
 def _pick_every_says(v) -> str:
     """Auto-pick's "switch every time" mode in the owner's words."""
-    return ("back to the 9B on every quick request" if v
-            else "back to the 9B after the return time")
+    import jarvis_model_pick as MP
+    return (f"back to {MP.quick_name()} on every quick request" if v
+            else f"back to {MP.quick_name()} after the return time")
 
 
 def _pick_idle_says(v) -> str:
-    """When auto-pick goes back to the 9B, in the owner's words."""
-    v = int(v)
-    if v == 0:
-        return "back to the 9B on the next quick request"
-    return f"back to the 9B after {v} minute{'s' if v != 1 else ''} with no requests"
+    """When auto-pick goes back to the quick model, in the owner's words."""
+    import jarvis_model_pick as MP
+    return MP.idle_words(v)
 
 
 def _wait_says(v) -> str:
@@ -819,10 +819,15 @@ LIMITS: tuple = (
           card_more="The voice then uses some of a graphics card's memory, which "
                     "the chat model may need.",
           says=_voice_card_says, after=_reload_voice),
-    # MODEL AUTO-PICK (the owner's ask, 2026-12-13): the 9B for quick
-    # requests, the 26B for multi-step tasks (jarvis_model_pick.py). Four rows,
+    # MODEL AUTO-PICK (the owner's ask, 2026-12-13): the quick model (the
+    # Everyday preset's, the 9B when this was built) for quick requests, the
+    # big model (General's, the 26B) for multi-step tasks (jarvis_model_pick.py).
+    # The words below say "the quick model" and "the big model", and the `says`
+    # lines name the sizes from the presets' own models, so a model change in
+    # either preset (the owner picked Gemma 4 12B for Everyday) needs no edit.
+    # Five rows,
     # `[model_pick]`, all off or neutral by default:
-    #   * `suggest` asks before a multi-step task on the 9B whether to switch.
+    #   * `suggest` asks before a multi-step task on the quick model whether to switch.
     #     It only asks a question, so neither direction raises a card.
     #   * `auto` lets Atlas switch between the two presets by itself. ON is a
     #     loosening (it moves the model without a card each time), so it asks
@@ -830,39 +835,40 @@ LIMITS: tuple = (
     #     approval for the switches it makes (jarvis_presets.apply_for_model_pick
     #     reads this row again before each one).
     #   * `pin` holds auto-pick on one model; `idle_minutes` says when it goes
-    #     back to the 9B (0 = on the next quick request). Neither loosens
+    #     back to the quick model (0 = on the next quick request). Neither loosens
     #     anything: both only narrow or time what the approved switch does.
     Limit("model_pick_suggest", "model_pick", "suggest",
-          "Suggest the 26B for multi-step tasks", "bool", False, app="both",
-          note="Off by default. On the 9B, Atlas asks before a multi-step task "
-               "whether to switch to the 26B, then answers your message either "
+          "Suggest the big model for multi-step tasks", "bool", False, app="both",
+          note="Off by default. On the quick model, Atlas asks before a multi-step task "
+               "whether to switch to the big model, then answers your message either "
                "way. It only asks; nothing switches without your tap."),
     Limit("model_pick_auto", "model_pick", "auto",
-          "Let Atlas pick the 9B or the 26B for each task", "bool", False,
+          "Let Atlas pick the quick model or the big model for each task", "bool", False,
           loosening="up", app="both",
-          note="Off by default. On: multi-step tasks move up to the 26B and quick "
-               "requests go back to the 9B, without a card each time. A switch "
+          note="Off by default. On: multi-step tasks move up to the big model (the "
+               "General preset's) and quick requests go back to the quick model (the "
+               "Everyday preset's), without a card each time. A switch "
                "reloads the model, about 50 seconds for the 26B. Never during "
                "Atlas Live. Turning it on asks one card.",
-          card_more="Atlas may then switch between the 9B and the 26B by itself. "
+          card_more="Atlas may then switch between the quick model and the big model by itself. "
                     "Each switch pauses the answer while the model loads."),
     Limit("model_pick_every_time", "model_pick", "every_time",
           "Auto-pick: switch every time", "bool", False, app="both",
-          note="Off by default: the 26B stays until the return time below has "
-               "passed. On: every quick request goes straight back to the 9B, so "
+          note="Off by default: the big model stays until the return time below has "
+               "passed. On: every quick request goes straight back to the quick model, so "
                "each message gets its model but each change pauses the answer "
                "while the model loads. Only one model is ever loaded at a time.",
           says=_pick_every_says),
     Limit("model_pick_pin", "model_pick", "pin",
           "Auto-pick: pin a model", "int", 0, low=0, high=26,
           choices=(0, 9, 26), app="both",
-          note="Let Atlas choose, or keep auto-pick on the 9B or the 26B.",
+          note="Let Atlas choose, or keep auto-pick on the quick model or the big model.",
           says=_pick_pin_says),
     Limit("model_pick_idle_minutes", "model_pick", "idle_minutes",
-          "Auto-pick: back to the 9B after", "int", 10, low=0, high=120,
+          "Auto-pick: back to the quick model after", "int", 10, low=0, high=120,
           choices=(0, 5, 10, 30, 60), app="both", unit="minutes",
-          note="How long the 26B stays after your last request before a quick "
-               "request goes back to the 9B. 0 switches back on the very next "
+          note="How long the big model stays after your last request before a quick "
+               "request goes back to the quick model. 0 switches back on the very next "
                "quick request.",
           says=_pick_idle_says),
     # `[jobs].max_jobs_per_tick` - how much Jarvis gets on with at once.

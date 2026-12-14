@@ -4217,7 +4217,7 @@ def _model_pick_suggestion(text, conversation, body, now: float) -> Optional[Res
     if last is None:
         return None
     MP.asked(conversation, last, now=now)
-    return _ask_choice(conversation, MP.QUESTION, _model_pick_options(), now,
+    return _ask_choice(conversation, MP.question(), _model_pick_options(), now,
                        intent="model_pick_suggest")
 
 
@@ -4235,7 +4235,7 @@ def _run_model_pick(name: str, conversation, now: float) -> Optional[Result]:
         except Exception:                   # noqa: BLE001 - answered below either way
             pass
         return None if MP.arm_replay(conversation, now=now) else Result(
-            MODEL_PICK_OFF_SAID, "model_pick_off")
+            MODEL_PICK_OFF_SAID.format(big=MP.big_name()), "model_pick_off")
     # model_pick_switch: the carded road, the same one the chat's own preset
     # sentence takes. The card's own answer decides; nothing is assumed.
     try:
@@ -4247,12 +4247,13 @@ def _run_model_pick(name: str, conversation, now: float) -> Optional[Result]:
     if code in (200, 202) and out.get("ok") is True and not out.get("error"):
         if MP.arm_replay(conversation, now=now):
             return None
-        return Result("Switched to the 26B. " + MODEL_PICK_EXPIRED_SAID, "model_pick_switched")
+        return Result(f"Switched to {MP.big_name()}. " + MODEL_PICK_EXPIRED_SAID,
+                      "model_pick_switched")
     why = str(out.get("error") or "").strip()
-    said = "The switch to the 26B did not happen" + (f" ({why})." if why else ".")
+    said = f"The switch to {MP.big_name()} did not happen" + (f" ({why})." if why else ".")
     last = [o for o in _model_pick_options() if o[2].name != "model_pick_switch"]
     _CHOICES[conversation] = {"at": now, "options": last}
-    lines = [said + " Answer your message on the 9B instead?"]
+    lines = [said + f" Answer your message on {MP.quick_name()} instead?"]
     lines += [f"{i}. {label}" for i, (label, _d, _x) in enumerate(last, 1)]
     lines.append('Say the number, or "cancel".')
     return Result("\n".join(lines), "model_pick_suggest",
@@ -4262,7 +4263,7 @@ def _run_model_pick(name: str, conversation, now: float) -> Optional[Result]:
 
 MODEL_PICK_EXPIRED_SAID = ("That question is more than five minutes old, so send your "
                            "message again and I will answer it.")
-MODEL_PICK_OFF_SAID = ("Done. I will stop suggesting the 26B. You can turn suggestions "
+MODEL_PICK_OFF_SAID = ("Done. I will stop suggesting {big}. You can turn suggestions "
                        "back on in Settings, Limits.")
 
 

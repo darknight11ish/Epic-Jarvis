@@ -63,8 +63,12 @@ from dataclasses import dataclass
 from typing import Callable, Optional
 
 #: The two presets this feature moves between, by their ids in jarvis_presets.
-EVERYDAY = "agentic_vision"      # qwen3.5:9b, one card, 16,384
-BIG = "general"                  # gemma4:26b-a4b-it-qat, three cards, 32,768
+#: The quick model is WHATEVER the Everyday preset runs, and the big one whatever
+#: General runs: every sentence below names them from the preset's own model tag
+#: (short_name), so when the Everyday preset moves to another model (the owner
+#: picked Gemma 4 12B for it, 2026-12-13) auto-pick follows it with no change here.
+EVERYDAY = "agentic_vision"      # qwen3.5:9b today, one card
+BIG = "general"                  # gemma4:26b-a4b-it-qat today, three cards
 PAIR = (EVERYDAY, BIG)
 
 #: The rows in jarvis_limits.LIMITS. The file's table is `[model_pick]`.
@@ -75,6 +79,8 @@ KEY_EVERY = "model_pick_every_time"
 KEY_PIN = "model_pick_pin"
 KEY_IDLE = "model_pick_idle_minutes"
 
+#: 9 = the quick model (Everyday), 26 = the big model (General). The numbers are
+#: codes kept from the first build; the model each one means is the preset's own.
 PIN_CHOICES = (0, 9, 26)
 PIN_PRESET = {9: EVERYDAY, 26: BIG}
 IDLE_DEFAULT = 10
@@ -177,15 +183,19 @@ def idle_minutes() -> int:
 
 
 def pin_words(v) -> str:
-    return {0: "let Atlas choose", 9: "always the 9B (Everyday)",
-            26: "always the 26B (General)"}.get(int(v or 0), "let Atlas choose")
+    v = int(v or 0)
+    if v == 9:
+        return f"always {quick_name()} (Everyday)"
+    if v == 26:
+        return f"always {big_name()} (General)"
+    return "let Atlas choose"
 
 
 def idle_words(v) -> str:
     v = int(v or 0)
     if v == 0:
-        return "back to the 9B on the next quick request"
-    return f"back to the 9B after {v} minute{'s' if v != 1 else ''} with no requests"
+        return f"back to {quick_name()} on the next quick request"
+    return f"back to {quick_name()} after {v} minute{'s' if v != 1 else ''} with no requests"
 
 
 def active_preset() -> Optional[str]:
@@ -214,8 +224,36 @@ def preset_window(preset_id: str) -> int:
         return 0
 
 
+_SIZE = re.compile(r"(?<![a-z0-9.])(\d+(?:\.\d+)?)b(?![a-z0-9])", re.I)
+
+
+def size_of(model: str) -> str:
+    """'9B' from 'qwen3.5:9b', '26B' from 'gemma4:26b-a4b-it-qat', '12B' from
+    'gemma4:12b-it-qat'; '' when the tag names no size. Reads the part after
+    the colon first, so a family number ('qwen3.5', 'gemma4') is never taken."""
+    m = str(model or "").strip()
+    tag = m.split(":", 1)[1] if ":" in m else m
+    for part in (tag, m):
+        hit = _SIZE.search(part)
+        if hit:
+            return hit.group(1) + "B"
+    return ""
+
+
 def short_name(preset_id: str) -> str:
-    return {EVERYDAY: "the 9B", BIG: "the 26B"}.get(preset_id, "that model")
+    """'the 9B': the size of the model the preset runs NOW, from its own tag."""
+    size = size_of(preset_model(preset_id))
+    if size:
+        return f"the {size}"
+    return {EVERYDAY: "the quick model", BIG: "the big model"}.get(preset_id, "that model")
+
+
+def quick_name() -> str:
+    return short_name(EVERYDAY)
+
+
+def big_name() -> str:
+    return short_name(BIG)
 
 
 def load_words(preset_id: str) -> str:
@@ -282,7 +320,7 @@ def switch(target: str, *, apply: Optional[Callable[[str], tuple]] = None) -> tu
     Refuses unless auto-pick is on and the target is one of the two presets -
     the same check jarvis_presets.apply_for_model_pick makes again itself."""
     if target not in PAIR:
-        return False, "Auto-pick only moves between the 9B and the 26B."
+        return False, f"Auto-pick only moves between {quick_name()} and {big_name()}."
     if not auto_on():
         return False, "Auto-pick is off, so the model was not changed."
     with _LOCK:
@@ -309,7 +347,9 @@ def switch(target: str, *, apply: Optional[Callable[[str], tuple]] = None) -> tu
 #   Suggest only: the question, and the message it was about
 # --------------------------------------------------------------------------
 
-QUESTION = "This looks like a job for the 26B. Switch?"
+def question() -> str:
+    """The owner's own wording, with the big model's size as it is now."""
+    return f"This looks like a job for {big_name()}. Switch?"
 
 
 def should_suggest(text, conversation, *, now: Optional[float] = None,
@@ -337,14 +377,14 @@ def options_text() -> list:
     """(label, description) for the three answers, in order."""
     wait = load_words(BIG)
     return [
-        ("Switch to the 26B",
+        (f"Switch to {big_name()}",
          "Loads the General preset, then answers this message on it"
          + (f". Loading takes {wait}" if wait else "") + ". You approve the switch on a card."),
-        ("Answer on the 9B",
+        (f"Answer on {quick_name()}",
          "Answers this message now on the model already loaded."),
         ("Stop suggesting this",
-         "Turns these suggestions off and answers on the 9B. You can turn them "
-         "back on in Settings, Limits."),
+         f"Turns these suggestions off and answers on {quick_name()}. You can "
+         "turn them back on in Settings, Limits."),
     ]
 
 
@@ -419,13 +459,13 @@ def status_words() -> str:
         p = pin()
         if p:
             return f"Auto-pick is on and pinned: {pin_words(p)}."
-        back = ("back to the 9B on every quick request" if every_time_on()
+        back = (f"back to {quick_name()} on every quick request" if every_time_on()
                 else idle_words(idle_minutes()))
-        return ("Auto-pick is on: multi-step tasks move up to the 26B, and Atlas goes "
-                f"{back}.")
+        return (f"Auto-pick is on: multi-step tasks move up to {big_name()}, and "
+                f"Atlas goes {back}.")
     if sug:
-        return ("Auto-pick is off. Suggestions are on: on the 9B, Atlas asks before "
-                "a multi-step task whether to switch to the 26B.")
+        return (f"Auto-pick is off. Suggestions are on: on {quick_name()}, Atlas asks "
+                f"before a multi-step task whether to switch to {big_name()}.")
     return "Auto-pick and its suggestions are both off. Atlas keeps the model you chose."
 
 

@@ -293,8 +293,56 @@ def t_suggest_gating():
     check("the switch answer says it loads and asks on a card",
           "about 50 seconds" in MP.options_text()[0][1]
           and "card" in MP.options_text()[0][1], MP.options_text()[0])
-    check("the question is the owner's own wording", MP.QUESTION ==
+    check("the question is the owner's own wording", MP.question() ==
           "This looks like a job for the 26B. Switch?")
+
+
+def t_follows_the_presets_models():
+    """The owner picked Gemma 4 12B as auto-pick's quick model (2026-12-13).
+    Auto-pick moves by PRESET, so it follows whatever the Everyday preset runs;
+    every sentence names the size from that preset's own model tag."""
+    check("size from a plain tag", MP.size_of("qwen3.5:9b") == "9B")
+    check("size from a tag with more after it",
+          MP.size_of("gemma4:26b-a4b-it-qat") == "26B"
+          and MP.size_of("gemma4:12b-it-qat") == "12B")
+    check("a family number is never taken for the size",
+          MP.size_of("qwen3.5:4b") == "4B" and MP.size_of("gemma4:e4b") == "")
+    check("a tag with no colon", MP.size_of("qwen3-coder-30b-a3b-ud-q3-k-xl") == "30B")
+    check("no size: ''", MP.size_of("") == "" and MP.size_of("mystery") == "")
+    check("today: the 9B and the 26B, from the presets themselves",
+          (MP.quick_name(), MP.big_name()) == ("the 9B", "the 26B"),
+          (MP.quick_name(), MP.big_name()))
+    real = MP.preset_model
+    try:
+        MP.preset_model = lambda pid: {MP.EVERYDAY: "gemma4:12b-it-qat",
+                                       MP.BIG: "gemma4:26b-a4b-it-qat"}.get(pid, "")
+        labels = [label for label, _d in MP.options_text()]
+        check("Everyday on Gemma 4 12B: the answers say the 12B",
+              labels[1] == "Answer on the 12B", labels)
+        check("...the pin and the return time too",
+              MP.pin_words(9) == "always the 12B (Everyday)"
+              and MP.idle_words(10) == "back to the 12B after 10 minutes with no requests",
+              (MP.pin_words(9), MP.idle_words(10)))
+        settings(auto=True)
+        check("...and the status line", "back to the 12B" in MP.status_words(),
+              MP.status_words())
+        settings()
+        check("...and the Limits row's own words follow it",
+              LIM_says("model_pick_pin", 9) == "always the 12B (Everyday)",
+              LIM_says("model_pick_pin", 9))
+        MP.preset_model = lambda pid: ""
+        check("no model known: plain words, never a wrong size",
+              (MP.quick_name(), MP.big_name()) == ("the quick model", "the big model"))
+    finally:
+        MP.preset_model = real
+    check("the move itself is by preset: the quick target is Everyday's id",
+          MP.PIN_PRESET[9] == MP.EVERYDAY and MP.PIN_PRESET[26] == MP.BIG)
+
+
+def LIM_says(key, value):
+    import jarvis_limits as LIM
+    row = next(r for r in LIM.LIMITS if r.key == key)
+    return row.says(value)
 
 
 def t_replay():
@@ -427,7 +475,7 @@ def main() -> int:
     for t in (t_classify, t_shipped_defaults,
               t_turning_auto_on_is_one_card_and_off_is_at_once, t_plan, t_switch,
               t_preset_road_checks_again, t_suggest_gating, t_replay, t_quick_answers,
-              t_agent):
+              t_agent, t_follows_the_presets_models):
         try:
             t()
         except Exception as exc:                        # noqa: BLE001 - reported

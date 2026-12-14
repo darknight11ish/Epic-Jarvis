@@ -24361,7 +24361,7 @@ no-second-copy reason as the numbers below):
 | `model_pick_suggest` | whether Atlas, on the 9B (Everyday), asks "This looks like a job for the 26B. Switch?" before a multi-step task (`[model_pick].suggest`, off by default; at most once in 10 minutes; the switch itself is the ordinary `switch_model` card; section 123.5) | neither direction asks - it only asks | both |
 | `model_pick_auto` | whether Atlas moves between the 9B (Everyday) and the 26B (General) by itself: up for a multi-step task, back after the return time (`[model_pick].auto`, off by default; never on a Live, crisis or picture turn; section 123.5) | turning it ON (one `raise_a_limit` card, which approves the switches; each switch pauses the answer while the model loads) | both |
 | `model_pick_every_time` | auto-pick's "switch every time" mode: a quick request on the 26B goes straight back to the 9B, whatever the return time says (`[model_pick].every_time`, off by default) | neither direction asks - auto-pick's own card already approved the switches | both |
-| `model_pick_pin` | auto-pick's override: 0 lets Atlas choose, 9 always the 9B, 26 always the 26B (`[model_pick].pin`) | neither direction asks - auto-pick's own card already approved the switches | both |
+| `model_pick_pin` | auto-pick's override: 0 lets Atlas choose, 9 always the quick model (Everyday's, the 9B today), 26 always the big model (General's, the 26B today) (`[model_pick].pin`) | neither direction asks - auto-pick's own card already approved the switches | both |
 | `model_pick_idle_minutes` | how long the 26B stays after the last request before a quick request goes back to the 9B: 0, 5, 10, 30 or 60 minutes, 10 by default; 0 goes back on the very next quick request (`[model_pick].idle_minutes`) | neither direction asks | both |
 | `jobs_per_tick` | how much Jarvis gets on with at once | neither direction asks | desktop, and the route itself refuses another device |
 | `watch_star_jump` | what counts as news from a watched project | neither direction asks | desktop |
@@ -24591,6 +24591,18 @@ holds both; its four settings are the `[model_pick]` rows in the table above,
 and the settings registry reads them out by chat and voice ("turn on model
 auto-pick", "set the auto-pick pin to the 26B", "set the auto-pick return
 time to 30 minutes", "turn on switching every time"), with Undo. Both modes ship OFF.
+
+* **Which models.** Auto-pick moves between two PRESETS, Everyday
+  (`agentic_vision`) and General, never two model names. The quick model is
+  whatever Everyday runs and the big one whatever General runs (qwen3.5:9b and
+  gemma4:26b-a4b-it-qat when this was built). Every sentence it says, and the
+  Limits rows' own words, name the size from the preset's own model tag
+  (`jarvis_model_pick.size_of`), so when the Everyday preset moves to another
+  model - the owner picked Gemma 4 12B as "auto-pick's quick model" on
+  2026-12-13 - auto-pick follows it with no change here. The pin's stored
+  values stay 0, 9 and 26: 9 means the quick model and 26 the big one, and "pin
+  it to the quick model" or "the big model" work by chat and voice as well as
+  "the 9B" and "the 26B".
 
 * **What counts as multi-step.** Words only, never a model: two or more asks
   in one message (the same splitter the chat's own "and then" uses), a
