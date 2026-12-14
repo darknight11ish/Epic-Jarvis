@@ -237,7 +237,7 @@ pub fn start_voice_sample(
     // so they cannot deadlock.
     if talk.busy() {
         return Err(
-            "The Jarvis bar's talk button is using the microphone. Let go of it first.".to_string(),
+            "The Atlas bar's talk button is using the microphone. Let go of it first.".to_string(),
         );
     }
     if state.recording() {

@@ -188,7 +188,7 @@ if (!K) {
     const s = await shown();
     assert.equal(s.driven, "ready", "the frame never marked itself as driven");
     assert.ok(s.css >= 28 && s.css <= 64, `the face is drawn at ${s.css} CSS px`);
-    assert.ok(/^Jarvis (is|isn't)/.test(String(s.label)), `the picture has no spoken label: ${s.label}`);
+    assert.ok(/^Atlas (is|isn't)/.test(String(s.label)), `the picture has no spoken label: ${s.label}`);
     assert.equal(errors.length, 0, `the frame logged errors: ${errors.join(" | ")}`);
   });
 

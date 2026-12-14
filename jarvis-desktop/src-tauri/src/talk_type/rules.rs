@@ -67,10 +67,10 @@ pub(crate) const MIC_WAKE: &str = "Atlas is listening for \"hey Atlas\", and bot
      the microphone at once. Turn listening off in the Jarvis bar, then try again.";
 /// Jarvis Live has the microphone - also while it is closed for a pause, so
 /// a pause ending never finds talk-to-type holding it (the 2026-09-28 audit).
-pub(crate) const MIC_LIVE: &str = "Jarvis Live is using the microphone. End Live first, or \
-     just talk to Jarvis.";
+pub(crate) const MIC_LIVE: &str = "Atlas Live is using the microphone. End Live first, or \
+     just talk to Atlas.";
 pub(crate) const MIC_TALK: &str =
-    "The Jarvis bar's talk button is using the microphone. Let go of it first.";
+    "The Atlas bar's talk button is using the microphone. Let go of it first.";
 pub(crate) const NOT_YOU: &str = "That did not sound like you, so nothing was typed.";
 pub(crate) const NOTHING_HEARD: &str = "Nothing was heard, so nothing was typed.";
 pub(crate) const NO_WORDS: &str =
