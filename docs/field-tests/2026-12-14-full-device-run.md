@@ -34,7 +34,7 @@ The owner wants as little of this session's usage as possible, so:
    card, earbuds, a microphone), not once per row.
 6. **Report once per block** to the channel, in a few lines: counts and every FAIL.
 
-Rough length: about 4 hours in all, setup and cleanup included. Blocks A to E are the ones
+Rough length: about 4 and a half hours in all, setup and cleanup included. Blocks A to E are the ones
 used most; if the run has to stop early, stop after a whole block.
 
 ## The pull requests this run needs
@@ -64,7 +64,8 @@ phone's "Hey Atlas" can start without the PC) and #2077 (six Live settings by as
 | #2127 | PC update from the phone: the updater outlives Atlas closing | I1 |
 | #2116 | Live goes first (off by default) | F9 (optional) |
 | not opened yet | Waiting model read into memory ahead of a swap (thread "Move Atlas small jobs off GPUs") | F7 |
-| not started yet | The phone working on its own when the PC is off | H5 |
+| #2131 | Phone tools with the PC off: timers, alarms, reminders and notes go to the phone's own apps | H5, H8 |
+| #2132 | Talking to the phone with the PC off: the talk button, Android's offline speech, answers read aloud | H6, H8 |
 | not built yet | "Listen to your documents" | none yet |
 
 ## Block 0: setup (about 20 minutes)
@@ -197,7 +198,7 @@ Set `[deep_research] enabled = "on"` (web search must be on too) for this block 
 
 Set `[deep_research] enabled` back to the snapshot.
 
-## Block H: the phone without the PC (about 20 minutes)
+## Block H: the phone without the PC (about 40 minutes)
 
 End the battery soak (J1) before this block.
 
@@ -207,7 +208,17 @@ End the battery soak (J1) before this block.
 | H2 | With Local AI on, stop Atlas on the PC (or take the PC off the network). Type a question on the phone. | Answered by the phone's model, starting with a note that it came from the phone, with no memory, files or tools. | Seconds ___ | none | NOT RUN |
 | H3 | With the PC still off, say "Hey Atlas, what time is it". | Write what the phone does: keeps listening, or stops and says why. No clip is sent anywhere, and no voice answer is expected yet. | ___ | #2063 (merged) | NOT RUN |
 | H4 | Start the PC again. | The phone reconnects by itself and normal chat works. | Seconds to reconnect ___ | none | NOT RUN |
-| H5 | Rows from the "phone works on its own" work go here when that work lands. | | | not started | NOT RUN |
+| H5 | PC still off. Run rows T1 to T5 of [`2026-12-14-phone-tools-pc-off.md`](2026-12-14-phone-tools-pc-off.md) (timer, alarm, reminder, note, turning phone tools off). Write the results on that page. | As that page says for each row. After T5, say `turn on phone tools` so H8 can run. | As that page asks | #2131 installed on the phone | NOT RUN |
+| H6 | PC still off. Run rows F1 to F6 and F8 of [`2026-12-14-phone-speech-pc-off.md`](2026-12-14-phone-speech-pc-off.md) (talk button, note by voice, locked phone, offline speech pack, Local AI answer read aloud, airplane mode, Atlas's speech model setting). Write the results on that page. If F4 finds the offline speech pack missing, **You** decide whether to install it; it is not installed without asking. | As that page says. After F6, airplane mode off. After F8, the speech setting back as it was. | As that page asks | #2132 installed on the phone | NOT RUN |
+| H7 | With #2132 installed, H3's answer changes: the phone may answer by itself. If H3 already ran, note here whether it matched the speech page's F3. | Both pages agree on what the locked phone does with the PC off. | ___ | #2132 | NOT RUN |
+| H8 | After H4 (the PC is back): run T6 and T7 of the phone-tools page and F7 of the phone-speech page. T7 needs the link to show connected while Atlas on the PC is stopped; follow that page's own setup. | As those pages say: with the PC up, the PC does the work, and the phone only steps in when the PC fails to answer. | As those pages ask | #2131, #2132 | NOT RUN |
+
+Those two pages name their rows T1 to T7 and F1 to F8. Those names clash with this page's
+block F and with the overnight-tidy page's T rows, so in the report always write the page with
+the row, for example "phone-tools T3".
+
+Run order in this block: H1, H2, H3, H5, H6, H7, H4, H8. Skip H5, H6 and H8's rows from a page
+whose pull request is not in the installed phone app, and write SKIPPED-NOT-MERGED.
 
 ## Block I: updates (about 15 minutes)
 
@@ -247,7 +258,9 @@ copying the backup over the live files.
    active model preset: all as in the snapshot.
 3. Delete the test leftovers: the 12-minute timer, the milk item, the "garden redesign"
    project, the Logseq and notes test lines, the imported Local AI model if the owner did not
-   have one before, and nothing for the taxes folder (B9's card was denied).
+   have one before, and nothing for the taxes folder (B9's card was denied). On the phone:
+   the H5/H8 timers and alarm in the Clock app, and the "field test note" and "field test
+   speech" phone notes. Phone tools on, the speech setting as found, airplane mode off.
 4. **Delete the test speaker profile.** Then run the readiness check again and confirm the
    owner's own voice print is still there.
 5. "Listen on this phone" exactly as in the snapshot.
