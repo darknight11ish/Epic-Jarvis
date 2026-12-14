@@ -34,7 +34,7 @@ The owner wants as little of this session's usage as possible, so:
    card, earbuds, a microphone), not once per row.
 6. **Report once per block** to the channel, in a few lines: counts and every FAIL.
 
-Rough length: about 5 and a half hours in all, setup and cleanup included. Blocks A to E
+Rough length: about 6 hours in all, setup and cleanup included. Blocks A to E
 are the ones used most; if the run has to stop early, stop after a whole block.
 
 ## Keeping this page current: only tests that count
@@ -59,21 +59,18 @@ version actually installed, and this page is updated each time a new version is 
 4. **Highest value first.** Atlas Live and voice lead (blocks A, B, P), then the rest in the
    order below.
 
-### Where things stand (2026-12-14 07:55 UTC)
+### Where things stand (2026-12-14 08:00 UTC, from the version ledger)
 
 | | PC program | Phone app |
 |---|---|---|
-| Last known installed | 0.2.830 (its last update did not finish) | not written down yet: row 0.1 records it |
-| Newest published | 0.2.888, from main at d715d16 (published 2026-12-14 07:40) | 0.2.6501 (published 2026-12-13 21:42) |
+| Installed | not confirmed: the build from 2026-12-13 12:28 PM PT, or 0.2.888 if the update ran after 11:40 PM PT. Row 0.1 records it. | not confirmed: row 0.1 records it |
+| Newest finished build | 0.2.888 (2026-12-13 11:40 PM PT, last pull request #2088) | the phone download says 0.2.6501, built 2026-12-13 21:42 UTC, but names an October commit, so how new phone changes reach the phone is not confirmed yet |
 | Pull requests this run needs that are merged | none yet | none yet |
 
-So today a run on 0.2.888 can only do the rows whose Needs column says none or merged; every
-other row is `SKIPPED-NOT-MERGED` until its pull request merges and a new version is
-installed. 0.2.888 also carries changes merged since 0.2.830 that were never driven on a
-device, such as "Hey Atlas" while the PC is off (#2063, row H3), the "heard you" sign on the
-desktop (#2062), notification Approve opening the card first (#2091), the File Guardian
-fix (#2088), the "Kept quiet" memory list (#2087), reminder sounds in the chosen personality
-and the tougher crisis check. Rows for those are added from the ledger when it lists them.
+So a run today can only do the rows whose Needs column says none or merged, plus block N
+below; every other row is `SKIPPED-NOT-MERGED` until its pull request merges and a new
+version is installed. #2129, #2127, #2128 and #2137 now travel together in the batch pull
+request #2143; when it merges, their rows open together.
 
 ## The pull requests this run needs
 
@@ -195,6 +192,34 @@ this block): its tone in a few words, the measures, and any wrong action, missed
 refusal. A personality that changes **whether** a command is done (P2 to P5) is a FAIL; a
 difference in tone, length or speed is a finding, not a FAIL. Put the personality and
 voice back to the 0.4 snapshot at the end (cleanup step 2).
+
+## Block N: changes in 0.2.888 never driven on a device (about 20 minutes)
+
+From the version ledger: merged into 0.2.888 and not in the 12:28 PM build. Run this block
+only if row 0.2 installed 0.2.888 or newer and the PC had the older build before; if the PC
+already had 0.2.888 and these were driven since, skip them. Changes with no visible effect
+(#2086, #2089, #2110) get no row. Some changes are already covered elsewhere: Live timings by
+asking (#2077) is C1, "Hey Atlas" with the PC off (#2063) is H3, refusing a banking app
+(#2037) is D1's run of C11, the tool phrases (#2008) are B1 to B3, and "heard you" on the
+desktop (#2062) is K2.
+
+| # | Do this | Pass | Needs | Result |
+|---|---|---|---|---|
+| N1 | Force-stop the phone app, then open it; do it 3 times. | It opens to Home each time. | Seconds to Home ___ (no baseline: write it down for next time) | #2029 (merged) | NOT RUN |
+| N2 | Make a to-do, then tick it off, with the face on screen. | The face gives a small cheer. | #2035 (merged) | NOT RUN |
+| N3 | Phone chat: ask a long question, then cancel the reply while it streams. | The reply stops; no spinner stays stuck; the next question works. | #2068 (merged) | NOT RUN |
+| N4 | Trigger any card (for example "Open Spotify" in D1), then press Approve **in the phone notification**. | The card opens first; nothing is approved from the notification alone. **Deny** it in the card unless the row it belongs to says approve. | #2091 (merged) | NOT RUN |
+| N5 | Phone chat: "log a workout: 20 minute walk", then "how's my workout progress?" | The workout is saved and the progress answer mentions it. Delete it in cleanup. | #2099 (merged) | NOT RUN |
+| N6 | PC: Settings, model presets. | Fast and Agentic + Vision show 196,608 as their window. | #2084 (merged) | NOT RUN |
+| N7 | Copy a short line on the PC, press the clipboard push button, and look at the phone's holding slot. | The line arrives on the phone. | #2002 (merged) | NOT RUN |
+| N8 | Start a long background job (G1's research works), and read the floating progress box on the PC. | It names the job, not "A background job". | #2095 (merged) | NOT RUN |
+| N9 | Memory on the PC and on the phone. | Both show the "Kept quiet" list with "Bring it up again", and saved facts show "Your words". Change nothing. | #2087 (merged) | NOT RUN |
+| N10 | Upload the same small file from the phone twice. | Both copies are kept; neither overwrites the other. Delete both in cleanup. | #2088 (merged) | NOT RUN |
+| N11 | Optional, only with the owner's yes, because it really changes Atlas's tools: "update my tools", then undo it with the card. **You** approve both. | It says what changed, and the undo puts the saved versions back. | #2092 (merged) | NOT RUN |
+
+Not in this run: the phone answering job notices and NFC tags (#2078) needs a job notice to
+arrive and a tag to tap, and "forget the last hour" (#2085) really forgets, so it waits for
+the owner to ask for it.
 
 ## Block C: changing settings by voice in Live (about 10 minutes)
 
@@ -369,7 +394,8 @@ copying the backup over the live files.
    owner's own voice print is still there.
 5. "Listen on this phone" exactly as in the snapshot.
    The live activity panel's two settings, Floating Jarvis mode, App lock and Home's tabs row,
-   as in the snapshot too. Personality and voice as in the snapshot. Delete P2's timers.
+   as in the snapshot too. Personality and voice as in the snapshot. Delete P2's timers, N2's to-do,
+   N5's workout and N10's two uploads.
 6. `/api/pending` is 0: no card left waiting.
 7. Phone: plugged in or not as found, wireless debugging and developer options as found,
    screen timeout as found.
