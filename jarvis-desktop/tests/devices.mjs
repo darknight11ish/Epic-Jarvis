@@ -383,6 +383,38 @@ await check("battery: a phone's charge is on its row, and a phone that has not s
   assert.equal(words.batteryLine({ percent: 9, charging: false, at: 0 }, 600), "Battery 9%, 10 minutes ago");
 });
 
+await check("clipboard: nothing is sent or copied by itself, and each button does exactly one thing", async () => {
+  const page = await open({ devices: { list: list(), clip: { held: { from: "Garden phone", text: "hello" }, sent: 0, copied: 0, cleared: 0 } } });
+  await page.waitForTimeout(500);
+  const words = await import("../src/devices-words.js");
+  const quiet = await page.evaluate(() => ({ ...window.__devices.clip }));
+  const line = await page.locator("#dv-clip-held-words").innerText();
+  const textHiddenAtFirst = await page.locator("#dv-clip-text").isHidden();
+  await page.locator("#dv-clip-show").click();
+  await page.waitForTimeout(300);
+  const shown = await page.locator("#dv-clip-text").innerText();
+  await page.locator("#dv-clip-send").click();
+  await page.waitForTimeout(300);
+  const sentSaid = await page.locator("#dv-clip-status").innerText();
+  await page.locator("#dv-clip-copy").click();
+  await page.waitForTimeout(300);
+  await page.locator("#dv-clip-clear").click();
+  await page.waitForTimeout(400);
+  const end = await page.evaluate(() => ({ ...window.__devices.clip, heldGone: window.__devices.clip.held === null }));
+  const heldHidden = await page.locator("#dv-clip-held").isHidden();
+  await page.close();
+  assert.equal(quiet.sent + quiet.copied + quiet.cleared, 0, "opening the page must send, copy and clear nothing");
+  assert.equal(line, words.clipHeldLine({ has: true, chars: 5, from: "Garden phone" }));
+  assert.ok(textHiddenAtFirst, "the text is hidden until Show");
+  assert.equal(shown, "hello");
+  assert.equal(sentSaid, words.CLIP_SENT);
+  assert.equal(end.sent, 1);
+  assert.equal(end.copied, 1);
+  assert.equal(end.cleared, 1);
+  assert.ok(heldHidden && end.heldGone, "after Forget it nothing is shown");
+  assert.equal(words.clipHeldLine({ has: false }), "");
+});
+
 await check("naming a device: a refusal is the PC's own sentence, and no page error", async () => {
   const page = await open({ devices: { list: list() } });
   await page.waitForTimeout(400);

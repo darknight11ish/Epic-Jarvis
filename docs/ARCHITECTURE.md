@@ -679,8 +679,10 @@ follows from it, and the one the next change must keep:
   (`jarvis_agent._off_tool_lines`); "Jarvis cannot send email" is false.
 - **Three of the six have no card to raise, and the answer names the real
   door** - driven by the owner's own words, never guessed from the model's
-  answer: a single saved fact is forgotten on the Memory screen's own Forget
-  (2026-09-24 decision; there is no tool that forgets one fact); the phone's
+  answer: a single saved fact is forgotten on the Memory screen's own Forget,
+  or from chat and Atlas Live with "forget that ..." (2026-12-13: the quick
+  path `jarvis_quick._run_forget_fact` finds the fact and raises ONE
+  `memory_manage` card; the model still has no tool that forgets); the phone's
   "Read out answers that use what Jarvis remembers" is a **phone-local** switch
   (§8, one-sided on purpose), so this PC cannot change it and no card exists for
   it; and a skill pack or plugin is a file or folder ON THIS PC - there is no
@@ -2117,6 +2119,15 @@ was kept (docs/MEMORY-SCOREBOARD.md):
   place `retire()` reads which card is being accepted (`_tidy_ending`: the
   `tidy_cards` row of the proposal in state `accepting`). A Forget from a
   list stays a Forget.
+  Its last step (2026-12-12, `playbook_half`) proposes playbook notes
+  (`jarvis_playbook.py`): only when `[learning] playbook` is on (off by
+  default), at most five a night, one per correction that has a wanted
+  answer, stored as tables inside `corrections.db`. A note is never used
+  until the owner keeps it in chat AND a passing regression run is recorded
+  for exactly the kept set (`tools/tool_eval/playbook_gate.py`); matching
+  needs the same intent and route plus shared key words, and a note is shown
+  only inside a `---PLAYBOOK---` reference block, never as an instruction.
+  Not yet read by the agent's prompt (decisions.d, 2026-12-12).
 - **"Facts this chat taught"** (`GET /api/memory/conversation-facts`): a
   read of the facts in use whose meta names that conversation, for
   History's Delete to offer forgetting them - none ticked, then the usual
@@ -3092,6 +3103,20 @@ backend routes, in both directions; the rest are listed here only.
   for every real action is unchanged. It is send-only: no reply is read, and approving never happens by
   text. A "commands back" step is not built and needs the owner's go-ahead first. Settings screens for
   it in both apps would land together, not one side first.
+- **Replying to Atlas from a notification is phone-only** (2026-12-12). A finished job's notice on
+  the phone has a Reply box (`net/NotificationReply.kt`, `ScheduleNotifier.replyAction`): the words go
+  to Atlas as a typed chat message, with the notice's title before it tagged "shared", and the notice
+  then says whether it was sent - never Atlas's answer, which stays in the app. It is offered only when
+  the notice is not hidden (App lock, "Hide memory lists", no secure lock), needs the phone unlocked
+  before it runs, and is a chat message, never an answer to a card. The desktop has no such box on
+  purpose: its quick bar is one key away (Alt+Space) on the same screen as the toast, so a reply box
+  in a Windows toast would be a second chat entry for no gain.
+
+- **NFC tags and automation-app triggers are phone-only** (2026-12-12). A tag holding
+  `atlas://do/<name>`, or an intent from Tasker and the like, makes the phone app do one of seven
+  safe things it already does from a shortcut or the widget (`AtlasTriggers.kt`,
+  docs/PHONE-NFC-AND-AUTOMATION.md). The PC has no NFC reader, and its own automation route is the
+  quick bar and the existing local API, so there is nothing to mirror.
 - **Naming the microphone "Hey Atlas" hears you on is phone-only** (2026-12-12). Under "Listen on
   this phone" a line says whether Android routed the wake recorder to the phone's own microphone,
   a wired or USB headset, or a Bluetooth headset (`voice/WakeMic.kt`). It only names the route; the
@@ -3103,6 +3128,13 @@ backend routes, in both directions; the rest are listed here only.
   always-open phone microphone are phone things; the PC listens from the wall. The PC's own wake
   word has no such counter yet - its false wake-ups are counted by hand (field test B23/W12).
   Whole numbers only, kept on the phone, never audio or words, never sent.
+- **The clipboard push is two buttons that meet in a holding slot** (2026-12-12). The phone presses
+  "Send my clipboard to the PC" (`POST /api/clip/push`) and the PC presses "Send my clipboard to my
+  phone" (`POST /api/clip/send`); each side's text waits in memory for ten minutes and is copied only
+  when a person presses Copy on the receiving device, so a stolen key can never swap what you paste.
+  The desktop reads what a phone sent from `/api/clip/held` (PC only) and the phone reads what the PC
+  sent from `/api/clip/inbox`; each app calls only its own half on purpose. Not a synced clipboard.
+
 - **Battery both ways: the phone reports and asks, the desktop only reads** (2026-12-12). The phone
   sends `POST /api/devices/battery` (a whole number and charging or not, on app open) and reads
   `GET /api/pc/battery`; the desktop IS the PC, so it shows each phone's charge from the `battery`
@@ -3133,6 +3165,19 @@ backend routes, in both directions; the rest are listed here only.
   flags is not saved. Both apps reach it by chat and show the card; the job helper's screens are
   step 4 of the build order, in both apps together, so this is "not built yet in either".
 
+- **Deep research is a chat phrase with two approval cards, and has no screen in either app
+  yet** (2026-12-12). "Deep research: <question>" (or "research <question> in depth") has the
+  local model plan up to four sets of search words, raises ONE `deep_research_search` card that
+  prints every set in full, runs them through the owner's own web search provider
+  (`jarvis_search.run`, so the web search switch and its key rules apply), then raises ONE
+  `deep_research_read` card listing up to five https page addresses (at most two per website,
+  never a private address) before any is read. `jarvis_deep_research.py` makes one guarded GET
+  of each, and the local model writes the report as JSON; every point must quote its page, and a
+  quote that is not on the page is dropped and counted. With no checked point there is no
+  summary. Only the search words and the addresses leave the PC; it refuses while Lockdown is on
+  or a chat is private; nothing is written to disk. The phone and the desktop reach it the same
+  way, by the chat phrase, and both apps already show every approval card, so there is nothing
+  one-sided. On unless `[deep_research] enabled` is "off".
 - **Reading a job page is a chat phrase with one approval card, and has no screen in either
   app yet** (2026-12-11). "Read this job page: <https address>" raises ONE `job_page_read`
   card (tier "ask", one page per card, the address in full, nothing fetched before the yes)
@@ -6134,6 +6179,23 @@ loosening still asks for the fingerprint or PIN first (`MainActivity.changeSecur
 What does **not** carry a change: the HUD window's chat (a vendored page that reads no
 route keys) and Live's stream mode (off by default, no route header) - the Jarvis bar
 and ordinary Live turns do.
+
+**"Listen while my PC is off" is the phone's alone, on purpose** (the owner's
+answer of 2026-12-13: *"Make this a setting too Hey Atlas on the phone with the
+PC off: yes"*). One phone switch, ON by default, decides whether "Listen on this
+phone" may START while the PC cannot be reached (`WakeRules.mayStart`): it may
+only when "Hey Atlas" was ON the last time the PC answered (remembered on the
+phone as `wake_last_on`, with that answer's threshold), so an outage never
+overrides a switch the owner turned off. It changes when the microphone may run,
+never what leaves the phone: `WakeRules.mayPost` still refuses every clip until
+the PC answers, the notification says so (`OUTAGE_LISTENING`), and the PC's own
+"off" still stops it. It is set from the Settings -> Voice switch, by a typed
+sentence and by voice or Live (`voice/WakeAwayCommand.kt`, answered on the phone
+the way `ReadMemoriesCommand` is, because it must work with the PC away and a
+model answer must never toggle it). **The desktop gets no copy**: its listener
+runs on the PC itself, so "while my PC is off" has no meaning there. No route,
+no card: nothing is sent and nothing on the PC changes.
+
 
 ## 9. Where the backend lives
 

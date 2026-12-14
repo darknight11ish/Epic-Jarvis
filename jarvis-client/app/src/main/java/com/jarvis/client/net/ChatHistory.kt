@@ -71,6 +71,15 @@ import kotlinx.serialization.json.put
  * so ~4,500), leaving ~2,000 tokens spare. And at most [MAX_EXCHANGES] = 10
  * question-and-answer pairs, whatever their size.
  *
+ * WHAT IS TRUE NOW (checked 2026-12-13). The budget above is the one these
+ * limits were set by. Today the PC's everyday lane runs at 196,608 tokens
+ * (`scripts/start-lane.ps1 -ContextLength`), and the full tool list is 99
+ * tools, 83,367 characters of JSON, about 27,700 tokens - not the 13 tools
+ * and 2,600 above. The limits still fit comfortably; they are only far
+ * smaller than the window allows. Raising them is the owner's decision
+ * (context-size review, weak spot 3), so they are unchanged, and the
+ * desktop's `chat-history.js` says the same.
+ *
  * WHY IT DROPS SEVERAL AT ONCE. The model keeps what it has already read
  * (Ollama's prompt cache) as long as the start of the prompt has not changed.
  * Dropping the single oldest pair on every turn would change the start every

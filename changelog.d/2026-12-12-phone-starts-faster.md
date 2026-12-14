@@ -1,0 +1,1 @@
+- **The phone app should open faster after its first launch:** it now carries a start-up profile, a list of its own screens, face and connection code that Android compiles ahead of time in the background, so later launches skip the slow warm-up. Not yet measured on a phone; on GrapheneOS, which already compiles every app fully, it changes nothing.

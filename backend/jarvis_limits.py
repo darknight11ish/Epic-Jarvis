@@ -426,7 +426,7 @@ def _finish_pause_says(v) -> str:
     the key `jarvis_live.live_limits()` already reads (`[live].max_pause_ms`)."""
     secs = int(v) / 1000.0
     text = f"{secs:.2f}".rstrip("0").rstrip(".")
-    return f"wait up to {text} second{'' if text == '1' else 's'} for you to finish"
+    return f"{text} second{'' if text == '1' else 's'}"
 
 
 def _voice_card_says(v) -> str:

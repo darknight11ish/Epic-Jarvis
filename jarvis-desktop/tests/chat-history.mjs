@@ -206,6 +206,11 @@ check("the budget arithmetic in the header still adds up", () => {
   // 3,000. History at 3 chars/token must fit.
   const room = 196608 - 2048 - 2000 - 1000 - 7500 - 3000;
   assert.ok(MAX_CHARS / 3 <= room);
+  // And today's (2026-12-13): the everyday lane's 196,608 window minus the
+  // same answer, system, facts and question, and the full ~27,700-token tool
+  // list. History still fits, with a great deal to spare.
+  const roomNow = 196608 - 2048 - 250 - 400 - 27700 - 3000;
+  assert.ok(MAX_CHARS / 3 <= roomNow);
   assert.ok(KEEP_CHARS < MAX_CHARS && KEEP_EXCHANGES < MAX_EXCHANGES);
 });
 

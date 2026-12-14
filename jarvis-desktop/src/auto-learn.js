@@ -490,6 +490,60 @@ export function readAuto(answer, status = null) {
         // Memory idea 4 (I10): "YYYY-MM-DD" when the owner's own words gave
         // the day it became true ("moved to Leeds in 2021"), else "".
         trueFrom: text(f.true_from),
+        // 2026-12-13: the owner's own words this fact was learned from
+        // ("Your words"), when the PC kept them - "" otherwise - and whether
+        // the owner asked Atlas not to bring it up ("Kept quiet").
+        said: text(f.said).trim(),
+        quiet: f.quiet === true,
+      })),
+  };
+}
+
+/* "Your words" and "Kept quiet" (2026-12-13; JARVIS-API.md section 19).
+ * The phone says the same words. */
+export const SAID_LABEL = "Your words";
+/** `Your words: "..."` under a fact, or "" when the PC kept no words or they
+ *  are the fact itself, word for word (nothing new to show). */
+export function saidLine(f) {
+  const said = f && typeof f.said === "string" ? f.said.trim() : "";
+  if (!said || said === String((f && f.text) || "").trim()) return "";
+  return `${SAID_LABEL}: \u201c${said}\u201d`;
+}
+export const QUIET_MARK = "Kept quiet";
+export const QUIET_MARK_TITLE =
+  "You asked Atlas not to bring this up. It uses it only when your question mentions it.";
+export const UNQUIET_LABEL = "Bring it up again";
+export const UNQUIET_TITLE =
+  "Let Atlas use this whenever it helps, not only when your question mentions it.";
+export const UNQUIET_DONE = "Done. Atlas can bring this up again when it helps.";
+export const QUIET_LIST_TITLE = "Kept quiet";
+export const QUIET_LIST_NOTE =
+  "Facts you asked Atlas not to bring up. It uses them only when your question mentions them.";
+export const QUIET_EMPTY = "Nothing is kept quiet.";
+export const QUIET_MISSING = "Your PC's Atlas cannot list these yet.";
+
+/**
+ * `GET /api/memory/auto?quiet=1` (brain_memory_auto_list with quiet: true).
+ * Only an answer that says `quiet_list: true` is the "Kept quiet" list: an
+ * older PC ignores `quiet=1` and sends the ordinary list, which must never
+ * be shown as quiet. `hidden` is Windows Hello holding the list back.
+ */
+export function readQuiet(answer) {
+  const a = answer && typeof answer === "object" ? answer : {};
+  const available = a.available !== false && a.quiet_list === true;
+  const list = available && Array.isArray(a.facts) ? a.facts : [];
+  return {
+    available,
+    hidden: available && a.hidden === true,
+    hiddenCount: num(a.hidden_count) ?? 0,
+    facts: list
+      .filter((f) => f && Number.isInteger(f.id))
+      .map((f) => ({
+        id: f.id,
+        text: text(f.text),
+        savedAt: num(f.saved_at),
+        said: text(f.said).trim(),
+        quiet: true,
       })),
   };
 }

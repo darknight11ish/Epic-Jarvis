@@ -148,17 +148,24 @@ changes nothing at all. No new gate action, no tier row, no second card: the
 `switch_to` (which would raise a second one, and whose smoke test runs on a
 single-card lane). Nothing in this module answers a card or approves anything.
 
-WHERE IT RUNS. Windows only: `schtasks` and a Windows Task Scheduler. Off
-Windows every answer says so in words (`_host_reason`) rather than failing.
+WHERE IT RUNS. Windows: `schtasks` and a Windows Task Scheduler. Linux
+(2026-12-12): one systemd USER unit per lane, `atlas-ollama-<key>.service`,
+written by `scripts/install-atlas-linux.sh --lanes`, and `systemctl --user`
+in place of `schtasks` - the same three reads and one start, the same refusal
+to guess (`_LINUX_UNIT_DIR` is the only place a unit is looked for, and only
+the names in LANES are ever started). A Linux PC without those units, and any
+other system, says so in words (`_host_reason`) rather than failing.
 
 Standard library only, no third-party package, no network beyond 127.0.0.1.
-It runs one external program (`schtasks`), never a shell, always as argv.
+It runs one external program - `schtasks` on Windows, `systemctl --user` on
+Linux - never a shell, always as argv.
 """
 from __future__ import annotations
 
 import csv
 import json
 import os
+import sys
 import socket
 import subprocess
 import tempfile
@@ -1357,21 +1364,61 @@ def target(lanes=None, *, url: Optional[str] = None) -> Optional[Lane]:
 #   This PC's own tasks
 # ---------------------------------------------------------------------------
 
-def _run(argv: list, timeout: float) -> tuple:
-    """(returncode, stdout bytes) for one program run as argv, never a shell."""
+def _run(argv: list, timeout: float, *, keep: tuple = ()) -> tuple:
+    """(returncode, stdout bytes) for one program run as argv, never a shell.
+
+    `keep` names extra environment variables the program needs (systemctl's
+    session addresses, `_SYSTEMD_ENV`); nothing that looks like a secret is
+    ever passed, whatever is named."""
     creation = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
     try:
         import jarvis_child_env
         done = subprocess.run(argv, capture_output=True, timeout=timeout,
                               creationflags=creation,
-                              env=jarvis_child_env.inherited())
+                              env=jarvis_child_env.inherited(names=keep))
     except (OSError, subprocess.SubprocessError):
         return None, b""
     return done.returncode, done.stdout or b""
 
 
+# ---- Linux: systemd user units in place of Task Scheduler (2026-12-12) ----
+
+#: Where `scripts/install-atlas-linux.sh --lanes` writes the lane units, and the
+#: only place this module looks for one. `XDG_CONFIG_HOME` is honoured the way
+#: systemd itself honours it.
+def _linux_unit_dir() -> Path:
+    base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
+    return Path(base) / "systemd" / "user"
+
+
+#: What `systemctl --user` needs to find this person's own systemd: without
+#: these it answers "Failed to connect to bus" and starts nothing. Neither is
+#: a secret; both are addresses on this PC.
+_SYSTEMD_ENV = ("XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS")
+
+
+def _linux_unit(lane_key: str) -> str:
+    """A lane's systemd unit name on Linux - built from LANES' own keys, never
+    from a name typed in or read from the PC."""
+    return f"atlas-ollama-{lane_key}.service"
+
+
+def _linux_lanes() -> bool:
+    """True on a Linux PC where `systemctl` exists AND the installer has written
+    at least one lane unit. A CI runner, or a Linux PC set up without lanes,
+    answers False and is treated exactly as before."""
+    if os.name == "nt" or not sys.platform.startswith("linux"):
+        return False
+    import shutil
+    if not shutil.which("systemctl"):
+        return False
+    folder = _linux_unit_dir()
+    return any((folder / _linux_unit(lane.key)).is_file() for lane in LANES)
+
+
 def scheduled_tasks() -> tuple:
-    """Every scheduled task whose name starts with 'Jarvis Ollama'.
+    """Every scheduled task whose name starts with 'Jarvis Ollama' - or, on a
+    Linux PC with lanes, every lane unit the installer wrote.
 
     Read with `schtasks`, which ships with Windows and needs no module - the
     same read, and the same refusal to guess, as `tools/check_lanes.py`. Off
@@ -1379,6 +1426,10 @@ def scheduled_tasks() -> tuple:
     from memory is the entire bug these two files exist after, so there is no
     fallback list.
     """
+    if _linux_lanes():
+        folder = _linux_unit_dir()
+        return tuple(_linux_unit(lane.key) for lane in LANES
+                     if (folder / _linux_unit(lane.key)).is_file())
     code, raw = _run(["schtasks", "/query", "/fo", "csv", "/nh"], TASK_TIMEOUT_S)
     if code is None:
         return ()
@@ -1395,7 +1446,7 @@ def scheduled_tasks() -> tuple:
 def task_for(lane: Lane, tasks) -> str:
     """That lane's real task name on this PC, or "" when there is no such task."""
     for name in tasks or ():
-        if name.startswith(lane.task_prefix):
+        if name.startswith(lane.task_prefix) or name == _linux_unit(lane.key):
             return name
     return ""
 
@@ -1418,6 +1469,17 @@ def task_running(name: str) -> Optional[bool]:
     nothing and can never cause a second start on its own.
     """
     if not name:
+        return None
+    if name.startswith("atlas-ollama-") and _linux_lanes():
+        # `is-active` prints one word. "activating" counts as running: a start
+        # is already under way, which is the reason to wait, never to start.
+        code, raw = _run(["systemctl", "--user", "is-active", name], TASK_TIMEOUT_S,
+                         keep=_SYSTEMD_ENV)
+        word = raw.decode("utf-8", errors="replace").strip().lower()
+        if word in ("active", "activating", "reloading"):
+            return True
+        if word in ("inactive", "failed", "deactivating"):
+            return False
         return None
     code, raw = _run(["schtasks", "/query", "/tn", name, "/fo", "csv", "/nh", "/v"],
                      TASK_TIMEOUT_S)
@@ -1492,8 +1554,9 @@ def reset() -> None:
 
 
 def _host_reason() -> str:
-    """Why nothing can be started here, in plain words, or "" on Windows."""
-    if os.name == "nt":
+    """Why nothing can be started here, in plain words, or "" on Windows (and
+    on a Linux PC whose lanes the installer set up)."""
+    if os.name == "nt" or _linux_lanes():
         return ""
     return ("Starting a model lane is a Windows thing: this PC's own Task "
             "Scheduler holds the task that starts it, and this is not Windows.")
@@ -1651,6 +1714,13 @@ def _launch_task(task: str) -> tuple:
     It takes the task's NAME and builds the argv here, so `start()` has one
     thing to hand it and no caller can pass a different command shape.
     """
+    if str(task).startswith("atlas-ollama-") and _linux_lanes():
+        # Only a unit this module named itself (LANES' keys) is ever started.
+        if str(task) not in {_linux_unit(lane.key) for lane in LANES}:
+            return -1, b""
+        code, _raw = _run(["systemctl", "--user", "start", str(task)], TASK_TIMEOUT_S,
+                          keep=_SYSTEMD_ENV)
+        return (-1 if code is None else code), b""
     code, _raw = _run(["schtasks", "/run", "/tn", str(task)], TASK_TIMEOUT_S)
     return (-1 if code is None else code), b""
 
@@ -1760,8 +1830,8 @@ def start(lane: Optional[Lane] = None, *, probe_fn: Optional[Callable] = None,
     if code != 0:
         return 502, _refused(
             f"The PC refused to start its own task \"{task}\" "
-            f"(schtasks exited {code}). Nothing was started; the lane is still "
-            f"down.")
+            f"({'systemctl' if task.startswith('atlas-ollama-') else 'schtasks'} "
+            f"exited {code}). Nothing was started; the lane is still down.")
 
     _begin(lane, task, now, running=False)
     if watch:

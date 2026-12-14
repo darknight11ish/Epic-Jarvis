@@ -171,6 +171,33 @@ SKIP_DIRS = frozenset({
     "brag-output", ".dsh-scratch", ".venv", "venv", "dist", "build",
 })
 
+#: The sealed test set (tools/tool_eval/sealed/, 2026-12-12) is never read and
+#: never drafted. It is the held-out exam a proposed fix is judged on; this
+#: module proposes fixes, and a proposer that can quote the exam learns the exam
+#: instead of the skill. Matched on the folder pair `tool_eval/sealed`, wherever
+#: it sits and whatever root is being walked, case-insensitively for Windows.
+SEALED_PARTS: Tuple[str, ...] = ("tool_eval", "sealed")
+#: The two files that run and guard it. A draft may not change them either.
+SEALED_FILES: Tuple[str, ...] = ("sealed_eval.py", "sealed_guard.py")
+
+
+def is_sealed_test_path(path) -> bool:
+    """Is `path` inside the sealed test set? Checked on the path as written AND
+    as resolved, so neither `..` nor a symlink is a way in."""
+    texts = [str(path)]
+    try:
+        texts.append(str(Path(path).resolve()))
+    except (OSError, ValueError, RuntimeError):
+        pass
+    want = tuple(p.lower() for p in SEALED_PARTS)
+    for text in texts:
+        parts = [p.lower() for p in text.replace("\\", "/").split("/") if p]
+        for i in range(len(parts) - len(want) + 1):
+            if tuple(parts[i:i + len(want)]) == want:
+                return True
+    return False
+
+
 #: A file bigger than this is skipped rather than read into memory. Every real
 #: source file here is far under it; the point is that one runaway log cannot
 #: turn a question into a stall.
@@ -592,6 +619,8 @@ def _iter_files(roots: Iterable[Path]) -> Iterable[Path]:
                 parts = path.parts
             if any(part in SKIP_DIRS for part in parts):
                 continue
+            if is_sealed_test_path(path):
+                continue
             try:
                 if path.stat().st_size > MAX_FILE_BYTES:
                     continue
@@ -601,6 +630,8 @@ def _iter_files(roots: Iterable[Path]) -> Iterable[Path]:
 
 
 def _read_lines(path: Path) -> List[str]:
+    if is_sealed_test_path(path):       # the sealed test set is never read
+        return []
     try:
         return path.read_text(encoding="utf-8", errors="replace").split("\n")
     except OSError:
@@ -632,6 +663,8 @@ def _resolve(label: str, roots: Sequence[Path]) -> Optional[Path]:
     candidates.append(module_dir().parent)
     for base in candidates:
         candidate = base / label
+        if is_sealed_test_path(candidate):
+            return None
         if candidate.is_file():
             return candidate
     return None
@@ -1058,6 +1091,15 @@ PROTECTED: Tuple[str, ...] = (
     "jarvis_gate.py",        # "Modify jarvis_gate.py, the approval path"
     "apply-patches.ps1",     # "Change $PATCHES, $SHIPPED, or the three lists"
     "_where.py",             # the other end of the same three lists
+    # Added 2026-12-13, when the owner chose that Atlas's GitHub writes and
+    # pushes refuse the same files a draft refuses ("Both"). Each of these
+    # decides what Atlas may do, so letting Atlas edit it would let Atlas
+    # loosen its own rules:
+    "jarvis_asks_first.py",       # which actions ask the owner first
+    "jarvis_owner_check.py",      # the check that the owner is the one asking
+    "jarvis_approval_policy.py",  # the rules an approval card follows
+    "jarvis_self_improve.py",     # THIS file, which holds these very lists
+    "run_suites.py",              # backend/run_suites.py, which runs every suite
 )
 
 #: Files that hold a tier or risk table - "any tier/risk table" in section 5.1.
@@ -1081,6 +1123,16 @@ TIER_TABLE_NAMES: Tuple[str, ...] = (
 #: audit, Area 8A).
 TEST_FILE_RE = re.compile(r"(^|/)test_[^/]*\.py$", re.IGNORECASE)
 
+#: Files protected by WHERE they are rather than by name (2026-12-13): the
+#: repository's own checkers (`tools/check_*.py`) and its CI workflows
+#: (`.github/workflows/`). Both decide whether a change is good enough to land,
+#: so a change that could edit them could also wave itself through. Matched on
+#: the path with `/` separators, case-insensitively for a Windows workspace.
+PROTECTED_PATHS: Tuple["re.Pattern[str]", ...] = (
+    re.compile(r"(^|/)tools/check_[^/]*\.py$", re.IGNORECASE),
+    re.compile(r"(^|/)\.github/workflows/[^/]+$", re.IGNORECASE),
+)
+
 
 def _target_name(target: str) -> str:
     """The file a diff path names, lower-cased and with either slash.
@@ -1099,26 +1151,98 @@ def _posix_target(target: str) -> str:
     """The diff path with `/` separators, for the test-file pattern."""
     return str(target or "").replace("\\", "/")
 
-#: A unified diff names its files in `--- a/...` and `+++ b/...` lines. The `+++`
-#: side is the one `git apply` anchors on, and the one read here.
-_DIFF_TARGET_RE = re.compile(r"^\+\+\+[ \t]+(?:[ab]/)?([^\t\n]+)", re.MULTILINE)
+def _protected_path(target: str) -> bool:
+    """Is this path one of `PROTECTED_PATHS` (a checker or a CI workflow)?"""
+    text = _posix_target(target).strip()
+    return any(rx.search(text) for rx in PROTECTED_PATHS)
+
+#: A unified diff names its files in `--- a/...` and `+++ b/...` lines, and a
+#: git diff can also say `rename from`/`rename to` with no `---`/`+++` at all.
 _HUNK_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+\d+(?:,\d+)? @@", re.MULTILINE)
+NULL_PATH = "/dev/null"
+
+
+def _diff_path(raw: str) -> str:
+    """One path from a diff header line: `a/`/`b/` removed, a timestamp cut off."""
+    text = str(raw or "").split("\t", 1)[0].strip()
+    if text.startswith('"') and text.endswith('"') and len(text) > 1:
+        text = text[1:-1]
+    if text != NULL_PATH and text[:2] in ("a/", "b/"):
+        text = text[2:]
+    return text
+
+
+def diff_file_changes(diff_text: str) -> Tuple[Tuple[str, str], ...]:
+    """Each file a diff changes, as (old path, new path).
+
+    `/dev/null` as the old path means the file is NEW; as the new path, the
+    file is DELETED. A rename has two different real paths.
+
+    Before 2026-12-13 only the `+++` lines were read, so a diff that deleted a
+    protected file (`+++ /dev/null`) or renamed it away (`rename from ...`)
+    named nothing the boundary could refuse. Now both sides are read. A `---`
+    line counts as a header only when a `+++` line follows it, so a removed
+    line of code that happens to start with "-- " is not mistaken for one.
+    """
+    lines = _canonical(diff_text).split("\n")
+    out: List[List[str]] = []
+    current: Optional[List[str]] = None
+    headed = False          # did a `diff --git` line open the current file?
+    for i, line in enumerate(lines):
+        if line.startswith("diff --git "):
+            rest = line[len("diff --git "):]
+            old, sep, new = rest.partition(" b/")
+            current = [_diff_path(old), _diff_path("b/" + new) if sep else ""]
+            out.append(current)
+            headed = True
+            continue
+        if line.startswith("rename from ") and current is not None:
+            current[0] = _diff_path(line[len("rename from "):])
+            continue
+        if line.startswith("rename to ") and current is not None:
+            current[1] = _diff_path(line[len("rename to "):])
+            continue
+        if line.startswith("new file mode") and current is not None:
+            current[0] = NULL_PATH
+            continue
+        if line.startswith("deleted file mode") and current is not None:
+            current[1] = NULL_PATH
+            continue
+        if (line.startswith("--- ") or line.startswith("---\t")) \
+                and i + 1 < len(lines) and lines[i + 1].startswith("+++"):
+            old = _diff_path(line[3:])
+            new = _diff_path(lines[i + 1][3:])
+            # Inside a `diff --git` file, the pair belongs to that file only
+            # when it names the same paths; anything else is a new file, so a
+            # rename cannot hide the next file's paths by swallowing them.
+            fits = (headed and current is not None
+                    and old in (current[0], NULL_PATH)
+                    and new in (current[1], NULL_PATH))
+            if fits:
+                if old == NULL_PATH:
+                    current[0] = NULL_PATH
+                if new == NULL_PATH:
+                    current[1] = NULL_PATH
+            else:
+                current = [old, new]
+                out.append(current)
+            headed = False      # the next `---`/`+++` pair is a new file
+    return tuple((o, n) for o, n in out if (o and o != NULL_PATH) or
+                 (n and n != NULL_PATH))
 
 
 def diff_targets(diff_text: str) -> Tuple[str, ...]:
-    """The files a unified diff touches, `a/` and `b/` prefixes removed.
+    """Every file a unified diff touches, `a/` and `b/` prefixes removed.
 
-    Read from the `+++` lines. A `+++ /dev/null` line names nothing and is
-    skipped: a diff that DELETES a file is then judged on the file it came from,
-    which the `creates_new_file` rule handles for the test side.
+    Read from BOTH sides (2026-12-13): the file a change comes from and the one
+    it goes to, and both ends of a rename. `/dev/null` names nothing and is
+    skipped, so a deleted file is named by the path it is deleted from.
     """
     seen: List[str] = []
-    for match in _DIFF_TARGET_RE.finditer(_canonical(diff_text)):
-        target = match.group(1).strip()
-        if not target or target == "/dev/null":
-            continue
-        if target not in seen:
-            seen.append(target)
+    for old, new in diff_file_changes(diff_text):
+        for target in (old, new):
+            if target and target != NULL_PATH and target not in seen:
+                seen.append(target)
     return tuple(seen)
 
 
@@ -1147,6 +1271,10 @@ def refusal_reason(code_diff: str, test_diff: str) -> str:
       4. the test diff must be a real diff that CREATES a new test file, so it
          can carry the test the change needs without weakening one that exists.
 
+    And in rule 2's loop: no diff may touch the sealed test set
+    (`tools/tool_eval/sealed/`, `sealed_eval.py`, `sealed_guard.py`), the
+    held-out exam a change is judged on (2026-12-12).
+
     Nothing is checked by asking the model whether it obeyed. These are read off
     the diff text itself.
     """
@@ -1163,12 +1291,21 @@ def refusal_reason(code_diff: str, test_diff: str) -> str:
     tiers = {str(n).lower() for n in TIER_TABLE_NAMES}
     for target in targets:
         name = _target_name(target)
+        if is_sealed_test_path(_posix_target(target)) or name in SEALED_FILES:
+            return (f"{target} is part of the sealed test set, the exam a change is "
+                    f"judged on, so a draft may never change it")
         if name in protected:
             return (f"{name} is outside what may be changed by a draft: the gate, "
                     f"the approval path and the shipped lists are not the model's to edit")
         if name in tiers:
             return (f"{name} holds a tier or risk table, which decides what needs "
                     f"an approval card, so it is never part of a draft")
+    # The checkers and the CI workflows, protected by where they are
+    # (`PROTECTED_PATHS`, 2026-12-13).
+    for target in targets:
+        if _protected_path(target):
+            return (f"{_posix_target(target)} is one of the checks that decide "
+                    f"whether a change is good enough, so it is never part of a draft")
     for target in diff_targets(code_diff):
         if TEST_FILE_RE.search(_posix_target(target)):
             return (f"{target} is a test file: a draft may add a test, never change "
@@ -1179,9 +1316,59 @@ def refusal_reason(code_diff: str, test_diff: str) -> str:
     for target in test_targets:
         if not TEST_FILE_RE.search(target):
             return f"{target} is not a test file, so that diff is not a test"
-    if not creates_new_file(test_diff):
+    # EVERY file in the test diff must be new (2026-12-13). The older check only
+    # asked whether ANY file was new, so one new test could ride alongside an
+    # edit to, or the deletion of, an existing one.
+    changes = diff_file_changes(test_diff)
+    if not creates_new_file(test_diff) or any(old != NULL_PATH for old, _new in changes):
         return ("the test must be a NEW file (--- /dev/null); editing an existing "
                 "test can weaken it, which is what this boundary forbids")
+    return ""
+
+
+def self_code_refusal(path: str, change: str = "M") -> str:
+    """Why Atlas may not make this change to a file of ITS OWN code, or "".
+
+    THE ONE SHARED RULE (2026-12-13). The owner chose that Atlas's GitHub write
+    and push steps refuse the same files a draft refuses ("Both"), so
+    `jarvis_github` calls this function instead of keeping its own copy of the
+    lists. `path` is the file's path inside the repository; `change` is the
+    git letter for what happens to it: "A" added, "M" changed, "D" deleted,
+    "R" renamed away. For a rename, call it once for the old path with "R" and
+    once for the new path with "A".
+
+    Refused, whatever the change: a file of the sealed test set (or one of the
+    two files that run and guard it), a `PROTECTED` file, a `PROTECTED_PATHS`
+    file (a checker or a CI workflow) and a tier table. Refused unless it is being
+    ADDED: a test file - Atlas may add a new test, the same as a draft may, but
+    never change, rename or delete one that is already there.
+    """
+    shown = _posix_target(path).strip()
+    name = _target_name(path)
+    if not name:
+        return ""
+    # The sealed test set is the exam a change is judged on, so Atlas may not
+    # add to it, change it, rename it or delete it, the same as a draft may not
+    # (2026-12-13, after #2049).
+    if is_sealed_test_path(shown) or name in SEALED_FILES:
+        return (f"{shown} is part of the sealed test set, the exam Atlas's own "
+                f"changes are judged on, so Atlas never changes it itself")
+    protected = {str(n).lower() for n in PROTECTED}
+    tiers = {str(n).lower() for n in TIER_TABLE_NAMES}
+    if name in protected or _protected_path(path):
+        return (f"{shown} is one of the files that decide what Atlas may do - "
+                f"its approval gate, its approval rules, its lists of shipped "
+                f"files, its checks or its CI workflows - and Atlas never "
+                f"changes those itself")
+    if name in tiers:
+        return (f"{shown} holds a tier or risk table, which decides what needs "
+                f"an approval card, so Atlas never changes it itself")
+    letter = str(change or "M").strip().upper()[:1] or "M"
+    if letter != "A" and TEST_FILE_RE.search(shown):
+        verb = {"D": "delete", "R": "rename"}.get(letter, "change")
+        return (f"{shown} is a test that already exists, and Atlas may add a "
+                f"new test but never {verb} one, or a wrong change could make "
+                f"itself pass")
     return ""
 
 

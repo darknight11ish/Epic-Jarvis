@@ -696,6 +696,17 @@
        "windows_hello": false
       },
       {
+       "action": "tool_update_undo",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "tool_update_undo",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Undo the last tool update",
+       "windows_hello": false
+      },
+      {
        "action": "control_browser",
        "confirmations": 1,
        "fixed": false,
@@ -803,6 +814,28 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read one job page to check it",
+       "windows_hello": false
+      },
+      {
+       "action": "deep_research_search",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "deep_research_search",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Search the web for a research report",
+       "windows_hello": false
+      },
+      {
+       "action": "deep_research_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "deep_research_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read web pages for a research report",
        "windows_hello": false
       },
       {
@@ -3846,6 +3879,17 @@
        "windows_hello": false
       },
       {
+       "action": "tool_update_undo",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "tool_update_undo",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Undo the last tool update",
+       "windows_hello": false
+      },
+      {
        "action": "control_browser",
        "confirmations": 1,
        "fixed": false,
@@ -3953,6 +3997,28 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read one job page to check it",
+       "windows_hello": false
+      },
+      {
+       "action": "deep_research_search",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "deep_research_search",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Search the web for a research report",
+       "windows_hello": false
+      },
+      {
+       "action": "deep_research_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "deep_research_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read web pages for a research report",
        "windows_hello": false
       },
       {
@@ -6992,6 +7058,17 @@
        "windows_hello": false
       },
       {
+       "action": "tool_update_undo",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "tool_update_undo",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Undo the last tool update",
+       "windows_hello": false
+      },
+      {
        "action": "control_browser",
        "confirmations": 1,
        "fixed": false,
@@ -7099,6 +7176,28 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read one job page to check it",
+       "windows_hello": false
+      },
+      {
+       "action": "deep_research_search",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "deep_research_search",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Search the web for a research report",
+       "windows_hello": false
+      },
+      {
+       "action": "deep_research_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "deep_research_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read web pages for a research report",
        "windows_hello": false
       },
       {
@@ -10149,6 +10248,17 @@
        "windows_hello": false
       },
       {
+       "action": "tool_update_undo",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "tool_update_undo",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Undo the last tool update",
+       "windows_hello": false
+      },
+      {
        "action": "control_browser",
        "confirmations": 1,
        "fixed": false,
@@ -10256,6 +10366,28 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read one job page to check it",
+       "windows_hello": false
+      },
+      {
+       "action": "deep_research_search",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "deep_research_search",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Search the web for a research report",
+       "windows_hello": false
+      },
+      {
+       "action": "deep_research_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "deep_research_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read web pages for a research report",
        "windows_hello": false
       },
       {
@@ -13308,6 +13440,17 @@
        "windows_hello": false
       },
       {
+       "action": "tool_update_undo",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "tool_update_undo",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Undo the last tool update",
+       "windows_hello": false
+      },
+      {
        "action": "control_browser",
        "confirmations": 1,
        "fixed": false,
@@ -13415,6 +13558,28 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read one job page to check it",
+       "windows_hello": false
+      },
+      {
+       "action": "deep_research_search",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "deep_research_search",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Search the web for a research report",
+       "windows_hello": false
+      },
+      {
+       "action": "deep_research_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "deep_research_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read web pages for a research report",
        "windows_hello": false
       },
       {
@@ -16464,6 +16629,17 @@
        "windows_hello": false
       },
       {
+       "action": "tool_update_undo",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "tool_update_undo",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Undo the last tool update",
+       "windows_hello": false
+      },
+      {
        "action": "control_browser",
        "confirmations": 1,
        "fixed": false,
@@ -16571,6 +16747,28 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read one job page to check it",
+       "windows_hello": false
+      },
+      {
+       "action": "deep_research_search",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "deep_research_search",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Search the web for a research report",
+       "windows_hello": false
+      },
+      {
+       "action": "deep_research_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "deep_research_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read web pages for a research report",
        "windows_hello": false
       },
       {
@@ -19613,6 +19811,17 @@
        "windows_hello": false
       },
       {
+       "action": "tool_update_undo",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "tool_update_undo",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Undo the last tool update",
+       "windows_hello": false
+      },
+      {
        "action": "control_browser",
        "confirmations": 1,
        "fixed": false,
@@ -19720,6 +19929,28 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read one job page to check it",
+       "windows_hello": false
+      },
+      {
+       "action": "deep_research_search",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "deep_research_search",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Search the web for a research report",
+       "windows_hello": false
+      },
+      {
+       "action": "deep_research_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "deep_research_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read web pages for a research report",
        "windows_hello": false
       },
       {
@@ -22767,6 +22998,17 @@
        "windows_hello": false
       },
       {
+       "action": "tool_update_undo",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "tool_update_undo",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Undo the last tool update",
+       "windows_hello": false
+      },
+      {
        "action": "control_browser",
        "confirmations": 1,
        "fixed": false,
@@ -22874,6 +23116,28 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read one job page to check it",
+       "windows_hello": false
+      },
+      {
+       "action": "deep_research_search",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "deep_research_search",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Search the web for a research report",
+       "windows_hello": false
+      },
+      {
+       "action": "deep_research_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "deep_research_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read web pages for a research report",
        "windows_hello": false
       },
       {
@@ -25932,6 +26196,17 @@
        "windows_hello": false
       },
       {
+       "action": "tool_update_undo",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "tool_update_undo",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Undo the last tool update",
+       "windows_hello": false
+      },
+      {
        "action": "control_browser",
        "confirmations": 1,
        "fixed": false,
@@ -26039,6 +26314,28 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read one job page to check it",
+       "windows_hello": false
+      },
+      {
+       "action": "deep_research_search",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "deep_research_search",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Search the web for a research report",
+       "windows_hello": false
+      },
+      {
+       "action": "deep_research_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "deep_research_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read web pages for a research report",
        "windows_hello": false
       },
       {
@@ -29087,6 +29384,17 @@
        "windows_hello": false
       },
       {
+       "action": "tool_update_undo",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "tool_update_undo",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Undo the last tool update",
+       "windows_hello": false
+      },
+      {
        "action": "control_browser",
        "confirmations": 1,
        "fixed": false,
@@ -29194,6 +29502,28 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read one job page to check it",
+       "windows_hello": false
+      },
+      {
+       "action": "deep_research_search",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "deep_research_search",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Search the web for a research report",
+       "windows_hello": false
+      },
+      {
+       "action": "deep_research_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "deep_research_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read web pages for a research report",
        "windows_hello": false
       },
       {
@@ -32248,6 +32578,17 @@
        "windows_hello": false
       },
       {
+       "action": "tool_update_undo",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "tool_update_undo",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Undo the last tool update",
+       "windows_hello": false
+      },
+      {
        "action": "control_browser",
        "confirmations": 1,
        "fixed": false,
@@ -32355,6 +32696,28 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read one job page to check it",
+       "windows_hello": false
+      },
+      {
+       "action": "deep_research_search",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "deep_research_search",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Search the web for a research report",
+       "windows_hello": false
+      },
+      {
+       "action": "deep_research_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "deep_research_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read web pages for a research report",
        "windows_hello": false
       },
       {
@@ -35404,6 +35767,17 @@
        "windows_hello": false
       },
       {
+       "action": "tool_update_undo",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "tool_update_undo",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Undo the last tool update",
+       "windows_hello": false
+      },
+      {
        "action": "control_browser",
        "confirmations": 1,
        "fixed": false,
@@ -35511,6 +35885,28 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read one job page to check it",
+       "windows_hello": false
+      },
+      {
+       "action": "deep_research_search",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "deep_research_search",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Search the web for a research report",
+       "windows_hello": false
+      },
+      {
+       "action": "deep_research_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "deep_research_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read web pages for a research report",
        "windows_hello": false
       },
       {
