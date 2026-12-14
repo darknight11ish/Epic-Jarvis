@@ -701,8 +701,36 @@ object JarvisRuntime {
     fun phoneLocalCommand(text: String?): String? {
         readMemoriesLocalCommand(text)?.let { return it }
         com.jarvis.client.voice.WakeAwayCommand.command(text)?.let { return wakeAwayCommand(it) }
-        val change = com.jarvis.client.localai.LocalAiCommand.command(text) ?: return null
-        return localAiCommand(change)
+        com.jarvis.client.offline.PhoneToolsCommand.command(text)?.let { return phoneToolsCommand(it) }
+        com.jarvis.client.localai.LocalAiCommand.command(text)?.let { return localAiCommand(it) }
+        // Timers, alarms, reminders and notes on the phone alone - ONLY while
+        // the PC cannot be reached (2026-12-14). With the link up the words go
+        // to the PC, whose own tools and cards own these jobs.
+        if (_link.value != LinkState.CONNECTED) phoneToolAnswer(text)?.let { return it }
+        return null
+    }
+
+    /** "turn on/off phone tools" / "are phone tools on?" ([com.jarvis.client.offline.PhoneToolsCommand]). */
+    fun phoneToolsCommand(change: com.jarvis.client.offline.PhoneToolsCommand.Change): String {
+        val c = com.jarvis.client.offline.PhoneToolsCommand
+        val app = appContext ?: return c.stateLine(false)
+        val settings = com.jarvis.client.offline.PhoneToolsAndroid.settings(app)
+        return when (change) {
+            com.jarvis.client.offline.PhoneToolsCommand.Change.ASK -> c.stateLine(settings.enabled)
+            com.jarvis.client.offline.PhoneToolsCommand.Change.ON -> { settings.setEnabled(true); c.SAID_ON }
+            com.jarvis.client.offline.PhoneToolsCommand.Change.OFF -> { settings.setEnabled(false); c.SAID_OFF }
+        }
+    }
+
+    /**
+     * A timer, alarm, reminder or note done on this phone
+     * ([com.jarvis.client.offline.PhoneTools]), or null when [text] asks for
+     * none of these. Callers decide that the PC cannot be reached first.
+     */
+    private fun phoneToolAnswer(text: String?): String? {
+        val app = appContext ?: return null
+        val action = com.jarvis.client.offline.PhoneToolsAndroid.parse(text) ?: return null
+        return runCatching { com.jarvis.client.offline.PhoneToolsAndroid.run(app, action) }.getOrNull()
     }
 
 
@@ -10954,6 +10982,16 @@ object JarvisRuntime {
         // with the phone's own small model, labelled as such. Never kept in
         // the conversation sent to the PC, never read aloud through the PC.
         if (answer.isNullOrBlank()) {
+            // A timer, alarm, reminder or note the PC could not take: done on
+            // the phone itself, by fixed rules and with no model (2026-12-14).
+            if (picture == null && attachment == null &&
+                com.jarvis.client.localai.PhoneFallbackPolicy.pcUnreachable(chat.problem.value?.kind)
+            ) {
+                phoneToolAnswer(message)?.let { line ->
+                    chat.showPhoneAnswer(message, line)
+                    return line
+                }
+            }
             phoneFallbackAnswer(message, picture != null, attachment != null)?.let { labelled ->
                 chat.showPhoneAnswer(message, labelled)
                 return labelled

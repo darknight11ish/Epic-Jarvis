@@ -241,6 +241,49 @@ fun LocalAiScreen(
                 }
             }
 
+            item(key = "phone-tools") {
+                // Phone tools while the PC is off (2026-12-14): its own switch,
+                // independent of the model switch above, because it loads no model.
+                val toolsChanges by com.jarvis.client.offline.PhoneToolsSettings.changes.collectAsState()
+                val tools = remember(context) { com.jarvis.client.offline.PhoneToolsAndroid.settings(context) }
+                val toolsOn = remember(toolsChanges) { tools.enabled }
+                val kept = remember(toolsChanges) {
+                    com.jarvis.client.offline.PhoneToolsAndroid.notes(context).all().size
+                }
+                Plate {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                com.jarvis.client.offline.PhoneToolsSettings.LABEL,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = chrome.textHi,
+                            )
+                            Text(
+                                if (toolsOn) {
+                                    com.jarvis.client.offline.PhoneToolsSettings.ON_DETAIL
+                                } else {
+                                    com.jarvis.client.offline.PhoneToolsSettings.OFF_DETAIL
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = chrome.textMid,
+                            )
+                            if (kept > 0) {
+                                Text(
+                                    "Notes kept on this phone: $kept. Type \"show my phone notes\" to see them.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = chrome.textMid,
+                                )
+                            }
+                        }
+                        Toggle(
+                            checked = toolsOn,
+                            enabled = true,
+                            onCheckedChange = { on -> tools.setEnabled(on) },
+                        )
+                    }
+                }
+            }
+
             val notice = state.notice
             if (notice != null) {
                 item(key = "notice") {
