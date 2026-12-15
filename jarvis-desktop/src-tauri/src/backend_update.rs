@@ -613,6 +613,12 @@ pub(crate) fn setting_text(tree: &serde_json::Value, key: &str) -> Option<String
         .map(str::to_string)
 }
 
+/// The Jarvis program folder the owner typed (the one with a scripts folder in
+/// it), or None. `model_windows.rs` runs that folder's own script from here.
+pub fn program_folder(app: &AppHandle) -> Option<String> {
+    setting(app, REPO_KEY)
+}
+
 fn setting(app: &AppHandle, key: &str) -> Option<String> {
     let store = app.store(commands::SETTINGS_STORE).ok()?;
     // The plugin's `get` takes one literal key, so the two shapes are gathered
@@ -1989,6 +1995,14 @@ fn run_script(
         if let Some(previous) = previous_release.map(str::trim).filter(|p| !p.is_empty()) {
             command.arg("--previous-release").arg(previous);
         }
+        // Whether the two model servers' windows show (2026-12-14). An
+        // ENVIRONMENT variable, not an option: a program folder whose tool is
+        // older than this app refuses an option it does not know, and that
+        // would stop the whole update; an unknown variable is simply ignored.
+        command.env(
+            crate::model_windows::ENV,
+            crate::model_windows::env_value(crate::model_windows::is_shown(app)),
+        );
         command
     } else {
         // An older program folder with no repo tool (or no Python to run it):
