@@ -41863,6 +41863,13 @@ def _run_settings_bool(f: dict, peer, local, live: bool = False,
     # receipt (the Anti-Slop filter does) must not end up with two. The id that
     # row really has comes back on `out.receipt_id` and is what the chat's undo
     # points at - never this reading (2026-11-03 review, BUG 2).
+    # 2026-12-15, the owner's decision: a change asked for in chat shows a
+    # card first, in the direction that tightens too; the direction that
+    # loosens keeps the setter's own card (jarvis_settings_registry
+    # `chat_change_card`). Nothing is written unless it says go ahead.
+    held = getattr(R, "chat_change_card", lambda *_a: "")(setting, f["on"])
+    if held:
+        return Result(held, "settings_bool")
     since = _newest_receipt_id()
     out = setting.set(f["on"], peer=peer, local=local)
     if getattr(out, "ok", False) and not getattr(out, "waiting", False):
@@ -41887,6 +41894,13 @@ def _run_settings_choice(f: dict, peer, local, live: bool = False,
     if setting is None:
         return Result(SETTINGS_MISSING, "settings_choice")
     before = _setting_before(setting, f)
+    # 2026-12-15, the owner's decision: a change asked for in chat shows a
+    # card first, in the direction that tightens too; the direction that
+    # loosens keeps the setter's own card (jarvis_settings_registry
+    # `chat_change_card`). Nothing is written unless it says go ahead.
+    held = getattr(R, "chat_change_card", lambda *_a: "")(setting, f["value"])
+    if held:
+        return Result(held, "settings_choice")
     since = _newest_receipt_id()
     out = setting.set(f["value"], peer=peer, local=local)
     if getattr(out, "ok", False) and not getattr(out, "waiting", False):
@@ -43334,6 +43348,13 @@ def _run_settings_limit(f: dict, peer, local,
         before = R.limit_setter_value(setting, JL.value_of(row))
     except Exception:                       # noqa: BLE001 - no receipt without it
         before = None
+    # 2026-12-15, the owner's decision: a change asked for in chat shows a
+    # card first, in the direction that tightens too; the direction that
+    # loosens keeps the setter's own card (jarvis_settings_registry
+    # `chat_change_card`). Nothing is written unless it says go ahead.
+    held = getattr(R, "chat_change_card", lambda *_a: "")(setting, value)
+    if held:
+        return Result(held, "settings_limit")
     since = _newest_receipt_id()
     try:
         out = setting.set(value, peer=peer, local=local)

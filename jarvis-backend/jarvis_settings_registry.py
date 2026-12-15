@@ -7183,3 +7183,152 @@ def explain_setting_words(found: dict) -> str:
                     f'{example}" and I will show you the change on a card first. '
                     f'It can be {span}.')
     return _explain_setting_words_live(found)
+
+
+# --------------------------------------------------------------------------
+# A card first for a change asked for in chat (2026-12-15)
+# --------------------------------------------------------------------------
+# The owner's decision of 2026-12-15 (decisions.d/2026-12-15-setting-change-
+# cards.md): a setting changed BY ASKING shows a card in both directions. The
+# direction that loosens already raises its own card inside its own module and
+# keeps it. The direction that tightens used to apply at once with a line of
+# text; asked for in chat (typed or Live) it now shows a card first naming the
+# setting, the value now and the value asked for, and nothing is written until
+# the owner approves it. A tap on the Settings screen itself is unchanged: that
+# tap is already the owner's own deliberate choice.
+#
+# The card is `change_own_config`, the existing action for exactly this class
+# of change (the model's change_setting tool is gated on it too), so there is
+# no new tier, no new page row and no new card wording; the prompt carries the
+# setting and both values. When a row's own setter is KNOWN to raise its own
+# card in this direction, this one is not added, so a loosening never shows
+# two cards. Anything not known to card itself gets this one: a mistake in
+# that list can only add a card, never take one away.
+
+#: On/off rows whose own setter raises an approval card on the way ON (each
+#: setter's docstring says so: "OFF at once, ON is ONE approval card").
+_CARDS_ITSELF_ON = frozenset({
+    "handsfree", "web_search", "sandbox_exec", "media_index", "big_coder",
+    "better_voice", "talk_to_type", "voice_check_locked", "chat_history",
+    "wifi_auto_reconnect", "price_radar", "product_check", "vault_organizer",
+})
+
+#: The gate action and the words used when it cannot ask or is refused.
+CHAT_CHANGE_ACTION = "change_own_config"
+_CHAT_CARD_FAILED = ("I could not put that change to you on a card just now, so "
+                     "nothing was changed.")
+_CHAT_CARD_REFUSED = {
+    "denied": "You said no, so nothing was changed.",
+    "timed_out": "The card was not answered in time, so nothing was changed.",
+}
+
+
+def _stored_from_setter(setting, value):
+    """The inverse of `limit_setter_value`: a value as `setting.set` takes it,
+    in the unit the Limits file keeps."""
+    row = setting.limit()
+    if row is None or row.kind in ("bool", "time"):
+        return value
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return value
+    if getattr(setting, "key", "") in MORE_LIMIT_KEYS:
+        per = _LIMIT_UNIT_SECONDS.get(row.unit)
+        if per:
+            value = value / per
+    elif row.unit == "milliseconds":
+        value = value * 1000.0
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    return value
+
+
+def _number_chat_change(setting, value):
+    """(needs our card, words now, words asked for) for a Limits row."""
+    import jarvis_limits as JL
+    row = setting.limit()
+    if row is None:
+        return False, "", ""
+    now = JL.value_of(row)
+    want = _stored_from_setter(setting, value)
+    if row.kind == "bool":
+        want = bool(want)
+    try:
+        if want == now:
+            return False, "", ""
+        own_card = JL._must_ask(row, now, want)
+    except TypeError:
+        return True, str(row.words(now)), str(value)
+    return (not own_card), str(row.words(now)), str(row.words(want))
+
+
+def chat_change_needs_card(setting, value) -> tuple:
+    """(needs a card first, the value now in words, the value asked for in
+    words) for one change asked for in chat. False when the row's own setter
+    already asks in this direction, or when nothing would change."""
+    if isinstance(setting, NumberSetting):
+        return _number_chat_change(setting, value)
+    if isinstance(setting, BoolSetting):
+        now = current_value(setting)
+        want = (setting.on_word if value else setting.off_word)
+        if now == want:
+            return False, "", ""
+        if value and setting.key in _CARDS_ITSELF_ON:
+            return False, "", ""
+        return True, str(now or "unknown"), want
+    if isinstance(setting, ChoiceSetting):
+        now = setting.now()
+        if now is not None and str(now) == str(value):
+            return False, "", ""
+        return True, str(now or "unknown"), str(value)
+    return False, "", ""
+
+
+#: A stand-in for the gate, for a test that checks a setter's wiring and not
+#: the card (test_chat_change_card.py proves the card). None in use. Called as
+#: (action, detail, prompt) and answers the gate's verdict, or None to go on.
+CHAT_CARD_GATE: Optional[Callable] = None
+
+
+def _chat_card_gate(action: str, detail: dict, prompt: str):
+    if CHAT_CARD_GATE is not None:
+        return CHAT_CARD_GATE(action, detail, prompt)
+    import jarvis_limits as JL
+    if JL._tier(action) == "auto":
+        return None                         # the owner's own tier: no card
+    return JL._gate(action, detail, prompt)
+
+
+def chat_change_card(setting, value) -> str:
+    """Put one chat-asked change to the owner on a card first.
+
+    "" means go ahead (approved, not needed, or the owner's own tier for this
+    action is auto); otherwise the sentence to answer with, and nothing has
+    been written."""
+    try:
+        needs, was, now = chat_change_needs_card(setting, value)
+    except Exception:                       # noqa: BLE001 - never guess a direction
+        needs, was, now = True, "", str(value)
+    if not needs:
+        return ""
+    title = setting.title() if callable(getattr(setting, "title", None)) else (
+        setting.names[0] if getattr(setting, "names", ()) else setting.key)
+    title = str(title)[:1].upper() + str(title)[1:]
+    if was:
+        prompt = (f"{title}: change it from {was} to {now}? Nothing changes "
+                  f"until you approve it.")
+    else:
+        prompt = f"{title}: change it to {now}? Nothing changes until you approve it."
+    detail = {"text": prompt, "what": str(title).lower(), "was": was, "now": now,
+              "setting": setting.key, "asked_in_chat": True,
+              "leaves_this_pc": False}
+    try:
+        verdict = _chat_card_gate(CHAT_CHANGE_ACTION, detail, prompt)
+    except Exception:                       # noqa: BLE001 - said, never swallowed
+        return _CHAT_CARD_FAILED
+    if verdict is None:
+        return ""
+    import jarvis_limits as JL
+    if JL._person_said_yes(verdict):
+        return ""
+    return _CHAT_CARD_REFUSED.get(getattr(verdict, "outcome", None),
+                                  "That was not approved, so nothing was changed.")
