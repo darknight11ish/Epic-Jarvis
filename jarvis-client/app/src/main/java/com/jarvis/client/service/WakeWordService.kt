@@ -41,6 +41,7 @@ import com.jarvis.client.voice.SpeechRun
 import com.jarvis.client.voice.VoiceFlow
 import com.jarvis.client.voice.OrtTurnModel
 import com.jarvis.client.voice.OrtWakeModels
+import com.jarvis.client.voice.QuickStopListener
 import com.jarvis.client.voice.SmartTurn
 import com.jarvis.client.voice.StopHead
 import com.jarvis.client.voice.TurnEnd
@@ -252,6 +253,13 @@ class WakeWordService : Service() {
         }.onFailure {
             Log.w(TAG, "the stop word did not load", it)
         }.getOrNull()
+        // Quick phrase "Stop" (voice/QuickStop.kt): off by default; armed only
+        // while an Atlas alarm is ringing, and then does only what its Stop
+        // button does.
+        val quickStop = QuickStopListener(
+            enabled = { st.quickStop.value },
+            ringingNow = { ScheduleNotifier.ringingTags(this@WakeWordService).isNotEmpty() },
+        )
         try {
             val spotter = WakeSpotter(models)
             val ring = WakeClip.Ring((WakeClip.PREROLL_SECONDS * RATE).toInt())
@@ -299,7 +307,12 @@ class WakeWordService : Service() {
                     ) {
                         if (!readFully(rec, buf)) return fail("The microphone stopped.")
                         ring.push(buf)
-                        if (spotter.feed(buf).none { it >= threshold }) {
+                        val stopWindow = quickStop.begin(SystemClock.elapsedRealtime(), stopHead?.let { h -> h::score })
+                        val scores = spotter.feed(buf, buf.size, stopWindow)
+                        if (quickStop.end(SystemClock.elapsedRealtime(), scores, threshold)) {
+                            ScheduleNotifier.stopAllRinging(this@WakeWordService)
+                        }
+                        if (scores.none { it >= threshold }) {
                             // Every few minutes: is the desktop's switch still on?
                             // Every minute while the PC cannot be reached.
                             if (SystemClock.elapsedRealtime() - lastCheck > WakeRules.checkEveryMs(!outage)) {

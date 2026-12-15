@@ -594,6 +594,39 @@ object ScheduleNotifier {
         runCatching { NotificationManagerCompat.from(context).cancel(tag, NOTIFICATION_ID) }
     }
 
+    /**
+     * The tags of every notification of ours that is RINGING now: on the
+     * alarm channel and still insistent ([postRinging]). Read from Android's
+     * own list, so one posted by an earlier process counts too. For the quick
+     * phrase "Stop" (voice/QuickStop.kt), which is armed only while this is
+     * not empty. A ringing notice whose sound the owner already silenced by
+     * pulling the shade down is still listed (Android keeps the flag), so a
+     * "stop" then takes it away - which is what its Stop button would do.
+     */
+    fun ringingTags(context: Context): List<String> = runCatching {
+        NotificationManagerCompat.from(context).activeNotifications
+            .filter { s ->
+                s.id == NOTIFICATION_ID &&
+                    s.notification.channelId == ALARM_CHANNEL_ID &&
+                    (s.notification.flags and Notification.FLAG_INSISTENT) != 0
+            }
+            .mapNotNull { it.tag }
+    }.getOrElse {
+        Log.w(TAG, "could not read the live notifications", it)
+        emptyList()
+    }
+
+    /**
+     * The quick phrase "Stop": exactly what each ringing notice's own Stop
+     * button does ([stopRinging]), for every one ringing now. Nothing is sent
+     * and nothing decided. Returns how many were stopped.
+     */
+    fun stopAllRinging(context: Context): Int {
+        val tags = ringingTags(context)
+        for (tag in tags) stopRinging(context, tag)
+        return tags.size
+    }
+
     /** The alarm channel (JarvisApp creates it): alarms and urgent "tell me when"s. */
     const val ALARM_CHANNEL_ID = "jarvis_alarm"
     const val STOP = "Stop"

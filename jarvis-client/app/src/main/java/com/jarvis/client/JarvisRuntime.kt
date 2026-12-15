@@ -661,6 +661,21 @@ object JarvisRuntime {
     }
 
     /**
+     * "Turn on quick stop" / "turn off quick stop" / the state question
+     * ([com.jarvis.client.voice.QuickStop], 2026-12-15): this phone's own
+     * switch, answered here like [wakeAwayCommand] so a model answer can never
+     * toggle it.
+     */
+    fun quickStopCommand(change: com.jarvis.client.voice.QuickStop.Change): String {
+        val q = com.jarvis.client.voice.QuickStop
+        return when (change) {
+            com.jarvis.client.voice.QuickStop.Change.ASK -> q.stateLine(settings.quickStop.value)
+            com.jarvis.client.voice.QuickStop.Change.ON -> { settings.setQuickStop(true); q.SAID_ON }
+            com.jarvis.client.voice.QuickStop.Change.OFF -> { settings.setQuickStop(false); q.SAID_OFF }
+        }
+    }
+
+    /**
      * "Turn on the phone's model" / "turn off local AI" / "is the phone's model
      * on?", typed in chat or said in Atlas Live
      * ([com.jarvis.client.localai.LocalAiCommand], the owner's ask of
@@ -701,6 +716,7 @@ object JarvisRuntime {
     fun phoneLocalCommand(text: String?): String? {
         readMemoriesLocalCommand(text)?.let { return it }
         com.jarvis.client.voice.WakeAwayCommand.command(text)?.let { return wakeAwayCommand(it) }
+        com.jarvis.client.voice.QuickStop.command(text)?.let { return quickStopCommand(it) }
         val change = com.jarvis.client.localai.LocalAiCommand.command(text) ?: return null
         return localAiCommand(change)
     }
@@ -1380,6 +1396,8 @@ object JarvisRuntime {
             onReadMemoriesCommand = { change -> readMemoriesCommand(change) },
             // "Listen while my PC is off" (2026-12-13): this phone's own switch.
             onWakeAwayCommand = { change -> wakeAwayCommand(change) },
+            // Quick phrase "Stop" for a ringing alarm (2026-12-15): this phone's own switch.
+            onQuickStopCommand = { change -> quickStopCommand(change) },
             onStatusAnswered = { s ->
                 settings.wakeLastOn = s.wakeWordOn
                 settings.wakeLastThreshold = com.jarvis.client.voice.WakeRules.threshold(s)

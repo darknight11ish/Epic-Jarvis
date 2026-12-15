@@ -122,6 +122,8 @@ class VoiceSession(
      * ([WakeAwayCommand]). Null: the sentence goes to the model as before.
      */
     private val onWakeAwayCommand: (suspend (WakeAwayCommand.Change) -> String?)? = null,
+    /** "Turn on quick stop" by voice or in Live (2026-12-15, [QuickStop]): this phone's own switch. */
+    private val onQuickStopCommand: (suspend (QuickStop.Change) -> String?)? = null,
     /**
      * Every status the PC ANSWERED: the phone remembers whether "Hey Atlas"
      * was on and its threshold, for starting while the PC is away
@@ -1574,6 +1576,16 @@ class VoiceSession(
         }
         onWakeAwayCommand?.let { ask ->
             WakeAwayCommand.command(text)?.let { wanted ->
+                setPhase(turn, Phase.THINKING)
+                speaker.arm()
+                val line = runCatching { ask(wanted) }.getOrNull()
+                if (!line.isNullOrBlank()) runCatching { sayLine(line) }
+                setPhase(turn, Phase.OFF)
+                return heard
+            }
+        }
+        onQuickStopCommand?.let { ask ->
+            QuickStop.command(text)?.let { wanted ->
                 setPhase(turn, Phase.THINKING)
                 speaker.arm()
                 val line = runCatching { ask(wanted) }.getOrNull()

@@ -358,6 +358,21 @@ class ClientSettings(context: Context) : HostSource {
         _wakeAway.value = value
     }
 
+    private val _quickStop = MutableStateFlow(prefs.getBoolean(KEY_QUICK_STOP, false))
+
+    /**
+     * Quick phrase "Stop" (2026-12-15, voice/QuickStop.kt): while an Atlas
+     * alarm rings, "stop" with no "Hey Atlas" silences it, like its Stop
+     * button. OFF by default - it acts on a word heard without the wake
+     * phrase, and Google warns the same thing can go off by mistake.
+     */
+    val quickStop: StateFlow<Boolean> = _quickStop.asStateFlow()
+
+    fun setQuickStop(value: Boolean) {
+        prefs.edit { putBoolean(KEY_QUICK_STOP, value) }
+        _quickStop.value = value
+    }
+
     /** "Hey Atlas" was ON the last time the PC answered (false until it has answered once). */
     var wakeLastOn: Boolean
         get() = prefs.getBoolean(KEY_WAKE_LAST_ON, false)
@@ -552,6 +567,7 @@ class ClientSettings(context: Context) : HostSource {
         const val KEY_LISTEN_WANTED = "phone_listening_wanted"
         const val KEY_WAKE_STATS = "wake_stats"
         const val KEY_WAKE_AWAY = "wake_away"
+        const val KEY_QUICK_STOP = "quick_stop"
         const val KEY_WAKE_LAST_ON = "wake_last_on"
         const val KEY_WAKE_LAST_THRESHOLD = "wake_last_threshold"
         /** `quick_tile_0`, `quick_tile_1`, ... - one per tile slot. */
