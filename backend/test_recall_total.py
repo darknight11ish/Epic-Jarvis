@@ -105,12 +105,19 @@ check("at 2000 characters, three 500-character facts fit and the fourth is skipp
 check("... and a short fact after it still fits (skipped, not stopped)", 5 in ids, ids)
 check("... and no fact is cut", all(g["text"] == b["text"] for g in got for b in big if g["id"] == b["id"]))
 
-pins = [{"id": 9, "text": "p" * 1100}]
+# Three pins of 356 characters: 372 each with the line's own few, 1,116 in
+# all. (Each one stays under jarvis_auto_learn's 500-character cap on one
+# recalled fact; a longer pin is counted at that cap, as the prompt shows it.)
+pins = [{"id": i, "text": "p" * 356} for i in (9, 10, 11)]
 got = M.with_profile(Store(pins), big, 5)
-check("pinned facts are kept whole and go first", got[0]["id"] == 9 and got[0]["pinned"] is True,
+check("pinned facts are kept whole and go first",
+      [g["id"] for g in got[:3]] == [9, 10, 11] and all(g["pinned"] is True for g in got[:3]),
       [g["id"] for g in got])
 check("... and the searched facts get only what is left",
-      [g["id"] for g in got[1:]] == [1, 5], [g["id"] for g in got])
+      [g["id"] for g in got[3:]] == [1, 5], [g["id"] for g in got])
+long_pin = [{"id": 12, "text": "q" * 1100}]
+check("a pin longer than one fact's cap is counted as the prompt shows it, cut to that cap",
+      M._fact_cost(long_pin[0]) == M._fact_cost({"text": "q" * 500}), M._fact_cost(long_pin[0]))
 
 core = [{"text": "Vegetarian, cooks most nights", "by": "you", "section": "Everyday"}] + [
     {"text": ch * 230, "by": "you", "section": "Everyday"} for ch in "xyz"]
@@ -120,7 +127,7 @@ check("the About card's core size is read", AC.core_chars() == want and want <= 
       (AC.core_chars(), want))
 got = M.with_profile(Store(pins), big, 5)
 check("with the card on, its core is kept out of the facts' room first",
-      [g["id"] for g in got] == [9, 5], [g["id"] for g in got])
+      [g["id"] for g in got] == [9, 10, 11, 5], [g["id"] for g in got])
 
 # 2. the About card's other lines -----------------------------------------
 lines = core + [{"text": "Works as a nurse on night shifts at the city hospital", "by": "you", "section": "Career"}]
