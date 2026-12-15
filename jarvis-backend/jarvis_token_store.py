@@ -20,6 +20,13 @@ read the old file. What changes is that it is no longer sitting on disk as
 readable text - in a backup, a copied profile folder, a synced folder, or a
 file search.
 
+ON LINUX (2026-12-12)
+There is no Credential Manager on Linux, so `WindowsStore(target)` hands back a
+`SecretServiceStore` instead: the same name, kept in the desktop's own keyring
+(GNOME Keyring or KDE Wallet, through libsecret's `secret-tool`). Everything
+below that says "Credential Manager" means that keyring on Linux. With no
+`secret-tool`, or no signed-in desktop session, it is `Unavailable`, as before.
+
 WHAT resolve() DOES, IN ORDER
 1. An old `~/.openjarvis/token` file is moved in: written to Credential
    Manager, read back, and deleted only when the read-back matches. If the
@@ -135,7 +142,18 @@ class Unavailable(StoreError):
 class WindowsStore:
     """advapi32's CredReadW / CredWriteW / CredDeleteW, through ctypes - the
     standard library, so there is no new package to install or audit. The
-    same three calls token_store.rs makes, with the same arguments."""
+    same three calls token_store.rs makes, with the same arguments.
+
+    On Linux, `WindowsStore(target)` hands back a `SecretServiceStore` for the
+    same target instead (see `__new__`), so the dozen modules that build this
+    class by name keep one store and need no change: the same read / write /
+    delete, kept in the desktop's own keyring rather than Credential Manager.
+    Where neither exists it raises `Unavailable`, exactly as before."""
+
+    def __new__(cls, target: str = TARGET):
+        if cls is WindowsStore and os.name != "nt":
+            return SecretServiceStore(target)
+        return super().__new__(cls)
 
     def __init__(self, target: str = TARGET):
         if os.name != "nt":
@@ -222,6 +240,120 @@ class WindowsStore:
         if code == _ERROR_NOT_FOUND:
             return False
         raise StoreError(f"deleting failed (Windows error {code})")
+
+
+# ------------------------------------------------- Linux: the system keyring
+
+#: The program that talks to the keyring. `secret-tool` comes from libsecret
+#: (Debian/Ubuntu: `libsecret-tools`; Fedora: `libsecret`), and speaks the
+#: freedesktop Secret Service that GNOME Keyring and KDE Wallet both serve.
+#: A program, not a Python package, so there is nothing new to install with
+#: pip or audit - the same choice the Windows half made with ctypes.
+_SECRET_TOOL = "secret-tool"
+
+#: The attribute every Atlas secret is filed under. The value is the very
+#: same name Credential Manager uses (TARGET, KEY_TARGET, ...), and the
+#: desktop's token_store.rs files its secrets under the same attribute, so the
+#: backend and the desktop find each other's entries exactly as they do on
+#: Windows. test_token_store.py checks the two spellings agree.
+SECRET_ATTRIBUTE = "atlas-target"
+
+#: How long one keyring call may take. A locked keyring can pop a password
+#: prompt on the desktop; this is long enough to answer it and short enough
+#: that a missing desktop session does not hang the backend.
+_SECRET_TIMEOUT = 60
+
+
+def _secret_tool_path() -> Optional[str]:
+    import shutil
+    return shutil.which(_SECRET_TOOL)
+
+
+def _secret_tool_env() -> dict:
+    """What secret-tool inherits: the usual names plus the few it needs to
+    find the signed-in desktop's keyring, and never the pairing token or any
+    other secret this process holds (jarvis_child_env says why)."""
+    names = ("DBUS_SESSION_BUS_ADDRESS", "XDG_RUNTIME_DIR", "DISPLAY", "WAYLAND_DISPLAY")
+    try:
+        import jarvis_child_env
+        return jarvis_child_env.inherited(names=names)
+    except Exception:                                       # noqa: BLE001
+        keep = ("PATH", "HOME", "LANG") + names
+        return {k: v for k, v in os.environ.items() if k in keep and v}
+
+
+class SecretServiceStore:
+    """One named secret in the Linux desktop's keyring, through `secret-tool`.
+
+    The secret goes in on stdin and comes back on stdout - never on a command
+    line, where other programs can read it - and an error carries the tool's
+    own words, which never include the value. Like Credential Manager, the
+    keyring encrypts what it holds to the signed-in user, and any program
+    running as that user can ask for it: what this changes is that the value
+    is never sitting on disk as readable text."""
+
+    def __init__(self, target: str = TARGET):
+        if not sys.platform.startswith("linux"):
+            raise Unavailable("there is no Windows Credential Manager or system "
+                              "keyring on this system")
+        tool = _secret_tool_path()
+        if not tool:
+            raise Unavailable("the system keyring cannot be reached: install "
+                              "secret-tool (libsecret-tools) and a keyring such as "
+                              "GNOME Keyring or KDE Wallet")
+        if not os.environ.get("DBUS_SESSION_BUS_ADDRESS"):
+            raise Unavailable("the system keyring cannot be reached from here "
+                              "(no desktop session is signed in)")
+        self.tool = tool
+        self.target = target
+
+    def _run(self, args: list, data: Optional[bytes] = None):
+        import subprocess
+        try:
+            return subprocess.run([self.tool, *args], input=data,
+                                  capture_output=True, timeout=_SECRET_TIMEOUT,
+                                  check=False, env=_secret_tool_env())
+        except subprocess.TimeoutExpired:
+            raise StoreError("the system keyring did not answer in time (is it "
+                             "locked?)") from None
+        except OSError as e:
+            raise StoreError(f"the system keyring could not be asked "
+                             f"({type(e).__name__})") from None
+
+    @staticmethod
+    def _why(result) -> str:
+        text = (result.stderr or b"").decode("utf-8", "replace").strip()
+        text = text.splitlines()[0] if text else ""
+        return text[:200] or f"secret-tool exit {result.returncode}"
+
+    def read(self) -> Optional[str]:
+        result = self._run(["lookup", SECRET_ATTRIBUTE, self.target])
+        if result.returncode != 0:
+            if not (result.stderr or b"").strip():
+                return None                    # nothing filed under this name
+            raise StoreError(f"reading failed ({self._why(result)})")
+        try:
+            text = (result.stdout or b"").decode("utf-8").strip()
+        except UnicodeDecodeError:
+            raise StoreError("the stored token is not valid text") from None
+        return text or None
+
+    def write(self, token: str) -> None:
+        data = token.encode("utf-8")
+        if len(data) > _MAX_BLOB:
+            raise StoreError(f"the token is longer than the store allows ({_MAX_BLOB} bytes)")
+        result = self._run(["store", f"--label={self.target}",
+                            SECRET_ATTRIBUTE, self.target], data)
+        if result.returncode != 0:
+            raise StoreError(f"saving failed ({self._why(result)})")
+
+    def delete(self) -> bool:
+        """True if there was one to delete."""
+        had = self.read() is not None
+        result = self._run(["clear", SECRET_ATTRIBUTE, self.target])
+        if result.returncode != 0 and (result.stderr or b"").strip():
+            raise StoreError(f"deleting failed ({self._why(result)})")
+        return had
 
 
 #: Tests replace this with a factory of stand-in stores (target -> object

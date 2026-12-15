@@ -991,6 +991,10 @@
     {
      "id": "stop_web_search_approval",
      "name": "Putting the card back in front of every web search in this chat (instant, no card)"
+    },
+    {
+     "id": "notes_app_add",
+     "name": "Adding a line to your Obsidian or Logseq daily note, or making a Joplin note, as one tool"
     }
    ],
    "tools_none": "None: the AI model is offered no tools, so it can only write answers.",
@@ -1666,6 +1670,38 @@
     {
      "id": "skills_and_plugins",
      "name": "Skill packs and plugins as one tool: each job is done by one of the pack or plugin tools, with that tool's own card"
+    },
+    {
+     "id": "github_pr_read",
+     "name": "Reading GitHub pull requests as one tool: which are ready to merge, one pull request, or its checks (read-only)"
+    },
+    {
+     "id": "github_issue_edit",
+     "name": "Changing a GitHub issue's labels, or closing or reopening it, as one tool (one card before each change)"
+    },
+    {
+     "id": "goal_change",
+     "name": "Adding a goal, logging progress on one, or marking one done, as one tool"
+    },
+    {
+     "id": "notes_app_add",
+     "name": "Adding a line to your Obsidian or Logseq daily note, or making a Joplin note, as one tool"
+    },
+    {
+     "id": "read_web",
+     "name": "Reading one web page, or a few, as one tool (read-only)"
+    },
+    {
+     "id": "atlas_abilities",
+     "name": "Describing what Jarvis can do, or re-reading that list, as one tool (read-only)"
+    },
+    {
+     "id": "project_plan",
+     "name": "Creating a project, planning its steps, saving a checkpoint or copying it to Obsidian, as one tool"
+    },
+    {
+     "id": "work_items",
+     "name": "Adding a work item, setting its status or linking two, as one tool"
     },
     {
      "id": "browser_control",
