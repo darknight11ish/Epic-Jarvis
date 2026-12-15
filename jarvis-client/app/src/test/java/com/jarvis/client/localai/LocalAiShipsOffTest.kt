@@ -242,7 +242,7 @@ class LocalAiShipsOffTest {
         // modeldl package (ModelDownloadTest holds what it may send).
         val words = source("LocalAiWords.kt")
         assertFalse("the engine's own words offer no download button", words.contains("Download"))
-        assertTrue(words.contains("Atlas never fetches a model by itself: only from a link you paste, and only when you tap."))
+        assertTrue(LocalAiWords.BRING_YOUR_OWN.contains("Atlas never fetches a model by itself: only from a link you paste, and only when you tap."))
         assertFalse(source("LocalAiScreen.kt").contains("ModelDownloadAndroid"))
         assertFalse(source("LocalAiController.kt").contains("Download"))
     }
