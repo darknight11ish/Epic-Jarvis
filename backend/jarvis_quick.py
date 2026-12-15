@@ -8890,6 +8890,120 @@ def _settings_follow_up(s, said):
         return Intent("settings_tool", {"tool": key, "on": want})
     return Intent("settings_not_by_asking", {"dom_id": key, "mixed": False})
 
+#: The value half of a follow-up (2026-12-15, the owner's "if I say 'I'd like to
+#: change the limit on this rule' can it give me a card with that change?"):
+#: "make that 48 hours", "set it to 5", "change that to 30 minutes", "change the
+#: limit on this to 5", "put it at 11 pm". Answered ONLY when the previous answer
+#: named exactly one number or choice setting (`_named_value_setting_in`), and
+#: only when the value is one that setting's own sentence takes, so "make it
+#: shorter" about an essay still reaches the model.
+_FOLLOW_UP_VALUE = re.compile(
+    r"(?:i'?d\s+like\s+to\s+|can\s+you\s+|please\s+)?"
+    r"(?:set|change|make|put|move|switch)\s+"
+    r"(?:the\s+(?:limit|number|value|setting|time)\s+(?:on|of|for)\s+)?"
+    r"(?:that|this|it)(?:\s+one)?(?:\s+(?:setting|limit|rule|number))?\s+"
+    r"(?:to\s+|at\s+|into\s+)?(?P<value>[^?!]+?)(?:\s+(?:please|instead))?[.?!]*")
+
+
+def _named_value_setting_in(text):
+    """(kind, setting) for the ONE number, choice or on/off setting these
+    words name, or None when they name none or more than one."""
+    words = re.findall(r"[a-z0-9:%]+", str(text or "").lower())
+    if not words:
+        return None
+    try:
+        import jarvis_settings_registry as R
+    except Exception:                       # noqa: BLE001 - no registry, no answer
+        return None
+    titles = {}
+    for n in getattr(R, "NUMBER_SETTINGS", ()):
+        try:
+            titles[" ".join(re.findall(r"[a-z0-9:%]+", n.title().lower()))] = n
+        except Exception:                   # noqa: BLE001
+            continue
+    found = {}
+    for size in range(1, 9):
+        for i in range(0, len(words) - size + 1):
+            phrase = " ".join(words[i:i + size])
+            hit = R.find_number_setting(phrase) or titles.get(phrase)
+            if hit is not None:
+                found[("number", hit.key)] = hit
+            hit = R.find_choice_setting(phrase)
+            if hit is not None:
+                found[("choice", hit.key)] = hit
+    named = _named_setting_in(text)
+    if named is not None and named[0] == "bool":
+        row = next((b for b in R.BOOL_SETTINGS if b.key == named[1]), None)
+        if row is not None:
+            found[("bool", row.key)] = row
+    # A switch row of the Limits table is found twice (as a number row and by
+    # its switch name); it is one setting.
+    keys = {key for _kind, key in found}
+    if len(keys) != 1:
+        return None
+    kind, _key = sorted(found)[0] if len(found) == 1 else next(
+        (k for k in sorted(found) if k[0] == "number"), sorted(found)[0])
+    return kind, found[(kind, _key)]
+
+
+#: The same follow-up with no value yet: "I'd like to change the limit on this
+#: rule", "can I change that?". Answered with that one setting's own explain
+#: sentence (where it is, its value now, the words that change it), which
+#: changes nothing.
+_FOLLOW_UP_NO_VALUE = re.compile(
+    r"(?:i'?d\s+like\s+to\s+|i\s+want\s+to\s+|can\s+(?:i|you|we)\s+|how\s+do\s+i\s+|"
+    r"let'?s\s+)?(?:change|adjust|edit|raise|lower)\s+"
+    r"(?:the\s+(?:limit|number|value|setting|time)\s+(?:on|of|for)\s+)?"
+    r"(?:that|this|it)(?:\s+one)?(?:\s+(?:setting|limit|rule|number))?"
+    r"(?:\s+please)?[.?!]*")
+
+
+def _settings_value_follow_up(s, said):
+    """Intent for "make that 48 hours" after an answer about ONE setting: the
+    SAME intent "set <that setting> to 48 hours" gives, so the same setter, the
+    same card and the same receipt run. None otherwise."""
+    if said and _FOLLOW_UP_NO_VALUE.fullmatch(s):
+        named = _named_value_setting_in(said)
+        if named is not None:
+            try:
+                import jarvis_settings_registry as R
+                found = R.find_explain_setting(named[1].names[0])
+            except Exception:               # noqa: BLE001 - no answer, no guess
+                found = None
+            if found:
+                return Intent("setting_explain", found)
+        return None
+    m = _FOLLOW_UP_VALUE.fullmatch(s)
+    if not m or not said:
+        return None
+    value = m.group("value").strip()
+    if not value or re.fullmatch(r"(?:a\s+)?(?:rule|setting|default)", value):
+        return None
+    named = _named_value_setting_in(said)
+    if named is None:
+        return None
+    kind, setting = named
+    name = setting.names[0] if getattr(setting, "names", ()) else setting.key
+    if kind == "bool" or (kind == "number" and setting.is_switch()):
+        state = value.lower()
+        if state not in ("on", "off"):
+            return None
+        if kind == "bool":
+            return Intent("settings_bool", {"key": setting.key, "on": state == "on"})
+        return Intent("settings_limit", {"key": setting.key, "value": state == "on"})
+    sentence = f"set {name} to {value}"
+    if kind == "number":
+        got = _limit_row_intent(sentence)
+    else:
+        # The whole settings lane, with no `said`, so whichever grammar already
+        # answers "set the answer layout to prose" answers the follow-up too.
+        got = _setting_set_to(sentence) or _settings_adjust(sentence, None)
+    if got is None or not isinstance(getattr(got, "f", None), dict):
+        return None
+    if got.f.get("key") != setting.key:
+        return None
+    return got
+
 #: "set the hand-off to patient", "set how long my chats are kept to 30 days"
 #: (2026-10-22, the owner's universal-controls requirement). ONLY a name from
 #: jarvis_settings_registry.CHOICE_SETTINGS may match: a tail naming anything
@@ -10280,6 +10394,10 @@ def _settings_adjust(s: str, said: Optional[str] = None) -> Optional[Intent]:
     # a page-only row comes back as `settings_not_by_asking`, naming the row
     # instead of claiming the name is unknown.
     got = _settings_follow_up(s, said)
+    if got is not None:
+        return got
+    # The value half (2026-12-15): "make that 48 hours", "set it to 5".
+    got = _settings_value_follow_up(s, said)
     if got is not None:
         return got
     # THE OWNER'S NATURAL ON/OFF SENTENCE FOR ANY SWITCHABLE TOOL (2026-11-29,

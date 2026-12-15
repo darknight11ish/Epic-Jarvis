@@ -961,6 +961,10 @@ def _names_a_limits_row(form: str) -> bool:
 def _change_cap(form: str) -> Optional[dict]:
     if _names_a_limits_row(form):
         return None
+    # "change the limit on this to 6" points at whatever the last answer was
+    # about (2026-12-15); it does not name the monthly cloud cap.
+    if re.search(r"\b(?:limit|cap|budget)\s+(?:on|of|for)\s+(?:this|that|it)\b", form):
+        return None
     m = _CAP_CHANGE.fullmatch(form)
     amount = _dollars_value(m.group("amount")) if m is not None else None
     service = ""
