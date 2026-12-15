@@ -9937,6 +9937,19 @@ def _limit_row_intent(s: str) -> Optional[Intent]:
             break
     if setting is None or not head:
         return None
+    # The rows that are not lengths of time (2026-12-15: every Limits row by
+    # asking) read their own kind of value - a count, a percentage, a clock
+    # time, or a length in the hours or minutes the row is kept in. A value of
+    # the wrong kind falls through, exactly like an unreadable length.
+    words_value = getattr(R, "number_value_from_words", None)
+    if words_value is not None:
+        handled, value = words_value(setting, said)
+        if handled:
+            if value is None:
+                return None
+            if isinstance(value, float) and value.is_integer():
+                value = int(value)
+            return Intent("settings_limit", {"key": setting.key, "value": value})
     if setting.is_switch():
         if said not in ("on", "off"):
             return None
@@ -10166,6 +10179,15 @@ def _settings_adjust(s: str, said: Optional[str] = None) -> Optional[Intent]:
             # and PC-only check a tap in Settings uses - and "turn off the
             # kitchen light" still falls through, because no switch's whole
             # name is in those words.
+            #
+            # AN EXACT LIMITS-ROW NAME WINS OVER A TOLERANT SWITCH MATCH
+            # (2026-12-15). "Keep Atlas quiet during my hours" is the standby
+            # row's own title, and the tolerant matcher read quiet hours (a
+            # different switch) inside those words. The exact name is what the
+            # owner said, so it is checked first.
+            exact_row = R.find_number_setting(name)
+            if exact_row is not None and exact_row.is_switch():
+                return Intent("settings_limit", {"key": exact_row.key, "value": on})
             setting = R.find_bool_setting_words(name)
         if setting is not None:
             return Intent("settings_bool", {"key": setting.key, "on": on})
