@@ -4790,6 +4790,7 @@ class MainActivity : FragmentActivity() {
                                 },
                                 onRemoveQueued = { id -> JarvisRuntime.followUps.remove(id) },
                                 onSendNextQueued = { JarvisRuntime.resumeFollowUps() },
+                                onSendNowQueued = { id -> JarvisRuntime.sendFollowUpNow(id) },
                                 onRemovePicture = { picture.value = null },
                                 // ONE row for a document OR a photo (the
                                 // owner's ask of 2026-11-01: the Photo row
@@ -4812,7 +4813,11 @@ class MainActivity : FragmentActivity() {
                                         ?.let { sharedHeld = Provenance.joinShared(sharedHeld, it) }
                                 },
                                 onFindDateInPicture = ::findDateInPicture,
-                                onInterrupt = { chat.cancel() },
+                                onInterrupt = {
+                                    // The owner's Stop also calls off a "Send now" not yet gone.
+                                    JarvisRuntime.followUps.dropJump()
+                                    chat.cancel()
+                                },
                                 // Said on Home, and read out by TalkBack (the chat audit).
                                 onNewConversation = {
                                     // A fresh conversation takes its waiting messages with it.
