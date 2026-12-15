@@ -43447,3 +43447,39 @@ No new route, and no new field in any answer. `jarvis_deep_research.py`, reached
 - **Stops:** Lockdown on or a private chat (an unreadable state counts as on). `[deep_research] enabled = "off"` turns it off; it is on when the line is missing.
 - **Tests:** `backend/test_deep_research.py`. **Not field-tested on a real PC or phone.**
 
+
+## Trackers by chat (added 2026-12-15)
+
+The owner's ask of 2026-12-13: "keep track of how much I spend on gas", "log
+my sleep each night". `backend/jarvis_trackers.py`, reached by the fast path
+through `jarvis_schedule.tracker_phrase_parse` / `tracker_phrase_run` (the
+same seam the mood log uses), so the module that can learn facts never names
+it and it is not a model tool. **No route yet**: the apps' screen is the next
+step; until then trackers are chat only, typed, said or in Atlas Live (a Live
+turn is an ordinary `/api/chat` turn, so no voice code is involved).
+
+- **Store.** Two tables, `trackers` and `tracker_entries`, in `schedule.db`
+  beside the named lists, opened through the scheduler's own connection - so
+  trackers are backed up, locked ("Reminders and to-dos") and restored with
+  the lists. A tracker is a name (one to three plain words, like a list name)
+  and an optional unit (`$`, `hours`, `minutes`, `miles`, `lb`, or one short
+  word as said); an entry is a number, its day, and an optional note in the
+  owner's words (up to 300 characters). Up to 30 trackers and 20,000 entries.
+- **Said or typed.** Start: "keep track of how much I spend on gas", "log my
+  sleep each night", "start a reading tracker". Log: "log 40 dollars of gas",
+  "I spent $35.50 on gas because road trip" (only for a tracker that exists),
+  "I slept 7 hours", "log my weight as 180 pounds", "log 3 cups of coffee".
+  Read: "show my gas tracker" (the last 7 entries, newest first, with notes,
+  and this month's total), "how much did I spend on gas this month", "how
+  much did I sleep this week" (today, yesterday, this or last week, this or
+  last month, this year), "what trackers do I have". Change: "remove the last
+  gas entry" (ONE entry), "rename my gas tracker to car fuel".
+- **What it never does.** No score, streak, goal, average or comment: a total
+  is the plain sum of what the owner logged. Hours and minutes convert; any
+  other unit mismatch is refused in words. A tracker WITH entries is never
+  deleted by chat (an empty one is); the apps will carry that control. A read
+  or "I spent" about a tracker that does not exist is left to the rest of the
+  turn, so "how much did I spend on food last month" still reaches the bank
+  export answer (section 100). Every answer is private, nothing is learned,
+  and the audit log gets entry ids and counts only - never a name, a number
+  or a note.
