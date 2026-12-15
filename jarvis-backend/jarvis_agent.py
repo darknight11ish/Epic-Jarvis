@@ -19336,6 +19336,23 @@ def _next_time_brought_up(ids) -> None:
         pass
 
 
+def standing_rules_note() -> str:
+    """The owner's standing rules as one system note, or "" (none, paused, or
+    the module absent on an older PC)."""
+    try:
+        import jarvis_standing_rules
+        return jarvis_standing_rules.note_text()
+    except Exception:                       # noqa: BLE001 - absent: no rules
+        return ""
+
+
+def with_standing_rules_note(msgs: list) -> list:
+    """A new list: `msgs` with the owner's standing rules just before the newest
+    user message, placed exactly like with_next_time_note. No rules returns a
+    plain copy."""
+    return with_next_time_note(msgs, standing_rules_note())
+
+
 def with_next_time_note(msgs: list, note: str) -> list:
     """A new list: `msgs` with `note` as a system message just before the
     newest user message - never first, placed exactly like with_focus_note.
@@ -20368,7 +20385,7 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
                    capability_card: Optional[dict] = None,
                    conversation_id: Optional[str] = None) -> list:
     """The notes a local turn adds to its (already trimmed) messages, in
-    their order - grant, manner, the typed layout, focus, next-time, spoken,
+    their order - grant, manner, standing rules, the typed layout, focus, next-time, spoken,
     live, cut-off, crisis, each just before
     the newest user message - and then keep_rules_first, last, so the rules
     stay first. The Live Capability Truth Card, when the owner's switch is on,
@@ -20407,6 +20424,13 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
     # is said aloud rather than pointed at, exactly as `live` is read below.
     out = with_manner_note(out, manner, crisis=crisis, spoken_live=live,
                            conversation_id=conversation_id)
+    if not crisis:
+        # The owner's standing rules (jarvis_standing_rules.py, 2026-12-14):
+        # "from now on, ..." in his own words, on every turn typed or spoken,
+        # just after the manner note. No rules, or paused, is "" - nothing
+        # added, the same bytes as before. Never on a crisis turn, which the
+        # calm support block owns.
+        out = with_standing_rules_note(out)
     if not spoken:
         # The typed answer's layout (jarvis_answer_style.py, 2026-11-25):
         # bullet points when an answer has several parts. Never on a spoken
