@@ -296,6 +296,36 @@ class ClientSettings(context: Context) : HostSource {
         _pipMode.value = mode
     }
 
+    private val _activityPanel = MutableStateFlow(
+        ActivityPanelMode.fromWire(prefs.getString(KEY_ACTIVITY_PANEL, null)),
+    )
+
+    /**
+     * "Live activity panel" (Settings -> How it looks, [ActivityPanelMode]):
+     * when the panel showing what Atlas is doing on the PC and the phone opens
+     * by itself. Saved on this phone only; nothing about it reaches the PC.
+     */
+    val activityPanel: StateFlow<ActivityPanelMode> = _activityPanel.asStateFlow()
+
+    fun setActivityPanel(mode: ActivityPanelMode) {
+        prefs.edit { putString(KEY_ACTIVITY_PANEL, mode.wire) }
+        _activityPanel.value = mode
+    }
+
+    private val _activityPanelControls = MutableStateFlow(prefs.getBoolean(KEY_ACTIVITY_PANEL_CONTROLS, true))
+
+    /**
+     * Whether the live activity panel carries Stop and Pause (on by default).
+     * They are the phone's existing buttons - Stop everything and Pause - so
+     * turning this off only takes them off the panel.
+     */
+    val activityPanelControls: StateFlow<Boolean> = _activityPanelControls.asStateFlow()
+
+    fun setActivityPanelControls(value: Boolean) {
+        prefs.edit { putBoolean(KEY_ACTIVITY_PANEL_CONTROLS, value) }
+        _activityPanelControls.value = value
+    }
+
     private val _idleNewChoice = MutableStateFlow(
         runCatching { prefs.getString(ChatHistory.IDLE_NEW_KEY, null) }
             .fold({ ChatHistory.idleNewChoice(it) }, { ChatHistory.IDLE_NEW_DEFAULT }),
@@ -543,6 +573,8 @@ class ClientSettings(context: Context) : HostSource {
         const val KEY_KEEP_ALIVE_PENDING = "keep_alive_pending"
         const val KEY_FLOATING_AVATAR = "floating_avatar"
         const val KEY_PIP_MODE = "pip_mode"
+        const val KEY_ACTIVITY_PANEL = "activity_panel"
+        const val KEY_ACTIVITY_PANEL_CONTROLS = "activity_panel_controls"
         const val KEY_UPDATE_CHECKS = "update_checks"
         const val KEY_UPDATE_LAST_TRY = "update_last_try_ms"
         const val KEY_UPDATE_NEWER = "update_newer_line"
