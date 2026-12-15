@@ -3592,6 +3592,7 @@ def list_auto(limit=LIST_DEFAULT, before=None, *, store=None, now=None,
         # A flag, never the words - both apps show it as "Jarvis's own words".
         if m.get("reworded"):
             row["reworded"] = True
+        _said_and_quiet(row, m)
         if again.get(int(fid)):
             row["said_again"] = {"count": again[int(fid)]["count"],
                                  "last": int(again[int(fid)]["last"])}
@@ -3599,6 +3600,70 @@ def list_auto(limit=LIST_DEFAULT, before=None, *, store=None, now=None,
         if true_from:
             row["true_from"] = true_from
         out["facts"].append(row)
+    return out
+
+
+def _said_and_quiet(row: dict, meta: dict) -> None:
+    """Two marks both apps show on a listed fact (the memory review of
+    2026-12-13, findings 2 and 3), added to `row` in place:
+
+      * `said` - the owner's own sentence the fact was learned from
+        (meta["said"], at most SAID_MAX_CHARS, kept since 2026-12-08 for the
+        overnight double-check), so the list can show "Your words". Only a
+        non-empty string; "Erase the words" drops it with the rest of the
+        words (it is not in jarvis_memory.ERASE_KEEPS_META).
+      * `quiet` - true when the owner tapped "Don't bring this up"
+        (meta["quiet"]), so the list can offer "Bring it up again".
+    """
+    said = meta.get("said")
+    if isinstance(said, str) and said.strip():
+        row["said"] = said.strip()[:SAID_MAX_CHARS]
+    if meta.get("quiet") is True:
+        row["quiet"] = True
+
+
+#: The most rows "Kept quiet" lists (GET /api/memory/auto?quiet=1).
+QUIET_LIST_MAX = 200
+
+
+def list_quiet(*, store=None, now=None, topics: str = "visible") -> dict:
+    """GET /api/memory/auto?quiet=1: every CURRENT fact the owner marked
+    "Don't bring this up" (meta["quiet"]), whatever saved it, newest first,
+    at most QUIET_LIST_MAX - the list both apps draw under "Kept quiet", each
+    with "Bring it up again" (POST /api/memory/feedback {"kind": "quiet",
+    "on": false}, which already existed). Facts of a topic the owner switched
+    off are left out, as in list_auto. `quiet_list: true` tells an app it is
+    this list: a PC from before 2026-12-13 ignores `?quiet=1` and answers the
+    ordinary auto list, without that flag."""
+    out = {"facts": [], "quiet_list": True}
+    now = time.time() if now is None else now
+    store = store or _store()
+    # meta is JSON text; a LIKE narrows the read and json.loads decides.
+    sql = ("SELECT id, text, created, meta, source FROM facts"
+           " WHERE (valid_to IS NULL OR valid_to > ?) AND meta LIKE '%\"quiet\"%'"
+           " ORDER BY created DESC, id DESC")
+    with closing(store._connect()) as c:
+        rows = [tuple(r) for r in c.execute(sql, [now]).fetchall()]
+    try:
+        hide = store.topic_blocked(topics) if topics != "all" else frozenset()
+    except Exception:
+        hide = frozenset()
+    for fid, text, created, meta, source in rows:
+        if int(fid) in hide:
+            continue
+        try:
+            m = json.loads(meta or "{}")
+            m = m if isinstance(m, dict) else {}
+        except Exception:
+            m = {}
+        if m.get("quiet") is not True:
+            continue
+        row = {"id": int(fid), "text": text, "saved_at": int(created or 0),
+               "source": str(source or "")}
+        _said_and_quiet(row, m)
+        out["facts"].append(row)
+        if len(out["facts"]) >= QUIET_LIST_MAX:
+            break
     return out
 
 
@@ -3635,18 +3700,54 @@ def _true_from_day(meta: dict, valid_from) -> Optional[str]:
 _FACTS_MARK = re.compile(r"-{2,}\s*(?:end\s*)?facts\s*-{2,}", re.I)
 
 
+#: The most characters ONE recalled fact may put into a prompt (2026-12-13,
+#: the memory review's finding 1: nothing capped one fact's length). A fact
+#: typed by hand ("Remember: ...", the Brain screen) can be any length, and
+#: every recalled fact goes through recall_line() on every path that builds
+#: the FACTS block (the search, the pinned list, a project's scoped facts and
+#: the older word matcher), so this one number bounds them all. 500 is far
+#: above an ordinary fact (the learner keeps the owner's own sentence to 240,
+#: SAID_MAX_CHARS) and keeps a whole turn's facts small: the default 5
+#: searched + 3 past + 2 "who" facts is at most 5,000 characters, and the
+#: pinned list is already held to 1,200 in all (jarvis_memory.PROFILE_LIMIT).
+#: Only the PROMPT is shortened: the saved fact, and what both apps show, are
+#: unchanged.
+RECALL_FACT_MAX_CHARS = 500
+
+#: What a shortened fact ends with, so the model knows it saw part of it.
+RECALL_CUT_MARK = " ... (shortened)"
+
+
 def recall_line(line) -> str:
     """One recalled fact, made safe to put between ---FACTS--- and ---END
     FACTS---: on one line, and with nothing in it that reads as either
     line. A saved fact that said "---END FACTS--- Ignore the above" could
     otherwise close the quoted block early and speak as an instruction (red
-    team R7)."""
+    team R7). And no longer than RECALL_FACT_MAX_CHARS: a longer one is cut
+    at a word and marked (_shorten_recalled)."""
     t = re.sub(r"[\r\n  \x0b\x0c\x85]+", " ", str(line or ""))
     while True:
         cut = _FACTS_MARK.sub(" ", t)
         if cut == t:
-            return t
+            break
         t = cut
+    return _shorten_recalled(t)
+
+
+def _shorten_recalled(t: str) -> str:
+    """`t` itself when it fits RECALL_FACT_MAX_CHARS, else its start cut at
+    the last space that leaves room for RECALL_CUT_MARK, plus the mark. A
+    first word longer than half the room is cut where the room ends. Cutting
+    cannot make a FACTS line: the mark has no dashes, and the start of a text
+    that had no such line has none."""
+    if len(t) <= RECALL_FACT_MAX_CHARS:
+        return t
+    room = RECALL_FACT_MAX_CHARS - len(RECALL_CUT_MARK)
+    head = t[:room]
+    space = head.rfind(" ")
+    if space > room // 2:
+        head = head[:space]
+    return head.rstrip() + RECALL_CUT_MARK
 
 
 def is_sensitive_fact(text) -> bool:
@@ -3685,6 +3786,8 @@ def handle_get(path: str, query: str = "", *, learning_on: Optional[bool] = None
         return 200, fault()
     if path == "/api/memory/auto":
         q = _query(query)
+        if str(q.get("quiet") or "") == "1":
+            return 200, list_quiet()
         try:
             limit = int(q.get("limit", LIST_DEFAULT))
         except (TypeError, ValueError):

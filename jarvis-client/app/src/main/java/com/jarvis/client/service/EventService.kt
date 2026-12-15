@@ -161,6 +161,19 @@ class EventService : Service() {
             snoozeFromNotification(intent.getStringExtra(ScheduleNotifier.EXTRA_JOB_ID))
             return START_STICKY
         }
+        if (intent?.action == ACTION_REPLY) {
+            // The Reply box on a finished job's notice (2026-12-12): the
+            // stream first, then ONE chat message once the link is live. It
+            // answers no card; NotificationReply has the rules.
+            JarvisRuntime.startStream()
+            replyFromNotification(
+                androidx.core.app.RemoteInput.getResultsFromIntent(intent)
+                    ?.getCharSequence(com.jarvis.client.net.NotificationReply.RESULT_KEY),
+                intent.getStringExtra(ScheduleNotifier.EXTRA_REPLY_TITLE),
+                intent.getStringExtra(ScheduleNotifier.EXTRA_TAG),
+            )
+            return START_STICKY
+        }
         if (intent?.action == ACTION_ANSWER) {
             // One of a question's own buttons (2026-11-02): the stream first,
             // like Snooze, then ONE answer once the link is live. It is a LOG,
@@ -241,6 +254,21 @@ class EventService : Service() {
             if (kept) {
                 runCatching { ScheduleNotifier.cancel(this@EventService, id, tag ?: id) }
             }
+        }
+    }
+
+    /**
+     * The Reply box on a finished job's notice. The typed words are read
+     * once, here, and never logged; the notice then changes to say what
+     * happened ([JarvisRuntime.replyFromNotification] decides, including the
+     * refusal while the phone or Atlas is locked).
+     */
+    private fun replyFromNotification(text: CharSequence?, title: String?, tag: String?) {
+        if (tag.isNullOrBlank()) return
+        scope.launch {
+            val live = awaitLive()
+            val said = JarvisRuntime.replyFromNotification(text, title, live)
+            runCatching { ScheduleNotifier.postReplyOutcome(this@EventService, tag, title.orEmpty(), said) }
         }
     }
 
@@ -591,6 +619,9 @@ class EventService : Service() {
     const val ACTION_ANSWER = "com.jarvis.client.ANSWER_REMINDER"
         const val ACTION_STOP_RINGING = "com.jarvis.client.STOP_RINGING"
         const val ACTION_CHATBOT_STOP = "com.jarvis.client.STOP_CHATBOT"
+
+        /** A finished job's notice's Reply box (ScheduleNotifier.replyAction). */
+        const val ACTION_REPLY = "com.jarvis.client.REPLY_FROM_NOTIFICATION"
 
         /**
          * How long a Deny (or a Snooze, an answer or a Stop) from outside the app waits
