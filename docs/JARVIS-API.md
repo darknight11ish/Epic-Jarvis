@@ -15234,6 +15234,46 @@ on**, **Listen anyway** (a call or another program's pause), **Carry on**,
 **20 more minutes** (only in the last 5 minutes), **Resume Live**, **Stop
 talking** - all in `live-cases.json`.
 
+#### 63.1.1 `GET /api/voice/live?view=ready` and `?view=timings` (2026-12-13)
+
+Two read-only views on the same route, for a field test or for checking Live
+before starting it. Neither turns anything on, uses a graphics card or keeps
+anything. Any other `view` is a 400; no `view` is the status above.
+
+`?view=ready&device=phone|desktop` (default desktop) - is every part a Live
+turn needs there and loaded:
+
+```
+{"ready": bool, "device": "phone"|"desktop", "model": str,
+ "checks": [{"check": "voice"|"speech_to_text"|"voice_out"|"model"|
+                      "model_loaded"|"power"|"cards",
+             "ok": bool|null, "blocks": bool, "words": str}]}
+```
+
+`ready` is true when every check with `blocks: true` passed (a voice print
+for that device, speech to text, Atlas's voice, the model installed). The
+other three - the model already in memory (Ollama's `/api/ps`), not on
+Standby, no approval card waiting - only make the first answer slow or pause
+it, so they are reported and do not block. A check that could not run is
+`ok: null` with "Atlas couldn't check this just now.", and a blocking one
+then keeps `ready` false. Reading it may start the speech engines' usual
+warm-up, exactly as reading `GET /api/voice/status` already does.
+
+`?view=timings` - the Live turns among the voice delay rows of section 17
+(`jarvis_voice_flow`: the last 20 spoken turns, numbers only, in memory):
+
+```
+{"turns": int, "summary": [{"step", "label", "turns", "median_ms", "worst_ms"}],
+ "rows": [ ...the same rows as /api/voice/status flow.timings, source "live" only ]}
+```
+
+One line of PowerShell for a field test, run in the backend folder on the PC
+(the same token reader and port as the focus diag in section 30):
+
+```powershell
+$t = (py -3 jarvis_token_store.py show).Trim(); foreach ($v in 'ready','timings') { (Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:4719/api/voice/live?view=$v" -Headers @{"X-Jarvis-Token"=$t; "X-Jarvis-Client"="hud"}).Content }
+```
+
 ### 63.2 `POST /api/voice/live`
 
 One action per request; only these fixed words are read.
@@ -15348,9 +15388,13 @@ the words couldn't be made out - say it again" and keeps listening.
 - **Read aloud or on screen**: every §16 rule, unchanged. `read_camera`
   joins `read_screen` on the read-aloud list (`STEP_READS`,
   `private-aloud-cases.json`).
-- **Interrupting**: another voice LOWERS Jarvis's voice while the PC checks
-  it (`source=barge_in`); only the owner's stops it - the first 3 seconds of
-  a reply included.
+- **Interrupting**: another voice PAUSES Atlas at once while the PC checks
+  it (`source=barge_in`); only the owner's stops it for good, and anyone
+  else's (or no answer within `WAIT_MAX_MS`) lets it carry on - the first 3
+  seconds of a reply included. "When you talk over Atlas in Live" (each
+  app's own Settings, `LiveRules.BARGE_STYLE` / `live-rules.js`
+  `BARGE_STYLE`) can instead only LOWER the voice while it checks, the
+  behaviour before 2026-12-13.
 - **Calls**: the phone reads Android's audio mode (no permission); the PC
   reads Windows' record of which program uses the microphone. Either mutes
   Live with `why` `call`/`mic_in_use` and unmutes after.
@@ -30061,7 +30105,7 @@ answers):
 | "pin/unpin the bar" | Pinning is a Tauri window command, not a backend setting | `jarvis-desktop/src/main.js:5437` (`invoke("set_quickbar_pinned")`); the bar's open state is `jarvis.hud.openBar` in local storage (`jarvis-desktop/src/hud-window.js:41`, `:74`); no Python route or setting for it |
 | "open galaxy" / "open today" | No honest navigation channel: `open_place` is a Jarvis Settings SECTION id, and `open_brain` is handled by the apps for `history`, `topics`, `forget-range`, `brain` and `tutorials` (the last two since 2026-10-31); there is no `galaxy`/`today` place to name, and adding one needs BOTH apps | `jarvis-desktop/src/main.js` `openBrainFromRoute`; `jarvis-desktop/src/main.js:1755` (`open_place`); `jarvis-client` `ui/OpenPlace.kt` maps menu ids, not route places. These two phrases keep whatever the PRE-EXISTING "open a program" path does - unchanged - which does not open the HUD |
 | "mute / unmute / mute for N minutes" | Live's mute is the app's microphone control; there is no timed mute and no TTS-output mute. A muted microphone cannot HEAR "unmute", so a voice unmute is impossible by construction | `jarvis_live.py:1053` (`LiveSession.mute`, driven by the app's Mute button/`/api/voice/live` body); no timer for it anywhere |
-| "repeat that" | Nothing stores the last spoken reply for replay, and no route field asks a client to say it again | no `last_reply`/replay path in `backend/*.py`; the route whitelist has no key for it |
+| "repeat that" | **Built since 2026-12-13, without a store or a route field:** the app already sends the conversation with every question, so `jarvis_quick.replay` answers "repeat that" with the last answer in it, word for word, and "carry on" with the rest after the sentence the owner last heard (`interrupted`, section 17, 6). It is not a `match()` reflex, because it needs the messages | `jarvis_quick.replay`, `backend/test_replay.py` |
 | "scroll down/up", "go back", "go home" | `jarvis_ui_control` acts only through an APPROVED carded plan (`plan`/`run`); there is no standalone non-carded navigation primitive, and adding one would be a new screen action without a card - forbidden | `jarvis_ui_control.py` "ONE WINDOW AT A TIME, AND PROOF THAT AN ACTION LANDED"; the phone's `scroll` is `jarvis_app_control`'s swipe on the PHONE's screen, a different device |
 
 ### 154.5 Tests, cards, and both apps
@@ -43390,3 +43434,16 @@ Step 4 of 7, read from the same log. **Ideas only - the owner decides.** An idea
 - **Chat, with no model, on either app:** "what should I do next workout", "what should I lift at the gym next time", "next workout ideas", "workout ideas for next time". The answer is marked private.
 - **Desktop:** an **Ideas for next time** part on the Workout coach card (`brain_workout_ideas` in `src-tauri/src/brain/workout.rs`; `src/workout.js`). **Phone:** the same part on the phone's card (`net/Workout.kt`, `ui/screens/WorkoutPlate.kt`). Both re-read it after a log entry is added or deleted, and neither can change anything from it.
 - **Tests:** `backend/test_workout.py`, `jarvis-desktop/tests/workout.mjs`, `WorkoutTest.kt`, one more Rust unit test. **Not field-tested on the real PC or phone.**
+
+## Deep research by chat (added 2026-12-12)
+
+No new route, and no new field in any answer. `jarvis_deep_research.py`, reached by the chat door in `jarvis_quick.py` (`quick: "deep_research"`).
+
+- **Start:** "deep research: <question>", "do a deep research on <question>", "research <question> in depth" or "write me a research report on <question>". Questions are 3 to 300 characters.
+- **Two cards, both tier "ask":** `deep_research_search` prints every set of search words (the question itself plus up to three the local model plans) and the provider; `deep_research_read` lists up to five https page addresses, at most two per website, never a private address (a real lookup), before any is read. A no on the first card raises no second card.
+- **What leaves the PC:** only the search words (through `jarvis_search.run`, so the web search switch, the password/key check and the provider's own key rules apply) and the page addresses (one guarded GET each, no cookie, a redirect to another website refused).
+- **The report:** written by the local model as JSON. Every point names one page and quotes it; a quote that is not on that page (as the model read it) is dropped and counted. With no checked point there is no summary. The report lists the sources and what was not checked. It is kept in memory until Atlas restarts and never written to disk.
+- **Show:** "show the research report", "how is the research going?" or "is my research ready?". Showing a finished report counts as having read outside text (`read_web_page`), so a later web search in that chat asks first.
+- **Stops:** Lockdown on or a private chat (an unreadable state counts as on). `[deep_research] enabled = "off"` turns it off; it is on when the line is missing.
+- **Tests:** `backend/test_deep_research.py`. **Not field-tested on a real PC or phone.**
+

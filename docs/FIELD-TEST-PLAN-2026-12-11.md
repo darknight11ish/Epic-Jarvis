@@ -244,3 +244,31 @@ Status: NOT TESTED on a real phone. Unit tests only.
 |---|---|---|
 | T1 | Type `add to my logseq journal: finished the fence today` (with Logseq set up) | Atlas offers to add the line to the journal, not a message about connecting accounts. NOT TESTED |
 | T2 | Type `what's the difference between a list and a tuple in python` | An ordinary answer about Python, not one about timers or Coming up. NOT TESTED |
+
+## Added 2026-12-14: the locked box for app builds (NOT TESTED)
+
+Status: NOT TESTED on a real PC. Unit tests only, against a fake Docker.
+
+| Row | What to do | You should see |
+|---|---|---|
+| B1 | With Docker Desktop running Linux containers, run `python jarvis_code_box.py status` on the PC | One sentence: the box is not prepared yet. NOT TESTED |
+| B2 | Run `python jarvis_code_box.py prepare` | It says what it will download, builds the image once, and then `status` says ready. It refuses in words if the Android SDK has no accepted licences. NOT TESTED |
+| B3 | Ask Atlas to build an Android app | The build card says it runs inside the locked box with no internet. After Approve, the APK is built. NOT TESTED |
+| B4 | During a boxed build, look at Docker Desktop's Containers list | One `atlas-box-...` container, gone after the build. NOT TESTED |
+| B5 | Install the boxed APK on the phone | It installs. If an older copy built outside the box is on the phone, it may need removing first. NOT TESTED |
+| B6 | Quit Docker Desktop, then ask for a build | The card says the box is not ready and the build runs as before. NOT TESTED |
+| B7 | `python jarvis_code_box.py mode box_only`, Docker still off, ask for a build | Refused in words, nothing runs. NOT TESTED |
+| B8 | `python jarvis_code_box.py mode off`, ask for a build | The card says the box is turned off. NOT TESTED |
+| B9 | Put `mode box_when_ready` back | Builds use the box again. NOT TESTED |
+
+## Updates approved on the phone (added 2026-12-14) - NOT TESTED
+
+Field report of 2026-12-13: "update Atlas" typed in the desktop chat, the card
+approved on the phone with a fingerprint, and nothing ran. The phone's yes now starts
+the same updater the phone's own update request uses; an Approve on the PC app still
+runs the app's own updater, and only one of them can run at a time.
+
+| Row | What to do | You should see |
+|---|---|---|
+| U1 | With a newer release out, type `update Atlas` in the desktop chat, then approve the card on the phone with its fingerprint. Do not touch the PC's card | The update starts within a few seconds: the progress card on the PC moves past "starting", Atlas closes and comes back on the newer version, and the activity log has an `update.requested` line saying `started`, by `phone`. NOT TESTED |
+| U2 | Do the same, but approve the card on the PC with Windows Hello | One update runs (the app's own), never two: the activity log's `update.requested` line says `left_to_pc_app`. NOT TESTED |

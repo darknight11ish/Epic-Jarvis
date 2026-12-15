@@ -2331,6 +2331,7 @@ $SHIPPED = @(
     'jarvis_job_read.py'         # job page reading (2026-12-11): ONE approval card per page, one guarded GET, a plain-words check; off unless [jobs] enabled is on
     'jarvis_job_files.py'        # job cover letter + Word files (2026-12-11): local model, truth guard, the office card; off unless [jobs] enabled is on
     'jarvis_phone_updates.py'    # progress updates to the phone (2026-12-11): fixed short lines via the owner's own ntfy over Tailscale; off unless [progress_push] enabled is on
+    'jarvis_deep_research.py'    # deep research (2026-12-12): a report with sources behind two cards (search words, then pages); local model; on unless [deep_research] enabled is off
     'jarvis_model_compare.py'    # model comparison (2026-12-10): speed, context accuracy, plain answers, tool use; saved dated; nothing calls it yet
     'jarvis_office.py'           # office helpers core (2026-12-09): off unless [office] enabled is on; nothing calls it yet
     'jarvis_transcripts.py'      # recording transcripts (2026-12-12): one recording into ONE new transcript file beside it, one ask card each; my_files `transcribe`
@@ -3447,7 +3448,10 @@ $SHIPPED = @(
     'jarvis_timeline.py'         # timeline: what was I doing on Tuesday, read on request from chats, habits and mood, nothing kept (2026-12-08)
     'jarvis_modes.py'            # modes: one sentence for several wording and look settings, previewed first, undone in one (2026-12-08)
     'jarvis_workout.py'          # workout coach: your own training style, kept on this PC, never learned (2026-12-12)
+    'jarvis_standing_rules.py'   # standing rules: from now on rules in the owner's own words, listed and removed by chat, how to answer only (2026-12-14)
+    'jarvis_habit_offers.py'     # habit offers: a follow-up the owner keeps repeating becomes an offer to make it a default, nothing changes without his yes (2026-12-14)
     'jarvis_homework.py'         # the homework loop: the routing replay, the honest explanation, the merge gate that names the seven checks
+    'jarvis_code_box.py'         # the locked box code Atlas writes runs in: only the task's folder, no network, no extra powers (the owner's choice of 2026-12-14); Android app builds use it when it is ready
     'jarvis_bench.py'
 )
 
