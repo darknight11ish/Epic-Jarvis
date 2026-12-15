@@ -4,7 +4,8 @@ docs/JARVIS-API.md section 78).
 NEW MODULE, shipped whole, no patch of its own: it is a kind of job on the
 one scheduler (jarvis_schedule.KIND_MODULES imports it), switched on and off
 by the owner's existing "Overnight memory tidying" switch (rebuilt/
-jarvis_sleep.py, [memory.sleep_time] enabled, OFF by default).
+jarvis_sleep.py, [memory.sleep_time] enabled, ON in a fresh install since
+2026-12-11; an existing install keeps its own setting).
 
 WHAT WAS THERE BEFORE. Only the daily OFFER card ("Overnight memory tidying
 - not built yet"): switching it on recorded a wish, and nothing ran. The
@@ -41,7 +42,8 @@ WHAT ONE NIGHT DOES (run_night)
      was never true, so there is nothing to keep as history.
 
   4. "Said twice" (the duplicate look, 2026-12-08, its own switch
-     `[memory] tidy_duplicates`, OFF by default). Two current facts that say
+     `[memory] tidy_duplicates`, ON in a fresh install since 2026-12-11).
+     Two current facts that say
      the same thing in nearly the same words ("Owner likes oat milk" / "Owner
      likes oat milk in coffee"... only when the words match almost entirely,
      and never when a number or a "not" differs) raise ONE card about the
@@ -49,15 +51,25 @@ WHAT ONE NIGHT DOES (run_night)
      ends the older copy as history, replaced by the newer one - never a
      delete; keeping it asks nothing again.
 
-  5. "Playbook notes" (2026-12-12, its own switch `[learning] playbook`, OFF
-     by default). Corrections the owner typed a wanted answer for become
-     PROPOSED Trigger, Instruction, Pitfall notes (jarvis_playbook.night).
+  5. "Playbook notes" (2026-12-12, its own switch `[learning] playbook`, ON
+     in a fresh install since 2026-12-14; "turn on the playbook" in chat).
+     Corrections the owner typed a wanted answer for, and "no, I meant ..."
+     retries (2026-12-14), become PROPOSED Trigger, Instruction, Pitfall
+     notes (jarvis_playbook.night).
      This half is the one exception to "cards only": it raises no card and
      changes no fact, it only writes proposed notes beside the corrections
      they came from, and nothing reads a proposed note. A note is shown to
      the model only after the owner keeps it by chat AND a regression run
      passes with it. It runs inside this one look, so it is paced exactly like
      the rest; it needs no model and does not use the five-card budget.
+
+  6. "Playbook check" (2026-12-14, jarvis_learn_mistakes.py, its own switch,
+     "turn off the overnight playbook check"). When notes are kept and that
+     exact set was never checked, the regression run the owner used to start
+     by hand runs in the background on this PC's own model, and
+     tools/tool_eval/playbook_gate.py records its verdict, as before. Not when
+     the graphics card is busy, at most once a night, stopped at once when the
+     owner starts chatting. It raises no card and changes no fact.
 
 THE RULES
   * Cards only. Every card is an ordinary "stop using this fact?" card in
@@ -853,6 +865,17 @@ def playbook_half(now: float) -> int:
     return int(got.get("proposed") or 0)
 
 
+def playbook_check_half(now: float, stop=None) -> str:
+    """"started", or why tonight's automatic playbook check did not start
+    ("" when the module is missing). Never raises."""
+    try:
+        import jarvis_learn_mistakes
+        got = jarvis_learn_mistakes.night_check(now, stop=stop)
+    except Exception:                               # noqa: BLE001 - never stop the tidy
+        return ""
+    return "started" if got.get("started") else str(got.get("why") or "")
+
+
 _RUN_LOCK = threading.Lock()
 
 
@@ -873,7 +896,7 @@ def run_night(*, now: Optional[float] = None, store=None, ask: Optional[Callable
     those three - never the cards-only rule). Never raises."""
     out = {"ran": False, "why": "", "until_cards": 0, "conflict_cards": 0, "words_cards": 0,
            "duplicate_cards": 0, "withdrawn": 0, "looked": 0, "asked": 0,
-           "playbook_notes": 0}
+           "playbook_notes": 0, "playbook_check": ""}
     if not _RUN_LOCK.acquire(blocking=False):
         out["why"] = "busy"
         return out
@@ -968,6 +991,12 @@ def run_night(*, now: Optional[float] = None, store=None, ask: Optional[Callable
         # switch. No card, no model, outside the five-card budget, and never
         # live until the owner keeps a note and a regression run passes.
         out["playbook_notes"] = playbook_half(now)
+        # The check the owner used to start by hand (jarvis_learn_mistakes.py,
+        # 2026-12-14): when lessons are kept and that set was never checked,
+        # the tool test runs in the background on this PC's own model and the
+        # gate records its verdict. It stops at once if the owner comes back.
+        out["playbook_check"] = playbook_check_half(
+            now, (lambda: bo.quiet_for() > 0) if (bo is not None and not force) else None)
         if bo is not None and (out["until_cards"] or out["conflict_cards"]
                                or out["words_cards"] or out["duplicate_cards"]):
             try:

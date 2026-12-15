@@ -629,6 +629,18 @@ import {
   PAGE as AUTO_PAGE,
   readAuto,
   readFault,
+  // 2026-12-13: "Kept quiet" and "Your words".
+  QUIET_EMPTY,
+  QUIET_LIST_NOTE,
+  QUIET_LIST_TITLE,
+  QUIET_MARK,
+  QUIET_MARK_TITLE,
+  QUIET_MISSING,
+  readQuiet,
+  saidLine,
+  UNQUIET_DONE,
+  UNQUIET_LABEL,
+  UNQUIET_TITLE,
   refreshRows as refreshAutoRows,
   rememberedLine,
   // 2026-11-02: the mark a fact in Jarvis's own words carries.
@@ -914,6 +926,7 @@ const dom = {
   memoryProfile: $("memory-profile"),
   memoryShared: $("memory-shared"),
   memoryAboutYou: $("memory-aboutyou"),
+  memoryQuiet: $("memory-quiet"),
   memoryAboutCard: $("memory-about-card"),
   memoryAboutTitle: $("memory-about-title"),
   memoryAbout: $("memory-about"),
@@ -3472,7 +3485,7 @@ async function refreshMemory() {
   // (brain/auto_learn.rs), next to the pane's sections: a Forget or a
   // decision changes it too.
   await Promise.all([load(VIEW_SECTIONS.memory, { quiet: true }), loadAuto(), loadProfile(),
-    loadShared(), loadAboutYou(), loadSavedFacts(), loadTopics()]);
+    loadShared(), loadAboutYou(), loadQuiet(), loadSavedFacts(), loadTopics()]);
   render("memory");
   reloadShown();
 }
@@ -8480,11 +8493,13 @@ function paintAutoList() {
       tag: "auto",
       state: "ok",
       title: f.text || "(no text)",
-      meta: [factMeta(f), topicMark(f)],
+      // 2026-12-13: the owner's own words it was learned from, when kept.
+      meta: [factMeta(f), topicMark(f), saidLine(f)],
       // Nothing is changed while the pane shows a past moment (memoryWrite).
       actions: past ? [] : [
         ...[pinButton(f)].filter(Boolean),
         ...[shareButton(f)].filter(Boolean),
+        ...(f.quiet ? [unquietButton(f)] : []),
         button("Forget", () => forgetAuto(f),
           { danger: true, live: true, title: "Stop this being recalled. There is no undo." }),
         button(ERASE_LABEL, () => eraseFact(f),
@@ -8493,8 +8508,14 @@ function paintAutoList() {
     });
     item.dataset.id = String(f.id);
     if (!past) withLinks(item, f);
-    if (f.provenance === "voice" || f.reworded) {
+    if (f.provenance === "voice" || f.reworded || f.quiet) {
       const marks = el("span", "history-marks");
+      // 2026-12-13: "Don't bring this up" was tapped on it under an answer.
+      if (f.quiet) {
+        const hush = el("span", "history-mark history-mark-quiet", QUIET_MARK);
+        hush.title = QUIET_MARK_TITLE;
+        marks.append(hush);
+      }
       if (f.provenance === "voice") {
         const mic = el("span", "history-mark history-mark-voice", VOICE_MARK);
         mic.title = VOICE_TITLE;
@@ -9043,6 +9064,102 @@ function paintAboutYou() {
 function renderAboutYou() {
   paintAboutYou();
   if (IS_TAURI && !aboutYouL.loading && Date.now() - aboutYouL.at > ABOUT_READ_MS) loadAboutYou();
+  renderQuiet();
+}
+
+/* ==========================================================================
+   "Kept quiet" (2026-12-13; JARVIS-API.md section 19)
+
+   Every current fact the owner marked "Don't bring this up" under an answer
+   (memory-used.js), whatever saved it, with "Bring it up again" beside each:
+   the same feedback call with `on: false`. Drawn inside "About you", which
+   that tap's own title points to. A read of brain_memory_auto_list with
+   `quiet: true`; an older PC answers without `quiet_list` and the list says
+   it cannot be shown (readQuiet). Hidden with the other memory lists.
+   ========================================================================== */
+
+const quietL = { view: null, error: "", loading: false, again: false, at: 0 };
+
+async function loadQuiet() {
+  if (!IS_TAURI) return;
+  if (quietL.loading) {
+    quietL.again = true;
+    return;
+  }
+  quietL.loading = true;
+  try {
+    quietL.view = readQuiet(await invoke("brain_memory_auto_list",
+      { before: null, limit: null, quiet: true }));
+    quietL.error = "";
+  } catch (error) {
+    quietL.error = errorText(error);
+  } finally {
+    quietL.loading = false;
+    quietL.at = Date.now();
+  }
+  if (quietL.again) {
+    quietL.again = false;
+    await loadQuiet();
+    return;
+  }
+  if (state.view === "memory") paintQuiet();
+}
+
+/** "Bring it up again": one fact, the owner's own tap, like Pin. */
+function unquietButton(f) {
+  return button(UNQUIET_LABEL,
+    () => memoryWrite("brain_memory_feedback", { id: Number(f.id), kind: "quiet", on: false },
+      UNQUIET_DONE),
+    { live: true, title: UNQUIET_TITLE });
+}
+
+function paintQuiet() {
+  const box = dom.memoryQuiet;
+  if (!box) return;
+  box.replaceChildren();
+  box.append(el("h3", "subhead", QUIET_LIST_TITLE), el("p", "note", QUIET_LIST_NOTE));
+  const v = quietL.view;
+  if (!v) {
+    const line = el("p", "empty", quietL.error
+      ? `Could not read this list: ${quietL.error}` : "Reading…");
+    if (quietL.error) {
+      line.classList.add("failed");
+      line.append(" ", button("Retry", loadQuiet));
+    }
+    box.append(line);
+    return;
+  }
+  if (!v.available) {
+    box.append(el("p", "empty", QUIET_MISSING));
+    return;
+  }
+  if (v.hidden) {
+    box.append(hiddenNode(v.hiddenCount, "facts"));
+    return;
+  }
+  if (!v.facts.length) {
+    box.append(el("p", "empty", QUIET_EMPTY));
+    return;
+  }
+  const past = memoryAsOf !== null;
+  const list = el("div", "rows quiet-rows");
+  for (const f of v.facts) {
+    const item = row({
+      tag: "quiet",
+      state: "ok",
+      title: f.text || "(no text)",
+      meta: [factMeta(f), saidLine(f)],
+      actions: past ? [] : [unquietButton(f)],
+    });
+    item.dataset.id = String(f.id);
+    list.append(item);
+  }
+  box.append(list);
+}
+
+function renderQuiet() {
+  paintQuiet();
+  if (IS_TAURI && !quietL.loading && Date.now() - quietL.at > ABOUT_READ_MS) loadQuiet();
 }
 
 // Private answers turned on or off, or a Show ran out: read it again - Rust
@@ -9050,7 +9167,11 @@ function renderAboutYou() {
 if (IS_TAURI && TAURI.event && TAURI.event.listen) {
   const rereadAbout = () => {
     aboutYouL.at = 0;
-    if (state.view === "memory") loadAboutYou();
+    quietL.at = 0;
+    if (state.view === "memory") {
+      loadAboutYou();
+      loadQuiet();
+    }
   };
   TAURI.event.listen("security-changed", rereadAbout);
   TAURI.event.listen("private-hidden", rereadAbout);
