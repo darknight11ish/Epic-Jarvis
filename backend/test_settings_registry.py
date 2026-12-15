@@ -267,8 +267,12 @@ def t_every_real_settings_card_is_listed():
     # quietly passing. Its desktop half really does not exist (no route, no
     # approval card, nothing sent to the PC), which the Section's app="phone"
     # says.
+    # "live" (2026-12-14, the owner's "2b") is "model-lane"'s shape: Atlas
+    # Live's own phone section is the PC's existing `live_*` limit rows drawn
+    # apart from the Limits card - the same /api/limits route, no new setting
+    # and no registry setter - so it has no Section of its own.
     phone_ok = {"appearance", "tail", "floating-avatar", "jump-list", "jarvis-notify",
-                "app-control", "model-lane", "on-device-model", "edit-hud"}
+                "app-control", "model-lane", "on-device-model", "edit-hud", "live"}
     check("every desktop settings card is a SECTION",
           not (desktop_ids - listed), sorted(desktop_ids - listed))
     check("every phone Settings row is a SECTION (bar the named spacers)",
@@ -1809,7 +1813,10 @@ def t_every_setting_reads_back_and_never_guesses():
     try:
         check("twenty-two named-choice settings (nudges_per_day joined 2026-12-12)", len(R.CHOICE_SETTINGS) == 22,
               len(R.CHOICE_SETTINGS))
-        check("one number setting", len(R.NUMBER_SETTINGS) == 1,
+        # 2026-12-12: the rest of Live's timings and switches joined the quiet
+        # timeout (three lengths and three on/off rows), 1 -> 7.
+        check("seven number settings (Live's timings and switches joined 2026-12-12)",
+              len(R.NUMBER_SETTINGS) == 7,
               len(R.NUMBER_SETTINGS))
         unreadable = []
         for choice in R.CHOICE_SETTINGS:
