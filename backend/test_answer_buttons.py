@@ -174,7 +174,13 @@ for sentence, key, value in (
         ("set the answer choice detail to just the names", "detail", "names"),
         ("set the something else button to off", "other", "off"),
         ("set which questions get answer buttons to only lists of choices", "kinds", "choices"),
-        ("set the answer button arrangement to stacked", "layout", "list")):
+        ("set the answer button arrangement to stacked", "layout", "list"),
+        ("always just the option names", "detail", "names"),
+        ("short options from now on", "detail", "short"),
+        ("from now on give pros and cons for each option", "detail", "full"),
+        ("always recommend an option", "pick", "mark"),
+        ("don't recommend an option from now on", "pick", "none"),
+        ("options less often from now on", "often", "less")):
     intent = QK.match(sentence)
     ok = intent is not None and intent.name == "settings_choice" \
         and intent.f.get("key") == "answer_buttons_" + key

@@ -51,9 +51,21 @@ class AnswerButtonsTest {
         assertNull(AnswerButtons.fromLine(""": jarvis-buttons {"kind":"number","min":5,"max":2}"""))
         assertNull(AnswerButtons.fromLine(""": jarvis-buttons {"kind":"launch"}"""))
         assertNull(AnswerButtons.fromLine("""data: {"kind":"confirm"}"""))
-        val many = AnswerButtons.fromLine(""": jarvis-buttons {"kind":"choices","options":["a","b","c","d","e"]}""")
+        val many = AnswerButtons.fromLine(""": jarvis-buttons {"kind":"choices","options":["a","b","c","d","e","f","g"]}""")
             as AnswerButtons.Buttons.Choices
-        assertEquals(4, many.options.size)
+        assertEquals(6, many.options.size)
+    }
+
+    @Test
+    fun `the owner's pick, Something else and layout are read, and anything odd in them is dropped`() {
+        val b = AnswerButtons.fromLine(
+            """: jarvis-buttons {"kind":"choices","options":["Rome","Paris"],"pick":0,"other":"Something else","layout":"row"}""",
+        )
+        assertEquals(AnswerButtons.Buttons.Choices(listOf("Rome", "Paris"), 0, "Something else", "row"), b)
+        val odd = AnswerButtons.fromLine(
+            """: jarvis-buttons {"kind":"choices","options":["Rome","Paris"],"pick":7,"other":"","layout":"grid"}""",
+        )
+        assertEquals(AnswerButtons.Buttons.Choices(listOf("Rome", "Paris")), odd)
     }
 
     @Test

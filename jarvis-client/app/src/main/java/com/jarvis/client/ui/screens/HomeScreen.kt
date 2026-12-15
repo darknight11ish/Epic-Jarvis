@@ -4396,7 +4396,7 @@ private fun Reply(
                         onAnswerButtonsExpired()
                     }
                     Gap(6)
-                    AnswerButtonsRow(answerButtons, onAnswerButton)
+                    AnswerButtonsRow(answerButtons, onAnswerButton, onOther = onAnswerButtonsExpired)
                 }
                 // 2026-12-11, "local self-check first": an offer that only LOOKED
                 // earned is shown when the local answer FAILED its quick check
@@ -7003,11 +7003,24 @@ private fun MoreRow(
 private fun AnswerButtonsRow(
     buttons: com.jarvis.client.net.AnswerButtons.Buttons,
     onWords: (String) -> Unit,
+    onOther: () -> Unit = {},
 ) {
     when (buttons) {
         is com.jarvis.client.net.AnswerButtons.Buttons.Choices -> {
-            for (option in buttons.options) {
-                Quiet(option, onClick = { onWords(option) })
+            // The owner's choices (2026-12-15): a star on Atlas's pick, a
+            // "Something else" that sends nothing (the row goes, so they type
+            // their own answer), and side by side or stacked.
+            val drawOptions: @Composable () -> Unit = {
+                buttons.options.forEachIndexed { i, option ->
+                    val shown = if (i == buttons.pick) com.jarvis.client.net.AnswerButtons.PICK_MARK + option else option
+                    Quiet(shown, onClick = { onWords(option) })
+                }
+                buttons.other?.let { Quiet(it, onClick = onOther) }
+            }
+            if (buttons.layout == "row") {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { drawOptions() }
+            } else {
+                drawOptions()
             }
         }
         is com.jarvis.client.net.AnswerButtons.Buttons.Confirm -> {

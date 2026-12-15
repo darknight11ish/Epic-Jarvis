@@ -15080,7 +15080,7 @@
       "section": "manner",
       "options": {
         "Atlas decides (default)": "auto",
-        "Put its pick first and mark it recommended": "mark",
+        "Put its pick first, with a star": "mark",
         "No pick - just the options": "none",
         "auto": "auto",
         "mark": "mark",

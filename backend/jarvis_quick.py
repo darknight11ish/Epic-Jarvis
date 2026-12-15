@@ -7545,20 +7545,25 @@ _AB_COUNT = re.compile(
 _AB_COUNT_AUTO = re.compile(
     r"(?:please\s+)?(?:you\s+)?(?:decide|pick)\s+how\s+many\s+(?:options|choices)(?:\s+to\s+(?:give|offer))?")
 _AB_MORE = re.compile(
-    r"(?:please\s+)?(?:give\s+me|offer(?:\s+me)?)\s+(?:choices|options)\s+(?:more\s+often|whenever\s+(?:you\s+can|a\s+decision\s+is\s+mine))")
+    r"(?:please\s+)?(?:give\s+me|offer(?:\s+me)?)\s+(?:choices|options)\s+(?:more\s+often|whenever\s+(?:you\s+can|a\s+decision\s+is\s+mine))"
+    r"|(?:please\s+)?(?:give\s+me\s+|offer\s+(?:me\s+)?)?(?:choices|options)\s+more\s+often")
 _AB_LESS = re.compile(
     r"(?:please\s+)?(?:give\s+me|offer(?:\s+me)?)\s+(?:choices|options)\s+less\s+often"
-    r"|(?:please\s+)?fewer\s+(?:choices|options)\s+questions")
+    r"|(?:please\s+)?fewer\s+(?:choices|options)\s+questions"
+    r"|(?:please\s+)?(?:choices|options)\s+less\s+often")
 _AB_FULL = re.compile(
-    r"(?:please\s+)?(?:include|add|give\s+me|show)\s+(?:the\s+)?pros\s+and\s+cons\s+"
-    r"(?:in|for|with)\s+(?:the\s+|your\s+)?(?:options|choices)")
+    r"(?:please\s+)?(?:include|add|give(?:\s+me)?|show)\s+(?:the\s+)?pros\s+and\s+cons\s+"
+    r"(?:in|for|with|on)\s+(?:each\s+|every\s+|the\s+|your\s+)?(?:options?|choices?)")
 _AB_NAMES = re.compile(
-    r"(?:please\s+)?(?:just|only)\s+(?:give\s+me\s+)?the\s+names\s+(?:of|for|in)\s+(?:the\s+|your\s+)?(?:options|choices)")
+    r"(?:please\s+)?(?:just|only)\s+(?:give\s+me\s+)?the\s+names\s+(?:of|for|in)\s+(?:the\s+|your\s+)?(?:options|choices)"
+    r"|(?:please\s+)?(?:just|only)\s+(?:give\s+me\s+)?(?:the\s+)?(?:option|choice)\s+names")
 _AB_SHORT = re.compile(
-    r"(?:please\s+)?(?:give\s+me\s+)?(?:a\s+)?(?:short|one)\s+line\s+(?:for|on)\s+each\s+(?:option|choice)")
+    r"(?:please\s+)?(?:give\s+me\s+)?(?:a\s+)?(?:short|one)\s+line\s+(?:for|on)\s+each\s+(?:option|choice)"
+    r"|(?:please\s+)?(?:keep\s+)?(?:the\s+)?(?:options|choices)\s+short|(?:please\s+)?short\s+(?:options|choices)")
 _AB_MARK = re.compile(
     r"(?:please\s+)?(?:always\s+)?(?:mark|show|tell\s+me|put\s+first)\s+(?:your|atlas's|the)\s+"
-    r"(?:pick|recommendation|recommended\s+(?:option|choice))")
+    r"(?:pick|recommendation|recommended\s+(?:option|choice))"
+    r"|(?:please\s+)?(?:always\s+)?recommend\s+(?:an?\s+|one\s+)?(?:option|choice)")
 _AB_NOPICK = re.compile(
     r"(?:please\s+)?(?:don'?t|do\s+not|stop\s+(?:to\s+)?)\s*(?:recommend(?:ing)?|mark(?:ing)?)\s+"
     r"(?:an?\s+|any\s+|your\s+)?(?:option|choice|pick)s?")
@@ -7574,6 +7579,9 @@ def _answer_buttons_cmd(s: str, *, standing: bool = False) -> Optional[Intent]:
     text = " ".join(s.strip().rstrip(".!?").lower().split())
     text, n = re.subn(r",?\s+(?:from\s+now\s+on|every\s+time|each\s+time)(?:\s+please)?$", "", text)
     standing = standing or bool(n) or text.startswith(("always ", "please always "))
+    if text.startswith(("always ", "please always ")) and not (
+            _AB_COUNT.fullmatch(text) or _AB_MARK.fullmatch(text)):
+        text = text.split("always ", 1)[1]
     pick = lambda key, value: Intent("settings_choice", {"key": "answer_buttons_" + key,
                                                          "value": value})
     if _AB_OFF.fullmatch(text):

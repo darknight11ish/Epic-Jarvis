@@ -139,7 +139,7 @@ LABELS = {
                "full": "A name, one line, and pros and cons"},
     "pick": {"title": "Atlas's own pick",
              "auto": "Atlas decides (default)",
-             "mark": "Put its pick first and mark it recommended",
+             "mark": "Put its pick first, with a star",
              "none": "No pick - just the options"},
     "often": {"title": "How often Atlas offers choices",
               "auto": "When it needs your decision (default)",

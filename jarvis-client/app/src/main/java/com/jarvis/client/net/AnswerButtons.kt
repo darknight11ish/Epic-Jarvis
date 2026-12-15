@@ -30,12 +30,26 @@ object AnswerButtons {
     /** How long the buttons stay - the same five minutes as "Which one?". */
     const val TTL_MS = 5L * 60 * 1000
 
-    private const val MAX_OPTIONS = 4
+    private const val MAX_OPTIONS = 6
+
+    /** The star in front of the option Atlas recommends (the owner's "pick" choice). */
+    const val PICK_MARK = "\u2605 "
     private const val MAX_LABEL = 60
 
     sealed interface Buttons {
-        /** One button per option; a tap sends the option's own words. */
-        data class Choices(val options: List<String>) : Buttons
+        /**
+         * One button per option; a tap sends the option's own words. The
+         * owner's choices (2026-12-15) can add [pick] (the index of the option
+         * Atlas recommends, drawn with a star), [other] (a last button that
+         * sends nothing and only hides the row, so the owner types their own
+         * answer) and [layout] ("row" side by side, "list" stacked).
+         */
+        data class Choices(
+            val options: List<String>,
+            val pick: Int? = null,
+            val other: String? = null,
+            val layout: String? = null,
+        ) : Buttons
 
         /** "Do it" / "Not now"; a tap sends [sendYes] or [sendNo]. */
         data class Confirm(
@@ -71,7 +85,16 @@ object AnswerButtons {
                 .filter { it.isNotEmpty() }
                 .map { it.take(MAX_LABEL) }
                 .take(MAX_OPTIONS)
-            if (options.size >= 2) Buttons.Choices(options) else null
+            if (options.size >= 2) {
+                Buttons.Choices(
+                    options,
+                    pick = obj.int("pick")?.takeIf { it in options.indices },
+                    other = obj.label("other"),
+                    layout = obj.str("layout")?.takeIf { it == "row" || it == "list" },
+                )
+            } else {
+                null
+            }
         }
         "confirm" -> Buttons.Confirm(
             yes = obj.label("yes") ?: "Do it",
