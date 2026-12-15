@@ -13682,6 +13682,8 @@ shape (constructor signatures, the API level each one needs) rather than
 run, and is left for CI's emulator smoke job and the owner's own device to
 confirm.
 
+
+**The live activity panel (2026-12-14):** in Overlay mode, a tap on the face while Atlas is working (or up to a minute after) shows the live activity panel beside it instead of opening the app; with nothing running a tap opens the app as before. See "Live activity panel on the phone" at the end of this file.
 ## 57. The floating face, and "open a chat" (added 2026-09-27)
 
 The owner's picture-in-picture idea: a small, always-on-top desktop window
@@ -43434,6 +43436,27 @@ Step 4 of 7, read from the same log. **Ideas only - the owner decides.** An idea
 - **Chat, with no model, on either app:** "what should I do next workout", "what should I lift at the gym next time", "next workout ideas", "workout ideas for next time". The answer is marked private.
 - **Desktop:** an **Ideas for next time** part on the Workout coach card (`brain_workout_ideas` in `src-tauri/src/brain/workout.rs`; `src/workout.js`). **Phone:** the same part on the phone's card (`net/Workout.kt`, `ui/screens/WorkoutPlate.kt`). Both re-read it after a log entry is added or deleted, and neither can change anything from it.
 - **Tests:** `backend/test_workout.py`, `jarvis-desktop/tests/workout.mjs`, `WorkoutTest.kt`, one more Rust unit test. **Not field-tested on the real PC or phone.**
+
+## Live activity panel on the phone (2026-12-14)
+
+The owner's request: a side panel on the phone, like the one in Claude's own app, to watch what Atlas is doing on his PC and phone while it drives them. His choices (2026-12-14): **inside Atlas, and also over other apps from the floating face**, and **the safe detail only** - the step, the tools used, whether each worked and how long it has run. File names and lines changed were offered and not chosen, because they would loosen security audit L4 (no screen or typed content leaves the PC in the activity sentence).
+
+**No new route and no new event.** The panel is built from what the phone already receives:
+
+- the `activity` event's sentence (section 2). While Atlas drives a window, the browser or the phone it reads "Step 2/5: a click in another program's window" / "... in the browser" / "... on the phone" (`jarvis_ui_control.py`, `jarvis_browser_control.py`, `jarvis_android_control.py`): a step number and a word from a fixed list, never a title, an address or typed text;
+- the `step` event: a tool's name and `ok`, never its arguments or result;
+- `GET /api/task`'s `now` list (section 11), read only while the app is in sight, as the preset line already does;
+- the waiting-card count the phone already keeps.
+
+What the phone draws:
+
+- **Inside the app** (`ui/ActivityPanelView.kt`): a small pill at the top of every screen while Atlas works and for a minute after ("Working · 0:42 · Step 2 of 5: a click"). A tap opens the panel: the current step with where it is (PC, PC browser, Phone) and a bar, up to three lines from the `now` list, a count ("Used 2 tools · 3 steps on your PC"), the last eight rows with a tick, a cross, a refused mark or "…", and the time, then the status line. Status, in order: not connected (and the panel may be out of date), Waiting for your OK, Paused, Working with the time so far, Done with how long it took (or Stopped) for ten minutes, Nothing running.
+- **Over other apps** (`service/AvatarOverlayService.kt`, section 56's Overlay mode): while a run is going or ended less than a minute ago, a tap on the floating face shows a smaller version of the same panel beside it; a second tap or Close hides it, and a drag closes it. With nothing to show, a tap opens the app exactly as before. With App lock on, it shows the status line alone. It yields to picture-in-picture like the face does.
+- **Buttons:** Stop is `POST /api/stop_all` (the same as Stop everything on Home, never gated on a stale link) and marks the run Stopped; Pause and Resume are `POST /api/task/pause` and `/api/task/resume`. A waiting card is only **opened** from the panel ("Open the card" goes to Home on it, like the "Open the card" line); it is never answered there. Clear empties the phone's own list. Nothing on the panel approves anything.
+- **Settings** (How it looks -> Floating Jarvis, under the face): "Live activity panel", **Opens by itself**: Off / Driving devices (default: opens once a device step arrives) / Any work, and **Stop and Pause on the panel** (on by default). Closing the panel keeps it closed until the next run. Saved on this phone only (`activity_panel`, `activity_panel_controls`).
+- **Memory:** the last 60 entries, in memory only, never saved or sent.
+- **Code and tests:** `net/ActivityPanel.kt` (pure), `data/ActivityPanelMode.kt`, `JarvisRuntime` (`panelLog`, `panelRun`, `taskNow`, `stopFromPanel`), `ui/screens/ActivityPanelPlate.kt`; `ActivityPanelTest.kt` (parsing the step sentence, folding a tool's start and finish into one row, ticks, the status order, the run clock, when it opens by itself, what the face's tap does, App lock). **Not field-tested on the real PC or phone.**
+- **Desktop:** it already has the "Floating progress box" (Settings -> Appearance), so this is one-sided on purpose (`docs/ARCHITECTURE.md` section 8).
 
 ## Deep research by chat (added 2026-12-12)
 
