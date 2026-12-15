@@ -537,6 +537,12 @@ SHIPPED = (
     # the ready plug-in plugins/ready/answer-style - no patch of its own, the
     # same shape the read-aloud switch took. A cardless preference either way.
     "jarvis_answer_style.py",
+    # The coaching dial and pause (2026-12-12): off / gentle / firm, and a
+    # pause, for the owner's own habit and goal nudges - one file beside
+    # manner.json. GET/POST /api/coaching come from its own install(), called
+    # by the ready plug-in plugins/ready/coaching - no patch of its own.
+    # jarvis_schedule.py and jarvis_goals.py read it lazily. Cardless.
+    "jarvis_coaching.py",
     # The "About you" card and the style card (2026-12-06, design: the project
     # doc about-you-card-design-2026-12-06): plain lines built by fixed rules
     # from facts the owner approved, kept in about-card.json, off until the

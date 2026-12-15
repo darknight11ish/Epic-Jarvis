@@ -7336,6 +7336,31 @@ object JarvisRuntime {
     /** `GET /api/tutor-settings`: the Teaching choices ([com.jarvis.client.net.TutorSettings]). */
     suspend fun tutorSettings(): ApiResult<JsonObject> = api.tutorSettings()
 
+    /** `GET /api/coaching`: the push dial and the pause ([com.jarvis.client.net.Coaching]). */
+    suspend fun coaching(): ApiResult<JsonObject> = api.coaching()
+
+    /**
+     * ONE coaching change - a body [com.jarvis.client.net.Coaching] made (a dial
+     * position, a pause or the end of one). No approval card (it only quiets or
+     * keeps the owner's own habit and goal nudges), but held on a stale link
+     * like every change sent to the PC ([actionBlocker], rule 4).
+     * @return the sentence to show under the control.
+     */
+    suspend fun setCoaching(body: String?): String {
+        actionBlocker()?.let { return it }
+        if (body == null) return "That is not one of the choices."
+        return when (val r = api.setCoaching(body)) {
+            is ApiResult.Ok -> when (val o = r.value) {
+                is com.jarvis.client.net.DesktopWrite.Outcome.Refused -> "Not changed. " + o.why
+                is com.jarvis.client.net.DesktopWrite.Outcome.Done ->
+                    o.said ?: com.jarvis.client.net.Coaching.DONE
+                is com.jarvis.client.net.DesktopWrite.Outcome.Waiting ->
+                    o.said ?: com.jarvis.client.net.Coaching.DONE
+            }
+            is ApiResult.Failed -> "Not changed. " + describe(r.error)
+        }
+    }
+
     /**
      * ONE Teaching choice. No approval card (it only paces a lesson), but held on a
      * stale link like every change sent to the PC ([actionBlocker], rule 4).

@@ -515,6 +515,13 @@ def _read_timeline(source):
     return M.switches().get(source) is True
 
 
+def _read_coaching_paused():
+    """The coaching pause (2026-12-12, jarvis_coaching.py): True while every
+    habit and goal nudge is paused. A damaged file reads as not paused."""
+    import jarvis_coaching as M
+    return M.paused() is True
+
+
 def _read_antislop():
     """The Anti-Slop filter's master switch (2026-10-28).
 
@@ -741,6 +748,7 @@ STATE_READERS = {
     "timeline_chats": lambda: _read_timeline("chats"),
     "timeline_habits": lambda: _read_timeline("habits"),
     "timeline_mood": lambda: _read_timeline("mood"),
+    "coaching_paused": _read_coaching_paused,
     "talk_to_type": _read_talk_to_type,
     "antislop": _read_antislop,
     "jarvis_calendar": _read_jarvis_calendar,
@@ -4010,6 +4018,9 @@ CARD_FREE_SWITCHES = frozenset({
     # The Jarvis calendar's switch hides or shows the owner's own events and
     # keeps every one of them: no card either way (2026-10-29).
     "jarvis_calendar",
+    # The coaching pause quiets or restores the owner's own habit and goal
+    # nudges and deletes nothing: no card either way (2026-12-12).
+    "coaching_paused",
 })
 
 #: The Settings place the owner is sent to for an ability with no switch. The

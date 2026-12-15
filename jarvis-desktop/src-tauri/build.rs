@@ -649,6 +649,13 @@ fn main() {
             // bulleted), opens no way out of the PC and takes no action.
             "get_answer_style",
             "set_answer_style",
+            // The coaching dial and pause (2026-12-12; jarvis_coaching.py,
+            // GET/POST /api/coaching): off, gentle or firm for habit and goal
+            // nudges, and a pause for all of them. ONE cardless read and ONE
+            // cardless write for Settings. It never touches an alarm, timer or
+            // reminder, opens no way out of the PC and takes no action.
+            "get_coaching",
+            "set_coaching",
             // The "teach me" choices (2026-12-09; jarvis_tutor_prefs.py,
             // GET/POST /api/tutor-settings): piece size, hints before the answer
             // and depth. ONE cardless read and ONE cardless write for Settings;

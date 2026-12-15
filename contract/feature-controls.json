@@ -10884,6 +10884,23 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed switch works but neither app draws a Settings control for it yet, so asking is the switch's only control"
+    },
+    {
+      "key": "coaching_paused",
+      "names": [
+        "the coaching pause",
+        "coaching pause",
+        "pause on coaching",
+        "the pause on coaching"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on the coaching pause",
+      "turn_off": "turn off the coaching pause",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "the typed phrases work, and both apps' Coaching controls pause and resume it; that control is a Pause button with a length and a Turn coaching back on button, not a generated SETTINGS_ROWS toggle row (2026-12-12)"
     }
   ],
   "setting_rows": [
@@ -11418,6 +11435,20 @@
         "manner",
         "warm and brief",
         "plain mode"
+      ],
+      "app": "both",
+      "where": "settings",
+      "in_desktop_settings": true,
+      "in_phone_settings": true
+    },
+    {
+      "id": "coaching",
+      "names": [
+        "coaching",
+        "the coaching settings",
+        "coaching settings",
+        "the push dial",
+        "push dial"
       ],
       "app": "both",
       "where": "settings",
@@ -14791,6 +14822,33 @@
       "handler": "jarvis_settings_registry.set_answer_style",
       "status": "enforced",
       "proof": "backend/test_answer_style.py: 'use bullet points' and 'no bullet points' resolve through jarvis_quick.match() to the answer_style_set intent and jarvis_answer_style.current() really reads the chosen value back (t_chat_sentences_set_the_style); 'prose' adds no system message at all, so the request bytes are what they were before the module existed (t_the_note_itself); POST /api/answer-style is driven through the module's own handler and a made-up value is refused, never silently defaulted (t_the_route_both_apps_read); backend/test_settings_registry.py resolves this row by its own key and name and the setter is the same function the route calls."
+    },
+    {
+      "key": "coaching_push",
+      "names": [
+        "the push dial",
+        "push dial",
+        "coaching",
+        "the coaching level",
+        "coaching level",
+        "how hard atlas pushes"
+      ],
+      "section": "coaching",
+      "options": {
+        "off no coaching nudges": "off",
+        "gentle default": "gentle",
+        "firm": "firm",
+        "off": "off",
+        "gentle": "gentle",
+        "default": "gentle",
+        "normal": "gentle",
+        "strict": "firm"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_coaching_push",
+      "status": "enforced",
+      "proof": "backend/test_coaching.py: 'set coaching to firm', 'stop nudging me' and 'set the push dial to firm' resolve through jarvis_quick.match() and jarvis_coaching.push() reads the chosen value back (t_chat_and_live_sentences, t_the_settings_registry); Off hushes only the three coaching kinds and never an alarm, timer or reminder (t_only_coaching_kinds_are_hushed); the goals briefing's no-movement note follows the dial (t_the_goals_briefing_follows_the_dial); POST /api/coaching is driven through the module's own handler and a made-up value is refused (t_the_route); the desktop card and the phone plate both read and write that route (t_both_apps_have_the_control)."
     },
     {
       "key": "voice_strictness",
