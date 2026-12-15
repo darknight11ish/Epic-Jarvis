@@ -11,6 +11,12 @@
  *
  * A `stream: false` body carries the same object as `jarvis_buttons`.
  *
+ * The owner's choices (2026-12-15, Settings -> Answer buttons, or by chat) can
+ * add three fields to "choices": `pick` (the index of the option Atlas
+ * recommends, drawn with a star), `other` (the words of a last button that
+ * only puts the cursor in the message box, so the owner types their own
+ * answer; it sends nothing) and `layout` ("row" or "list").
+ *
  * A BUTTON IS TYPING, NEVER APPROVING: every one of them only sends words the
  * owner could have typed, so anything it leads to still raises its own card.
  * The phone reads the same line (net/AnswerButtons.kt) and draws the same.
@@ -22,7 +28,8 @@
  */
 
 export const STREAM_MARK = ": jarvis-buttons ";
-export const MAX_OPTIONS = 4;
+export const MAX_OPTIONS = 6;
+export const PICK_MARK = "\u2605 ";
 const MAX_LABEL = 60;
 
 /** One checked buttons object, or null. Anything the app does not know is
@@ -34,24 +41,33 @@ export function normalizeButtons(raw) {
       .filter((o) => typeof o === "string" && o.trim())
       .map((o) => o.trim().slice(0, MAX_LABEL))
       .slice(0, MAX_OPTIONS);
-    return options.length >= 2 ? { kind: "choices", options } : null;
+    if (options.length < 2) return null;
+    const out = { kind: "choices", options };
+    if (Number.isInteger(raw.pick) && raw.pick >= 0 && raw.pick < options.length) out.pick = raw.pick;
+    if (typeof raw.other === "string" && raw.other.trim()) out.other = raw.other.trim().slice(0, MAX_LABEL);
+    if (raw.layout === "row" || raw.layout === "list") out.layout = raw.layout;
+    return out;
   }
   if (raw.kind === "confirm") {
     const str = (v, d) => (typeof v === "string" && v.trim() ? v.trim().slice(0, MAX_LABEL) : d);
-    return {
+    const out = {
       kind: "confirm",
       yes: str(raw.yes, "Do it"),
       no: str(raw.no, "Not now"),
       sendYes: str(raw.send_yes, "Yes, go ahead."),
       sendNo: str(raw.send_no, "No, not now."),
     };
+    if (raw.layout === "row" || raw.layout === "list") out.layout = raw.layout;
+    return out;
   }
   if (raw.kind === "number") {
     const { min, max } = raw;
     if (!Number.isFinite(min) || !Number.isFinite(max) || max <= min) return null;
     const step = Number.isFinite(raw.step) && raw.step > 0 ? raw.step : 1;
     const value = Number.isFinite(raw.value) ? Math.min(max, Math.max(min, raw.value)) : min;
-    return { kind: "number", min, max, step, value };
+    const out = { kind: "number", min, max, step, value };
+    if (raw.layout === "row" || raw.layout === "list") out.layout = raw.layout;
+    return out;
   }
   return null;
 }
@@ -72,12 +88,22 @@ export function buttonsFromBody(body) {
   return body && typeof body === "object" ? normalizeButtons(body.jarvis_buttons) : null;
 }
 
+/** True when the buttons should sit side by side: the owner's layout choice,
+ *  else side by side for Do it / Not now and the slider, stacked for choices. */
+export function sideBySide(buttons) {
+  const b = normalizeButtons(buttons);
+  if (!b) return false;
+  if (b.layout) return b.layout === "row";
+  return b.kind !== "choices";
+}
+
 /**
  * Draws the buttons into `box` (emptying it first) and calls `send(words)`
  * when one is pressed. Returns how many buttons were drawn. `doc` is the
- * document to build in, so a test can pass its own.
+ * document to build in, so a test can pass its own. `typeOwn()` is called by
+ * the "Something else" button; without it that button is not drawn.
  */
-export function drawButtons(box, buttons, send, doc = globalThis.document) {
+export function drawButtons(box, buttons, send, doc = globalThis.document, typeOwn = null) {
   if (!box) return 0;
   box.replaceChildren();
   const b = normalizeButtons(buttons);
@@ -92,7 +118,22 @@ export function drawButtons(box, buttons, send, doc = globalThis.document) {
     box.appendChild(el);
   };
   if (b.kind === "choices") {
-    for (const o of b.options) add(o, o, `Sends “${o}”`);
+    b.options.forEach((o, i) => {
+      if (i === b.pick) {
+        add(PICK_MARK + o, o, `Atlas recommends this. Sends “${o}”`);
+      } else {
+        add(o, o, `Sends “${o}”`);
+      }
+    });
+    if (b.other && typeof typeOwn === "function") {
+      const el = doc.createElement("button");
+      el.type = "button";
+      el.className = "text-button answer-other";
+      el.textContent = b.other;
+      el.title = "Type your own answer";
+      el.addEventListener("click", () => typeOwn());
+      box.appendChild(el);
+    }
   } else if (b.kind === "confirm") {
     add(b.yes, b.sendYes, `Sends “${b.sendYes}” - anything it starts still asks first`);
     add(b.no, b.sendNo);

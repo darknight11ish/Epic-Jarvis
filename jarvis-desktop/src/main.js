@@ -328,7 +328,7 @@ import {
 // and writes the sentence; this draws it, with the one press that tells an
 // automatic restart apart from a deliberate stop.
 import { paintAutoNotice } from "./lane-auto.js";
-import { buttonsFromLine, buttonsFromBody, drawButtons } from "./answer-buttons.js";
+import { buttonsFromLine, buttonsFromBody, drawButtons, sideBySide } from "./answer-buttons.js";
 
 const TAURI = globalThis.__TAURI__;
 const IS_TAURI = Boolean(TAURI && TAURI.core && TAURI.core.invoke);
@@ -4831,9 +4831,14 @@ function paintChoices() {
       state.answerButtons = null;
       paintChoices();
       send(String(words), "typed");
+    }, document, () => {
+      // "Something else": nothing is sent; the cursor goes to the box.
+      state.answerButtons = null;
+      paintChoices();
+      if (dom.prompt) dom.prompt.focus();
     });
     box.hidden = drawn === 0;
-    box.classList.toggle("answer-buttons-row", state.answerButtons.kind !== "choices");
+    box.classList.toggle("answer-buttons-row", sideBySide(state.answerButtons));
     if (drawn) {
       choiceTimer = setTimeout(() => {
         state.answerButtons = null;
