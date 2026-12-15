@@ -234,7 +234,12 @@ def t_undo_with_its_copies_gone_fails_and_keeps_the_receipt():
     code, out = call(E.handle_rename, {"path": "Gone.md", "title": "Moved"})
     rid = out.get("receipt")
     after = tree(VAULT)
-    shutil.rmtree(_backup_dir_of(rid), ignore_errors=True)
+    # Move the copies aside rather than deleting them: an empty backup_dir
+    # would be Path(""), which is the working folder (tools/check_safe_rmtree.py).
+    backup = _backup_dir_of(rid)
+    check("the rename recorded where its undo copies are",
+          str(backup) not in ("", ".") and backup.is_dir(), str(backup))
+    backup.rename(backup.with_name(backup.name + "-gone"))
     got = R.undo(rid)
     check("undo with the copies gone is NOT ok", got.get("ok") is False, got)
     check("... and says so in a plain sentence",
