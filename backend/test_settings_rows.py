@@ -96,7 +96,7 @@ SETTINGS_HTML = REPO / "jarvis-desktop" / "src" / "settings.html"
 #: - the phone's own hands-free row is the Android lane's separate change.
 # 35 since 2026-12-03: "Hide Atlas from screen capture", one more bare toggle.
 # 36 since 2026-12-04: "Floating progress box", one more bare toggle.
-EXPECTED_ROWS = 41  # 41 with "Ask how things went" (mn-follow-through); 40 with "Learn from my corrections" (mn-learn-corrections); 39 with "Offer to pick up where we left off" (mn-pick-up); 37 since "Match my style" (mn-match-style) joined, 38 with "Read the moment" (mn-read-moment), 2026-12-12
+EXPECTED_ROWS = 43  # 43 with the two 2026-12-14 bare toggles; 41 with "Ask how things went" (mn-follow-through); 40 with "Learn from my corrections" (mn-learn-corrections); 39 with "Offer to pick up where we left off" (mn-pick-up); 37 since "Match my style" (mn-match-style) joined, 38 with "Read the moment" (mn-read-moment), 2026-12-12
 
 #: The rows that are not settings switches, with the reason. These are in
 #: SETTINGS_ROWS (so the page and the table still agree) but carry
@@ -176,8 +176,10 @@ def t_the_count_is_what_it_is():
     # 2026-11-03: the setup row carries a label id too, so 25 bare + 8 with id.
     # 2026-11-04: hands-free mode's `hf-enabled` is one more BARE toggle
     # (`<label class="toggle">` with no id), so 26 bare + 8 with id.
-    check("33 of them are bare `<label class=\"toggle\">`, 8 carry a label id",
-          bare == 33 and len(page) - bare == 8,
+    # 2026-12-14: two more bare rows (the progress box's "keep on screen" and
+    # the model servers' windows), so 35 bare + 8 with id.
+    check("35 of them are bare `<label class=\"toggle\">`, 8 carry a label id",
+          bare == 35 and len(page) - bare == 8,
           f"bare={bare}, with-id={len(page) - bare} - this is the trap that "
           f"produced the wrong '19'")
     check(f"all {EXPECTED_ROWS} desktop rows are described",
