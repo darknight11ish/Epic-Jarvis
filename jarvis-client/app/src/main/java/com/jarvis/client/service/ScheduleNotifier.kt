@@ -30,7 +30,7 @@ import com.jarvis.client.net.NotificationStyle
  * ([ApprovalNotifier.CHANNEL_ID], `jarvis_approval`): an alarm or an urgent
  * "tell me when" goes on `jarvis_alarm` instead. It is a channel that makes a
  * sound, with the same lock-screen rule an approval has: the locked screen
- * shows only what KIND of thing is due ("Jarvis: a reminder is due."), never
+ * shows only what KIND of thing is due ("Atlas: a reminder is due."), never
  * its words; the words need the phone unlocked. While App lock or "Hide
  * memory lists and chat history" is on, the notification itself says only the
  * kind, too - the caller decides that
@@ -425,12 +425,77 @@ object ScheduleNotifier {
             // the shade without a sound.
             .setSilent(JarvisRuntime.phoneQuietNow())
             .setContentIntent(openWork(context, tag))
+            .apply {
+                // Reply to Atlas from here (2026-12-12): only while the notice
+                // itself is not hidden, and only after the phone is unlocked.
+                if (JarvisRuntime.notificationReplyOffered()) addAction(replyAction(context, tag, title))
+            }
             .build()
         return runCatching {
             NotificationManagerCompat.from(context).notify(tag, NotificationIds.JOB_DONE, n)
         }
             .onFailure { Log.w(TAG, "could not post the notice for a finished job", it) }
             .isSuccess
+    }
+
+    /** The title a Reply carries, so the reply can say what it answers. */
+    const val EXTRA_REPLY_TITLE = "com.jarvis.client.extra.REPLY_TITLE"
+
+    /**
+     * The Reply button on a finished job's notice
+     * ([com.jarvis.client.net.NotificationReply]). The box's words go to
+     * [EventService] (ACTION_REPLY), which sends them to Atlas as a chat
+     * message. The intent is explicit and MUTABLE because Android has to add
+     * the typed words to it; nothing else on it can change what it does. The
+     * button needs the phone unlocked first, and it shows no app screen.
+     */
+    private fun replyAction(context: Context, tag: String, title: String): NotificationCompat.Action {
+        val input = androidx.core.app.RemoteInput.Builder(com.jarvis.client.net.NotificationReply.RESULT_KEY)
+            .setLabel(com.jarvis.client.net.NotificationReply.HINT)
+            .build()
+        val intent = Intent(context, EventService::class.java)
+            .setAction(EventService.ACTION_REPLY)
+            .setData(keyData(tag))
+            .putExtra(EXTRA_TAG, tag)
+            .putExtra(EXTRA_REPLY_TITLE, title)
+        val pending = PendingIntent.getService(
+            context,
+            tag.hashCode(),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+        )
+        return NotificationCompat.Action.Builder(0, com.jarvis.client.net.NotificationReply.LABEL, pending)
+            .addRemoteInput(input)
+            .setAllowGeneratedReplies(false)
+            .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
+            .setShowsUserInterface(false)
+            .setAuthenticationRequired(true)
+            .build()
+    }
+
+    /**
+     * After a Reply: the same notice, now saying what happened to the reply
+     * and with no Reply box, because Android keeps showing a spinner until the
+     * notice changes. Atlas's answer is never put here; it is in the app.
+     */
+    fun postReplyOutcome(context: Context, tag: String, title: String, words: String) {
+        if (!allowed(context)) return
+        val n = NotificationCompat.Builder(context, SCHEDULE_CHANNEL_ID)
+            .setLocalOnly(!JarvisRuntime.watchNotificationsAllowed())
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title.ifBlank { context.getString(R.string.app_name) })
+            .setContentText(words)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(words))
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(locked(context, context.getString(R.string.app_name)))
+            .setOnlyAlertOnce(true)
+            .setAutoCancel(true)
+            .setContentIntent(openWork(context, tag))
+            .build()
+        runCatching { NotificationManagerCompat.from(context).notify(tag, NotificationIds.JOB_DONE, n) }
+            .onFailure { Log.w(TAG, "could not update a notice after a reply", it) }
     }
 
     /**

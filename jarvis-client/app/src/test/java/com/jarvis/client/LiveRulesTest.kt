@@ -66,6 +66,11 @@ class LiveRulesTest {
         }
         assertEquals(interrupt, LiveRules.INTERRUPT)
         assertEquals(table.s("stop_talking"), LiveRules.STOP_TALKING)
+        assertEquals(table.s("barge_title"), LiveRules.BARGE_TITLE)
+        val bargeStyle = cases("barge_style").map {
+            LiveRules.Choice(it.s("id"), it.s("label"), it.b("recommended"), it.s("detail"))
+        }
+        assertEquals(bargeStyle, LiveRules.BARGE_STYLE)
         val turn = table["turn"]!!.jsonObject
         assertEquals(turn["ask_after_ms"]!!.jsonPrimitive.int.toLong(), LiveRules.TURN_ASK_AFTER_MS)
         assertEquals(turn["max_pause_ms"]!!.jsonPrimitive.int.toLong(), LiveRules.TURN_MAX_PAUSE_MS)
@@ -184,8 +189,15 @@ class LiveRulesTest {
     }
 
     @Test
-    fun `interrupting ducks first, and a second thought joins the question`() {
-        for (c in cases("barge")) assertEquals(c.s("event"), c.s("want"), LiveRules.barge(c.s("event")))
+    fun `interrupting pauses (or ducks) first, and a second thought joins the question`() {
+        for (c in cases("barge")) {
+            assertEquals("${c.s("event")} / ${c.s("style")}", c.s("want"), LiveRules.barge(c.s("event"), c.s("style")))
+        }
+        // No setting given: pause at once (the owner's answer of 2026-12-13).
+        assertEquals("pause", LiveRules.barge("onset"))
+        assertEquals(LiveRules.BARGE_PAUSE, LiveRules.bargeStyle(null))
+        assertEquals(LiveRules.BARGE_PAUSE, LiveRules.bargeStyle("odd"))
+        assertEquals(LiveRules.BARGE_LOWER, LiveRules.bargeStyle("lower"))
         for (c in cases("fold")) {
             assertEquals(c.s("want"), LiveRules.fold(c.s("previous"), c.s("new"), c.b("sounded")))
         }
