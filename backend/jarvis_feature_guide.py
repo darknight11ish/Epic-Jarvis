@@ -3221,6 +3221,7 @@ NO_COMMAND_REASON = {
     # that switch gets its own row and this reason is deleted (a stale entry
     # FAILS the suite).
     "habit-checkins": ('not-a-setting', 'A habit tick is an action, not a stored setting: there is nothing to switch on or off, and the one job it sets up is stopped from its own Stop control rather than a preference. Its Brain card only ticks, undoes and stops.', 'none-needed'),
+    "trackers": ('not-a-setting', 'A tracker entry is a number you log, not a stored setting: there is nothing to switch on or off, and no job of its own. Its Brain card only starts, logs, renames and deletes trackers.', 'none-needed'),
     "mood-log": ('not-a-setting', 'A mood entry is a tap, not a stored setting: there is nothing to switch on or off, and no job of its own. Its Brain card only logs and clears a number.', 'none-needed'),
     # Workout coach (2026-12-12, step 1 of 7): the owner's own training style
     # and the coach's settings, saved from a Brain card or a chat sentence.

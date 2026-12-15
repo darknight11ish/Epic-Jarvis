@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 185 rows from features/features.json.
+The owner's feature list, as data: 186 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 1e6945a154127de8d885bcf100ea1f2411e9b63f79b0d2ff2e7bdb523bb70a5f); the apps' Features pages read their own
+`features/features.json` (sha256 26a376e26a3d77eb3614762d6502b31c8ac023bc8c417bb8a3bc1d6365784b35); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "1e6945a154127de8d885bcf100ea1f2411e9b63f79b0d2ff2e7bdb523bb70a5f"
+SOURCE_SHA256 = "26a376e26a3d77eb3614762d6502b31c8ac023bc8c417bb8a3bc1d6365784b35"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -1049,6 +1049,18 @@ FEATURES = (
         "surface": "both",
         "aliases": ["mood tracker", "mood log", "mood journal", "mood diary", "keeps a mood log"],
         "covers": ["brain.work.mood"],
+    },
+    {
+        "id": "trackers",
+        "group": "Money and health",
+        "title": "Trackers",
+        "what": "Your own running record of any number - gas money, hours of sleep, cups of coffee - with an optional note on each entry, and a plain total for any day, week, month or year.",
+        "where": "In chat, on the PC or the phone, typed, said or in Atlas Live: say \"keep track of how much I spend on gas\", \"log 40 dollars of gas because road trip\", \"I slept 7 hours\", \"how much did I spend on gas this month\", \"show my gas tracker\", \"remove the last gas entry\" or \"rename my gas tracker to car fuel\" and it answers at once, with no model. Both apps also have a Trackers card - start a tracker, log a number with a note, remove one entry, rename, or delete a tracker after a yes in a box that checks with you: PC: Brain, Work, Trackers. Phone: Brain, Money and time, Trackers. The routes are GET/POST /api/trackers in backend/jarvis_trackers.py, installed by the drop-in folder plugins/ready/trackers. It is a chat phrase and a card only: the model is never given a tracker tool.",
+        "asks": "No card: an entry is personal logging, like ticking a to-do. Deleting a whole tracker asks \"are you sure\" in the app first, and chat never deletes a tracker that still has entries.",
+        "limit": "A total is the plain sum of what you logged - no score, goal, streak or comment. Hours and minutes convert; other units do not. Kept with your lists on the PC, backed up and locked with them, and never learned from.",
+        "surface": "both",
+        "aliases": ["gas tracker", "sleep tracker", "spending tracker", "track a number", "keep track of how much i spend"],
+        "covers": [],
     },
     {
         "id": "workout-coach",
