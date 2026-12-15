@@ -53,7 +53,7 @@ class AtlasTriggersTest {
         for (action in AtlasTriggers.ACTIONS.values) {
             assertFalse(action, action.contains("APPROVE"))
             assertFalse(action, action.contains("SEND"))
-            assertFalse(action, action == InternalLaunch.APPROVE_ACTION)
+            assertFalse(action, action == InternalLaunch.OLD_APPROVE_ACTION)
         }
         assertFalse(AtlasTriggers.UNKNOWN.contains("Jarvis"))
         assertTrue(AtlasTriggers.WORDS.values.none { it.contains("Jarvis") })
