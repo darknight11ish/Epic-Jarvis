@@ -194,9 +194,9 @@ def t_the_counts_and_the_readers_are_the_registrys_own():
     # 2026-11-25: `answer_style` joined CHOICE_SETTINGS (the typed answer's
     # layout dial beside the manner pair), so ten -> eleven. Measured from the
     # registry, not chosen.
-    check("21 CHOICE_SETTINGS (ten voice-check rows joined 2026-12-02)", len(R.CHOICE_SETTINGS) == 21, len(R.CHOICE_SETTINGS))
+    check("23 CHOICE_SETTINGS (ten voice-check rows joined 2026-12-02, Live speed and Live pause 2026-12-14)", len(R.CHOICE_SETTINGS) == 23, len(R.CHOICE_SETTINGS))
     # 2026-12-12: Live's other timings and switches joined the quiet timeout.
-    check("7 NUMBER_SETTINGS", len(R.NUMBER_SETTINGS) == 7, len(R.NUMBER_SETTINGS))
+    check("10 NUMBER_SETTINGS (three Live speed switches joined 2026-12-14)", len(R.NUMBER_SETTINGS) == 10, len(R.NUMBER_SETTINGS))
     gap = [b.key for b in R.BOOL_SETTINGS if b.key not in G.STATE_READERS]
     check("every switch has a state reader (the guide's own table)", not gap, gap)
     check("every choice row answers `now` (its own reader)",

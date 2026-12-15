@@ -4441,6 +4441,12 @@ def _limit_choice_setter(limit_key: str, plain: str) -> Callable[..., Outcome]:
     return setter
 
 
+#: The two named-choice Live rows, as module names so the feature-controls
+#: contract can point at them (contract/feature-controls.json choice_settings).
+set_live_speed = _limit_choice_setter("live_speed", "the Live speed")
+set_live_finish_wait = _limit_choice_setter(
+    "live_finish_wait", "how quickly Live answers after you pause")
+
 #: ChoiceSettings that are rows of the limits table: key -> limit key.
 _LIMIT_CHOICE_KEYS = {"live_speed": "live_speed", "live_finish_wait": "live_finish_wait"}
 
@@ -4956,7 +4962,7 @@ CHOICE_SETTINGS: tuple = (
         ("the live speed", "live speed", "the atlas live speed",
          "how fast live is", "the speed of live"),
         None, {"fastest": 1, "balanced": 2, "best answers": 3, "best": 3},
-        _limit_choice_setter("live_speed", "the Live speed"),
+        set_live_speed,
         "how Live trades speed for answers: Fastest, Balanced (the default) or Best "
         "answers, which sets its pause and model at once"),
     ChoiceSetting(
@@ -4964,8 +4970,7 @@ CHOICE_SETTINGS: tuple = (
         ("how quickly live answers after i pause", "the live pause",
          "the live answer pause", "how quickly live answers"),
         None, {"quick": 900, "balanced": 1500, "patient": 2500},
-        _limit_choice_setter("live_finish_wait",
-                             "how quickly Live answers after you pause"),
+        set_live_finish_wait,
         "how quickly Live answers after you pause: Quick, Balanced (today's 1.5 "
         "seconds) or Patient"),
     ChoiceSetting(
