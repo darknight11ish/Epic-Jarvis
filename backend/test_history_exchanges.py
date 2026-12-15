@@ -19,6 +19,9 @@ What this file proves, headless (no model, no network):
   3. Chat and Atlas Live reach the SAME row through the settings registry:
      "set earlier questions to 40" names the choice setting, and its setter
      writes the row the Limits screen writes.
+  4. What the cap leaves out still reaches the digest
+     (`cap_history_detailed` -> `compact_messages(also_folded=...)`), so a
+     rule said 40 questions ago is not silently lost.
 """
 import os
 import shutil
@@ -133,6 +136,41 @@ if setting is not None:
     out = setting.set(25, peer=None, local="127.0.0.1")
     check("a number that is not one of the choices is refused, and nothing changes",
           not getattr(out, "ok", True) and A.history_exchanges() == 40, (out, A.history_exchanges()))
+
+# 4. what the cap leaves out still reaches the digest -------------------------
+# Found 2026-12-15 by test_spoken_style: 40 exchanges went in, the cap kept
+# 30, and the digest said "30 earlier exchanges were folded away" - the ten
+# the cap dropped were simply gone, a rule said in them with them.
+kept, dropped = A.cap_history_detailed(chat(40), 30)
+check("cap_history_detailed: kept is exactly what cap_history keeps",
+      kept == A.cap_history(chat(40), 30), questions(kept))
+check("... and dropped is every earlier turn that was left out, oldest first",
+      questions(dropped) == [f"q{i}" for i in range(len(questions(dropped)))]
+      and len(dropped) + len([m for m in kept if m["role"] != "system"]) == 81,
+      questions(dropped))
+check("... with no system message among them",
+      all(m["role"] != "system" for m in dropped), dropped[:2])
+check("nothing dropped when the chat is under the cap",
+      A.cap_history_detailed(chat(5), 30)[1] == [], "")
+try:
+    import jarvis_compaction  # noqa: F401
+    have_compaction = A._compaction() is not None
+except Exception:
+    have_compaction = False
+if have_compaction:
+    out = A.compact_messages(kept, 10 ** 9, question="now", also_folded=dropped)
+    digest = next((m for m in out if str(m.get("content", "")).startswith(
+        "[EARLIER IN THIS CONVERSATION]")), None)
+    n = len(questions(dropped))
+    check("a turn that fits but had exchanges capped away still gets a digest",
+          digest is not None, [m["content"][:40] for m in out][:4])
+    check("... that counts the capped exchanges",
+          digest is not None and f"{n} earlier exchange" in digest["content"],
+          (digest or {}).get("content", "")[:160])
+    check("... and nothing else about the kept turns changes",
+          [m for m in out if m is not digest] == kept, "")
+check("no also_folded and nothing to fit: returned exactly as the fit returns it",
+      A.compact_messages(kept, 10 ** 9, question="now") == kept, "")
 
 shutil.rmtree(TMP, ignore_errors=True)
 print(f"\n{len(PASSED)} passed, 0 skipped, {len(FAILED)} failed")
