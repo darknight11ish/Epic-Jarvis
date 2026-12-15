@@ -159,6 +159,8 @@ TOOL_NAMES = {
     "project_read": "Reading one file of code, config or notes in a folder you listed",
     "my_spending": "Adding up spending from your bank files (shown on screen only)",
     "retirement_whatif": "A retirement what-if from numbers you type (shown on screen only)",
+    "picture_look": "Looking closer at a picture you attached: zooming into one part, "
+                    "finding where something is, or comparing two (read-only)",
     "home_read": "Reading Home Assistant",
     "home_control": "Changing things in Home Assistant",
     "append_logseq_journal": "Adding to your Logseq journal",

@@ -43447,3 +43447,15 @@ No new route, and no new field in any answer. `jarvis_deep_research.py`, reached
 - **Stops:** Lockdown on or a private chat (an unreadable state counts as on). `[deep_research] enabled = "off"` turns it off; it is on when the line is missing.
 - **Tests:** `backend/test_deep_research.py`. **Not field-tested on a real PC or phone.**
 
+
+## Looking closer at an attached picture (added 2026-12-15)
+
+No new route, and no new field in any answer. One read-only agent tool, `picture_look` (`backend/jarvis_picture_look.py`, called from the tool loop in `jarvis_agent.py`), offered only on a chat turn whose conversation holds a picture.
+
+- **zoom:** cuts out one part (`where`: a corner, a side, a half or "the middle", e.g. "top right"; or `text`: the part around those words), enlarges it (up to 4 times, at most 1,600 pixels on the long side) and reads its words again. When the answering model can see pictures, that local model is also asked about the part (the same request shape Atlas already sends; only an address on this PC).
+- **find:** says where words such as a button's label are, in plain words ("the top right, about a third of the way down"), from the text reader's word boxes. Exact words beat near ones ("Total" before "Subtotal"). The answer also carries the box, so an app could outline it later; neither app draws one yet.
+- **compare:** the two newest pictures in the chat: which lines appeared or went, and roughly where the picture changed.
+- **Secrets:** every cut-out part goes through the same door as the whole picture (`jarvis_screen.clean_picture`, section 62.13) before anything reads it; a part where a hidden place could not be confirmed covered is not used (fail closed). The answer counts covered places and never says what they were. Its words are outside text, like the picture's own.
+- **Kept in memory only:** the apps send a picture only with its message, so cleaned pictures (never the original of a picture that needed cleaning) are kept for 30 minutes, at most 3 per chat and 8 chats, so a follow-up such as "zoom into the top right" works. Never for a private or temporary chat; never written to disk.
+- **No card:** it only reads a picture the owner attached.
+- **Tests:** `backend/test_picture_look.py`; a scored battery in `tools/picture_eval/` (drawn pictures, no picture files). **Not field-tested on a real PC or phone**: Windows' own text reader, RapidOCR and a real picture model have not been run against it.
