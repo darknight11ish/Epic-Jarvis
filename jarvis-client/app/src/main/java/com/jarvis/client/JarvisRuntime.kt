@@ -1395,6 +1395,7 @@ object JarvisRuntime {
             // used to hide them for good); every reply that is about Live,
             // not a question; and the first sound of a Live answer.
             liveOn = { liveOnHere() },
+            bargeStyle = { clientSettings.liveBargeStyle.value },
             cardShown = { liveCardHolds() },
             onLive = { heard -> onLiveReply(heard) },
             onLiveSound = { liveAnswerSounded() },
@@ -7444,6 +7445,36 @@ object JarvisRuntime {
     }
 
     /**
+     * The one-button clipboard push, phone to PC (2026-12-12): sends [text]
+     * ONLY because the owner pressed the button, to a holding slot on the PC.
+     * Nothing is written to the PC's clipboard until a person presses Copy
+     * there. @return the sentence to show.
+     */
+    suspend fun pushClipboard(text: String?): String {
+        com.jarvis.client.net.Devices.clipProblem(text)?.let { return it }
+        return when (val r = api.devicesPost(
+            com.jarvis.client.net.Devices.CLIP_PUSH_PATH,
+            com.jarvis.client.net.Devices.clipPushBody(text.orEmpty()),
+        )) {
+            is ApiResult.Ok -> com.jarvis.client.net.Devices.clipPushSaid(r.value.first, r.value.second)
+            is ApiResult.Failed -> "Not sent. " + describe(r.error)
+        }
+    }
+
+    /** What the PC is holding for this phone (text), or null. A read; never copies anything. */
+    suspend fun clipInbox(): String? =
+        (api.probe(com.jarvis.client.net.Devices.CLIP_INBOX_PATH) as? ApiResult.Ok)
+            ?.let { com.jarvis.client.net.Devices.clipInbox(it.value) }
+
+    /** Forgets what the PC held for this phone (after it was copied or dismissed). */
+    suspend fun clearClipInbox() {
+        api.devicesPost(
+            com.jarvis.client.net.Devices.CLIP_CLEAR_PATH,
+            com.jarvis.client.net.Devices.CLIP_CLEAR_BODY,
+        )
+    }
+
+    /**
      * How full the PC's battery is, in words, or null when it could not be
      * read (including the owner having switched it off for this phone). A read.
      */
@@ -7923,6 +7954,9 @@ object JarvisRuntime {
         before: Double? = null,
         limit: Int = com.jarvis.client.net.AutoLearn.PAGE,
     ): ApiResult<JsonObject> = api.autoFacts(before, limit)
+
+    /** `GET /api/memory/auto?quiet=1` (2026-12-13), "Kept quiet" in About you. A read: never held. */
+    suspend fun quietFacts(): ApiResult<JsonObject> = api.quietFacts()
 
     /**
      * `GET /api/memory/fault` - the ONE learning-fault banner (2026-11-09,
@@ -8996,6 +9030,32 @@ object JarvisRuntime {
     /** Forgets the style and puts every setting back to the start. No card, immediate. */
     suspend fun clearWorkout(): Pair<Boolean, String> =
         workoutChange(com.jarvis.client.net.Workout.CLEAR_BODY, "Cleared. Your settings are back to the start.")
+
+    /** `GET /api/workout/log?days=7` (step 2). A read: never held. */
+    suspend fun workoutLog(): ApiResult<JsonObject> = api.workoutLog()
+
+    /** `GET /api/workout/progress?days=90` (step 3). A read: never held. */
+    suspend fun workoutProgress(): ApiResult<JsonObject> = api.workoutProgress()
+
+    /** `GET /api/workout/ideas` (step 4). A read: never held. The owner decides. */
+    suspend fun workoutIdeas(): ApiResult<JsonObject> = api.workoutIdeas()
+
+    private suspend fun workoutLogChange(json: String, ok: String): Pair<Boolean, String> {
+        actionBlocker()?.let { return false to it }
+        val result = when (val r = api.goalsWrite(com.jarvis.client.net.Workout.LOG_PATH, json)) {
+            is ApiResult.Ok -> com.jarvis.client.net.Workout.logSaid(r.value, ok)
+            is ApiResult.Failed -> false to ("Not changed. " + describe(r.error))
+        }
+        if (result.first) _workoutTick.update { n -> n + 1 }
+        return result
+    }
+
+    /** Logs one entry (built by [com.jarvis.client.net.Workout.entryBody]). No card. Held on a stale link. */
+    suspend fun logWorkout(json: String): Pair<Boolean, String> = workoutLogChange(json, "Logged.")
+
+    /** Removes one log entry. No card, immediate. Held on a stale link. */
+    suspend fun deleteWorkoutEntry(id: Long): Pair<Boolean, String> =
+        workoutLogChange(com.jarvis.client.net.Workout.deleteBody(id), "Removed that entry.")
 
     // --------------------------------------------------------------- Quiz ----
     // "Quiz me on a text" (docs/STUDY-FROM-TEXT-DESIGN.md sections 3 and 11) -
@@ -10768,6 +10828,43 @@ object JarvisRuntime {
     }
 
     /**
+     * Whether a finished job's notice may carry the Reply box right now
+     * ([com.jarvis.client.net.NotificationReply.offered]): never while the
+     * notice itself is hidden (App lock, "Hide memory lists", no secure lock).
+     */
+    fun notificationReplyOffered(): Boolean =
+        com.jarvis.client.net.NotificationReply.offered(notificationsLockedNow())
+
+    /**
+     * A reply typed into a notice's Reply box (2026-12-12;
+     * [com.jarvis.client.net.NotificationReply]). It goes to Atlas as a typed
+     * chat message, with the notice's title before it as "shared" context -
+     * or joins the follow-up list when Atlas is still answering, because a new
+     * send would cut that answer off. Refused, unsent, while the phone or
+     * Atlas is locked, and when the link is not live ([live]). Returns the
+     * words the notice changes to. It answers no card and approves nothing.
+     */
+    suspend fun replyFromNotification(raw: CharSequence?, title: String?, live: Boolean): String {
+        val reply = com.jarvis.client.net.NotificationReply
+        val words = reply.clean(raw) ?: return reply.EMPTY
+        if (!::settings.isInitialized || !::chat.isInitialized) return reply.LOCKED
+        val appLocked = appLockWouldLock(SystemClock.elapsedRealtime(), settings.security.value)
+        if (!reply.sendable(screenLocked(), appLocked, notificationsLockedNow())) return reply.LOCKED
+        if (!live) return reply.OFFLINE
+        val provenance = reply.provenance(words)
+        if (chat.streaming.value) {
+            return if (followUps.add(words, provenance) == com.jarvis.client.net.FollowUpQueue.Add.ADDED) {
+                kickFollowUps()
+                reply.QUEUED
+            } else {
+                reply.FAILED
+            }
+        }
+        val answer = sendTypedChat(words, provenance = provenance, shared = reply.context(title))
+        return if (answer.isNullOrBlank()) reply.FAILED else reply.SENT
+    }
+
+    /**
      * Messages typed while an answer was still arriving, waiting their turn
      * ([com.jarvis.client.net.FollowUpQueue]). In memory only.
      */
@@ -12149,20 +12246,30 @@ object JarvisRuntime {
      * tap on ONE fact under an answer - [com.jarvis.client.net.MemoryFeedback]
      * `WRONG`, `NOT_RELEVANT` or `QUIET`. No approval card (each only makes
      * Atlas say less); held on a stale link like Forget. The question a "not
-     * relevant" tap sends is the last one asked in this chat. @return whether
-     * it went through, and the sentence to show.
+     * relevant" tap sends is the last one asked in this chat. [on] false is
+     * "Bring it up again" on a quiet fact (2026-12-13, [com.jarvis.client.net.KeptQuiet]).
+     * @return whether it went through, and the sentence to show.
      */
-    suspend fun memoryFeedback(id: Long, kind: String): Pair<Boolean, String> {
+    suspend fun memoryFeedback(id: Long, kind: String, on: Boolean = true): Pair<Boolean, String> {
         actionBlocker()?.let { return false to it }
         val question = if (kind == com.jarvis.client.net.MemoryFeedback.NOT_RELEVANT) {
             chat.thread.value.lastOrNull()?.question
         } else {
             null
         }
-        val json = com.jarvis.client.net.MemoryFeedback.body(id, kind, question)
+        val json = com.jarvis.client.net.MemoryFeedback.body(id, kind, question, on)
             ?: return false to com.jarvis.client.net.MemoryFeedback.NO_QUESTION
         return when (val r = api.memoryFeedback(json)) {
-            is ApiResult.Ok -> com.jarvis.client.net.MemoryFeedback.said(r.value, kind).also { (done, _) ->
+            is ApiResult.Ok -> com.jarvis.client.net.MemoryFeedback.said(r.value, kind).let { said ->
+                // Turned back off, the done line is the quiet list's own.
+                if (!on && kind == com.jarvis.client.net.MemoryFeedback.QUIET &&
+                    said == (true to com.jarvis.client.net.MemoryFeedback.doneLine(kind))
+                ) {
+                    true to com.jarvis.client.net.KeptQuiet.UNQUIET_DONE
+                } else {
+                    said
+                }
+            }.also { (done, _) ->
                 // A fact marked wrong leaves "Always keep in mind" too.
                 if (done && kind == com.jarvis.client.net.MemoryFeedback.WRONG) {
                     _profileTick.update { it + 1 }

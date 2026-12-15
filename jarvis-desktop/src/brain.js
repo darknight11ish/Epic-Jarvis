@@ -263,8 +263,27 @@ import {
   WEEKDAY_LETTERS,
 } from "./life-log.js";
 import {
+  byDay as workoutByDay,
   changedFields as workoutChanged,
+  dayLabel as workoutDayLabel,
+  entryFields as workoutEntryFields,
+  FEEL_LABELS as WORKOUT_FEEL_LABELS,
+  IDEAS_TITLE as WORKOUT_IDEAS_TITLE,
+  LOG_CHAT_TIP as WORKOUT_LOG_CHAT_TIP,
+  LOG_DAYS_SHOWN as WORKOUT_LOG_DAYS,
+  LOG_EMPTY as WORKOUT_LOG_EMPTY,
+  LOG_HINT as WORKOUT_LOG_HINT,
+  LOG_NOTE_HINT as WORKOUT_LOG_NOTE_HINT,
+  LOG_TITLE as WORKOUT_LOG_TITLE,
+  PROGRESS_DAYS as WORKOUT_PROGRESS_DAYS,
+  PROGRESS_EMPTY as WORKOUT_PROGRESS_EMPTY,
   PROGRESS_LABELS as WORKOUT_PROGRESS_LABELS,
+  PROGRESS_TITLE as WORKOUT_PROGRESS_TITLE,
+  progressHeader as workoutProgressHeader,
+  progressLine as workoutProgressLine,
+  readIdeas as readWorkoutIdeas,
+  readLog as readWorkoutLog,
+  readProgress as readWorkoutProgress,
   readProfile as readWorkout,
   restWords as workoutRestWords,
   summaryLine as workoutSummary,
@@ -609,6 +628,18 @@ import {
   PAGE as AUTO_PAGE,
   readAuto,
   readFault,
+  // 2026-12-13: "Kept quiet" and "Your words".
+  QUIET_EMPTY,
+  QUIET_LIST_NOTE,
+  QUIET_LIST_TITLE,
+  QUIET_MARK,
+  QUIET_MARK_TITLE,
+  QUIET_MISSING,
+  readQuiet,
+  saidLine,
+  UNQUIET_DONE,
+  UNQUIET_LABEL,
+  UNQUIET_TITLE,
   refreshRows as refreshAutoRows,
   rememberedLine,
   // 2026-11-02: the mark a fact in Jarvis's own words carries.
@@ -894,6 +925,7 @@ const dom = {
   memoryProfile: $("memory-profile"),
   memoryShared: $("memory-shared"),
   memoryAboutYou: $("memory-aboutyou"),
+  memoryQuiet: $("memory-quiet"),
   memoryAboutCard: $("memory-about-card"),
   memoryAboutTitle: $("memory-about-title"),
   memoryAbout: $("memory-about"),
@@ -3448,7 +3480,7 @@ async function refreshMemory() {
   // (brain/auto_learn.rs), next to the pane's sections: a Forget or a
   // decision changes it too.
   await Promise.all([load(VIEW_SECTIONS.memory, { quiet: true }), loadAuto(), loadProfile(),
-    loadShared(), loadAboutYou(), loadSavedFacts(), loadTopics()]);
+    loadShared(), loadAboutYou(), loadQuiet(), loadSavedFacts(), loadTopics()]);
   render("memory");
   reloadShown();
 }
@@ -8456,11 +8488,13 @@ function paintAutoList() {
       tag: "auto",
       state: "ok",
       title: f.text || "(no text)",
-      meta: [factMeta(f), topicMark(f)],
+      // 2026-12-13: the owner's own words it was learned from, when kept.
+      meta: [factMeta(f), topicMark(f), saidLine(f)],
       // Nothing is changed while the pane shows a past moment (memoryWrite).
       actions: past ? [] : [
         ...[pinButton(f)].filter(Boolean),
         ...[shareButton(f)].filter(Boolean),
+        ...(f.quiet ? [unquietButton(f)] : []),
         button("Forget", () => forgetAuto(f),
           { danger: true, live: true, title: "Stop this being recalled. There is no undo." }),
         button(ERASE_LABEL, () => eraseFact(f),
@@ -8469,8 +8503,14 @@ function paintAutoList() {
     });
     item.dataset.id = String(f.id);
     if (!past) withLinks(item, f);
-    if (f.provenance === "voice" || f.reworded) {
+    if (f.provenance === "voice" || f.reworded || f.quiet) {
       const marks = el("span", "history-marks");
+      // 2026-12-13: "Don't bring this up" was tapped on it under an answer.
+      if (f.quiet) {
+        const hush = el("span", "history-mark history-mark-quiet", QUIET_MARK);
+        hush.title = QUIET_MARK_TITLE;
+        marks.append(hush);
+      }
       if (f.provenance === "voice") {
         const mic = el("span", "history-mark history-mark-voice", VOICE_MARK);
         mic.title = VOICE_TITLE;
@@ -9019,6 +9059,102 @@ function paintAboutYou() {
 function renderAboutYou() {
   paintAboutYou();
   if (IS_TAURI && !aboutYouL.loading && Date.now() - aboutYouL.at > ABOUT_READ_MS) loadAboutYou();
+  renderQuiet();
+}
+
+/* ==========================================================================
+   "Kept quiet" (2026-12-13; JARVIS-API.md section 19)
+
+   Every current fact the owner marked "Don't bring this up" under an answer
+   (memory-used.js), whatever saved it, with "Bring it up again" beside each:
+   the same feedback call with `on: false`. Drawn inside "About you", which
+   that tap's own title points to. A read of brain_memory_auto_list with
+   `quiet: true`; an older PC answers without `quiet_list` and the list says
+   it cannot be shown (readQuiet). Hidden with the other memory lists.
+   ========================================================================== */
+
+const quietL = { view: null, error: "", loading: false, again: false, at: 0 };
+
+async function loadQuiet() {
+  if (!IS_TAURI) return;
+  if (quietL.loading) {
+    quietL.again = true;
+    return;
+  }
+  quietL.loading = true;
+  try {
+    quietL.view = readQuiet(await invoke("brain_memory_auto_list",
+      { before: null, limit: null, quiet: true }));
+    quietL.error = "";
+  } catch (error) {
+    quietL.error = errorText(error);
+  } finally {
+    quietL.loading = false;
+    quietL.at = Date.now();
+  }
+  if (quietL.again) {
+    quietL.again = false;
+    await loadQuiet();
+    return;
+  }
+  if (state.view === "memory") paintQuiet();
+}
+
+/** "Bring it up again": one fact, the owner's own tap, like Pin. */
+function unquietButton(f) {
+  return button(UNQUIET_LABEL,
+    () => memoryWrite("brain_memory_feedback", { id: Number(f.id), kind: "quiet", on: false },
+      UNQUIET_DONE),
+    { live: true, title: UNQUIET_TITLE });
+}
+
+function paintQuiet() {
+  const box = dom.memoryQuiet;
+  if (!box) return;
+  box.replaceChildren();
+  box.append(el("h3", "subhead", QUIET_LIST_TITLE), el("p", "note", QUIET_LIST_NOTE));
+  const v = quietL.view;
+  if (!v) {
+    const line = el("p", "empty", quietL.error
+      ? `Could not read this list: ${quietL.error}` : "Reading…");
+    if (quietL.error) {
+      line.classList.add("failed");
+      line.append(" ", button("Retry", loadQuiet));
+    }
+    box.append(line);
+    return;
+  }
+  if (!v.available) {
+    box.append(el("p", "empty", QUIET_MISSING));
+    return;
+  }
+  if (v.hidden) {
+    box.append(hiddenNode(v.hiddenCount, "facts"));
+    return;
+  }
+  if (!v.facts.length) {
+    box.append(el("p", "empty", QUIET_EMPTY));
+    return;
+  }
+  const past = memoryAsOf !== null;
+  const list = el("div", "rows quiet-rows");
+  for (const f of v.facts) {
+    const item = row({
+      tag: "quiet",
+      state: "ok",
+      title: f.text || "(no text)",
+      meta: [factMeta(f), saidLine(f)],
+      actions: past ? [] : [unquietButton(f)],
+    });
+    item.dataset.id = String(f.id);
+    list.append(item);
+  }
+  box.append(list);
+}
+
+function renderQuiet() {
+  paintQuiet();
+  if (IS_TAURI && !quietL.loading && Date.now() - quietL.at > ABOUT_READ_MS) loadQuiet();
 }
 
 // Private answers turned on or off, or a Show ran out: read it again - Rust
@@ -9026,7 +9162,11 @@ function renderAboutYou() {
 if (IS_TAURI && TAURI.event && TAURI.event.listen) {
   const rereadAbout = () => {
     aboutYouL.at = 0;
-    if (state.view === "memory") loadAboutYou();
+    quietL.at = 0;
+    if (state.view === "memory") {
+      loadAboutYou();
+      loadQuiet();
+    }
   };
   TAURI.event.listen("security-changed", rereadAbout);
   TAURI.event.listen("private-hidden", rereadAbout);
@@ -11802,14 +11942,293 @@ function paintWorkout() {
   kids.push(actions);
   if (v.hidden) kids.push(el("p", "empty", WORKOUT_HIDDEN));
   kids.push(el("p", "note", WORKOUT_CHAT_TIP));
+  kids.push(...workoutLogPart());
+  kids.push(...workoutIdeasPart());
+  kids.push(...workoutProgressPart());
   kids.push(el("p", "note", WORKOUT_SAFETY));
   box.replaceChildren(...kids);
+}
+
+/* Step 2: the log (JARVIS-API.md section 244). Entries carry only the numbers
+   the owner gave; notes come back blank while the private lists are hidden.
+   Adding and removing are held on a stale link, with no card. */
+
+const wl = { view: null, error: "", loading: false, again: false, at: 0, form: null };
+
+const blankLogForm = () => ({
+  exercise: "", sets: "", reps: "", weight: "", minutes: "", rounds: "", feel: "", note: "",
+});
+
+async function loadWorkoutLog() {
+  if (!IS_TAURI) return;
+  if (wl.loading) {
+    wl.again = true;
+    return;
+  }
+  wl.loading = true;
+  try {
+    wl.view = readWorkoutLog(await invoke("brain_workout_log", { days: WORKOUT_LOG_DAYS }));
+    wl.error = "";
+  } catch (error) {
+    wl.error = errorText(error);
+  } finally {
+    wl.loading = false;
+    wl.at = Date.now();
+  }
+  if (wl.again) {
+    wl.again = false;
+    await loadWorkoutLog();
+    return;
+  }
+  if (state.view === "work") paintWorkout();
+}
+
+function workoutLogBox(label, key, f, { type = "number", wide = false, max } = {}) {
+  const wrap = el("label", "workout-field");
+  wrap.append(el("span", "workout-label", label));
+  const box = el("input", wide ? "field todo-text" : "field workout-num");
+  box.type = type;
+  if (type === "number") {
+    box.min = "0";
+    box.step = "any";
+    box.inputMode = "decimal";
+  }
+  if (max) box.maxLength = max;
+  box.value = f[key];
+  box.addEventListener("input", () => { f[key] = box.value; });
+  wrap.append(box);
+  return wrap;
+}
+
+function workoutLogPart() {
+  const out = [el("h3", "workout-sub", WORKOUT_LOG_TITLE)];
+  const v = wl.view;
+  if (!v) {
+    const line = el("p", "empty", wl.error ? `Could not read your workout log: ${wl.error}` : "Reading\u2026");
+    if (wl.error) {
+      line.classList.add("failed");
+      line.append(" ", button("Retry", loadWorkoutLog));
+    }
+    out.push(line);
+    return out;
+  }
+  if (!v.available) {
+    out.push(el("p", "empty", v.why));
+    return out;
+  }
+  if (!wl.form) wl.form = blankLogForm();
+  const f = wl.form;
+  const name = el("input", "field todo-text");
+  name.type = "text";
+  name.maxLength = v.limits.exercise;
+  name.placeholder = WORKOUT_LOG_HINT;
+  name.value = f.exercise;
+  name.setAttribute("aria-label", WORKOUT_LOG_HINT);
+  name.addEventListener("input", () => { f.exercise = name.value; });
+  out.push(name);
+  const row = el("div", "workout-row");
+  row.append(workoutLogBox("Sets", "sets", f));
+  row.append(workoutLogBox("Reps", "reps", f));
+  row.append(workoutLogBox(`Weight (${v.units})`, "weight", f));
+  row.append(workoutLogBox("Minutes", "minutes", f));
+  row.append(workoutLogBox("Rounds", "rounds", f));
+  row.append(workoutSelect("Felt",
+    [["", "Not said"], ...v.limits.feels.map((k) => [k, WORKOUT_FEEL_LABELS[k] || k])], f.feel,
+    (x) => { f.feel = x; }));
+  out.push(row);
+  if (!v.hidden) {
+    const note = el("input", "field todo-text");
+    note.type = "text";
+    note.maxLength = v.limits.note;
+    note.placeholder = WORKOUT_LOG_NOTE_HINT;
+    note.value = f.note;
+    note.setAttribute("aria-label", WORKOUT_LOG_NOTE_HINT);
+    note.addEventListener("input", () => { f.note = note.value; });
+    out.push(note);
+  }
+  const actions = el("div", "habit-actions");
+  actions.append(button("Log it", async () => {
+    const res = workoutEntryFields(v, v.hidden ? { ...f, note: "" } : f);
+    if (res.error) {
+      toast(res.error, "bad");
+      return;
+    }
+    if (await lifeLogWrite("brain_workout_log_add", { entry: res.fields }, "Logged.")) {
+      wl.form = blankLogForm();
+      await loadWorkoutLog();
+      await loadWorkoutProgress();
+      await loadWorkoutIdeas();
+    }
+  }, { live: true, title: "Adds this to your workout log on your PC. No approval card." }));
+  out.push(actions);
+  const days = workoutByDay(v.entries);
+  if (!days.length) {
+    out.push(el("p", "empty", WORKOUT_LOG_EMPTY));
+  } else {
+    for (const [day, entries] of days) {
+      out.push(el("p", "workout-day", workoutDayLabel(day, v.today)));
+      const list = el("ul", "workout-entries");
+      for (const e of entries) {
+        const item = el("li", "workout-entry");
+        item.append(el("span", "", e.summary));
+        if (e.note && !v.hidden) item.append(el("span", "note", ` ${e.note}`));
+        item.append(" ", button("Delete", async () => {
+          if (await lifeLogWrite("brain_workout_log_delete", { id: e.id }, "Removed that entry.")) {
+            await loadWorkoutLog();
+            await loadWorkoutProgress();
+            await loadWorkoutIdeas();
+          }
+        }, { danger: true, live: true, title: "Removes this one entry from your log." }));
+        list.append(item);
+      }
+      out.push(list);
+    }
+  }
+  out.push(el("p", "note", WORKOUT_LOG_CHAT_TIP));
+  return out;
+}
+
+/* Step 3: progress (JARVIS-API.md section 245). Read only: bests and history
+   per exercise from the log. A best is a number the owner logged. */
+
+const wp = { view: null, error: "", loading: false, again: false, at: 0, open: new Set() };
+
+async function loadWorkoutProgress() {
+  if (!IS_TAURI) return;
+  if (wp.loading) {
+    wp.again = true;
+    return;
+  }
+  wp.loading = true;
+  try {
+    wp.view = readWorkoutProgress(await invoke("brain_workout_progress", { days: WORKOUT_PROGRESS_DAYS }));
+    wp.error = "";
+  } catch (error) {
+    wp.error = errorText(error);
+  } finally {
+    wp.loading = false;
+    wp.at = Date.now();
+  }
+  if (wp.again) {
+    wp.again = false;
+    await loadWorkoutProgress();
+    return;
+  }
+  if (state.view === "work") paintWorkout();
+}
+
+function workoutProgressPart() {
+  const out = [el("h3", "workout-sub", WORKOUT_PROGRESS_TITLE)];
+  const v = wp.view;
+  if (!v) {
+    const line = el("p", "empty", wp.error ? `Could not read your progress: ${wp.error}` : "Reading\u2026");
+    if (wp.error) {
+      line.classList.add("failed");
+      line.append(" ", button("Retry", loadWorkoutProgress));
+    }
+    out.push(line);
+    return out;
+  }
+  if (!v.available) {
+    out.push(el("p", "empty", v.why));
+    return out;
+  }
+  if (!v.exercises.length) {
+    out.push(el("p", "empty", WORKOUT_PROGRESS_EMPTY));
+    return out;
+  }
+  out.push(el("p", "note", workoutProgressHeader(v)));
+  const list = el("ul", "workout-entries");
+  for (const g of v.exercises) {
+    const item = el("li", "workout-progress");
+    const row = el("div", "workout-entry");
+    row.append(el("span", "", workoutProgressLine(g, v.today)));
+    const open = wp.open.has(g.key);
+    row.append(" ", button(open ? "Hide history" : "History", () => {
+      if (open) wp.open.delete(g.key); else wp.open.add(g.key);
+      paintWorkout();
+    }, { title: "Shows the last few times you logged it." }));
+    item.append(row);
+    if (open) {
+      const hist = el("ul", "workout-history");
+      for (const h of g.history) hist.append(el("li", "note", `${workoutDayLabel(h.day, v.today)}: ${h.summary}`));
+      item.append(hist);
+    }
+    list.append(item);
+  }
+  out.push(list);
+  return out;
+}
+
+/* Step 4: next-session ideas (JARVIS-API.md section 245). Read only: ideas
+   from the owner's own last sessions. They decide; nothing is logged. */
+
+const wi = { view: null, error: "", loading: false, again: false, at: 0 };
+
+async function loadWorkoutIdeas() {
+  if (!IS_TAURI) return;
+  if (wi.loading) {
+    wi.again = true;
+    return;
+  }
+  wi.loading = true;
+  try {
+    wi.view = readWorkoutIdeas(await invoke("brain_workout_ideas"));
+    wi.error = "";
+  } catch (error) {
+    wi.error = errorText(error);
+  } finally {
+    wi.loading = false;
+    wi.at = Date.now();
+  }
+  if (wi.again) {
+    wi.again = false;
+    await loadWorkoutIdeas();
+    return;
+  }
+  if (state.view === "work") paintWorkout();
+}
+
+function workoutIdeasPart() {
+  const out = [el("h3", "workout-sub", WORKOUT_IDEAS_TITLE)];
+  const v = wi.view;
+  if (!v) {
+    const line = el("p", "empty", wi.error ? `Could not read the ideas: ${wi.error}` : "Reading\u2026");
+    if (wi.error) {
+      line.classList.add("failed");
+      line.append(" ", button("Retry", loadWorkoutIdeas));
+    }
+    out.push(line);
+    return out;
+  }
+  if (!v.available) {
+    out.push(el("p", "empty", v.why));
+    return out;
+  }
+  if (v.off || !v.ideas.length) {
+    out.push(el("p", "empty", v.said));
+    return out;
+  }
+  const list = el("ul", "workout-entries");
+  for (const i of v.ideas) {
+    const item = el("li", "workout-entry");
+    item.append(el("span", "", i.idea));
+    if (i.why) item.append(el("span", "note", ` ${i.why}`));
+    list.append(item);
+  }
+  out.push(list);
+  if (v.rest) out.push(el("p", "note", v.rest));
+  out.push(el("p", "note", v.decide));
+  return out;
 }
 
 function renderWorkout() {
   paintWorkout();
   if (!IS_TAURI) return;
   if (!wk.loading && Date.now() - wk.at > LIFE_LOG_READ_MS) loadWorkout();
+  if (!wl.loading && Date.now() - wl.at > LIFE_LOG_READ_MS) loadWorkoutLog();
+  if (!wp.loading && Date.now() - wp.at > LIFE_LOG_READ_MS) loadWorkoutProgress();
+  if (!wi.loading && Date.now() - wi.at > LIFE_LOG_READ_MS) loadWorkoutIdeas();
 }
 
 /* ==========================================================================
@@ -14053,10 +14472,16 @@ if (IS_TAURI && TAURI.event && TAURI.event.listen) {
     hb.at = 0;
     md.at = 0;
     wk.at = 0;
+    wl.at = 0;
+    wp.at = 0;
+    wi.at = 0;
     if (state.view === "work") {
       loadHabits();
       loadMood();
       loadWorkout();
+      loadWorkoutLog();
+      loadWorkoutProgress();
+      loadWorkoutIdeas();
     }
   };
   TAURI.event.listen("security-changed", rereadLifeLog);

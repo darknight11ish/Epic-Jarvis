@@ -125,8 +125,9 @@ class NoNet:
     what the lane's own preload and the prompt trimmer read. `/api/show` is
     never answered, exactly as a model with no Modelfile num_ctx."""
 
-    def __init__(self, *, ps_ctx=None):
+    def __init__(self, *, ps_ctx=None, everyday_ctx=None):
         self.ps_ctx = ps_ctx
+        self.everyday_ctx = everyday_ctx
 
     def __enter__(self):
         self.real = (AG._post, AG._open_stream, AG._get_json)
@@ -139,6 +140,9 @@ class NoNet:
                 models = [] if not self.ps_ctx else [
                     {"name": MODEL + ":latest", "model": MODEL + ":latest",
                      "context_length": int(self.ps_ctx)}]
+                if self.everyday_ctx and str(url).startswith(EVERYDAY):
+                    models = [{"name": EVERYDAY_MODEL, "model": EVERYDAY_MODEL,
+                               "context_length": int(self.everyday_ctx)}]
                 return {"models": models}
             if str(url).endswith("/api/generate"):
                 return {"done": True}
@@ -225,8 +229,23 @@ def error_text(streamed) -> str:
     return ""
 
 
+def v1_stream(*, model: str, prompt_tokens=None) -> bytes:
+    """The /v1 stream, with Ollama's closing `usage` chunk when a count is given
+    (the chunk PROMPT_USAGE asks for: empty `choices`, then `[DONE]`)."""
+    body = W.stream([("content", "ok"), ("done", "stop")], model=model)
+    if prompt_tokens is None:
+        return body
+    usage = {"id": "chatcmpl-742", "object": "chat.completion.chunk",
+             "created": 1790000000, "model": model, "choices": [],
+             "usage": {"prompt_tokens": int(prompt_tokens), "completion_tokens": 1,
+                       "total_tokens": int(prompt_tokens) + 1}}
+    return body.replace(b"data: [DONE]",
+                        b"data: " + json.dumps(usage).encode("utf-8") + b"\n\ndata: [DONE]")
+
+
 def a_turn(*, url: str = POOLED, tools=STACK, prompt_tokens=None, messages=None,
-           announce=None, context_length=None, model: str = MODEL):
+           announce=None, context_length=None, model: str = MODEL,
+           everyday_ctx=None):
     """One REAL `run_local_turn`, every request faked. (out, [(url, payload)], what the app got)."""
     calls: list = []
     streamed: list = []
@@ -235,8 +254,8 @@ def a_turn(*, url: str = POOLED, tools=STACK, prompt_tokens=None, messages=None,
     def opener(u, payload):
         calls.append((u, payload))
         if "/v1/" in u:
-            return FakeStream(W.stream([("content", "ok"), ("done", "stop")],
-                                       model=str((payload or {}).get("model") or model)))
+            return FakeStream(v1_stream(model=str((payload or {}).get("model") or model),
+                                        prompt_tokens=prompt_tokens))
         return FakeStream(native_stream(prompt_tokens=prompt_tokens))
 
     AG._CTX_CACHE.clear()
@@ -251,14 +270,15 @@ def a_turn(*, url: str = POOLED, tools=STACK, prompt_tokens=None, messages=None,
     AG.full_list_fallback_on = lambda: True
     try:
         out = _a_turn_sent(msgs, model, url, streamed, tools, announce, opener,
-                           context_length)
+                           context_length, everyday_ctx)
     finally:
         AG.full_list_fallback_on = real_full
     return out, calls, streamed
 
 
-def _a_turn_sent(msgs, model, url, streamed, tools, announce, opener, context_length):
-    with NoNet(ps_ctx=WINDOW):
+def _a_turn_sent(msgs, model, url, streamed, tools, announce, opener, context_length,
+                 everyday_ctx=None):
+    with NoNet(ps_ctx=WINDOW, everyday_ctx=everyday_ctx):
         out = AG.run_local_turn(
             msgs, model, ollama_url=url, stream_out=streamed.append,
             enabled_tools=set(tools), announce=announce, open_stream=opener,
@@ -393,6 +413,99 @@ def every_other_lane_keeps_its_request() -> None:
           and answer_text(streamed) == "ok", out)
 
 
+# ---------------------------------------------------------------------------
+#   W6-W8 - the everyday lane gets the same pre-send check (2026-12-13)
+# ---------------------------------------------------------------------------
+
+def the_everyday_lane_refuses_what_will_not_fit() -> None:
+    """Context-size review weak spot 2: the everyday 2060 lane had no check
+    before sending, so a prompt over its window went out and Ollama cut the
+    front off it. A MEASURED everyday window now gets the pooled lane's own
+    re-trim-then-refuse."""
+    AG._PROMPT_SCALE.clear()
+    noted: list = []
+    # The window is the one Ollama REPORTS for the loaded model (/api/ps) -
+    # never the caller's own number, which a /v1 request does not carry.
+    out, calls, streamed = a_turn(url=EVERYDAY, model=EVERYDAY_MODEL,
+                                  announce=noted.append, everyday_ctx=SMALL)
+    err = error_text(streamed)
+    check("W6: an everyday prompt over its measured window is not sent",
+          not calls, [u for u, _ in calls])
+    check("W6: ... and the app is told the window and what to do",
+          "Prompt exceeds the 8,192-token local window" in err
+          and "Shorten the input" in err, err)
+    check("W6: ... with no words of the model's own",
+          out.get("answer") == "", out.get("answer"))
+
+
+def a_guessed_window_is_never_refused_against() -> None:
+    """When Ollama names no window the turn reads DEFAULT_CONTEXT (4,096) as a
+    stand-in. That guess must never refuse a turn - the real window is very
+    likely far bigger - so the request goes out as it always did."""
+    AG._PROMPT_SCALE.clear()
+    out, calls, _ = a_turn(url=EVERYDAY, model=EVERYDAY_MODEL, context_length=SMALL)
+    check("W7: with no measured window the everyday turn is still sent "
+          "(even when the caller names a small one)",
+          bool(calls) and calls[0][0] == EVERYDAY + "/v1/chat/completions",
+          [c[0] for c in calls])
+    check("W7: ... and answers", out.get("answer") == "ok", out.get("answer"))
+    check("W7: _measured_context says None for a window nobody reported",
+          AG._measured_context(EVERYDAY, EVERYDAY_MODEL) is None,
+          AG._CTX_CACHE.get((EVERYDAY, EVERYDAY_MODEL)))
+    AG._CTX_CACHE.clear()
+    with NoNet(ps_ctx=WINDOW):
+        got = AG._measured_context(POOLED, MODEL)
+    check("W7: ... and the real number for one /api/ps did report",
+          got == WINDOW, got)
+
+
+def the_estimate_learns_from_ollamas_own_count() -> None:
+    """The 3-characters-a-token guess under-counts dense text. Ollama's own
+    count of the last prompt corrects it - upward only."""
+    AG._PROMPT_SCALE.clear()
+    key = (EVERYDAY, EVERYDAY_MODEL)
+    AG._note_prompt_scale(EVERYDAY, EVERYDAY_MODEL, 1000, 2000)
+    check("W8: Ollama counting twice the guess doubles the next estimate",
+          AG._corrected_estimate(EVERYDAY, EVERYDAY_MODEL, 1000) == 2000,
+          AG._PROMPT_SCALE.get(key))
+    AG._note_prompt_scale(EVERYDAY, EVERYDAY_MODEL, 1000, 400)
+    check("W8: a SMALLER count (a cache hit, or a prompt Ollama cut) never "
+          "shrinks the estimate", AG._corrected_estimate(EVERYDAY, EVERYDAY_MODEL, 1000)
+          == 1000, AG._PROMPT_SCALE.get(key))
+    AG._note_prompt_scale(EVERYDAY, EVERYDAY_MODEL, 1000, 50_000)
+    check("W8: the correction is capped at PROMPT_SCALE_MAX",
+          AG._PROMPT_SCALE.get(key) == AG.PROMPT_SCALE_MAX, AG._PROMPT_SCALE.get(key))
+    AG._PROMPT_SCALE.clear()
+    AG._note_prompt_scale(EVERYDAY, EVERYDAY_MODEL, 100, 300)
+    check("W8: a tiny round does not move the correction",
+          key not in AG._PROMPT_SCALE, AG._PROMPT_SCALE.get(key))
+
+    # The real turn records it: one /v1 round whose usage says it read three
+    # times the guess teaches the lane that factor.
+    AG._PROMPT_SCALE.clear()
+    filler = {"role": "user", "content": "word " * 1200}
+    out, calls, _ = a_turn(url=EVERYDAY, model=EVERYDAY_MODEL, tools=("calculator",),
+                           messages=[filler], prompt_tokens=60_000,
+                           everyday_ctx=WINDOW)
+    check("W8: a real round's usage count is what the correction learns from",
+          AG._PROMPT_SCALE.get(key) == AG.PROMPT_SCALE_MAX and out.get("answer") == "ok",
+          (AG._PROMPT_SCALE.get(key), out.get("answer")))
+
+    # ... and the NEXT turn's check uses it: a prompt the raw guess says fits
+    # (about 2,600 tokens of a 4,000 window) but the corrected one says does
+    # not is re-trimmed to fit, or refused - never sent whole.
+    noted: list = []
+    out, calls, streamed = a_turn(url=EVERYDAY, model=EVERYDAY_MODEL,
+                                  tools=("calculator",), messages=[filler],
+                                  announce=noted.append, everyday_ctx=4000)
+    raw = AG.estimate_tokens(filler)
+    err = error_text(streamed)
+    check("W8: ... the corrected estimate stops a prompt the raw guess let through",
+          raw < 4000 and not calls and "Prompt exceeds the 4,000-token" in err,
+          (raw, [u for u, _ in calls], err))
+    AG._PROMPT_SCALE.clear()
+
+
 def main() -> int:
     print("-- W0/W1: the window the preset names --")
     the_window_the_preset_names_is_the_window_the_turn_gets()
@@ -404,6 +517,10 @@ def main() -> int:
     a_window_nobody_can_name_is_said_not_guessed()
     print("\n-- W5: every other lane --")
     every_other_lane_keeps_its_request()
+    print("\n-- W6-W8: the everyday lane's own pre-send check --")
+    the_everyday_lane_refuses_what_will_not_fit()
+    a_guessed_window_is_never_refused_against()
+    the_estimate_learns_from_ollamas_own_count()
     print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
     return 1 if FAILED else 0
 
