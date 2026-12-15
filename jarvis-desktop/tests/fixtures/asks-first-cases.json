@@ -663,6 +663,17 @@
        "windows_hello": false
       },
       {
+       "action": "pr_worker_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "pr_worker_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn on the pull request worker",
+       "windows_hello": false
+      },
+      {
        "action": "office_create_file",
        "confirmations": 1,
        "fixed": false,
@@ -3846,6 +3857,17 @@
        "windows_hello": false
       },
       {
+       "action": "pr_worker_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "pr_worker_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn on the pull request worker",
+       "windows_hello": false
+      },
+      {
        "action": "office_create_file",
        "confirmations": 1,
        "fixed": false,
@@ -7022,6 +7044,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Turn on the product check",
+       "windows_hello": false
+      },
+      {
+       "action": "pr_worker_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "pr_worker_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn on the pull request worker",
        "windows_hello": false
       },
       {
@@ -10212,6 +10245,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Turn on the product check",
+       "windows_hello": false
+      },
+      {
+       "action": "pr_worker_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "pr_worker_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn on the pull request worker",
        "windows_hello": false
       },
       {
@@ -13407,6 +13451,17 @@
        "windows_hello": false
       },
       {
+       "action": "pr_worker_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "pr_worker_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn on the pull request worker",
+       "windows_hello": false
+      },
+      {
        "action": "office_create_file",
        "confirmations": 1,
        "fixed": false,
@@ -16596,6 +16651,17 @@
        "windows_hello": false
       },
       {
+       "action": "pr_worker_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "pr_worker_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn on the pull request worker",
+       "windows_hello": false
+      },
+      {
        "action": "office_create_file",
        "confirmations": 1,
        "fixed": false,
@@ -19775,6 +19841,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Turn on the product check",
+       "windows_hello": false
+      },
+      {
+       "action": "pr_worker_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "pr_worker_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn on the pull request worker",
        "windows_hello": false
       },
       {
@@ -22962,6 +23039,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Turn on the product check",
+       "windows_hello": false
+      },
+      {
+       "action": "pr_worker_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "pr_worker_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn on the pull request worker",
        "windows_hello": false
       },
       {
@@ -26163,6 +26251,17 @@
        "windows_hello": false
       },
       {
+       "action": "pr_worker_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "pr_worker_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn on the pull request worker",
+       "windows_hello": false
+      },
+      {
        "action": "office_create_file",
        "confirmations": 1,
        "fixed": false,
@@ -29348,6 +29447,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Turn on the product check",
+       "windows_hello": false
+      },
+      {
+       "action": "pr_worker_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "pr_worker_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn on the pull request worker",
        "windows_hello": false
       },
       {
@@ -32545,6 +32655,17 @@
        "windows_hello": false
       },
       {
+       "action": "pr_worker_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "pr_worker_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn on the pull request worker",
+       "windows_hello": false
+      },
+      {
        "action": "office_create_file",
        "confirmations": 1,
        "fixed": false,
@@ -35731,6 +35852,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Turn on the product check",
+       "windows_hello": false
+      },
+      {
+       "action": "pr_worker_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "pr_worker_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Turn on the pull request worker",
        "windows_hello": false
       },
       {

@@ -439,6 +439,10 @@
       "title": "Atlas wants to change its power mode (Active, Quiet or Standby)"
     },
     {
+      "action": "pr_worker_enable",
+      "title": "Atlas wants to turn on the pull request worker"
+    },
+    {
       "action": "price_radar_enable",
       "title": "Atlas wants to turn on the price radar"
     },
@@ -1953,6 +1957,18 @@
       "notice": {
         "title": "Atlas wants to change its power mode (Active, Quiet or Standby)",
         "summary": "Atlas wants to change its power mode.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "pr_worker_enable",
+      "notice": {
+        "title": "Atlas wants to turn on the pull request worker",
+        "summary": "Atlas wants to turn on the pull request worker.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",

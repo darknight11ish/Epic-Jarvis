@@ -10801,6 +10801,25 @@
       "reason": "typed switch works but neither app draws a product-check Settings card yet, so asking is the switch's only control"
     },
     {
+      "key": "pr_worker",
+      "names": [
+        "pull request worker",
+        "the pull request worker",
+        "pr worker",
+        "the pr worker",
+        "auto merge worker",
+        "pull request autopilot"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on the pull request worker",
+      "turn_off": "turn off the pull request worker",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works but neither app draws a pull request worker Settings card yet, so asking is the switch's only control"
+    },
+    {
       "key": "talk_to_type",
       "names": [
         "talk to type",

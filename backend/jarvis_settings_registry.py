@@ -2781,6 +2781,21 @@ def set_vault_organizer(on: bool, *, peer=None, local=None) -> Outcome:
     return _say(code, out)
 
 
+# --- the pull request worker (jarvis_pr_worker.py, 2026-12-15) -------------
+
+def set_pr_worker(on: bool, *, peer=None, local=None) -> Outcome:
+    """The pull request worker's ONE switch: OFF at once, ON is ONE card.
+
+    `jarvis_pr_worker.request_enabled` is the ONE implementation the chat
+    phrase, the Settings row and the route reach - never a second writer."""
+    try:
+        import jarvis_pr_worker as W
+    except Exception:
+        return _missing("the pull request worker")
+    code, out = W.request_enabled(bool(on))
+    return _say(code, out)
+
+
 # --- the timeline's three sources (jarvis_timeline.py, 2026-12-11) ----------
 
 def _set_timeline(source: str, label: str, on: bool) -> Outcome:
@@ -3166,6 +3181,12 @@ BOOL_SETTINGS: tuple = (
     BoolSetting("timeline_mood",
                ("the timeline mood", "mood in my timeline", "my mood in the timeline"),
                None, set_timeline_mood),
+    # The pull request worker (2026-12-15, the owner's ask): OFF at once; ON is
+    # ONE `pr_worker_enable` card. `section` is None: no Settings card yet.
+    BoolSetting("pr_worker",
+               ("pull request worker", "the pull request worker", "pr worker",
+                "the pr worker", "auto merge worker", "pull request autopilot"),
+               None, set_pr_worker),
 )
 
 _BOOL_BY_NAME = {_bare(name): b for b in BOOL_SETTINGS for name in b.names}

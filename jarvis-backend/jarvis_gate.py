@@ -4306,7 +4306,11 @@ _TOOL_ACTIONS.update({
 _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
     "product_check_enable",  # jarvis_product_check.py acts only on tier "ask": ONE card to turn the product check on; a denial answers that one card and must not become a standing rule (2026-12-03)
 }
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "pr_worker_enable",  # jarvis_pr_worker.py acts only on tier "ask": ONE card to turn the pull request worker on; a denial answers that one card (2026-12-15)
+}
 _RISK.update({
+    "pr_worker_enable": ("yes", "internet", "turns the pull request worker on, so Atlas looks at every open pull request in your repository on its own and, in your name with no card each time, merges each one whose seven required checks passed and pushes fixes to failing ones' own branches; it never changes an existing test without its own card, never touches drafts, held or conflicting pull requests, and turning it off is instant"),
     "product_check_enable": ("yes", "local", "turns the read-only product check on, so Atlas may check the reviews of a product when you ask - from reviews you paste in, or from ONE Amazon product page you hand it (that page read asks you again each time, and it happens on this PC); it never buys, orders, adds to a cart, signs in, types or clicks, gives no trust score, and turning it off again is instant and reads nothing more"),
 })
 
