@@ -914,6 +914,9 @@ class JarvisApi(
     suspend fun autoFacts(before: Double? = null, limit: Int = AutoLearn.PAGE): ApiResult<JsonObject> =
         probeKeeping503(AutoLearn.listPath(before, limit))
 
+    /** `GET /api/memory/auto?quiet=1` (2026-12-13): every fact kept quiet ([KeptQuiet]). */
+    suspend fun quietFacts(): ApiResult<JsonObject> = probeKeeping503(KeptQuiet.PATH)
+
     /**
      * `GET /api/memory/fault` - the ONE learning-fault banner (2026-11-09,
      * docs/JARVIS-API.md section 213). A read: it carries the PC's own
@@ -1529,6 +1532,15 @@ class JarvisApi(
      * ([Workout.missing]). A read; its writes go through [goalsWrite].
      */
     suspend fun workout(): ApiResult<JsonObject> = probe(Workout.PROFILE_PATH)
+
+    /** `GET /api/workout/log?days=7` ([Workout.parseLog]): the logged entries, newest first. A read. */
+    suspend fun workoutLog(): ApiResult<JsonObject> = probe(Workout.logPath())
+
+    /** `GET /api/workout/progress?days=90` ([Workout.parseProgress]): bests and history. A read. */
+    suspend fun workoutProgress(): ApiResult<JsonObject> = probe(Workout.progressPath())
+
+    /** `GET /api/workout/ideas` ([Workout.parseIdeas]): ideas for next time. A read. */
+    suspend fun workoutIdeas(): ApiResult<JsonObject> = probe(Workout.IDEAS_PATH)
 
     /** `GET /api/habits/<id>?days=365` - one habit with a year of ticks. */
     suspend fun habitDays(id: String): ApiResult<JsonObject> = probe(LifeLog.habitDaysPath(id))

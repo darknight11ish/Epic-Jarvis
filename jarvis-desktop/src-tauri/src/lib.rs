@@ -87,6 +87,7 @@ pub mod limits;
 pub mod live;
 pub mod lock;
 pub mod logfile;
+pub mod machine_install;
 // Best-effort scrubbing for the lines this app writes to its own log
 // (R4, 2026-10-21; README section 8 bullet 15). Pure, no dependency.
 pub mod log_scrub;
@@ -118,6 +119,7 @@ pub mod pyfind;
 pub mod reach;
 // A reminder's own action (2026-10-27): the ONE command that opens what a
 // reminder points at, taking the job's id and nothing else (reminder_open.rs).
+pub mod model_windows;
 pub mod progress_box;
 pub mod reminder_open;
 pub mod sandbox_exec;
@@ -346,6 +348,15 @@ pub mod events {
     /// itself - one number, computed from samples that never leave this
     /// process.
     pub const VOICE_LEVEL: &str = "voice-level";
+    /// Payload: none. "Hey Atlas" listening asked this PC whether a pause
+    /// ended the sentence, and the same answer said the sentence OPENED
+    /// with the wake phrase (`jarvis_turn.handle`'s `wake.heard`, the
+    /// spotter only). Sent to every window, at most once per utterance and
+    /// never in Jarvis Live, so the mic can show "heard you" at the first
+    /// pause instead of after the whole sentence - the phone buzzes at the
+    /// same moment. A cue only: whether Atlas answers is still decided by
+    /// the full check of the finished clip (`VOICE_HEARD`).
+    pub const VOICE_WAKE_SPOTTED: &str = "voice-wake-spotted";
     /// Payload: [`crate::voice::FaceVoiceCue`] - lip-sync: the mouth track
     /// of the clip the Jarvis bar is playing, then its playback clock, sent
     /// to every window by [`crate::voice::face_voice`] for the faces to
@@ -1329,6 +1340,11 @@ pub fn run() {
             brain::workout::brain_workout,
             brain::workout::brain_workout_save,
             brain::workout::brain_workout_clear,
+            brain::workout::brain_workout_log,
+            brain::workout::brain_workout_log_add,
+            brain::workout::brain_workout_log_delete,
+            brain::workout::brain_workout_progress,
+            brain::workout::brain_workout_ideas,
             brain::progress::brain_progress_activity,
             brain::progress::brain_progress_balance,
             brain::progress::brain_progress_balance_save,
@@ -1668,6 +1684,7 @@ pub fn run() {
             devices::devices_remove,
             devices::devices_label,
             devices::devices_abilities,
+            devices::devices_clip,
             devices::devices_shared,
             devices::devices_cleanup,
             tool_updates::get_tool_updates,
@@ -1799,6 +1816,10 @@ pub fn run() {
             // one verb on it, and the Never look at list.
             progress_box::get_progress_box,
             progress_box::set_progress_box,
+            progress_box::get_progress_box_always,
+            progress_box::set_progress_box_always,
+            model_windows::get_model_windows,
+            model_windows::set_model_windows,
             look::screen_status,
             look::screen_watch,
             look::screen_never,

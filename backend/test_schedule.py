@@ -374,6 +374,15 @@ def t_one_job_at_a_time():
     check("the same to-do twice is one item", w.s.add_todo("Buy milk").get("already") is True
           and len(w.s.todos()) == 1)
     check("done on a to-do", w.s.act(d["id"], "done")[0] == 200 and w.s.todos() == [])
+    # The faces' small cheer (2026-12-12): ticking a to-do off says so on its
+    # "changed" event with `done`, and nothing else does - no words ride along.
+    last = [dd for k, dd in w.events if k == "schedule"][-1]
+    check("ticking a to-do off marks its changed event done, with no words",
+          last == {"id": d["id"], "kind": "todo", "state": "changed", "done": True})
+    p = w.s.add_todo("post the letter")
+    w.s.act(p["id"], "delete")
+    check("deleting a to-do is a plain change, never a cheer",
+          "done" not in [dd for k, dd in w.events if k == "schedule"][-1])
     check("done is only for a to-do", w.s.act(w.s.add_timer(60)["id"], "done")[0] == 409)
     S._SCHED = w.s
     try:
@@ -1581,7 +1590,7 @@ def t_the_routes_answer():
               and out["todo"][0]["text"] == "post the letter" and out["available"] is True)
         code, out = S.handle_get(f"id={tid}")
         check("GET ?id=: one job", code == 200 and out["job"]["id"] == tid
-              and out["job"]["lock_screen"] == "Jarvis: your timer is done.")
+              and out["job"]["lock_screen"] == "Atlas: your timer is done.")
         check("GET ?id= for something gone: 404", S.handle_get("id=s0000000000")[0] == 404)
         check("act by id", S.handle_act({"id": tid, "do": "pause"})[0] == 200)
         check("a bad kind is 400", S.handle_add({"kind": "everything"})[0] == 400)
@@ -1590,9 +1599,9 @@ def t_the_routes_answer():
         check("the lock-screen words are the kind's, never the job's",
               {k.name: k.lock_screen for k in S.KINDS.values()
                if k.name in ("timer", "alarm", "reminder", "todo")} == {
-                  "timer": "Jarvis: your timer is done.", "alarm": "Jarvis: alarm.",
-                  "reminder": "Jarvis: a reminder is due.",
-                  "todo": "Jarvis: a to-do item is due."})
+                  "timer": "Atlas: your timer is done.", "alarm": "Atlas: alarm.",
+                  "reminder": "Atlas: a reminder is due.",
+                  "todo": "Atlas: a to-do item is due."})
     finally:
         S._SCHED = None
 
