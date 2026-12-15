@@ -22,6 +22,7 @@ import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
+import java.net.InetAddress
 import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
 
@@ -71,10 +72,12 @@ object ModelDownloadAndroid {
     }
 
     /** Resolved addresses on this phone, the home network or a mesh network are dropped. */
-    private val publicDns = Dns { host ->
-        val all = Dns.SYSTEM.lookup(host).filter { ModelDownloadRules.publicAddress(it) }
-        if (all.isEmpty()) throw UnknownHostException(ModelDownloadWords.REDIRECT_REFUSED)
-        all
+    private val publicDns = object : Dns {
+        override fun lookup(hostname: String): List<InetAddress> {
+            val all = Dns.SYSTEM.lookup(hostname).filter { ModelDownloadRules.publicAddress(it) }
+            if (all.isEmpty()) throw UnknownHostException(ModelDownloadWords.REDIRECT_REFUSED)
+            return all
+        }
     }
 
     private val client: OkHttpClient by lazy {
