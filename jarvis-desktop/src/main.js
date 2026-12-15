@@ -273,6 +273,7 @@ import { answerVerdict, NOT_SENT } from "./cloud-check.js";
 import { loadFaceTuning, saveFaceTuning } from "./face-tuning.js";
 import { applyAppSetting, parseAppSetting } from "./app-settings-route.js";
 import { saveOpenBarShown } from "./hud-window.js";
+import { askOnTheSide, planRunning, shouldAskOnTheSide, sideQuestionBusy } from "./task-progress.js";
 import {
   apply as applyMenuVisibility,
   isHidden,
@@ -6333,6 +6334,27 @@ function submitCurrentPrompt() {
     dom.approvalHint.textContent = why;
     announce(why);
     clearConsumedPrompt();
+    return;
+  }
+  // An answer is still running (2026-12-15). send() would refuse this
+  // question without a word, and the box used to be emptied first, so the
+  // words were simply lost. While that answer is running a task with several
+  // steps, the question goes on its own stream instead (task-progress.js:
+  // asking on the bar's own stream would stop the task). Otherwise the words
+  // stay in the box and the bar says why.
+  if (state.abort || state.inFlight) {
+    const panel = document.getElementById("task-panel");
+    if (shouldAskOnTheSide(true, planRunning(), sideQuestionBusy()) && panel) {
+      pushPromptHistory(value.trim(), state.boxTag);
+      dom.prompt.value = "";
+      state.boxTag = boxTagAfter(state.boxTag, "clear");
+      autoGrowPrompt();
+      askOnTheSide(value.trim(), panel);
+      return;
+    }
+    showChatNote(sideQuestionBusy()
+      ? "Atlas is still answering your side question. Your words are kept in the box."
+      : "Atlas is still answering. Your words are kept in the box - press Enter once it is done.");
     return;
   }
   const tag = state.boxTag;

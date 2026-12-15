@@ -63,6 +63,7 @@ from __future__ import annotations
 import collections
 import dataclasses
 import importlib
+import re
 import secrets
 import threading
 import sys
@@ -87,6 +88,11 @@ def request(task_id: str, action: str) -> None:
         raise ValueError(f"action must be one of {_VALID_ACTIONS}, got {action!r}")
     with _lock:
         _signals[task_id] = action
+        run = _running.get(task_id)
+        if run is not None:
+            # Kept on the run itself: checkpoint() spends the signal, and the
+            # Recent list still has to say "stopped" once the run ends.
+            run["asked"] = action
 
 
 def checkpoint(task_id: Optional[str]) -> Optional[str]:
@@ -266,15 +272,227 @@ def end(task_id: str) -> None:
     A pause or stop that arrived after its last checkpoint is spent here: it
     was meant for this run, and must not land on whatever reuses the id.
     The task's note is NOT dropped - take_note() is how it is picked up.
+
+    The run is also written into the Recent list (`history()`), with how it
+    ended if `record_result()` was told, else "ended".
     """
+    now = time.time()
     with _lock:
-        _running.pop(task_id, None)
+        run = _running.pop(task_id, None)
         _signals.pop(task_id, None)
+        if run is not None:
+            _history.append(_finished(task_id, run, now))
 
 
 def running() -> list:
+    """Running plans: id, tool and start time only - the same three keys this
+    has always given (the desktop's screen-work line reads them). Step
+    timings stay inside this module; `now_items()` is where they are used."""
     with _lock:
-        return [{"id": k, **v} for k, v in _running.items()]
+        return [{"id": k, "tool": v["tool"], "started": v["started"]}
+                for k, v in _running.items()]
+
+
+# ---- task progress: steps, time left, the Recent list (2026-12-15) -----------
+# The owner asked to see what Atlas is doing, when it will be done, and the
+# tasks it did lately with "see more" for each. Three facts make that possible
+# without adding anything a plan's run() has to do:
+#
+#   * how many steps the approved plan has (`set_plan`, from the agent, which
+#     holds the plan object);
+#   * which step it is on, read from the "Step i/n: ..." line every task module
+#     already says before each step (`observe`, wrapped around `announce`);
+#   * how the run ended (`record_result`, from the result dict run() returns).
+#
+# Kept in memory only, like the rest of this module (see the module doc): a
+# restart forgets the Recent list. Background jobs, which do keep a record on
+# disk, are read from the job queue at answer time instead.
+#
+# What a Recent entry may hold is the same as what the progress box may show:
+# fixed words and numbers. The step line is kept only when it matches the
+# exact shape the three task modules build from their fixed word lists - a
+# line with anything else in it (a typed text, an address, a window title)
+# keeps its numbers and drops the words.
+
+#: How many finished plans the Recent list remembers.
+RECENT_TASKS = 30
+
+#: How many step lines one entry keeps for its "see more" view. A plan is
+#: capped far below this by the planners; this is a ceiling, not a target.
+MAX_STEP_LINES = 40
+
+_history: "collections.deque" = collections.deque(maxlen=RECENT_TASKS)
+
+#: Every word a task module may put after "Step i/n: " - the values of the
+#: `_STEP_WORD` lists in jarvis_ui_control, jarvis_android_control and
+#: jarvis_browser_control, plus their "a step" fallback. A line whose words are
+#: not one of these keeps only its numbers. test_task_progress.py checks this
+#: list against the three modules, so a new step word cannot go missing here.
+STEP_WORDS = frozenset({
+    "a step", "a click", "typing", "a selection", "reading a value",
+    "a tap", "a swipe", "a key press", "a screenshot", "a long press",
+    "opening an app", "a screen read", "opening an app and asking it to search",
+    "opening a page", "reading the page", "scrolling", "reading what changed",
+})
+
+_STEP_LINE = re.compile(
+    r"^Step (\d{1,4})/(\d{1,4})"
+    r"(?:: (.{1,60}?) (on the phone|in another program's window|in the browser))?$")
+
+#: Fewer finished steps than this and the step-based guess is not given: one
+#: step's time says little about the next.
+MIN_STEPS_FOR_ESTIMATE = 1
+
+#: How many past runs of the same kind "usually takes" is worked from.
+USUAL_RUNS = 5
+
+
+def set_plan(task_id: str, steps) -> None:
+    """How many steps the running plan has. Ignored for an unknown id, a
+    non-number, or zero - an unknown length is said as "step 3", not guessed."""
+    try:
+        n = int(steps)
+    except (TypeError, ValueError):
+        return
+    if n <= 0 or n > 10000:
+        return
+    with _lock:
+        run = _running.get(task_id)
+        if run is not None:
+            run["of"] = n
+
+
+def observe(task_id: Optional[str], text) -> None:
+    """A task module said a line before a step. Never raises.
+
+    Only a "Step i/n" line counts; anything else a module says is ignored.
+    The step that was running is closed and its time kept, so the time left
+    can be worked out from how long the finished steps took.
+    """
+    if task_id is None or not isinstance(text, str):
+        return
+    got = _STEP_LINE.match(text.strip())
+    if got is None:
+        bare = re.match(r"^Step (\d{1,4})/(\d{1,4})\b", text.strip())
+        if bare is None:
+            return
+        step, of, words = int(bare.group(1)), int(bare.group(2)), None
+    else:
+        step, of = int(got.group(1)), int(got.group(2))
+        words = got.group(0) if got.group(3) in STEP_WORDS else None
+    if of <= 0 or step <= 0 or step > of:
+        return
+    now = time.time()
+    with _lock:
+        run = _running.get(task_id)
+        if run is None:
+            return
+        _close_step(run, now)
+        run["of"] = of
+        run["step"] = step
+        run["step_started"] = now
+        lines = run.setdefault("lines", [])
+        if len(lines) < MAX_STEP_LINES:
+            lines.append({"step": step, "words": words, "seconds": None})
+
+
+def _close_step(run: dict, now: float) -> None:
+    """The step that was running is over: keep how long it took. Caller holds _lock."""
+    began = run.get("step_started")
+    if began is None:
+        return
+    took = max(0.0, now - began)
+    run.setdefault("took", []).append(took)
+    lines = run.get("lines") or []
+    if lines and lines[-1].get("seconds") is None:
+        lines[-1]["seconds"] = int(round(took))
+    run["step_started"] = None
+
+
+def record_result(task_id: Optional[str], result) -> None:
+    """How the run ended, from run()'s own result dict. Call before end()."""
+    if task_id is None:
+        return
+    outcome = "failed"
+    if isinstance(result, dict):
+        # "not_run" is the list of steps left over, not a verdict: a stopped
+        # or failed run has one too, so it says nothing here on its own.
+        if result.get("paused"):
+            outcome = "paused"
+        elif result.get("ok"):
+            outcome = "done"
+    with _lock:
+        run = _running.get(task_id)
+        if run is None:
+            return
+        if run.get("asked") == "stop" and outcome != "done":
+            outcome = "stopped"
+        run["outcome"] = outcome
+
+
+def _finished(task_id: str, run: dict, now: float) -> dict:
+    """The Recent entry for a run that has just ended. Caller holds _lock."""
+    _close_step(run, now)
+    took = list(run.get("took") or [])
+    return {"id": task_id, "kind": "task", "tool": run["tool"],
+            "title": _tool_words(run["tool"]),
+            "outcome": run.get("outcome") or "ended",
+            "started": run["started"], "finished": now,
+            "seconds": int(max(0.0, now - run["started"])),
+            "step": run.get("step"), "of": run.get("of"),
+            "steps_done": len(took),
+            "lines": [dict(x) for x in (run.get("lines") or [])]}
+
+
+def _usual_seconds(tool: str) -> Optional[float]:
+    """How long a finished run of this kind usually took: the middle value of
+    the last few that ended "done". None when there is no such run yet."""
+    with _lock:
+        past = [h["seconds"] for h in _history
+                if h.get("tool") == tool and h.get("outcome") == "done"
+                and isinstance(h.get("seconds"), int) and h["seconds"] > 0]
+    past = past[-USUAL_RUNS:]
+    if not past:
+        return None
+    past.sort()
+    mid = len(past) // 2
+    return float(past[mid] if len(past) % 2 else (past[mid - 1] + past[mid]) / 2)
+
+
+def _estimate(run: dict, now: float) -> dict:
+    """Step, percent and time left for one running plan, with where the guess
+    came from. Every number here is an estimate and is marked as one.
+
+    From the steps (preferred): the average time of the finished steps, times
+    the steps still to do, less the time already spent on this one. From last
+    time: how long runs of the same kind usually took, less the time so far.
+    Neither is given when it would be under one second - past the estimate,
+    "about 0 s left" is a claim nobody can back (the preset lesson, 2026-12-08).
+    """
+    step, of = run.get("step"), run.get("of")
+    took = run.get("took") or []
+    elapsed = max(0.0, now - run["started"])
+    out = {"step": step, "of": of, "percent": None, "left": None,
+           "estimated": False, "basis": None}
+    if isinstance(step, int) and isinstance(of, int) and of > 0:
+        out["percent"] = min(99, int(100 * (step - 1) / of))
+    if isinstance(of, int) and of > 0 and len(took) >= MIN_STEPS_FOR_ESTIMATE:
+        per = sum(took) / len(took)
+        into = (max(0.0, now - run["step_started"])
+                if run.get("step_started") else 0.0)
+        current = step if isinstance(step, int) else len(took)
+        left = per * (of - current + 1) - into
+        if left >= 1:
+            out.update(left=left, estimated=True, basis="steps")
+        return out
+    usual = _usual_seconds(run["tool"])
+    if usual:
+        if out["percent"] is None:
+            out["percent"] = min(95, int(100 * elapsed / usual))
+        left = usual - elapsed
+        if left >= 1:
+            out.update(left=left, estimated=True, basis="last_time")
+    return out
 
 
 def take_note(task_id: Optional[str]) -> Optional[str]:
@@ -398,9 +616,25 @@ def _tool_words(tool: str) -> str:
 
 
 def _task_items(now: float) -> list:
-    return [_item("task", _tool_words(str(t.get("tool") or "")),
-                  elapsed=max(0, now - float(t.get("started") or now)))
-            for t in running()]
+    """Each running plan, with its step, percent and an estimate of the time
+    left when there is something to work it out from (see `_estimate`)."""
+    with _lock:
+        runs = [(k, dict(v, took=list(v.get("took") or [])))
+                for k, v in _running.items()]
+    out = []
+    for task_id, run in runs:
+        guess = _estimate(run, now)
+        item = _item("task", _tool_words(str(run.get("tool") or "")),
+                     step=guess["step"], of=guess["of"],
+                     elapsed=max(0, now - float(run.get("started") or now)),
+                     percent=guess["percent"], left=guess["left"],
+                     estimated=guess["estimated"])
+        # Only a plan task carries these two: the other kinds' shapes are
+        # pinned by test_working_now.py and read by the phone as they are.
+        item["id"] = task_id
+        item["basis"] = guess["basis"]
+        out.append(item)
+    return out
 
 
 def _bench_items() -> list:
@@ -451,6 +685,10 @@ def _preset_items(now: float) -> list:
 _busy_runs: dict = {}
 _busy_seq = [0]
 
+#: A busy run shorter than this is not written to the Recent list: a list of
+#: two-second lookups would bury the work the owner wants to see.
+BUSY_RECENT_AFTER = 10.0
+
 
 class busy:
     """`with busy("download", "Downloading a model"): ...` - listed while inside."""
@@ -468,8 +706,20 @@ class busy:
         return self
 
     def __exit__(self, *exc):
+        now = time.time()
         with _lock:
-            _busy_runs.pop(self._key, None)
+            run = _busy_runs.pop(self._key, None)
+            # A run that was long enough to be shown goes on the Recent list
+            # too, so "what did you just do" can name the download that ended.
+            # Its title is the same fixed phrase the box showed.
+            if run is not None and now - run["started"] >= max(run["after"],
+                                                               BUSY_RECENT_AFTER):
+                _history.append({
+                    "id": f"busy_{self._key}", "kind": run["kind"], "tool": None,
+                    "title": run["title"], "outcome": "ended",
+                    "started": run["started"], "finished": now,
+                    "seconds": int(now - run["started"]), "step": None,
+                    "of": None, "steps_done": 0, "lines": []})
         return False
 
 
@@ -623,14 +873,70 @@ def now_items(now: Optional[float] = None) -> list:
     return out
 
 
+#: The job queue's ending states, in the words the Recent list uses.
+_JOB_OUTCOMES = {"done": "done", "failed": "failed", "cancelled": "stopped"}
+
+
+def _job_history(limit: int) -> list:
+    """Finished background jobs, newest first, from the queue's own record.
+
+    Read only when the queue is already open in this process - the same rule
+    as `_job_items`, so reading never creates its database. The title is the
+    job's everyday name, never its label (the label can be the owner's words).
+    """
+    jarvis_jobs = sys.modules.get("jarvis_jobs")
+    if jarvis_jobs is None:
+        return []
+    rows = jarvis_jobs._read(
+        "SELECT id, handler, state, started, finished, created FROM jobs "
+        "WHERE state IN ('done', 'failed', 'cancelled') AND finished IS NOT NULL "
+        "ORDER BY finished DESC LIMIT ?", (int(limit),))
+    out = []
+    for r in rows:
+        if r["handler"] == getattr(jarvis_jobs, "PLAN_HANDLER", None):
+            continue
+        try:
+            finished = float(r["finished"])
+            began = float(r["started"] if r["started"] is not None else r["created"])
+        except (TypeError, ValueError):
+            continue
+        out.append({"id": f"job_{r['id']}", "kind": "job", "tool": None,
+                    "title": job_name(r["handler"]),
+                    "outcome": _JOB_OUTCOMES.get(r["state"], "ended"),
+                    "started": began, "finished": finished,
+                    "seconds": int(max(0.0, finished - began)), "step": None,
+                    "of": None, "steps_done": 0, "lines": []})
+    return out
+
+
+def history(limit: int = 20) -> list:
+    """The Recent list: finished plans, long runs and background jobs, newest
+    first. Each entry carries everything its "see more" view shows, so no
+    second request is needed to open one. Never raises."""
+    try:
+        limit = max(1, min(int(limit), 100))
+    except (TypeError, ValueError):
+        limit = 20
+    with _lock:
+        mine = [dict(h, lines=[dict(x) for x in h["lines"]]) for h in _history]
+    try:
+        mine += _job_history(limit)
+    except Exception:
+        pass          # a queue this PC does not have is simply not listed
+    mine.sort(key=lambda h: h.get("finished") or 0, reverse=True)
+    return mine[:limit]
+
+
 def status() -> dict:
-    """GET /api/task - what is running, what is paused. No note text."""
+    """GET /api/task - what is running, what is paused, what ended lately.
+    No note text."""
     with _lock:
         last = dict(_last_result)
         log = list(_log)[-10:]
     return {"available": True, "now": now_items(),
             "running": running(), "paused": paused(),
-            "last_resumed": last or None, "recent": log}
+            "last_resumed": last or None, "recent": log,
+            "history": history()}
 
 
 # ---- approval-card notes (POST /api/pending/<id>/amend) ------------------
@@ -829,18 +1135,23 @@ def _resume_worker(task_id: str, rec: dict, by: str, gate_check: Callable,
                            "outcome": str(getattr(verdict, "outcome", ""))})
         new_id = new_task_id()
         begin(new_id, rec["tool"])
+        set_plan(new_id, len(getattr(rec["plan"], "steps", None) or []))
+
+        def _say(t, tid=new_id):
+            observe(tid, t)
+            _set_activity("working", t)
         # The task's note, if any, was on the card; it moves with the task.
         with _lock:
             if task_id in _notes:
                 _notes[new_id] = _notes.pop(task_id)
         _set_activity("working", f"Continuing {rec['tool']}...")
         try:
-            result = module.run(rec["plan"], approved=True,
-                                announce=lambda t: _set_activity("working", t),
+            result = module.run(rec["plan"], approved=True, announce=_say,
                                 checkpoint=lambda: checkpoint(new_id))
         except Exception as exc:
             result = {"ok": False, "reason": f"{type(exc).__name__}: {exc}"}
         finally:
+            record_result(new_id, result if "result" in locals() else None)
             end(new_id)
         result = result if isinstance(result, dict) else {"ok": False}
         not_run = len(result.get("not_run") or [])

@@ -521,6 +521,58 @@ pub fn hud_chat_cancel(app: AppHandle) {
     app.state::<HudChatState>().0.cancel();
 }
 
+/// A side question's stream (2026-12-15): its own slot, beside the Jarvis
+/// bar's and the HUD's, so asking Atlas something while a task runs never
+/// cancels the answer that runs the task. That matters more than it looks:
+/// the PC stops a plan whose app went away in the middle of its answer, so
+/// a new question on the bar's own slot would have stopped the task.
+#[derive(Default)]
+pub struct SideChatState(pub ChatState);
+
+/// `POST /api/chat` for one side question from the Jarvis bar. The same
+/// whitelist as [`hud_chat`] ([`chat_payload`]) and the same frames, but the
+/// device is this desktop app's, not the HUD's, so the PC files it as the
+/// bar's question.
+#[tauri::command]
+pub async fn side_chat(
+    app: AppHandle,
+    body: serde_json::Value,
+    on_event: Channel<String>,
+) -> Result<(), String> {
+    let payload = side_payload(&body, crate::update::desktop_chat_facts(&app))?;
+    let cancel = app.state::<SideChatState>().0.begin();
+    let base = jarvis_base(&app);
+    let headers = jarvis_headers(&app)?;
+    let outcome = tokio::select! {
+        result = pump(&app, base, headers, payload, &on_event) => result,
+        _ = cancel.notified() => Ok(()),
+    };
+    app.state::<SideChatState>().0.finish(&cancel);
+    outcome
+}
+
+/// Stops the side question in flight, if there is one. Never touches the
+/// bar's own answer, nor the HUD's.
+#[tauri::command]
+pub fn side_chat_cancel(app: AppHandle) {
+    app.state::<SideChatState>().0.cancel();
+}
+
+/// The side question's body: [`chat_payload`]'s whitelist, with the device
+/// said as "desktop" and this build's own facts added here, never taken from
+/// the page.
+fn side_payload(
+    body: &serde_json::Value,
+    facts: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    let mut payload = chat_payload(body)?;
+    if let Some(map) = payload.as_object_mut() {
+        map.insert("device".into(), serde_json::json!("desktop"));
+        map.insert("desktop".into(), facts);
+    }
+    Ok(payload)
+}
+
 async fn pump(
     app: &AppHandle,
     base: String,
@@ -890,6 +942,22 @@ mod tests {
         assert_eq!(out["device"], "hud", "the HUD can only say it is the HUD");
         assert_eq!(out["conversation_id"], "abcdefgh12");
         assert_eq!(out["messages"][0]["provenance"], "typed");
+    }
+
+    #[test]
+    fn a_side_question_is_the_bars_own_and_keeps_the_whitelist() {
+        let body = serde_json::json!({
+            "messages": [{"role": "user", "content": "how far along are you?"}],
+            "stream": true,
+            "device": "hud",
+            "token": "never passed on",
+        });
+        let out = side_payload(&body, serde_json::json!({"v": 1})).expect("a body");
+        assert_eq!(out["device"], "desktop");
+        assert_eq!(out["desktop"]["v"], 1);
+        assert_eq!(out["stream"], true);
+        assert!(out.get("token").is_none());
+        assert!(side_payload(&serde_json::json!({"messages": []}), serde_json::json!({})).is_err());
     }
 
     #[test]

@@ -910,15 +910,36 @@ object JarvisRuntime {
     }
     val presetLoading: StateFlow<PresetLoading.Item?> = _presetLoading.asStateFlow()
 
+    /**
+     * What the PC is working on now and what it finished lately
+     * ([com.jarvis.client.net.TaskProgress], 2026-12-15) - the Task progress
+     * plate on Brain, the one-line strip above Home's chat box, and the
+     * side-question decision ([com.jarvis.client.net.SideQuestions]) all read
+     * this. It is filled by the SAME `GET /api/task` read as [presetLoading]
+     * (one request feeds both, no second timer), and emptied with it when the
+     * link drops or the app goes out of sight, so an old reading is never shown.
+     */
+    private val _taskProgress = MutableStateFlow(com.jarvis.client.net.TaskProgress.Reading.EMPTY)
+    val taskProgress: StateFlow<com.jarvis.client.net.TaskProgress.Reading> = _taskProgress.asStateFlow()
+
     /** One read of the PC's `now` list; what is not provable is not shown. */
     suspend fun refreshPresetLoading() {
         if (_link.value != LinkState.CONNECTED || _stale.value) {
             _presetLoading.value = null
+            _taskProgress.value = com.jarvis.client.net.TaskProgress.Reading.EMPTY
             return
         }
-        _presetLoading.value = when (val got = api.taskNow()) {
-            is ApiResult.Ok -> PresetLoading.parse(got.value)
-            else -> null
+        // One answer, read twice: the preset line and the task progress. A PC
+        // without the route (404) or without `history` simply shows less.
+        when (val got = api.taskNow()) {
+            is ApiResult.Ok -> {
+                _presetLoading.value = PresetLoading.parse(got.value)
+                _taskProgress.value = com.jarvis.client.net.TaskProgress.parse(got.value)
+            }
+            else -> {
+                _presetLoading.value = null
+                _taskProgress.value = com.jarvis.client.net.TaskProgress.Reading.EMPTY
+            }
         }
     }
 
@@ -1560,6 +1581,8 @@ object JarvisRuntime {
             _inSight.collectLatest { seen ->
                 if (!seen) {
                     _presetLoading.value = null
+                    // The task progress comes from the same read, so it goes too.
+                    _taskProgress.value = com.jarvis.client.net.TaskProgress.Reading.EMPTY
                     return@collectLatest
                 }
                 while (true) {
@@ -10869,6 +10892,35 @@ object JarvisRuntime {
      * ([com.jarvis.client.net.FollowUpQueue]). In memory only.
      */
     val followUps = com.jarvis.client.net.FollowUpQueue()
+
+    /**
+     * Questions asked ON THE SIDE while a plan task runs
+     * ([com.jarvis.client.net.SideQuestions], 2026-12-15). In memory only.
+     */
+    val sideQuestions = com.jarvis.client.net.SideQuestions()
+
+    /**
+     * Ask [words] as a side question: its own request, on its own coroutine,
+     * never cancelling or touching the answer (and plan task) that is running
+     * ([com.jarvis.client.net.ChatSession.askOnTheSide]). Returns false - and
+     * sends nothing - when the link is not live or a side question is already
+     * being answered; the caller then queues the words the ordinary way.
+     */
+    fun askOnTheSide(words: String, provenance: String): Boolean {
+        if (!::chat.isInitialized || _link.value != LinkState.CONNECTED || _stale.value) return false
+        val id = sideQuestions.start(words) ?: return false
+        scope.launch {
+            val out = runCatching {
+                chat.askOnTheSide(words, provenance) { soFar -> sideQuestions.update(id, soFar) }
+            }.getOrElse { e ->
+                // A cancelled scope is the app going away: nothing to show then.
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                com.jarvis.client.net.SideQuestions.Outcome.Failed(com.jarvis.client.net.SideQuestions.FAILED_PREFIX)
+            }
+            sideQuestions.finish(id, out)
+        }
+        return true
+    }
 
     /** The voice draft being recorded in pieces (phone memory only; [com.jarvis.client.voice.VoiceDraft]). */
     val voiceDraft = com.jarvis.client.voice.VoiceDraft()

@@ -9862,6 +9862,28 @@ def _task_control():
         return None
 
 
+#: Said to the model when it asks for a plan while another plan is running.
+#: Plain words: the model passes the gist on to the owner.
+ONE_PLAN_AT_A_TIME = (
+    "refused: Atlas is already doing a task with several steps, and only one "
+    "can run at a time because they share the same mouse, phone or browser. "
+    "Nothing was asked and nothing ran. Tell the owner it can start once the "
+    "current task finishes, or they can pause or stop that task first.")
+
+
+def _a_plan_is_running() -> bool:
+    """True while a multi-step plan task is registered as running. False
+    when task control is missing or cannot say - never a reason to refuse
+    on a guess."""
+    tc = _task_control()
+    if tc is None:
+        return False
+    try:
+        return any(str(r.get("tool")) in _TASK_MODULES for r in (tc.running() or []))
+    except Exception:
+        return False
+
+
 #: "Stop everything" (jarvis_stop_all.py, the owner's decision of 2026-09-25).
 #: Once it is pressed during an answer, every tool call that answer asks for
 #: is refused before the gate - reads too, since stopping means doing less -
@@ -25945,6 +25967,18 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         steps.append({"tool": name, "ran": False, "ok": False, "outcome": "refused"})
         say_step("tool_refused", name)
         return
+    if name in _TASK_MODULES and _a_plan_is_running():
+        # One plan at a time (2026-12-15). The owner can now ask Atlas things
+        # while a plan runs (a side question on the desktop and phone). A
+        # second plan started from that chat would move the same mouse,
+        # phone or browser as the first, so it is refused before any card
+        # is shown - the owner is never asked to approve something that
+        # cannot run safely.
+        convo.append({"role": "tool", "tool_call_id": call.get("id", ""),
+                      "content": _tool_content({"ok": False, "error": ONE_PLAN_AT_A_TIME})})
+        steps.append({"tool": name, "ran": False, "ok": False, "outcome": "refused"})
+        say_step("tool_refused", name)
+        return
     if (pre_approved is None and watch.cards >= _card_limit(watch, name)
             and not lights_ok and github_fix_grant is None
             and _would_ask(name, action_name)):
@@ -26192,6 +26226,27 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         if tc is not None and name in _TASK_MODULES:
             task_id = getattr(verdict, "request_id", None) or tc.new_task_id()
             tc.begin(task_id, name)
+            # Progress and time left (2026-12-15): the plan's length now, and
+            # each "Step i/n" line the module says as it goes. getattr, so a
+            # stand-in task-control module in a test needs neither.
+            _set_plan = getattr(tc, "set_plan", None)
+            _observe = getattr(tc, "observe", None)
+            if _set_plan is not None:
+                try:
+                    _set_plan(task_id, len(getattr(state, "steps", None) or []))
+                except Exception:
+                    pass
+            if _observe is not None and "announce" in kwargs:
+                _said = kwargs["announce"]
+
+                def _announce_and_count(text, tid=task_id, said=_said, seen=_observe):
+                    try:
+                        seen(tid, text)
+                    except Exception:
+                        pass
+                    if said:
+                        said(text)
+                kwargs["announce"] = _announce_and_count
             # Stop everything reaches a running plan two ways: the task Stop
             # it sends, and - for a plan that began just after it looked for
             # running tasks - this answer's own mark, read at every step.
@@ -26224,6 +26279,12 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
             if _long_run is not None:
                 _long_run.__exit__(None, None, None)
             if task_id is not None:
+                _record = getattr(tc, "record_result", None)
+                if _record is not None:
+                    try:
+                        _record(task_id, result if "result" in locals() else None)
+                    except Exception:
+                        pass
                 tc.end(task_id)
             out.set_status("thinking")
         # Web-Gap 4 (2026-10-23): a note saved after outside text keeps its
