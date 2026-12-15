@@ -86,9 +86,7 @@ pub(crate) fn change_answer(status: u16, body: &str) -> Result<serde_json::Value
 /// The body of ONE change, or why it is not sent.
 pub(crate) fn change_body(source: &str, on: bool) -> Result<serde_json::Value, String> {
     if !SOURCES.contains(&source) {
-        return Err(format!(
-            "Search everywhere has no place called {source:?}."
-        ));
+        return Err(format!("Search everywhere has no place called {source:?}."));
     }
     Ok(serde_json::json!({ "source": source, "on": on }))
 }
@@ -128,7 +126,9 @@ pub async fn set_search_everywhere(
 ) -> Result<serde_json::Value, String> {
     let body = change_body(
         change.source.as_deref().unwrap_or(""),
-        change.on.ok_or_else(|| "Say whether to turn it on or off.".to_string())?,
+        change
+            .on
+            .ok_or_else(|| "Say whether to turn it on or off.".to_string())?,
     )?;
     let base = jarvis_base(&app);
     let response = jarvis_client(Some(WRITE_TIMEOUT))?
@@ -146,8 +146,7 @@ pub async fn set_search_everywhere(
 #[cfg(test)]
 mod tests {
     use super::{
-        change_answer, change_body, view_answer, SEARCH_EVERYWHERE_MISSING,
-        SEARCH_EVERYWHERE_PATH,
+        change_answer, change_body, view_answer, SEARCH_EVERYWHERE_MISSING, SEARCH_EVERYWHERE_PATH,
     };
 
     /// jarvis_search_everywhere.view(), word for word.
@@ -179,7 +178,10 @@ mod tests {
         assert!(change_body("email", true).is_err());
         assert!(change_body("", true).is_err());
         assert_eq!(change_answer(200, VIEW).unwrap()["files"], false);
-        assert_eq!(change_answer(404, "").unwrap_err(), SEARCH_EVERYWHERE_MISSING);
+        assert_eq!(
+            change_answer(404, "").unwrap_err(),
+            SEARCH_EVERYWHERE_MISSING
+        );
         let said = "Search everywhere has no place called \"mail\".";
         let body = serde_json::json!({"ok": false, "why": said}).to_string();
         assert!(change_answer(400, &body).is_err());
