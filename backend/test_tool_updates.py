@@ -371,8 +371,11 @@ def t_never_says_vulnerable_or_can_execute_anything():
     # function a card's yes reaches). Everything else still only shows a command.
     _head, _, _rest = src.partition("def _default_runner(")
     _fn, _, _tail = _rest.partition("\ndef _apply_worker(")
-    outside = _head + _tail
-    check("no subprocess, os.system or os.popen outside the one update runner a card's "
+    # 2026-12-13: the undo's own runner, reached only from the undo card's yes.
+    _tail_head, _, _tail_rest = _tail.partition("def _default_undo_runner(")
+    _ufn, _, _tail_rest = _tail_rest.partition("\ndef _set_undo(")
+    outside = _head + _tail_head + _tail_rest
+    check("no subprocess, os.system or os.popen outside the update and undo runners a card's "
           "yes reaches - the check itself only ever SHOWS a command, never runs one",
           "subprocess" not in outside and "os.system" not in src and "os.popen" not in src)
     check("the report language says plainly this never installs anything",

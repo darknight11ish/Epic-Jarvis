@@ -594,18 +594,24 @@ mod installer_job {
     use windows_sys::Win32::System::JobObjects::{
         AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
         SetInformationJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
-        JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+        JOB_OBJECT_LIMIT_BREAKAWAY_OK, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
     };
 
-    /// The limit this job is created with, as a value so a test can hold it
+    /// The limits this job is created with, as a value so a test can hold it
     /// without making a Win32 call.
     ///
     /// `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` is the whole point: when the last
     /// handle to the job closes - which Windows does for this process when it
     /// ends, crash and Task Manager "End task" included - every process still
     /// in the job is terminated.
+    ///
+    /// `JOB_OBJECT_LIMIT_BREAKAWAY_OK` is the one way out, and only for a
+    /// process started with `CREATE_BREAKAWAY_FROM_JOB`: the phone-approved
+    /// updater (`jarvis_update.py`), which closes this app and must outlive it.
+    /// The backend is in this job AND `proctree`'s, and a child leaves only if
+    /// every job it is in allows it, so both say the same.
     pub fn limit_flags() -> u32 {
-        JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+        JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_BREAKAWAY_OK
     }
 
     /// A Job Object the backend was put in, held for as long as it should live.
@@ -1581,21 +1587,26 @@ mod tests {
 
     // -- the last-resort latch, and the bounded stop (corrections, 2026-10-27)
 
-    /// The job is created with one limit, and it is the one that ends the
-    /// backend when this app does: `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`. A
-    /// different flag would look just as plausible and do nothing on a crash.
+    /// The job is created with the limit that ends the backend when this app
+    /// does, `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` - a different flag would look
+    /// just as plausible and do nothing on a crash - and the one way out that
+    /// the phone-approved updater asks for, `JOB_OBJECT_LIMIT_BREAKAWAY_OK`
+    /// (2026-12-13: without it the updater died with this app). Nothing else.
     #[cfg(windows)]
     #[test]
-    fn the_sidecar_job_is_created_with_kill_on_close_and_nothing_else() {
+    fn the_sidecar_job_is_created_with_kill_on_close_and_the_updaters_way_out() {
+        use windows_sys::Win32::System::JobObjects::{
+            JOB_OBJECT_LIMIT_BREAKAWAY_OK, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+        };
         let flags = super::installer_job::limit_flags();
         assert_eq!(
             flags,
-            windows_sys::Win32::System::JobObjects::JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+            JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_BREAKAWAY_OK
         );
         assert_eq!(
             flags.count_ones(),
-            1,
-            "more than the one limit is set: {flags:#x}"
+            2,
+            "a limit other than those two is set: {flags:#x}"
         );
     }
 

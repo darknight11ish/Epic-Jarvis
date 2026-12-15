@@ -288,6 +288,29 @@ object LiveRules {
     private val INTERRUPT_IDS = setOf(INTERRUPT_VOICE, INTERRUPT_TAP, INTERRUPT_OFF)
 
     /**
+     * "When you talk over Atlas in Live": what Atlas does in the second the PC
+     * takes to check whose voice cut in - the desktop's words too
+     * (tools/gen_live_cases.py). The owner's answer of 2026-12-13 ("1A"):
+     * pause at once, carry on if it wasn't him; lowering the voice, the
+     * 2026-09-28 behaviour, stays a choice. This phone's own; no card.
+     */
+    const val BARGE_TITLE = "When you talk over Atlas in Live"
+    const val BARGE_PAUSE = "pause"
+    const val BARGE_LOWER = "lower"
+    val BARGE_STYLE: List<Choice> = listOf(
+        Choice(
+            BARGE_PAUSE, "Pause at once", true,
+            "Atlas goes quiet the moment it hears a voice, then carries on if the voice wasn't " +
+                "yours. Feels quickest, but a loud TV can cause short pauses.",
+        ),
+        Choice(
+            BARGE_LOWER, "Lower its voice first", false,
+            "Atlas keeps talking quietly while it checks the voice, and stops only once it knows " +
+                "it was you. Fewer false pauses, but cutting in feels slower.",
+        ),
+    )
+
+    /**
      * Smart Turn in Live: an unfinished-sounding sentence may pause this long.
      * The default only: the PC's own number ([turnMaxPauseMs]) wins.
      */
@@ -608,12 +631,20 @@ object LiveRules {
         return p.isNotEmpty() && (SIDE_TALK_MARK.startsWith(p) || isSideTalk(p))
     }
 
-    /** "onset" -> "duck"; "owner" -> "stop"; anything else -> "restore". */
-    fun barge(event: String): String = when (event) {
-        "onset" -> "duck"
+    /**
+     * "onset" -> "pause" (or "duck" when [style] is [BARGE_LOWER]); "owner"
+     * -> "stop"; anything else -> "restore". [style] is the "When you talk
+     * over Atlas in Live" setting; anything but "lower" pauses (the owner's
+     * answer of 2026-12-13).
+     */
+    fun barge(event: String, style: String = BARGE_PAUSE): String = when (event) {
+        "onset" -> if (style == BARGE_LOWER) "duck" else "pause"
         "owner" -> "stop"
         else -> "restore"
     }
+
+    /** A stored talk-over choice, read safely: anything but "lower" is "pause". */
+    fun bargeStyle(saved: String?): String = if (saved == BARGE_LOWER) BARGE_LOWER else BARGE_PAUSE
 
     /** A second thought before Jarvis's first sound joins the question. */
     fun fold(previous: String?, next: String?, sounded: Boolean): String {

@@ -2066,6 +2066,24 @@ JOB_PAGE_READ_RISK = Repair(
 )
 
 
+#: Deep research (jarvis_deep_research.py, 2026-12-12): its two card rows. Same shape as the
+#: job page row above: the base carries them at the end of jarvis_gate.py, a live install
+#: predates them, and without them each card reads "Unclassified action".
+DEEP_RESEARCH_RISK = Repair(
+    name="deep-research-risk",
+    filename="jarvis_gate.py",
+    probes=('"deep_research_search": ("no", "outbound",', '"deep_research_read": ("no", "outbound",'),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-12): deep research, two cards.\n"
+        '    "deep_research_search": ("no", "outbound", "makes this PC send the search words printed on the card to your chosen web search provider, to start a research report; only those words leave this PC (no memory, email, files or chat), the provider sees them and the internet address of this PC, and it cannot be taken back; a second card lists the pages before any is read"),\n'
+        '    "deep_research_read": ("no", "outbound", "makes this PC fetch each web page listed on the card once, to write a research report from them; those websites will see the address of this PC and the requests cannot be taken back; nothing of yours goes with them, no link on a page is followed, and the words on the pages are outside text that is never saved"),\n'
+    ),
+    why="without these rows the two deep research cards are classified as unclassified actions",
+)
+
+
 #: Turning a recording into a transcript file (jarvis_transcripts.py, 2026-12-12):
 #: the `my_files` tool's `transcribe` is asked under `recording_transcript_write`.
 #: Three rows, all copied from the published base's end-of-file block; a live
@@ -2116,7 +2134,43 @@ TRANSCRIPT_NO_RULE = Repair(
 )
 
 
-REPAIRS = {r.name: r for r in (JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
+#: Undoing a tool update (jarvis_tool_updates.py, 2026-12-13): ONE card listing
+#: every package and the version it goes back to. Two rows, copied from the
+#: published base's end-of-file block; a live install predates them, and without
+#: them the card would read as an unclassified action that leaves the PC and a
+#: denial would offer a standing "no".
+TOOL_UPDATE_UNDO_RISK = Repair(
+    name="tool-update-undo-risk",
+    filename="jarvis_gate.py",
+    probes=('"tool_update_undo": ("hard", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-13): undoing a tool update.\n"
+        "    # Copied from jarvis-backend/jarvis_gate.py byte for byte.\n"
+        '    "tool_update_undo": ("hard", "local", "puts the Python packages Atlas runs on back to the exact versions the card lists, from the list saved just before the last tool update, and removes the packages that update added; pip downloads those versions from PyPI and changes no other package; nothing of yours is sent, and updating again is the way back"),\n'
+    ),
+    why="without this row the undo card is classified as an unclassified action "
+        "that leaves the PC",
+)
+
+TOOL_UPDATE_UNDO_NO_RULE = Repair(
+    name="tool-update-undo-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"tool_update_undo",  # jarvis_tool_updates.py acts only on tier "ask"',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-13): a denied undo card\n"
+        "    # answers that one undo, never a standing rule.\n"
+        '    "tool_update_undo",  # jarvis_tool_updates.py acts only on tier "ask": ONE card per undo; a denial answers that one undo, never a standing rule (2026-12-13)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing "
+        "rule that stops Atlas ever offering to undo a tool update again",
+)
+
+
+REPAIRS = {r.name: r for r in (DEEP_RESEARCH_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,
                               EMPTY_TRASH_RISK, EMPTY_TRASH_NO_RULE,
@@ -2130,6 +2184,7 @@ REPAIRS = {r.name: r for r in (JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESS
                               OFFICE_FILE_TOOL_ACTION, OFFICE_FILE_RISK, OFFICE_FILE_NO_RULE,
                               TRANSCRIPT_TOOL_ACTION, TRANSCRIPT_RISK, TRANSCRIPT_NO_RULE,
                               LOCK_FILE_RISK, LOCK_FILE_NO_RULE,
+                              TOOL_UPDATE_UNDO_RISK, TOOL_UPDATE_UNDO_NO_RULE,
                               UPLOAD_CARD_ROWS,
                               GATE_TOOL_ACTIONS, VAULT_TOOL_ACTIONS,
                               READ_WEB_PAGES_GATE_ROWS, QUIZ_ME_TOOL_ACTION,

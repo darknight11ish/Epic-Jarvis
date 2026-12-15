@@ -932,6 +932,7 @@ permissions = [
   "allow-devices-mint",
   "allow-devices-mint-methods",
   "allow-devices-abilities",
+  "allow-devices-clip",
   "allow-devices-shared",
   # Satellite mode (2026-12-12): this computer uses Atlas on the owner's PC
   # instead of running it. The status and the check are READS (the check is
@@ -1520,11 +1521,16 @@ permissions = [
 # are hidden.
 [[set]]
 identifier = "brain-workout"
-description = "Read, save or clear the owner's own workout style and settings - no card, nothing learned, every change held on a stale link, the words hidden with the private lists."
+description = "Read, save or clear the owner's own workout style and settings, read, add or delete workout log entries, and read progress and next-session ideas - no card, nothing learned, every change held on a stale link, the words and notes hidden with the private lists."
 permissions = [
   "allow-brain-workout",
   "allow-brain-workout-save",
   "allow-brain-workout-clear",
+  "allow-brain-workout-log",
+  "allow-brain-workout-log-add",
+  "allow-brain-workout-log-delete",
+  "allow-brain-workout-progress",
+  "allow-brain-workout-ideas",
 ]
 
 # Activity heatmap and balance chart (docs/GOALS-PROGRESS-DESIGN.md part C;
@@ -2748,8 +2754,25 @@ permissions = ["allow-set-wifi-reconnect"]
 
 [[set]]
 identifier = "progress-box-switch"
-description = "Settings only: read and change this computer's floating progress box switch."
+description = "Settings only: read and change this computer's floating progress box switches (show it, and keep it on screen when nothing is running)."
 permissions = [
   "allow-get-progress-box",
   "allow-set-progress-box",
+  "allow-get-progress-box-always",
+  "allow-set-progress-box-always",
+]
+
+# Whether the two model servers' windows show (model_windows.rs, 2026-12-14;
+# the owner: "two powershell windows always open when i restart my computer. i
+# want this to not be visible"). Settings only. The set saves this computer's
+# choice and runs the program folder's own scripts/hide-lane-window.ps1 with a
+# fixed argument (-Apply or -Show) and no window: it edits only the two
+# `Jarvis Ollama*` logon tasks' action, backs them up first and reads them back.
+# Nothing the page sends reaches the command line but the one true/false.
+[[set]]
+identifier = "model-windows-switch"
+description = "Settings only: read and change whether the two model servers' windows show."
+permissions = [
+  "allow-get-model-windows",
+  "allow-set-model-windows",
 ]

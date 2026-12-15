@@ -668,12 +668,15 @@ def t_from_now_on_unmapped_tail_says_so_honestly():
             before = M.current()
             # 2026-12-12: "from now on, keep answers short" became a real dial
             # (the personality grammar's brevity), so the unmapped case is a
-            # standing rule no setting can hold.
+            # standing rule no setting can hold. 2026-12-14: such a rule is now
+            # kept in the owner's own words (jarvis_standing_rules.py), and the
+            # manner itself is still not touched.
             res = Q.answer_turn(_own_words(
                 "from now on always answer my timer questions with the time left"),
                 sched=sched)
-            check("says plainly that it cannot hold that rule, and changes nothing",
-                  res is not None and res.reply == Q.FROM_NOW_ON_UNMAPPED
+            check("keeps it as a standing rule in his words, and changes no manner",
+                  res is not None and res.intent == "standing_rules"
+                  and "always answer my timer questions" in res.reply.lower()
                   and M.current() == before, res and res.reply)
         finally:
             _cleanup(tmp)

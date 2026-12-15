@@ -758,6 +758,32 @@
             <span class="status" id="dv-mint-methods-status" role="status"></span>
           </div>
 
+          <!-- ── Clipboard push (2026-12-12) ───────────────────────────────
+               One button each way, never automatic. "Send" reads this PC's
+               clipboard when pressed and holds it for the phone; what a phone
+               sent waits here until Copy is pressed, so nothing ever lands on
+               this PC's clipboard by itself. Memory only, forgotten after ten
+               minutes. -->
+          <h3 class="subhead">Clipboard</h3>
+          <p class="note">
+            Send what you copied on this PC to your phone, or copy what your
+            phone sent. Only when you press a button, never by itself. It is
+            held in memory for ten minutes and then forgotten.
+          </p>
+          <div class="row">
+            <button class="btn ghost small" id="dv-clip-send" type="button">Send my clipboard to my phone</button>
+            <span class="status" id="dv-clip-status" role="status"></span>
+          </div>
+          <div id="dv-clip-held" hidden>
+            <p class="note" id="dv-clip-held-words"></p>
+            <pre class="dv-clip-text" id="dv-clip-text" hidden></pre>
+            <div class="row">
+              <button class="btn small" id="dv-clip-copy" type="button">Copy to this PC</button>
+              <button class="btn ghost small" id="dv-clip-show" type="button">Show</button>
+              <button class="btn ghost small" id="dv-clip-clear" type="button">Forget it</button>
+            </div>
+          </div>
+
           <!-- ── Clean up duplicate/inactive devices (2026-11-21) ──────────
                The owner's requested housekeeping: pressing the button first
                asks the PC WHAT WOULD BE REMOVED and shows it here - names and
@@ -904,7 +930,29 @@
             </span>
           </span>
         </label>
+        <label class="toggle">
+          <input id="progress-box-always" type="checkbox" />
+          <span>
+            Keep the progress box on screen when nothing is running
+            <span class="toggle-detail" id="progress-box-always-detail">
+              Off to start: the box hides itself once nothing is running, and
+              comes back when Atlas starts on something.
+            </span>
+          </span>
+        </label>
         <p class="note" id="progress-box-status" role="status"></p>
+        <label class="toggle">
+          <input id="model-windows-show" type="checkbox" />
+          <span>
+            Show the model servers' windows
+            <span class="toggle-detail" id="model-windows-detail">
+              The two black windows the model servers run in at start-up. Off
+              to start, so they run out of sight; their logs are kept either
+              way. On is only for fixing a problem.
+            </span>
+          </span>
+        </label>
+        <p class="note" id="model-windows-status" role="status"></p>
         <h3 class="subhead">Shared with your phone</h3>
         <p class="note">
           The face and the state colours — which face Atlas wears, and the
@@ -1247,6 +1295,9 @@
         <h3 class="subhead" id="voice-interrupt-title">Interrupting Atlas</h3>
         <div class="choices" id="voice-interrupt" role="group" aria-labelledby="voice-interrupt-title"></div>
         <p class="note" id="voice-interrupt-note"></p>
+        <h3 class="subhead" id="voice-barge-style-title">When you talk over Atlas in Live</h3>
+        <div class="choices" id="voice-barge-style" role="group" aria-labelledby="voice-barge-style-title"></div>
+        <p class="note" id="voice-barge-style-note"></p>
         <p class="note">
           This PC only; your phone has its own. It matters while this PC
           listens for its wake phrase, and in Atlas Live. No card either way:

@@ -1439,6 +1439,23 @@ def _goals_section(now: float, cal_lines: Optional[list] = None,
     return _section("goals", "Goals", "ok", summary, items)
 
 
+def _habit_offers_section(now: float) -> Optional[dict]:
+    """"Ideas from your habits" (jarvis_habit_offers.py, 2026-12-14): an open
+    offer to make something the owner keeps asking for a default, with the
+    sentence to answer it. None when there is none or the module is absent -
+    so the briefing is exactly as before."""
+    try:
+        import jarvis_habit_offers as HO
+        sec = HO.briefing_section(now)
+    except Exception:                       # noqa: BLE001 - absent or unreadable: left out
+        return None
+    if not isinstance(sec, dict):
+        return None
+    return _section("habit_offers", sec.get("title") or "Ideas from your habits", "ok",
+                    _clean(sec.get("summary") or "", 400),
+                    [_clean(x) for x in (sec.get("items") or [])])
+
+
 def _approvals_section(deps: Deps) -> dict:
     n = deps.pending_count()
     if n is None:
@@ -1586,6 +1603,9 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
     goals_sec = _goals_section(now, goal_cal, goal_todo)
     if goals_sec is not None:
         sections.append(goals_sec)
+    offers = _habit_offers_section(now)
+    if offers is not None:
+        sections.append(offers)
     sections.append(approvals)
     if "email" in got:
         sections.append(got["email"])

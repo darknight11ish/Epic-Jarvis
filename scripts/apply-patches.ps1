@@ -2322,6 +2322,7 @@ $SHIPPED = @(
     'jarvis_agent.py'            # tool-calling-wiring.patch; updated for skill-suggest
     'jarvis_voice_enroll.py'     # voice-enroll.patch ("Train my voice")
     'jarvis_corrections.py'      # the private corrections notebook (2026-12-08): off unless [learning] keep_corrections is on; nothing calls it yet
+    'jarvis_playbook.py'         # the Trigger, Instruction, Pitfall playbook (2026-12-12): proposed by the overnight tidy, off unless [learning] playbook is on; live only after the owner keeps a note and a regression run passes
     'jarvis_tutor.py'            # "teach me" tutor core (2026-12-09): off unless [tutor] enabled is on; nothing calls it yet
     'jarvis_tutor_prefs.py'      # the teaching choices (2026-12-09): piece size, hints, depth in tutor-prefs.json; GET/POST /api/tutor-settings come from its own install(), called by plugins/ready/tutor-settings, so no patch. Shipped whole and in backend/_where.SHIPPED
     'jarvis_messaging.py'        # draft-only messaging core (2026-12-09): off unless [messaging] enabled is on; nothing calls it yet
@@ -2330,6 +2331,7 @@ $SHIPPED = @(
     'jarvis_job_read.py'         # job page reading (2026-12-11): ONE approval card per page, one guarded GET, a plain-words check; off unless [jobs] enabled is on
     'jarvis_job_files.py'        # job cover letter + Word files (2026-12-11): local model, truth guard, the office card; off unless [jobs] enabled is on
     'jarvis_phone_updates.py'    # progress updates to the phone (2026-12-11): fixed short lines via the owner's own ntfy over Tailscale; off unless [progress_push] enabled is on
+    'jarvis_deep_research.py'    # deep research (2026-12-12): a report with sources behind two cards (search words, then pages); local model; on unless [deep_research] enabled is off
     'jarvis_model_compare.py'    # model comparison (2026-12-10): speed, context accuracy, plain answers, tool use; saved dated; nothing calls it yet
     'jarvis_office.py'           # office helpers core (2026-12-09): off unless [office] enabled is on; nothing calls it yet
     'jarvis_transcripts.py'      # recording transcripts (2026-12-12): one recording into ONE new transcript file beside it, one ask card each; my_files `transcribe`
@@ -2510,7 +2512,7 @@ $SHIPPED = @(
     'jarvis_history_import.py'   # history-import.patch: the Brain's button runs import_history.run() in the background; every fact waits for a yes
     # --- "Widgets you describe" (2026-09-28, no patch of its own) ---
     'jarvis_widgets.py'          # a widget as a small checked description (never code): the model's JSON from a fixed menu; /api/widgets routes, switched on by jarvis_brain_reads.py
-    'jarvis_visuals.py'          # visual cards, step 1: the closed menu and checker for a flashcards / chart / flowchart description the model writes (never code); no route or screen yet, off behind [visuals] enabled
+    'jarvis_visuals.py'          # visual cards, step 1: the closed menu and checker for a flashcards / chart / flowchart / quiz / steps description the model writes (never code); no route or screen yet, off behind [visuals] enabled
     # --- "Notification styles you describe" (2026-10-30, no patch of its own) ---
     'jarvis_notification_styles.py'  # a CLOSED look for the phone's notifications (never a layout or a colour value): the model's JSON from a fixed menu; /api/notification-styles routes, switched on by jarvis_brain_reads.py
     # --- talking to an AI chatbot for the owner (2026-09-28): the core and the Gemini adapter; routes in chatbot-routes.patch, the gate's _RISK line in chatbot.patch ---
@@ -3446,7 +3448,10 @@ $SHIPPED = @(
     'jarvis_timeline.py'         # timeline: what was I doing on Tuesday, read on request from chats, habits and mood, nothing kept (2026-12-08)
     'jarvis_modes.py'            # modes: one sentence for several wording and look settings, previewed first, undone in one (2026-12-08)
     'jarvis_workout.py'          # workout coach: your own training style, kept on this PC, never learned (2026-12-12)
+    'jarvis_standing_rules.py'   # standing rules: from now on rules in the owner's own words, listed and removed by chat, how to answer only (2026-12-14)
+    'jarvis_habit_offers.py'     # habit offers: a follow-up the owner keeps repeating becomes an offer to make it a default, nothing changes without his yes (2026-12-14)
     'jarvis_homework.py'         # the homework loop: the routing replay, the honest explanation, the merge gate that names the seven checks
+    'jarvis_code_box.py'         # the locked box code Atlas writes runs in: only the task's folder, no network, no extra powers (the owner's choice of 2026-12-14); Android app builds use it when it is ready
     'jarvis_bench.py'
 )
 

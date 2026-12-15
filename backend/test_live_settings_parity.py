@@ -469,6 +469,45 @@ def t_the_one_number_setting_changes_the_same_way_in_both_doors():
            None if live is None else live.reply))
 
 
+def t_live_s_other_timings_and_switches_change_the_same_way_in_both_doors():
+    """The rest of Live's rows (2026-12-12): three lengths and three switches,
+    each through its own setter, with the same value in both doors."""
+    cases = {
+        "live_finish_pause_ms": ("set the live finish pause to 2.5 seconds", 2.5),
+        "live_hold_seconds": ("set the live hold time to 3 minutes", 180),
+        "live_think_hold_seconds": ("set the live thinking hold to 30 seconds", 30),
+        "live_hold_words": ("turn on the live hold on words", True),
+        "live_say_failures": ("turn off the live failure line", False),
+        "voice_on_graphics_card": ("turn on the voice on the graphics card", True),
+    }
+    rows = [r for r in R.NUMBER_SETTINGS if r.key != "live_idle_seconds"]
+    check("every other number row has a case here",
+          sorted(r.key for r in rows) == sorted(cases), sorted(r.key for r in rows))
+    for row in rows:
+        if row.key not in cases:
+            continue
+        COVERED_KEYS.add(f"limit:{row.key}")
+        phrase, value = cases[row.key]
+        got = Q.match(phrase)
+        check(f"{phrase!r} reaches {row.key}",
+              got is not None and got.name == "settings_limit"
+              and got.f.get("key") == row.key and got.f.get("value") == value, got)
+        rec = Recorder(waiting=False)
+        restore = with_row("NUMBER_SETTINGS", row.key,
+                           dataclasses.replace(row, set=rec))
+        try:
+            typed, live = doors(phrase)
+        finally:
+            restore()
+        check(f"the same {row.key} setter runs once per door with the same value",
+              typed is not None and live is not None
+              and rec.calls == [(value,), (value,)], rec.calls)
+        check(f"both doors say the same thing about {row.key}",
+              typed is not None and live is not None and typed.reply == live.reply,
+              (None if typed is None else typed.reply,
+               None if live is None else live.reply))
+
+
 # ------------------------------------------------------- 4. what asks first
 
 def t_every_asks_first_change_is_the_same_in_both_doors():

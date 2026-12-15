@@ -227,7 +227,12 @@ PER_TOOL_EXCEPT = {"browser_control": 600, "control_phone": 540,
                    # with the full-name measurement below. Paid only when the
                    # `github` group is opened, never on every turn.
                    "github_pr_review": 360, "github_list": 400,
-                   "github_workflow": 330,
+                   # RAISED 330 -> 370 on 2026-12-12 (the tool cleanup): its
+                   # new "use github_rerun_workflow" line, shown only when that
+                   # tool is in the same turn, measured 356 with every line in
+                   # (308 alone). The line replaces a wrong "prefer
+                   # github_workflow" sentence on the other tool.
+                   "github_workflow": 370,
                    # 2026-11-30 (PR-G1): the deprecated alias now says it is the
                    # same action as github_workflow(action="rerun_failed") and to
                    # prefer that one (measured 339; 360 keeps the headroom).
@@ -348,7 +353,18 @@ PER_TOOL_EXCEPT = {"browser_control": 600, "control_phone": 540,
                    # request does not carry (which project, which task). 470
                    # leaves 30 tokens of headroom, the same shape as the
                    # exceptions above.
-                   "android_app": 470}
+                   "android_app": 470,
+                   # The combined tools of 2026-12-12 (the Atlas tool review's
+                   # change 3). Each one is shown IN PLACE OF its members, so the
+                   # number to compare is the members' own total, measured on
+                   # this tree with this module's rule: github_pr_read 361
+                   # against 1,205 for the three it stands in for,
+                   # github_issue_edit 348 against 727, project_plan 405 against
+                   # 1,023 (five tools), work_items 312 against 572. Each still
+                   # names every job's arguments, which is what makes a `do`
+                   # callable. About 20 tokens of headroom each.
+                   "github_pr_read": 380, "github_issue_edit": 370,
+                   "project_plan": 420, "work_items": 330}
 
 #: The pairs the research found the model mixes up, each told apart both ways.
 CONFUSABLE = (("memory_search", "notes_search"), ("home_read", "home_control"),
@@ -356,7 +372,10 @@ CONFUSABLE = (("memory_search", "notes_search"), ("home_read", "home_control"),
               # web_search (2026-09-25): three searches the model could reach for
               # instead - the owner's facts, the owner's notes, GitHub's libraries.
               ("web_search", "memory_search"), ("web_search", "notes_search"),
-              ("web_search", "github_search"))
+              ("web_search", "github_search"),
+              # The two GitHub re-run tools (2026-12-12): the whole run or a check
+              # named by its pull request, against cancel or failed jobs only.
+              ("github_rerun_workflow", "github_workflow"))
 
 
 def check(name, cond, detail=""):

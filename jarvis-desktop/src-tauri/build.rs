@@ -789,6 +789,7 @@ fn main() {
             "get_keep_awake",
             "set_keep_awake",
             "devices_abilities",
+            "devices_clip",
             "devices_shared",
             // The owner's dry-run-first clean-up of duplicate/inactive devices
             // (Gemini ruling 5.6, 2026-11-21): the dry run is a READ; the
@@ -1038,6 +1039,11 @@ fn main() {
             "brain_workout",
             "brain_workout_save",
             "brain_workout_clear",
+            "brain_workout_log",
+            "brain_workout_log_add",
+            "brain_workout_log_delete",
+            "brain_workout_progress",
+            "brain_workout_ideas",
             // Activity heatmap and balance chart (docs/GOALS-PROGRESS-DESIGN.md
             // part C, JARVIS-API.md section 105): read the days, read the
             // balance areas, save the picked areas. No card; the save held on a
@@ -1258,6 +1264,15 @@ fn main() {
             // The floating progress box's switch (progress_box.rs). Settings only.
             "get_progress_box",
             "set_progress_box",
+            // ... and its "keep it on screen when nothing is running" switch
+            // (2026-12-14). Settings, and the bar's appearance set.
+            "get_progress_box_always",
+            "set_progress_box_always",
+            // Whether the two model servers' windows show (model_windows.rs,
+            // 2026-12-14). Settings only: the set runs the repository's own
+            // scripts/hide-lane-window.ps1, with no window of its own.
+            "get_model_windows",
+            "set_model_windows",
             "screen_status",
             "screen_watch",
             "screen_never",
