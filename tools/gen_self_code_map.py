@@ -400,7 +400,7 @@ SUBSYSTEMS = (
             "jarvis_calendar", "jarvis_google_calendar", "jarvis_google_tasks",
             "jarvis_local_calendar",
             "jarvis_accounts", "jarvis_connect_account",
-            "jarvis_connect_account_wiring", "jarvis_github",
+            "jarvis_connect_account_wiring", "jarvis_github", "jarvis_pr_worker",
             # The two read-only pre-push gates (2026-11-10, wave 16E): the
             # review packet and the repository record check. They sit in this
             # subsystem because they are the local half of the same GitHub work
