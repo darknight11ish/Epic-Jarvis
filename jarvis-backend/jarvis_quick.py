@@ -2815,6 +2815,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- the owner's standing rules (jarvis_standing_rules.py, 2026-12-14) -----
+    # "new rule: ...", "show my rules", "remove rule 2", "pause my rules". Read
+    # from the RAW text so a rule keeps the owner's own case and spelling.
+    got = _standing_rules(text)
+    if got is not None:
+        return got
+
     # --- habit offers (jarvis_habit_offers.py, 2026-12-14) -----------------------
     # "any habit offers?", "yes to the habit offer", "no to habit offer 2".
     got = _habit_offers(s)
@@ -2824,6 +2831,14 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # --- "from now on ..." (jarvis_manner.py, 2026-09-27) -----------------------
     got = _from_now_on(s)
     if got is not None:
+        # A "from now on, ..." no fixed dial took becomes the owner's own
+        # standing rule (2026-12-14), in his words, instead of "I can't make
+        # that a standing rule".
+        if (got.name == "manner_from_now_on" and got.f.get("manner") is None
+                and not got.f.get("brevity")):
+            words = _standing_rule_words(text)
+            if words:
+                return Intent("standing_rules", {"words": text, "add": words})
         return got
 
     # --- the typed answer's layout (jarvis_answer_style.py, 2026-11-25) --------
@@ -7363,6 +7378,11 @@ _TO_WARM = re.compile(
     r"|(?:be|stop\s+being)\s+less\s+(?:plain(?:ly)?|formal(?:ly)?|cold|robotic)")
 
 
+_TO_BRIEF = re.compile(
+    r"(?:be|stay|answer|talk|keep\s+it)\s+(?:more\s+)?(?:brief(?:er|ly)?|concise(?:ly)?|short(?:er)?|succinct(?:ly)?)"
+    r"|keep\s+(?:it|answers|your\s+answers)\s+(?:brief|short|concise)", re.I)
+
+
 _TO_THINK_DEEP = re.compile(r"think\s+(?:harder|more|deeply|deeper)|deep\s+thinking", re.I)
 _TO_THINK_QUICK = re.compile(r"think\s+(?:fast|faster|quick|quicker|quickly|less)|quick\s+thinking", re.I)
 _TO_THINK_OFF = re.compile(r"stop\s+thinking|don't\s+think|turn\s+off\s+thinking|no\s+thinking|thinking\s+off", re.I)
@@ -7442,6 +7462,12 @@ def _from_now_on(s: str) -> Optional[Intent]:
     got = _personality(tail)
     if got is not None and got.name in ("personality_set", "personality_dial"):
         return got
+    # "From now on, be brief" / "... be concise" / "... keep it short"
+    # (2026-12-14): the brevity dial, through manner's own sentence. Before
+    # this it fell to the unmapped reply; with standing rules it would have
+    # become a rule, when a real dial for it already exists.
+    if _TO_BRIEF.fullmatch(tail):
+        return Intent("manner_from_now_on", {"manner": None, "brevity": "concise"})
     return Intent("manner_from_now_on", {"manner": None})
 
 
@@ -20521,6 +20547,40 @@ def _run_ui_layout(intent: Intent) -> Result:
                   intent.name)
 
 
+def _standing_rules(text: str) -> Optional[Intent]:
+    """A sentence about the owner's STANDING RULES (jarvis_standing_rules.py):
+    add one in his own words, list them, remove one or all, pause or resume.
+    Whole sentences only; anything else returns None and carries on."""
+    try:
+        import jarvis_standing_rules as RULES
+        if RULES.parse(text) is not None:
+            return Intent("standing_rules", {"words": text})
+    except Exception:                       # noqa: BLE001 - absent or broken: not ours
+        return None
+    return None
+
+
+def _standing_rule_words(text: str) -> str:
+    """The tail of an unmapped "from now on, ..." in the owner's own words, or ""."""
+    try:
+        import jarvis_standing_rules as RULES
+        return RULES.from_now_on_words(text)
+    except Exception:                       # noqa: BLE001 - absent: the old refusal stands
+        return ""
+
+
+def _run_standing_rules(intent: Intent, temporary: bool) -> Result:
+    try:
+        import jarvis_standing_rules as RULES
+        add = intent.f.get("add")
+        if add:
+            said = RULES.add(add, temporary=temporary)
+        else:
+            said = RULES.handle(intent.f.get("words", ""), temporary=temporary)
+    except Exception:                       # noqa: BLE001 - said, not hidden
+        said = None
+    return Result(said or "I could not change your standing rules just now. Nothing was "
+                  "changed.", intent.name)
 def _habit_offers(s: str) -> Optional[Intent]:
     """A sentence about a HABIT OFFER (jarvis_habit_offers.py). Whole sentences only."""
     try:
@@ -40166,6 +40226,10 @@ def _run_from_now_on(f: dict, conversation: Optional[str], temporary: bool) -> R
     (jarvis_manner.handle_set), exactly as a tap in Settings would."""
     n = "manner_from_now_on"
     manner = f.get("manner")
+    if manner is None and f.get("brevity"):
+        got = _run_personality_dial({"name": "brevity", "value": f["brevity"]})
+        got.intent = n
+        return got
     if manner is None:
         return Result(FROM_NOW_ON_UNMAPPED, n)
     try:
@@ -44144,6 +44208,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_ui_layout(intent)
     if n == "modes":
         return _run_modes(intent)
+    if n == "standing_rules":
+        return _run_standing_rules(intent, temporary)
     if n == "habit_offers":
         return _run_habit_offers(f, sched, now, conversation, temporary)
     if n == "how_memory":
