@@ -1811,7 +1811,7 @@ def t_every_setting_reads_back_and_never_guesses():
 
     patched = _private_config_dirs()
     try:
-        check("twenty-one named-choice settings (ten voice-check rows joined 2026-12-02)", len(R.CHOICE_SETTINGS) == 21,
+        check("twenty-nine named-choice settings (ten voice-check rows joined 2026-12-02; the eight answer-button choices 2026-12-14)", len(R.CHOICE_SETTINGS) == 29,
               len(R.CHOICE_SETTINGS))
         # 2026-12-12: the rest of Live's timings and switches joined the quiet
         # timeout (three lengths and three on/off rows), 1 -> 7.

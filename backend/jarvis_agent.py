@@ -19031,9 +19031,23 @@ def answer_style_message() -> Optional[dict]:
     """
     try:
         import jarvis_answer_style
-        return jarvis_answer_style.note_message()
+        note = jarvis_answer_style.note_message()
     except Exception:
-        return None
+        note = None
+    # The owner's answer-button choices (jarvis_answer_buttons.py, 2026-12-14):
+    # how many options, how much each says, whether Atlas marks its pick and
+    # how often it offers them. "" on every default, so an owner who changed
+    # nothing sends the same bytes as before; added to this note rather than
+    # as a note of its own, so it sits where the layout note sits.
+    try:
+        import jarvis_answer_buttons
+        extra = jarvis_answer_buttons.note_text()
+    except Exception:
+        extra = ""
+    if not extra:
+        return note
+    return {"role": "system",
+            "content": (str((note or {}).get("content") or "") + " " + extra).strip()}
 
 
 def _simple_words_message() -> Optional[dict]:
@@ -19126,6 +19140,17 @@ def with_style_note(msgs: list) -> list:
         # switched "simple words" on expects it at once (2026-12-05), so that
         # one note, and only that note, goes on a first question.
         first = _simple_words_message()
+        # The owner's answer-button choices (2026-12-14) are expected at once
+        # too, so they ride on a first question the same way - and, like simple
+        # words, add nothing at all while every choice is on its default.
+        try:
+            import jarvis_answer_buttons
+            extra = jarvis_answer_buttons.note_text()
+        except Exception:
+            extra = ""
+        if extra:
+            first = {"role": "system",
+                     "content": (str((first or {}).get("content") or "") + " " + extra).strip()}
         if first is None:
             return list(msgs)
         return list(msgs[:at]) + [first] + list(msgs[at:])
@@ -22915,6 +22940,24 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 announce(dropped)
             except Exception:
                 pass
+        # Buttons inside the answer (jarvis_answer_buttons.py, 2026-12-12): when
+        # the answer ends by asking something with an obvious set of answers,
+        # one `: jarvis-buttons {json}` comment before the last chunk. A button
+        # only types words for the owner; it never approves anything.
+        buttons = None
+        try:
+            import jarvis_answer_buttons as _JAB
+            _jab_prefs = _JAB.current()   # the owner's choices, read once per answer
+            buttons = _JAB.buttons_for("".join(answer), spoken=bool(watch.spoken),
+                                       crisis=bool(watch.crisis), prefs=_jab_prefs)
+            if buttons and out.sse and last is not None and (last.ended or last.finish):
+                if not out.send(_JAB.stream_line("".join(answer), spoken=bool(watch.spoken),
+                                                 crisis=bool(watch.crisis), prefs=_jab_prefs)):
+                    raise ClientGone()
+        except ClientGone:
+            raise
+        except Exception:                                  # noqa: BLE001
+            buttons = None    # no buttons costs the buttons, never the answer
         if out.sse:
             if last is not None and (last.ended or last.finish):
                 out.send(_sse(_chunk(cid, created, cur["model"], {}, finish or "stop")))
@@ -22929,6 +22972,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             }
             if watch.spending_id:
                 body_out["jarvis_table"] = watch.spending_id   # GET /api/chat/table?id=
+            if buttons:
+                body_out["jarvis_buttons"] = buttons           # jarvis_answer_buttons.py
             out.send(json.dumps(body_out, ensure_ascii=False,
                                 separators=(",", ":")).encode("utf-8") + b"\n")
     except ClientGone:

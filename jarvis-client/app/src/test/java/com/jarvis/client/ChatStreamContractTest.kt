@@ -82,6 +82,8 @@ class ChatStreamContractTest {
                 }
                 // A spending table's id (`: jarvis-table <id>`): not text, not a stop.
                 is ChatChunkParser.Result.Table -> false
+                // Buttons for the question the answer ends on: not text, not a stop.
+                is ChatChunkParser.Result.Buttons -> false
                 ChatChunkParser.Result.Ignored -> false
             }
             if (stop) break

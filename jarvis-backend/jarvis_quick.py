@@ -2857,6 +2857,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- the answer buttons' choices (jarvis_answer_buttons.py, 2026-12-14) ----
+    # "turn off answer buttons", "give me 3 options", "include pros and cons":
+    # the plain sentences for the eight rows "set ... to ..." already reaches.
+    got = _answer_buttons_cmd(s)
+    if got is not None:
+        return got
+
     # --- personality presets (2026-10-22) ---------------------------------------
     got = _personality(s)
     if got is not None:
@@ -7462,6 +7469,10 @@ def _from_now_on(s: str) -> Optional[Intent]:
     got = _answer_style_cmd(tail)
     if got is not None:
         return got
+    # "From now on, give me 3 options" - the answer buttons' own sentences.
+    got = _answer_buttons_cmd(tail, standing=True)
+    if got is not None:
+        return got
     # "From now on, be a skeptic" / "... talk to me like a butler" / "... keep
     # answers short" (2026-12-12): the personality grammar's own sentences,
     # through its own runner. Before this, every one of them fell to the
@@ -7546,6 +7557,98 @@ def _answer_style_cmd(s: str) -> Optional[Intent]:
         return Intent("answer_style_set", {"style": "bullets"})
     if _AS_PROSE.fullmatch(text):
         return Intent("answer_style_set", {"style": "prose"})
+    return None
+
+
+# --- the answer buttons' choices (jarvis_answer_buttons.py, 2026-12-14) -----
+#
+# The owner's ask: "Give the toggeable options a lot of customization that I
+# can change through talking to atlas chat or in the settings". "set <row> to
+# <value>" already reaches all eight rows (jarvis_settings_registry's
+# answer_buttons_* rows); these are the everyday sentences for the common
+# ones. Whole sentences only, like the layout phrases above, so a question
+# that merely mentions options ("what options do I have for a loan?") is the
+# model's. Every one is a `settings_choice` intent, so it runs through the
+# SAME row and setter as "set ... to ...".
+_AB_THING = r"(?:the\s+)?(?:answer|tap(?:\s*-?\s*to\s*-?\s*answer)?|choice|reply)\s+buttons"
+_AB_OFF = re.compile(
+    r"(?:please\s+)?(?:turn\s+off|switch\s+off|disable|hide|stop\s+showing|no\s+more|remove)\s+"
+    + _AB_THING + r"|(?:please\s+)?turn\s+" + _AB_THING + r"\s+off")
+_AB_ON = re.compile(
+    r"(?:please\s+)?(?:turn\s+on|switch\s+on|enable|show|bring\s+back)\s+" + _AB_THING
+    + r"|(?:please\s+)?turn\s+" + _AB_THING + r"\s+(?:back\s+)?on")
+_AB_NUM = {"two": "2", "three": "3", "four": "4", "five": "5",
+           "2": "2", "3": "3", "4": "4", "5": "5"}
+_AB_COUNT = re.compile(
+    r"(?:please\s+)?(?:always\s+)?(?:give\s+me|offer(?:\s+me)?|show\s+me|use)\s+"
+    r"(?P<n>two|three|four|five|[2-5])\s+(?:options|choices)(?:\s+(?:each\s+time|at\s+a\s+time|when\s+you\s+ask))?")
+_AB_COUNT_AUTO = re.compile(
+    r"(?:please\s+)?(?:you\s+)?(?:decide|pick)\s+how\s+many\s+(?:options|choices)(?:\s+to\s+(?:give|offer))?")
+_AB_MORE = re.compile(
+    r"(?:please\s+)?(?:give\s+me|offer(?:\s+me)?)\s+(?:choices|options)\s+(?:more\s+often|whenever\s+(?:you\s+can|a\s+decision\s+is\s+mine))"
+    r"|(?:please\s+)?(?:give\s+me\s+|offer\s+(?:me\s+)?)?(?:choices|options)\s+more\s+often")
+_AB_LESS = re.compile(
+    r"(?:please\s+)?(?:give\s+me|offer(?:\s+me)?)\s+(?:choices|options)\s+less\s+often"
+    r"|(?:please\s+)?fewer\s+(?:choices|options)\s+questions"
+    r"|(?:please\s+)?(?:choices|options)\s+less\s+often")
+_AB_FULL = re.compile(
+    r"(?:please\s+)?(?:include|add|give(?:\s+me)?|show)\s+(?:the\s+)?pros\s+and\s+cons\s+"
+    r"(?:in|for|with|on)\s+(?:each\s+|every\s+|the\s+|your\s+)?(?:options?|choices?)")
+_AB_NAMES = re.compile(
+    r"(?:please\s+)?(?:just|only)\s+(?:give\s+me\s+)?the\s+names\s+(?:of|for|in)\s+(?:the\s+|your\s+)?(?:options|choices)"
+    r"|(?:please\s+)?(?:just|only)\s+(?:give\s+me\s+)?(?:the\s+)?(?:option|choice)\s+names")
+_AB_SHORT = re.compile(
+    r"(?:please\s+)?(?:give\s+me\s+)?(?:a\s+)?(?:short|one)\s+line\s+(?:for|on)\s+each\s+(?:option|choice)"
+    r"|(?:please\s+)?(?:keep\s+)?(?:the\s+)?(?:options|choices)\s+short|(?:please\s+)?short\s+(?:options|choices)")
+_AB_MARK = re.compile(
+    r"(?:please\s+)?(?:always\s+)?(?:mark|show|tell\s+me|put\s+first)\s+(?:your|atlas's|the)\s+"
+    r"(?:pick|recommendation|recommended\s+(?:option|choice))"
+    r"|(?:please\s+)?(?:always\s+)?recommend\s+(?:an?\s+|one\s+)?(?:option|choice)")
+_AB_NOPICK = re.compile(
+    r"(?:please\s+)?(?:don'?t|do\s+not|stop\s+(?:to\s+)?)\s*(?:recommend(?:ing)?|mark(?:ing)?)\s+"
+    r"(?:an?\s+|any\s+|your\s+)?(?:option|choice|pick)s?")
+
+
+def _answer_buttons_cmd(s: str, *, standing: bool = False) -> Optional[Intent]:
+    """The everyday sentences for the answer buttons' choices, or None.
+
+    Only the on/off sentences stand alone. "Give me 3 options" right after a
+    question is a request for THAT answer, so the rest are settings only when
+    they say they are standing: "always ...", "... from now on", or the tail
+    of a "from now on, ..." sentence (`standing=True`)."""
+    text = " ".join(s.strip().rstrip(".!?").lower().split())
+    text, n = re.subn(r",?\s+(?:from\s+now\s+on|every\s+time|each\s+time)(?:\s+please)?$", "", text)
+    standing = standing or bool(n) or text.startswith(("always ", "please always "))
+    if text.startswith(("always ", "please always ")) and not (
+            _AB_COUNT.fullmatch(text) or _AB_MARK.fullmatch(text)):
+        text = text.split("always ", 1)[1]
+    pick = lambda key, value: Intent("settings_choice", {"key": "answer_buttons_" + key,
+                                                         "value": value})
+    if _AB_OFF.fullmatch(text):
+        return pick("show", "off")
+    if _AB_ON.fullmatch(text):
+        return pick("show", "on")
+    if not standing:
+        return None
+    m = _AB_COUNT.fullmatch(text)
+    if m:
+        return pick("count", _AB_NUM[m.group("n")])
+    if _AB_COUNT_AUTO.fullmatch(text):
+        return pick("count", "auto")
+    if _AB_MORE.fullmatch(text):
+        return pick("often", "more")
+    if _AB_LESS.fullmatch(text):
+        return pick("often", "less")
+    if _AB_FULL.fullmatch(text):
+        return pick("detail", "full")
+    if _AB_NAMES.fullmatch(text):
+        return pick("detail", "names")
+    if _AB_SHORT.fullmatch(text):
+        return pick("detail", "short")
+    if _AB_MARK.fullmatch(text):
+        return pick("pick", "mark")
+    if _AB_NOPICK.fullmatch(text):
+        return pick("pick", "none")
     return None
 
 
