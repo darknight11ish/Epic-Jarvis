@@ -1527,6 +1527,13 @@ class JarvisApi(
     suspend fun mood(): ApiResult<JsonObject> = probe(LifeLog.MOOD_PATH)
 
     /**
+     * `GET /api/trackers` ([Trackers.parse]): every tracker, its newest entries
+     * and this month's plain sum. A 404 or 501 is a PC without the route
+     * ([LifeLog.missing]). A read; its one write goes through [goalsWrite].
+     */
+    suspend fun trackers(): ApiResult<JsonObject> = probe(Trackers.PATH)
+
+    /**
      * `GET /api/workout/profile` ([Workout.parse]): the owner's own training
      * style and the coach's settings. A 404 or 501 is a PC without the coach
      * ([Workout.missing]). A read; its writes go through [goalsWrite].

@@ -1009,6 +1009,8 @@ const dom = {
   habitsNewText: $("habits-new-text"),
   moodNote: $("mood-note"),
   moodBody: $("mood-body"),
+  trackersNote: $("trackers-note"),
+  trackersBody: $("trackers-body"),
   workoutNote: $("workout-note"),
   workoutBody: $("workout-body"),
   quizStartForm: $("quiz-start-form"),
@@ -11418,6 +11420,11 @@ if (dom.standbyAdd) {
 const hb = { view: null, error: "", loading: false, again: false, at: 0, cal: {} };
 const md = { view: null, error: "", loading: false, again: false, at: 0, words: "", range: DEFAULT_MOOD_RANGE };
 const LIFE_LOG_READ_MS = 20000;
+const tk = { view: null, error: "", loading: false, again: false, at: 0 };
+const TRACKERS_DETAIL = "Your own numbers, like gas money or sleep. You can also say "
+  + "\"log 40 dollars of gas\" or \"I slept 7 hours\" in chat or Atlas Live. "
+  + "A total is just the sum of what you logged.";
+const TRACKERS_EMPTY = "No trackers yet. Start one below, or say \"keep track of how much I spend on gas\".";
 
 async function loadHabits() {
   if (!IS_TAURI) return;
@@ -11779,12 +11786,171 @@ function paintMood() {
   box.replaceChildren(...kids);
 }
 
+async function loadTrackers() {
+  if (!IS_TAURI) return;
+  if (tk.loading) {
+    tk.again = true;
+    return;
+  }
+  tk.loading = true;
+  try {
+    tk.view = await invoke("brain_trackers");
+    tk.error = "";
+  } catch (error) {
+    tk.error = errorText(error);
+  } finally {
+    tk.loading = false;
+    tk.at = Date.now();
+  }
+  if (tk.again) {
+    tk.again = false;
+    await loadTrackers();
+    return;
+  }
+  if (state.view === "work") paintTrackers();
+}
+
+/** ONE tracker change, then a fresh read. */
+async function trackerChange(change, okText) {
+  if (await lifeLogWrite("brain_trackers_act", { change }, okText)) {
+    await loadTrackers();
+    return true;
+  }
+  return false;
+}
+
+function trackerField(placeholder, label, { type = "text", max = 0, value = "" } = {}) {
+  const input = el("input", "field todo-text");
+  input.type = type;
+  if (type === "number") input.step = "any";
+  if (max) input.maxLength = max;
+  input.placeholder = placeholder;
+  input.value = value;
+  input.setAttribute("aria-label", label);
+  return input;
+}
+
+function trackerAmount(value, unit, said) {
+  if (typeof said === "string" && said) return said;
+  if (unit === "$") return `$${value}`;
+  return `${value}${unit ? ` ${unit}` : ""}`;
+}
+
+function trackerRow(t, v) {
+  const item = el("li", "tracker");
+  item.dataset.tracker = t.key;
+  const unit = t.unit ? ` (${t.unit})` : "";
+  item.append(el("h3", "", `${t.title}${unit}`));
+  const count = t.month_count;
+  item.append(el("p", "note", count
+    ? `This month: ${t.month_said} over ${count} entr${count === 1 ? "y" : "ies"}.`
+    : "Nothing logged this month."));
+  const form = el("form", "todo-form");
+  form.autocomplete = "off";
+  const amount = trackerField("Number", `A number for ${t.title}`, { type: "number" });
+  amount.dataset.field = "amount";
+  const note = v.hidden ? null
+    : trackerField("Note (optional)", `A note for this ${t.title} entry`, { max: v.limits.note });
+  if (note) note.dataset.field = "note";
+  const add = el("button", "btn small", "Log");
+  add.type = "submit";
+  form.append(...[amount, note, add].filter(Boolean));
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const n = Number(amount.value);
+    if (amount.value.trim() === "" || !Number.isFinite(n)) {
+      toast("Type the number to log.", "bad");
+      return;
+    }
+    const change = { do: "log", name: t.key, value: n };
+    if (note && note.value.trim()) change.note = note.value.trim();
+    await trackerChange(change, null);
+  });
+  item.append(form);
+  if (t.recent && t.recent.length) {
+    const list = el("ul", "tracker-entries");
+    for (const r of t.recent) {
+      const said = trackerAmount(r.value, r.unit, r.said);
+      const words = r.note && !v.hidden ? `${r.day}: ${said} - ${r.note}` : `${r.day}: ${said}`;
+      const row = el("li", "", words);
+      row.append(" ", button("Remove", () => trackerChange({ do: "remove", id: r.id }, "Removed."),
+        { live: true, title: "Removes this one entry." }));
+      list.append(row);
+    }
+    item.append(list);
+  }
+  const tools = el("div", "row-actions");
+  tools.append(button("Rename", async () => {
+    const to = window.prompt(`A new name for your ${t.title} tracker:`, t.title);
+    if (to && to.trim() && to.trim().toLowerCase() !== t.key) {
+      await trackerChange({ do: "rename", name: t.key, to: to.trim() }, "Renamed.");
+    }
+  }, { live: true }));
+  tools.append(button("Delete", async () => {
+    const n = t.entries;
+    const ask = `Delete your ${t.title} tracker and its ${n} entr${n === 1 ? "y" : "ies"}? `
+      + "This cannot be undone.";
+    if (!window.confirm(ask)) return;
+    await trackerChange({ do: "delete", name: t.key }, "Deleted.");
+  }, { live: true, danger: true }));
+  item.append(tools);
+  return item;
+}
+
+function paintTrackers() {
+  const box = dom.trackersBody;
+  if (!box) return;
+  if (dom.trackersNote) dom.trackersNote.textContent = TRACKERS_DETAIL;
+  const v = tk.view;
+  if (!v) {
+    const line = el("p", "empty", tk.error ? `Could not read Trackers: ${tk.error}` : "Reading…");
+    if (tk.error) {
+      line.classList.add("failed");
+      line.append(" ", button("Retry", loadTrackers));
+    }
+    box.replaceChildren(line);
+    return;
+  }
+  if (v.available === false) {
+    box.replaceChildren(el("p", "empty", v.why));
+    return;
+  }
+  const kids = [];
+  if (!v.trackers.length) kids.push(el("p", "empty", TRACKERS_EMPTY));
+  if (v.trackers.length) {
+    const list = el("ul", "trackers");
+    for (const t of v.trackers) list.append(trackerRow(t, v));
+    kids.push(list);
+  }
+  const form = el("form", "todo-form");
+  form.autocomplete = "off";
+  const name = trackerField("A new tracker, like gas", "A new tracker's name", { max: v.limits.name });
+  name.dataset.field = "new-name";
+  const unit = trackerField("Unit (optional), like dollars or hours", "The new tracker's unit");
+  unit.dataset.field = "new-unit";
+  const start = el("button", "btn small", "Start");
+  start.type = "submit";
+  form.append(name, unit, start);
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!name.value.trim()) return;
+    const change = { do: "create", name: name.value.trim() };
+    if (unit.value.trim()) change.unit = unit.value.trim();
+    await trackerChange(change, "Started.");
+  });
+  kids.push(form);
+  if (v.hidden) kids.push(el("p", "empty", HABITS_HIDDEN));
+  box.replaceChildren(...kids);
+}
+
 function renderLifeLog() {
   paintHabits();
   paintMood();
+  paintTrackers();
   if (!IS_TAURI) return;
   if (!hb.loading && Date.now() - hb.at > LIFE_LOG_READ_MS) loadHabits();
   if (!md.loading && Date.now() - md.at > LIFE_LOG_READ_MS) loadMood();
+  if (!tk.loading && Date.now() - tk.at > LIFE_LOG_READ_MS) loadTrackers();
 }
 
 if (dom.habitsNewText) dom.habitsNewText.placeholder = HABIT_PLACEHOLDER;

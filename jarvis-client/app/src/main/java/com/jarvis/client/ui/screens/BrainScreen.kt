@@ -1210,6 +1210,20 @@ fun BrainScreen(
                         )
                     }
                 }
+                // "Trackers" (2026-12-15, TrackersPlate.kt): the numbers chat
+                // already keeps ("log 40 dollars of gas"), with buttons on them -
+                // the desktop's Brain -> Work card of the same name. No menu id
+                // on either app yet, so it is always drawn, like the chatbot
+                // money plate; it draws the PC's own sentence when the route is
+                // not on the PC.
+                plate("trackers", drawn = { true }) {
+                    TrackersSection(
+                        canAct = canAct,
+                        privateHidden = privateHidden,
+                        showPrivateBusy = showPrivateBusy,
+                        onShowPrivate = onShowPrivate,
+                    )
+                }
                 // "Workout coach" (2026-12-12, WorkoutPlate.kt; docs/JARVIS-API.md
                 // section 243): the owner's own training style and the coach's settings.
                 if (menus.shows("brain.work.workout")) plate("workout", drawn = { true }) {

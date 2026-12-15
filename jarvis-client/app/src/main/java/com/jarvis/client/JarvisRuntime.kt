@@ -8999,6 +8999,26 @@ object JarvisRuntime {
             "Removed.",
         )
 
+    // ----------------------------------------------------------- Trackers ----
+    // See [com.jarvis.client.net.Trackers] and ui/screens/TrackersPlate.kt. The
+    // same store chat writes ("log 40 dollars of gas"). Cardless, like Mood:
+    // an entry is personal logging. Every change is held on a stale link, and
+    // the screen asks "are you sure" before a whole tracker is deleted.
+
+    /** `GET /api/trackers`. A read: never held. */
+    suspend fun trackers(): ApiResult<JsonObject> = api.trackers()
+
+    /** ONE tracker change ([com.jarvis.client.net.Trackers]'s bodies), held on a stale link. */
+    suspend fun trackerChange(json: String): Pair<Boolean, String> {
+        actionBlocker()?.let { return false to it }
+        val result = when (val r = api.goalsWrite(com.jarvis.client.net.Trackers.PATH, json)) {
+            is ApiResult.Ok -> com.jarvis.client.net.Trackers.said(r.value)
+            is ApiResult.Failed -> false to ("Not changed. " + describe(r.error))
+        }
+        if (result.first) _lifeLogTick.update { n -> n + 1 }
+        return result
+    }
+
     // ------------------------------------------------------ Workout coach ----
     // See [com.jarvis.client.net.Workout] and ui/screens/WorkoutPlate.kt. Step 1
     // of seven: the owner's own training style and the coach's settings.
