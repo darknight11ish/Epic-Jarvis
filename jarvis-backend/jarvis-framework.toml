@@ -2893,11 +2893,14 @@ max_actions = 20
 # PC is never changed by the installer; set "off" to stop.
 keep_corrections = "on"
 # The playbook (2026-12-12): short notes made overnight from the corrections
-# above, shown to Atlas as reference only. OFF until the owner turns it on.
+# above, shown to Atlas as reference only. Owner ruling 2026-12-14: ON for new
+# installs (an existing PC is never changed by the installer; "turn on the
+# playbook" in chat switches it on there, and the chat choice wins over this line).
 # A note is used only after the owner says "keep playbook note N" in chat AND
-# a regression run with exactly the kept notes has passed
-# (tools/tool_eval/playbook_gate.py). "forget my playbook" erases them all.
-playbook = "off"
+# a regression run with exactly the kept notes has passed - the PC now runs that
+# check by itself overnight (jarvis_learn_mistakes.py; "turn off the overnight
+# playbook check" stops it). "forget my playbook" erases them all.
+playbook = "on"
 
 # ------------------------------------------------------------------------
 # MODEL AUTO-PICK - the quick model for quick requests, the big model for

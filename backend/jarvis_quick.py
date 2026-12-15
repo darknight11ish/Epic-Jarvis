@@ -2050,6 +2050,14 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # read-only; keep, discard and forget change ONE note (or forget them all)
     # and are the owner's own typed choice. Keeping a note does not make it
     # live: a regression run must pass with it first.
+    # --- "turn on the playbook" / "turn off the overnight playbook check" -----
+    # (jarvis_learn_mistakes.py, 2026-12-14): the two switches of learning from
+    # mistakes, and "how is learning from my mistakes going". Before the
+    # playbook's own list so "turn off the playbook" is a switch, not a list.
+    got = _learn_mistakes_prompt(s)
+    if got is not None:
+        return got
+
     got = _playbook_prompt(s)
     if got is not None:
         return got
@@ -16476,6 +16484,25 @@ _PB_ONE = re.compile(r"(keep|discard|forget|delete|remove)\s+(?:the\s+)?playbook
                      r"(?:number\s+|#\s*)?(\d{1,6})")
 _PB_ALL = re.compile(r"(?:forget|delete|clear|erase)\s+(?:all\s+(?:of\s+)?)?"
                      r"(?:my\s+|the\s+)?playbook(?:\s+notes)?")
+
+
+def _learn_mistakes_prompt(s: str) -> Optional[Intent]:
+    """jarvis_learn_mistakes.parse, or None when the module is missing."""
+    try:
+        import jarvis_learn_mistakes as LM
+    except Exception:                       # noqa: BLE001 - not on this PC
+        return None
+    act = LM.parse(s)
+    return Intent("learn_mistakes", {"act": act}) if act else None
+
+
+def _run_learn_mistakes(f: dict, now: float) -> Result:
+    try:
+        import jarvis_learn_mistakes as LM
+        return Result(LM.handle(f.get("act") or "status", now), "learn_mistakes")
+    except Exception:                       # noqa: BLE001
+        return Result("Learning from your corrections is not set up on this PC.",
+                      "learn_mistakes")
 
 
 def _playbook_prompt(s: str) -> Optional[Intent]:
@@ -43540,6 +43567,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_cloud_lessons(f)
     if n == "cloud_lessons_change":
         return _run_cloud_lessons_change(f)
+    if n == "learn_mistakes":
+        return _run_learn_mistakes(f, now)
     if n == "playbook":
         return _run_playbook(f)
     if n == "playbook_change":
@@ -46844,6 +46873,24 @@ def _touch(now: Optional[float]) -> Optional[float]:
         return None
 
 
+def _note_meant(body, private: Optional[bool]) -> None:
+    """"No, I meant ..." in chat or Live (2026-12-14, jarvis_learn_mistakes):
+    the owner's own newest words, right after an answer, keep ONE "retry" row
+    in the private corrections notebook (when its own switch is on). Says
+    nothing and changes nothing about this turn. Never in a private or
+    temporary chat. Never raises."""
+    try:
+        own = newest_own_words(body)
+        if not own:
+            return
+        if private is None:
+            private = _private_body(body)
+        import jarvis_learn_mistakes as LM
+        LM.note_turn(body, own, private=bool(private), temporary=_temporary_body(body))
+    except Exception:                       # noqa: BLE001 - never breaks a turn
+        pass
+
+
 def answer_turn(body, *, sched=None, now: Optional[float] = None,
                 peer=None, local=None, private: Optional[bool] = None,
                 client_surface: Optional[str] = None,
@@ -46855,6 +46902,7 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
     it. Rules are checked only on a turn this path answers, so that line always
     has a reply to sit in front of; a private chat, a crisis turn and a turn the
     model answers never check them. With no rules it costs one small file read.)"""
+    _note_meant(body, private)
     # Habit offers (jarvis_habit_offers.py, 2026-12-14): count the owner's own
     # short follow-up ("shorter please") by its KIND only, never in a private or
     # temporary chat; a counting error never touches the turn.
