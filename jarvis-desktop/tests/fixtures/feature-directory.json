@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "source": "contract/feature-controls.json",
-  "source_sha256": "3ee4437cc9d3cf68bf7dac6d7f25006296a2a46f2baee8fc5141a8ba7905e466",
+  "source_sha256": "ade1444d2eecbdc12fa438486051c982fe46fe0fc63fd027fea111321467662e",
   "feature_count": 185,
   "label_order": [
     "Switchable / Adjustable (Typed & Settings)",
@@ -1815,15 +1815,15 @@
       "title": "Record a phone call and file it as a note",
       "group": "Phone",
       "surface": "both",
-      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
-      "status": "not-a-setting",
-      "label_note": "",
-      "example": "turn on Record a phone call and file it as a note",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "status": "planned",
+      "label_note": "Settings control still to come: the switches work in chat today (ONE card to turn each on), and the Settings card is setup-ui's next slice.",
+      "example": "turn on call recording",
       "example_ok": true,
       "where": "desktop Settings: All features and abilities; phone: All features and abilities",
       "where_desktop": "All features and abilities",
       "where_phone": "All features and abilities",
-      "note": "",
+      "note": "Settings control still to come: the switches work in chat today (ONE card to turn each on), and the Settings card is setup-ui's next slice.",
       "not_a_control": true
     },
     {
