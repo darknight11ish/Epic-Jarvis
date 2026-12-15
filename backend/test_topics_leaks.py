@@ -64,7 +64,8 @@ READERS = {
                                   "topic is never in it. It reads no fact by a search of "
                                   "its own (no .search() call), and it never edits the "
                                   "base-only memory module."),
-    "jarvis_quick.py": ("use", "answers from jarvis_places.lookup; topic names for the door"),
+    "jarvis_quick.py": ("use", "answers from jarvis_places.lookup; topic names for the door; "
+                        "\"forget that ...\" searches topics=\"all\" for the fact the owner names"),
     "jarvis_entities.py": ("use", "the entity model pass shows fact text to the local model: "
                                   "Off topics excluded"),
     "jarvis_intake.py": ("use", "candidates(): topics='visible' (Off excluded); the duplicate "

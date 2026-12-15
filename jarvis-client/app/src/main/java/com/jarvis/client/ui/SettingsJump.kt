@@ -63,9 +63,9 @@ object SettingsJump {
 
     val TALKING = Group(
         "talking", "Talking and learning",
-        "Voice, hands-free, how replies sound, what is learned.",
+        "Voice, hands-free, Atlas Live, how replies sound, what is learned.",
         listOf(
-            "voice", "handsfree", "manner", "prompt-coach", "idle-new", "learning",
+            "voice", "handsfree", "live", "manner", "prompt-coach", "idle-new", "learning",
             "search-everywhere", "setup-questionnaire",
         ),
     )
@@ -118,6 +118,9 @@ object SettingsJump {
         // card out on this phone and listens for "confirm" or "deny". The
         // label is this section's own title.
         Entry("Hands-free", "handsfree"),
+        // Atlas Live's own section (2026-12-14): the PC's Live timings, drawn
+        // by LimitsPlate.kt with `liveOnly`. The label is its own heading.
+        Entry("Atlas Live", "live"),
         Entry("How Jarvis talks", "manner"),
         Entry("Prompt coach", "prompt-coach"),
         // The desktop's own words for the same section (settings.html, `#idle-new`).
