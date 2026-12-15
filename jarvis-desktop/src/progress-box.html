@@ -9,7 +9,10 @@
   </head>
   <body>
     <main class="box" data-tauri-drag-region aria-label="Atlas is working">
-      <ul id="list" data-tauri-drag-region></ul>
+      <ul id="list" data-tauri-drag-region>
+        <!-- Shown only until the first list arrives, so the box is never blank. -->
+        <li><span class="title">Atlas is working</span><span class="line">Reading what it is doing…</span></li>
+      </ul>
     </main>
     <script type="module" src="progress-box.js"></script>
   </body>
