@@ -5123,7 +5123,6 @@
     "changelog.d/2026-12-12-faces-cheer-and-moment-ring.md",
     "changelog.d/2026-12-12-github-and-connect-text-say-atlas.md",
     "changelog.d/2026-12-12-github-rerun-tools-told-apart.md",
-    "changelog.d/2026-12-12-heartbeat-says-it-once.md",
     "changelog.d/2026-12-12-hey-atlas-desktop-heard-you.md",
     "changelog.d/2026-12-12-hey-atlas-one-device.md",
     "changelog.d/2026-12-12-hey-atlas-phone-counters.md",
@@ -5836,7 +5835,7 @@
     "field-test-archive/2026-11/WAVE17-DEPLOY-2026-11-11/README-ACCEPTANCE-WAVE17.md",
     "field-test-archive/2026-11/WAVE17-DEPLOY-2026-11-11/ROLLBACK-WAVE17.md"
    ],
-   "file_count": 755,
+   "file_count": 754,
    "key_modules": [],
    "tests": [
     "backend/test_docs_map_generator.py",
@@ -7215,14 +7214,14 @@
    "files": 222
   },
   {
-   "path": "changelog.d/",
-   "line": "one bullet per pull request, rolled into CHANGELOG.md",
-   "files": 125
-  },
-  {
    "path": "plugins/",
    "line": "drop-in features installed by putting a folder in place",
    "files": 125
+  },
+  {
+   "path": "changelog.d/",
+   "line": "one bullet per pull request, rolled into CHANGELOG.md",
+   "files": 124
   },
   {
    "path": "decisions.d/",
@@ -7301,8 +7300,8 @@
   }
  ],
  "coverage": {
-  "tracked_files": 6394,
-  "covered": 5898,
+  "tracked_files": 6393,
+  "covered": 5897,
   "excluded": 496,
   "subsystems": 27
  },
