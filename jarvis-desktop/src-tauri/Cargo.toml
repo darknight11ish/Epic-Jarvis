@@ -170,6 +170,10 @@ windows-sys = { version = "0.59", features = [
   "Win32_UI_Shell",
   "Win32_UI_WindowsAndMessaging",
   "Win32_System_Registry",
+  # MsiQueryProductStateW: is an old all-users install record of Atlas a real
+  # copy or a dead entry (machine_install.rs). A feature of a crate already
+  # here, not a new dependency.
+  "Win32_System_ApplicationInstallationAndServicing",
   # OpenClipboard / EmptyClipboard / SetClipboardData / RegisterClipboardFormatW
   # / CloseClipboard - "Private copy" (feasibility I114, clipboard_privacy.rs):
   # excluding one clip from Windows Clipboard History and Cloud Clipboard
