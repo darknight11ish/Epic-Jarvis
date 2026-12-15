@@ -8,3 +8,4 @@ li { margin: 0 0 6px; }
 .title { display: block; font-weight: 600; }
 .line { display: block; color: var(--text-muted); }
 progress { width: 100%; height: 6px; accent-color: var(--accent); }
+.stuck { color: var(--warn); }

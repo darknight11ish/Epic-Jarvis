@@ -27,9 +27,11 @@
 //! The backend keeps its OWN token here too, under [`BACKEND_TARGET`]; this
 //! app only reads that one ([`read_backend`]).
 //!
-//! On anything but Windows there is no credential store here: every call
-//! reports [`Unavailable`](StoreError::Unavailable). The product is a Windows
-//! app; this only keeps the Linux/macOS build honest.
+//! On Linux the same three calls go to the desktop's own keyring instead
+//! (GNOME Keyring or KDE Wallet, through libsecret's `secret-tool`), filed
+//! under the same names, so the desktop and the backend still find each
+//! other's entries. Anywhere else there is no credential store here: every
+//! call reports [`Unavailable`](StoreError::Unavailable).
 
 /// The name the token is filed under in Credential Manager.
 pub const TARGET: &str = "Jarvis Desktop/pairing token";
@@ -51,8 +53,17 @@ pub enum StoreError {
 impl std::fmt::Display for StoreError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            StoreError::Unavailable if cfg!(target_os = "linux") => write!(
+                f,
+                "the system keyring cannot be reached: install secret-tool \
+                 (libsecret-tools) and a keyring such as GNOME Keyring or KDE Wallet, \
+                 and run Atlas from a signed-in desktop session"
+            ),
             StoreError::Unavailable => {
                 write!(f, "there is no Windows Credential Manager on this system")
+            }
+            StoreError::Failed(why) if cfg!(target_os = "linux") => {
+                write!(f, "the system keyring refused: {why}")
             }
             StoreError::Failed(why) => write!(f, "Windows Credential Manager refused: {why}"),
         }
@@ -201,7 +212,128 @@ mod imp {
     }
 }
 
-#[cfg(not(windows))]
+/// The keyring attribute every Atlas secret is filed under on Linux. Must
+/// match `SECRET_ATTRIBUTE` in `backend/jarvis_token_store.py` - the backend
+/// files its own token under the same attribute, so the two find each other's
+/// entries exactly as they do in Credential Manager (`test_secret_service_store.py`
+/// checks the two are the same text).
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub const SECRET_ATTRIBUTE: &str = "atlas-target";
+
+/// Linux: the desktop's own keyring (GNOME Keyring, KDE Wallet - anything that
+/// serves the freedesktop Secret Service), through libsecret's `secret-tool`.
+/// The secret goes in on stdin and comes back on stdout, never on a command
+/// line; an error carries the tool's own first line, which never holds the
+/// value. Where `secret-tool` or a signed-in desktop session is missing, every
+/// call reports [`Unavailable`](StoreError::Unavailable), as before.
+#[cfg(target_os = "linux")]
+mod imp {
+    use super::{StoreError, SECRET_ATTRIBUTE};
+    use std::io::Write;
+    use std::process::{Command, Output, Stdio};
+
+    /// The same limit the Windows half keeps, so a value saved on one system
+    /// fits on the other.
+    const MAX_BLOB: usize = 5 * 512;
+
+    fn tool() -> Result<std::path::PathBuf, StoreError> {
+        if std::env::var_os("DBUS_SESSION_BUS_ADDRESS").is_none() {
+            return Err(StoreError::Unavailable);
+        }
+        let path = std::env::var_os("PATH").ok_or(StoreError::Unavailable)?;
+        std::env::split_paths(&path)
+            .map(|dir| dir.join("secret-tool"))
+            .find(|p| p.is_file())
+            .ok_or(StoreError::Unavailable)
+    }
+
+    fn run(args: &[&str], input: Option<&[u8]>) -> Result<Output, StoreError> {
+        let mut child = Command::new(tool()?)
+            .args(args)
+            .stdin(if input.is_some() {
+                Stdio::piped()
+            } else {
+                Stdio::null()
+            })
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .map_err(|e| StoreError::Failed(format!("the keyring could not be asked ({e})")))?;
+        if let (Some(data), Some(mut stdin)) = (input, child.stdin.take()) {
+            stdin
+                .write_all(data)
+                .map_err(|e| StoreError::Failed(format!("the keyring could not be asked ({e})")))?;
+        }
+        child
+            .wait_with_output()
+            .map_err(|e| StoreError::Failed(format!("the keyring did not answer ({e})")))
+    }
+
+    fn why(out: &Output) -> String {
+        let text = String::from_utf8_lossy(&out.stderr);
+        let first = text.lines().next().unwrap_or("").trim();
+        if first.is_empty() {
+            format!("secret-tool exit {:?}", out.status.code())
+        } else {
+            first.chars().take(200).collect()
+        }
+    }
+
+    fn quiet(out: &Output) -> bool {
+        out.stderr.iter().all(u8::is_ascii_whitespace)
+    }
+
+    pub fn read(name: &str) -> Result<Option<String>, StoreError> {
+        let out = run(&["lookup", SECRET_ATTRIBUTE, name], None)?;
+        if !out.status.success() {
+            // `secret-tool lookup` exits 1 in silence when nothing is filed
+            // under the name, and 1 with a message when it could not ask.
+            return if quiet(&out) {
+                Ok(None)
+            } else {
+                Err(StoreError::Failed(format!(
+                    "reading failed ({})",
+                    why(&out)
+                )))
+            };
+        }
+        let text = String::from_utf8(out.stdout)
+            .map_err(|_| StoreError::Failed("the stored token is not valid text".to_string()))?;
+        let text = text.trim().to_string();
+        Ok(if text.is_empty() { None } else { Some(text) })
+    }
+
+    pub fn write(name: &str, token: &str) -> Result<(), StoreError> {
+        if token.len() > MAX_BLOB {
+            return Err(StoreError::Failed(format!(
+                "the token is longer than the keyring here allows ({MAX_BLOB} bytes)"
+            )));
+        }
+        let label = format!("--label={name}");
+        let out = run(
+            &["store", &label, SECRET_ATTRIBUTE, name],
+            Some(token.as_bytes()),
+        )?;
+        if !out.status.success() {
+            return Err(StoreError::Failed(format!("saving failed ({})", why(&out))));
+        }
+        Ok(())
+    }
+
+    pub fn delete(name: &str) -> Result<(), StoreError> {
+        let out = run(&["clear", SECRET_ATTRIBUTE, name], None)?;
+        // `clear` exits 1 in silence when there was nothing to delete.
+        if !out.status.success() && !quiet(&out) {
+            return Err(StoreError::Failed(format!(
+                "deleting failed ({})",
+                why(&out)
+            )));
+        }
+        Ok(())
+    }
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 mod imp {
     use super::StoreError;
 
@@ -792,5 +924,44 @@ mod tests {
     /// which end broke.
     fn chatbot_api_problem_is_ok(key: &str) -> bool {
         super::chatbot_api_key_problem(key).is_none()
+    }
+
+    /// Linux: a LIVE round trip through the real keyring, under a throwaway
+    /// name that is deleted afterwards - never a real token. Where no keyring
+    /// can be reached (a CI runner has no desktop session) it says SKIPPED on
+    /// stderr: it did not run and it did not pass.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_keyring_round_trip_when_a_keyring_is_reachable() {
+        let name = "Atlas test/throwaway - safe to delete";
+        match super::imp::read(name) {
+            Err(super::StoreError::Unavailable) => {
+                // Straight to the process's stderr, which libtest does not
+                // capture, so the line shows in a plain run.
+                use std::io::Write;
+                let mut err = std::io::stderr();
+                let _ = writeln!(
+                    err,
+                    "SKIPPED  linux_keyring_round_trip_when_a_keyring_is_reachable - no \
+                     keyring is reachable here. It did NOT run, and it did NOT pass."
+                );
+                return;
+            }
+            Err(e) => panic!("the keyring could not be read: {e}"),
+            Ok(_) => {}
+        }
+        super::imp::write(name, "round-trip value").expect("write");
+        assert_eq!(
+            super::imp::read(name).expect("read").as_deref(),
+            Some("round-trip value")
+        );
+        super::imp::write(name, "replaced").expect("replace");
+        assert_eq!(
+            super::imp::read(name).expect("read").as_deref(),
+            Some("replaced")
+        );
+        super::imp::delete(name).expect("delete");
+        assert_eq!(super::imp::read(name).expect("read after delete"), None);
+        super::imp::delete(name).expect("deleting again is not an error");
     }
 }

@@ -229,7 +229,7 @@ WORDS = {
     "between_us": "Between us",
     "asked": "You asked Jarvis to forget {said}. Check the list below.",
     "stale": "The connection to Jarvis is catching up, so nothing can be sent until it does.",
-    "missing": "Your PC's Jarvis cannot forget a time frame yet - run apply-patches.ps1 on "
+    "missing": "Your PC's Atlas cannot forget a time frame yet - run apply-patches.ps1 on "
                "the PC.",
     "bad_date": "Type the dates like 2026-09-01.",
     "locked": "Unlock Jarvis to see this list.",

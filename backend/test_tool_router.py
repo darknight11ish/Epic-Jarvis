@@ -162,8 +162,12 @@ def t_no_full_list_fallback_anywhere():
 # --------------------------------------------------------------------------
 
 def t_an_off_only_match_loads_no_off_schema():
+    # `read_web` (the combined tool of 2026-12-12) is offered only while one of
+    # the two page readers is on (jarvis_agent.offered_tools), so with both off
+    # it is off too.
     enabled = [n for n in A.TOOLS
-               if n not in ("product_check", "read_web_page", "read_web_pages")]
+               if n not in ("product_check", "read_web_page", "read_web_pages",
+                            "read_web")]
     got = R.select_tools_for_turn("track the price of this monitor on Amazon for me",
                                   enabled, limit=8, off_tools=["product_check",
                                                                "read_web_page",
@@ -407,7 +411,9 @@ def t_a_semantic_only_off_match_is_reported():
 def t_the_escape_name_rides_inside_the_union_cap():
     """The audit's sixth router bug: an internal escape name (more_tools) was
     appended AFTER the union, so len(tools) could be history_cap + 1."""
-    enabled = list(A.TOOLS)
+    # What the agent really hands the router (jarvis_agent.tool_offer): every
+    # tool, less those a combined tool stands in for (2026-12-12).
+    enabled = A.shown_tool_names(list(A.TOOLS))
     got = R.select_tools_for_turn("search my notes for workout", enabled, limit=8,
                                   history_shown=list(enabled[:20]), history_cap=8,
                                   escape_tools=["more_tools", "change_setting"])

@@ -259,8 +259,10 @@ def t_1_forget_one_fact_names_the_memory_door():
           "Forget",
           "Memory screen" in result["answer"] and "Forget" in result["answer"],
           result["answer"][-320:])
-    check("forget-fact: it says no card can be raised here, so nothing is "
-          "promised", "no approval card" in result["answer"],
+    # 2026-12-13: chat's own "forget that ..." raises the card (jarvis_quick,
+    # test_forget_fact_chat.py); a MODEL answer still forgets nothing and says so.
+    check("forget-fact: it says this answer forgot nothing, so nothing is "
+          "promised", "Nothing was forgotten by this answer" in result["answer"],
           result["answer"][-320:])
     # #1209 audit: "Don't forget this fact" is a request to REMEMBER it. The
     # pattern alone matched, and the answer told the owner it could not remove

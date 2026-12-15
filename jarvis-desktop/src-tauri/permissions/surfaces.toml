@@ -926,6 +926,7 @@ permissions = [
   "allow-devices-remove",
   "allow-devices-label",
   "allow-devices-abilities",
+  "allow-devices-clip",
   "allow-devices-shared",
   # "Clean up duplicate/inactive devices" (the owner's ruling 5.6, 2026-11-21).
   # The dry run is a READ: it answers what WOULD be removed (names and how long
@@ -2739,8 +2740,25 @@ permissions = ["allow-set-wifi-reconnect"]
 
 [[set]]
 identifier = "progress-box-switch"
-description = "Settings only: read and change this computer's floating progress box switch."
+description = "Settings only: read and change this computer's floating progress box switches (show it, and keep it on screen when nothing is running)."
 permissions = [
   "allow-get-progress-box",
   "allow-set-progress-box",
+  "allow-get-progress-box-always",
+  "allow-set-progress-box-always",
+]
+
+# Whether the two model servers' windows show (model_windows.rs, 2026-12-14;
+# the owner: "two powershell windows always open when i restart my computer. i
+# want this to not be visible"). Settings only. The set saves this computer's
+# choice and runs the program folder's own scripts/hide-lane-window.ps1 with a
+# fixed argument (-Apply or -Show) and no window: it edits only the two
+# `Jarvis Ollama*` logon tasks' action, backs them up first and reads them back.
+# Nothing the page sends reaches the command line but the one true/false.
+[[set]]
+identifier = "model-windows-switch"
+description = "Settings only: read and change whether the two model servers' windows show."
+permissions = [
+  "allow-get-model-windows",
+  "allow-set-model-windows",
 ]

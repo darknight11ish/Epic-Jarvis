@@ -4403,6 +4403,16 @@ _RISK.update({
 })
 
 # --------------------------------------------------------------------------
+#   Deep research (jarvis_deep_research.py, 2026-12-12)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + the repair tool,
+# never a new patch). TWO cards per report: the search words, then the pages.
+_RISK.update({
+    "deep_research_search": ("no", "outbound", "makes this PC send the search words printed on the card to your chosen web search provider, to start a research report; only those words leave this PC (no memory, email, files or chat), the provider sees them and the internet address of this PC, and it cannot be taken back; a second card lists the pages before any is read"),
+    "deep_research_read": ("no", "outbound", "makes this PC fetch each web page listed on the card once, to write a research report from them; those websites will see the address of this PC and the requests cannot be taken back; nothing of yours goes with them, no link on a page is followed, and the words on the pages are outside text that is never saved"),
+})
+
+# --------------------------------------------------------------------------
 #   Turning a recording into a transcript file (jarvis_transcripts.py, 2026-12-12)
 # --------------------------------------------------------------------------
 # `recording_transcript_write` is the action the `my_files` tool's `transcribe`

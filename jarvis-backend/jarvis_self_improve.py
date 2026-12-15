@@ -1337,8 +1337,9 @@ def self_code_refusal(path: str, change: str = "M") -> str:
     "R" renamed away. For a rename, call it once for the old path with "R" and
     once for the new path with "A".
 
-    Refused, whatever the change: a `PROTECTED` file, a `PROTECTED_PATHS` file
-    (a checker or a CI workflow) and a tier table. Refused unless it is being
+    Refused, whatever the change: a file of the sealed test set (or one of the
+    two files that run and guard it), a `PROTECTED` file, a `PROTECTED_PATHS`
+    file (a checker or a CI workflow) and a tier table. Refused unless it is being
     ADDED: a test file - Atlas may add a new test, the same as a draft may, but
     never change, rename or delete one that is already there.
     """
@@ -1346,6 +1347,12 @@ def self_code_refusal(path: str, change: str = "M") -> str:
     name = _target_name(path)
     if not name:
         return ""
+    # The sealed test set is the exam a change is judged on, so Atlas may not
+    # add to it, change it, rename it or delete it, the same as a draft may not
+    # (2026-12-13, after #2049).
+    if is_sealed_test_path(shown) or name in SEALED_FILES:
+        return (f"{shown} is part of the sealed test set, the exam Atlas's own "
+                f"changes are judged on, so Atlas never changes it itself")
     protected = {str(n).lower() for n in PROTECTED}
     tiers = {str(n).lower() for n in TIER_TABLE_NAMES}
     if name in protected or _protected_path(path):
