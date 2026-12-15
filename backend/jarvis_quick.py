@@ -2815,6 +2815,12 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- habit offers (jarvis_habit_offers.py, 2026-12-14) -----------------------
+    # "any habit offers?", "yes to the habit offer", "no to habit offer 2".
+    got = _habit_offers(s)
+    if got is not None:
+        return got
+
     # --- "from now on ..." (jarvis_manner.py, 2026-09-27) -----------------------
     got = _from_now_on(s)
     if got is not None:
@@ -20550,6 +20556,49 @@ def _run_ui_layout(intent: Intent) -> Result:
         said = None
     return Result(said or "I could not change the screen just now. Nothing was changed.",
                   intent.name)
+
+
+def _habit_offers(s: str) -> Optional[Intent]:
+    """A sentence about a HABIT OFFER (jarvis_habit_offers.py). Whole sentences only."""
+    try:
+        import jarvis_habit_offers as HO
+        got = HO.parse(s)
+    except Exception:                       # noqa: BLE001 - absent or broken: not ours
+        return None
+    return None if got is None else Intent("habit_offers", dict(got))
+
+
+def _run_habit_offers(f: dict, sched, now: float, conversation, temporary: bool) -> Result:
+    n = "habit_offers"
+    try:
+        import jarvis_habit_offers as HO
+    except Exception:                       # noqa: BLE001
+        return Result("This PC's Atlas has no habit offers yet - run apply-patches.ps1 on the PC.", n)
+    act = f.get("act")
+    if act == "list":
+        return Result(HO.list_words(now), n)
+    if act in ("on", "off"):
+        return Result(HO.set_on(act == "on"), n)
+    offer, why = HO.pick(f.get("n"), now)
+    if offer is None:
+        return Result(why, n)
+    if act == "no":
+        HO.mark(offer["kind"], False, now)
+        return Result(HO.declined_words(offer), n)
+    if temporary:
+        return Result("This is a temporary chat, so I can't set a default here. Say it again in "
+                      "an ordinary chat.", n)
+    then = match(offer["sentence"], now, conversation)
+    unmapped = then is None or (then.name == "manner_from_now_on" and then.f.get("manner") is None)
+    if unmapped:
+        return Result(f"I can't make {offer['label']} a default on this PC yet, so nothing "
+                      "changed. The offer stays open.", n)
+    done = run(then, sched, now, conversation, temporary=False)
+    if done is None:
+        return Result("I couldn't set that default just now. Nothing changed, and the offer "
+                      "stays open.", n)
+    HO.mark(offer["kind"], True, now)
+    return Result(done.reply, n)
 
 
 def _modes(s: str) -> Optional[Intent]:
@@ -44149,6 +44198,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_ui_layout(intent)
     if n == "modes":
         return _run_modes(intent)
+    if n == "habit_offers":
+        return _run_habit_offers(f, sched, now, conversation, temporary)
     if n == "how_memory":
         return _run_how_memory(intent)
     if n == "how_jobs":
@@ -46710,8 +46761,28 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
     it. Rules are checked only on a turn this path answers, so that line always
     has a reply to sit in front of; a private chat, a crisis turn and a turn the
     model answers never check them. With no rules it costs one small file read.)"""
+    # Habit offers (jarvis_habit_offers.py, 2026-12-14): count the owner's own
+    # short follow-up ("shorter please") by its KIND only, never in a private or
+    # temporary chat; a counting error never touches the turn.
+    try:
+        if not (_private_body(body) or _temporary_body(body)):
+            import jarvis_habit_offers as HO
+            HO.note(newest_own_words(body) or "", now)
+    except Exception:                       # noqa: BLE001 - a count never breaks a turn
+        pass
     res = _answer_turn(body, sched=sched, now=now, peer=peer, local=local, private=private,
                        client_surface=client_surface, project=project)
+    try:
+        # A new habit offer rides once on the end of the next fast-path reply.
+        if res is not None and getattr(res, "intent", "") != "habit_offers" \
+                and not getattr(res, "private", False) \
+                and not (_private_body(body) or _temporary_body(body)):
+            import jarvis_habit_offers as HO
+            line = HO.announce(now)
+            if line:
+                res.reply = f"{res.reply}\n\n{line}"
+    except Exception:                       # noqa: BLE001 - an offer never breaks a reply
+        pass
     if res is None or getattr(res, "intent", "") == "modes":
         return res
     try:
