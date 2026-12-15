@@ -61,6 +61,13 @@ WHAT IT DOES, IN ORDER
    is exactly what the desktop's one-hour bound did that day. It is atomic,
    backed up and read back; its `BESIDE:` line says what was written or the
    exact read that failed, and it can never fail the update.
+2c. **The two model servers' windows follow the owner's choice (2026-12-14).**
+   Right after the look spec, `scripts/hide-lane-window.ps1` is run from the
+   release's own checkout with `-Apply` (the two `Jarvis Ollama*` logon tasks
+   start their PowerShell with no window) or, when the desktop's "Show the model
+   servers' windows" switch is on (`JARVIS_MODEL_WINDOWS=shown`), `-Show`. Its
+   one `MODEL WINDOWS:` line says what the script did; it can never fail the
+   update, and off Windows it prints nothing.
 3. **PROVES IT, ON A BOUNDED SUBSET (Gemini ruling 5.1, 2026-11-21).** The app
    path - the desktop's "Update everything" press AND its automatic finish, which
    both run this tool - used to run the same suite list CI runs. On the owner's
@@ -217,6 +224,10 @@ WHAT IT WRITES, AND WHAT IT DOES NOT
   instant-answers check, for a few seconds and then stops it - the HUD's own
   normal start-up (its logs, its read-only config reads) is all it does, and no
   route is written, no card raised and no approval given.
+  On Windows, the two `Jarvis Ollama*` logon tasks' action, through
+  `scripts/hide-lane-window.ps1`'s own backup-first, read-back write (step 2c),
+  and that script's dated backups under
+  `%LOCALAPPDATA%/JarvisOllama/lane-window-backup/` when a task changes.
   Nothing else, nowhere else.
 - Does NOT write: `scripts/apply-patches.ps1` or any other repository file,
   the desktop app's settings, or anything else in the owner's
@@ -232,8 +243,8 @@ WHAT IT WRITES, AND WHAT IT DOES NOT
   `plugins.updater.endpoints`, so no second host is ever asked and there is no
   second copy of it to drift, and the request carries no token and no identifier.
   The only processes it starts are
-  PowerShell (the patcher, and the deploy tool's own read of the installed
-  desktop's FileVersion), Python (`run_suites.py`, the bounded proof's
+  PowerShell (the patcher, the deploy tool's own read of the installed
+  desktop's FileVersion, and `scripts/hide-lane-window.ps1`, with no window), Python (`run_suites.py`, the bounded proof's
   import-all child and the live HUD it starts, and its own `--restore-lane` mode
   for the desktop), `tools/check_egress_gate.py` as a Python child, and `git`
   (a read-only fetch, a clean checkout of one commit, and that checkout's
@@ -3893,7 +3904,7 @@ def update(repo, backend, mode: str, *, requested_workers=None, timings_path=Non
            say=print, run=_run, clock=time.time, lock_file=None,
            previous_release=None, full_proof=False,
            tool_defaults=None, beside_files=None, deploy=None, ref=None,
-           pin=None, restart=None, restart_fn=None) -> int:
+           pin=None, restart=None, restart_fn=None, model_windows=None) -> int:
     """Run one backend update at `mode`'s pace; return 0 only when it proved it.
 
     THE CLEAN RESTART (the owner's ruling Q1, 2026-11-28). `restart` is a
@@ -4029,6 +4040,7 @@ def update(repo, backend, mode: str, *, requested_workers=None, timings_path=Non
                                   previous_release=previous_release,
                                   tool_defaults=tool_defaults,
                                   beside_files=beside_files,
+                                  model_windows=model_windows,
                                   deploy=deploy, full_proof=bool(full_proof),
                                   lock_file=target if taken.get("ok") else None,
                                   source=source, outcome=outcome)
@@ -4087,7 +4099,7 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
                    timings_path=None, say=print, run=_run, clock=time.time,
                    lock_file=None, previous_release=None, full_proof=False,
                    tool_defaults=None, beside_files=None, deploy=None,
-                   source=None, outcome=None) -> int:
+                   source=None, outcome=None, model_windows=None) -> int:
     """The update itself. The lock is already held by `update()`; `lock_file`
     is refreshed as suites finish (the heartbeat) and released by the caller.
 
@@ -4109,6 +4121,7 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
     outcome = outcome if outcome is not None else {}
     tool_defaults = tool_defaults or enable_new_tool_defaults
     beside_files = beside_files or deliver_visual_spec
+    model_windows = model_windows or apply_model_windows
     deploy = deploy or deploy_route
     repo = Path(repo)
     backend = Path(backend)
@@ -4495,6 +4508,12 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
         if not beside_done:
             _release_file_step(beside_files, BESIDE_PREFIX, repo, backend,
                                previous_release, say)
+            # The two model servers' windows (2026-12-14): the owner's choice
+            # reaches the logon tasks on EVERY update, so an install that was
+            # set up before this release stops showing them too. Reported in
+            # its own `MODEL WINDOWS:` line; it can never fail the update.
+            _release_file_step(model_windows, MODEL_WINDOWS_PREFIX, repo, backend,
+                               previous_release, say)
             beside_done = True
 
         # ---- 2c. the owner's everyday model lane ------------------------
@@ -4757,6 +4776,98 @@ def _release_file_step(step, prefix, repo, backend, previous_release, say) -> No
     except Exception as exc:               # noqa: BLE001 - never fail a proven update
         say(prefix + "NOT DONE: the release's own files step failed "
             f"({type(exc).__name__}: {exc}); the backend update itself is unaffected")
+
+
+# ---------------------------------------------------------------------------
+#   The two model servers' windows (2026-12-14)
+# ---------------------------------------------------------------------------
+#
+# THE OWNER'S WORDS: "two powershell windows always open when i restart my
+# computer. i want this to not be visible". They are the two `Jarvis Ollama*`
+# Windows logon tasks that run `start-lane.ps1` for the everyday lane (11436)
+# and the coding lane (11435); Task Scheduler draws a console program's window
+# in his session. `scripts/hide-lane-window.ps1` has been the fix since
+# 2026-10-28, but only by hand - so every update now runs it, with `-Apply`
+# (no window) unless the desktop's "Show the model servers' windows" switch is
+# on, in which case `-Show`. The desktop passes that choice in the
+# `JARVIS_MODEL_WINDOWS` variable ("hidden" or "shown"), never as an option:
+# an older update tool refuses an option it does not know.
+#
+# WHAT IT TOUCHES: only the two `Jarvis Ollama*` tasks' action, through the
+# script's own backup-first, read-back write. A lane that is running keeps
+# running; the change shows at the next logon or the next lane restart. Off
+# Windows (Linux lanes are systemd services with no window) it prints nothing.
+# It never fails the update.
+
+#: The prefix this step's lines carry, shown verbatim on the Updates card.
+MODEL_WINDOWS_PREFIX = "MODEL WINDOWS: "
+#: The variable the desktop sets on this tool's process (model_windows.rs).
+MODEL_WINDOWS_ENV = "JARVIS_MODEL_WINDOWS"
+#: The repository's own script, run from the pinned release's checkout.
+HIDE_LANE_SCRIPT_REL = Path("scripts") / "hide-lane-window.ps1"
+#: How long the script may take: it reads and writes two Task Scheduler tasks.
+MODEL_WINDOWS_TIMEOUT_S = 120
+
+
+def model_windows_choice(env=None) -> str:
+    """"shown" only when the desktop said so; "hidden" otherwise (the default)."""
+    env = os.environ if env is None else env
+    value = str(env.get(MODEL_WINDOWS_ENV) or "").strip().lower()
+    return "shown" if value == "shown" else "hidden"
+
+
+def model_windows_command(script, choice: str, shell: str = "powershell") -> list:
+    """The script's whole command line: one fixed switch, nothing else varies."""
+    switch = "-Show" if choice == "shown" else "-Apply"
+    return [shell, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+            "-File", str(script), switch]
+
+
+def _run_hidden(argv, timeout):
+    """Run one program with no console window; (exit code, output text)."""
+    flags = 0x08000000 if os.name == "nt" else 0          # CREATE_NO_WINDOW
+    done = subprocess.run(argv, capture_output=True, text=True, timeout=timeout,
+                          stdin=subprocess.DEVNULL, creationflags=flags,
+                          encoding="utf-8", errors="replace")
+    return done.returncode, (done.stdout or "") + (done.stderr or "")
+
+
+def apply_model_windows(repo, backend, previous_release=None, *, say=print,
+                        env=None, runner=None, on_windows=None) -> dict:
+    """Bring the two model servers' logon tasks to the owner's choice.
+
+    Returns {"done": bool, "choice": str, "why": str}. Prints at most two
+    `MODEL WINDOWS:` lines: what was asked and what the script said it did.
+    """
+    on_windows = (os.name == "nt") if on_windows is None else on_windows
+    choice = model_windows_choice(env)
+    if not on_windows:
+        return {"done": False, "choice": choice, "why": "not Windows"}
+    script = Path(repo) / HIDE_LANE_SCRIPT_REL
+    if not script.is_file():
+        say(MODEL_WINDOWS_PREFIX + f"NOT DONE: this release has no {HIDE_LANE_SCRIPT_REL}, "
+            "so the model servers' windows were left as they were.")
+        return {"done": False, "choice": choice, "why": "no script"}
+    shell = shutil.which("powershell") or shutil.which("powershell.exe") or "powershell"
+    argv = model_windows_command(script, choice, shell)
+    runner = runner or _run_hidden
+    wanted = ("show their windows (the switch in Settings is on)" if choice == "shown"
+              else "run with no window")
+    try:
+        code, text = runner(argv, MODEL_WINDOWS_TIMEOUT_S)
+    except Exception as exc:               # noqa: BLE001 - never fail the update
+        say(MODEL_WINDOWS_PREFIX + f"NOT DONE: the script could not be run "
+            f"({type(exc).__name__}: {exc}); the model servers' windows were left as "
+            "they were.")
+        return {"done": False, "choice": choice, "why": "could not run"}
+    lines = [line.strip() for line in str(text or "").splitlines() if line.strip()]
+    last = lines[-1] if lines else "(the script printed nothing)"
+    if code == 0:
+        say(MODEL_WINDOWS_PREFIX + f"the model servers should {wanted}. {last}")
+        return {"done": True, "choice": choice, "why": ""}
+    say(MODEL_WINDOWS_PREFIX + f"NOT DONE (the script ended with {code}): {last} "
+        "The backend update itself is unaffected.")
+    return {"done": False, "choice": choice, "why": f"exit {code}"}
 
 
 # ---------------------------------------------------------------------------

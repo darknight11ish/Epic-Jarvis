@@ -259,8 +259,10 @@ def t_a_body_without_the_field_is_exactly_the_old_body():
               code == 202 and len(gate.calls) == 1, (code, gate.calls))
         detail, text = gate.calls[0][1], gate.calls[0][2]
         check("the card's stored detail has exactly today's keys - none added",
-              set(detail) == {"text", "clips", "seconds", "mic", "rounds", "add",
-                              "what"}, set(detail))
+              # "subject" joined 2026-12-13: the fixed marker the card's title
+              # reads, so the card says it is about the owner's voice.
+              set(detail) == {"subject", "text", "clips", "seconds", "mic", "rounds",
+                              "add", "what"}, set(detail))
         check("the card's words are today's words",
               text == E.describe(3, 6.0, "phone", rounds=1, add=False), text)
         staged = at(calls, "voice.training.staged")

@@ -59,7 +59,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * card on the PC and change nothing until it is approved - held on a stale
  * link. Going back to the built-in voice, deleting a voice (after asking
  * here) and turning the better voice OFF happen at once, and always go.
- * How fast Jarvis speaks is the PC's own three choices: no card either way,
+ * How fast Atlas speaks is the PC's own three choices: no card either way,
  * held on a stale link like every change sent to the PC.
  *
  * Adding a voice: either someone reads a sentence this screen SHOWS - and
@@ -545,7 +545,7 @@ private fun AddVoicePlate(
 }
 
 /**
- * "How fast Jarvis speaks": the PC's own choices and words. No card either
+ * "How fast Atlas speaks": the PC's own choices and words. No card either
  * way; held on a stale link, like every change sent to the PC.
  */
 @Composable
