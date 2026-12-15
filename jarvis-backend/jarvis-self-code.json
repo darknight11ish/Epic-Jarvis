@@ -2,8 +2,8 @@
  "schema": 1,
  "repo": "darknight11ish/Epic-Jarvis",
  "public": true,
- "ref": "fd3d920d4b8713f5adaeb23255275a2578a8bc8c",
- "built_at": "2026-12-15T22:05:09+00:00",
+ "ref": "1813ef86d6d626d08273db10c9aca24acf49113d",
+ "built_at": "2026-12-15T22:30:03+00:00",
  "version": "0.2.0",
  "generated_by": "tools/gen_self_code_map.py",
  "about": "A map of Jarvis's own code as it stood at this commit: the major parts, the files each part owns, the module to start reading for each, and the suites and documents that go with it. It names code; it does not hold code and it runs nothing.",
@@ -1092,6 +1092,7 @@
     "jarvis-client/app/src/main/java/com/jarvis/client/call/CallRecordStore.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/call/Chunker.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/data/AbilityTipsPrefs.kt",
+    "jarvis-client/app/src/main/java/com/jarvis/client/data/ActivityPanelMode.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/data/AppControl.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/data/AppControlStore.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/data/AppearanceStore.kt",
@@ -1104,6 +1105,7 @@
     "jarvis-client/app/src/main/java/com/jarvis/client/data/FaceTuning.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/data/FloatingAvatar.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/data/HistoryViewPrefs.kt",
+    "jarvis-client/app/src/main/java/com/jarvis/client/data/LiveLookStore.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/data/MenuPrefs.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/data/ModelsCacheStore.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/data/NavTabsStore.kt",
@@ -1179,6 +1181,7 @@
     "jarvis-client/app/src/main/java/com/jarvis/client/net/AbilityTips.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/net/AboutCard.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/net/ActivityEvent.kt",
+    "jarvis-client/app/src/main/java/com/jarvis/client/net/ActivityPanel.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/net/AlsoOnPhone.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/net/AnimalOptions.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/net/AnswerChoices.kt",
@@ -1401,10 +1404,12 @@
     "jarvis-client/app/src/main/java/com/jarvis/client/service/UpcomingNudge.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/service/WakeResumeNotifier.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/service/WakeWordService.kt",
+    "jarvis-client/app/src/main/java/com/jarvis/client/ui/ActivityPanelView.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/BottomReserve.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/FindAnything.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/Haptics.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/LimitsGroups.kt",
+    "jarvis-client/app/src/main/java/com/jarvis/client/ui/LiveLook.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/MenuPlaces.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/Nav.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/NavTabs.kt",
@@ -1432,6 +1437,7 @@
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/parts/VoicePress.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/AbilityTipsPlate.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/AboutYouPlate.kt",
+    "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/ActivityPanelPlate.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/AnimalOptionsPlate.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/AntislopPlate.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/AppControlPlate.kt",
@@ -1490,6 +1496,7 @@
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/KeptQuietPlate.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/LearningSettingsPlate.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/LimitsPlate.kt",
+    "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/LiveLookSetting.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/LiveScreen.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/LockFilesPlate.kt",
     "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/LookPlate.kt",
@@ -1645,6 +1652,7 @@
     "jarvis-client/app/src/main/res/xml/widget_quicklink_info.xml",
     "jarvis-client/app/src/test/java/com/jarvis/client/AbilityTipsTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/AboutCardTest.kt",
+    "jarvis-client/app/src/test/java/com/jarvis/client/ActivityPanelTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/ActivityTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/AlsoOnPhoneTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/AnimalFeedTest.kt",
@@ -1794,6 +1802,7 @@
     "jarvis-client/app/src/test/java/com/jarvis/client/LiveAudioRouteTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/LiveChipTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/LiveExtrasTest.kt",
+    "jarvis-client/app/src/test/java/com/jarvis/client/LiveLookTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/LiveMicGateTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/LiveRulesTest.kt",
     "jarvis-client/app/src/test/java/com/jarvis/client/LiveSettingsSectionTest.kt",
@@ -2147,7 +2156,7 @@
     "server/jarvis_mobile_ws.py",
     "server/test_jarvis_mobile_ws.py"
    ],
-   "file_count": 1174,
+   "file_count": 1183,
    "key_modules": [
     {
      "path": "backend/jarvis_android_control.py",
@@ -5206,9 +5215,11 @@
     "changelog.d/2026-12-13-workout-coach-ideas.md",
     "changelog.d/2026-12-14-code-box.md",
     "changelog.d/2026-12-14-desktop-updates-without-the-windows-box.md",
+    "changelog.d/2026-12-14-full-screen-live-on-the-phone.md",
     "changelog.d/2026-12-14-habit-offers.md",
     "changelog.d/2026-12-14-hidden-model-windows-and-quiet-jobs-box.md",
     "changelog.d/2026-12-14-learn-mistakes.md",
+    "changelog.d/2026-12-14-live-activity-panel.md",
     "changelog.d/2026-12-14-phone-tidier-and-more-flexible.md",
     "changelog.d/2026-12-14-standing-rules.md",
     "changelog.d/README.md",
@@ -5292,8 +5303,10 @@
     "decisions.d/2026-12-14-atlas-hides-the-model-server-windows.md",
     "decisions.d/2026-12-14-code-box.md",
     "decisions.d/2026-12-14-desktop-updates-per-user.md",
+    "decisions.d/2026-12-14-full-screen-live-on-the-phone.md",
     "decisions.d/2026-12-14-habit-offers.md",
     "decisions.d/2026-12-14-learn-mistakes.md",
+    "decisions.d/2026-12-14-live-activity-panel.md",
     "decisions.d/2026-12-14-phone-tidier-and-more-flexible.md",
     "decisions.d/2026-12-14-standing-rules.md",
     "decisions.d/README.md",
@@ -5836,7 +5849,7 @@
     "field-test-archive/2026-11/WAVE17-DEPLOY-2026-11-11/README-ACCEPTANCE-WAVE17.md",
     "field-test-archive/2026-11/WAVE17-DEPLOY-2026-11-11/ROLLBACK-WAVE17.md"
    ],
-   "file_count": 754,
+   "file_count": 758,
    "key_modules": [],
    "tests": [
     "backend/test_docs_map_generator.py",
@@ -7078,6 +7091,16 @@
  ],
  "recent_commits": [
   {
+   "sha": "1813ef86d6d626d08273db10c9aca24acf49113d",
+   "date": "2026-12-15",
+   "subject": "Phone: full-screen Atlas Live, as a setting (Full screen or Classic) (#2153)"
+  },
+  {
+   "sha": "bec5b425ae889d67c7cc9fc2cdab08e0259cac12",
+   "date": "2026-12-15",
+   "subject": "phone: live activity panel, in the app and over other apps (#2136)"
+  },
+  {
    "sha": "fd3d920d4b8713f5adaeb23255275a2578a8bc8c",
    "date": "2026-12-15",
    "subject": "Learning from mistakes: \"no, I meant\" counts and the playbook check runs overnight by itself (#2151)"
@@ -7166,16 +7189,6 @@
    "sha": "a9df0906e75e737c24c492bade04543e8cc7b846",
    "date": "2026-12-14",
    "subject": "Atlas Live: \"repeat that\" and \"carry on\" after a cut-off (#2113)"
-  },
-  {
-   "sha": "a5986e93dd422299c69c0fa4edf4863a9419ae1b",
-   "date": "2026-12-14",
-   "subject": "Forget one saved fact from chat or Atlas Live, after one card (#2105)"
-  },
-  {
-   "sha": "3c023701bd4f47df055705fc6f5b5db18de4ae74",
-   "date": "2026-12-14",
-   "subject": "Show eight groups of look-alike tools as eight combined tools (#2056)"
   }
  ],
  "top_level": [
@@ -7192,7 +7205,7 @@
   {
    "path": "jarvis-client/",
    "line": "the Android app that talks to the backend, in Kotlin",
-   "files": 1135
+   "files": 1144
   },
   {
    "path": "docs/",
@@ -7215,19 +7228,19 @@
    "files": 222
   },
   {
+   "path": "changelog.d/",
+   "line": "one bullet per pull request, rolled into CHANGELOG.md",
+   "files": 126
+  },
+  {
    "path": "plugins/",
    "line": "drop-in features installed by putting a folder in place",
    "files": 125
   },
   {
-   "path": "changelog.d/",
-   "line": "one bullet per pull request, rolled into CHANGELOG.md",
-   "files": 124
-  },
-  {
    "path": "decisions.d/",
    "line": "one dated decision per pull request, rolled into DECISIONS.md",
-   "files": 85
+   "files": 87
   },
   {
    "path": "jarvis-android/",
@@ -7301,8 +7314,8 @@
   }
  ],
  "coverage": {
-  "tracked_files": 6394,
-  "covered": 5898,
+  "tracked_files": 6407,
+  "covered": 5911,
   "excluded": 496,
   "subsystems": 27
  },
