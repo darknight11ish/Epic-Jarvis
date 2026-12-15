@@ -3080,6 +3080,13 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **The live activity panel is the phone's; the desktop keeps its Floating progress box** (2026-12-14;
+  `docs/JARVIS-API.md`, "Live activity panel on the phone"). The phone's panel shows what Atlas is
+  doing on the PC and phone from the `activity` and `step` events and `GET /api/task`, inside the app
+  and over other apps from the floating face. The desktop already has the "Floating progress box"
+  (Settings -> Appearance), shown in the corner while Atlas works on the same PC it is drawn on, so a
+  second panel there would be a duplicate. No route is added, so `tools/check_parity.py` has nothing
+  new. Reversible: if the owner wants the step list on the PC too, the progress box could gain it.
 - **Voice drafts (record in pieces, play back, write down once) are on the phone only** (2026-12-12;
   step 2 of the Ares-inspired chat ideas). The phone keeps each piece as a clip in memory, lets the
   owner play and remove pieces, and sends ONE combined clip to the PC as `source=dictate` (the route
