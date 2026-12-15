@@ -678,7 +678,13 @@ fun SettingsScreen(
             // catalogue menu id exists for it, and the Live screen's "Live
             // settings" button opens it, so it is always drawn, like Limits.
             if (drawn("live")) item(key = "live") {
-                LimitsSection(canAct = canAct, liveOnly = true)
+                Column {
+                    LimitsSection(canAct = canAct, liveOnly = true)
+                    // "How Live looks" (2026-12-14, the owner's "2A"): full
+                    // screen or classic. Kept on this phone (LiveLookStore).
+                    Gap(12)
+                    LiveLookSetting()
+                }
             }
 
             // Moved whole from Brain's old "Settings" group - see this file's
