@@ -485,10 +485,14 @@ class MenuVisibilityTest {
         // shape again: it backs up THIS phone's settings, so there is no PC
         // switch and no catalogue menu id for it, and hiding the row that
         // restores a wiped phone must not be possible.
+        // "live" (2026-12-14, the owner's "2b") is Limits' shape again: Atlas
+        // Live's own section is the Limits card drawn for the PC's `live_*`
+        // rows, there is no catalogue menu id for it, and the Live screen's
+        // "Live settings" button opens it, so it is always drawn.
         val undecidedS = settingsKeys - MenuPlaces.SETTINGS.keys -
             setOf("menus-hidden", "tail", "jump-list", "limits", "jarvis-notify", "app-control",
                 "files", "protection", "model-lane", "edit-hud", "handsfree", "phone-backup",
-                "on-device-model")
+                "on-device-model", "live")
         assertTrue("Settings items with no decision in MenuPlaces: $undecidedS", undecidedS.isEmpty())
     }
 

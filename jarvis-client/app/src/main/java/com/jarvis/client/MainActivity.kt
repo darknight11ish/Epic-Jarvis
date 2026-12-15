@@ -986,6 +986,8 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // An NFC tag that opened Atlas reads as the app's own action from here on.
+        intent?.let { setIntent(fromNfcTag(it, announce = savedInstanceState == null)) }
         enableEdgeToEdge()
         // Restored BEFORE the first composition, so the sheet is composed on
         // the first frame and its `rememberSaveable` note text is found again.
@@ -1055,20 +1057,42 @@ class MainActivity : FragmentActivity() {
      */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        setIntent(intent)
-        readApprovalIntent(intent)
-        readShareIntent(intent)
-        readVoiceIntent(intent)
-        readLiveIntent(intent)
-        readHandoffIntent(intent)
-        readQuickNoteIntent(intent)
-        readBriefingIntent(intent)
-        readWorkIntent(intent)
-        readCalendarIntent(intent)
-        readLookIntent(intent)
-        readShortcutQuestionIntent(intent)
-        readResumeListeningIntent(intent)
-        readTileSettingsIntent(intent)
+        val incoming = fromNfcTag(intent)
+        setIntent(incoming)
+        readApprovalIntent(incoming)
+        readShareIntent(incoming)
+        readVoiceIntent(incoming)
+        readLiveIntent(incoming)
+        readHandoffIntent(incoming)
+        readQuickNoteIntent(incoming)
+        readBriefingIntent(incoming)
+        readWorkIntent(incoming)
+        readCalendarIntent(incoming)
+        readLookIntent(incoming)
+        readShortcutQuestionIntent(incoming)
+        readResumeListeningIntent(incoming)
+        readTileSettingsIntent(incoming)
+    }
+
+    /**
+     * An NFC tag holding `atlas://do/<name>` ([AtlasTriggers]), turned into the
+     * app's own action for that name - the same one a shortcut or the widget
+     * sends, and never one that needs this app's proof, so Live only opens its
+     * screen. Any other intent comes back unchanged. A tag Atlas does not know
+     * becomes a plain open of the app, with one line saying nothing happened.
+     * Nothing else is read from the tag.
+     */
+    private fun fromNfcTag(intent: Intent, announce: Boolean = true): Intent {
+        if (intent.action != android.nfc.NfcAdapter.ACTION_NDEF_DISCOVERED) return intent
+        val replay = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY
+        val action = AtlasTriggers.actionFor(intent.dataString)
+        if (action == null) {
+            if (announce && replay == 0) {
+                runCatching { android.widget.Toast.makeText(this, AtlasTriggers.UNKNOWN, android.widget.Toast.LENGTH_LONG).show() }
+            }
+            return Intent(this, MainActivity::class.java).addFlags(replay)
+        }
+        return Intent(this, MainActivity::class.java).setAction(action).addFlags(replay)
     }
 
     /**
@@ -1295,6 +1319,7 @@ class MainActivity : FragmentActivity() {
         val wakeWord by voice.wakeWord.collectAsState()
         val phoneListening by WakeWordService.state.collectAsState()
         val interruptChoice by JarvisRuntime.settings.interrupt.collectAsState()
+        val bargeStyleChoice by JarvisRuntime.settings.liveBargeStyle.collectAsState()
         val oneMomentOn by JarvisRuntime.settings.oneMoment.collectAsState()
         val wakeAwayOn by JarvisRuntime.settings.wakeAway.collectAsState()
         val heardSoundOn by JarvisRuntime.settings.heardSound.collectAsState()
@@ -1394,6 +1419,10 @@ class MainActivity : FragmentActivity() {
             // A setting on this phone only: it changes when the phone listens,
             // never what the desktop allows.
             onInterrupt = { v -> JarvisRuntime.settings.setInterrupt(v) },
+            // Also this phone's own: pause at once or lower the voice when
+            // someone talks over Atlas in Live (LiveRules.BARGE_STYLE).
+            bargeStyle = bargeStyleChoice,
+            onBargeStyle = { v -> JarvisRuntime.settings.setLiveBargeStyle(v) },
             // Also this phone's own: whether "One moment." is played when a tool
             // starts during a spoken question.
             oneMoment = oneMomentOn,
@@ -3962,6 +3991,15 @@ class MainActivity : FragmentActivity() {
                         // "Jarvis Live didn't start: it needs your voice
                         // trained first - Settings, then Train my voice."
                         onTrainVoice = { nav.go(Screen.VOICE) },
+                        // "Live settings" (2026-12-14): Settings at Atlas Live's
+                        // own section (the owner's "2b"). That row is always
+                        // drawn - it has no menu to hide it - so nothing needs
+                        // showing for the visit; back comes back to Live.
+                        onOpenLiveSettings = {
+                            pendingSection = "live"
+                            pendingSectionScreen = Screen.SETTINGS.name
+                            nav.go(Screen.SETTINGS)
+                        },
                         // The face the owner asked for on 2026-10-13 ("when i
                         // start jarvis live, i dont see the face of jarvis ...
                         // should be the largest part of my phone screen").

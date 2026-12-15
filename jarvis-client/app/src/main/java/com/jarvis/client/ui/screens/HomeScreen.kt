@@ -2564,62 +2564,90 @@ private fun NavRow(state: HomeState, actions: HomeActions) {
     // from navigation by a rule, Brain gets a real button, "Look"
     // becomes "Appearance" - and since 2026-11-02 the row carries Reminders
     // instead, because Appearance is Settings-only. Every destination is
-    // weighted the same, so the row balances regardless of phone width. All
-    // six are always shown: not one of them is a hideable menu, which is why
-    // this row reads no `menus.shows(...)` at all.
+    // weighted the same, so the row balances regardless of phone width. Not
+    // one of them is a hideable menu, which is why this row reads no
+    // `menus.shows(...)` at all.
+    // Which buttons, and in what order, since 2026-12-14: the owner's own
+    // pick in Appearance -> Home -> "Buttons on the tabs row" (NavTabs). The default
+    // is exactly the six below in this order, so the row is unchanged until
+    // the owner changes it. Settings is always one of them (NavTabs.ALWAYS),
+    // and fewer buttons share the same width, so each gets wider.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) { com.jarvis.client.data.NavTabsStore.load(context) }
+    val tabs by com.jarvis.client.data.NavTabsStore.tabs.collectAsState()
     Column(Modifier.fillMaxWidth().background(chrome.surface1)) {
         Rule()
         Row(Modifier.fillMaxWidth()) {
-            NavItem(
-                icon = { MindIcon(chrome.textMid) },
-                label = "Brain",
-                onClick = actions.onOpenBrain,
-                modifier = Modifier.weight(1f),
-            )
-            NavItem(
-                icon = { InboxIcon(if (state.attention.pending > 0) chrome.warnInk else chrome.textMid) },
-                label = if (state.attention.pending > 0) "Jobs · ${state.attention.pending}" else "Jobs",
-                color = if (state.attention.pending > 0) chrome.warnInk else chrome.textMid,
-                onClick = actions.onOpenInbox,
-                modifier = Modifier.weight(1f),
-            )
-            NavItem(
-                icon = { LiveIcon(chrome.textMid) },
-                label = "Live",
-                onClick = actions.onOpenLive,
-                modifier = Modifier.weight(1f),
-            )
-            // Reminders, where Appearance's button was until 2026-11-02 (the
-            // owner asked for Appearance to be Settings-only and this button
-            // in its place). It opens the phone's OWN Reminders screen since
-            // the owner's second ask that day - "I want a custom reminders
-            // screen ... I also want another option within the reminders that
-            // includes a daily to-do list" - which has the reminders and the
-            // daily to-do list inside it (ui/screens/RemindersScreen.kt).
-            // Nothing here is a hideable menu, so the button is always drawn
-            // rather than gated on a menu switch.
-            NavItem(
-                icon = { RemindersIcon(chrome.textMid) },
-                label = "Reminders",
-                onClick = actions.onOpenReminders,
-                modifier = Modifier.weight(1f),
-            )
-            // Settings, in the same shape as its neighbours (2026-10-08): one
-            // tap from Home instead of three and a scroll. Always shown -
-            // Settings is never hideable, and its own row is where the owner
-            // reaches everything the phone can change, Appearance included.
-            NavItem(
-                icon = { SettingsIcon(chrome.textMid) },
-                label = "Settings",
-                onClick = actions.onOpenSettings,
-                modifier = Modifier.weight(1f),
-            )
-            NavItem(
-                icon = { HelpIcon(chrome.textMid) },
-                label = "Help",
-                onClick = actions.onOpenFaq,
-                modifier = Modifier.weight(1f),
-            )
+            for (tab in tabs) {
+                when (tab) {
+                    com.jarvis.client.ui.NavTabs.BRAIN -> {
+                        NavItem(
+                            icon = { MindIcon(chrome.textMid) },
+                            label = "Brain",
+                            onClick = actions.onOpenBrain,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    com.jarvis.client.ui.NavTabs.JOBS -> {
+                        NavItem(
+                            icon = { InboxIcon(if (state.attention.pending > 0) chrome.warnInk else chrome.textMid) },
+                            label = if (state.attention.pending > 0) "Jobs · ${state.attention.pending}" else "Jobs",
+                            color = if (state.attention.pending > 0) chrome.warnInk else chrome.textMid,
+                            onClick = actions.onOpenInbox,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    com.jarvis.client.ui.NavTabs.LIVE -> {
+                        NavItem(
+                            icon = { LiveIcon(chrome.textMid) },
+                            label = "Live",
+                            onClick = actions.onOpenLive,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    com.jarvis.client.ui.NavTabs.REMINDERS -> {
+                        // Reminders, where Appearance's button was until 2026-11-02 (the
+                        // owner asked for Appearance to be Settings-only and this button
+                        // in its place). It opens the phone's OWN Reminders screen since
+                        // the owner's second ask that day - "I want a custom reminders
+                        // screen ... I also want another option within the reminders that
+                        // includes a daily to-do list" - which has the reminders and the
+                        // daily to-do list inside it (ui/screens/RemindersScreen.kt).
+                        // Nothing here is a hideable menu, so the button is not gated
+                        // on a menu switch; only the owner's own "Buttons on the
+                        // tabs row" pick can take it off.
+                        NavItem(
+                            icon = { RemindersIcon(chrome.textMid) },
+                            label = "Reminders",
+                            onClick = actions.onOpenReminders,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    com.jarvis.client.ui.NavTabs.SETTINGS -> {
+                        // Settings, in the same shape as its neighbours (2026-10-08): one
+                        // tap from Home instead of three and a scroll. Always shown -
+                        // Settings is never hideable, and its own row is where the owner
+                        // reaches everything the phone can change, Appearance included.
+                        NavItem(
+                            icon = { SettingsIcon(chrome.textMid) },
+                            label = "Settings",
+                            onClick = actions.onOpenSettings,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    com.jarvis.client.ui.NavTabs.HELP -> {
+                        NavItem(
+                            icon = { HelpIcon(chrome.textMid) },
+                            label = "Help",
+                            onClick = actions.onOpenFaq,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    // An id this app does not draw is never saved (NavTabs.clean),
+                    // so there is nothing else to draw.
+                    else -> Unit
+                }
+            }
         }
     }
 }

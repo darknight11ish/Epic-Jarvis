@@ -794,7 +794,13 @@ fun BrainScreen(
                     if (privateHidden) {
                         HiddenSection(AboutCard.TITLE, busy = showPrivateBusy, onShow = onShowPrivate)
                     } else {
-                        AboutYouSection(canAct = canAct)
+                        // "Kept quiet" (2026-12-13; KeptQuietPlate.kt), where
+                        // "Don't bring this up" is switched back off, right
+                        // under the card. One Column, so the two stack.
+                        Column {
+                            AboutYouSection(canAct = canAct)
+                            KeptQuietSection(canAct = canAct)
+                        }
                     }
                 }
                 // Topics (the owner's request of 2026-09-30; TopicsPlate.kt, docs/

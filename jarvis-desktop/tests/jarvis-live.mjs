@@ -126,6 +126,26 @@ await check(`what to do with the PC's answer: all ${T.reply.length} cases, both 
   }
 });
 
+// 2026-12-12: the desktop half of Live's spoken "could not answer" line. The
+// PC sends its fixed sentence only while its switch is on; the bar says it
+// only for a Live voice turn that ended with nothing said and nothing
+// answered - the phone's rule (VoiceSession.kt).
+const FAIL = "Sorry, I couldn't get an answer. Try again in a moment.";
+await check("the could-not-answer line: read in both shapes, said only when nothing came back", () => {
+  assert.equal(R.liveFailSay({ live_fail_say: FAIL }), FAIL);
+  assert.equal(R.liveFailSay({ liveFailSay: ` ${FAIL} ` }), FAIL);
+  assert.equal(R.liveFailSay({}), "", "switch off or an older PC: nothing");
+  assert.equal(R.liveFailSay(null), "");
+  const quiet = { failSay: FAIL, liveTurn: true };
+  assert.equal(R.liveFailLine(quiet), FAIL, "a Live turn, nothing said, nothing back");
+  assert.equal(R.liveFailLine({ ...quiet, failSay: "" }), "", "the switch is off");
+  for (const why of ["sideTalk", "stopped", "muted", "sounded", "answered", "waiting"]) {
+    assert.equal(R.liveFailLine({ ...quiet, [why]: true }), "", why);
+  }
+  assert.equal(R.liveFailLine({ ...quiet, liveTurn: false }), "", "not a Live voice turn");
+  assert.equal(R.liveFailLine(), "");
+});
+
 await check(`the fixed line when the session changes by itself: all ${T.transition.length} cases`, () => {
   for (const c of T.transition) {
     assert.equal(R.liveTransition(S[c.before], S[c.after], c.me), c.want, c.name);
@@ -143,8 +163,12 @@ await check("side talk: the marker only, and speech waits while it could be it",
   for (const c of T.side_talk_partial) assert.equal(R.couldBeSideTalk(c.partial), c.hold, c.partial);
 });
 
-await check("interrupting ducks first, and a second thought joins the question", () => {
-  for (const c of T.barge) assert.equal(R.liveBarge(c.event), c.want, c.event);
+await check("interrupting pauses (or ducks) first, and a second thought joins the question", () => {
+  for (const c of T.barge) {
+    assert.equal(R.liveBarge(c.event, c.style), c.want, `${c.event} / ${c.style}`);
+  }
+  // No setting given: pause at once (the owner's answer of 2026-12-13).
+  assert.equal(R.liveBarge("onset"), "pause");
   for (const c of T.fold) assert.equal(R.liveFold(c.previous, c.new, c.sounded), c.want);
 });
 
@@ -156,6 +180,28 @@ await check(`the camera switch: never on the PC, off until the PC says ready (${
 await check(`"Live is on your PC - move it here?", and which cards hold Live (${T.card_in_session.length} cases)`, () => {
   for (const c of T.move) assert.equal(R.moveWords(c.device), c.want, c.device);
   for (const c of T.card_in_session) assert.equal(R.cardInSession(c.created, S[c.status]), c.want, c.name);
+});
+
+await check("talking over Atlas in Live: the phone's words, kept per PC, pause unless lower", () => {
+  assert.equal(R.BARGE_TITLE, T.barge_title);
+  assert.deepEqual(R.BARGE_STYLE.map((c) => ({ ...c })), T.barge_style);
+  const kept = new Map();
+  const storage = { getItem: (k) => (kept.has(k) ? kept.get(k) : null), setItem: (k, v) => kept.set(k, v) };
+  assert.equal(R.loadBargeStyle(storage), "pause", "never chosen: pause at once");
+  assert.equal(R.saveBargeStyle("lower", storage), true);
+  assert.equal(R.loadBargeStyle(storage), "lower");
+  R.saveBargeStyle("anything", storage);
+  assert.equal(R.loadBargeStyle(storage), "pause", "an odd value is stored as pause");
+  kept.set(R.BARGE_STYLE_KEY, "garbage");
+  assert.equal(R.loadBargeStyle(storage), "pause");
+  assert.equal(R.loadBargeStyle(null), "pause");
+  const broken = { getItem: () => { throw new Error("x"); }, setItem: () => { throw new Error("x"); } };
+  assert.equal(R.loadBargeStyle(broken), "pause");
+  assert.equal(R.saveBargeStyle("lower", broken), false);
+  const html = readFileSync(new URL("../src/settings.html", import.meta.url), "utf8");
+  assert.ok(html.includes('id="voice-barge-style"'), "Settings shows the choice");
+  assert.ok(html.indexOf('id="voice-barge-style"') > html.indexOf('id="voice-interrupt"'),
+    "it sits under Interrupting Atlas");
 });
 
 await check(`the one interrupt setting: every carry-over case (${T.interrupt_choice.length})`, () => {
@@ -478,6 +524,26 @@ if (K) {
     assert.equal((await page.textContent("#jarvis-live-detail")).trim(), R.SEEN.short);
     assert.equal((await chats(page)).length, 0, "nothing sent to the model");
     await page.close();
+  });
+
+  await check("Live could not get an answer: the PC's fixed line is said once, and only with its switch on", async () => {
+    const page = await bar([[]]);
+    await hear(page, { ...HEARD, text: "what time is it", liveFailSay: FAIL });
+    await page.waitForTimeout(500);
+    assert.equal((await chats(page)).length, 1, "the question was sent");
+    assert.deepEqual(await speakCalls(page), [FAIL]);
+    await page.close();
+    const off = await bar([[]]);
+    await hear(off, { ...HEARD, text: "what time is it" });
+    await off.waitForTimeout(500);
+    assert.deepEqual(await speakCalls(off), [], "switch off: silent, as before");
+    await off.close();
+    const answered = await bar([[delta("It is three o'clock.")]]);
+    await hear(answered, { ...HEARD, text: "what time is it", liveFailSay: FAIL });
+    await answered.waitForTimeout(500);
+    assert.deepEqual(await speakCalls(answered), ["It is three o'clock."], "an answer is never followed by it");
+    assert.deepEqual(answered.__errors, []);
+    await answered.close();
   });
 
   await check("someone else, or too short and someone else: nothing said, nothing sent", async () => {
