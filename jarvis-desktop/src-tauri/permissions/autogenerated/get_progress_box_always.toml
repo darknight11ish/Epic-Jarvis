@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-get-progress-box-always"
+description = "Enables the get_progress_box_always command without any pre-configured scope."
+commands.allow = ["get_progress_box_always"]
+
+[[permission]]
+identifier = "deny-get-progress-box-always"
+description = "Denies the get_progress_box_always command without any pre-configured scope."
+commands.deny = ["get_progress_box_always"]
