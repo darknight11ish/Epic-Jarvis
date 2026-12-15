@@ -83,6 +83,11 @@ fw.action_tier = lambda action: TIER.get(action, "ask")
 sys.modules["jarvis_framework"] = fw
 os.environ["OPENJARVIS_CONFIG_DIR"] = str(_TMP)
 os.environ["JARVIS_CONFIG_DIR"] = str(_TMP)
+# The locked box (jarvis_code_box.py, 2026-12-14) is turned OFF for this
+# suite, so its builds are the plain ones it has always pinned and no real
+# `docker` is ever asked anything. The boxed path is proved by
+# backend/test_code_box.py, against a fake Docker.
+(_TMP / "code-box.json").write_text('{"mode": "off"}', encoding="utf-8")
 
 _NET = []
 _real_connect = socket.socket.connect

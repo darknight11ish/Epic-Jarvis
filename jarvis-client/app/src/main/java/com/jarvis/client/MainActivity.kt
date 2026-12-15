@@ -1319,6 +1319,7 @@ class MainActivity : FragmentActivity() {
         val wakeWord by voice.wakeWord.collectAsState()
         val phoneListening by WakeWordService.state.collectAsState()
         val interruptChoice by JarvisRuntime.settings.interrupt.collectAsState()
+        val bargeStyleChoice by JarvisRuntime.settings.liveBargeStyle.collectAsState()
         val oneMomentOn by JarvisRuntime.settings.oneMoment.collectAsState()
         val wakeAwayOn by JarvisRuntime.settings.wakeAway.collectAsState()
         val heardSoundOn by JarvisRuntime.settings.heardSound.collectAsState()
@@ -1418,6 +1419,10 @@ class MainActivity : FragmentActivity() {
             // A setting on this phone only: it changes when the phone listens,
             // never what the desktop allows.
             onInterrupt = { v -> JarvisRuntime.settings.setInterrupt(v) },
+            // Also this phone's own: pause at once or lower the voice when
+            // someone talks over Atlas in Live (LiveRules.BARGE_STYLE).
+            bargeStyle = bargeStyleChoice,
+            onBargeStyle = { v -> JarvisRuntime.settings.setLiveBargeStyle(v) },
             // Also this phone's own: whether "One moment." is played when a tool
             // starts during a spoken question.
             oneMoment = oneMomentOn,
@@ -3987,6 +3992,15 @@ class MainActivity : FragmentActivity() {
                         // "Jarvis Live didn't start: it needs your voice
                         // trained first - Settings, then Train my voice."
                         onTrainVoice = { nav.go(Screen.VOICE) },
+                        // "Live settings" (2026-12-14): Settings at Atlas Live's
+                        // own section (the owner's "2b"). That row is always
+                        // drawn - it has no menu to hide it - so nothing needs
+                        // showing for the visit; back comes back to Live.
+                        onOpenLiveSettings = {
+                            pendingSection = "live"
+                            pendingSectionScreen = Screen.SETTINGS.name
+                            nav.go(Screen.SETTINGS)
+                        },
                         // The face the owner asked for on 2026-10-13 ("when i
                         // start jarvis live, i dont see the face of jarvis ...
                         // should be the largest part of my phone screen").
@@ -5212,6 +5226,19 @@ class MainActivity : FragmentActivity() {
                     }
                 }
             }
+            // The live activity panel (ui/ActivityPanelView.kt): a small pill at
+            // the top while Atlas works, and the panel it opens. Drawn last so it
+            // sits above the screen, and outside NavScreens so a screen change
+            // never draws two. Outside the pill and the panel, touches pass
+            // through. Opening a card from it is the same path as the line above.
+            com.jarvis.client.ui.ActivityPanelHost(
+                pending = pending,
+                onOpenCard = { id ->
+                    nav.resetTo(Screen.HOME)
+                    focusApproval.value = id
+                    scope.launch { JarvisRuntime.refreshPending() }
+                },
+            )
         }
     }
 

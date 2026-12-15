@@ -760,6 +760,49 @@ object JarvisRuntime {
     }
 
     /**
+     * The live activity panel's feed ([com.jarvis.client.net.ActivityPanel],
+     * the owner's request of 2026-12-14): the device steps the `activity`
+     * sentence names and the tool loop's `step` events, as entries, newest
+     * last. In memory only, at most [com.jarvis.client.net.ActivityPanel.KEEP];
+     * step numbers and tool names only, never what a screen or a tool held.
+     */
+    private val _panelLog = MutableStateFlow<List<com.jarvis.client.net.ActivityPanel.Entry>>(emptyList())
+    val panelLog: StateFlow<List<com.jarvis.client.net.ActivityPanel.Entry>> = _panelLog.asStateFlow()
+
+    /** The current (or last) run, from busy to quiet, for the panel's chip. */
+    private val _panelRun = MutableStateFlow<com.jarvis.client.net.ActivityPanel.Run?>(null)
+    val panelRun: StateFlow<com.jarvis.client.net.ActivityPanel.Run?> = _panelRun.asStateFlow()
+
+    /**
+     * Every item of `GET /api/task`'s `now` list, read on the same beat and by
+     * the same request as [presetLoading] - no second read. Cleared whenever
+     * the link drops or goes stale, so an old reading is never shown.
+     */
+    private val _taskNow = MutableStateFlow<List<com.jarvis.client.net.ActivityPanel.NowItem>>(emptyList())
+    val taskNow: StateFlow<List<com.jarvis.client.net.ActivityPanel.NowItem>> = _taskNow.asStateFlow()
+
+    private fun notePanel(entry: com.jarvis.client.net.ActivityPanel.Entry?) {
+        if (entry == null) return
+        _panelLog.update { com.jarvis.client.net.ActivityPanel.append(it, entry) }
+    }
+
+    /** The panel's Clear. Only this phone's copy; nothing is sent. */
+    fun clearPanel() {
+        _panelLog.value = emptyList()
+    }
+
+    /**
+     * The panel's Stop: [stopEverything], and the chip says Stopped rather
+     * than Done once the PC goes quiet. Never gated on a stale link - Stop
+     * only ever makes Atlas do less.
+     */
+    suspend fun stopFromPanel(): ApiResult<JsonObject> {
+        // Only a run that is still going is marked; a Done one stays Done.
+        _panelRun.update { r -> if (r != null && r.endedMs == null) r.copy(stopped = true) else r }
+        return stopEverything()
+    }
+
+    /**
      * `/api/models`, or null when this backend does not offer the capability,
      * has not been asked yet, or the most recent read failed. Switching
      * between models the desktop already has was allowed onto the phone on
@@ -914,12 +957,13 @@ object JarvisRuntime {
     suspend fun refreshPresetLoading() {
         if (_link.value != LinkState.CONNECTED || _stale.value) {
             _presetLoading.value = null
+            _taskNow.value = emptyList()
             return
         }
-        _presetLoading.value = when (val got = api.taskNow()) {
-            is ApiResult.Ok -> PresetLoading.parse(got.value)
-            else -> null
-        }
+        val got = api.taskNow()
+        _presetLoading.value = (got as? ApiResult.Ok)?.let { PresetLoading.parse(it.value) }
+        // The live activity panel reads the whole list from the same answer.
+        _taskNow.value = com.jarvis.client.net.ActivityPanel.parseNow((got as? ApiResult.Ok)?.value)
     }
 
     /**
@@ -1395,6 +1439,7 @@ object JarvisRuntime {
             // used to hide them for good); every reply that is about Live,
             // not a question; and the first sound of a Live answer.
             liveOn = { liveOnHere() },
+            bargeStyle = { clientSettings.liveBargeStyle.value },
             cardShown = { liveCardHolds() },
             onLive = { heard -> onLiveReply(heard) },
             onLiveSound = { liveAnswerSounded() },
@@ -1555,10 +1600,21 @@ object JarvisRuntime {
         // line nobody could see, and a phone radio that never got to rest.
         // Out of sight the line is cleared (an old reading is never shown);
         // back in sight it is read again at once.
+        //
+        // The live activity panel's run is tracked beside it: from when the PC
+        // says it is busy to when it goes quiet again (ActivityPanel.nextRun).
+        scope.launch {
+            _activity.collect { a ->
+                _panelRun.update {
+                    com.jarvis.client.net.ActivityPanel.nextRun(it, a, System.currentTimeMillis())
+                }
+            }
+        }
         scope.launch {
             _inSight.collectLatest { seen ->
                 if (!seen) {
                     _presetLoading.value = null
+                    _taskNow.value = emptyList()
                     return@collectLatest
                 }
                 while (true) {
@@ -2389,6 +2445,13 @@ object JarvisRuntime {
                 // `value.detail`, where the bus puts it - see ActivityEvent.
                 // This read `activity_detail`, which no backend sends.
                 _activityDetail.value = ActivityEvent.detail(event.data, ACTIVITY_DETAIL_MAX)
+                // A device step ("Step 2/5: a click on the phone") is one line
+                // of the live activity panel.
+                notePanel(
+                    com.jarvis.client.net.ActivityPanel.fromActivity(
+                        _activityDetail.value, System.currentTimeMillis(),
+                    ),
+                )
                 // A chatbot conversation has no event of its own; its progress
                 // rides on this line ("Talking to Gemini: message 3 of 5.").
                 // Start watching it - even one started on the desktop - so the
@@ -2537,6 +2600,7 @@ object JarvisRuntime {
                     com.jarvis.client.net.Steps.text(event.data),
                 )
                 _steps.update { com.jarvis.client.net.Steps.append(it, line) }
+                notePanel(com.jarvis.client.net.ActivityPanel.fromStep(event.data, System.currentTimeMillis()))
             }
             // A serious moment starts or ends (section 38.1): one boolean,
             // never a word. A second true while one is open just restarts
@@ -2664,6 +2728,11 @@ object JarvisRuntime {
             // running, whereas the activity event above is authoritative.
             s.activityDetail?.takeIf { it.isNotBlank() }?.let {
                 _activityDetail.value = it.take(ACTIVITY_DETAIL_MAX)
+                notePanel(
+                    com.jarvis.client.net.ActivityPanel.fromActivity(
+                        _activityDetail.value, System.currentTimeMillis(),
+                    ),
+                )
             }
             // Idle means no step is running, whatever the last event said.
             if (_activity.value == Activity.IDLE) _activityDetail.value = null

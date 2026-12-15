@@ -1404,6 +1404,21 @@ def _todo_section(sched, now: float) -> dict:
     return _section("todo", "To-do list", "ok", summary, items)
 
 
+def _lessons_section(now: float) -> Optional[dict]:
+    """"Lessons from your corrections" (jarvis_learn_mistakes, 2026-12-14): how
+    many new playbook lessons wait for the owner's Keep, and what last night's
+    automatic check found. Counts only, never the lessons' words. None when
+    there is nothing to say or the module is missing."""
+    try:
+        import jarvis_learn_mistakes as LM
+        got = LM.briefing_section(now)
+    except Exception:
+        return None
+    if not got:
+        return None
+    return _section(got["key"], got["title"], "ok", got["summary"], got["items"])
+
+
 MAX_GOAL_ITEMS = 3
 
 
@@ -1437,6 +1452,23 @@ def _goals_section(now: float, cal_lines: Optional[list] = None,
     if stalled:
         summary += f" {stalled} with no movement lately."
     return _section("goals", "Goals", "ok", summary, items)
+
+
+def _habit_offers_section(now: float) -> Optional[dict]:
+    """"Ideas from your habits" (jarvis_habit_offers.py, 2026-12-14): an open
+    offer to make something the owner keeps asking for a default, with the
+    sentence to answer it. None when there is none or the module is absent -
+    so the briefing is exactly as before."""
+    try:
+        import jarvis_habit_offers as HO
+        sec = HO.briefing_section(now)
+    except Exception:                       # noqa: BLE001 - absent or unreadable: left out
+        return None
+    if not isinstance(sec, dict):
+        return None
+    return _section("habit_offers", sec.get("title") or "Ideas from your habits", "ok",
+                    _clean(sec.get("summary") or "", 400),
+                    [_clean(x) for x in (sec.get("items") or [])])
 
 
 def _learned_week_section(now: float) -> Optional[dict]:
@@ -1603,6 +1635,9 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
     goals_sec = _goals_section(now, goal_cal, goal_todo)
     if goals_sec is not None:
         sections.append(goals_sec)
+    offers = _habit_offers_section(now)
+    if offers is not None:
+        sections.append(offers)
     learned = _learned_week_section(now)
     if learned is not None:
         sections.append(learned)
@@ -1617,6 +1652,9 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
     quiet = _quiet_section(quiet_rows)
     if quiet is not None:
         sections.append(quiet)
+    lessons = _lessons_section(now)
+    if lessons is not None:
+        sections.append(lessons)
     approvals_n = 0
     for s in sections:
         if s.get("key") == "approvals" and s.get("state") == "ok":

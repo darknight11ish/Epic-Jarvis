@@ -79,6 +79,14 @@ WHAT RUNS WHERE, AND WHAT EACH CARD SAYS
     downloads the Gradle distribution and the Android Gradle plugin from the
     internet. Nothing of the owner's is sent: a download is a GET with no
     body.
+    SINCE 2026-12-14 (the owner's choice: "when Atlas writes and runs its own
+    code or builds an app for you, do it inside a box"), the build runs inside
+    the locked box of `jarvis_code_box.py` whenever that box is ready: a
+    throwaway container that sees ONLY the task's copy, has NO network and NO
+    extra powers, and builds offline from the toolchain the box was prepared
+    with. The card then says so instead of "your own Windows permissions".
+    When the box is not ready the build runs as above and the card says why
+    and how to prepare it - or, in the owner's "box_only" mode, is refused.
   * Installing: ONE card, `app_install_android`, tier "ask", RISKY (it
     changes what is on the phone, and there is no uninstall button here).
     The card carries the exact `adb` command, the exact APK file and its
@@ -1488,11 +1496,18 @@ class CommandPlan:
     app_kind: str = WEBVIEW
     title: str = ""
     screens: int = 0
+    #: Whether this build runs inside the locked box (jarvis_code_box.py, the
+    #: owner's choice of 2026-12-14), and that run's box name - so the command
+    #: the yes runs is rebuilt exactly, and a run past its time limit can be
+    #: stopped. Decided once, before the card, and never changed after it.
+    boxed: bool = False
+    box_name: str = ""
 
     def detail(self) -> dict:
         return {"project": self.project, "task": self.task,
                 "command": _shown(self.argv), "cwd": str(self.cwd),
-                "app_kind": self.app_kind, "screens": self.screens}
+                "app_kind": self.app_kind, "screens": self.screens,
+                "boxed": self.boxed}
 
 
 def _shown(argv) -> str:
@@ -1509,6 +1524,31 @@ def build_command(tdir: Path) -> list:
     """THE build command. One function, one place, so a test can pin it."""
     exe = Path(tdir) / ("gradlew.bat" if WINDOWS else "gradlew")
     return [str(exe), GRADLE_TASK]
+
+
+def _box():
+    """The locked box (jarvis_code_box.py), or None on a backend that does not
+    have it yet - which then builds exactly as it did before, and says so."""
+    try:
+        import jarvis_code_box
+        return jarvis_code_box
+    except Exception:
+        return None
+
+
+def expected_command(plan) -> list:
+    """The one command a yes may run for this plan: the boxed command when the
+    plan was decided boxed, else the plain one. Rebuilt from the plan's own
+    folder and box name, never read back from the argv a caller hands in."""
+    if plan.boxed:
+        box = _box()
+        if box is None:
+            return []
+        try:
+            return box.android_argv(plan.tdir, plan.box_name)
+        except box.BoxRefused:
+            return []
+    return build_command(plan.tdir)
 
 
 def _screens_words(count: int) -> str:
@@ -1549,7 +1589,22 @@ def plan_build(name: str, task: str) -> CommandPlan:
             return plan
         plan.title = spec["name"]
         plan.screens = len(spec["screens"])
-    plan.argv = build_command(plan.tdir)
+    # The locked box (the owner's choice of 2026-12-14): decided HERE, once,
+    # so the card names what will really run.
+    box = _box()
+    box_line = ""
+    if box is not None:
+        choice = box.android_choice(plan.tdir)
+        if choice.refused:
+            plan.refused = choice.refused
+            return plan
+        if choice.boxed:
+            plan.boxed, plan.box_name = True, choice.name
+        box_line = choice.line
+    plan.argv = expected_command(plan)
+    if not plan.argv:
+        plan.refused = "the locked box could not be set up for this task"
+        return plan
     plan.apk = plan.tdir / APK_REL
     if plan.app_kind == NATIVE:
         first = (f'Build the Android app "{plan.title}" - native screens: '
@@ -1557,6 +1612,16 @@ def plan_build(name: str, task: str) -> CommandPlan:
                  "Android views and not a web page, in this task's copy:\n")
     else:
         first = f'Build the Android app "{name}" in this task\'s copy:\n'
+    if plan.boxed:
+        plan.says = first + (
+            f"  command: {_shown(plan.argv)}\n"
+            f"  folder:  {plan.tdir}\n\n"
+            "This runs Gradle, which runs other people's build code, so it asks every "
+            f"time. {box_line}\n\n"
+            f"The app it makes is at: {APK_REL}\n"
+            "Nothing is installed on your phone by this card - that is a second card."
+        )
+        return plan
     plan.says = first + (
         f"  command: {_shown(plan.argv)}\n"
         f"  folder:  {plan.tdir}\n"
@@ -1568,7 +1633,8 @@ def plan_build(name: str, task: str) -> CommandPlan:
         "services.gradle.org, dl.google.com and repo.maven.apache.org - that is a "
         "download, so nothing of yours is sent anywhere. Later builds reuse what is "
         "already in your Gradle folder.\n\n"
-        f"The app it makes is at: {APK_REL}\n"
+        + (f"{box_line}\n\n" if box_line else "")
+        + f"The app it makes is at: {APK_REL}\n"
         "Nothing is installed on your phone by this card - that is a second card."
     )
     return plan
@@ -1630,21 +1696,42 @@ def run_build(plan: CommandPlan, approved: bool = False) -> dict:
         return {"ok": False, "error": "not approved", "why": "not_approved"}
     if plan.refused:
         return {"ok": False, "error": plan.refused, "why": "plan_refused"}
-    if plan.argv != build_command(plan.tdir):
+    expected = expected_command(plan)
+    if not expected or plan.argv != expected:
         return {"ok": False, "error": "that is not the build command", "why": "wrong_build"}
     log = plan.tdir / BUILD_LOG_REL
+    box = _box() if plan.boxed else None
+    if plan.boxed:
+        if box is None:
+            return {"ok": False, "error": "the locked box is gone from this PC's Atlas",
+                    "why": "wrong_build"}
+        # What was approved is what runs: a box that stopped being ready after
+        # the card is a refusal, never a quiet build outside it.
+        ready = box.readiness()
+        if not ready.ready:
+            return {"ok": False, "why": "box_not_ready",
+                    "error": f"the locked box is not ready any more ({ready.why}), so "
+                             "nothing was built"}
+    env = box._env() if box is not None else build_env()
     with _S_ONE:
-        code, log = _run(plan.argv, plan.cwd, build_env(), plan.seconds, log)
+        code, log = _run(plan.argv, plan.cwd, env, plan.seconds, log)
     tail = _tail(log)
     apk = plan.tdir / APK_REL
     if code == -1:
+        if box is not None:
+            box.stop(plan.box_name)
         return {"ok": False, "why": "timed_out", "log": tail,
                 "error": f"the build took longer than {int(plan.seconds / 60)} minutes and "
                          "was stopped"}
     if code == -2:
         return {"ok": False, "why": "would_not_start", "log": tail,
-                "error": "the build would not start - is gradlew.bat still in the task's "
-                         "copy?"}
+                "error": ("the locked box would not start - is Docker running?" if plan.boxed
+                          else "the build would not start - is gradlew.bat still in the "
+                               "task's copy?")}
+    if plan.boxed and code == 125:
+        return {"ok": False, "why": "would_not_start", "log": tail,
+                "error": "the locked box would not start (Docker said no before the build "
+                         "began). Nothing was built."}
     if code != 0 or not apk.is_file():
         _audit("android.build", {"ok": False})
         return {"ok": False, "why": "build_failed", "log": tail,
