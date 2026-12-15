@@ -279,6 +279,17 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- NFC tags (2026-12-12, AtlasTriggers.kt): a tag holding
+                 atlas://do/<name> opens Atlas and does that one safe thing
+                 (open the mic, a screen, or ask a fixed read-only question).
+                 Receiving a tag this way needs no NFC permission, and no web
+                 page can send this: it is NDEF_DISCOVERED only, never VIEW. -->
+            <intent-filter>
+                <action android:name="android.nfc.action.NDEF_DISCOVERED" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="atlas" android:host="do" />
+            </intent-filter>
+
             <!-- App-icon shortcuts (feasibility I125): Talk, Note, Brief me,
                  What did I miss - res/xml/shortcuts.xml. -->
             <meta-data

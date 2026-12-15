@@ -26,9 +26,11 @@ Two things in the Jarvis settings folder:
 
     $OPENJARVIS_HOME/guardian/guardian.jsonl
         one JSON line per snapshot, in order: `timestamp`, `path`,
-        `before_sha256`, `size`, `reason`, `receipt_id`. Append-only, so a
-        snapshot is never rewritten and a half-written line is at the end,
-        where the reader can see and skip it.
+        `before_sha256`, `size`, `reason`, `receipt_id`. New lines are only
+        ever appended, so a half-written line is at the end, where the reader
+        can see and skip it. The one rewrite is the tidy after pruning: a line
+        whose copy is gone AND that is older than JOURNAL_KEEP_DAYS is dropped
+        (see `_trim_journal`), so the file cannot grow for ever.
 
 where `$OPENJARVIS_HOME` is, in this order: `OPENJARVIS_HOME` itself; else the
 same rule every other module follows (read from `jarvis_receipts.py` and
@@ -79,7 +81,8 @@ THE API
 
     prune() -> dict
         Remove the OLDEST UNPINNED blobs until the store is under QUOTA_BYTES
-        (250 MB), and say in plain words what was removed. A pinned blob is
+        (250 MB), and say in plain words what was removed. "Oldest" is the
+        last time a copy was saved, not the first. A pinned blob is
         never removed, even when that leaves the store over the quota - the
         owner's own pin outranks the automatic tidy.
 
@@ -161,6 +164,7 @@ module was mutated deliberately and the suite went red for each mutation.
 """
 from __future__ import annotations
 
+import collections
 import difflib
 import gzip
 import hashlib
@@ -204,8 +208,15 @@ MAX_FILE_BYTES = 25 * 1024 * 1024
 #: A snapshot's own reason is one short line.
 MAX_REASON = 200
 
-#: Rows read at most from the journal at once (it is append-only and long).
+#: Rows read at most from the journal at once. The NEWEST rows are the ones
+#: kept: a restore needs the row for a recent copy far more than a year-old one.
 MAX_ROWS_READ = 50000
+
+#: How long a journal line is kept after its saved copy has been pruned. It
+#: matches jarvis_receipts.KEEP_DAYS (90): a receipt's Undo finds its path in
+#: this journal, so the line lives as long as the receipt can. A line whose
+#: copy is still in the store is never dropped, so a restore keeps working.
+JOURNAL_KEEP_DAYS = 90
 
 #: Where the store lives. `OPENJARVIS_HOME` is the brief's own name for it;
 #: the fallback is the rule `jarvis_receipts.py` and `jarvis_projects.py`
@@ -786,7 +797,11 @@ def _append_row(row: dict) -> None:
 
 
 def rows() -> list:
-    """Every row this journal can read, oldest first. A bad line is skipped."""
+    """The journal's rows, oldest first; at most the NEWEST MAX_ROWS_READ.
+
+    A bad line is skipped. (Before 2026-12-13 this stopped at the FIRST
+    MAX_ROWS_READ rows, so on a long journal the newest copies went missing.)
+    """
     path = index_path()
     try:
         text = path.read_text(encoding="utf-8", errors="replace")
@@ -794,7 +809,7 @@ def rows() -> list:
         return []
     except OSError:
         return []
-    out = []
+    out = collections.deque(maxlen=MAX_ROWS_READ)   # keeps only the newest
     for line in text.splitlines():
         line = line.strip()
         if not line:
@@ -805,9 +820,65 @@ def rows() -> list:
             continue                  # a half-written last line is not a row
         if isinstance(row, dict):
             out.append(row)
-            if len(out) >= MAX_ROWS_READ:
-                break
-    return out
+    return list(out)
+
+
+def _trim_journal(now=None) -> int:
+    """Drop journal lines that can never be used again. Returns how many went.
+
+    A line is dropped only when BOTH are true:
+      * the copy it names (`before_sha256`) is no longer in the store, so
+        nothing can be restored from it anyway; and
+      * it is older than JOURNAL_KEEP_DAYS, so no receipt still points at it.
+    Every other line - including any line that cannot be read as a row - is
+    kept exactly as it was, so a copy still in the store can always be put
+    back (restore needs this file's row for that file and that copy).
+
+    Called after pruning removes copies. The new journal is written to a temp
+    file and swapped in with os.replace, so a crash leaves the old journal or
+    the new one, never half of each. The lock stops a snapshot appending a
+    line while the file is being swapped. Best effort: on any error the
+    journal is left as it was and 0 is returned.
+    """
+    path = index_path()
+    cutoff = (float(now) if isinstance(now, (int, float)) and not isinstance(now, bool)
+              else time.time()) - JOURNAL_KEEP_DAYS * 86400
+    directory = blobs_dir()
+    with _LOCK:
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return 0
+        kept, dropped = [], 0
+        for line in text.splitlines():
+            try:
+                row = json.loads(line) if line.strip() else None
+            except ValueError:
+                row = None
+            if isinstance(row, dict):
+                sha = row.get("before_sha256")
+                stamp = row.get("timestamp")
+                if (isinstance(sha, str) and _SHA.match(sha.lower())
+                        and isinstance(stamp, (int, float)) and not isinstance(stamp, bool)
+                        and float(stamp) < cutoff
+                        and not (directory / f"{sha.lower()}.gz").is_file()):
+                    dropped += 1
+                    continue
+            kept.append(line)
+        if not dropped:
+            return 0
+        tmp = path.with_name(path.name + f".{uuid.uuid4().hex[:8]}.tmp")
+        try:
+            with open(tmp, "w", encoding="utf-8", newline="\n") as handle:
+                handle.write("".join(line + "\n" for line in kept))
+            os.replace(tmp, path)
+        except OSError:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            return 0
+    return dropped
 
 
 def _load_pins(strict: bool = False) -> list:
@@ -902,6 +973,8 @@ def purge_words(text) -> int:
             removed += 1
         except OSError:
             continue
+    if removed:
+        _trim_journal()               # the same tidy pruning does
     return removed
 
 
@@ -957,7 +1030,13 @@ def _size_words(count) -> str:
 
 
 def _ages() -> dict:
-    """sha -> the first timestamp it was seen at (the oldest snapshot wins)."""
+    """sha -> the LAST time a copy with those bytes was saved (newest row wins).
+
+    Why the newest and not the first (fixed 2026-12-13): a note that goes back
+    to an earlier state saves the same bytes again, under the same sha. Ranked
+    by when those bytes were FIRST seen, that fresh copy looked like the
+    oldest one in the store and was pruned first.
+    """
     out = {}
     for row in rows():
         sha = row.get("before_sha256")
@@ -967,7 +1046,7 @@ def _ages() -> dict:
         if not isinstance(stamp, (int, float)) or isinstance(stamp, bool):
             continue
         sha = sha.lower()
-        if sha not in out or float(stamp) < out[sha]:
+        if sha not in out or float(stamp) > out[sha]:
             out[sha] = float(stamp)
     return out
 
@@ -1023,9 +1102,10 @@ def _prune_words(pruned: list, kept_pinned: int, total: int, protected: str = ""
 def prune(protect: str = "") -> dict:
     """Remove the oldest UNPINNED blobs until the store is under the quota.
 
-    Age is the first snapshot that stored a content address (the journal is
-    append-only, so that order cannot be rewritten by a later copy); a blob
-    with no row falls back to the folder's own timestamp. A pinned blob is
+    Age is the LAST snapshot that saved a content address (see `_ages`), so a
+    copy saved again today counts as new; a blob with no row falls back to the
+    folder's own timestamp. When copies were removed, the journal lines that
+    can no longer be used are tidied too (`_trim_journal`). A pinned blob is
     skipped, never removed, even when the store then stays over the quota; so
     is `protect`, the version the caller has just saved - a copy that was
     removed in the same breath as it was taken would be no copy at all. Never
@@ -1080,6 +1160,8 @@ def prune(protect: str = "") -> dict:
                 continue
             total -= size
             pruned.append({"sha256": sha, "bytes": size})
+        if pruned:
+            _trim_journal()
         words = _prune_words(pruned, kept_pinned, total, protected)
         return {"ok": True, "pruned": pruned, "freed": sum(p["bytes"] for p in pruned),
                 "blob_bytes": total, "quota_bytes": QUOTA_BYTES,

@@ -138,10 +138,16 @@ class VoiceSession(
     private val onLocalAiCommand: (suspend (com.jarvis.client.localai.LocalAiCommand.Change) -> String?)? = null,
     /**
      * Jarvis Live is on on this phone (voice.LiveRules): another voice over a
-     * reply LOWERS it instead of pausing it, and talking over the first
-     * three seconds counts too.
+     * reply pauses it or LOWERS it, as [bargeStyle] says, and talking over the
+     * first three seconds counts too.
      */
     private val liveOn: () -> Boolean = { false },
+    /**
+     * "When you talk over Atlas in Live" on this phone ([LiveRules.BARGE_STYLE]):
+     * "pause" (the default, the owner's answer of 2026-12-13) or "lower".
+     * Read at each onset, so a change applies to the very next interruption.
+     */
+    private val bargeStyle: () -> String = { LiveRules.BARGE_PAUSE },
     /**
      * An approval card is on this phone's screen now: no tap buttons after
      * a Live answer while it is (LiveRules.chips).
@@ -391,9 +397,10 @@ class VoiceSession(
     }
 
     private fun pauseSpeaking() {
-        // Jarvis Live: lowered, not paused (LiveRules.barge) - it stops only
-        // if the PC says the voice was the owner's.
-        if (liveOn()) speaker.duck(true) else speaker.pause()
+        // Atlas Live: paused at once, or only lowered under "Lower its voice
+        // first" (LiveRules.barge) - it stops for good only if the PC says the
+        // voice was the owner's, and carries on otherwise.
+        if (liveOn() && LiveRules.barge("onset", bargeStyle()) == "duck") speaker.duck(true) else speaker.pause()
         pauseTimer?.cancel()
         pauseTimer = scope.launch {
             delay(VoiceFlow.WAIT_MAX_MS)
