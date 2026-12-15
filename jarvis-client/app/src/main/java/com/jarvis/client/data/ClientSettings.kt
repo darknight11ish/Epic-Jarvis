@@ -79,6 +79,23 @@ class ClientSettings(context: Context) : HostSource {
         _interrupt.value = v
     }
 
+    private val _liveBargeStyle = MutableStateFlow(LiveRules.bargeStyle(prefs.getString(KEY_LIVE_BARGE_STYLE, null)))
+
+    /**
+     * "When you talk over Atlas in Live" on this phone (voice.LiveRules.BARGE_STYLE):
+     * "pause" (Atlas goes quiet at once and carries on if the voice wasn't the
+     * owner's - the default, the owner's answer of 2026-12-13) or "lower" (it
+     * keeps talking quietly until the PC says it was the owner). This phone's
+     * own; it changes only how this phone sounds, never what is trusted.
+     */
+    val liveBargeStyle: StateFlow<String> = _liveBargeStyle.asStateFlow()
+
+    fun setLiveBargeStyle(value: String) {
+        val v = LiveRules.bargeStyle(value)
+        prefs.edit { putString(KEY_LIVE_BARGE_STYLE, v) }
+        _liveBargeStyle.value = v
+    }
+
     private val _oneMoment = MutableStateFlow(prefs.getBoolean(KEY_ONE_MOMENT, true))
 
     /**
@@ -277,6 +294,36 @@ class ClientSettings(context: Context) : HostSource {
     fun setPipMode(mode: PipMode) {
         prefs.edit { putString(KEY_PIP_MODE, mode.wire) }
         _pipMode.value = mode
+    }
+
+    private val _activityPanel = MutableStateFlow(
+        ActivityPanelMode.fromWire(prefs.getString(KEY_ACTIVITY_PANEL, null)),
+    )
+
+    /**
+     * "Live activity panel" (Settings -> How it looks, [ActivityPanelMode]):
+     * when the panel showing what Atlas is doing on the PC and the phone opens
+     * by itself. Saved on this phone only; nothing about it reaches the PC.
+     */
+    val activityPanel: StateFlow<ActivityPanelMode> = _activityPanel.asStateFlow()
+
+    fun setActivityPanel(mode: ActivityPanelMode) {
+        prefs.edit { putString(KEY_ACTIVITY_PANEL, mode.wire) }
+        _activityPanel.value = mode
+    }
+
+    private val _activityPanelControls = MutableStateFlow(prefs.getBoolean(KEY_ACTIVITY_PANEL_CONTROLS, true))
+
+    /**
+     * Whether the live activity panel carries Stop and Pause (on by default).
+     * They are the phone's existing buttons - Stop everything and Pause - so
+     * turning this off only takes them off the panel.
+     */
+    val activityPanelControls: StateFlow<Boolean> = _activityPanelControls.asStateFlow()
+
+    fun setActivityPanelControls(value: Boolean) {
+        prefs.edit { putBoolean(KEY_ACTIVITY_PANEL_CONTROLS, value) }
+        _activityPanelControls.value = value
     }
 
     private val _idleNewChoice = MutableStateFlow(
@@ -519,12 +566,15 @@ class ClientSettings(context: Context) : HostSource {
         const val KEY_READ_MEMORIES_ALOUD = "read_memories_aloud"
         const val KEY_LIVE_INTERRUPT = "live_interrupt"
         const val KEY_INTERRUPT = "interrupt"
+        const val KEY_LIVE_BARGE_STYLE = "live_barge_style"
         const val KEY_WATCH_NOTIFICATIONS = "watch_notifications"
         const val KEY_PHONE_NOTIFICATIONS = "phone_notifications"
         const val KEY_KEEP_ALIVE_OFFERED = "keep_alive_offered"
         const val KEY_KEEP_ALIVE_PENDING = "keep_alive_pending"
         const val KEY_FLOATING_AVATAR = "floating_avatar"
         const val KEY_PIP_MODE = "pip_mode"
+        const val KEY_ACTIVITY_PANEL = "activity_panel"
+        const val KEY_ACTIVITY_PANEL_CONTROLS = "activity_panel_controls"
         const val KEY_UPDATE_CHECKS = "update_checks"
         const val KEY_UPDATE_LAST_TRY = "update_last_try_ms"
         const val KEY_UPDATE_NEWER = "update_newer_line"

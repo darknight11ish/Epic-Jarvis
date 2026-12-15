@@ -76,6 +76,11 @@ internal fun FloatingAvatarSection(
                 color = chrome.textLo,
             )
         }
+        // The live activity panel's settings (ActivityPanelPlate.kt), inside
+        // this Section so they fold with it: the face is how the panel shows
+        // over other apps.
+        Gap(12)
+        ActivityPanelPlate()
     }
 }
 

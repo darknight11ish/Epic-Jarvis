@@ -412,7 +412,7 @@ class EncryptedBackupTest {
             "jarvis_client", "jarvis_appearance", "jarvis_menus", "jarvis_history_view",
             "jarvis_app_control", "jarvis_phone_notifications", "jarvis_secure",
             "jarvis_models_cache", "jarvis_captured_notifications", "jarvis_pinned_chats",
-            "jarvis-crash-log",
+            "jarvis-crash-log", "jarvis_nav_tabs", "jarvis_live_look",
         )
         for (name in known) {
             assertTrue("$name is neither backed up nor excluded with a reason",
@@ -425,6 +425,8 @@ class EncryptedBackupTest {
             "data/MenuPrefs.kt", "data/HistoryViewPrefs.kt", "data/AppControlStore.kt",
             "data/NotificationAllowListStore.kt", "data/ModelsCacheStore.kt",
             "data/PinnedChatStore.kt", "data/CapturedNotifications.kt", "platform/CrashLog.kt",
+            "data/NavTabsStore.kt",
+            "data/LiveLookStore.kt",
         ).joinToString("\n") {
             SourceFile.read("jarvis-client/app/src/main/java/com/jarvis/client/$it")
         }

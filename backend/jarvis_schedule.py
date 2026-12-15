@@ -991,11 +991,11 @@ def _repeatable(kind: str) -> bool:
     return kind in ("alarm", "reminder") or bool(k is not None and k.repeatable)
 
 
-register_kind("timer", "timer", "Jarvis: your timer is done.", has_text=True)
-register_kind("alarm", "alarm", "Jarvis: alarm.", has_text=True, plain_repeat=True)
-register_kind("reminder", "reminder", "Jarvis: a reminder is due.", has_text=True,
+register_kind("timer", "timer", "Atlas: your timer is done.", has_text=True)
+register_kind("alarm", "alarm", "Atlas: alarm.", has_text=True, plain_repeat=True)
+register_kind("reminder", "reminder", "Atlas: a reminder is due.", has_text=True,
               plain_repeat=True)
-register_kind("todo", "to-do", "Jarvis: a to-do item is due.", has_text=True)
+register_kind("todo", "to-do", "Atlas: a to-do item is due.", has_text=True)
 
 # --------------------------------------------------------------------------
 #   Where

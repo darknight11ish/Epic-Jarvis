@@ -2665,7 +2665,7 @@
   "kind_support": "Support chat",
   "kinds": "What to look for",
   "locked": "Unlock Jarvis to see this list.",
-  "missing": "Your PC's Jarvis cannot forget a time frame yet - run apply-patches.ps1 on the PC.",
+  "missing": "Your PC's Atlas cannot forget a time frame yet - run apply-patches.ps1 on the PC.",
   "none_ticked": "Tick at least one thing to forget.",
   "pinned": "Always kept in mind",
   "show": "Show the list",
