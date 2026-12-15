@@ -3231,6 +3231,12 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           }
           case "brain_memory_auto_list": {
             const a = window.__auto;
+            // "Kept quiet" (2026-12-13) is its own read, kept out of the
+            // page reads the "Load older" checks count.
+            if (args.quiet === true) {
+              return { quiet_list: true, facts: JSON.parse(JSON.stringify(
+                (a.facts || []).filter((f) => f.quiet === true))) };
+            }
             a.reads.push({ before: args.before, limit: args.limit });
             if (a.listFails) throw new Error(a.listFails);
             if (a.missing) {

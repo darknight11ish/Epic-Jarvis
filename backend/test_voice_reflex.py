@@ -229,6 +229,10 @@ NOT_BUILT = (
     "mute",
     "mute for five minutes",
     "unmute",
+    # ("repeat that" is still not a match() reflex: since 2026-12-13
+    # jarvis_quick.replay answers it from the conversation the app sends -
+    # backend/test_replay.py. match() alone, which this list checks, has no
+    # messages, so it still returns None here and the row stays.)
     "repeat that",
     "scroll down",
     "scroll up",
