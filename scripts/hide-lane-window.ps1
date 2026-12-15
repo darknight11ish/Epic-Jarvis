@@ -34,11 +34,40 @@
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\hide-lane-window.ps1 -Apply
 #
 # `-Check` (the default) writes NOTHING and prints what each task would say.
-# `-Apply` adds `-WindowStyle Hidden` to the task's PowerShell action, backs the
-# original task up first, and reads it back afterwards. `-Undo` puts the newest
-# backup back. Nothing else about the task changes: same program, same
-# arguments, same triggers, same "only when the user is logged on" principal,
-# so `jarvis_model_lanes.task_running()` still sees it running.
+# `-Apply` makes the task start its PowerShell with NO window (below), backs the
+# original task up first, and reads it back afterwards. `-Show` puts the
+# ordinary visible window back (for watching a lane start while fixing a
+# problem). `-Undo` puts the newest backup back. Nothing else about the task
+# changes: same PowerShell, same arguments, same triggers, same "only when the
+# user is logged on" principal, so `jarvis_model_lanes.task_running()` still
+# sees it running.
+#
+# WHAT "NO WINDOW" IS (2026-12-14). The owner, again: "two powershell windows
+# always open when i restart my computer. i want this to not be visible". The
+# first version of this script only added `-WindowStyle Hidden`, and that is
+# reliably enough on Windows 11: PowerShell hides a window that has already been
+# drawn, so it can flash at every logon, and where Windows Terminal is the
+# default terminal the console can be handed to Terminal, whose window the flag
+# does not hide. (Neither is measured on the owner's PC; both are the known
+# behaviour of the flag, and the reason not to rely on it.) So `-Apply` now runs the task's PowerShell through
+# Windows' own console host with no window at all:
+#
+#   %SystemRoot%\System32\conhost.exe --headless <powershell> -WindowStyle Hidden <the same arguments>
+#
+# `conhost.exe` ships with Windows (nothing is installed), `--headless` gives
+# the program a console that is never drawn, and conhost stays running exactly
+# as long as the PowerShell inside it, so Task Scheduler's "Running" still
+# means the lane is up. A PC with no conhost.exe gets the older
+# `-WindowStyle Hidden` form instead, and says so. A task already in the older
+# form is moved to the windowless one.
+#
+# WHO RUNS IT (2026-12-14). The owner runs it whenever he likes, and since this
+# date Atlas's own backend update runs it too (`tools/update_backend.py`, its
+# `MODEL WINDOWS:` line), with `-Apply` unless the desktop's "Show the model
+# servers' windows" switch is on, in which case `-Show`. The desktop's switch
+# also runs it at once. Before this date nothing in the repository ran it
+# (`decisions.d/2026-12-14-atlas-hides-the-model-server-windows.md` says why
+# that changed).
 #
 # WHAT IS LOST. The window was the only place `start-lane.ps1`'s output showed.
 # That output already goes to a log file (`%LOCALAPPDATA%\JarvisOllama\logs\
@@ -55,24 +84,31 @@
 param(
     [switch]$Check,
     [switch]$Apply,
+    [switch]$Show,
     [switch]$Undo
 )
 
 $ErrorActionPreference = 'Stop'
 
-$Prefix   = 'Jarvis Ollama'
+$Prefix     = 'Jarvis Ollama'
 $BackupRoot = Join-Path $env:LOCALAPPDATA 'JarvisOllama\lane-window-backup'
-$Hidden   = '-WindowStyle Hidden'
+$Hidden     = '-WindowStyle Hidden'
+$Headless   = '--headless'
 
 function Say([string]$m) { Write-Output $m }
 
-if ($Apply -and $Undo) {
-    Say 'Give one of -Apply or -Undo, not both. Nothing was changed.'
+$picked = 0
+foreach ($one in @($Apply, $Show, $Undo)) { if ($one) { $picked = $picked + 1 } }
+if ($picked -gt 1) {
+    Say 'Give only one of -Apply, -Show or -Undo. Nothing was changed.'
     exit 2
 }
 # No switch at all is the same as -Check: the safe direction is the default.
-$write = [bool]$Apply
+$write = ([bool]$Apply) -or ([bool]$Show)
 $restore = [bool]$Undo
+# What a write turns each task into: 'windowless' (-Apply) or 'visible' (-Show).
+$want = 'windowless'
+if ($Show) { $want = 'visible' }
 
 if (-not $IsWindows -and $PSVersionTable.PSVersion.Major -ge 6) {
     Say 'This is not Windows: there are no Task Scheduler tasks to look at here. Nothing was changed.'
@@ -85,6 +121,11 @@ if (-not $tasksModule) {
 }
 Import-Module ScheduledTasks -ErrorAction Stop
 
+# Windows' own console host. `--headless` gives the program a console that is
+# never drawn. Missing only on a very old Windows; then -Apply falls back.
+$Conhost = Join-Path $env:SystemRoot 'System32\conhost.exe'
+$HaveConhost = Test-Path $Conhost
+
 function Lane-Tasks {
     Get-ScheduledTask -TaskName ($Prefix + '*') -ErrorAction SilentlyContinue
 }
@@ -93,41 +134,97 @@ function Safe-Name([string]$name) {
     return ($name -replace '[^A-Za-z0-9 ._-]', '_')
 }
 
-# The verdict the display half leaves behind. A separate variable rather than
-# a return value, because every line it prints is also Write-Output (so a run
-# can be pasted into a file and still read), and a function that prints AND
-# returns would hand the caller an array of both.
-$script:verdict = ''
+function Is-PowerShell([string]$exe) {
+    return ($exe -match '(?i)(^|\\)(powershell|pwsh)(\.exe)?"?$')
+}
 
-function Show-Task($task) {
-    $exe = ''
-    $arg = ''
+function Quote-Exe([string]$exe) {
+    if ($exe -match '\s' -and $exe -notmatch '^".*"$') { return '"' + $exe + '"' }
+    return $exe
+}
+
+function Strip-Hidden([string]$arguments) {
+    # Only the exact flag this script adds is removed; anything else stays.
+    $out = $arguments -replace '(?i)(^|\s)-WindowStyle\s+Hidden(?=\s|$)', ' '
+    return $out.Trim()
+}
+
+# One task's PowerShell action, read into its parts. A separate variable rather
+# than a return value, because every line this script prints is also
+# Write-Output (so a run can be pasted into a file and still read), and a
+# function that prints AND returns would hand the caller an array of both.
+#   form  : 'visible' | 'hidden-flag' | 'windowless' | 'refused' | 'other'
+#   ps    : the PowerShell the task runs (inside conhost or not)
+#   args  : that PowerShell's arguments, WITHOUT the hiding flag
+#   action: the Task Scheduler action object it came from
+$script:lane = $null
+
+function Read-Lane($task) {
+    $found = $null
     foreach ($a in $task.Actions) {
-        if ("$($a.Execute)" -match '(?i)powershell(\.exe)?$') {
-            $exe = $a.Execute
-            $arg = "$($a.Arguments)"
+        $exe = "$($a.Execute)".Trim()
+        $arg = "$($a.Arguments)"
+        if (Is-PowerShell $exe) {
+            $found = @{ action = $a; ps = $exe.Trim('"'); args = $arg; wrapped = $false }
+        } elseif ($exe -match '(?i)(^|\\)conhost(\.exe)?"?$' -and $arg -match '(?i)^\s*--headless\s+("[^"]+"|\S+)\s*(.*)$') {
+            $inner = $Matches[1].Trim('"')
+            if (Is-PowerShell $inner) {
+                $found = @{ action = $a; ps = $inner; args = $Matches[2]; wrapped = $true }
+            }
         }
     }
+    if (-not $found) {
+        $script:lane = @{ form = 'other' }
+        return
+    }
+    $arguments = "$($found.args)"
+    if ($found.wrapped) {
+        $found['form'] = 'windowless'
+    } elseif ($arguments -match '(?i)-WindowStyle\s+Hidden(\s|$)') {
+        $found['form'] = 'hidden-flag'
+    } elseif ($arguments -match '(?i)-WindowStyle') {
+        $found['form'] = 'refused'
+    } else {
+        $found['form'] = 'visible'
+    }
+    $found['args'] = Strip-Hidden $arguments
+    $script:lane = $found
+}
+
+function Show-Task($task) {
+    Read-Lane $task
     Say ("  task      : {0}  [{1}]" -f $task.TaskName, $task.State)
-    if (-not $exe) {
-        Say '  action    : not PowerShell - this script leaves it alone.'
-        $script:verdict = 'other'
-        return
+    switch ($script:lane.form) {
+        'other' {
+            Say '  action    : not PowerShell - this script leaves it alone.'
+        }
+        'refused' {
+            Say ("  program   : {0}" -f $script:lane.ps)
+            Say '  window    : a DIFFERENT -WindowStyle is set on purpose. Refusing to guess; nothing was changed.'
+        }
+        'windowless' {
+            Say ("  program   : {0} inside conhost.exe {1}" -f $script:lane.ps, $Headless)
+            Say ("  arguments : {0}" -f $script:lane.args)
+            Say '  window    : NONE - it runs with no window at all.'
+        }
+        'hidden-flag' {
+            Say ("  program   : {0}" -f $script:lane.ps)
+            Say ("  arguments : {0} {1}" -f $Hidden, $script:lane.args)
+            Say '  window    : asked to hide, which can still flash or leave a Terminal window at logon.'
+        }
+        default {
+            Say ("  program   : {0}" -f $script:lane.ps)
+            Say ("  arguments : {0}" -f $script:lane.args)
+            Say '  window    : VISIBLE - Task Scheduler runs this console program in your session.'
+        }
     }
-    Say ("  program   : {0}" -f $exe)
-    Say ("  arguments : {0}" -f $arg)
-    if ($arg -match '(?i)-WindowStyle\s+Hidden') {
-        Say '  window    : hidden already. Nothing to do.'
-        $script:verdict = 'hidden'
-        return
-    }
-    if ($arg -match '(?i)-WindowStyle') {
-        Say '  window    : a DIFFERENT -WindowStyle is set on purpose. Refusing to guess; nothing was changed.'
-        $script:verdict = 'refused'
-        return
-    }
-    Say '  window    : VISIBLE - Task Scheduler runs this console program in your session.'
-    $script:verdict = 'visible'
+}
+
+# True when the task is already what a write would make it.
+function Is-Done([string]$form) {
+    if ($want -eq 'visible') { return ($form -eq 'visible') }
+    if ($HaveConhost) { return ($form -eq 'windowless') }
+    return ($form -eq 'windowless' -or $form -eq 'hidden-flag')
 }
 
 if ($restore) {
@@ -169,40 +266,46 @@ if ($tasks.Count -eq 0) {
 }
 
 if (-not $write) {
-    Say 'CHECK ONLY - nothing here changes anything. (`-Apply` is the one that writes.)'
+    Say 'CHECK ONLY - nothing here changes anything. (`-Apply` hides the windows; `-Show` brings them back.)'
     $bad = 0
     foreach ($task in $tasks) {
         Say ''
         Show-Task $task
-        if ($script:verdict -eq 'visible') { $bad = $bad + 1 }
-        if ($script:verdict -eq 'refused') { $bad = $bad + 1 }
+        if ($script:lane.form -eq 'visible') { $bad = $bad + 1 }
+        if ($script:lane.form -eq 'hidden-flag') { $bad = $bad + 1 }
+        if ($script:lane.form -eq 'refused') { $bad = $bad + 1 }
     }
     Say ''
     if ($bad -gt 0) {
-        Say ("{0} task(s) would show a window. Run this again with -Apply to hide it." -f $bad)
+        Say ("{0} task(s) could show a window. Run this again with -Apply to run them with none." -f $bad)
     } else {
         Say 'Nothing to change.'
     }
     exit 0
 }
 
+# The backup folder is made only when a task is about to change, so an update
+# that runs this every time does not leave an empty folder behind each run.
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $backupDir = Join-Path $BackupRoot $stamp
-New-Item -ItemType Directory -Path $backupDir -Force | Out-Null
-Say ("Backup folder: {0}" -f $backupDir)
 
 $changed = 0
 foreach ($task in $tasks) {
     Say ''
     Show-Task $task
-    if ($script:verdict -ne 'visible') { continue }
-
-    $action = $null
-    foreach ($a in $task.Actions) {
-        if ("$($a.Execute)" -match '(?i)powershell(\.exe)?$') { $action = $a }
+    $form = $script:lane.form
+    if ($form -eq 'other' -or $form -eq 'refused') { continue }
+    if (Is-Done $form) {
+        Say '  change    : none needed.'
+        continue
     }
-    if (-not $action) { continue }
+    $action = $script:lane.action
+    $inner = $script:lane.args
 
+    if (-not (Test-Path $backupDir)) {
+        New-Item -ItemType Directory -Path $backupDir -Force | Out-Null
+        Say ("Backup folder: {0}" -f $backupDir)
+    }
     $backupFile = Join-Path $backupDir ((Safe-Name $task.TaskName) + '.xml')
     try {
         Export-ScheduledTask -TaskName $task.TaskName | Set-Content -Path $backupFile -Encoding UTF8
@@ -212,9 +315,22 @@ foreach ($task in $tasks) {
     }
     Say ("  backup    : {0}" -f $backupFile)
 
-    $newArgs = $Hidden + ' ' + "$($action.Arguments)"
+    if ($want -eq 'visible') {
+        $newExe = $script:lane.ps
+        $newArgs = $inner
+        $expect = 'visible'
+    } elseif ($HaveConhost) {
+        $newExe = $Conhost
+        $newArgs = $Headless + ' ' + (Quote-Exe $script:lane.ps) + ' ' + $Hidden + ' ' + $inner
+        $expect = 'windowless'
+    } else {
+        Say '  note      : this PC has no conhost.exe, so the window is only asked to hide.'
+        $newExe = $script:lane.ps
+        $newArgs = $Hidden + ' ' + $inner
+        $expect = 'hidden-flag'
+    }
     try {
-        $splat = @{ Execute = $action.Execute; Argument = $newArgs }
+        $splat = @{ Execute = $newExe; Argument = $newArgs }
         if ("$($action.WorkingDirectory)" -ne '') {
             $splat['WorkingDirectory'] = "$($action.WorkingDirectory)"
         }
@@ -227,16 +343,16 @@ foreach ($task in $tasks) {
 
     # Read it BACK: the task is the authority, not the write that was asked for.
     $check = Get-ScheduledTask -TaskName $task.TaskName
-    $nowArgs = ''
-    foreach ($a in $check.Actions) {
-        if ("$($a.Execute)" -match '(?i)powershell(\.exe)?$') { $nowArgs = "$($a.Arguments)" }
-    }
-    if ($nowArgs -match '(?i)-WindowStyle\s+Hidden') {
-        Say '  changed   : the task now starts its window hidden.'
-        Say ("  arguments : {0}" -f $nowArgs)
+    Read-Lane $check
+    if ($script:lane.form -eq $expect -and $script:lane.args -eq $inner) {
+        if ($expect -eq 'visible') {
+            Say '  changed   : the task now shows its window again.'
+        } else {
+            Say '  changed   : the task now starts with no window.'
+        }
         $changed = $changed + 1
     } else {
-        Say '  FAILED    : the task was written but does not read back hidden. Use -Undo.'
+        Say ("  FAILED    : the task was written but does not read back as '{0}'. Use -Undo." -f $expect)
         exit 1
     }
 }
@@ -244,8 +360,11 @@ foreach ($task in $tasks) {
 Say ''
 if ($changed -eq 0) {
     Say 'Nothing was changed.'
+} elseif ($want -eq 'visible') {
+    Say ("{0} task(s) changed. The next logon, and the next time Atlas restarts a lane, will show its window." -f $changed)
+    Say ("To undo this: run this again with -Undo (newest backup: {0})." -f $backupDir)
 } else {
-    Say ("{0} task(s) changed. The next logon, and the next time Jarvis restarts a lane, will not show a window." -f $changed)
-    Say ("To put it back: run this again with -Undo (newest backup: {0})." -f $backupDir)
+    Say ("{0} task(s) changed. The next logon, and the next time Atlas restarts a lane, will not show a window." -f $changed)
+    Say ("To undo this: run this again with -Undo (newest backup: {0})." -f $backupDir)
 }
 exit 0

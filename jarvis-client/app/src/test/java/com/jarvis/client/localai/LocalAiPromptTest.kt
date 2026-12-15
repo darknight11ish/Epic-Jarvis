@@ -97,4 +97,87 @@ class LocalAiPromptTest {
         assertTrue(prompt.contains("<|im_start|>user\nonly this<|im_end|>"))
         assertEquals(1, Regex(Regex.escape("<|im_start|>user")).findAll(prompt).count())
     }
+
+    private fun chat(turns: Int, chars: Int): List<LocalAiPrompt.Turn> = (0 until turns).map { i ->
+        LocalAiPrompt.Turn(
+            if (i % 2 == 0) LocalAiPrompt.Role.USER else LocalAiPrompt.Role.ASSISTANT,
+            "turn$i " + "x".repeat(chars),
+        )
+    }
+
+    @Test
+    fun aPromptThatFitsIsExactlyWhatBuildMakes() {
+        val history = chat(6, 100)
+        val fitted = LocalAiPrompt.fit("qwen.gguf", history, "next", contextTokens = 4096, replyTokens = 1024)
+        assertEquals(LocalAiPrompt.build("qwen.gguf", history, "next"), fitted.prompt)
+        assertEquals(0, fitted.droppedTurns)
+        assertFalse(fitted.messageShortened)
+        assertFalse(fitted.anythingCut)
+        assertEquals(null, LocalAiWords.trimmed(fitted.droppedTurns, fitted.messageShortened))
+    }
+
+    @Test
+    fun theOldestWholeTurnsAreLeftOutAndNoTurnIsCutInHalf() {
+        // 512 tokens, 256 kept for the reply: about 768 characters of prompt.
+        val history = chat(8, 150)
+        val fitted = LocalAiPrompt.fit("qwen.gguf", history, "next", contextTokens = 512, replyTokens = 256)
+        assertTrue(fitted.droppedTurns in 1..7)
+        assertTrue(fitted.prompt.length <= (512 - 256) * LocalAiPrompt.CHARS_PER_TOKEN)
+        val kept = history.takeLast(history.size - fitted.droppedTurns)
+        assertEquals(LocalAiPrompt.build("qwen.gguf", kept, "next"), fitted.prompt)
+        // The newest turn survives, the oldest does not, and every kept turn is whole.
+        assertTrue(fitted.prompt.contains("turn7 "))
+        assertFalse(fitted.prompt.contains("turn0 "))
+        kept.forEach { assertTrue(fitted.prompt.contains(it.text)) }
+        assertFalse(fitted.messageShortened)
+    }
+
+    @Test
+    fun aTrimmedGemmaWindowNeverOpensWithAReply() {
+        // Three whole turns would fit, but the third-newest is a reply.
+        val history = chat(8, 100)
+        val fitted = LocalAiPrompt.fit("gemma-2b.gguf", history, "next", contextTokens = 512, replyTokens = 256)
+        assertTrue(fitted.droppedTurns in 1..7)
+        val kept = history.takeLast(history.size - fitted.droppedTurns)
+        assertEquals(LocalAiPrompt.Role.USER, kept.first().role)
+        assertEquals(LocalAiPrompt.build("gemma-2b.gguf", kept, "next"), fitted.prompt)
+    }
+
+    @Test
+    fun aLongNewMessageIsCutAtAWordAndMarked() {
+        val long = (1..800).joinToString(" ") { "word$it" }
+        val fitted = LocalAiPrompt.fit("qwen.gguf", chat(4, 50), long, contextTokens = 512, replyTokens = 256)
+        assertTrue(fitted.messageShortened)
+        assertTrue(fitted.prompt.contains(LocalAiPrompt.CUT_MARK + "<|im_end|>"))
+        assertTrue("no word is cut in half", Regex("word\\d+ \\.\\.\\. \\(shortened\\)").containsMatchIn(fitted.prompt))
+        assertTrue(fitted.prompt.contains("word1 word2"))
+        assertFalse(fitted.prompt.contains("word800"))
+        assertEquals(4, fitted.droppedTurns)
+    }
+
+    @Test
+    fun theNoticeSaysWhatWasLeftOut() {
+        assertEquals(
+            "To fit what this phone's model can read at once, Atlas left out the oldest message of this chat.",
+            LocalAiWords.trimmed(1, false),
+        )
+        assertEquals(
+            "To fit what this phone's model can read at once, Atlas left out the 3 oldest messages " +
+                "of this chat and used only the start of your message.",
+            LocalAiWords.trimmed(3, true),
+        )
+        assertEquals(
+            "To fit what this phone's model can read at once, Atlas used only the start of your message.",
+            LocalAiWords.trimmed(0, true),
+        )
+    }
+
+    @Test
+    fun theReplyShareMirrorsTheNativeRule() {
+        // A tiny window keeps half for the reply, as the JNI trim does, so a huge
+        // reply budget cannot leave the prompt no room at all.
+        val fitted = LocalAiPrompt.fit("qwen.gguf", chat(2, 20), "hi", contextTokens = 400, replyTokens = 10_000)
+        assertTrue(fitted.prompt.length <= 200 * LocalAiPrompt.CHARS_PER_TOKEN)
+        assertTrue(fitted.prompt.contains("user\nhi<|im_end|>"))
+    }
 }
