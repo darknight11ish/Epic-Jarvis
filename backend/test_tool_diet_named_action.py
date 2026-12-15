@@ -233,7 +233,10 @@ def t_a_question_that_names_a_thing_is_never_dieted_away_from_its_read_tool():
         for question, needed in NAMED_THINGS:
             shown, _offer = turn_tools(question, allowed)
             selection = diet(question, allowed)
-            check(f"{label}: {question!r} shows {needed}", needed in shown, shown)
+            # A combined tool (2026-12-12) shown in place of `needed` counts:
+            # the turn really put `needed` in reach (jarvis_agent.expand_shown).
+            check(f"{label}: {question!r} shows {needed}",
+                  needed in AG.expand_shown(shown), shown)
             check(f"{label}: ...and is dieted, not a fallback",
                   not selection["fallback"] and len(shown) < len(allowed),
                   (selection, shown))

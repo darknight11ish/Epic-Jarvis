@@ -26,11 +26,16 @@ on:
       - "jarvis-desktop/tests/fixtures/**"
       # The one version number both apps and the backend share.
       - "VERSION"
-  # The same file list as the push above, on purpose: this list is what decides
-  # whether the workflow reports at all, so a pull request that touches none of
-  # these files is skipped here exactly as its push would have been skipped
-  # before. No check is left waiting for a run that never starts that was not
-  # already in that state.
+  # A PULL REQUEST builds the APK and starts the two emulators only when it
+  # changes what goes INTO the APK (2026-12-14, the owner's ask to keep the
+  # checks running efficiently: GitHub runs 20 jobs at a time here, and the
+  # two emulator jobs are the longest of a pull request's run). The backend
+  # and desktop paths in the push list above are there for the phone's UNIT
+  # tests, and those already run on every pull request as ci.yml's required
+  # `phone-unit-tests` (the same `testDebugUnitTest`). None of these jobs is a
+  # required check, so a pull request that skips this workflow waits on
+  # nothing, and the push to main after the merge still runs it on the full
+  # list above.
   pull_request:
     branches: [main]
     paths:
@@ -38,10 +43,8 @@ on:
       - "keystore/**"
       - ".github/workflows/jarvis-client.yml"
       - "tools/check_apk_reflective_keeps.py"
-      - "backend/**"
-      - "jarvis-desktop/src/**"
-      - "jarvis-desktop/src-tauri/src/**"
-      - "jarvis-desktop/tests/fixtures/**"
+      - "tools/check_apk_16kb.py"
+      - "scripts/install-android-emulator.sh"
       - "VERSION"
 
 # Read only by default. Only the `smoke` job, which publishes the APK after

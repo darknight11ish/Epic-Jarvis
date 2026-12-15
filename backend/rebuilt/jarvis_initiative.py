@@ -253,8 +253,9 @@ def pump_watch(built_at: Optional[float] = None) -> Callable[[], Optional[dict]]
 def jobs_tick() -> None:
     """The heartbeat's other job: run whatever the background queue has due.
 
-    One line, because the work and every rule about it live in the module that
-    owns the queue - `jarvis_jobs.tick()`. It is imported HERE rather than at
+    Short, because the work and every rule about it live in the module that
+    owns the queue - `jarvis_jobs.tick()`. The one rule kept here is Live's
+    (`jarvis_live.background_waits()`): no tick while a Live session is on. It is imported HERE rather than at
     the top of this file on purpose: this module is imported by the HUD's boot
     even when there is no jobs module to find, and a missing one must show up
     as a counted error on the beat (Engine.beat does that) rather than as an
@@ -263,6 +264,15 @@ def jobs_tick() -> None:
     FINDING and published to the apps, and job ids and labels are the owner's
     own material that never goes out that way.
     """
+    # Live goes first (`[live] go_first`, OFF by default): a tick that comes
+    # while a Live session is on is skipped, so a job's model call never makes
+    # the owner's spoken question wait. The next beat runs whatever was due.
+    try:
+        import jarvis_live
+        if jarvis_live.background_waits():
+            return None
+    except Exception:
+        pass
     import jarvis_jobs
     jarvis_jobs.tick()
 

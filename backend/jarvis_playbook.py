@@ -132,10 +132,53 @@ _LEAD = re.compile(r"^(?:(?:hey|ok|okay|so|and|but|please|atlas|jarvis)[\s,]+)+"
 
 # ---------------------------------------------------------------- the switch
 
+def switch_path():
+    """The owner's chat choice ("turn on the playbook"), beside corrections.db.
+    JARVIS_PLAYBOOK_SWITCH overrides it for the tests."""
+    import os
+    from pathlib import Path
+    env = os.environ.get("JARVIS_PLAYBOOK_SWITCH")
+    if env:
+        return Path(env)
+    return _notebook().db_path().with_name("playbook_switch.json")
+
+
+def chat_choice() -> Optional[str]:
+    """"on", "off", or None when the owner never chose by chat."""
+    try:
+        raw = json.loads(switch_path().read_text(encoding="utf-8"))
+        value = str(raw.get("playbook") or "").strip().lower()
+    except Exception:                               # noqa: BLE001 - no choice
+        return None
+    return value if value in MODES else None
+
+
+def set_chat_choice(on: bool) -> bool:
+    """Keep the owner's own "turn on/off the playbook". It wins over the
+    framework file's `[learning] playbook` line, so he never has to edit it.
+    Switching on only lets the night PROPOSE notes; the Keep and the passed
+    check are still both needed before a note is used. True when saved."""
+    try:
+        p = switch_path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_name(p.name + ".tmp")
+        tmp.write_text(json.dumps({"playbook": "on" if on else "off",
+                                   "at": time.time()}), encoding="utf-8")
+        tmp.replace(p)
+        return True
+    except Exception:                               # noqa: BLE001
+        return False
+
+
 def mode(framework: Optional[dict] = None) -> str:
-    """`[learning] playbook`: "off" (default) or "on". Fails closed."""
+    """"on" or "off" (default). The owner's chat choice wins when there is
+    one (2026-12-14); otherwise `[learning] playbook`. A `framework` passed in
+    (the tests) is read alone. Fails closed."""
     try:
         if framework is None:
+            chosen = chat_choice()
+            if chosen is not None:
+                return chosen
             import jarvis_framework
             framework = jarvis_framework.load_framework() or {}
         raw = (framework.get("learning") or {}).get("playbook")
@@ -197,13 +240,17 @@ def _cap(text: str) -> str:
     return text if len(text) <= MAX_LINE else text[: MAX_LINE - 3].rstrip() + "..."
 
 
-def distill(question, bad, good) -> Optional[dict]:
+def distill(question, bad, good, source: str = "") -> Optional[dict]:
     """The expert-vs-agent diff: one note from one correction, or None.
 
     No model. The wanted answer is the owner's own; the words the missed
     answer had and the wanted one did not are the pitfall's evidence. A row
     with no wanted answer, or a wanted answer the same as the missed one,
-    gives no note - there is nothing to learn from it without guessing."""
+    gives no note - there is nothing to learn from it without guessing.
+
+    A "retry" row (2026-12-14: "no, I meant ..." in chat or Live) keeps what
+    the owner MEANT, in his own words, where the wanted answer would be, so
+    its note says "the owner meant ..." instead of quoting an answer."""
     q, b, g = (" ".join(str(x or "").split()) for x in (question, bad, good))
     if not q or not b or not g or g.lower() == b.lower():
         return None
@@ -213,10 +260,17 @@ def distill(question, bad, good) -> Optional[dict]:
     gw, bw = words(g), words(b)
     gained = [w for w in gw if w not in set(bw)][:6]
     lost = [w for w in bw if w not in set(gw)][:6]
-    instruction = f'The owner wanted an answer like: "{_quote(g)}".'
-    if gained:
-        instruction += " It named: " + ", ".join(gained) + "."
-    pitfall = f'An earlier answer said "{_quote(b)}" and the owner said it was wrong.'
+    if source == "retry":
+        instruction = f'The owner meant: "{_quote(g)}".'
+        if gained:
+            instruction += " Their words named: " + ", ".join(gained) + "."
+        pitfall = (f'An earlier answer said "{_quote(b)}" and the owner said that was '
+                   'not what they meant.')
+    else:
+        instruction = f'The owner wanted an answer like: "{_quote(g)}".'
+        if gained:
+            instruction += " It named: " + ", ".join(gained) + "."
+        pitfall = f'An earlier answer said "{_quote(b)}" and the owner said it was wrong.'
     if lost:
         pitfall += " The wanted answer did not have: " + ", ".join(lost) + "."
     return {"trigger": " ".join(trig), "intent": intent_of(q),
@@ -328,13 +382,13 @@ def night(now: Optional[float] = None, *, framework: Optional[dict] = None,
                                 "('proposed', 'kept')").fetchone()[0]
             room = max(0, min(int(limit), MAX_NOTES - int(waiting)))
             rows = c.execute(
-                "SELECT id, question, bad, good FROM corrections "
+                "SELECT id, question, bad, good, source FROM corrections "
                 "WHERE good != '' AND id NOT IN (SELECT correction_id FROM playbook) "
                 "ORDER BY id").fetchall()
             for r in rows:
                 if out["proposed"] >= room:
                     break
-                note = distill(r["question"], r["bad"], r["good"])
+                note = distill(r["question"], r["bad"], r["good"], r["source"] or "")
                 if note is None:
                     continue
                 c.execute(

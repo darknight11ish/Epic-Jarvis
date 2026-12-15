@@ -684,6 +684,203 @@ PROFILES: dict = {
         "sources": [AGENT, PACKS, PLUGINS],
     },
 
+    "github_pr_read": {
+        "id": "github_pr_read",
+        "title": 'GitHub pull requests, read as one tool',
+        "what": "The one tool the model is shown in place of the pull-request scan, one pull request's detail and the checks of one (the second tool cleanup of 2026-12-12). Its `do` names the job and the call is handed to that tool unchanged.",
+        "gives": [
+            'One short description in place of three, so each turn costs less',
+            'The same three reads, nothing written',
+            'The older tool names still work when the model uses them',
+        ],
+        "touches": 'network service',
+        "limits": [
+            "It never runs anything itself: every job is the older tool it names, with that tool's own card and limits",
+            'A job whose own tool is switched off is refused, and nothing runs',
+            'It is shown only while at least one of the tools it stands in for is on',
+        ],
+        "combines": {
+            'github_pr_scan': 'The ready_to_merge job is this tool.',
+            'github_pr_detail': 'The one_pr job is this tool.',
+            'github_ci_status': 'The ci job is this tool.',
+        },
+        "tier": 'switchable',
+        "enable_hint": GITHUB_TOOL_ENABLE_HINT,
+        "sources": [AGENT, GITHUB, REBUILT_FRAMEWORK],
+    },
+
+    "github_issue_edit": {
+        "id": "github_issue_edit",
+        "title": "A GitHub issue's labels and state, as one tool",
+        "what": 'The one tool the model is shown in place of the label tool and the close-or-reopen tool (the second tool cleanup of 2026-12-12). Its `do` names the job and the call is handed to that tool, with the same card.',
+        "gives": [
+            'One short description in place of two',
+            'The same label and close or reopen jobs, with the same cards',
+            'The older tool names still work when the model uses them',
+        ],
+        "touches": 'network service',
+        "limits": [
+            "It never runs anything itself: every job is the older tool it names, with that tool's own card and limits",
+            'A job whose own tool is switched off is refused, and nothing runs',
+            'It is shown only while at least one of the tools it stands in for is on',
+        ],
+        "combines": {
+            'github_issue_labels': 'The labels job is this tool.',
+            'github_issue_state': 'The close and reopen jobs are this tool.',
+        },
+        "tier": 'switchable',
+        "enable_hint": GITHUB_TOOL_ENABLE_HINT,
+        "sources": [AGENT, GITHUB, ASKS_FIRST, REBUILT_FRAMEWORK],
+    },
+
+    "goal_change": {
+        "id": "goal_change",
+        "title": 'Adding, progressing and finishing a goal, as one tool',
+        "what": 'The one tool the model is shown in place of the three goal-writing tools (the second tool cleanup of 2026-12-12). Its `do` names the job and the call is handed to that tool unchanged.',
+        "gives": [
+            'One short description in place of three',
+            'The same goal jobs, written to the same store',
+            'The older tool names still work when the model uses them',
+        ],
+        "touches": 'settings',
+        "limits": [
+            "It never runs anything itself: every job is the older tool it names, with that tool's own card and limits",
+            'A job whose own tool is switched off is refused, and nothing runs',
+            'It is shown only while at least one of the tools it stands in for is on',
+        ],
+        "combines": {
+            'goal_add': 'The add job is this tool.',
+            'goal_progress': 'The progress job is this tool.',
+            'goal_done': 'The done job is this tool.',
+        },
+        "tier": 'switchable',
+        "enable_hint": "Turn on the goal tools in Settings -> Tools.",
+        "sources": [AGENT, GOALS, ASKS_FIRST],
+    },
+
+    "notes_app_add": {
+        "id": "notes_app_add",
+        "title": 'Writing to a notes app, as one tool',
+        "what": 'The one tool the model is shown in place of the Obsidian daily note, the Logseq journal and the new Joplin note tools (the second tool cleanup of 2026-12-12). Its `do` names the app and the call is handed to that tool unchanged.',
+        "gives": [
+            'One short description in place of three',
+            'The same three writes, each to the app it names',
+            'The older tool names still work when the model uses them',
+        ],
+        "touches": 'files',
+        "limits": [
+            "It never runs anything itself: every job is the older tool it names, with that tool's own card and limits",
+            'A job whose own tool is switched off is refused, and nothing runs',
+            'It is shown only while at least one of the tools it stands in for is on',
+        ],
+        "combines": {
+            'append_obsidian_daily': 'The obsidian_daily job is this tool.',
+            'append_logseq_journal': 'The logseq_journal job is this tool.',
+            'create_joplin_note': 'Making a Joplin note is a job of this tool.',
+        },
+        "tier": 'switchable',
+        "enable_hint": "Turn on note writing in Settings.",
+        "sources": [AGENT, NOTE_CAPTURE, REBUILT_FRAMEWORK, ASKS_FIRST],
+    },
+
+    "read_web": {
+        "id": "read_web",
+        "title": 'Reading web pages, as one tool',
+        "what": 'The one tool the model is shown in place of reading one page and reading a few pages (the second tool cleanup of 2026-12-12). Its `do` names the job and the call is handed to that tool, with the same card.',
+        "gives": [
+            'One short description in place of two',
+            'The same page reads, asked about the same way',
+            'The older tool names still work when the model uses them',
+        ],
+        "touches": 'network service',
+        "limits": [
+            "It never runs anything itself: every job is the older tool it names, with that tool's own card and limits",
+            'A job whose own tool is switched off is refused, and nothing runs',
+            'It is shown only while at least one of the tools it stands in for is on',
+        ],
+        "combines": {
+            'read_web_page': 'The one_page job is this tool.',
+            'read_web_pages': 'The several_pages job is this tool.',
+        },
+        "tier": 'switchable',
+        "enable_hint": "Turn on reading web pages in Settings -> Tools.",
+        "sources": [AGENT, READPAGE, ASKS_FIRST, REBUILT_FRAMEWORK],
+    },
+
+    "atlas_abilities": {
+        "id": "atlas_abilities",
+        "title": 'What Jarvis can do, as one tool',
+        "what": 'The one tool the model is shown in place of the self-portrait and the abilities refresh (the second tool cleanup of 2026-12-12). Its `do` names the job and the call is handed to that tool unchanged.',
+        "gives": [
+            'One short description in place of two',
+            'The same two reads, nothing restarted',
+            'The older tool names still work when the model uses them',
+        ],
+        "touches": 'files',
+        "limits": [
+            "It never runs anything itself: every job is the older tool it names, with that tool's own card and limits",
+            'A job whose own tool is switched off is refused, and nothing runs',
+            'It is shown only while at least one of the tools it stands in for is on',
+        ],
+        "combines": {
+            'self_portrait': 'The describe job is this tool.',
+            'refresh_abilities': 'The refresh job is this tool.',
+        },
+        "tier": 'always-available',
+        "enable_hint": "Always available while the self-portrait or the abilities refresh is on - both are in the shipped `[tools].enabled` list.",
+        "sources": [AGENT, SELF_PORTRAIT, FEATURE_GUIDE],
+    },
+
+    "project_plan": {
+        "id": "project_plan",
+        "title": 'A project and its plan, as one tool',
+        "what": 'The one tool the model is shown in place of the five project-plan tools: create, propose a plan, import a plan, save a checkpoint or reflection, and copy to Obsidian (the second tool cleanup of 2026-12-12). Its `do` names the job and the call is handed to that tool, with the same card.',
+        "gives": [
+            'One short description in place of five',
+            'The same project jobs, written to the same plan store',
+            'The older tool names still work when the model uses them',
+        ],
+        "touches": 'settings',
+        "limits": [
+            "It never runs anything itself: every job is the older tool it names, with that tool's own card and limits",
+            'A job whose own tool is switched off is refused, and nothing runs',
+            'It is shown only while at least one of the tools it stands in for is on',
+        ],
+        "combines": {
+            'project_create': 'The create job is this tool.',
+            'project_decompose_plan': 'The propose_plan job is this tool.',
+            'project_checkpoint_reflect': 'The checkpoint and reflection jobs are this tool.',
+        },
+        "tier": 'always-available',
+        "enable_hint": "Always available while a project tool is on, because making a project is switched on in the shipped settings.",
+        "sources": [AGENT, PLAN_STORE, REBUILT_FRAMEWORK, ASKS_FIRST],
+    },
+
+    "work_items": {
+        "id": "work_items",
+        "title": 'Work items, as one tool',
+        "what": 'The one tool the model is shown in place of adding a work item, setting its status and linking two (the second tool cleanup of 2026-12-12). Its `do` names the job and the call is handed to that tool unchanged.',
+        "gives": [
+            'One short description in place of three',
+            'The same work-item jobs, written to the same plan store',
+            'The older tool names still work when the model uses them',
+        ],
+        "touches": 'settings',
+        "limits": [
+            "It never runs anything itself: every job is the older tool it names, with that tool's own card and limits",
+            'A job whose own tool is switched off is refused, and nothing runs',
+            'It is shown only while at least one of the tools it stands in for is on',
+        ],
+        "combines": {
+            'work_item_add': 'The add job is this tool.',
+            'work_item_update_status': 'The set_status job is this tool.',
+            'work_item_link_dependency': 'The link job is this tool.',
+        },
+        "tier": 'always-available',
+        "enable_hint": "Always available while a work-item tool is on, because adding a work item is switched on in the shipped settings.",
+        "sources": [AGENT, PLAN_STORE, REBUILT_FRAMEWORK, ASKS_FIRST],
+    },
+
     "browser_control": {
         "id": "browser_control",
         "title": "Drive one browser tab, one step at a time",
@@ -3458,7 +3655,7 @@ FAMILIES: dict = {
                 "reading the words of one page they named, checking one Amazon "
                 "product listing for sponsored-review patterns, and the two tools "
                 "that grant and withdraw a conversation's search approval.",
-        "tools": ["web_search", "read_web_page", "read_web_pages", "product_check",
+        "tools": ["web_search", "read_web_page", "read_web_pages", "read_web", "product_check",
                   "approve_web_search_for_conversation",
                   "stop_web_search_approval"],
         "impact": "It lets Jarvis answer something it cannot know from the PC - a "
@@ -3542,7 +3739,7 @@ FAMILIES: dict = {
                 "new Joplin note), and the vault tools that read one note, change "
                 "it, or move notes out of the owner's own Obsidian vault.",
         "tools": ["notes_search", "append_logseq_journal", "append_obsidian_daily",
-                  "create_joplin_note", "vault_read", "vault_write", "vault_delete",
+                  "create_joplin_note", "notes_app_add", "vault_read", "vault_write", "vault_delete",
                   "quiz_me"],
         "impact": "It makes the owner's notes a place Jarvis can read from and write "
                   "to, without becoming a second notebook. An answer can quote what "
@@ -3567,6 +3764,7 @@ FAMILIES: dict = {
         "tools": ["set_timer", "set_reminder", "todo_add", "todo_done", "coming_up",
                   "cancel_scheduled", "snooze_scheduled", "edit_scheduled",
                   "goals_list", "goal_add", "goal_progress", "goal_done",
+                  "goal_change", "project_plan", "work_items",
                   # The plan store's typed tools (2026-11-20, PM2): the same
                   # subject this family already owns - the structures that hold
                   # the owner's work - one level further out: whole projects,
@@ -3623,6 +3821,7 @@ FAMILIES: dict = {
                   "github_rerun_workflow", "github_create_repo",
                   "github_merge_pr", "github_fix_and_push",
                   "github_pr_detail", "github_open_pr", "github_workflow",
+                  "github_pr_read", "github_issue_edit",
                   "github_issue_labels", "github_edit_pr", "github_pr_review",
                   "github_issue_state",
                   "review_changes", "check_records"],
@@ -3667,7 +3866,7 @@ FAMILIES: dict = {
                   "setup_quiz", "refresh_abilities", "self_portrait",
                   "conversation_find", "conversation_open", "protect_from_jarvis",
                   "pack_list", "pack_inspect", "pack_install", "pack_remove",
-                  "skills_and_plugins", "approval_policy"],
+                  "skills_and_plugins", "atlas_abilities", "approval_policy"],
         "impact": "It is what lets the owner change Jarvis by talking to Jarvis: to "
                   "understand a feature, find the setting, switch it, and see the "
                   "difference - and to look back at what was said last month. The "
