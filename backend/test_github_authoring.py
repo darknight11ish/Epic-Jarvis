@@ -1182,13 +1182,12 @@ def _push_refusal(copy):
     return ""
 
 
-def t_own_repo_writes_refuse_the_rule_files_and_existing_tests():
+def t_own_repo_writes_refuse_the_rule_files_and_card_existing_tests():
     copy = Copy(repo=GH.OWN_REPO, files=dict(OWN_FILES))
     for path in ("backend/jarvis_gate.py", "jarvis-backend/jarvis_gate.py",
                  "backend/jarvis_preview.py", "backend/jarvis_asks_first.py",
                  "backend/run_suites.py", "tools/check_stale_twins.py",
-                 ".github/workflows/ci.yml", "backend/test_app.py",
-                 "Backend/JARVIS_GATE.py"):
+                 ".github/workflows/ci.yml", "Backend/JARVIS_GATE.py"):
         before = copy.read(path) if os.path.exists(copy.file(path)) else None
         said = _refused(f"writing {path} in Atlas's own repository",
                         _write_args(copy, path=path, content="changed\n"),
@@ -1197,12 +1196,14 @@ def t_own_repo_writes_refuse_the_rule_files_and_existing_tests():
               f"({path})", "Nothing was changed." in said, said)
         if before is not None:
             check(f"... and {path} is untouched", copy.read(path) == before)
-    said = _refused("editing an existing test in Atlas's own repository",
-                    _write_args(copy, path="backend/test_app.py", content=None,
-                                edits=[{"old_text": "True", "new_text": "False"}]),
-                    "already exists")
-    check("... and it says a new test is still allowed",
-          "may add a new test" in said, said)
+    # The owner's "Only on a card" (2026-12-15): an existing test may change,
+    # but only on its own card that says so.
+    r = _plan(copy, path="backend/test_app.py", content=None,
+              edits=[{"old_text": "True", "new_text": "False"}])
+    check("editing an existing test in Atlas's own repository raises a card",
+          r.action == GH.ACTION_FIX_WRITE and r.test_change is True, r)
+    check("... and the card says first that it changes an existing test",
+          r.shows.startswith(GH.TEST_CHANGE_WORDS), r.shows[:120])
     r = _plan(copy, path="backend/test_new_thing.py", content="assert 1\n",
               message="Add a test")
     check("a NEW test file in Atlas's own repository is allowed, as a draft's is",
@@ -1247,6 +1248,15 @@ def t_the_write_run_stage_refuses_again_so_no_mode_can_skip_it():
     check("... and the gate file is untouched",
           copy.read("backend/jarvis_gate.py") == gate_before)
     check("... and no commit was made", len(copy.commits()) == 1, copy.commits())
+    # An existing test that reaches the run stage WITHOUT its own card's flag
+    # (a planner bypassed, or a standing approval) is refused there too.
+    r = _plan(copy, path="backend/app.py")
+    swapped = dataclasses.replace(r, file_path="backend/test_app.py",
+                                  file_before=copy.read("backend/test_app.py"))
+    out = GH.run(swapped, approved=True, git=_git)
+    check("the run stage refuses an existing test without its own card",
+          out.get("ok") is False and "already exists" in str(out.get("error")),
+          out)
     src = Path(GH.__file__).read_text(encoding="utf-8")
     start = src.index("def _self_code_refusal(")
     body = src[start:src.index("\ndef ", start + 10)]
@@ -1331,6 +1341,47 @@ def t_own_repo_pushes_recheck_every_file_in_the_commits():
           "could not check them" in said, said)
 
 
+def t_an_existing_test_changes_only_by_its_own_approved_card():
+    copy = Copy(repo=GH.OWN_REPO, files=dict(OWN_FILES))
+    test_args = _write_args(copy, path="backend/test_app.py",
+                            content="assert 1 == 1\n")
+    check("no standing approval may cover an existing test's change",
+          GH.is_existing_test_write(test_args) is True)
+    check("... but an ordinary file and a NEW test are not test changes",
+          not GH.is_existing_test_write(_write_args(copy, path="backend/app.py"))
+          and not GH.is_existing_test_write(
+              _write_args(copy, path="backend/test_brand_new.py")))
+    check("... and an unreadable request naming a test answers the side that asks",
+          GH.is_existing_test_write({"stage": "write",
+                                     "path": "backend/test_x.py"}) is True)
+    foreign = Copy(files={"backend/test_app.py": "assert True\n"})
+    check("... and someone else's repository's tests are not covered by it",
+          not GH.is_existing_test_write(
+              _write_args(foreign, path="backend/test_app.py")))
+    r = GH.plan_fix_and_push(test_args, git=_git)
+    out = GH.run(r, approved=True, git=_git)
+    check("the approved card writes the test and makes its commit",
+          out.get("ok") is True and copy.read("backend/test_app.py")
+          == "assert 1 == 1\n", out)
+    record = GH._approved_test_blobs(copy.path)
+    check("... and records the approved content beside the copy, not in it",
+          len(record.get("backend/test_app.py") or []) == 1
+          and not os.path.exists(os.path.join(copy.path,
+                                              os.path.basename(
+                                                  GH._test_approval_file(
+                                                      copy.path)))), record)
+    _record_checks(copy)
+    push = GH.plan_fix_and_push(_push_args(copy), git=_git)
+    check("the push of exactly the approved test change is allowed",
+          push.action == GH.ACTION_FIX_PUSH and push.fix_stage == "push", push)
+    copy.write("backend/test_app.py", "assert 2 == 2\n")
+    _commit(copy, "change the test again by hand")
+    _record_checks(copy)
+    said = _push_refusal(copy)
+    check("a later change no card approved is refused at the push",
+          OWN_NEEDLE in said and "already exists" in said, said)
+
+
 def t_the_open_pr_push_follows_the_same_rule():
     copy = _open_copy(repo=GH.OWN_REPO)
     copy.write(".github/workflows/new.yml", "name: new\n")
@@ -1406,10 +1457,11 @@ if __name__ == "__main__":
                    t_no_parameter_can_point_outside_the_prepared_copy,
                    t_the_open_flow_reads_edits_and_checks_its_own_copy,
                    t_the_open_tool_wires_the_new_stages,
-                   t_own_repo_writes_refuse_the_rule_files_and_existing_tests,
+                   t_own_repo_writes_refuse_the_rule_files_and_card_existing_tests,
                    t_the_rule_is_only_for_atlas_own_code,
                    t_the_write_run_stage_refuses_again_so_no_mode_can_skip_it,
                    t_own_repo_pushes_recheck_every_file_in_the_commits,
+                   t_an_existing_test_changes_only_by_its_own_approved_card,
                    t_the_open_pr_push_follows_the_same_rule,
                    t_the_rule_fails_closed_when_it_cannot_be_loaded,
                    t_a_twin_change_runs_the_same_suites_as_backend):

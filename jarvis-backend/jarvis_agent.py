@@ -16403,7 +16403,7 @@ def _reset_github_mode_grants() -> None:
         _GITHUB_MODE_GRANTS.clear()
 
 
-def _github_fix_write_grant(watch, name: str, action: str):
+def _github_fix_write_grant(watch, name: str, action: str, args=None):
     """The live per-file approval covering THIS call, or None.
 
     Reads, in order: the tool and the action it resolved to (only the fix tool's
@@ -16419,6 +16419,14 @@ def _github_fix_write_grant(watch, name: str, action: str):
     if name != "github_fix_and_push" or action != GITHUB_MODE_GRANT_ACTION:
         return None
     if _lockdown_on():
+        return None
+    # A change to a test that already exists is NEVER covered (the owner's
+    # "Only on a card", 2026-12-15): it always raises its own card.
+    try:
+        import jarvis_github
+        if jarvis_github.is_existing_test_write(args):
+            return None
+    except Exception:                                        # noqa: BLE001
         return None
     cid = getattr(watch, "conversation_id", "") if watch is not None else ""
     if not _usable_conversation_id(cid):
@@ -21029,10 +21037,18 @@ def _fill_offer(offer: dict, names: list, question: str = "",
         # (min(9, 6) = 6) than a typed one and could lose a tool it had already
         # used - a narrower list by another route (2026-11-01).
         cap = MAX_STICKY_TOOLS
-        shown = sticky_tool_union(conversation_id,
-                                  [n for n in offer["shown"] if n != MORE_TOOLS],
+        # The GitHub fix kit counts as this turn's own pick, so it goes in
+        # BEFORE the union, and only into the room the cap leaves: it takes
+        # the place of older carried names, never growing the list past
+        # MAX_STICKY_TOOLS (2026-12-15: added after the union, it pushed four
+        # `within the cap` checks in test_kv_prefix.py to 10 and 11 names).
+        # Only this turn's own pick can bring it in; the tools it added are
+        # then carried like any other, so "yes, go ahead" keeps them on view.
+        own = [n for n in offer["shown"] if n != MORE_TOOLS]
+        kit = [n for n in with_github_fix_kit(own, base + extra_names) if n not in own]
+        chosen = own + kit[:max(0, cap - len(own))]
+        shown = sticky_tool_union(conversation_id, chosen,
                                   base + extra_names, cap=cap)
-        shown = with_github_fix_kit(shown, base + extra_names)
         offer["shown"] = shown + ([MORE_TOOLS] if MORE_TOOLS in offer["shown"] else [])
         _remember_sticky_tools(conversation_id, shown)
         offered_for = frozen_offered(conversation_id, shown)
@@ -26020,7 +26036,7 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
     # may refuse it. None for every other tool, for every other stage of this
     # one, when Lockdown is on, when the mode is off, and when this chat has no
     # live approval - see _github_fix_write_grant.
-    github_fix_grant = _github_fix_write_grant(watch, name, action_name)
+    github_fix_grant = _github_fix_write_grant(watch, name, action_name, args)
     if (pre_approved is None and github_fix_grant is None
             and _card_would_be_cut(name, action_name, plan_text)):
         # Refused BEFORE a card is raised - see _card_would_be_cut.
