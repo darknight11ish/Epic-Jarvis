@@ -704,7 +704,7 @@ def resolve_device(requested, *, run_adb: Optional[Callable[[list], object]] = N
     try:
         serials = sorted(_current_serials(caller))
     except Exception as exc:
-        return "", (f"Jarvis could not ask adb which phones are connected "
+        return "", (f"Atlas could not ask adb which phones are connected "
                     f"({type(exc).__name__}), so nothing was sent to any phone.")
     if len(serials) == 1:
         return serials[0], ""

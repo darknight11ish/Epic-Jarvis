@@ -671,9 +671,12 @@ def main() -> int:
           and "arriving" not in (cod.what + cod.worse + cod.cost)
           and "all three cards" in cod.heavy_words
           and "paused" in cod.heavy_words, (cod.cost, cod.worse, cod.heavy_words))
-    check("Fast is qwen3.5:4b on the everyday lane at 16,384, never a second card",
+    # 196,608 since 2026-12-13: the everyday lane's own window, the one this row
+    # really runs at (it sends no num_ctx). The old 16,384 was a label only.
+    check("Fast is qwen3.5:4b on the everyday lane at its 196,608, never a second card",
           P.by_id("fast").model == "qwen3.5:4b" and P.by_id("fast").lane == "main"
-          and P.by_id("fast").context == 16384
+          and P.by_id("fast").context == 196608
+          and "16,384" not in P.by_id("fast").what
           and P.by_id("fast").measured["tok_s"] == 83.2
           and P.by_id("fast").measured["context"] == 65536
           and "no separate fast card" in P.by_id("fast").what,
@@ -747,7 +750,7 @@ def main() -> int:
           gu.heavy_words)
     check("Agentic+Vision is qwen3.5:9b on the 2060 (never the display card)",
           P.by_id("agentic_vision").model == "qwen3.5:9b"
-          and P.by_id("agentic_vision").lane == "main" and P.by_id("agentic_vision").context == 16384)
+          and P.by_id("agentic_vision").lane == "main" and P.by_id("agentic_vision").context == 196608)
     text_measured = [p for p in fixture["presets"] if p["measured"]
                      and "tok_s" in p["measured"]]
     check("measured tok/s is present only where that measurement exists",
@@ -795,9 +798,9 @@ def main() -> int:
           and "16.19-20.22" in moe["tok_s_note"],
           moe["tok_s_note"])
     av = fixture["presets"][3]
-    check("Agentic+Vision now uses qwen3.5:9b on the 2060 at 16,384",
+    check("Agentic+Vision now uses qwen3.5:9b on the 2060 at the lane's 196,608",
           av["id"] == "agentic_vision" and av["model"] == "qwen3.5:9b"
-          and av["lane"]["key"] == "main" and av["context"] == 16384, av["model"])
+          and av["lane"]["key"] == "main" and av["context"] == 196608, av["model"])
     check("... its measured latency is labelled LATENCY in its own receipt, and its "
           "dated 2026-11-17 decode rate sits beside it",
           av["measured"]["tok_s"] == 40.1

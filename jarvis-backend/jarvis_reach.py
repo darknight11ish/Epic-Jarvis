@@ -284,6 +284,24 @@ TOOL_NAMES = {
     # product check"): ONE Amazon product page read in the owner's own
     # signed-in browser, behind one PC-only card. Listed here because
     # test_reach.py requires every tool to have plain words for the page.
+    # The eight combined tools of the second tool cleanup (2026-12-12). Each
+    # runs nothing itself: every job is one of the older tools, with that
+    # tool's own card and limits.
+    "github_pr_read": "Reading GitHub pull requests as one tool: which are "
+                      "ready to merge, one pull request, or its checks (read-only)",
+    "github_issue_edit": "Changing a GitHub issue's labels, or closing or "
+                         "reopening it, as one tool (one card before each change)",
+    "goal_change": "Adding a goal, logging progress on one, or marking one "
+                   "done, as one tool",
+    "notes_app_add": "Adding a line to your Obsidian or Logseq daily note, or "
+                     "making a Joplin note, as one tool",
+    "read_web": "Reading one web page, or a few, as one tool (read-only)",
+    "atlas_abilities": "Describing what Jarvis can do, or re-reading that "
+                       "list, as one tool (read-only)",
+    "project_plan": "Creating a project, planning its steps, saving a "
+                    "checkpoint or copying it to Obsidian, as one tool",
+    "work_items": "Adding a work item, setting its status or linking two, as "
+                  "one tool",
     "product_check": "Checking one Amazon product page's reviews for sponsored-review "
                      "patterns (one page, one PC-only card, read-only; off unless you "
                      "switch it on)",
