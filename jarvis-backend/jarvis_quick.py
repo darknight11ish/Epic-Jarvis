@@ -2062,6 +2062,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- "where do my private add-ons go" (jarvis_private_addons.py, 2026-12-15)
+    # The owner's own skills and plug-ins that are backed up and never go on
+    # GitHub: the folder's path and what is in it. Read-only.
+    got = _private_addons_prompt(s)
+    if got is not None:
+        return got
+
     # --- the data removal tool's LAW lane (2026-11-28) -----------------------
     # How many brokers Atlas knows, what law covers the owner's place, what a
     # broker's reply means, who to complain to, and what the tool can do. Asked
@@ -16462,6 +16469,26 @@ def _run_playbook(f: dict) -> Result:
                  '"forget playbook note N".')
     # The notes quote the owner's own corrections, so it is a private reply.
     return Result("\n".join(lines), "playbook", private=True)
+
+
+def _private_addons_prompt(s: str) -> Optional[Intent]:
+    """jarvis_private_addons.parse; with the module missing it still answers,
+    so the question is never handed to the model to guess at."""
+    try:
+        import jarvis_private_addons as PA
+    except Exception:                       # noqa: BLE001 - not on this PC
+        return None
+    return Intent("private_addons", {}) if PA.parse(s) else None
+
+
+def _run_private_addons(f: dict) -> Result:
+    """READ-ONLY: the private add-ons folder's path, counts and names."""
+    try:
+        import jarvis_private_addons as PA
+        # The names are the owner's own private things: a private reply.
+        return Result(PA.chat_reply(), "private_addons", private=True)
+    except Exception:                       # noqa: BLE001
+        return Result("Private add-ons are not set up on this PC yet.", "private_addons")
 
 
 def _run_playbook_change(f: dict) -> Result:
@@ -43488,6 +43515,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_playbook(f)
     if n == "playbook_change":
         return _run_playbook_change(f)
+    if n == "private_addons":
+        return _run_private_addons(f)
     # The personal data removal tool (2026-11-26, PR 1 and PR 2 of 3). The
     # QUESTIONS read this PC's own mode, mail details, key presence and tracker
     # (no model, no card, no write); the CHANGE goes through the settings
@@ -45134,6 +45163,8 @@ READ_ONLY_INTENTS = frozenset({
     # The playbook list reads the notebook; "playbook_change" writes, so it is
     # absent on purpose.
     "playbook",
+    # Where the private add-ons go, and what is in them (2026-12-15): a read.
+    "private_addons",
     # The two Wave-9 fixed refusals (2026-11-07): the phone-connect trap's
     # answer and the cloud switch's read-only rule question write nothing, so
     # they may not take away what "cancel that" would undo.
