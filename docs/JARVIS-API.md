@@ -1592,6 +1592,25 @@ otherwise). The status's `wake` block adds
 `stop_word: {available, threshold, why}`. The phone spots "stop" on its own
 (the same numbers, `assets/wakeword/stop_head.bin`) and sends nothing for it.
 
+**A spoken "stop" also ends running work (since 2026-12-15).** When the
+PC hears "stop" (the `wake_word` path above, or in Live) and the echo guard
+lets it through, it also asks `jarvis_stop_all.stop_work()`, but only when
+something is running: a task (section 11) or a chat answer being written.
+That ends the task, stops the answer from using more tools and closes the
+headless browser, exactly as steps 1 and 2 of Stop everything do (section
+28). It never ends a focus session, Live or screen watching, because a bare
+"stop" is too short for the voice check and the TV can say it; "Hey Atlas,
+stop" is still the way to stop everything. The reply then also carries
+`stopped_work: true` and `stopped_said` ("Stopped. ..." in plain words).
+Every reply carries both (`false` and `""` otherwise). Turned off with
+`[voice] stop_word_ends_work = false`; it is on when the line is missing.
+The desktop, on `stopped_work: true`, also cancels the answer it is still
+receiving (the `voice-stopped-work` event). The phone spots "stop" itself, so
+it asks the PC with `POST /api/stop_all` and `{"scope": "work", "spoken":
+true}` (section 28), and it now also listens for "stop" alone while the
+answer is on its way (the clip is with the PC, or the answer is being
+written), not only while Atlas speaks; heard then, it also ends its own turn.
+
 **Since 2026-09-24 `/api/voice/enroll` also takes** a `mic` ("phone" or
 "desktop": which microphone recorded the clips; since 2026-12-05 there is
 ONE voice print, `owner.json`, used by every microphone - see below), up to 12
@@ -9535,7 +9554,16 @@ installs round the server's POST handler at start-up (the same shape as
 
 | Route | Body | Answers | Notes |
 |---|---|---|---|
-| `POST /api/stop_all` | `{}` (ignored) | 200 `{"ok": true, "stopped": [sentence, ...], "problems": [sentence, ...], "message", "at"}`; 401 no or wrong token; 403 another website's page; 404 on a PC without `stop-all.patch` | Never a card. Never held on a stale event stream or by a waiting card - in the apps or on the PC - and the desktop's hotkey works while App lock is on (on the phone, the button is on Home, behind App lock like the rest of the app). `message` is "Stopped everything. " plus every `stopped` sentence, or "Nothing was running, so there was nothing to stop."; each `problems` sentence is added after. |
+| `POST /api/stop_all` | `{}`, or `{"scope": "work"}` (2026-12-15) | 200 `{"ok": true, "stopped": [sentence, ...], "problems": [sentence, ...], "message", "at"}`; 401 no or wrong token; 403 another website's page; 404 on a PC without `stop-all.patch` | Never a card. Never held on a stale event stream or by a waiting card - in the apps or on the PC - and the desktop's hotkey works while App lock is on (on the phone, the button is on Home, behind App lock like the rest of the app). `message` is "Stopped everything. " plus every `stopped` sentence, or "Nothing was running, so there was nothing to stop."; each `problems` sentence is added after. |
+
+**`{"scope": "work"}`** (2026-12-15) is the smaller stop that a spoken
+"stop" uses: only steps 1 and 2 below, plus the headless browser's stopper.
+It answers `{"ok", "scope": "work", "stopped", "problems", "message", "at"}`
+with `message` "Stopped. " plus every `stopped` sentence, or the same
+"Nothing was running" sentence. The phone, which spots "stop" itself, sends
+`{"scope": "work", "spoken": true}`; with `[voice] stop_word_ends_work =
+false` that answers `"off": true` and stops nothing. Any other body, or
+none, is Stop everything as before.
 
 **What one call does**, in this order:
 
@@ -17540,6 +17568,16 @@ mode's number without the SDK to check it against is a guess this project
 does not ship. Revisit when the app moves to compileSdk 37 - the same move
 that brings Android 17's background-sound limits
 (`docs/RESEARCH-AUDIT-2026-09-28.md` section 10).
+
+**Since 2026-12-15 every answer plays on the media volume** (`USAGE_MEDIA`),
+the owner's choice: "I only want Atlas speaking voice to be based on my phone
+volume". There is no assistant slider and no call volume for it any more,
+also while the phone listens over a reply or in Live (`Speaker.beginVoiceCall`
+no longer enters call mode). The cost, accepted: on the loudspeaker the
+echo canceller no longer has Jarvis's own voice on the call path, so "stop"
+or the owner's voice over an answer is heard less reliably; headphones are
+unaffected. Settings -> Voice says so. The paragraph above, and the
+Android 17 assistant-mode step, describe the old behaviour.
 
 **One thing that move must not miss** (the hard prerequisite in
 `docs/GRAPHENEOS.md`): Android 17's local-network block is keyed to

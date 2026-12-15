@@ -1870,6 +1870,8 @@ tts_provider = "cpu"                    # "cuda" makes the built-in voice on a g
 # The voice flow (jarvis_voice_flow.py, 2026-09-24). All on unless set false
 # here; the apps cannot change these, only use them or not.
 # barge_in_enabled = true               # while Jarvis talks, YOUR voice (or "stop") stops it - never the TV, never its own voice; never transcribed
+# stop_word_ends_work = true            # a bare "stop" (no "Hey Atlas" first) also ends the running task and the answer being
+#                                       # written, not only the speech (2026-12-15). Never focus, Live or screen watching.
 # aec_barge_in = false                      # Slice F (2026-10-21): the reference-subtraction
 #                                       # barge-in PROTOTYPE - docs/DESIGN-VOICE-BARGE-IN.md.
 #                                       # Off until the owner's hardware measures it, and not

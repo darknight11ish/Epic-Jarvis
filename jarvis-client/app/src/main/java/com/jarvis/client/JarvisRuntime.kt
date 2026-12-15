@@ -6471,6 +6471,21 @@ object JarvisRuntime {
         return result
     }
 
+    /**
+     * A bare "stop" heard by this phone (2026-12-15): the speech has already
+     * stopped; this asks the PC to end the running task and the answer's
+     * tools too, but never focus, Live or screen watching
+     * ([com.jarvis.client.voice.SpokenStop]). Like Stop everything it is
+     * never held on a stale link: it only makes Atlas do less. A notice only
+     * when the PC stopped something; a failure is quiet, because the speech,
+     * the part the owner can hear, already stopped.
+     */
+    suspend fun stopSpokenWork() {
+        val result = api.stopEverything(com.jarvis.client.voice.SpokenStop.BODY)
+        val said = (result as? ApiResult.Ok)?.let { com.jarvis.client.voice.SpokenStop.notice(it.value) }
+        if (said != null) _notice.value = said
+    }
+
     suspend fun injectTaskNote(note: String): ApiResult<Unit> =
         runTaskAction { api.injectTaskNote(note) }
 
