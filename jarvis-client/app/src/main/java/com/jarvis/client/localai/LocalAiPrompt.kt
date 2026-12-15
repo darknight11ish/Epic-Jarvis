@@ -88,6 +88,98 @@ object LocalAiPrompt {
         }
     }
 
+    /**
+     * A rough count of characters per token, used only to decide what to
+     * leave out before asking. Three is on the safe side for English text in
+     * the small models this slice runs (they average closer to four), so the
+     * estimate errs towards cutting a little early, never late.
+     */
+    const val CHARS_PER_TOKEN = 3
+
+    /** Added where the new message was cut to fit. */
+    const val CUT_MARK = " ... (shortened)"
+
+    /** The shortest a new message is ever cut to, so a question survives. */
+    const val MIN_MESSAGE_CHARS = 200
+
+    /**
+     * What [fit] produced: the prompt to send, how many older turns it left
+     * out, and whether the new message had to be cut. [anythingCut] is what
+     * decides whether the owner is shown a notice.
+     */
+    data class Fitted(
+        val prompt: String,
+        val droppedTurns: Int,
+        val messageShortened: Boolean,
+    ) {
+        val anythingCut: Boolean get() = droppedTurns > 0 || messageShortened
+    }
+
+    /**
+     * Like [build], but sized to the model's window before it is sent.
+     *
+     * The native side keeps the start and the end of a prompt that is too long
+     * and silently drops the middle, which can cut a turn in half and leaves
+     * the owner unaware. This does the cutting first, in whole turns, the way
+     * a person would expect:
+     *
+     * 1. the reply's share is set aside, mirroring the native rule
+     *    (`min(max(replyTokens, 64), contextTokens / 2)`);
+     * 2. the new message is cut, at a word, only if it alone would not fit;
+     * 3. the newest whole turns that still fit are kept and the oldest are
+     *    left out; for Gemma, whose opening ends on the model's own turn, a
+     *    trimmed window never starts with a reply, so turns still alternate.
+     *
+     * When everything fits the prompt is exactly [build]'s. The native trim
+     * stays as a last safety net, because this counts characters, not tokens.
+     */
+    fun fit(
+        modelName: String?,
+        history: List<Turn>,
+        message: String,
+        contextTokens: Int,
+        replyTokens: Int,
+        systemPrompt: String = SYSTEM,
+    ): Fitted {
+        val ctx = contextTokens.coerceAtLeast(2)
+        val reserve = minOf(maxOf(replyTokens, 64), ctx / 2)
+        val budgetChars = maxOf(2, ctx - reserve) * CHARS_PER_TOKEN
+
+        val overhead = build(modelName, emptyList(), "", systemPrompt).length
+        val messageRoom = maxOf(MIN_MESSAGE_CHARS, budgetChars - overhead)
+        val shortened = message.length > messageRoom
+        val asked = if (shortened) cutAtWord(message, messageRoom - CUT_MARK.length) + CUT_MARK else message
+
+        val recent = history.takeLast(MAX_HISTORY_TURNS)
+        var keep = recent.size
+        while (keep > 0 && build(modelName, recent.takeLast(keep), asked, systemPrompt).length > budgetChars) {
+            keep--
+        }
+        // Gemma's opening is a user turn and the model's "Understood.", so a
+        // window that starts with a reply would put two model turns in a row.
+        if (templateFor(modelName) == Template.GEMMA &&
+            keep in 1 until recent.size &&
+            recent[recent.size - keep].role == Role.ASSISTANT
+        ) {
+            keep--
+        }
+        val kept = recent.takeLast(keep)
+        return Fitted(
+            prompt = build(modelName, kept, asked, systemPrompt),
+            droppedTurns = recent.size - keep,
+            messageShortened = shortened,
+        )
+    }
+
+    /** [text] cut to at most [max] characters, at the last space if one is near. */
+    private fun cutAtWord(text: String, max: Int): String {
+        val room = max.coerceAtLeast(1)
+        if (text.length <= room) return text
+        val head = text.take(room)
+        val space = head.lastIndexOf(' ')
+        return if (space >= room - 40 && space > 0) head.take(space) else head
+    }
+
     private fun chatMl(message: String, history: List<Turn>, systemPrompt: String): String {
         val out = StringBuilder()
         out.append("<|im_start|>system\n").append(systemPrompt).append("<|im_end|>\n")

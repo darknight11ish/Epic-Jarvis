@@ -789,6 +789,7 @@ fn main() {
             "devices_remove",
             "devices_label",
             "devices_abilities",
+            "devices_clip",
             "devices_shared",
             // The owner's dry-run-first clean-up of duplicate/inactive devices
             // (Gemini ruling 5.6, 2026-11-21): the dry run is a READ; the
@@ -1263,6 +1264,15 @@ fn main() {
             // The floating progress box's switch (progress_box.rs). Settings only.
             "get_progress_box",
             "set_progress_box",
+            // ... and its "keep it on screen when nothing is running" switch
+            // (2026-12-14). Settings, and the bar's appearance set.
+            "get_progress_box_always",
+            "set_progress_box_always",
+            // Whether the two model servers' windows show (model_windows.rs,
+            // 2026-12-14). Settings only: the set runs the repository's own
+            // scripts/hide-lane-window.ps1, with no window of its own.
+            "get_model_windows",
+            "set_model_windows",
             "screen_status",
             "screen_watch",
             "screen_never",

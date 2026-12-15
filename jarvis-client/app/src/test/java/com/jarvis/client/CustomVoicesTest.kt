@@ -326,7 +326,7 @@ class CustomVoicesTest {
         val a = answer("speed_faster")
         assertTrue(a.accepted)
         assertFalse("no card for the speed", a.pending)
-        assertEquals("Jarvis now speaks faster.", CustomVoices.answerLine(a))
+        assertEquals("Atlas now speaks faster.", CustomVoices.answerLine(a))
         assertEquals("The speed must be slower, normal or faster.", CustomVoices.answerLine(answer("speed_bad")))
         // A PC too old to have it sends no `speed`: nothing is shown.
         assertNull(CustomVoices.parse(JsonObject(raw("empty") - "speed"))?.speed)

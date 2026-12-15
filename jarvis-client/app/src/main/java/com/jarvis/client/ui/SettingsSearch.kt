@@ -157,7 +157,8 @@ object SettingsSearch {
             // typing them finds Voice - the 2026-10-13 rule that a switch is
             // findable by the words on it.
             label = "Train my voice; Voice check; Atlas's voice; Listen on this phone; " +
-                "Stop speaking when I press the mic; interrupt Atlas; barge in",
+                "Stop speaking when I press the mic; interrupt Atlas; barge in; " +
+                "When you talk over Atlas in Live; Pause at once; Lower its voice first",
             quotes = listOf(
                 "Whether Atlas knows your voice, how strict that check is, and ",
                 "Pair with your desktop first - these settings live on it.",
@@ -187,6 +188,20 @@ object SettingsSearch {
             // are two of this module's constants rather than a literal in the
             // plate, and the switch-name walk only covers the rows it lists.
             source = listOf("net/Handsfree.kt") + SCREEN,
+        ),
+        Row(
+            // Atlas Live's own section (2026-12-14, the owner's "2b"): the PC's
+            // `live_*` limit rows, drawn by LimitsPlate.kt with `liveOnly`. The
+            // word "voice" is deliberately absent, for the same reason as
+            // Hands-free: typing "voice" must still answer Voice first.
+            key = "live", title = "Atlas Live",
+            label = "Atlas Live; Live; live conversation; how long Live listens; quiet timer; " +
+                "hold on; give me a minute; keep Live open while thinking; finish talking; " +
+                "pause before answering; say it when Live cannot answer; " +
+                "how Live looks; full screen Live; classic layout",
+            // The plate's own first line, from `ui/screens/LimitsPlate.kt`.
+            quotes = listOf("How long Atlas Live listens, waits and holds while you talk."),
+            source = JUMP + listOf("ui/screens/LimitsPlate.kt"),
         ),
         Row(
             key = "manner", title = "How Jarvis talks",
@@ -537,9 +552,12 @@ object SettingsSearch {
         ),
         Row(
             key = "floating-avatar", title = "Floating Jarvis",
-            label = "Floating face; bubble mode; draw over other apps; overlay",
-            quotes = listOf("Floating Jarvis"),
-            source = JUMP + listOf(PLATES + "FloatingAvatarPlate.kt"),
+            // The live activity panel's settings live in this row too
+            // (ActivityPanelPlate.kt), so its names find this row.
+            label = "Floating face; bubble mode; draw over other apps; overlay; " +
+                "live activity panel; what Atlas is doing; progress panel; task preview",
+            quotes = listOf("Floating Jarvis", "Live activity panel"),
+            source = JUMP + listOf(PLATES + "FloatingAvatarPlate.kt", PLATES + "ActivityPanelPlate.kt"),
         ),
         // "Picture-in-picture" (2026-10-30, docs/PIP-DESIGN.md): the small
         // window that stays on screen while the owner uses other apps - the

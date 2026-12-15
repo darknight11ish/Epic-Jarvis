@@ -1502,7 +1502,7 @@ def groups_words() -> str:
     if not got:
         return ("The feature list is not installed on this PC, so I cannot read it.")
     listed = "; ".join(f"{g['group']} ({g['count']})" for g in got)
-    return (f"Jarvis lists {feature_count()} features in {len(got)} groups: {listed}. "
+    return (f"Atlas lists {feature_count()} features in {len(got)} groups: {listed}. "
             f"Ask \"what is <a feature>\" for the exact facts about one, "
             f"or name a group to see what is in it.")
 
