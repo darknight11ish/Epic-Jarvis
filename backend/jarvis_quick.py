@@ -2828,7 +2828,8 @@ def _match(text, now: float, conversation: Optional[str] = None,
         # A "from now on, ..." no fixed dial took becomes the owner's own
         # standing rule (2026-12-14), in his words, instead of "I can't make
         # that a standing rule".
-        if got.name == "manner_from_now_on" and got.f.get("manner") is None:
+        if (got.name == "manner_from_now_on" and got.f.get("manner") is None
+                and not got.f.get("brevity")):
             words = _standing_rule_words(text)
             if words:
                 return Intent("standing_rules", {"words": text, "add": words})
@@ -7371,6 +7372,11 @@ _TO_WARM = re.compile(
     r"|(?:be|stop\s+being)\s+less\s+(?:plain(?:ly)?|formal(?:ly)?|cold|robotic)")
 
 
+_TO_BRIEF = re.compile(
+    r"(?:be|stay|answer|talk|keep\s+it)\s+(?:more\s+)?(?:brief(?:er|ly)?|concise(?:ly)?|short(?:er)?|succinct(?:ly)?)"
+    r"|keep\s+(?:it|answers|your\s+answers)\s+(?:brief|short|concise)", re.I)
+
+
 _TO_THINK_DEEP = re.compile(r"think\s+(?:harder|more|deeply|deeper)|deep\s+thinking", re.I)
 _TO_THINK_QUICK = re.compile(r"think\s+(?:fast|faster|quick|quicker|quickly|less)|quick\s+thinking", re.I)
 _TO_THINK_OFF = re.compile(r"stop\s+thinking|don't\s+think|turn\s+off\s+thinking|no\s+thinking|thinking\s+off", re.I)
@@ -7450,6 +7456,12 @@ def _from_now_on(s: str) -> Optional[Intent]:
     got = _personality(tail)
     if got is not None and got.name in ("personality_set", "personality_dial"):
         return got
+    # "From now on, be brief" / "... be concise" / "... keep it short"
+    # (2026-12-14): the brevity dial, through manner's own sentence. Before
+    # this it fell to the unmapped reply; with standing rules it would have
+    # become a rule, when a real dial for it already exists.
+    if _TO_BRIEF.fullmatch(tail):
+        return Intent("manner_from_now_on", {"manner": None, "brevity": "concise"})
     return Intent("manner_from_now_on", {"manner": None})
 
 
@@ -40085,6 +40097,10 @@ def _run_from_now_on(f: dict, conversation: Optional[str], temporary: bool) -> R
     (jarvis_manner.handle_set), exactly as a tap in Settings would."""
     n = "manner_from_now_on"
     manner = f.get("manner")
+    if manner is None and f.get("brevity"):
+        got = _run_personality_dial({"name": "brevity", "value": f["brevity"]})
+        got.intent = n
+        return got
     if manner is None:
         return Result(FROM_NOW_ON_UNMAPPED, n)
     try:
