@@ -338,7 +338,9 @@ class LimitsTest {
         // made near the top, and off the top for one made near the bottom (the
         // quiet-hours clock, measured on the owner's phone 2026-10-10). It is
         // drawn per row now, under that row's own control.
-        val rowCall = plate.substringAfter("else -> v.forEach").take(600)
+        // The rows are drawn under small headings since 2026-12-14
+        // (LimitsGroups), so each heading's rows are drawn by `inGroup.forEach`.
+        val rowCall = plate.substringAfter("inGroup.forEach").take(600)
         assertTrue("the answer is passed to the row it belongs to:\n$rowCall",
             rowCall.contains("said = if (saidFor == r.key) said else null"))
         // ...and the row draws it after its control, never before it.
@@ -486,7 +488,10 @@ class LimitsTest {
         // 39, not 32, since 2026-11-30: the rows were reordered under six headings
         // (SettingsJump.GROUPS), which puts this one with "AI model, limits and
         // the rest" near the end. The headings are not counted.
-        assertTrue("the index map has no limits row", map.contains("\"limits\" to 39"))
+        // 40, not 39, since 2026-12-14: Atlas Live's own section (the owner's
+        // "2b") sits right after Hands-free, so every row below it moved down
+        // by one.
+        assertTrue("the index map has no limits row", map.contains("\"limits\" to 40"))
     }
 
     // ------------------------------------------- a time of day, and the PC's

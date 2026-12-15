@@ -196,7 +196,9 @@ moment" when the first answer is slow; C13 the phone says "I've lost the link
 to your PC." in its own offline voice; C14 up to 3 seconds of pause inside an
 unfinished sentence, and a second thought before Jarvis's first sound joins
 the question; C15 another voice lowers Jarvis's voice, and only the owner's
-stops it.
+stops it. (Changed 2026-12-13 by the owner: another voice now PAUSES Atlas at
+once and it carries on if the voice wasn't his; lowering the voice stays a
+choice, "When you talk over Atlas in Live", in both apps' Settings.)
 
 **Decisions made while building (say if you want them otherwise):**
 
