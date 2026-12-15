@@ -9693,6 +9693,15 @@ def _schedule_run(name: str, args: dict, sched, now: float) -> dict:
             w = Q.When(at=S.wall_to_epoch(*(int(x) for x in m.groups())))
         except (OverflowError, ValueError):
             return {"ok": False, "error": "when_iso is not a real date and time"}
+        # A time already past is a wrong date, not a reminder (2026-12-15: on
+        # Dec 14 Atlas set a reminder for 2026-11-13). Refused with today's
+        # date, so the model can correct it or ask the owner when.
+        _at = getattr(w, "at", None)
+        if isinstance(_at, (int, float)) and _at < now - 60:
+            return {"ok": False, "error": (
+                f"when_iso {when_iso} is already past; today is "
+                f"{time.strftime('%Y-%m-%d %H:%M', time.localtime(now))}. "
+                "Use the right date, or ask the owner when")}
     m = None
     if w is None:
         m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})", when_s)
@@ -13504,6 +13513,40 @@ _NOT_READING = {"calculator", "send_email", "draft_email", "tidy_inbox", "retire
 _XML_CALL = re.compile(r"<function=([A-Za-z0-9_.:-]{1,64})>(.*?)</function>", re.S)
 _XML_PARAM = re.compile(r"<parameter=([A-Za-z0-9_.-]{1,64})>\s*(.*?)\s*</parameter>", re.S)
 _XML_CALLS_MAX = 4
+#: The same call written as JSON instead (2026-12-15). On Dec 14 Atlas wrote
+#: its `github_fix_and_push` calls into its answer and nothing ran (the owner's
+#: chat, 9:50 AM). A model that skips Ollama's tool format usually writes one of
+#: `{"name": ..., "arguments": {...}}` or `{"name": ..., "parameters": {...}}`,
+#: bare, in a ```json fence or inside <tool_call> tags. Read only as a JSON
+#: object whose "name" is an offered tool; anything else is left as text.
+_JSON_CALL_START = re.compile(r'\{\s*"name"\s*:')
+
+
+def _json_text_calls(text: str, names: set) -> list:
+    """Tool calls written as JSON objects in `text` (see _JSON_CALL_START)."""
+    out = []
+    dec = json.JSONDecoder()
+    for m in _JSON_CALL_START.finditer(text):
+        try:
+            obj, _end = dec.raw_decode(text, m.start())
+        except ValueError:
+            continue
+        if not isinstance(obj, dict):
+            continue
+        name = obj.get("name")
+        args = obj.get("arguments", obj.get("parameters", {}))
+        if isinstance(args, str):
+            try:
+                args = json.loads(args)
+            except ValueError:
+                continue
+        if not isinstance(name, str) or name not in names or not isinstance(args, dict):
+            continue
+        out.append({"id": "", "type": "function",
+                    "function": {"name": name, "arguments": args}})
+        if len(out) >= _XML_CALLS_MAX:
+            break
+    return out
 
 
 def text_tool_calls(text: str, allowed) -> list:
@@ -13515,9 +13558,11 @@ def text_tool_calls(text: str, allowed) -> list:
     touched. The calls then go through the same gate and approval cards as a
     call Ollama had read itself - this only fixes the READING.
     """
-    if not isinstance(text, str) or "<function=" not in text:
+    if not isinstance(text, str):
         return []
     names = set(allowed or ())
+    if "<function=" not in text:
+        return _json_text_calls(text, names) if '"name"' in text else []
     out = []
     for m in _XML_CALL.finditer(text):
         name = m.group(1)
@@ -16514,6 +16559,27 @@ def reset_sticky_tools(conversation_id=None) -> None:
         jarvis_tool_router.reset_shown_tools(conversation_id)
     except Exception:                              # noqa: BLE001 - never a failed reset
         pass
+
+
+#: THE GITHUB FIX KIT (2026-12-15). On Dec 14 the owner asked Atlas to fix a
+#: failing pull request. Atlas found the cause, then said "I can't directly edit
+#: code files" and later that it could only propose a merge: the turn's diet
+#: had shown the PR list but not `github_fix_and_push` or `github_merge_pr`,
+#: because "yes, go ahead" names neither. Once any kit tool is shown, the rest
+#: of the kit that this turn ALLOWS is shown with it, added at the end so the
+#: list's earlier bytes stay the same. What a turn allows, and every card, is
+#: unchanged: a tool that is off stays off.
+GITHUB_FIX_KIT = ("github_pr_scan", "github_pr_read", "github_fix_and_push",
+                  "github_merge_pr")
+
+
+def with_github_fix_kit(shown, allowed) -> list:
+    """`shown` plus the rest of GITHUB_FIX_KIT when any kit tool is in it."""
+    shown = list(shown or [])
+    if not any(n in GITHUB_FIX_KIT for n in shown):
+        return shown
+    allowed = set(allowed or ())
+    return shown + [n for n in GITHUB_FIX_KIT if n in allowed and n not in shown]
 
 
 def sticky_tool_union(conversation_id, chosen, allowed, *, cap: int = MAX_STICKY_TOOLS) -> list:
@@ -20898,7 +20964,8 @@ def _fill_offer(offer: dict, names: list, question: str = "",
         except Exception:                          # noqa: BLE001 - never a failed turn
             routed = None
     if mode == "on" and routed is not None:
-        shown = [n for n in routed["tools"] if n != MORE_TOOLS]
+        shown = with_github_fix_kit([n for n in routed["tools"] if n != MORE_TOOLS],
+                                    base + extra_names)
         offer["shown"] = shown + ([MORE_TOOLS] if more else [])
         # The router already applied the monotonic union (Decision 5, owner
         # ruling Q2) as a STABLE PREFIX: the names this chat already showed,
@@ -20965,6 +21032,7 @@ def _fill_offer(offer: dict, names: list, question: str = "",
         shown = sticky_tool_union(conversation_id,
                                   [n for n in offer["shown"] if n != MORE_TOOLS],
                                   base + extra_names, cap=cap)
+        shown = with_github_fix_kit(shown, base + extra_names)
         offer["shown"] = shown + ([MORE_TOOLS] if MORE_TOOLS in offer["shown"] else [])
         _remember_sticky_tools(conversation_id, shown)
         offered_for = frozen_offered(conversation_id, shown)
@@ -22642,9 +22710,14 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             calls = last.tool_calls()
             if not calls and not final and offer["schemas"]:
                 # The model wrote its call as XML text (see text_tool_calls).
+                # Any tool this turn ALLOWS, not only the shown ones: a call
+                # for an allowed tool the diet did not show was dropped, and
+                # Atlas then said nothing ran (2026-12-15). The call still
+                # goes through the same gate and cards (_one_call below).
                 calls = text_tool_calls("".join(last.text), [
                     str(((sc or {}).get("function") or {}).get("name") or "")
-                    for sc in offer["schemas"]])
+                    for sc in offer["schemas"]] + list(names or [])
+                    + list(offer.get("extra") or {}))
             if calls:
                 any_call_made = True
             if final or not calls:

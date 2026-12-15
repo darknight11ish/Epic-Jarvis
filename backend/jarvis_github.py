@@ -4719,9 +4719,11 @@ def _push_arguments(args: dict, git: Callable) -> dict:
     number = _check_number(args.get("number"), "pull request")
     worktree = str(args.get("worktree") or "").strip()
     if not worktree:
-        raise GitHubError("Atlas needs the scratch folder the prepare stage "
-                          "made, so it can look at the commits there before "
-                          "pushing anything.")
+        # The canonical folder for this pull request, the same one the read,
+        # write and check stages use when no folder is named (2026-12-15: a
+        # new message had lost the folder, so the push could not happen).
+        # Every check below still applies to it, the prepare note included.
+        worktree = os.path.join(scratch_root(), scratch_folder_name(repo, number))
     if not os.path.isabs(worktree):
         raise GitHubError("Atlas needs that folder's full path, starting with "
                           "the drive letter (for example "
@@ -7610,6 +7612,22 @@ def _run_prepare(r: Request, fetch: Callable, token: str, headers: dict,
             f"master, release/* or hotfix/*, so nothing was copied.")}
 
     target = os.path.join(scratch_root(), scratch_folder_name(r.repo, r.number))
+    _old = _read_marker(target) if os.path.isdir(target) else {}
+    if (_old.get("repo") == r.repo and str(_old.get("number")) == str(r.number)
+            and _old.get("head_sha") == head_sha):
+        # CARRY ON, don't start over (2026-12-15). A new message lost the
+        # folder, prepared again and was refused here, so the fix stopped
+        # ("the tool for fixing and pushing changes is not working", the
+        # owner's Dec 14 chat). This folder is the one an earlier prepare made
+        # for this same pull request, and the pull request has not moved since,
+        # so it is reused as it is: any commits made there are kept, and
+        # nothing is copied again.
+        return {"ok": True, "text": "\n".join([
+            f'Pull request #{r.number} "{title}" in {r.repo}, head commit {head_sha}.',
+            "Its scratch folder from earlier is still ready, so Atlas carries on there:",
+            f"  {os.path.normpath(target)}",
+            "Any commits already made there are kept. Nothing was copied again "
+            "and nothing has been pushed."])}
     if os.path.lexists(target):
         # Refused BEFORE anything is created. The folder may hold last time's
         # work, or be all a failed prepare left behind; either way it is not this
