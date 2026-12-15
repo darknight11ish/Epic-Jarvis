@@ -280,9 +280,22 @@ def _flags() -> dict:
     return {"creationflags": 0x08000000 | 0x00004000}
 
 
+def _child_env() -> dict:
+    """What the overnight check's child may inherit: jarvis_child_env's
+    allowlist (OLLAMA_HOST and friends, PATH), never HUD_TOKEN or a key."""
+    try:
+        import jarvis_child_env as CE  # type: ignore
+        env = CE.inherited(names=("OLLAMA_HOST", "OLLAMA_MODELS"))
+    except Exception:                       # noqa: BLE001 - absent: almost nothing
+        env = {}
+    env.setdefault("PATH", os.environ.get("PATH", ""))
+    return env
+
+
 def _spawn(args, cwd):
     return subprocess.Popen(args, cwd=cwd, stdin=subprocess.DEVNULL,
-                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **_flags())
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                            env=_child_env(), **_flags())
 
 
 def _wait(proc, *, stop: Optional[Callable], limit: float, clock=time.monotonic,
