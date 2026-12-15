@@ -829,8 +829,8 @@ def t_every_one_of_the_22_switches_resolves_from_its_own_names():
           " 2026-11-03 (Wave B's pc_setup_notification and the locked-phone"
           " voice check), hands-free mode on 2026-11-04, the auto Wi-Fi"
           " reconnect on 2026-11-08, and the price and flight radar's one"
-          " switch on 2026-11-27, and talk-to-type on 2026-12-02, and the product check on 2026-12-03, and the vault organizer plus the three timeline sources on 2026-12-11",
-          len(R.BOOL_SETTINGS) == 46, str(len(R.BOOL_SETTINGS)))
+          " switch on 2026-11-27, and talk-to-type on 2026-12-02, and the product check on 2026-12-03, and the vault organizer plus the three timeline sources on 2026-12-11, and the check-in list on 2026-12-12",
+          len(R.BOOL_SETTINGS) == 47, str(len(R.BOOL_SETTINGS)))
 
 
 def gate_signs_in(source: str, fn_name: str) -> list:
@@ -1523,6 +1523,9 @@ class _Owners:
             "live_end_rule": "live_end_app_lock",
             "wake_detectors": "both",
             "voice_id_model_choice": "titanet",
+            # 2026-12-12: how often the check-in list is looked at. The row's
+            # VALUE is the hour count as a string; the module stores an int.
+            "checkin_every": "6",
         }
         self.calls = []
         self._saved = {}
@@ -1641,6 +1644,17 @@ class _Owners:
         self.state["todo_carryover"] = str(mode)
         return str(mode)
 
+    def _checkin_set_every(self, hours):
+        self.calls.append(("checkin_every", hours))
+        try:
+            n = int(hours)
+        except (TypeError, ValueError):
+            n = -1
+        if isinstance(hours, bool) or n not in (1, 2, 3, 4, 6, 8, 12, 24):
+            return 400, {"ok": False, "error": "pick one of the real choices"}
+        self.state["checkin_every"] = str(n)
+        return 200, {"ok": True, "message": f"Every {n} hours now."}
+
     def _todo_get(self):
         owner = self
 
@@ -1738,6 +1752,11 @@ class _Owners:
         ve = types.ModuleType("jarvis_voice_enroll")
         ve.stage = self._voice_stage
         out["jarvis_voice_enroll"] = ve
+
+        cl = types.ModuleType("jarvis_checkin_list")
+        cl.load = lambda: {"every_hours": int(self.state["checkin_every"])}
+        cl.set_every = self._checkin_set_every
+        out["jarvis_checkin_list"] = cl
 
         hud = types.ModuleType("jarvis_hud")
         hud._appearance_faces = lambda: [{"id": fid, "name": name}

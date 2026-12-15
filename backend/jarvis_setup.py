@@ -1133,6 +1133,8 @@ BOOL_CARDED = {
     "timeline_chats": "on",
     "timeline_habits": "on",
     "timeline_mood": "on",
+    # The check-in list (2026-12-12): ON is one approval card, OFF is instant.
+    "checkin_list": "on",
 }
 
 #: Which DIRECTION of a named CHOICE raises its own existing card. EMPTY on

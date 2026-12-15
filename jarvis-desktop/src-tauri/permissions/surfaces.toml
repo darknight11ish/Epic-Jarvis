@@ -968,6 +968,11 @@ permissions = [
   # Settings window only.
   "allow-get-lock-settings",
   "allow-request-lock-change",
+  # "Check-ins you write yourself" (2026-12-12): the Settings card on GET/POST
+  # /api/checkin-list. Turning it ON only asks; the PC raises one approval card.
+  # Settings window only.
+  "allow-get-checkin-list",
+  "allow-change-checkin-list",
   # "Hands-free mode" (2026-11-04; JARVIS-API section 191): the one switch, on
   # GET/POST /api/handsfree. Turning it ON raises ONE approval card through the
   # backend - the ordinary `handsfree_enable` card, answered by `/api/approve`

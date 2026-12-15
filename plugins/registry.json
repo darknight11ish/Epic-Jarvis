@@ -7,8 +7,8 @@
     "core": 150,
     "missing": 0
   },
-  "folder_count": 36,
-  "ready_count": 65,
+  "folder_count": 37,
+  "ready_count": 66,
   "folders": [
     {
       "name": "skill-hub",
@@ -288,6 +288,14 @@
       "install": "handler",
       "stack_order": 193,
       "summary": "lock private files: GET/POST /api/lock, so both apps' Settings can show which of Atlas's private files are locked and ask to lock or unlock one - one approval card each; the change is made when Atlas next starts.",
+      "why": "born as a folder: it replaces no patch"
+    },
+    {
+      "name": "checkin-list",
+      "module": "jarvis_checkin_list",
+      "install": "handler",
+      "stack_order": 194,
+      "summary": "check-ins you write yourself: GET/POST /api/checkin-list, so both apps' Settings can show your list, add or remove an item, pick how often Atlas looks, and turn it on (one approval card) or off (at once).",
       "why": "born as a folder: it replaces no patch"
     },
     {

@@ -1764,6 +1764,35 @@
           <input id="notif-quiet-end" type="time" value="07:00" step="60" />
         </div>
 
+        <!-- Check-ins you write yourself (2026-12-12; checkin-list-settings.js,
+             src-tauri/src/checkin_list.rs get_checkin_list/change_checkin_list;
+             backend jarvis_checkin_list.py, GET/POST /api/checkin-list). Off by
+             default: turning it ON raises ONE approval card on the PC, OFF is at
+             once. It sits here because it obeys the quiet hours just above.
+             Every sentence about the list's state is painted from the PC. -->
+        <div class="block" id="checkin-list">
+          <h3 class="subhead">Check-ins you write yourself</h3>
+          <p class="note">Write a few things for Atlas to keep an eye on, like "email from Sam", "my habits" or "approval cards waiting". Every few hours Atlas looks, and leaves a note in its inbox if one comes up. Nothing leaves this PC and nothing goes to the AI model.</p>
+          <!-- A button, not a toggle row: turning it on only ASKS (one card), so
+               the page never shows a ticked box over a card nobody answered. -->
+          <div class="row" id="cl-switch-row">
+            <span class="label">Look at my check-in list</span>
+            <button class="btn" id="cl-switch" type="button">Turn on…</button>
+          </div>
+          <p class="note" id="cl-detail"></p>
+          <div class="row">
+            <label for="cl-every">How often</label>
+            <select id="cl-every"></select>
+          </div>
+          <div id="cl-rows"></div>
+          <div class="row">
+            <input id="cl-add-text" type="text" maxlength="80" placeholder="email from Sam" aria-label="Something for Atlas to check" />
+            <button class="btn" id="cl-add" type="button">Add</button>
+            <button class="btn" id="cl-run" type="button">Check now</button>
+          </div>
+          <p class="status" id="cl-status" role="status"></p>
+        </div>
+
         <h3 class="subhead">Test notifications</h3>
         <p class="note">
           Send a sample notification to make sure Windows notifications and sounds are working.
@@ -4375,6 +4404,7 @@
     <script type="module" src="answer-style-settings.js"></script>
     <script type="module" src="tutor-settings.js"></script>
     <script type="module" src="lock-settings.js"></script>
+    <script type="module" src="checkin-list-settings.js"></script>
     <script type="module" src="antislop-settings.js"></script>
     <script type="module" src="calendar-settings.js"></script>
     <script type="module" src="voiceprint-settings.js"></script>

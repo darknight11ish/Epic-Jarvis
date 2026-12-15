@@ -508,6 +508,13 @@ def _read_vault_organizer():
     return M.enabled() is True
 
 
+def _read_checkin_list():
+    """The check-in list's one switch (2026-12-12). Read from the module itself:
+    off unless the file says a JSON true, so a damaged file reads as off."""
+    import jarvis_checkin_list as M
+    return M.enabled() is True
+
+
 def _read_timeline(source):
     """One timeline source's switch (2026-12-11, jarvis_timeline.py). Off unless
     the file says true; a damaged file reads as everything off."""
@@ -741,6 +748,7 @@ STATE_READERS = {
     "timeline_chats": lambda: _read_timeline("chats"),
     "timeline_habits": lambda: _read_timeline("habits"),
     "timeline_mood": lambda: _read_timeline("mood"),
+    "checkin_list": _read_checkin_list,
     "talk_to_type": _read_talk_to_type,
     "antislop": _read_antislop,
     "jarvis_calendar": _read_jarvis_calendar,
@@ -3996,6 +4004,9 @@ CARD_ON_LOOSENING = frozenset({
     # The vault organizer and the timeline's three sources (2026-12-11): ON is
     # ONE approval card, OFF is instant - the module's own request function.
     "vault_organizer", "timeline_chats", "timeline_habits", "timeline_mood",
+    # The check-in list (2026-12-12): ON is ONE change_own_config card, OFF is
+    # instant - jarvis_checkin_list.request_enabled.
+    "checkin_list",
 })
 #: ...and the five whose setter says it never asks. `humour` is the row the
 #: semantic read caught: `set_humor` - "At once either way - it changes wording

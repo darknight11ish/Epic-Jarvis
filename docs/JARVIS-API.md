@@ -43470,3 +43470,15 @@ No new route, and no new field in any answer. `jarvis_deep_research.py`, reached
 - **Stops:** Lockdown on or a private chat (an unreadable state counts as on). `[deep_research] enabled = "off"` turns it off; it is on when the line is missing.
 - **Tests:** `backend/test_deep_research.py`. **Not field-tested on a real PC or phone.**
 
+## 246. Check-ins you write yourself (added 2026-12-12)
+
+A short list, in the owner's own words, of things for Atlas to keep an eye on ("email from Sam", "new email", "my habits", "approval cards waiting"). In `backend/jarvis_checkin_list.py`, loaded by the ready plug-in `plugins/ready/checkin-list` (no patch). Settings live in `checkin_list.json` beside the backend.
+
+- **`GET /api/checkin-list`** answers `{"ok": true, "checkin_list": {"enabled", "waiting", "every_hours", "every_choices", "max_items", "items": [{"id", "text", "kind", "can_check", "what"}], "last_run", "last_look", "last"}}`. `kind` is decided in code, never by the model: `mail_from`, `new_mail`, `habits`, `cards` or `unknown` (saved, but nothing reads it). A read, never a card.
+- **`POST /api/checkin-list`** takes ONE key: `{"enabled": bool}`, `{"every_hours": 1|2|3|4|6|8|12|24}`, `{"add": "text"}` (at most 80 characters, 12 items), `{"remove": id-or-text}` or `{"run": true}`. Turning it ON raises ONE `change_own_config` card at tier `ask` and answers **202** `{"waiting": true, ...}`; turning it OFF is at once and withdraws a waiting card. The other changes are at once. `run` checks now and returns the words in `message` without filing anything; it works while the list is off, and never during Lockdown. **400** names a bad key or value.
+- **The heartbeat** runs `jarvis_initiative`'s `checkin-list` tick. It does nothing while the list is off or empty, during the quiet hours (Settings, Notifications) or Lockdown, or before the chosen interval has passed. A new finding is filed in the inbox both apps show, and the phone gets one fixed line, "Atlas has a check-in for you" (phone updates kind `checkin`), with nothing from the note in it.
+- **What it reads:** the From line of the newest 5 unread emails (behind the `email_read` gate, read without marking anything as read; never a subject or a body), the unread count, today's unticked habits after 6 pm, and the number of approval cards waiting. Nothing goes to the AI model and nothing leaves the PC.
+- **Chat and Live:** "add email from Sam to my check-in list", "remove ... from my check-in list", "show my check-in list", "check my check-in list now", "check in every 2 hours"; "turn on/off my check-in list" goes through the settings registry (`checkin_list`, and the choice `checkin_every`).
+- **Both apps:** desktop Settings, Notifications (`checkin_list.rs`, `checkin-list-settings.js`); phone Brain (`net/CheckinList.kt`, `CheckinListPlate.kt`). Neither app keeps its own copy.
+- **Tests:** `backend/test_checkin_list.py`, `jarvis-desktop/tests/checkin-list.mjs`, `CheckinListTest.kt`. **Not field-tested on the owner's PC or phone.**
+
