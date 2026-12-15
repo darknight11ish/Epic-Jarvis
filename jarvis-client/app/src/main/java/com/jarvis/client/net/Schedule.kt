@@ -243,7 +243,7 @@ object Schedule {
      * Kept here unchanged because the desktop's tests/coming-up.mjs holds
      * this file to it. The phone shows [DONE_LINE_HERE] instead.
      */
-    const val DONE_LINE = "Done - answered on this PC without the AI model."
+    const val DONE_LINE = "Answered on this PC without the AI model."
 
     /**
      * [DONE_LINE] as the phone shows it. "This PC" is right on the desktop
