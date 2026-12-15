@@ -5245,6 +5245,19 @@ class MainActivity : FragmentActivity() {
                     }
                 }
             }
+            // The live activity panel (ui/ActivityPanelView.kt): a small pill at
+            // the top while Atlas works, and the panel it opens. Drawn last so it
+            // sits above the screen, and outside NavScreens so a screen change
+            // never draws two. Outside the pill and the panel, touches pass
+            // through. Opening a card from it is the same path as the line above.
+            com.jarvis.client.ui.ActivityPanelHost(
+                pending = pending,
+                onOpenCard = { id ->
+                    nav.resetTo(Screen.HOME)
+                    focusApproval.value = id
+                    scope.launch { JarvisRuntime.refreshPending() }
+                },
+            )
         }
     }
 
