@@ -1,3 +1,5 @@
+**Newest handoff (2026-12-15): [HANDOFF-2026-12-15.md](HANDOFF-2026-12-15.md).** The September notes below are older.
+
 # Handoff — Android client, 15 September 2026
 
 Everything a new session needs to pick this up. Written for someone starting

@@ -83,6 +83,11 @@ fw.audit_log = lambda event, detail=None: _AUDIT.append((event, detail))
 fw.action_tier = lambda action: _TIER.get(action, "ask")
 sys.modules["jarvis_framework"] = fw
 os.environ["JARVIS_TEST_FAKE_TOKEN"] = "must-not-reach-gradle"
+# The locked box (jarvis_code_box.py, 2026-12-14) is turned OFF for this
+# suite, so its builds are the plain ones it has always pinned and no real
+# `docker` is ever asked anything. The boxed path is proved by
+# backend/test_code_box.py, against a fake Docker.
+(_TMP / "code-box.json").write_text('{"mode": "off"}', encoding="utf-8")
 
 _NET = []
 _real_connect = socket.socket.connect
