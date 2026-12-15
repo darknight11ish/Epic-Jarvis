@@ -194,8 +194,12 @@ def t_every_spoken_request_reaches_a_fitting_tool():
             check(f"quick grammar answers {sentence!r}", True)
             continue
         shown = live_offer(sentence)
+        # Look-alike tools are now shown as one combined tool (jarvis_agent
+        # COMBINED_TOOLS, merged on main 2026-12-13); the combined tool that
+        # stands in for a wanted member counts as that member.
         check(f"Live shows a fitting tool for {sentence!r}",
-              any(t in shown for t in tools),
+              any(t in shown or AG.COMBINED_MEMBER_OF.get(t) in shown
+                  for t in tools),
               f"wanted one of {tools}, shown {shown}; quick said "
               f"{getattr(got, 'name', None)}")
 
