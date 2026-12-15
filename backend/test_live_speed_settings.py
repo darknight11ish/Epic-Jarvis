@@ -116,11 +116,11 @@ def t_the_pause_row_matches_what_live_reads():
 def t_the_pause_words():
     pause = L.find("live_finish_pause_ms")
     check("1500 reads as 1.5 seconds",
-          pause.words(1500) == "wait up to 1.5 seconds for you to finish", pause.words(1500))
+          pause.words(1500) == "1.5 seconds", pause.words(1500))
     check("1000 reads as 1 second",
-          pause.words(1000) == "wait up to 1 second for you to finish", pause.words(1000))
+          pause.words(1000) == "1 second", pause.words(1000))
     check("2250 reads as 2.25 seconds",
-          pause.words(2250) == "wait up to 2.25 seconds for you to finish", pause.words(2250))
+          pause.words(2250) == "2.25 seconds", pause.words(2250))
 
 
 def t_the_voice_row_asks_to_turn_on():

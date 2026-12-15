@@ -71,6 +71,13 @@ internal fun WakeWordSwitchesCard(
     interrupt: String? = null,
     bargeInEchoCanceller: Boolean = false,
     onInterrupt: ((String) -> Unit)? = null,
+    /**
+     * "When you talk over Atlas in Live" ([LiveRules.BARGE_STYLE]): pause at
+     * once (default, the owner's answer of 2026-12-13) or lower its voice
+     * first. This phone's own. Null in a preview that does not own it.
+     */
+    bargeStyle: String? = null,
+    onBargeStyle: ((String) -> Unit)? = null,
     oneMoment: Boolean? = null,
     onOneMoment: ((Boolean) -> Unit)? = null,
     heardSound: Boolean? = null,
@@ -271,6 +278,27 @@ internal fun WakeWordSwitchesCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = chrome.warnInk,
                 )
+            }
+            // "When you talk over Atlas in Live": only matters when talking
+            // over Atlas interrupts it, so it shows under "Interrupt by voice".
+            if (interrupt == LiveRules.INTERRUPT_VOICE && bargeStyle != null && onBargeStyle != null) {
+                Gap(12)
+                Text(
+                    LiveRules.BARGE_TITLE,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = chrome.textHi,
+                )
+                LiveRules.BARGE_STYLE.forEach { c ->
+                    Gap(6)
+                    OptionChip(
+                        label = if (c.recommended) "${c.label} (recommended)" else c.label,
+                        isSelected = bargeStyle == c.id,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { onBargeStyle(c.id) },
+                    )
+                    Gap(4)
+                    Text(c.detail, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+                }
             }
         }
 

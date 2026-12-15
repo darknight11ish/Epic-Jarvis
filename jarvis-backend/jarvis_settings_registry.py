@@ -2106,6 +2106,43 @@ SETTINGS_ROWS: tuple = (
         "desktop",
         indent=8,
         has_detail=True),
+    # 2026-12-14 ("the atlas background job window even when blank remains
+    # open in the bottom right corner even though nothing is running"): the box
+    # now hides when nothing is really running; this keeps it up anyway.
+    SettingRow(
+        "progress-box-always",
+        None,
+        "",
+        None,
+        "progress-box-always-detail",
+        'Keep the progress box on screen when nothing is running',
+        (
+        'Off to start: the box hides itself once nothing is running, and\n'
+        'comes back when Atlas starts on something.\n'),
+        5,
+        "appearance-card",
+        "desktop",
+        indent=8,
+        has_detail=True),
+    # 2026-12-14 ("two powershell windows always open when i restart my
+    # computer. i want this to not be visible"): the model servers' console
+    # windows, hidden by default (model_windows.rs, scripts/hide-lane-window.ps1).
+    SettingRow(
+        "model-windows-show",
+        None,
+        "",
+        None,
+        "model-windows-detail",
+        "Show the model servers' windows",
+        (
+        'The two black windows the model servers run in at start-up. Off\n'
+        'to start, so they run out of sight; their logs are kept either\n'
+        'way. On is only for fixing a problem.\n'),
+        6,
+        "appearance-card",
+        "desktop",
+        indent=8,
+        has_detail=True),
     SettingRow(
         "sky-show",
         None,
@@ -2114,7 +2151,7 @@ SETTINGS_ROWS: tuple = (
         "sky-show-detail",
         'Show the sun and moon behind the face',
         '',
-        5,
+        7,
         "animal-options",
         "desktop",
         indent=12,
@@ -2131,7 +2168,7 @@ SETTINGS_ROWS: tuple = (
         'Picks quality and frame rate for this computer, and steps down\n'
         'if the face runs slow. On a capable graphics chip an animal can\n'
         'go up to Maximum.\n'),
-        6,
+        8,
         "animal-options",
         "desktop",
         indent=10,
@@ -2144,7 +2181,7 @@ SETTINGS_ROWS: tuple = (
         "voice-one-moment-detail",
         'Say "One moment" if I\'m kept waiting',
         '',
-        7,
+        9,
         "voice",
         "desktop",
         indent=8,
@@ -2158,7 +2195,7 @@ SETTINGS_ROWS: tuple = (
         "voice-heard-sound-detail",
         'Play a short sound when I finish speaking',
         '',
-        8,
+        10,
         "voice",
         "desktop",
         indent=8,
@@ -2172,7 +2209,7 @@ SETTINGS_ROWS: tuple = (
         "mn-humor-detail",
         'Occasional light humour in answers',
         '',
-        9,
+        11,
         "manner",
         "desktop",
         indent=10,
@@ -2187,7 +2224,7 @@ SETTINGS_ROWS: tuple = (
         "coach-enabled-detail",
         'Prompt coach',
         '',
-        10,
+        12,
         "prompt-coach",
         "desktop",
         indent=10,
@@ -2201,7 +2238,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Show who new emails are from',
         'The briefing lists who your newest unread emails are from (up to 5), next to how many there are. Off: the number only. Turning it on shows you an approval card first; turning it off happens at once.',
-        11,
+        13,
         "briefing-settings",
         "desktop",
         indent=10,
@@ -2214,7 +2251,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Alarms and urgent alerts',
         'Alarms and urgent "tell me when" alerts ring until dismissed. They break through Windows Focus Assist so you do not miss them.',
-        12,
+        14,
         "notifications",
         "desktop",
         indent=8,
@@ -2228,7 +2265,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Reminders, timers and to-dos',
         'Timers, reminders and to-do items chime once when they are due and offer Snooze.',
-        13,
+        15,
         "notifications",
         "desktop",
         indent=8,
@@ -2242,7 +2279,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Morning briefing',
         'Tells you when your morning briefing is ready to read in the Brain.',
-        14,
+        16,
         "notifications",
         "desktop",
         indent=8,
@@ -2256,7 +2293,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Website needs you (Solve it here)',
         'Tells you when a website or support chat pauses at a captcha or sign-in page.',
-        15,
+        17,
         "notifications",
         "desktop",
         indent=8,
@@ -2270,7 +2307,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Personalize Atlas',
         'Reminds you, once at launch, that the Personalize Atlas quiz is still unfinished.',
-        16,
+        18,
         "notifications",
         "desktop",
         indent=8,
@@ -2284,7 +2321,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Turn on quiet hours',
         "",
-        17,
+        19,
         "notifications",
         "desktop",
         indent=8,
@@ -2301,7 +2338,7 @@ SETTINGS_ROWS: tuple = (
         'opens the Jarvis bar ready to type. Off: the button is not drawn\n'
         'there. The chat box, its Send and the microphone button are\n'
         'unchanged, and Alt+Space still opens the Jarvis bar.\n'),
-        18,
+        20,
         "hud-window",
         "desktop",
         indent=8,
@@ -2314,7 +2351,7 @@ SETTINGS_ROWS: tuple = (
         "sec-app-lock-detail",
         'App lock',
         '',
-        19,
+        21,
         "security",
         "desktop",
         indent=8,
@@ -2328,7 +2365,7 @@ SETTINGS_ROWS: tuple = (
         "sec-private-detail",
         'Windows Hello for memory lists and chat history',
         '',
-        20,
+        22,
         "security",
         "desktop",
         indent=8,
@@ -2347,7 +2384,7 @@ SETTINGS_ROWS: tuple = (
         'recovery code is showing, or while a lock has something hidden. On\n'
         'a remote screen it then looks black or missing. Off: anything that\n'
         'can see your screen can see those too.'),
-        21,
+        23,
         "security",
         "desktop",
         indent=8,
@@ -2370,7 +2407,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Background learning',
         "",
-        22,
+        24,
         "learning",
         "desktop",
         indent=10,
@@ -2383,7 +2420,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Also remember sensitive topics automatically',
         "",
-        23,
+        25,
         "learning",
         "desktop",
         indent=10,
@@ -2396,7 +2433,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Save facts even when Atlas had to reword them',
         "",
-        24,
+        26,
         "learning",
         "desktop",
         indent=10,
@@ -2409,7 +2446,7 @@ SETTINGS_ROWS: tuple = (
         "cv-face-detail",
         'Voice follows the face',
         '',
-        25,
+        27,
         "voices",
         "desktop",
         indent=12,
@@ -2423,7 +2460,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Make custom voices on the second graphics card',
         'A more natural copy of the voice. Turning it on shows you an approval card first; turning it off happens at once.',
-        26,
+        28,
         "voices",
         "desktop",
         indent=12,
@@ -2436,7 +2473,7 @@ SETTINGS_ROWS: tuple = (
         "ws-enabled-detail",
         'Web search',
         '',
-        27,
+        29,
         "web-search",
         "desktop",
         indent=10,
@@ -2450,7 +2487,7 @@ SETTINGS_ROWS: tuple = (
         "ws-ask-detail",
         'Ask before every web search',
         '',
-        28,
+        30,
         "web-search",
         "desktop",
         indent=10,
@@ -2464,7 +2501,7 @@ SETTINGS_ROWS: tuple = (
         "",
         '',
         "",
-        29,
+        31,
         "spending",
         "desktop",
         indent=12,
@@ -2481,7 +2518,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Turn on Picture mode (slow)',
         "",
-        30,
+        32,
         "screen-look",
         "desktop",
         indent=10,
@@ -2494,7 +2531,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Let Atlas use the windowless browser (Obscura)',
         "",
-        31,
+        33,
         "browser-engine",
         "desktop",
         indent=10,
@@ -2523,7 +2560,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Making pictures',
         "",
-        32,
+        34,
         "pictures",
         "desktop",
         indent=10,
@@ -2536,7 +2573,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Let Atlas Desktop start and stop Atlas',
         "",
-        33,
+        35,
         "start-jarvis",
         "desktop",
         indent=10),
@@ -2548,7 +2585,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Start Atlas Desktop when Windows starts',
         "",
-        34,
+        36,
         "more-options",
         "desktop",
         indent=10),
@@ -2564,7 +2601,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Let Atlas run small Python scripts for sums and averages',
         "",
-        35,
+        37,
         "sandbox",
         "desktop",
         indent=10,
@@ -2577,7 +2614,7 @@ SETTINGS_ROWS: tuple = (
         "hf-enabled-detail",
         'Hands-free mode',
         '',
-        36,
+        38,
         "handsfree",
         "desktop",
         indent=10,
@@ -3156,7 +3193,7 @@ def find_bool_setting(words: str):
 #: a half-heard or half-typed sentence must fall through rather than change a
 #: switch the owner did not name.
 _SETTING_NOISE = frozenset({
-    "a", "an", "the", "my", "our", "your", "please", "jarvis", "setting",
+    "a", "an", "the", "my", "our", "your", "please", "jarvis", "atlas", "setting",
     "settings", "option", "feature", "control", "switch", "toggle", "thing",
     "for", "to", "of", "in", "is", "it", "and", "or", "current", "currently",
 })
@@ -3350,6 +3387,10 @@ NOT_BY_ASKING: dict = {
                                "click-through"),
     "progress-box-show": ("progress box", "the progress box", "floating progress box",
                           "the floating progress box"),
+    "progress-box-always": ("keep the progress box on screen",
+                            "keep the progress box up", "progress box always on"),
+    "model-windows-show": ("the model server windows", "model server windows",
+                           "the model servers' windows", "the powershell windows"),
     "follow-system": ("match windows light or dark mode", "follow windows light or dark mode",
                       "windows light or dark mode", "follow the windows theme"),
     "voice-heard-sound": ("the i heard you sound", "i heard you sound",
@@ -4355,9 +4396,88 @@ def set_live_idle(seconds, *, peer=None, local=None) -> Outcome:
     return _say(code, out)
 
 
+# --- the rest of Live's timings and switches (2026-12-12) --------------------
+#
+# THE OWNER'S ASK, in his words: "I also want everything throughout atlas
+# adjustable in settings and through the chat or atlas live". Every Live timing
+# and switch already had a row in `jarvis_limits.LIMITS`, drawn by both Settings
+# screens - but only the quiet timeout above could be changed by asking. The
+# rows below give the others a spoken name and ONE generic setter.
+#
+# THE SETTER IS THE ROUTE'S OWN, exactly like `set_live_idle`:
+# `jarvis_limits.change` - the function `POST /api/limits/settings` calls for
+# the desktop's limits card and the phone's Limits plate. So the range check, the
+# card (the graphics-card voice asks one before it turns on) and the sentence are
+# the ones Settings already gives. Nothing here decides a tier.
+#
+# THE UNIT EVERY SETTER TAKES IS SECONDS (or on/off for a switch), because that
+# is what a person says and what the chat's settings tool already sends. A row
+# stored in milliseconds (how long Live waits for you to finish talking) is
+# converted here, once, so "one and a half seconds" is 1500 in the file.
+
+
+def _limit_row_setter(limit_key: str, plain: str) -> Callable[..., Outcome]:
+    """The setter for one `jarvis_limits` row: (seconds or on/off, *, peer,
+    local) -> Outcome, through `jarvis_limits.change`."""
+
+    def setter(value, *, peer=None, local=None) -> Outcome:
+        try:
+            import jarvis_limits as JL
+        except Exception:
+            return _missing(plain)
+        row = JL.find(limit_key)
+        if row is None:
+            return _missing(plain)
+        if row.kind == "bool":
+            if not isinstance(value, bool):
+                return Outcome(False, f"{_start_sentence(plain)} is on or off, so "
+                                      "say on or off. Nothing was changed.")
+            want = value
+        else:
+            if isinstance(value, bool) or value is None:
+                return Outcome(False, f"{_start_sentence(plain)} needs a length of "
+                                      "time. Nothing was changed.")
+            try:
+                seconds = float(value)
+            except (TypeError, ValueError):
+                return Outcome(False, f"{_start_sentence(plain)} needs a length of "
+                                      "time. Nothing was changed.")
+            want = (int(round(seconds * 1000)) if row.unit == "milliseconds"
+                    else int(round(seconds)))
+        try:
+            code, out = JL.change({"key": limit_key, "value": want},
+                                  peer=peer, local=local)
+        except Exception as exc:            # noqa: BLE001 - said, never swallowed
+            return Outcome(False, f"{_start_sentence(plain)} could not be saved "
+                                  f"({type(exc).__name__}), so nothing was changed.")
+        return _say(code, out)
+
+    setter.__name__ = f"set_{limit_key}"
+    return setter
+
+
+def limit_setter_value(setting, value):
+    """`value` as `setting.set` takes it: seconds for a timing, True/False for a
+    switch. The ONE place the stored unit is turned back into the setter's, so
+    an undo receipt holds a value its own setter accepts."""
+    row = setting.limit() if setting is not None else None
+    if row is None:
+        return value
+    if row.kind == "bool":
+        return bool(value)
+    if row.unit == "milliseconds":
+        seconds = float(value) / 1000.0
+        return int(seconds) if seconds.is_integer() else seconds
+    return value
+
+
 @dataclass(frozen=True)
 class NumberSetting:
-    """One setting whose value is a whole number inside a real range.
+    """One setting whose value is a whole number inside a real range - or, since
+    2026-12-12, one of Live's on/off rows that live in the same
+    `jarvis_limits` table (the `kind` of its row says which). The name is kept
+    because every caller already reads this table; a switch row answers "on" or
+    "off" and has no range.
 
     Distinct from `ChoiceSetting` on purpose: a choice is one of a fixed list
     and a number is `low..high` with a step for the two apps' -/+ controls. It
@@ -4410,17 +4530,28 @@ class NumberSetting:
         row = self.limit()
         return self.names[0] if row is None else row.title
 
-    def words(self, value) -> str:
-        """The value in the PC's own words ("3 minutes"), from the row."""
+    def is_switch(self) -> bool:
+        """True when the row is one of Live's on/off rows, not a number."""
         row = self.limit()
-        return str(value) if row is None else row.words(value)
+        return row is not None and row.kind == "bool"
+
+    def words(self, value) -> str:
+        """The value in the PC's own words ("3 minutes"), from the row. A
+        switch row says "on" or "off"."""
+        row = self.limit()
+        if row is None:
+            return str(value)
+        if row.kind == "bool":
+            return "on" if value else "off"
+        return row.words(value)
 
     def range_words(self) -> str:
         """The accepted range in the owner's words: "from 30 seconds to 10
         minutes". Empty when this PC has no row to read it from - a caller then
-        says nothing about a range rather than inventing one."""
+        says nothing about a range rather than inventing one - and for a switch,
+        which has no range."""
         row = self.limit()
-        if row is None:
+        if row is None or row.kind == "bool":
             return ""
         return f"from {row.words(row.low)} to {row.words(row.high)}"
 
@@ -4468,6 +4599,74 @@ NUMBER_SETTINGS: tuple = (
          "the live timeout"),
         LIVE_IDLE_LIMIT_KEY,
         set_live_idle),
+    # The rest of Live's timings and switches (2026-12-12). Every name keeps
+    # "live" or "voice" in it, for the reason given above the first row: a
+    # name without it would mean two things.
+    NumberSetting(
+        "live_finish_pause_ms",
+        ("how long jarvis live waits for me to finish talking",
+         "how long atlas live waits for me to finish talking",
+         "how long live waits for me to finish talking",
+         "how long live waits for me to finish",
+         "the live finish talking pause",
+         "the live finish pause",
+         "the finish talking pause in live",
+         "the live end of turn pause"),
+        "live_finish_pause_ms",
+        _limit_row_setter("live_finish_pause_ms",
+                          "how long Live waits for you to finish talking")),
+    NumberSetting(
+        "live_hold_seconds",
+        ("how long hold on waits in live",
+         "how long a hold on waits in live",
+         "how long live holds when i say hold on",
+         "the live hold on time",
+         "the live hold time",
+         "the live hold on wait"),
+        "live_hold_seconds",
+        _limit_row_setter("live_hold_seconds",
+                          'how long a plain "hold on" waits in Live')),
+    NumberSetting(
+        "live_think_hold_seconds",
+        ("how long live stays open while atlas is thinking",
+         "how long live stays open while it is thinking",
+         "the live thinking hold",
+         "the live think hold",
+         "the live thinking wait"),
+        "live_think_hold_seconds",
+        _limit_row_setter("live_think_hold_seconds",
+                          "how long Live stays open while Atlas is thinking")),
+    NumberSetting(
+        "live_hold_words",
+        ("hold on in live",
+         "saying hold on in live",
+         "the live hold on words",
+         "the hold on words in live",
+         "pausing live by saying hold on"),
+        "live_hold_words",
+        _limit_row_setter("live_hold_words",
+                          'pausing Live by saying "hold on"')),
+    NumberSetting(
+        "live_say_failures",
+        ("saying it out loud when live cannot answer",
+         "the live failure line",
+         "the live cannot answer line",
+         "live saying when it cannot answer",
+         "the spoken failure line in live"),
+        "live_say_failures",
+        _limit_row_setter("live_say_failures",
+                          "saying it out loud when Live cannot answer")),
+    NumberSetting(
+        "voice_on_graphics_card",
+        ("the voice on the graphics card",
+         "the voice on a graphics card",
+         "making the voice on the graphics card",
+         "the graphics card voice",
+         "the gpu voice",
+         "the voice on the gpu"),
+        "voice_on_graphics_card",
+        _limit_row_setter("voice_on_graphics_card",
+                          "making Atlas's voice on a graphics card")),
 )
 
 
@@ -4498,14 +4697,25 @@ def find_number_setting_words(words: str):
     if len(text.split()) < 2:
         return None
     theirs = set(text.split())
-    found: set = set()
+    found: dict = {}
     for setting in NUMBER_SETTINGS:
         for name in setting.names:
-            mine = set(_setting_words(name).split())
+            mine = frozenset(_setting_words(name).split())
             if mine and mine <= theirs:
-                found.add(setting.key)
-                break
-    return _one_number(found)
+                found.setdefault(setting.key, []).append(mine)
+    # THE MORE SPECIFIC NAME WINS, and only when it is strictly more specific
+    # (2026-12-12). "how long live waits for me to finish talking" contains the
+    # quiet timeout's whole name ("how long live waits") AND the finish pause's;
+    # the extra words were said, so a row whose every matching name is a strict
+    # subset of another row's matching name steps aside. Two rows that each
+    # match words the other does not are still refused, never guessed at.
+    if len(found) > 1:
+        def covered(key) -> bool:
+            return all(any(mine < other for k2, names in found.items() if k2 != key
+                           for other in names)
+                       for mine in found[key])
+        found = {k: v for k, v in found.items() if not covered(k)}
+    return _one_number(set(found))
 
 
 def _one_number(keys) -> Optional["NumberSetting"]:
@@ -4780,13 +4990,33 @@ def find_choice_setting_words(words: str):
         return None
     theirs = set(text.split())
     found: set = set()
+    matched: list = []
     for setting in CHOICE_SETTINGS:
         for name in setting.names:
             mine = set(_setting_words(name).split())
             if mine and mine <= theirs:
                 found.add(setting.key)
+                matched.append(frozenset(mine))
                 break
+    # A LIVE ROW'S LONGER NAME WINS HERE TOO (2026-12-12). "the voice on the
+    # graphics card" CONTAINS the voice choice's one-word name "voice", so it
+    # read as a voice to pick - but every word of a Live row's whole name was
+    # said. When some number-table name holds every matched choice name and
+    # more, the choice steps aside and the caller goes on to the number table.
+    if matched and _number_name_outranks(theirs, matched):
+        return None
     return _one_choice(found)
+
+
+def _number_name_outranks(theirs: set, matched: list) -> bool:
+    """True when a NUMBER_SETTINGS name inside `theirs` strictly contains every
+    name in `matched` - the request named that longer row, not the shorter."""
+    for setting in NUMBER_SETTINGS:
+        for name in setting.names:
+            mine = frozenset(_setting_words(name).split())
+            if mine and mine <= theirs and all(m < mine for m in matched):
+                return True
+    return False
 
 
 def _one_choice(keys) -> Optional["ChoiceSetting"]:
@@ -5408,8 +5638,18 @@ def _number_now(setting: "NumberSetting") -> Optional[str]:
     shows the number the session obeys; `jarvis_limits`' own `words()` turns it
     into "3 minutes". A module that is missing or a read that raises is None."""
     try:
-        import jarvis_live as LV
-        value = int(LV.quiet_seconds())
+        if setting.key == LIVE_IDLE_LIMIT_KEY:
+            import jarvis_live as LV
+            value = int(LV.quiet_seconds())
+        else:
+            # Every other row is read the way both Settings screens read it:
+            # `jarvis_limits.value_of`, the value the owner's file holds now
+            # (2026-12-12).
+            import jarvis_limits as JL
+            row = JL.find(setting.limit_key)
+            if row is None:
+                return None
+            value = JL.value_of(row)
     except Exception:                       # noqa: BLE001 - said as unreadable
         return None
     try:
@@ -5903,6 +6143,20 @@ def _number_label(setting: "NumberSetting") -> str:
     return setting.title() or setting.key
 
 
+def _number_example(setting: "NumberSetting") -> str:
+    """A length to put in the example sentence that the row really takes:
+    "3 minutes" where the range allows it (the quiet timeout's own example),
+    otherwise the row's default in its own words ("1.5 seconds" for how long
+    Live waits for you to finish talking, 2026-12-12)."""
+    row = setting.limit()
+    if row is None:
+        return "3 minutes"
+    stored = 180 * (1000 if row.unit == "milliseconds" else 1)
+    if row.unit in ("seconds", "milliseconds") and row.low <= stored <= row.high:
+        return "3 minutes"
+    return str(row.words(row.default))
+
+
 def _weather_label() -> str:
     """The weather choice's label from `jarvis_sky`'s own table."""
     try:
@@ -5961,10 +6215,16 @@ def explain_setting_words(found: dict) -> str:
         label = _number_label(setting)
         where = _section_place("limits")
         value = current_value(setting)
+        if setting.is_switch():
+            # One of Live's on/off rows in the limits table (2026-12-12).
+            return (f'"{setting.title()}" is an on/off setting in {where}. '
+                    f'{_now_phrase(value)} Say "turn on {label}" or "turn off '
+                    f'{label}" and I will do it; a change that loosens a rule '
+                    f'still asks on a card first.')
         span = setting.range_words()
         tail = f" It can be anything {span}." if span else ""
         return (f'"{setting.title()}" is a number in {where}. {_now_phrase(value)} '
-                f'Say "set {label} to 3 minutes" to change it.{tail}')
+                f'Say "set {label} to {_number_example(setting)}" to change it.{tail}')
     if kind == "animal":
         key = str(found.get("key") or "")
         try:

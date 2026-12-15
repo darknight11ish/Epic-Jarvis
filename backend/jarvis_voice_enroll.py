@@ -459,25 +459,24 @@ def describe(count: int, seconds: float, mic: str = "", rounds: int = 1,
     parts = f"{count} clips in {rounds} rounds" if rounds > 1 else f"{count} clips"
     if add:
         return (
-            f"Add the recordings just made {where} to the voice Jarvis listens for? "
+            f"Add the recordings just made {where} to the voice Atlas listens for? "
             f"{parts}, {seconds:.0f} seconds in all.\n\n"
-            f"If you say yes: Jarvis learns more about how you sound, from these "
+            f"If you say yes: Atlas learns more about how you sound, from these "
             f"recordings as well as the ones it already had. There is one voice training, "
             f"used by your phone and this PC. Nothing it had is deleted. A voice that "
-            f"matches these clips can talk to Jarvis.\n\n"
+            f"matches these clips can talk to Atlas.\n\n"
             f"If you did not just do this {where}, say no - someone else may be "
-            f"trying to make Jarvis obey their voice.\n\n"
+            f"trying to make Atlas obey their voice.\n\n"
             f"If you say no: nothing changes, and the recordings are deleted."
         )
     return (
-        f"Replace the voice Jarvis listens for with the one just recorded {where}? "
+        f"Replace the voice Atlas listens for with the one just recorded {where}? "
         f"{parts}, {seconds:.0f} seconds in all.\n\n"
         f"If you say yes: from now on only a voice that matches these clips can talk "
-        f"to Jarvis, on your phone and on this PC. Any voice trained before is "
-        f"replaced. The sentences that start with \"{wake_phrase_words()}\" also "
-        f"teach it how you say that.\n\n"
+        f"to Atlas, on your phone and on this PC. Any voice trained before is "
+        f"replaced.\n\n"
         f"If you did not just do this {where}, say no - someone else may be "
-        f"trying to make Jarvis obey their voice.\n\n"
+        f"trying to make Atlas obey their voice.\n\n"
         f"If you say no: nothing changes, and the recordings are deleted."
     )
 
@@ -488,7 +487,7 @@ def describe_threshold(mic: str, old: float, new: float, which: str = "small") -
     stricter = new > old
     model = " (on the stronger voice-ID model)" if which == "strong" else ""
     return (
-        f"Make Jarvis {'stricter' if stricter else 'less strict'} about your voice "
+        f"Make Atlas {'stricter' if stricter else 'less strict'} about your voice "
         f"on {words}? From {old:.2f} to {new:.2f}{model}.\n\n"
         f"This is how closely a voice must match yours to be obeyed. "
         + ("Higher turns other people away more often, and may sometimes "
@@ -715,7 +714,10 @@ def _decide(pid: str, *, gate: Callable, enroll: Callable,
     # and an audit line; neither is a place for audio. The free-speech counts
     # (when any clip answered a prompt) are counts too: they name the prompt,
     # never the words spoken, so the row is a receipt of what was trained.
-    detail = {"text": text, "clips": count, "seconds": seconds, "mic": mic,
+    # `subject` is a fixed marker, not words: the card's title reads it
+    # (approval-notice.patch) so the card says it is about the owner's voice.
+    detail = {"subject": "owner_voice",
+              "text": text, "clips": count, "seconds": seconds, "mic": mic,
               "rounds": rounds, "add": add,
               "what": ("add to the enrolled owner voice print" if add else
                        "replace the enrolled owner voice print")}
