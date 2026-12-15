@@ -289,7 +289,10 @@ import {
   END_TONE,
   isSideTalk,
   liveBarge,
+  loadBargeStyle,
   liveChips,
+  liveFailLine,
+  liveFailSay,
   liveFold,
   liveReply,
   liveSign,
@@ -1149,6 +1152,8 @@ const live = {
   heldForCard: false,
   heldForAnswer: false,
   sounded: false,
+  // The PC's fixed "could not answer" line for the turn in flight, or "".
+  failSay: "",
   slowTimer: null,
   duckTimer: null,
   lastQuestion: "",
@@ -4899,6 +4904,10 @@ function finishStream(phase, statusText) {
   // said.
   const question = state.turnQuestion;
   state.turnQuestion = null;
+  // Read before the empty-answer placeholder below: did an answer come back?
+  // A failed turn's buffer holds the problem's own words (showProblem), not
+  // an answer - the phone counts it the same way (its chat returns null).
+  const answered = phase !== "error" && Boolean(state.buffer.trim());
   // Jarvis Live's side talk: "(not for Atlas)", not kept, never spoken.
   const sideTalk = phase !== "error" && liveSideTalk();
   // A crisis turn (the PC's own flag): its question and its help answer stay
@@ -5000,10 +5009,27 @@ function finishStream(phase, statusText) {
   state.voiceTurn = false;
   // No tool can start for this answer any more: no "One moment." after it.
   momentFlow.turnEnded();
-  if (wasVoiceTurn && !sideTalk && phase !== "error" && !speechMuted) {
+  // `answered`: an empty answer's buffer now holds only the "closed the
+  // stream" placeholder, which is for the screen and is never read aloud.
+  if (wasVoiceTurn && !sideTalk && phase !== "error" && !speechMuted && answered) {
     const remainder = state.buffer.slice(spokenUpTo).trim();
     if (remainder) enqueueSpeech(remainder);
   }
+  // Jarvis Live could not get an answer (nothing came back, nothing was
+  // said): one FIXED line, if the PC's switch is on - the phone's rule
+  // (2026-12-10; the desktop half 2026-12-12). Never the reply itself.
+  const failLine = liveFailLine({
+    failSay: live.failSay,
+    liveTurn: wasVoiceTurn && state.liveTurn,
+    sideTalk,
+    stopped: Boolean(statusText),
+    muted: speechMuted,
+    sounded: live.sounded,
+    answered,
+    waiting: Boolean(live.pending),
+  });
+  live.failSay = "";
+  if (failLine) sayAside(failLine);
   // Jarvis Live: tap buttons after a spoken question, and a sentence that
   // waited for this answer goes now.
   liveTurnFinished(wasVoiceTurn && !sideTalk && phase !== "error" && !statusText);
@@ -5926,7 +5952,7 @@ listen("voice-level", (event) => {
 listen("voice-barge-onset", (event) => {
   const id = event && event.payload ? Number(event.payload.id) : NaN;
   if (!Number.isFinite(id)) return;
-  // Jarvis Live: lower the voice while the PC checks (live-rules.js).
+  // Atlas Live: pause (or lower the voice) while the PC checks (live-rules.js).
   if (liveOnHere()) {
     liveBargeOnset(id);
     return;
@@ -7457,12 +7483,15 @@ function liveTurnFinished(spokenAnswer) {
   const next = live.pending;
   live.pending = null;
   if (next && liveOnHere()) {
-    setTimeout(() => liveSend(next.text, next.privacy), 0);
+    setTimeout(() => liveSend(next.text, next.privacy, next.failSay), 0);
   }
 }
 
-function liveSend(text, privacy) {
+function liveSend(text, privacy, failSay = "") {
   state.voiceTurn = true;
+  // The PC's fixed "could not answer" line for this turn, "" while its
+  // Settings switch is off (finishStream says it, live-rules.js liveFailLine).
+  live.failSay = failSay;
   // This VOICE turn may be read aloud; the PC's own switch decides (a typed
   // turn never gets here). Re-read before the answer starts arriving.
   refreshReadAloud();
@@ -7481,6 +7510,7 @@ function liveAsk(text, heard) {
   // both-apps 2).
   playHeardSound();
   const privacy = privacyFromHeard(heard);
+  const failSay = liveFailSay(heard);
   if (state.inFlight) {
     // Still answering the last one. Before any sound, a second thought
     // joins it; after, it waits for this answer to wind up.
@@ -7488,11 +7518,12 @@ function liveAsk(text, heard) {
     live.pending = {
       text: folded ? liveFold(live.lastQuestion, text, false) : text,
       privacy,
+      failSay,
     };
     if (folded) abortStream();
     return;
   }
-  liveSend(text, privacy);
+  liveSend(text, privacy, failSay);
 }
 
 /** Every reply the PC sent for a Live sentence (and "let's talk" or the
@@ -7598,27 +7629,40 @@ function syncLiveAnswer() {
   }
 }
 
-/** Another voice while Jarvis talks, in Live: lower Jarvis's voice and ask
- *  the PC whose it was. */
+/** Another voice while Atlas talks, in Live: pause at once (the owner's
+ *  answer of 2026-12-13), or only lower the voice under "Lower its voice
+ *  first" (loadBargeStyle), and ask the PC whose it was. No answer within
+ *  `WAIT_MAX_MS`: Atlas carries on as before. */
 function liveBargeOnset(id) {
   if (loadInterrupt() !== "voice" || !jarvisTalking() || speechMuted) return;
   if (!voiceFlow.bargeIn || !toolWatch.snapshot().live) return;
-  if (liveBarge("onset") === "duck" && currentAudio) currentAudio.volume = DUCK_VOLUME;
+  const act = liveBarge("onset", loadBargeStyle());
+  if (act === "pause") {
+    speechPaused = true;
+    if (currentAudio) currentAudio.pause();
+  } else if (act === "duck" && currentAudio) {
+    currentAudio.volume = DUCK_VOLUME;
+  }
   clearTimeout(live.duckTimer);
-  live.duckTimer = setTimeout(() => {
-    if (currentAudio) currentAudio.volume = 1;
-  }, WAIT_MAX_MS);
+  live.duckTimer = setTimeout(liveBargeCarryOn, WAIT_MAX_MS);
   invoke("judge_barge_in", { id });
 }
 
-/** The PC's answer: the owner - stop; anyone else - back to full voice. */
+/** Back to where Atlas was, at full voice: not the owner, or no answer. */
+function liveBargeCarryOn() {
+  clearTimeout(live.duckTimer);
+  if (currentAudio) currentAudio.volume = 1;
+  resumeSpeaking();
+}
+
+/** The PC's answer: the owner - stop; anyone else - carry on. */
 function liveBargeVerdict(verdict) {
   clearTimeout(live.duckTimer);
   if (liveBarge(verdict.stop === true ? "owner" : "other") === "stop") {
     noteCutOff();
     stopSpeaking();
-  } else if (currentAudio) {
-    currentAudio.volume = 1;
+  } else {
+    liveBargeCarryOn();
   }
 }
 

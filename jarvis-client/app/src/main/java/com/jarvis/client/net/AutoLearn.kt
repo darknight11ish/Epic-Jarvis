@@ -422,6 +422,14 @@ object AutoLearn {
          * row shows [AutoLearn.REWORDED_MARK].
          */
         val reworded: Boolean = false,
+        /**
+         * 2026-12-13: the owner's own words this fact was learned from, as
+         * the PC kept them (at most 240 characters), or null. Shown as
+         * "Your words: ..." ([KeptQuiet.saidLine]).
+         */
+        val said: String? = null,
+        /** 2026-12-13: "Don't bring this up" was tapped on it ([KeptQuiet]). */
+        val quiet: Boolean = false,
     ) {
         /** Said aloud to Jarvis (a verified voice turn), not typed. */
         val aloud: Boolean get() = provenance == Provenance.VOICE
@@ -472,6 +480,8 @@ object AutoLearn {
                 trueFrom = (o["true_from"] as? JsonPrimitive)?.takeIf { it.isString }?.content,
                 topic = o.prim("topic")?.takeIf { !it.isString }?.longOrNull?.takeIf { it > 0 }?.toInt(),
                 reworded = o.flag("reworded") == true,
+                said = o.str("said")?.trim()?.takeIf { it.isNotEmpty() },
+                quiet = o.flag("quiet") == true,
             )
         }
         return Page(

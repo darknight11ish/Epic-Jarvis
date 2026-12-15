@@ -98,7 +98,7 @@ object CustomVoices {
     }
 
     /** The speed plate's heading when the PC sends none - the desktop's words. */
-    const val SPEED_TITLE = "How fast Jarvis speaks"
+    const val SPEED_TITLE = "How fast Atlas speaks"
 
     /** The voice-choice plate's heading when the PC sends none - the desktop's words. */
     const val SPEAKER_TITLE = "Jarvis's built-in voice"
@@ -139,7 +139,7 @@ object CustomVoices {
     data class SpeedChoice(val id: String, val label: String)
 
     /**
-     * "How fast Jarvis speaks": the PC's own choices and words (a new choice
+     * "How fast Atlas speaks": the PC's own choices and words (a new choice
      * needs no phone release). [note] is the PC's extra line, or "".
      */
     data class Speed(

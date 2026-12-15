@@ -43,11 +43,18 @@ import {
   lastLineNow,
   LEARNING_OFF_NOTE,
   olderThan,
+  QUIET_EMPTY,
+  QUIET_LIST_TITLE,
+  QUIET_MARK,
+  QUIET_MISSING,
   readAuto,
+  readQuiet,
   refreshRows,
   rememberedLine,
   saidAgainWords,
+  saidLine,
   savedIds,
+  UNQUIET_LABEL,
   PARAPHRASE_DETAIL,
   PARAPHRASE_LABEL,
   REWORDED_MARK,
@@ -116,7 +123,7 @@ await check("the list is read as the PC sends it; a switch is on only when the P
   assert.equal(v.auto, true);
   assert.equal(v.sensitive, false);
   assert.deepEqual(v.facts[0], { id: 12, text: "Is building Jarvis, a local assistant.",
-    savedAt: NOW - 300.5, provenance: "typed", device: "desktop", saidAgain: 0, trueFrom: "",
+    savedAt: NOW - 300.5, provenance: "typed", device: "desktop", saidAgain: 0, trueFrom: "", said: "", quiet: false,
     reworded: false });
   // 2026-11-02: a fact saved in Jarvis's own words carries the mark's flag,
   // and the switch (off unless the PC says true) rides on the list too.
@@ -217,6 +224,59 @@ await check("a row says when and where; Forget asks today's question; a card say
   assert.equal(FORGOTTEN, "Forgotten. Jarvis will not use it again.");
   assert.equal(cardReason({ auto_reason: "from pasted text" }), "Not saved automatically: from pasted text");
   assert.equal(cardReason({}), "");
+});
+
+await check("\"Your words\" and \"Kept quiet\": read from the PC, never guessed (2026-12-13)", async () => {
+  const v = readAuto({ facts: [
+    { id: 1, text: "Prefers tea.", saved_at: NOW, said: "  I always drink tea, never coffee  ", quiet: true },
+    { id: 2, text: "Lives in Leeds.", saved_at: NOW, said: "Lives in Leeds." },
+    { id: 3, text: "Has a dog.", saved_at: NOW, quiet: "yes", said: 7 },
+  ] }).facts;
+  assert.deepEqual(v.map((f) => [f.said, f.quiet]),
+    [["I always drink tea, never coffee", true], ["Lives in Leeds.", false], ["", false]]);
+  assert.equal(saidLine(v[0]), "Your words: \u201cI always drink tea, never coffee\u201d");
+  // Nothing new to show: the words ARE the fact, or none were kept.
+  assert.equal(saidLine(v[1]), "");
+  assert.equal(saidLine(v[2]), "");
+  // Only an answer that says it is the quiet list is one: an older PC
+  // ignores ?quiet=1 and sends the ordinary list.
+  const q = readQuiet({ quiet_list: true, facts: [
+    { id: 4, text: "Sister is Ana.", saved_at: NOW, said: "my sister Ana", quiet: true },
+    { text: "no id" }] });
+  assert.equal(q.available, true);
+  assert.deepEqual(q.facts.map((f) => [f.id, f.said, f.quiet]), [[4, "my sister Ana", true]]);
+  const older = readQuiet({ auto: true, facts: [{ id: 5, text: "Not quiet.", saved_at: NOW }] });
+  assert.equal(older.available, false);
+  assert.deepEqual(older.facts, []);
+  assert.equal(readQuiet({ available: false }).available, false);
+  assert.equal(readQuiet(null).available, false);
+  const hidden = readQuiet({ quiet_list: true, hidden: true, hidden_count: 2, facts: [] });
+  assert.deepEqual([hidden.hidden, hidden.hiddenCount], [true, 2]);
+  // The words, which the phone says too.
+  assert.equal(QUIET_LIST_TITLE, "Kept quiet");
+  assert.equal(QUIET_MARK, "Kept quiet");
+  assert.equal(UNQUIET_LABEL, "Bring it up again");
+  assert.equal(QUIET_EMPTY, "Nothing is kept quiet.");
+  assert.match(QUIET_MISSING, /cannot list these yet/);
+});
+
+await check("CONTROL: \"Kept quiet\" lives in About you and switches back with the same feedback call", async () => {
+  const html = read("src/brain.html");
+  const card = html.slice(html.indexOf('id="memory-aboutyou-card"'),
+    html.indexOf('id="memory-about-card"'));
+  assert.match(card, /id="memory-quiet"/, "the list is not inside About you");
+  const js = read("src/brain.js");
+  assert.match(js, /invoke\("brain_memory_auto_list",\s*\{ before: null, limit: null, quiet: true \}\)/);
+  assert.match(js, /"brain_memory_feedback", \{ id: Number\(f\.id\), kind: "quiet", on: false \}/);
+  const used = read("src/memory-used.js");
+  assert.match(used, /You can switch it back in About you\./);
+  const rust = read("src-tauri/src/brain/auto_learn.rs");
+  assert.match(rust, /QUIET_LIST_PATH: &str = "\/api\/memory\/auto\?quiet=1"/);
+  const list = rust.slice(rust.indexOf("pub async fn brain_memory_auto_list("));
+  assert.match(list.slice(0, list.indexOf("\n}\n")), /private_hidden\(&app\)/,
+    "the quiet list is not hidden with the other memory lists");
+  // The Brain already holds the feedback call (the memory-used set).
+  assert.match(read("src-tauri/capabilities/brain.json"), /"memory-used"/);
 });
 
 /* ── The Brain window ──────────────────────────────────────────────────── */

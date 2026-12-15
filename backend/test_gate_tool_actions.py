@@ -135,7 +135,12 @@ FIXED = {
 #: the four pack tools or two plugin tools) before anything is judged, so the
 #: gate is only ever asked under the member's name, and its own prepare and
 #: execute refuse rather than run.
-NOT_VIA_THE_TABLE = {"web_search", "approval_policy", "skills_and_plugins"}
+#: The eight combined tools of the second cleanup (2026-12-12) join it too,
+#: for exactly the same reason as `skills_and_plugins`.
+NOT_VIA_THE_TABLE = {"web_search", "approval_policy", "skills_and_plugins",
+                     "github_pr_read", "github_issue_edit", "goal_change",
+                     "notes_app_add", "read_web", "atlas_abilities",
+                     "project_plan", "work_items"}
 
 TIER_WORDS = frozenset({"auto", "notify", "ask", "never"})
 
