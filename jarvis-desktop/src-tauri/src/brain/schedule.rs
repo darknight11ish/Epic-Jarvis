@@ -182,6 +182,10 @@ pub struct ScheduleChange {
     /// deleted and retyped (the gap `docs/JARVIS-API.md` §21.14 named). Built
     /// by [`action_body`], the same validator the add form uses.
     pub action: Option<serde_json::Value>,
+    /// The owner's reason on ONE list item (2026-12-15): "because a friend
+    /// recommended it". `Some("")` clears it. Only a to-do item carries one;
+    /// the PC refuses it on any other kind.
+    pub note: Option<String>,
 }
 
 /// How long ONE change may take: a repeat edit waits for the owner's approval
@@ -192,6 +196,27 @@ pub(crate) fn change_timeout(action: &str, change: &ScheduleChange) -> std::time
     } else {
         WRITE_TIMEOUT
     }
+}
+
+/// The longest note on a list item the PC keeps (jarvis_schedule.MAX_NOTE).
+pub(crate) const MAX_NOTE: usize = 300;
+
+/// A list item's note as the PC keeps it: one line, spaces collapsed. An empty
+/// note is sent as "" - it clears the note, it is not refused.
+fn note_body(raw: &str) -> Result<String, String> {
+    let t = raw
+        .chars()
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .collect::<String>()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    if t.chars().count() > MAX_NOTE {
+        return Err(format!(
+            "That note is longer than {MAX_NOTE} characters - say it more briefly."
+        ));
+    }
+    Ok(t)
 }
 
 /// A move target as the PC takes it: the literal `"todo"` for the to-do list
@@ -316,6 +341,10 @@ pub(crate) fn change_body(
             }
             if let Some(raw) = change.action.as_ref() {
                 body.insert("action".into(), action_body(raw)?);
+                fields += 1;
+            }
+            if let Some(raw) = change.note.as_deref() {
+                body.insert("note".into(), serde_json::json!(note_body(raw)?));
                 fields += 1;
             }
             if let Some(raw) = change.list.as_deref() {
@@ -3666,6 +3695,42 @@ mod tests {
             change_body("s0123456789", "edit", &change).unwrap()["do"],
             serde_json::json!("edit")
         );
+    }
+
+    /// A list item's note (2026-12-15): ONE edit carries it, tidied to one
+    /// line; an empty note is sent as "" to clear it; a note with a new list is
+    /// still an edit, never the bare `move` verb; a long one is refused here.
+    #[test]
+    fn one_edit_carries_a_list_items_note() {
+        let note = |raw: &str| ScheduleChange {
+            note: Some(raw.into()),
+            ..Default::default()
+        };
+        assert_eq!(
+            change_body("s0123456789", "edit", &note("  because\n Sam  liked it ")).unwrap(),
+            serde_json::json!({"id": "s0123456789", "do": "edit", "note": "because Sam liked it"})
+        );
+        assert_eq!(
+            change_body("s0123456789", "edit", &note("   ")).unwrap(),
+            serde_json::json!({"id": "s0123456789", "do": "edit", "note": ""})
+        );
+        let with_list = ScheduleChange {
+            note: Some("for the trip".into()),
+            list: Some("shopping".into()),
+            ..Default::default()
+        };
+        assert_eq!(
+            change_body("s0123456789", "edit", &with_list).unwrap()["do"],
+            serde_json::json!("edit")
+        );
+        assert!(change_body("s0123456789", "edit", &note(&"x".repeat(MAX_NOTE + 1))).is_err());
+        assert_eq!(change_timeout("edit", &note("x")), WRITE_TIMEOUT);
+        // The page's own argument object may name `note`; anything else is
+        // still refused by deny_unknown_fields.
+        let parsed: ScheduleChange =
+            serde_json::from_value(serde_json::json!({"note": "because"})).unwrap();
+        assert_eq!(parsed.note.as_deref(), Some("because"));
+        assert!(serde_json::from_value::<ScheduleChange>(serde_json::json!({"why": "x"})).is_err());
     }
 
     /// The add form can make a routine too, and only a reminder can be one.

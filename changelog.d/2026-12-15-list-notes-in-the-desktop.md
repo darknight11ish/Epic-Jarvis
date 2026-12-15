@@ -1,0 +1,1 @@
+- **Change a list item's note on the desktop:** the Brain window's Coming up editor now has a Note box for a to-do item, showing the reason you gave ("because a friend recommended it"). Change it and press Save, or empty it to remove the note. On the phone the note shows under the item, and you change it by saying so in chat.

@@ -10550,6 +10550,10 @@ function changeFromEditor(job, form) {
     const list = value("List");
     const current = job.list || "todo";
     if (list && list !== current) out.list = list === "todo" ? "todo" : list;
+    // Only a note the owner changed is sent; an emptied box sends "" and the
+    // PC clears the note.
+    const note = value("Note");
+    if (note !== (job.note || "")) out.note = note;
   } else if (!job.repeats) {
     // Only a field the owner actually changed goes to the PC (review 737 #5).
     const date = value("Date");
@@ -10623,6 +10627,9 @@ function openScheduleEditor(job, item, groupJobs) {
     form.append(el("p", "schedule-editor-note", REPEAT_CARD_WORDS));
   } else if (job.kind === "todo") {
     grid.append(scheduleEditorField(job, "List", job.list || "todo"));
+    // The owner's reason for the item (2026-12-15): "because Sam liked it".
+    // Cleared by emptying the box.
+    grid.append(scheduleEditorField(job, "Note", job.note || ""));
   }
   form.append(grid);
   const buttons = el("div", "schedule-editor-buttons");
