@@ -27,8 +27,10 @@ look:
   * `-Check` is the DEFAULT and writes nothing - no `Set-ScheduledTask`, no
     `Register-ScheduledTask`, no `New-Item`, and it exits 0 either way. The
     one that writes is `-Apply`, named in the words the owner is told to type;
-  * the only change is `-WindowStyle Hidden` on that task's PowerShell action,
-    and every other argument is kept exactly as it was (`start-lane.ps1`, the
+  * the only change is to that task's PowerShell action - run inside
+    `conhost.exe --headless`, with `-WindowStyle Hidden` as well (or that flag
+    alone where conhost.exe is missing) - and every other argument is kept
+    exactly as it was (`start-lane.ps1`, the
     lane, its port, its card, its context). Nothing replaces the task;
   * the original task is exported to a dated backup BEFORE the write, `-Undo`
     restores it, and the new action is READ BACK from Task Scheduler - a write
@@ -38,8 +40,12 @@ look:
   * it names only the two `Jarvis Ollama*` tasks: no other task on the PC is
     read for writing, and the name is matched by a prefix so a renamed task
     (the 2026-10-10 accident) is still found;
-  * nothing in this repository runs it. It is not in the installer, the patch
-    stack or CI; the owner runs it, and only when he chooses to;
+  * since 2026-12-14 ("two powershell windows always open when i restart my
+    computer. i want this to not be visible") the backend update runs it every
+    time, with `-Apply` (no window: the task's PowerShell runs inside
+    `conhost.exe --headless`) or `-Show` when the desktop's "Show the model
+    servers' windows" switch is on, and the desktop's switch runs it at once.
+    Still never the installer, the patch stack or CI;
   * the output it hides still goes somewhere: `start-lane.ps1` writes
     `%LOCALAPPDATA%\\JarvisOllama\\logs\\main.log` and `coding.log`, and the
     script says so. A hidden window must not make a failure undiagnosable.
@@ -67,6 +73,9 @@ PROCTREE = REPO / "jarvis-desktop" / "src-tauri" / "src" / "proctree.rs"
 SIDECAR = REPO / "jarvis-desktop" / "src-tauri" / "src" / "sidecar.rs"
 MAIN_RS = REPO / "jarvis-desktop" / "src-tauri" / "src" / "main.rs"
 LANES = REPO / "backend" / "jarvis_model_lanes.py"
+UPDATE = REPO / "tools" / "update_backend.py"
+MODEL_WINDOWS_RS = REPO / "jarvis-desktop" / "src-tauri" / "src" / "model_windows.rs"
+BACKEND_UPDATE_RS = REPO / "jarvis-desktop" / "src-tauri" / "src" / "backend_update.rs"
 
 PASSED, FAILED, SKIPPED = [], [], []
 
@@ -94,14 +103,16 @@ def main() -> int:
 
     # ---- the safe direction is the default ------------------------------
     check("the script exists and carries its own why",
-          'THE OWNER' in src and "behind the scenes" in src)
+          'THE OWNER' in src and "behind the scenes" in src
+          and "i want this to not be visible" in src)
     check("`-Check` is the DEFAULT: no switch at all changes nothing",
           "if (-not $write) {" in src
           and "CHECK ONLY - nothing here changes anything" in src)
-    check("only `-Apply` sets the writing flag",
-          "$write = [bool]$Apply" in src and "$write = [bool]$Check" not in src)
-    check("`-Apply` and `-Undo` together are refused",
-          "if ($Apply -and $Undo) {" in src and "exit 2" in src)
+    check("only `-Apply` and `-Show` set the writing flag",
+          "$write = ([bool]$Apply) -or ([bool]$Show)" in src
+          and "[bool]$Check" not in src)
+    check("two of `-Apply`, `-Show` and `-Undo` together are refused",
+          "if ($picked -gt 1) {" in src and "exit 2" in src)
 
     # A -Check run has to be unable to write whatever the file does later, so
     # what matters is what is INSIDE the check-only branch, not where the write
@@ -114,39 +125,59 @@ def main() -> int:
               call not in check_branch, f"`{call}` can run during -Check")
     check("the check-only branch ends by leaving 0",
           "exit 0" in check_branch)
+    # Read-Lane and Show-Task are what -Check runs: they must only read.
+    helpers = src[src.index("function Read-Lane"):src.index("function Is-Done")]
+    for call in ("Set-ScheduledTask", "Register-ScheduledTask", "New-Item"):
+        check(f"the reading helpers never call `{call}`", call not in helpers)
 
-    # ---- the one change, and everything else kept ------------------------
-    check("the flag it adds is `-WindowStyle Hidden`",
-          "-WindowStyle Hidden" in src and "$Hidden   = '-WindowStyle Hidden'" in src)
-    check("the original arguments are kept, whole",
-          '$Hidden + \' \' + "$($action.Arguments)"' in src)
-    check("the executable is the task's own, not a path this script invents",
-          "New-ScheduledTaskAction" in src and "$action.Execute" in src)
+    # ---- no window at all, and every argument kept ----------------------
+    check("-Apply runs the task's PowerShell inside Windows' own conhost.exe "
+          "with --headless (no window is ever drawn)",
+          "$Conhost = Join-Path $env:SystemRoot 'System32\\conhost.exe'" in src
+          and "$Headless   = '--headless'" in src
+          and "$newArgs = $Headless + ' ' + (Quote-Exe $script:lane.ps) + ' ' + $Hidden + ' ' + $inner" in src)
+    check("a PC without conhost.exe falls back to `-WindowStyle Hidden`, and says so",
+          "$newArgs = $Hidden + ' ' + $inner" in src
+          and "this PC has no conhost.exe" in src)
+    check("-Show puts the task's own PowerShell back with its own arguments",
+          "$newExe = $script:lane.ps" in src and "$newArgs = $inner" in src
+          and "$want = 'visible'" in src)
+    check("only the exact flag this script adds is ever removed",
+          r"-WindowStyle\s+Hidden(?=\s|$)" in src)
+    check("the PowerShell inside a conhost action is recognised, so a second run "
+          "changes nothing",
+          r'--headless\s+("[^"]+"|\S+)' in src
+          and "'  change    : none needed.'" in src)
     check("the working directory is passed only when the task has one",
           "if (\"$($action.WorkingDirectory)\" -ne '')" in src)
     check("a task with a DIFFERENT -WindowStyle is refused, not overwritten",
-          "a DIFFERENT -WindowStyle is set on purpose" in src)
+          "a DIFFERENT -WindowStyle is set on purpose" in src
+          and "if ($form -eq 'other' -or $form -eq 'refused') { continue }" in src)
     check("a task whose action is not PowerShell is left alone",
           "not PowerShell - this script leaves it alone" in src)
 
     # ---- backup, undo, and a read-back ----------------------------------
     export_at = src.index("Export-ScheduledTask")
-    set_at = src.index("Set-ScheduledTask")
+    set_at = src.index("Set-ScheduledTask -TaskName $task.TaskName -Action")
     check("the original task is exported BEFORE the write",
           export_at < set_at, f"Export at {export_at}, Set at {set_at}")
     check("the backup is dated and outside the repository",
           "lane-window-backup" in src and "$env:LOCALAPPDATA" in src
           and "yyyyMMdd-HHmmss" in src)
+    check("no empty backup folder is left by a run that changes nothing "
+          "(the update runs this every time)",
+          src.index("if (-not (Test-Path $backupDir)) {") > src.index("if (Is-Done $form) {"))
     check("the new action is READ BACK from Task Scheduler, not assumed",
-          "Read it BACK" in src and "Get-ScheduledTask -TaskName $task.TaskName" in src)
-    check("a write that does not read back hidden is a failure, not a pass",
-          "does not read back hidden" in src and "exit 1" in src)
+          "Read it BACK" in src and "Get-ScheduledTask -TaskName $task.TaskName" in src
+          and "$script:lane.form -eq $expect -and $script:lane.args -eq $inner" in src)
+    check("a write that does not read back is a failure, not a pass",
+          "does not read back as" in src and "exit 1" in src)
     check("`-Undo` restores the exported task",
           "if ($restore) {" in src and "Register-ScheduledTask -TaskName $name -Xml $xml -Force" in src)
 
     # ---- it only ever names the owner's two lanes -----------------------
     check("the task name is the `Jarvis Ollama` prefix, not a fixed full name",
-          "$Prefix   = 'Jarvis Ollama'" in src and "-TaskName ($Prefix + '*')" in src)
+          "$Prefix     = 'Jarvis Ollama'" in src and "-TaskName ($Prefix + '*')" in src)
     check("a PC with no such task is not a fault",
           "there is no lane window to hide" in src)
 
@@ -156,11 +187,86 @@ def main() -> int:
     check("the same command line is what the lanes module already uses",
           "schtasks" in text(LANES) and "start-lane.ps1" in text(LANES))
 
-    # ---- nothing runs it for the owner ----------------------------------
-    check("the installer does not run it",
+    # ---- who runs it (2026-12-14) ---------------------------------------
+    check("the installer still does not run it",
           "hide-lane-window" not in text(INSTALLER))
-    check("the deploy tool does not run it",
+    check("the deploy tool still does not run it",
           RECONCILE.is_file() and "hide-lane-window" not in text(RECONCILE))
+    update_src = text(UPDATE)
+    check("the backend update runs it, from the release's own checkout",
+          'HIDE_LANE_SCRIPT_REL = Path("scripts") / "hide-lane-window.ps1"' in update_src
+          and "_release_file_step(model_windows, MODEL_WINDOWS_PREFIX" in update_src)
+    check("... with one of two fixed switches and nothing else that varies",
+          'switch = "-Show" if choice == "shown" else "-Apply"' in update_src)
+    rs = text(MODEL_WINDOWS_RS)
+    check("the desktop's switch runs the same script with the same two switches",
+          'pub const SCRIPT_REL: &str = r"scripts\\hide-lane-window.ps1";' in rs
+          and '"-Show"' in rs and '"-Apply"' in rs)
+    check("... with no window of its own",
+          ".creation_flags(CREATE_NO_WINDOW)" in rs)
+    check("... and passes the choice to the update in a variable, never an option "
+          "(an older update tool refuses an option it does not know)",
+          "crate::model_windows::ENV" in text(BACKEND_UPDATE_RS)
+          and 'pub const ENV: &str = "JARVIS_MODEL_WINDOWS";' in rs
+          and 'MODEL_WINDOWS_ENV = "JARVIS_MODEL_WINDOWS"' in update_src)
+    check("hidden is the default on both sides",
+          ".unwrap_or(false)" in rs
+          and 'return "shown" if value == "shown" else "hidden"' in update_src)
+
+    # ---- the update step, driven with a fake runner ----------------------
+    sys.path.insert(0, str(REPO / "tools"))
+    import update_backend as U
+    seen = []
+
+    def fake(argv, timeout):
+        seen.append(list(argv))
+        return 0, "  task : x\n\n2 task(s) changed. The next logon will not show a window.\n"
+
+    lines = []
+    got = U.apply_model_windows(REPO, REPO, None, say=lines.append, env={},
+                                runner=fake, on_windows=True)
+    check("by default the update asks for -Apply (no window)",
+          seen and seen[-1][-1] == "-Apply" and got["done"] and got["choice"] == "hidden",
+          repr(seen))
+    check("... runs the release's own script by its full path",
+          seen and seen[-1][-2] == str(REPO / "scripts" / "hide-lane-window.ps1"))
+    check("... and its one line carries the script's own last sentence",
+          len(lines) == 1 and lines[0].startswith("MODEL WINDOWS: ")
+          and lines[0].endswith("2 task(s) changed. The next logon will not show a window."),
+          repr(lines))
+    lines.clear()
+    U.apply_model_windows(REPO, REPO, None, say=lines.append,
+                          env={"JARVIS_MODEL_WINDOWS": "shown"}, runner=fake,
+                          on_windows=True)
+    check("the desktop's switch on means -Show", seen[-1][-1] == "-Show")
+    check("an unknown value is treated as hidden, never as shown",
+          U.model_windows_choice({"JARVIS_MODEL_WINDOWS": "maybe"}) == "hidden")
+    lines.clear()
+    got = U.apply_model_windows(REPO, REPO, None, say=lines.append, env={},
+                                runner=lambda argv, t: (1, "FAILED : nope"), on_windows=True)
+    check("a script that fails is reported, and does not fail the update",
+          not got["done"] and lines and "NOT DONE" in lines[0]
+          and "unaffected" in lines[0], repr(lines))
+
+    def boom(argv, timeout):
+        raise OSError("no powershell")
+
+    lines.clear()
+    got = U.apply_model_windows(REPO, REPO, None, say=lines.append, env={},
+                                runner=boom, on_windows=True)
+    check("a script that cannot even start is reported in words, not a traceback",
+          not got["done"] and lines and "could not be run" in lines[0], repr(lines))
+    lines.clear()
+    count = len(seen)
+    got = U.apply_model_windows(REPO, REPO, None, say=lines.append, env={},
+                                runner=fake, on_windows=False)
+    check("off Windows it runs nothing and says nothing",
+          len(seen) == count and not lines and got["why"] == "not Windows")
+    lines.clear()
+    got = U.apply_model_windows(REPO / "no-such-folder", REPO, None, say=lines.append,
+                                env={}, runner=fake, on_windows=True)
+    check("a release without the script says so and changes nothing",
+          len(seen) == count and lines and "NOT DONE" in lines[0] and got["why"] == "no script")
 
     # ---- the app's own spawn is already hidden --------------------------
     proctree = text(PROCTREE)
