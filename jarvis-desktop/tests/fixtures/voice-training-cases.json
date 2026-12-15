@@ -246,7 +246,7 @@
     },
     "needs_model": {
       "body": {
-        "error": "no voice-ID model is installed, so Jarvis cannot tell your voice from anyone else's and will not take spoken commands - install the voice-ID model (backend/README.md, \"Install the better voice check\")",
+        "error": "no voice-ID model is installed, so Atlas cannot tell your voice from anyone else's and will not take spoken commands - install the voice-ID model (backend/README.md, \"Install the better voice check\")",
         "needs_model": true,
         "pending": false
       },
@@ -615,7 +615,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": false,
-        "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
+        "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -1044,7 +1044,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": false,
-      "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -1305,7 +1305,7 @@
           "enabled": true,
           "min_seconds": 1.0,
           "stop_word": false,
-          "why": "Jarvis has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
+          "why": "Atlas has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
         },
         "cut_off": true,
         "moment": {
@@ -1457,7 +1457,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": false,
-        "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
+        "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -1828,7 +1828,7 @@
       "hands_free_screen": "screen_on_screen",
       "listening": {
         "push_to_talk": false,
-        "push_to_talk_why": "Jarvis has not learned your voice yet. Use Train my voice on the Checks screen.",
+        "push_to_talk_why": "Atlas has not learned your voice yet. Use Train my voice on the Checks screen.",
         "wake_word": false,
         "wake_word_pending": false,
         "wake_word_why": "off unless you turn it on: a phone's microphone goes wherever you do"
@@ -1879,7 +1879,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": false,
-      "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -2287,7 +2287,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": false,
-        "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
+        "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -2738,7 +2738,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": false,
-      "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -3151,7 +3151,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": true,
-        "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it. your voice print was made before the stronger voice-ID model was installed, so very strict refuses it until you train your voice again",
+        "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it. your voice print was made before the stronger voice-ID model was installed, so very strict refuses it until you train your voice again",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -3574,7 +3574,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": true,
-      "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it. your voice print was made before the stronger voice-ID model was installed, so very strict refuses it until you train your voice again sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it. your voice print was made before the stronger voice-ID model was installed, so very strict refuses it until you train your voice again sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -3835,7 +3835,7 @@
           "enabled": true,
           "min_seconds": 1.0,
           "stop_word": false,
-          "why": "Jarvis has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
+          "why": "Atlas has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
         },
         "cut_off": true,
         "moment": {
@@ -4661,7 +4661,7 @@
           "enabled": true,
           "min_seconds": 1.0,
           "stop_word": false,
-          "why": "Jarvis has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
+          "why": "Atlas has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
         },
         "cut_off": true,
         "moment": {
@@ -4813,7 +4813,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": false,
-        "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
+        "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -5194,7 +5194,7 @@
       "hands_free_screen": "screen_on_screen",
       "listening": {
         "push_to_talk": false,
-        "push_to_talk_why": "Jarvis has not learned your voice yet. Use Train my voice on the Checks screen.",
+        "push_to_talk_why": "Atlas has not learned your voice yet. Use Train my voice on the Checks screen.",
         "wake_word": false,
         "wake_word_pending": false,
         "wake_word_why": "off unless you turn it on: a phone's microphone goes wherever you do"
@@ -5245,7 +5245,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": false,
-      "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -5653,7 +5653,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": false,
-        "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
+        "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -6090,7 +6090,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": false,
-      "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -6503,7 +6503,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": false,
-        "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
+        "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -6933,7 +6933,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": false,
-      "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -7346,7 +7346,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": false,
-        "note": "only the small voice-ID model is installed, so very strict is using it instead of the stronger one, and will turn you away far more often - and measured here, it alone does not reliably keep other people out. Install the stronger one (looked for ~/.openjarvis/voice-models/speaker/strong.onnx). the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out",
+        "note": "only the small voice-ID model is installed, so very strict is using it instead of the stronger one, and will turn you away far more often - and measured here, it alone does not reliably keep other people out. Install the stronger one (looked for ~/.openjarvis/voice-models/speaker/strong.onnx). the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -7769,7 +7769,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": false,
-      "note": "only the small voice-ID model is installed, so very strict is using it instead of the stronger one, and will turn you away far more often - and measured here, it alone does not reliably keep other people out. Install the stronger one (looked for ~/.openjarvis/voice-models/speaker/strong.onnx). the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "only the small voice-ID model is installed, so very strict is using it instead of the stronger one, and will turn you away far more often - and measured here, it alone does not reliably keep other people out. Install the stronger one (looked for ~/.openjarvis/voice-models/speaker/strong.onnx). the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -8182,7 +8182,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": false,
-        "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
+        "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -8605,7 +8605,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": false,
-      "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -9018,7 +9018,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": false,
-        "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
+        "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -9447,7 +9447,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": false,
-      "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -9860,7 +9860,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": false,
-        "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
+        "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -10299,7 +10299,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": false,
-      "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -10716,7 +10716,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": false,
-        "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
+        "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -11169,7 +11169,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": false,
-      "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -11438,7 +11438,7 @@
           "enabled": true,
           "min_seconds": 1.0,
           "stop_word": false,
-          "why": "Jarvis has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
+          "why": "Atlas has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
         },
         "cut_off": true,
         "moment": {
@@ -11590,7 +11590,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": false,
-        "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
+        "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -11961,7 +11961,7 @@
       "hands_free_screen": "screen_on_screen",
       "listening": {
         "push_to_talk": false,
-        "push_to_talk_why": "Jarvis has not learned your voice yet. Use Train my voice on the Checks screen.",
+        "push_to_talk_why": "Atlas has not learned your voice yet. Use Train my voice on the Checks screen.",
         "wake_word": false,
         "wake_word_pending": false,
         "wake_word_why": "off unless you turn it on: a phone's microphone goes wherever you do"
@@ -12012,7 +12012,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": false,
-      "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -12268,7 +12268,7 @@
           "enabled": true,
           "min_seconds": 1.0,
           "stop_word": false,
-          "why": "Jarvis has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
+          "why": "Atlas has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
         },
         "cut_off": true,
         "moment": {
@@ -12420,7 +12420,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": false,
-        "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
+        "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -12818,7 +12818,7 @@
       "hands_free_screen": "screen_on_screen",
       "listening": {
         "push_to_talk": false,
-        "push_to_talk_why": "Jarvis has not learned your voice yet. Use Train my voice on the Checks screen.",
+        "push_to_talk_why": "Atlas has not learned your voice yet. Use Train my voice on the Checks screen.",
         "wake_word": false,
         "wake_word_pending": false,
         "wake_word_why": "off unless you turn it on: a phone's microphone goes wherever you do"
@@ -12869,7 +12869,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": false,
-      "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -13277,7 +13277,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": false,
-        "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
+        "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -13703,7 +13703,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": false,
-      "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",
@@ -14116,7 +14116,7 @@
           "very_strict_uses": 1
         },
         "needs_retraining": false,
-        "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
+        "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it",
         "prints": {
           "desktop": {
             "coverage": "",
@@ -14545,7 +14545,7 @@
         "very_strict_uses": 1
       },
       "needs_retraining": false,
-      "note": "the voice-ID model installed is not one whose bars were measured, so Jarvis cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Jarvis holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
+      "note": "the voice-ID model installed is not one whose bars were measured, so Atlas cannot say how well it keeps other people out. the stronger voice-ID model in use has not been measured on real voices yet, so Atlas holds it to general bars and cannot say how well it keeps other people out. Like every voice check, it cannot tell your voice from a recording or a copy of it sherpa-onnx speech-to-text is selected but its model files are not on disk yet (looked in ~/.openjarvis/voice-models/stt). Kokoro TTS model files are not on disk yet (looked under ~/.openjarvis/voice-models/tts).",
       "prints": {
         "desktop": {
           "coverage": "",

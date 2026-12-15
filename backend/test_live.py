@@ -1,4 +1,4 @@
-"""test_live.py - Jarvis Live: talking back and forth (docs/LIVE-DESIGN.md
+"""test_live.py - Atlas Live: talking back and forth (docs/LIVE-DESIGN.md
 build steps 1, 2 and 8; the owner's decision and answers of 2026-09-28).
 
     python3 backend/test_live.py
@@ -374,12 +374,12 @@ def t_no_live_without_a_real_voice_check():
     check("no voice print / broad mode: Live does not start, in plain words, with where "
           "this phone trains the voice",
           out["ok"] is False and out["error"] == L.needs_voice_words("phone")
-          and out["error"] == ("Jarvis Live didn't start: it needs your voice trained first "
+          and out["error"] == ("Atlas Live didn't start: it needs your voice trained first "
                                "- Settings, then Train my voice.")
           and out["needs"] == "voice" and not w.engine.status()["on"]
           and w.warmed == 0, out)
     check("...and on the PC, where the PC trains it",
-          w.engine.start("desktop")["error"] == ("Jarvis Live didn't start: it needs your "
+          w.engine.start("desktop")["error"] == ("Atlas Live didn't start: it needs your "
                                                   "voice trained first - Settings, then Voice."))
     out = w.engine.start("phone", by="voice")
     check("...by voice either", out["ok"] is False)
@@ -415,7 +415,7 @@ def t_one_session_at_a_time():
     acc = e.accepts("desktop")
     check("...and the desktop's clips are refused with where Live is",
           not acc["ok"] and acc["state"] == "off"
-          and acc["words"] == "Jarvis Live is on your phone", acc)
+          and acc["words"] == "Atlas Live is on your phone", acc)
     check("on_elsewhere names the phone for the desktop, nothing for the phone",
           e.on_elsewhere("desktop") == "phone" and e.on_elsewhere("phone") == "")
     check("the move is in the audit log with no words",
@@ -576,10 +576,10 @@ def t_standby_quiet_and_focus():
     w.engine.tick()
     w.mode = "standby"
     w.engine.tick()
-    check("Standby that begins DURING Live ends it, 'Jarvis went on standby'",
+    check("Standby that begins DURING Live ends it, 'Atlas went on standby'",
           w.engine.status()["ended"] == "standby"
-          and w.engine.status()["ended_words"] == "Jarvis went on standby."
-          and w.engine.status()["ended_say"] == "Live ended - Jarvis is on standby.")
+          and w.engine.status()["ended_words"] == "Atlas went on standby."
+          and w.engine.status()["ended_say"] == "Live ended - Atlas is on standby.")
     w = World(mode="quiet")
     w.engine.start("phone")
     w.engine.tick()
@@ -596,7 +596,7 @@ def t_mute_and_calls():
     check("Mute: on, muted, the sign says 'Mic off' and how to carry on, clips refused "
           "unlooked-at",
           out["ok"] and st["on"] and st["muted"]
-          and st["muted_words"] == "Mic off - Jarvis can't hear you. Use Mic on to carry on"
+          and st["muted_words"] == "Mic off - Atlas can't hear you. Use Mic on to carry on"
           and e.accepts("phone")["ok"] is False and e.accepts("phone")["check"] is False, st)
     w.clock.t += 600
     e.tick()
@@ -1081,7 +1081,7 @@ def t_stop_everything():
         w.engine.start("phone")
         out = SA.stop_all("this PC", task_control=None)
         check("Stop everything ENDS Live", w.engine.status()["ended"] == "stop_all"
-              and "Jarvis Live ended." in out["message"], out)
+              and "Atlas Live ended." in out["message"], out)
         w.engine.start("phone")
         w.card(age=1)
         w.engine.tick()
@@ -1284,7 +1284,7 @@ def t_live_clips_are_checked_before_words():
 
 def t_one_verification_covers_the_whole_session():
     """The owner's request of 2026-11-01: "once I actively verify my voice in
-    a single Jarvis Live session, Jarvis shouldn't need to re-verify my voice".
+    a single Atlas Live session, Jarvis shouldn't need to re-verify my voice".
 
     One successful full-sentence check verifies the session: nothing asks
     again for as long as it lasts (the 120 s / 16-short-clip window is gone),
@@ -1996,7 +1996,7 @@ def t_the_route():
 
     msg = L.install(H, origin_ok=lambda s: True, token_ok=lambda s: s.token,
                     read_body=lambda s: s.body)
-    check("installed, and the banner says the camera is off", "Jarvis Live" in msg
+    check("installed, and the banner says the camera is off", "Atlas Live" in msg
           and "camera off" in msg, msg)
     check("installing twice is harmless", "already on" in L.install(
         H, origin_ok=lambda s: True, token_ok=lambda s: True, read_body=lambda s: b""))
@@ -2454,6 +2454,31 @@ def t_a_live_answer_is_said_never_pointed_at():
     check("...the hint goes just before the newest question, never first",
           hinted and live_msgs[-2].get("content") == hinted[0]
           and live_msgs[-1]["content"] == "what's on my list", live_msgs)
+
+
+def t_an_unchecked_live_session_still_reads_remembered_answers_aloud():
+    """The owner's report of 2026-12-13: Live "literally keeps saying that
+    answer says things I remember so it's on my screen" - "it should just read
+    it out loud unless I specify otherwise". A phone session started from an
+    UNLOCKED phone runs no voice check (the 2026-11-03 rule), so its clips are
+    session-trusted with no strictness, and `_really_checked` said no: every
+    ordinary remembered fact was held. Now session trust is enough for an
+    ordinary remembered fact - the "keep them on screen" choice still wins, and
+    a private or SENSITIVE answer still needs a real check."""
+    with T.Temp() as t:
+        sp = Speech(t)
+        sp.w.engine.start("phone", locked=False)
+        check("the unlocked phone's session really skips the check",
+              sp.w.engine.session_voice_check("phone") is False)
+        h = sp.hear()
+        check("an ordinary remembered fact is read aloud in that session",
+              h["ok"] and h["memory_aloud"] is True, h)
+        check("...while a sensitive or private answer is not, on that say-so",
+              h["sensitive_aloud"] is False and h["private_aloud"] is False, h)
+        V.set_setting("memory", "memory_on_screen")
+        h = sp.hear()
+        check("'Keep them on my screen' still keeps them on screen",
+              h["ok"] and h["memory_aloud"] is False, h)
 
 
 if __name__ == "__main__":

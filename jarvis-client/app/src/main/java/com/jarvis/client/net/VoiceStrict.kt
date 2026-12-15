@@ -39,7 +39,7 @@ object VoiceStrict {
     const val BALANCED = "balanced"
     const val PRIVATE_ON_SCREEN = "private_on_screen"
     const val VOICE_IS_ENOUGH = "voice_is_enough"
-    /** Answers that use what Jarvis remembers (the owner's choice, 2026-09-24): aloud by default. */
+    /** Answers that use what Atlas remembers (the owner's choice, 2026-09-24): aloud by default. */
     const val MEMORY_ALOUD = "memory_aloud"
     const val MEMORY_ON_SCREEN = "memory_on_screen"
     /**
@@ -65,7 +65,7 @@ object VoiceStrict {
     const val SCREEN_ON_SCREEN = "screen_on_screen"
     const val SCREEN_ALOUD = "screen_aloud"
     /**
-     * Jarvis Live under "only trust the talk button" (the owner's answers,
+     * Atlas Live under "only trust the talk button" (the owner's answers,
      * 2026-09-28): three choices, loosest first. "Trust Live fully" is the
      * default; a stricter choice applies at once, a looser one asks first.
      */
@@ -213,7 +213,7 @@ object VoiceStrict {
          */
         val handsFreeScreen: String = "",
         /**
-         * Jarvis Live's trust: one of [LIVE_ORDER], or "" from a PC older than
+         * Atlas Live's trust: one of [LIVE_ORDER], or "" from a PC older than
          * that setting (the screen then does not offer it). Any other value
          * the PC sends is read as the strictest, "live_like_hey_jarvis".
          */
@@ -608,7 +608,7 @@ object VoiceStrict {
 
     /**
      * Whether choosing [value] for [setting] LOOSENS it - which is the one
-     * that asks first. [current] matters for Jarvis Live's three choices
+     * that asks first. [current] matters for Atlas Live's three choices
      * only: a move towards "Trust Live fully" loosens, and an unknown
      * current one counts as the strictest.
      */

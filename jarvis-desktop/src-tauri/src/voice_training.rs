@@ -88,8 +88,8 @@ const VOICES_TIMEOUT: Duration = Duration::from_secs(60);
 const VOICE_CLIP_MAX_BYTES: usize = 2_900_000;
 
 /// What push-to-talk and "hey Atlas" listening say while Settings records.
-/// Settings' recorder took the microphone while Jarvis Live was on.
-pub(crate) const LIVE_ENDED_FOR_SETTINGS: &str = "Jarvis Live ended because Settings is recording.";
+/// Settings' recorder took the microphone while Atlas Live was on.
+pub(crate) const LIVE_ENDED_FOR_SETTINGS: &str = "Atlas Live ended because Settings is recording.";
 pub(crate) const MIC_IN_SETTINGS: &str =
     "Settings is recording with the microphone. Finish or cancel that first.";
 /// What a backend without the training route, or too old for it, is told.
@@ -107,7 +107,7 @@ pub(crate) const TRY_UPDATE: &str =
 /// "Try it" while the talk button records: it would be recorded with the
 /// question. The phone says the same (CustomVoices.kt `TRY_BUSY`).
 pub(crate) const TRY_BUSY: &str = "Jarvis is busy talking or listening. Try it again in a moment.";
-/// "Hear it" (a voice's sample) while the talk button records or Jarvis Live
+/// "Hear it" (a voice's sample) while the talk button records or Atlas Live
 /// has the microphone. The phone says the same (CustomVoices.kt `HEAR_BUSY`).
 pub(crate) const HEAR_BUSY: &str = "Jarvis is busy talking or listening. Try again in a moment.";
 /// "Hear it" while App lock would ask again. The phone says the same
@@ -246,7 +246,7 @@ pub fn start_voice_sample(
     if app.state::<crate::talk_type::TalkTypeState>().mic_busy() {
         return Err(crate::voice::TALK_TYPE_HAS_MIC.to_string());
     }
-    // Jarvis Live has this microphone too (even while paused): recording
+    // Atlas Live has this microphone too (even while paused): recording
     // ends Live, and the owner is told that - not that "hey Atlas" stopped.
     let why = if crate::voice::LIVE_MODE.load(std::sync::atomic::Ordering::SeqCst) {
         LIVE_ENDED_FOR_SETTINGS
@@ -794,7 +794,7 @@ pub(crate) fn voice_setting(
             Ok(("hands_free_screen", "screen_on_screen", false))
         }
         ("hands_free_screen", "screen_aloud") => Ok(("hands_free_screen", "screen_aloud", true)),
-        // Jarvis Live under "Only trust the talk button" (the owner's
+        // Atlas Live under "Only trust the talk button" (the owner's
         // answers, 2026-09-28): three choices, strictest last. The strictest
         // is never a loosening; the other two MAY be (from a stricter one) -
         // `live_trust_loosens` decides when the choice now is known.
@@ -807,7 +807,7 @@ pub(crate) fn voice_setting(
         ("hands_free_live", "live_trust_fully") => {
             Ok(("hands_free_live", "live_trust_fully", true))
         }
-        // When App lock ends Jarvis Live on this PC (the owner's decision,
+        // When App lock ends Atlas Live on this PC (the owner's decision,
         // 2026-09-28): when App lock would ask again (the default, applies
         // at once), or only when Windows itself locks (the voice card, held
         // on a stale link).
@@ -1359,7 +1359,7 @@ pub async fn try_voice_animal(
 /// "Try it": `{"ok": true, "audio": "data:audio/wav;..."}` for the page to play.
 /// No card, nothing saved, not held on a stale link (it changes nothing). Never
 /// a voice you recorded: the PC only takes a name from its own list. Refused
-/// here while the talk button records or Jarvis Live has the microphone
+/// here while the talk button records or Atlas Live has the microphone
 /// ([`HEAR_BUSY`]) - the sound would go into the question - and while App lock
 /// would ask again ([`HEAR_LOCKED`]). Settings also refuses while Jarvis is
 /// speaking or listening, from the events it hears (voice-panel.js
@@ -1984,13 +1984,13 @@ mod tests {
         assert!(voice_setting("hands_free_screen", "same_as_button").is_err());
         assert!(voice_setting("hands_free", "screen_aloud").is_err());
         assert!(voice_setting("mode", "broad").is_err());
-        // Jarvis Live's three choices: the strictest never loosens.
+        // Atlas Live's three choices: the strictest never loosens.
         assert_eq!(
             voice_setting("hands_free_live", "live_like_hey_jarvis"),
             Ok(("hands_free_live", "live_like_hey_jarvis", false))
         );
         assert!(voice_setting("hands_free_live", "screen_aloud").is_err());
-        // When App lock ends Jarvis Live on this PC: only when Windows locks
+        // When App lock ends Atlas Live on this PC: only when Windows locks
         // is the looser choice (a card).
         assert_eq!(
             voice_setting("live_end", "live_end_windows_lock"),

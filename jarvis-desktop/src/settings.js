@@ -1594,7 +1594,7 @@ function accelerator(event) {
 
 /** The accelerator as a person reads it. */
 function prettyKey(accel) {
-  // An action that ships OFF (the Jarvis Live key, until the owner picks one).
+  // An action that ships OFF (the Atlas Live key, until the owner picks one).
   if (!accel) return "Off - pick a key";
   return String(accel)
     .split("+")
@@ -1635,7 +1635,7 @@ function renderHotkeys() {
     // in the startup toast but missed on this row (Opus 5.5 re-check,
     // 2026-09-27). A real OS-level refusal still names "another app",
     // since that one really is one.
-    // An action that ships OFF (row.default is empty - the Jarvis Live key,
+    // An action that ships OFF (row.default is empty - the Atlas Live key,
     // the owner's decision of 2026-09-28) and has no key yet is simply
     // "off": nothing is wrong, and nothing blames another app.
     const offByDefault = !row.default;
@@ -4963,11 +4963,11 @@ startVoicePanel({ reload: loadVoice });
 if (vc.wakeOff) vc.wakeOff.addEventListener("click", () => vcSetWake(false));
 if (vc.wakeOn) vc.wakeOn.addEventListener("click", () => vcSetWake(true));
 
-/* "Interrupting Jarvis" - this PC's own setting (live-rules.js), read by the
+/* "Interrupting Atlas" - this PC's own setting (live-rules.js), read by the
    Jarvis bar each time the listener hears something while Jarvis is
-   talking, in Jarvis Live and out of it. ONE setting since 2026-09-28 (the
-   owner's answer): it replaced "Interrupt Jarvis while it talks" and
-   "Interrupting Jarvis in Live", and an older choice carries over. Not the
+   talking, in Atlas Live and out of it. ONE setting since 2026-09-28 (the
+   owner's answer): it replaced "Interrupt Atlas while it talks" and
+   "Interrupting Atlas in Live", and an older choice carries over. Not the
    server's, so it works whatever Jarvis answered above; no card either way,
    since it only changes when this PC listens. */
 const interruptBox = $("voice-interrupt");

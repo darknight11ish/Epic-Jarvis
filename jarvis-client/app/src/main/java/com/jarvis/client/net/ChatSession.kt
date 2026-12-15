@@ -294,7 +294,7 @@ class ChatSession(
      */
     val chatNote: StateFlow<String?> = _chatNote.asStateFlow()
 
-    /** The conversation id the next question goes with - for Jarvis Live,
+    /** The conversation id the next question goes with - for Atlas Live,
      *  which names its chat to the PC so "Move it here" carries it on. */
     fun conversationIdNow(): String = conversationId
 
@@ -666,7 +666,7 @@ class ChatSession(
     }
 
     /**
-     * Jarvis Live started here with a fresh conversation (a spoken "let's
+     * Atlas Live started here with a fresh conversation (a spoken "let's
      * talk", or a session with no chat to carry on): Home's chat goes, and
      * says so - it used to go without a word (the second chat audit,
      * 2026-09-28, phone worst-three #1).
@@ -677,7 +677,7 @@ class ChatSession(
         if (kept) _chatNote.value = ChatHistory.LIVE_STARTED_NOTE
     }
 
-    /** Jarvis Live ended here: its session is its own chat in History. */
+    /** Atlas Live ended here: its session is its own chat in History. */
     fun noteLiveEnded() {
         _chatNote.value = ChatHistory.LIVE_ENDED_NOTE
     }
@@ -751,7 +751,7 @@ class ChatSession(
          */
         cloudYes: Boolean = false,
         /**
-         * Jarvis Live: this spoken question was said in a Live conversation
+         * Atlas Live: this spoken question was said in a Live conversation
          * (`live: true` on it - ChatHistory.messages). An answer that is only
          * the side-talk marker ("[not for me]") is then shown as "(not for
          * Jarvis)" and not kept in the conversation.
@@ -765,7 +765,7 @@ class ChatSession(
         // "A new conversation starts after ..."; 30 quiet minutes by DEFAULT -
         // the owner's decision, 2026-09-28, and what a missing or unreadable
         // choice reads as; idleWaitMs() is read here, so a change takes effect
-        // with the next question) - never in the middle of Jarvis Live, which
+        // with the next question) - never in the middle of Atlas Live, which
         // ends itself when it goes quiet. The old one stays in History;
         // "Continue this chat" brings it back. Said once, quietly, above the
         // new question. "Never" is a real choice: then this fires only when the
@@ -1290,7 +1290,7 @@ class ChatSession(
         // on `earlier`: a call that finished in the meantime has already
         // added its own pair, and this one goes after it.
         val answer = mine
-        // Jarvis Live's side talk: shown as "(not for Jarvis)", never kept.
+        // Atlas Live's side talk: shown as "(not for Atlas)", never kept.
         if (live && com.jarvis.client.voice.LiveRules.isSideTalk(answer)) {
             // Only while no newer question has started.
             if (call == null) {
@@ -1436,7 +1436,7 @@ class ChatSession(
     }
 
     /**
-     * "Continue this chat" (from History) and Jarvis Live's "Move it here"
+     * "Continue this chat" (from History) and Atlas Live's "Move it here"
      * (the owner's decisions, 2026-09-28): Home carries on a kept
      * conversation - the SAME conversation id, so the PC files what follows
      * with it and its "read outside text" mark carries over (the PC decides

@@ -95,7 +95,7 @@ or a Forget-a-time-frame whose ten-minute Undo expired (data-integrity audit
 F2, 2026-10-28 - the sweep and the expired Undo used to skip that scrub).
 
 WHAT KIND OF CONVERSATION (the chat audit, 2026-09-28; JARVIS-API section
-18.2): each conversation has a plain `kind` - chat, live (Jarvis Live),
+18.2): each conversation has a plain `kind` - chat, live (Atlas Live),
 support (a customer-support record), chatbot (a conversation with another
 AI) or compare (a comparison) - and a `project`, empty until Projects step 4.
 A history kept before them is given both in place on first use (_migrate).
@@ -201,7 +201,7 @@ CHATBOT_MAX_ROWS = 600
 #: chat audit"). One column, `conversations.kind`:
 #:   chat     an ordinary chat, typed or spoken (every row kept before this
 #:            column existed, except support records, is one)
-#:   live     a Jarvis Live session (its first message came with `live: true`)
+#:   live     a Atlas Live session (its first message came with `live: true`)
 #:   support  a customer-support chat's record (record_support)
 #:   chatbot  a conversation Jarvis had with another AI chatbot for the owner
 #:   compare  "Ask several and compare": every chatbot's conversation, and the
@@ -279,13 +279,13 @@ TITLE_CHARS = 80
 #: temporary chat: a jarvis_chat_log.py without it would keep one.
 TEMPORARY_CHAT = True
 TEMPORARY_WHY = "a temporary chat is never kept"
-#: Jarvis Live's side talk (the owner's answer of 2026-09-28): a remark the
+#: Atlas Live's side talk (the owner's answer of 2026-09-28): a remark the
 #: model called "not for me" (jarvis_agent's `side_talk`) is not kept in chat
 #: history at all - neither the owner's words nor the marker. It goes in the
 #: live-turn registry (a hash, in memory) as "temporary", like a temporary
 #: chat's turn, so if an app ever re-sent it, automatic learning would make
 #: it a card, never a saved fact. jarvis_live.was_side_talk skips it anyway.
-SIDE_TALK_WHY = "a side remark in Jarvis Live is never kept"
+SIDE_TALK_WHY = "a side remark in Atlas Live is never kept"
 LIST_DEFAULT, LIST_MAX = 30, 100
 _CID = re.compile(r"[A-Za-z0-9_-]{8,64}")   # used with fullmatch: no trailing newline
 _SWEEP_EVERY = 86400
@@ -2046,7 +2046,7 @@ class ChatLog:
                 for text, prov, vc in rows]
         if not rows:
             return {"recorded": False, "why": "no words in the user message"}
-        # Jarvis Live marks each spoken message it sends (`live: true`, the
+        # Atlas Live marks each spoken message it sends (`live: true`, the
         # apps' JARVIS-API section 63): a conversation that starts with one
         # is a Live session in History.
         kind = "live" if any(isinstance(m, dict) and m.get("live") is True for m in live) \

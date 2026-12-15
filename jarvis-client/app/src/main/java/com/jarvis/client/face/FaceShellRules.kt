@@ -42,7 +42,7 @@ object FaceWords {
         FaceState.THINKING -> "Jarvis is working"
         FaceState.SPEAKING -> "Jarvis is speaking"
         FaceState.BANKED -> "Jarvis has notes saved for later"
-        FaceState.STANDBY -> "Jarvis is on standby and will not speak"
+        FaceState.STANDBY -> "Atlas is on standby and will not speak"
     }
 }
 

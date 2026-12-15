@@ -6529,7 +6529,7 @@ def _no_speech(exc: Exception, *, fallback_ok: bool, reason: str) -> tuple:
 # request the relay sends. `origin` is not touched: it has always gone to
 # the model, and the learner reads it. The request body itself is left as
 # it arrived, because the learner and the history record read it.
-# temporary-chat.patch adds "temporary"; "live" (Jarvis Live's mark on a
+# temporary-chat.patch adds "temporary"; "live" (Atlas Live's mark on a
 # spoken message, JARVIS-API section 63) comes off too (chat audit, 2026-09-28),
 # and so does "screen" (a question about the owner's screen, JARVIS-API section
 # 62: jarvis_agent reads it off the request as the app sent it - it never
@@ -7206,7 +7206,7 @@ def main() -> None:
     except Exception as exc:
         print(f"  chatbot    NOT ON ({type(exc).__name__}) - Talk to a chatbot for me is off")
         print("             until jarvis_chatbot_routes.py is back: run apply-patches.ps1 again")
-    # live.patch (Jarvis Live, the owner's decision and answers of 2026-09-28;
+    # live.patch (Atlas Live, the owner's decision and answers of 2026-09-28;
     # docs/LIVE-DESIGN.md, JARVIS-API section 63): GET /api/voice/live and
     # POST /api/voice/live (start, stop, extend, resume - no card: the owner's
     # own act). The clips themselves go to /api/voice/utterance?source=live,
@@ -7217,7 +7217,7 @@ def main() -> None:
         print(jarvis_live.install(Handler, origin_ok=_origin_ok,
                                   token_ok=_token_ok, read_body=_read_body))
     except Exception as exc:
-        print(f"  live       NOT ON ({type(exc).__name__}) - Jarvis Live is off")
+        print(f"  live       NOT ON ({type(exc).__name__}) - Atlas Live is off")
         print("             until jarvis_live.py is back: run apply-patches.ps1 again")
     # forget-range.patch ("Forget a time frame", the owner's decision of
     # 2026-09-28; JARVIS-API section 64): GET /api/memory/forget_range and

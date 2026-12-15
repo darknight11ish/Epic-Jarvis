@@ -433,7 +433,7 @@ def lane_context(url: str, model: str) -> Optional[int]:
     nothing can say - and then no preload is sent at all.
 
     One place owns the answer, so this module's wake-up preload and
-    jarvis_agent.warm_everyday (Jarvis Live) cannot disagree about it. Read
+    jarvis_agent.warm_everyday (Atlas Live) cannot disagree about it. Read
     only; never raises."""
     try:
         return EverydayOllama(url).context_for(model)

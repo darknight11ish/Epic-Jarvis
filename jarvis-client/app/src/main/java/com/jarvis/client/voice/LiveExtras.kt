@@ -6,8 +6,8 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.intOrNull
 
 /**
- * The Jarvis Live extras on this phone (the owner's decisions of 2026-09-28,
- * CLAUDE.md "Jarvis Live extras, all yes"), their rules in one place, with no
+ * The Atlas Live extras on this phone (the owner's decisions of 2026-09-28,
+ * CLAUDE.md "Atlas Live extras, all yes"), their rules in one place, with no
  * Android in this file so LiveExtrasTest runs them:
  *
  *  - the Quick Settings tile ([tile]): start or end Live, and the minutes
@@ -103,7 +103,7 @@ object LiveExtras {
 
     // ---- "Live ended - Resume" ------------------------------------------
 
-    const val RESUME_TITLE = "Jarvis Live ended"
+    const val RESUME_TITLE = "Atlas Live ended"
     const val RESUME_BUTTON = "Resume Live"
 
     /**

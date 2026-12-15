@@ -1152,7 +1152,7 @@
       },
       "train_needs_model": {
         "body": {
-          "error": "no voice-ID model is installed, so Jarvis cannot tell your voice from anyone else's and will not take spoken commands - install the voice-ID model (backend/README.md, \"Install the better voice check\")",
+          "error": "no voice-ID model is installed, so Atlas cannot tell your voice from anyone else's and will not take spoken commands - install the voice-ID model (backend/README.md, \"Install the better voice check\")",
           "needs_model": true,
           "pending": false
         },
@@ -1253,13 +1253,13 @@
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           },
           "strong": {
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           }
         },
         "dictate": {
@@ -1385,13 +1385,13 @@
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             },
             "strong": {
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             }
           },
           "embedder": "sherpa-onnx:357a834f702b",
@@ -2131,13 +2131,13 @@
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           },
           "strong": {
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           }
         },
         "dictate": {
@@ -2156,7 +2156,7 @@
             "enabled": true,
             "min_seconds": 1.0,
             "stop_word": false,
-            "why": "Jarvis has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
+            "why": "Atlas has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
           },
           "cut_off": true,
           "moment": {
@@ -2263,13 +2263,13 @@
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             },
             "strong": {
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             }
           },
           "embedder": "sherpa-onnx:357a834f702b",
@@ -2689,7 +2689,7 @@
         "hands_free_screen": "screen_on_screen",
         "listening": {
           "push_to_talk": false,
-          "push_to_talk_why": "Jarvis has not learned your voice yet. Use Train my voice on the Checks screen.",
+          "push_to_talk_why": "Atlas has not learned your voice yet. Use Train my voice on the Checks screen.",
           "wake_word": false,
           "wake_word_pending": false,
           "wake_word_why": "off unless you turn it on: a phone's microphone goes wherever you do"
@@ -2981,13 +2981,13 @@
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           },
           "strong": {
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           }
         },
         "dictate": {
@@ -3006,7 +3006,7 @@
             "enabled": true,
             "min_seconds": 1.0,
             "stop_word": false,
-            "why": "Jarvis has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
+            "why": "Atlas has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
           },
           "cut_off": true,
           "moment": {
@@ -3334,13 +3334,13 @@
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             },
             "strong": {
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             }
           },
           "embedder": "sherpa-onnx:357a834f702b",
@@ -3787,7 +3787,7 @@
         "hands_free_screen": "screen_on_screen",
         "listening": {
           "push_to_talk": false,
-          "push_to_talk_why": "Jarvis has not learned your voice yet. Use Train my voice on the Checks screen.",
+          "push_to_talk_why": "Atlas has not learned your voice yet. Use Train my voice on the Checks screen.",
           "wake_word": false,
           "wake_word_pending": false,
           "wake_word_why": "off unless you turn it on: a phone's microphone goes wherever you do"
@@ -4079,13 +4079,13 @@
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           },
           "strong": {
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           }
         },
         "dictate": {
@@ -4412,13 +4412,13 @@
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             },
             "strong": {
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             }
           },
           "embedder": "sherpa-onnx:357a834f702b",
@@ -5142,13 +5142,13 @@
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           },
           "strong": {
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           }
         },
         "dictate": {
@@ -5475,13 +5475,13 @@
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             },
             "strong": {
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             }
           },
           "embedder": "sherpa-onnx:357a834f702b",
@@ -6205,13 +6205,13 @@
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           },
           "strong": {
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           }
         },
         "dictate": {
@@ -6518,13 +6518,13 @@
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             },
             "strong": {
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             }
           },
           "embedder": "sherpa-onnx:357a834f702b",
@@ -7248,13 +7248,13 @@
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           },
           "strong": {
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           }
         },
         "dictate": {
@@ -7581,13 +7581,13 @@
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             },
             "strong": {
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             }
           },
           "embedder": "sherpa-onnx:357a834f702b",
@@ -8311,13 +8311,13 @@
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           },
           "strong": {
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           }
         },
         "dictate": {
@@ -8644,13 +8644,13 @@
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             },
             "strong": {
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             }
           },
           "embedder": "sherpa-onnx:357a834f702b",
@@ -9374,13 +9374,13 @@
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           },
           "strong": {
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           }
         },
         "dictate": {
@@ -9707,13 +9707,13 @@
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             },
             "strong": {
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             }
           },
           "embedder": "sherpa-onnx:357a834f702b",
@@ -10437,13 +10437,13 @@
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           },
           "strong": {
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           }
         },
         "dictate": {
@@ -10770,13 +10770,13 @@
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             },
             "strong": {
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             }
           },
           "embedder": "sherpa-onnx:357a834f702b",
@@ -11500,13 +11500,13 @@
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           },
           "strong": {
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           }
         },
         "dictate": {
@@ -11833,13 +11833,13 @@
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             },
             "strong": {
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             }
           },
           "embedder": "sherpa-onnx:357a834f702b",
@@ -12563,13 +12563,13 @@
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           },
           "strong": {
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           }
         },
         "dictate": {
@@ -12695,13 +12695,13 @@
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             },
             "strong": {
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             }
           },
           "embedder": "sherpa-onnx:357a834f702b",
@@ -13441,13 +13441,13 @@
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           },
           "strong": {
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           }
         },
         "dictate": {
@@ -13573,13 +13573,13 @@
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             },
             "strong": {
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             }
           },
           "embedder": "sherpa-onnx:357a834f702b",
@@ -14369,7 +14369,7 @@
             "enabled": true,
             "min_seconds": 1.0,
             "stop_word": false,
-            "why": "Jarvis has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
+            "why": "Atlas has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
           },
           "cut_off": true,
           "moment": {
@@ -15180,13 +15180,13 @@
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           },
           "strong": {
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           }
         },
         "dictate": {
@@ -15205,7 +15205,7 @@
             "enabled": true,
             "min_seconds": 1.0,
             "stop_word": false,
-            "why": "Jarvis has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
+            "why": "Atlas has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
           },
           "cut_off": true,
           "moment": {
@@ -15312,13 +15312,13 @@
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             },
             "strong": {
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             }
           },
           "embedder": "sherpa-onnx:357a834f702b",
@@ -15748,7 +15748,7 @@
         "hands_free_screen": "screen_on_screen",
         "listening": {
           "push_to_talk": false,
-          "push_to_talk_why": "Jarvis has not learned your voice yet. Use Train my voice on the Checks screen.",
+          "push_to_talk_why": "Atlas has not learned your voice yet. Use Train my voice on the Checks screen.",
           "wake_word": false,
           "wake_word_pending": false,
           "wake_word_why": "off unless you turn it on: a phone's microphone goes wherever you do"
@@ -16040,13 +16040,13 @@
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           },
           "strong": {
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           }
         },
         "dictate": {
@@ -16373,13 +16373,13 @@
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             },
             "strong": {
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             }
           },
           "embedder": "sherpa-onnx:357a834f702b",
@@ -17103,13 +17103,13 @@
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           },
           "strong": {
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           }
         },
         "dictate": {
@@ -17436,13 +17436,13 @@
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             },
             "strong": {
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             }
           },
           "embedder": "sherpa-onnx:357a834f702b",
@@ -18166,13 +18166,13 @@
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           },
           "strong": {
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           }
         },
         "dictate": {
@@ -18499,13 +18499,13 @@
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             },
             "strong": {
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             }
           },
           "embedder": "sherpa-onnx:357a834f702b",
@@ -19229,13 +19229,13 @@
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           },
           "strong": {
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           }
         },
         "dictate": {
@@ -19502,13 +19502,13 @@
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             },
             "strong": {
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             }
           },
           "embedder": "sherpa-onnx:357a834f702b",
@@ -20232,13 +20232,13 @@
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           },
           "strong": {
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           }
         },
         "dictate": {
@@ -20364,13 +20364,13 @@
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             },
             "strong": {
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             }
           },
           "embedder": "sherpa-onnx:357a834f702b",
@@ -21152,7 +21152,7 @@
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           },
           "strong": null
         },
@@ -21279,7 +21279,7 @@
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             },
             "strong": null
           },
@@ -22009,13 +22009,13 @@
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           },
           "strong": {
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           }
         },
         "dictate": {
@@ -22034,7 +22034,7 @@
             "enabled": true,
             "min_seconds": 1.0,
             "stop_word": false,
-            "why": "Jarvis has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
+            "why": "Atlas has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
           },
           "cut_off": true,
           "moment": {
@@ -22141,13 +22141,13 @@
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             },
             "strong": {
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             }
           },
           "embedder": "sherpa-onnx:357a834f702b",
@@ -22563,7 +22563,7 @@
         "hands_free_screen": "screen_on_screen",
         "listening": {
           "push_to_talk": false,
-          "push_to_talk_why": "Jarvis has not learned your voice yet. Use Train my voice on the Checks screen.",
+          "push_to_talk_why": "Atlas has not learned your voice yet. Use Train my voice on the Checks screen.",
           "wake_word": false,
           "wake_word_pending": false,
           "wake_word_why": "off unless you turn it on: a phone's microphone goes wherever you do"
@@ -22855,13 +22855,13 @@
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           },
           "strong": {
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           }
         },
         "dictate": {
@@ -22987,13 +22987,13 @@
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             },
             "strong": {
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             }
           },
           "embedder": "sherpa-onnx:357a834f702b",
@@ -23740,13 +23740,13 @@
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           },
           "strong": {
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           }
         },
         "dictate": {
@@ -23872,13 +23872,13 @@
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             },
             "strong": {
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             }
           },
           "embedder": "sherpa-onnx:357a834f702b",
@@ -24630,13 +24630,13 @@
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           },
           "strong": {
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           }
         },
         "dictate": {
@@ -24655,7 +24655,7 @@
             "enabled": true,
             "min_seconds": 1.0,
             "stop_word": false,
-            "why": "Jarvis has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
+            "why": "Atlas has not learned your voice yet. Use Train my voice; until then only \"stop\" interrupts it"
           },
           "cut_off": true,
           "moment": {
@@ -24983,13 +24983,13 @@
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             },
             "strong": {
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             }
           },
           "embedder": "sherpa-onnx:357a834f702b",
@@ -25408,7 +25408,7 @@
         "hands_free_screen": "screen_on_screen",
         "listening": {
           "push_to_talk": false,
-          "push_to_talk_why": "Jarvis has not learned your voice yet. Use Train my voice on the Checks screen.",
+          "push_to_talk_why": "Atlas has not learned your voice yet. Use Train my voice on the Checks screen.",
           "wake_word": false,
           "wake_word_pending": false,
           "wake_word_why": "off unless you turn it on: a phone's microphone goes wherever you do"
@@ -25700,13 +25700,13 @@
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           },
           "strong": {
             "matches": false,
             "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
             "speakers": 300,
-            "where": "shipped with Jarvis"
+            "where": "shipped with Atlas"
           }
         },
         "dictate": {
@@ -25832,13 +25832,13 @@
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             },
             "strong": {
               "matches": false,
               "source": "300 real speakers from Google's Speech Commands v0.02 (CC BY 4.0), two 8-word sentences each",
               "speakers": 300,
-              "where": "shipped with Jarvis"
+              "where": "shipped with Atlas"
             }
           },
           "embedder": "sherpa-onnx:357a834f702b",

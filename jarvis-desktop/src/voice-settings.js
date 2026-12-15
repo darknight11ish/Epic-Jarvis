@@ -289,7 +289,7 @@ export function verifierLine(status) {
   return { text: `Your own "${phrase}" check: not built.${why ? ` ${why}` : ""}`, tone: "" };
 }
 
-/** Saying "stop" while Jarvis talks (`wake.stop_word`). */
+/** Saying "stop" while Atlas talks (`wake.stop_word`). */
 export function stopWordLine(status) {
   const wake = obj(status.wake);
   if (!wake.stop_word || typeof wake.stop_word !== "object") return null;

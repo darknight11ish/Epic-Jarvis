@@ -3,7 +3,7 @@
 The owner's feature list, as data: 185 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 1e6945a154127de8d885bcf100ea1f2411e9b63f79b0d2ff2e7bdb523bb70a5f); the apps' Features pages read their own
+`features/features.json` (sha256 019f86eadabfd1f682f5ee443e32d5d332c212ffe96390f7fc986ff862d9d1a3); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "1e6945a154127de8d885bcf100ea1f2411e9b63f79b0d2ff2e7bdb523bb70a5f"
+SOURCE_SHA256 = "019f86eadabfd1f682f5ee443e32d5d332c212ffe96390f7fc986ff862d9d1a3"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -72,7 +72,7 @@ FEATURES = (
         "group": "Talking",
         "title": "Jarvis reads its answers aloud",
         "what": "Jarvis reads its answers aloud, in the voice you chose; a finished answer can be read out again from its own speaker button.",
-        "where": "On by default: a question asked by voice, or in Jarvis Live, gets a spoken answer; an answer to a typed question stays silent. PC: Settings, The big HUD window, \"Read replies out loud\" turns the automatic reading off and back on. Phone: there is no Settings row for it - the phone reads an answer aloud when you tap Read out loud on it, and its own setting for reading remembered answers aloud is changed by chat: say \"stop reading remembered answers out loud\", and \"read everything out loud\" turns it back on. The speaker beside a finished answer, and Read out loud in its menu, read that one answer again; the same card's \"Read-aloud buttons on answers\" adds those speakers on the PC. An answer that used a sensitive saved fact stays on screen. No card is raised, and no model can change this switch.",
+        "where": "On by default: a question asked by voice, or in Atlas Live, gets a spoken answer; an answer to a typed question stays silent. PC: Settings, The big HUD window, \"Read replies out loud\" turns the automatic reading off and back on. Phone: there is no Settings row for it - the phone reads an answer aloud when you tap Read out loud on it, and its own setting for reading remembered answers aloud is changed by chat: say \"stop reading remembered answers out loud\", and \"read everything out loud\" turns it back on. The speaker beside a finished answer, and Read out loud in its menu, read that one answer again; the same card's \"Read-aloud buttons on answers\" adds those speakers on the PC. An answer that used a sensitive saved fact stays on screen. No card is raised, and no model can change this switch.",
         "asks": "No card to read aloud; an answer that used a sensitive fact stays on screen unless you allow it in Settings.",
         "limit": "An answer that used a sensitive saved fact stays on screen instead, unless you allow it.",
         "surface": "both",
@@ -165,7 +165,7 @@ FEATURES = (
     {
         "id": "interrupt",
         "group": "Talking",
-        "title": "Interrupt Jarvis while it talks",
+        "title": "Interrupt Atlas while it talks",
         "what": "You can cut in by talking, instead of waiting for the answer to finish.",
         "where": "Settings, Voice - the one interrupt setting: by voice, by tap only, or not at all.",
         "asks": "No card.",
@@ -177,7 +177,7 @@ FEATURES = (
     {
         "id": "live",
         "group": "Talking",
-        "title": "Jarvis Live",
+        "title": "Atlas Live",
         "what": "A back-and-forth voice conversation you start and stop, with no wake word between turns.",
         "where": "Press Start Live in the Jarvis bar, or say \"Hey Jarvis, let's talk\". On the phone, Live on Home or the Quick Settings tile. A PC hotkey can start and end it (asked for once, off until you pick one).",
         "asks": "Cards are still decided by tapping, never by voice. Ending Live never asks.",
@@ -204,7 +204,7 @@ FEATURES = (
         "what": "You hold a key, speak, and Jarvis types what you said into the program in front.",
         "where": "Hold Alt+Shift+T (changeable in Settings, Shortcuts). A quick tap keeps it listening until you press it again.",
         "asks": "One approval card to switch it on; after that no card each time. Switching it off is instant.",
-        "limit": "On the PC only - a client must not turn speech into words. It waits while Jarvis Live is on.",
+        "limit": "On the PC only - a client must not turn speech into words. It waits while Atlas Live is on.",
         "surface": "desktop",
         "surface_reason": "The PC types what you say into the program in front, using a key you hold there; a phone must not turn speech into words, so it has no such key to hold (the row's own limit).",
         "aliases": ["dictation", "talk to type", "hold a key, speak, and jarvis types what you said into the program in front"],
@@ -655,7 +655,7 @@ FEATURES = (
         "group": "Screen and pictures",
         "title": "Show Jarvis the camera in Live",
         "what": "During a Live session you can show Jarvis what the phone's camera sees.",
-        "where": "Nothing to press yet - inside Jarvis Live the phone says showing it from the phone comes in a later update.",
+        "where": "Nothing to press yet - inside Atlas Live the phone says showing it from the phone comes in a later update.",
         "asks": "No extra card - the Live session is already running.",
         "limit": "Off until the photo test passes on the 12 GB card - the card is installed, but this feature is not measured. There is no words-only camera on one card.",
         "surface": "phone",
@@ -1279,7 +1279,7 @@ FEATURES = (
         "id": "phone-pip",
         "group": "Phone",
         "title": "Picture-in-picture",
-        "what": "A small Jarvis window that stays on screen while you use other apps - the face, one word while Jarvis is working on what you said, the last few messages, or Jarvis Live.",
+        "what": "A small Jarvis window that stays on screen while you use other apps - the face, one word while Jarvis is working on what you said, the last few messages, or Atlas Live.",
         "where": "Settings, Picture-in-picture.",
         "asks": "No card. The window never approves anything, and tapping it brings Jarvis back.",
         "limit": "It never shows hidden or locked content, never approves a card and never changes a setting. What it shows is chosen on this phone only.",
@@ -1291,7 +1291,7 @@ FEATURES = (
         "id": "phone-tiles",
         "group": "Phone",
         "title": "Quick Settings tiles",
-        "what": "A tile in the phone's quick panel starts or ends Jarvis Live.",
+        "what": "A tile in the phone's quick panel starts or ends Atlas Live.",
         "where": "Settings, Quick Settings tiles, then add the tile in Android's own editor.",
         "asks": "No card.",
         "limit": "The tile never approves anything.",
@@ -1457,7 +1457,7 @@ FEATURES = (
         "id": "shortcuts",
         "group": "The PC itself",
         "title": "Keyboard shortcuts",
-        "what": "Every PC shortcut in one measured list: 11 bindable Jarvis actions - Alt+Space the Jarvis bar, Alt+Shift+N quick note, Alt+Shift+S Look at this, Alt+Shift+X stop everything, Alt+Shift+W widget, Alt+Shift+F floating face, Alt+Shift+C clipboard history, Alt+Shift+T talk-to-type, Super+Shift+J attach the clipboard; Watch with me and Jarvis Live ship unbound - plus the notes editor's own formatting keys.",
+        "what": "Every PC shortcut in one measured list: 11 bindable Jarvis actions - Alt+Space the Jarvis bar, Alt+Shift+N quick note, Alt+Shift+S Look at this, Alt+Shift+X stop everything, Alt+Shift+W widget, Alt+Shift+F floating face, Alt+Shift+C clipboard history, Alt+Shift+T talk-to-type, Super+Shift+J attach the clipboard; Watch with me and Atlas Live ship unbound - plus the notes editor's own formatting keys.",
         "where": "PC: Settings, Shortcuts has the global keys and lets you change each one. The notes editor's Ctrl+B bold, Ctrl+I italic, Ctrl+K wikilink, Ctrl+E code, Ctrl+Shift+X strikethrough, Ctrl+Shift+Q quote, Ctrl+2/3 headings and Ctrl+Shift+7/8/9 lists work inside the Notes plate only.",
         "asks": "No card.",
         "limit": "Global keys can be changed in Settings, Shortcuts; a key another program already owns is refused, with the reason. The notes editor's keys are fixed. The phone has no keyboard shortcuts - they are on the PC.",
@@ -1503,7 +1503,7 @@ FEATURES = (
         "id": "model-memory",
         "group": "The PC itself",
         "title": "Memory on the Model page",
-        "what": "A short summary of what Jarvis remembers, shown beside the models on the Model page.",
+        "what": "A short summary of what Atlas remembers, shown beside the models on the Model page.",
         "where": "Brain, Model, Memory.",
         "asks": "No card.",
         "limit": "Hides with the other memory lists.",
@@ -2076,7 +2076,7 @@ FEATURES = (
         "group": "Safety",
         "title": "Stop everything",
         "what": "Halts what Jarvis is doing on the screen or the phone, at once.",
-        "where": "Press Alt+Shift+X on the PC. On the phone, the Stop button in Jarvis Live.",
+        "where": "Press Alt+Shift+X on the PC. On the phone, the Stop button in Atlas Live.",
         "asks": "It asks nothing first, and approves nothing.",
         "limit": "There is no control anywhere that clears a rush latch, and no approve-in-bulk.",
         "surface": "both",

@@ -123,7 +123,7 @@
       "args": {},
       "must_contain": [
         "nothing was changed",
-        "Read out answers that use what Jarvis remembers"
+        "Read out answers that use what Atlas remembers"
       ]
     },
     {
@@ -278,7 +278,7 @@
       "intent": "setting_explain",
       "args": {},
       "must_contain": [
-        "How long Jarvis Live waits"
+        "How long Atlas Live waits"
       ]
     },
     {

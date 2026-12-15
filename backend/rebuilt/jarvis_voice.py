@@ -316,7 +316,7 @@ def unseal_envelope(doc, *, what: str = "the file") -> bytes:
     BiometricKeyUnavailable with a plain sentence (GCM's own exception is never
     allowed out)."""
     if not is_sealed_doc(doc):
-        raise _biometric_refusal(f"{what} is not one of Jarvis's sealed voice files")
+        raise _biometric_refusal(f"{what} is not one of Atlas's sealed voice files")
     aesgcm = _seal_aes()
     if aesgcm is None:
         raise _biometric_refusal("the `cryptography` package is not installed")
@@ -1014,7 +1014,7 @@ LIVE_TRUST_FULLY = "live_trust_fully"
 LIVE_BUTTON_START_ONLY = "live_button_start_only"
 LIVE_LIKE_WAKE = "live_like_hey_jarvis"
 HANDS_FREE_LIVE = (LIVE_TRUST_FULLY, LIVE_BUTTON_START_ONLY, LIVE_LIKE_WAKE)
-#: When App lock ends a Jarvis Live session on the PC (the owner's decision of
+#: When App lock ends a Atlas Live session on the PC (the owner's decision of
 #: 2026-09-28): `live_end_app_lock` - when App lock would ask again ("Lock
 #: again after", 1 minute after the owner last touched a Jarvis window;
 #: talking does not count) - is the default and the stricter; and
@@ -1027,7 +1027,7 @@ LIVE_END_WINDOWS_LOCK = "live_end_windows_lock"
 LIVE_END = (LIVE_END_APP_LOCK, LIVE_END_WINDOWS_LOCK)
 #: The one source the talk button sends (jarvis_speech.hear's `source`).
 PUSH_TO_TALK = "push_to_talk"
-#: The source a Jarvis Live clip is sent with (jarvis_speech.SOURCE_LIVE),
+#: The source a Atlas Live clip is sent with (jarvis_speech.SOURCE_LIVE),
 #: and what it is trusted as when the session was started with a button;
 #: LIVE_VOICE_STARTED when it was started by voice (jarvis_live.trust_source).
 LIVE = "live"
@@ -1432,7 +1432,7 @@ def cohort_for(name: str):
         if hit is None:
             vecs = decode_bank(doc)
             hit = (vecs, {"speakers": len(vecs), "source": str(doc.get("source", ""))[:200],
-                          "where": "shipped with Jarvis"})
+                          "where": "shipped with Atlas"})
             _BANKS[("shipped", name)] = hit
     return hit if hit[0] else (None, "the comparison voices could not be read")
 
@@ -2023,7 +2023,7 @@ class Verdict:
 
 #: Said when no speaker model is installed. The fallback cannot tell two
 #: people apart, so it never decides who is the owner.
-NO_MODEL_REASON = ("no voice-ID model is installed, so Jarvis cannot tell your voice from "
+NO_MODEL_REASON = ("no voice-ID model is installed, so Atlas cannot tell your voice from "
                    "anyone else's and will not take spoken commands - install the voice-ID "
                    "model (backend/README.md, \"Install the better voice check\")")
 
@@ -2479,7 +2479,7 @@ def _reset_repeat_for_tests() -> None:
 # --------------------------------------------------------------------------
 
 #: What counts as private for reading aloud: email, calendar, notes, and
-#: what Jarvis remembers. A backstop list for when jarvis_router (which has
+#: what Atlas remembers. A backstop list for when jarvis_router (which has
 #: the full one) cannot be imported.
 _PRIVATE_WORDS = ("email", "e-mail", "inbox", "calendar", "appointment", "meeting",
                   "note", "notes", "journal",
@@ -2493,7 +2493,7 @@ _PRIVATE_WORDS = ("email", "e-mail", "inbox", "calendar", "appointment", "meetin
                   "money", "debt", "debts", "loan", "loans", "mortgage", "savings",
                   "income", "spending", "budget",
                   "password", "passwords", "pin")
-#: Asking about what Jarvis remembers counts as private only while the owner
+#: Asking about what Atlas remembers counts as private only while the owner
 #: keeps memory answers on screen (the "memory" setting).
 _MEMORY_WORDS = ("remember", "memory", "memories")
 
@@ -2515,7 +2515,7 @@ def looks_private(text: str) -> bool:
 
 
 def memory_aloud() -> bool:
-    """May an answer that uses what Jarvis remembers (and asks about nothing
+    """May an answer that uses what Atlas remembers (and asks about nothing
     else private) be read aloud when asked by voice? Yes by default (the
     owner's choice); no with `memory_on_screen`. `voice_is_enough` - every
     private answer aloud - implies yes."""
@@ -2708,12 +2708,12 @@ def status() -> dict:
         notes.append(n)
     if speaker_model and not bars_for(model)["known"]:
         notes.append("the voice-ID model installed is not one whose bars were measured, so "
-                     "Jarvis cannot say how well it keeps other people out")
+                     "Atlas cannot say how well it keeps other people out")
     chosen = s.get("voice_id_model", MODEL_TITANET)
     rn = resnet_state()
     if strong_name and not bars_for(strong_name)["known"]:
         notes.append("the stronger voice-ID model in use has not been measured on real "
-                     "voices yet, so Jarvis holds it to general bars and cannot say how well "
+                     "voices yet, so Atlas holds it to general bars and cannot say how well "
                      "it keeps other people out. Like every voice check, it cannot tell your "
                      "voice from a recording or a copy of it")
     if chosen == MODEL_RESNET and not rn["ok"] and not str(
@@ -2725,7 +2725,7 @@ def status() -> dict:
                      "installed now, so it will be refused until you train it again")
     elif strong_missing_in_print and _is_resnet(strong):
         notes.append("your voice print has nothing from the newer voice-ID model you chose, "
-                     "so Jarvis refuses spoken commands until you train your voice again")
+                     "so Atlas refuses spoken commands until you train your voice again")
     elif strong_missing_in_print:
         notes.append("your voice print was made before the stronger voice-ID model was "
                      "installed, so very strict refuses it until you train your voice again")
@@ -2767,10 +2767,10 @@ def status() -> dict:
         # Since 2026-09-28: answers about the screen after "hey Jarvis",
         # under "only trust the talk button".
         "hands_free_screen": s["hands_free_screen"],
-        # Since 2026-09-28: how far a Jarvis Live turn is trusted under
+        # Since 2026-09-28: how far a Atlas Live turn is trusted under
         # "only trust the talk button".
         "hands_free_live": s["hands_free_live"],
-        # Since 2026-09-28: when App lock ends Jarvis Live on the PC.
+        # Since 2026-09-28: when App lock ends Atlas Live on the PC.
         "live_end": s["live_end"],
         # Talk-to-type on the PC (2026-09-28): "off" (the default) or "on".
         "talk_to_type": s["talk_to_type"],
@@ -2932,7 +2932,7 @@ def build_cohort(folder, embedders: Optional[list] = None, speakers: int = 300,
             shipped = []
         source = f"{len(vecs)} real speakers from {root.name}"
         if shipped:
-            source += f" + {len(shipped)} voices shipped with Jarvis (Speech Commands)"
+            source += f" + {len(shipped)} voices shipped with Atlas (Speech Commands)"
         doc = encode_bank(e.name, vecs + shipped, source)
         p = (Path(out_dir) / f"{_short(e.name)}.json") if out_dir else cohort_path(e.name)
         p.parent.mkdir(parents=True, exist_ok=True)

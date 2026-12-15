@@ -82,7 +82,7 @@ import kotlinx.coroutines.CancellationException
 enum class Screen {
     HOME, BRAIN, INBOX, CHECKS, APPEARANCE, FAQ, VOICE, SECURITY, VOICE_CHECK, VOICES, HISTORY, SETTINGS,
 
-    /** Jarvis Live (ui/screens/LiveScreen.kt). Last, for the same reason as the others. */
+    /** Atlas Live (ui/screens/LiveScreen.kt). Last, for the same reason as the others. */
     LIVE,
 
     /** "Solve it here" (ui/screens/HandoffScreen.kt). Last, for the same reason. */

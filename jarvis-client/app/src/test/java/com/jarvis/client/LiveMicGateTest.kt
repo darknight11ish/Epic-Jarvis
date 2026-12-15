@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The phone's microphone precheck before Jarvis Live starts (LM-3A; the Pixel
+ * The phone's microphone precheck before Atlas Live starts (LM-3A; the Pixel
  * 9 failure of 2026-10-18 where RECORD_AUDIO was not granted and Live died
  * instantly with no explanation while the owner was away from adb).
  *

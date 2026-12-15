@@ -104,7 +104,7 @@ private val FAQS = listOf(
             "leaves the phone until it hears it. Then what you say next goes " +
             "to your desktop, which checks it is your voice before it writes " +
             "down a word. Two exceptions, both only while you are talking " +
-            "with Jarvis: with \"Interrupt Jarvis while it talks\" on, about " +
+            "with Jarvis: with \"Interrupt Atlas while it talks\" on, about " +
             "two seconds of anything said over Atlas's answer go to your " +
             "desktop, which only checks whether it was you (it never writes " +
             "those down); and when Atlas ends an answer with a question, " +

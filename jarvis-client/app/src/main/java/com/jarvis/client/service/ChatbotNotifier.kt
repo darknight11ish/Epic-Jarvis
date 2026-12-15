@@ -18,7 +18,7 @@ import com.jarvis.client.net.Chatbot
 import com.jarvis.client.net.Support
 
 /**
- * The ongoing notification while Jarvis talks to a chatbot for the owner
+ * The ongoing notification while Atlas talks to a chatbot for the owner
  * ("Talking to Gemini, 3 of 5", with Stop) - [com.jarvis.client.net.Chatbot],
  * kept in step by [JarvisRuntime.watchChatbot].
  *

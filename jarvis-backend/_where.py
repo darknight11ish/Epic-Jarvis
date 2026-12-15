@@ -557,7 +557,7 @@ SHIPPED = (
     # The automatic read-aloud switch (2026-11-07): ON by default, so the big
     # HUD window reads finished answers aloud exactly as before; OFF at once,
     # by the Settings switch or by saying "stop reading your replies out loud"
-    # in chat or Jarvis Live. GET/POST /api/read-aloud come from its own
+    # in chat or Atlas Live. GET/POST /api/read-aloud come from its own
     # install(), called by plugins/ready/read-aloud - no patch of its own. No
     # card either way: OFF removes speech and ON restores the shipped default,
     # and the private-speech rule still keeps a private answer on screen. A
@@ -844,7 +844,7 @@ SHIPPED = (
     # card, ONE summary. No patch of its own: jarvis_chatbot.py loads it and
     # chatbot-routes.patch already installs the routes that reach it.
     "jarvis_chatbot_compare.py",
-    # Jarvis Live (2026-09-28): the session and the rules jarvis_speech
+    # Atlas Live (2026-09-28): the session and the rules jarvis_speech
     # follows for `source=live`; GET/POST /api/voice/live (live.patch)
     "jarvis_live.py",
     # ... and the camera's photo test, run once when the second card is in
@@ -1484,7 +1484,7 @@ SHIPPED = (
     # curated read-only action list, driven by the pinned LOCAL npm install over the
     # existing MCP bridge. [rea] enabled = false by default; no route of its own.
     "jarvis_rea.py",
-    # What a spoken Jarvis Live question may READ off this PC (2026-10-21,
+    # What a spoken Atlas Live question may READ off this PC (2026-10-21,
     # task-39, the audit's V7): "what's on my screen?" and "read this
     # selection" are routed through the EXISTING primitives - jarvis_screen's
     # "Look at this" and jarvis_ui_control.read_selection() - as OUTSIDE TEXT

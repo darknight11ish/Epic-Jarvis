@@ -20,7 +20,7 @@ import kotlin.math.sqrt
  * (`backend/jarvis_stopword.py`), for the desktop app.
  *
  * Stopping speech is harmless, so it acts before any voice check - and it is
- * the ONLY thing that may. "Hey Jarvis" heard while Jarvis talks also stops
+ * the ONLY thing that may. "Hey Jarvis" heard while Atlas talks also stops
  * the reply, and whatever follows goes to the PC and through every check,
  * like any other "hey Jarvis" ([BargeIn]).
  */
@@ -116,7 +116,7 @@ class StopHead private constructor(
 }
 
 /**
- * Interrupting Jarvis while it talks: the rules, with no Android in them
+ * Interrupting Atlas while it talks: the rules, with no Android in them
  * (`StopWordTest`).
  */
 object BargeIn {

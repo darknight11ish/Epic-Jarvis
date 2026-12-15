@@ -120,7 +120,7 @@ pub const PRIVATE_STILL_HIDDEN: &str = "What Jarvis remembers about you is hidde
 /// What the Windows Hello prompt says, per purpose.
 pub(super) const UNLOCK_MESSAGE: &str = "Unlock Jarvis";
 pub(super) const LOOSEN_MESSAGE: &str = "Confirm it is you to loosen Jarvis's security settings";
-pub(super) const REVEAL_MESSAGE: &str = "Confirm it is you to show what Jarvis remembers about you";
+pub(super) const REVEAL_MESSAGE: &str = "Confirm it is you to show what Atlas remembers about you";
 
 // ---------------------------------------------------------------------------
 // The settings

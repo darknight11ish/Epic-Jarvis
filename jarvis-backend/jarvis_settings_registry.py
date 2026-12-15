@@ -518,7 +518,7 @@ SECTIONS: tuple = (
     # "Picture-in-picture" (2026-10-30, docs/PIP-DESIGN.md; the owner's settled
     # design of 2026-10-11, §9): Android's own PiP window - a small Jarvis that
     # stays on screen while the owner uses other apps, showing the face and the
-    # answer, the conversation, or Jarvis Live. Its own Settings row next to
+    # answer, the conversation, or Atlas Live. Its own Settings row next to
     # Floating Jarvis (§9.3) and the two may both be on (§2.2); the mode is
     # saved on this phone only, so it needs no `canAct` gate and nothing about
     # it reaches the PC.
@@ -585,7 +585,7 @@ SECTIONS: tuple = (
     # the page (jarvis-desktop/src/hud-window.js, in this computer's
     # localStorage) the moment the switch is clicked, with no route, no approval
     # card and nothing for a spoken "adjust" to call - the same treatment the
-    # floating face and "Interrupt Jarvis while it talks" get.
+    # floating face and "Interrupt Atlas while it talks" get.
     Section("hud-window", ("the big hud window", "big hud window", "the hud window",
                            "hud window", "the big jarvis window", "big jarvis window"),
             app="desktop"),
@@ -1627,7 +1627,7 @@ def set_asks_first(action: str, ask: bool, *, peer=None, local=None) -> Outcome:
 # H7/LP-2). This table used to name the four reading tools alone, so 56 of the
 # 60 switches Settings draws could not be reached by asking: measured, "Turn on
 # the browser control tool." went to the model in typed chat and got an
-# outside-text refusal in Jarvis Live. The table is GENERATED from
+# outside-text refusal in Atlas Live. The table is GENERATED from
 # `jarvis_asks_first.TOOLS_SWITCHABLE` between the two markers below by
 # `tools/gen_tool_targets.py` - do not edit the block by hand; run that tool
 # (its `--check` mode fails the build when a tool is added, renamed or removed
@@ -4334,7 +4334,7 @@ def set_todo_carryover(value, *, peer=None, local=None) -> Outcome:
 #
 # THE OWNER'S ASK: "also id likee to he able to tell jarvis to change the setting
 # that turns off jarvos live by extending how long ot takestoo turn off when it
-# doesntt hear anything". Until today the Jarvis Live quiet window was a
+# doesntt hear anything". Until today the Atlas Live quiet window was a
 # constant in jarvis_live.py (`QUIET_S = 90`), with its own comment saying the
 # owner's call was pending. It is a real setting now, and every surface reads
 # ONE key: `[live].quiet_s` in the owner's settings file.
@@ -4357,7 +4357,7 @@ LIVE_IDLE_LIMIT_KEY = "live_idle_seconds"
 
 
 def set_live_idle(seconds, *, peer=None, local=None) -> Outcome:
-    """Change how long Jarvis Live waits before it turns itself off.
+    """Change how long Atlas Live waits before it turns itself off.
 
     `jarvis_limits.change({"key": "live_idle_seconds", "value": seconds})` -
     the same function `POST /api/limits/settings` calls for both apps, which
@@ -4375,14 +4375,14 @@ def set_live_idle(seconds, *, peer=None, local=None) -> Outcome:
     try:
         import jarvis_limits as JL
     except Exception:
-        return _missing("the Jarvis Live quiet timeout")
+        return _missing("the Atlas Live quiet timeout")
     if JL.find(LIVE_IDLE_LIMIT_KEY) is None:
-        return _missing("the Jarvis Live quiet timeout")
+        return _missing("the Atlas Live quiet timeout")
     try:
         code, out = JL.change({"key": LIVE_IDLE_LIMIT_KEY, "value": int(seconds)},
                               peer=peer, local=local)
     except Exception as exc:                # noqa: BLE001 - said, never swallowed
-        return Outcome(False, "The Jarvis Live quiet timeout could not be "
+        return Outcome(False, "The Atlas Live quiet timeout could not be "
                               f"saved ({type(exc).__name__}), so nothing was "
                               "changed.")
     return _say(code, out)
@@ -4563,7 +4563,7 @@ class NumberSetting:
 
 
 NUMBER_SETTINGS: tuple = (
-    # "How long Jarvis Live waits before it turns off" (2026-11-01).
+    # "How long Atlas Live waits before it turns off" (2026-11-01).
     #
     # THE NAMES ARE THE SENTENCES THE OWNER REALLY SAYS, and every one of them
     # keeps the word "live" in it. That is deliberate: "the idle timeout" alone
@@ -4817,7 +4817,7 @@ CHOICE_SETTINGS: tuple = (
                   "when windows locks": "live_end_windows_lock",
                   "windows lock": "live_end_windows_lock"},
         set_voice_live_end,
-        "when Jarvis Live ends on the PC (only when Windows locks asks one card)"),
+        "when Atlas Live ends on the PC (only when Windows locks asks one card)"),
     ChoiceSetting(
         "wake_detectors",
         ("the wake word detectors", "how many wake word detectors", "wake confirmation"),
@@ -6612,7 +6612,7 @@ def capability_keys() -> list:
     """
     keys = [f"switch:{b.key}" for b in BOOL_SETTINGS]
     keys += [f"choice:{c.key}" for c in CHOICE_SETTINGS]
-    # The one number setting (2026-11-01): "how long Jarvis Live waits before
+    # The one number setting (2026-11-01): "how long Atlas Live waits before
     # it turns off". Its own prefix, so an app built before it can tell the
     # backend has something new without mistaking it for a switch.
     keys += [f"limit:{n.key}" for n in NUMBER_SETTINGS]
@@ -6716,7 +6716,7 @@ def changeable_settings() -> dict:
         total += 1
 
     # The number settings (2026-11-01). One row each, named the way a person
-    # says it, because "how long Jarvis Live waits before it turns off" is a
+    # says it, because "how long Atlas Live waits before it turns off" is a
     # setting the owner can now change by asking - leaving it out of this answer
     # would tell him it cannot be done.
     for number in NUMBER_SETTINGS:

@@ -104,7 +104,7 @@ class PrivateAloudTest {
         assertFalse(h.memoryAloud)
         assertFalse(h.sensitiveAloud)
         assertTrue(h.screenAloud)
-        // A plain answer is still spoken; one that uses what Jarvis remembers
+        // A plain answer is still spoken; one that uses what Atlas remembers
         // is not, because the voice was never checked.
         assertTrue(may(h, header("plain")))
         assertFalse(may(h, header("plain", injected = 3, sensitive = 0)))
@@ -304,8 +304,10 @@ class PrivateAloudTest {
         val facts = header("plain", injected = 3, sensitive = 0)
         // Off: the answer that used 3 remembered facts stays on screen.
         assertFalse(may(h, facts))
-        // The setting alone is NOT enough on a phone that was locked...
-        assertFalse(may(h, facts, phoneMemoryAloud = true))
+        // The setting alone is NOT enough for the talk button's quick message
+        // on a phone that was locked (VoiceSession sets talkButton for exactly
+        // this clip)...
+        assertFalse(may(h, facts, phoneMemoryAloud = true, talkButton = true))
         // ...and it is enough on an unlocked phone - no talk-button condition
         // any more (2026-11-07), so Live and "hey Jarvis" are covered too.
         assertTrue(may(h, facts, phoneMemoryAloud = true, unlockedAtPress = true))
@@ -408,15 +410,25 @@ class PrivateAloudTest {
     @Test
     fun `the phone's setting covers every voice answer - mic, hey Jarvis and Live`() {
         val facts = header("plain", injected = 3, sensitive = 0)
-        // A "hey Jarvis" or Jarvis Live turn carries talkButton = false. Since
+        // A "hey Jarvis" or Atlas Live turn carries talkButton = false. Since
         // the owner's decision of 2026-11-07 that is no longer a blocker: on an
         // unlocked phone, the setting lifts the memory rule for it too.
         assertTrue(
             may(heard("quick_message"), facts, phoneMemoryAloud = true, talkButton = false, unlockedAtPress = true),
         )
-        // A LOCKED phone is still a hard refusal on every path.
+        // A LOCKED phone holds back only the talk button's quick message - the
+        // one clip no voice check runs on (the owner's report of 2026-12-13:
+        // Live kept saying "it's on your screen", because a Live turn never has
+        // a press to capture as unlocked).
         assertFalse(
-            may(heard("quick_message"), facts, phoneMemoryAloud = true, talkButton = false, unlockedAtPress = false),
+            may(heard("quick_message"), facts, phoneMemoryAloud = true, talkButton = true, unlockedAtPress = false),
+        )
+        assertTrue(
+            may(heard("memory_on_screen"), facts, phoneMemoryAloud = true, talkButton = false, unlockedAtPress = false),
+        )
+        // ...and the phone's setting OFF still keeps a locked Live answer on screen.
+        assertFalse(
+            may(heard("memory_on_screen"), facts, phoneMemoryAloud = false, talkButton = false, unlockedAtPress = false),
         )
         // The caller still only sets talkButton for the press itself, which is
         // what the WORDS say about the rule (and what the refusal hints use);

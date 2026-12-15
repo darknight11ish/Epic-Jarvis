@@ -53,7 +53,7 @@ const src = (rel) => readFileSync(join(HERE, "..", rel), "utf8");
 const QUESTIONS = [
   "Does anything I say to Jarvis leave this computer?",
   "Where do I approve or deny what Jarvis wants to do?",
-  "What is Jarvis Live, and how do I end it?",
+  "What is Atlas Live, and how do I end it?",
   "Why is there no \"approve everything\" button?",
   "My Alt+Space shortcut does not do anything.",
   "What can I say?",

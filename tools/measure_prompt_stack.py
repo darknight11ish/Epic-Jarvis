@@ -607,7 +607,7 @@ def build_rows(src: Source) -> list:
          manner_humor, "only when the owner turned humour on", "when humour is on"),
         ("spoken", "Spoken-answer note", "backend/jarvis_agent.py:7745", spoken,
          "a spoken turn", "spoken turns"),
-        ("live", "Jarvis Live note", "backend/jarvis_live.py:576", live,
+        ("live", "Atlas Live note", "backend/jarvis_live.py:576", live,
          "a Live conversation", "Live turns"),
         ("focus", "Focus-session note", "backend/jarvis_agent.py:7959", focus,
          "while a focus session runs", "focus turns"),

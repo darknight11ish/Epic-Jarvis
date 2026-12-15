@@ -111,7 +111,7 @@ object MicWords {
      * surface the owner asked about (2026-11-02): *"when i do the mic press to
      * make a short verbal message to jarvis, dont have it confirm my voice
      * through the voice id"*. A mic press from the phone is not put to the
-     * voice print any more, while "hey Jarvis" clips and Jarvis Live still
+     * voice print any more, while "hey Jarvis" clips and Atlas Live still
      * are, and this one line is shared by all of them. So it says what the PC
      * is doing on every path - hearing the clip and making the words - and
      * claims nothing about a check. See `backend/jarvis_speech.py`'s

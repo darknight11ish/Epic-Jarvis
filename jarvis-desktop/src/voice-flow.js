@@ -248,7 +248,7 @@ export function replyTimingView(status) {
   };
 }
 
-/* ── The "One moment." switch - this PC's own, like "Interrupt Jarvis while it talks" ── */
+/* ── The "One moment." switch - this PC's own, like "Interrupt Atlas while it talks" ── */
 
 /** The localStorage key. */
 export const MOMENT_KEY = "jarvis.voice.oneMoment";
@@ -291,8 +291,8 @@ export function saveMoment(on, storage = globalThis.localStorage) {
 export function describeMoment(on) {
   // One literal each: the phone's VoiceFlowTest finds these very lines here.
   return on
-    ? "On: when Jarvis has to look something up for a spoken question, it says \"One moment.\" first, once, in its own voice."
-    : "Off: Jarvis stays quiet until its answer is ready.";
+    ? "On: when Atlas has to look something up for a spoken question, it says \"One moment.\" first, once, in its own voice."
+    : "Off: Atlas stays quiet until its answer is ready.";
 }
 
 /** The chat/Live sentence turned the PC's own half off. Says WHICH half, and
@@ -368,8 +368,8 @@ export function saveHeard(on, storage = globalThis.localStorage) {
 export function describeHeard(on) {
   // One literal each: the phone's VoiceFlowTest finds these very lines here.
   return on
-    ? "On: a short two-note sound plays as you finish speaking, so you know Jarvis heard you."
-    : "Off: no sound; Jarvis just answers.";
+    ? "On: a short two-note sound plays as you finish speaking, so you know Atlas heard you."
+    : "Off: no sound; Atlas just answers.";
 }
 
 /* ── "I heard you" ── */

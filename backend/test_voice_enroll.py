@@ -989,13 +989,13 @@ def t_clear_card_and_approval():
             action, detail, prompt = gate.calls[0]
             check("ONE card, action change_own_config", action == "change_own_config"
                   and len(gate.calls) == 1, (action, len(gate.calls)))
-            check("the card says what is deleted (prints, the hey Jarvis check, Live notes)",
-                  "voice print" in prompt and '"hey Jarvis" check' in prompt
+            check("the card says what is deleted (prints, the wake-word check, Live notes)",
+                  "voice print" in prompt and "wake-word check" in prompt
                   and "learning your voice in Live" in prompt, prompt)
             check("the card says what is NOT deleted",
                   "custom speaking voices" in prompt and "chat history" in prompt
                   and "phone pairing" in prompt, prompt)
-            check("the card says Jarvis will not recognise the voice until trained again",
+            check("the card says Atlas will not recognise the voice until trained again",
                   "will not recognise your voice" in prompt
                   and "again in Settings, Voice" in prompt, prompt)
             check("the card says nothing is deleted until it is approved",

@@ -241,7 +241,7 @@ export const tryDone = (name) => `That was the ${name}'s voice.`;
  */
 /** The button on each voice. */
 export const HEAR_LABEL = "Hear it";
-/** Refused: Jarvis is talking, or listening to the owner, or Jarvis Live has the microphone. */
+/** Refused: Jarvis is talking, or listening to the owner, or Atlas Live has the microphone. */
 export const HEAR_BUSY = "Jarvis is busy talking or listening. Try again in a moment.";
 /** Refused: App lock would ask again (the button is out of reach then; belt and braces). */
 export const HEAR_LOCKED = "Jarvis is locked right now. Unlock it, then try again.";

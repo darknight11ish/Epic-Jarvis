@@ -226,7 +226,7 @@ class WakeWordService : Service() {
         WakeRules.mayStart(answeredAtStart, voice.status.value, st.wakeAway.value, st.wakeLastOn)
             ?.let { return fail(it) }
         if (!hasMicPermission()) {
-            return fail("Jarvis needs the microphone for this. Allow it, then switch listening on again.")
+            return fail("Atlas needs the microphone for this. Allow it, then switch listening on again.")
         }
         val models = runCatching {
             OrtWakeModels.load(
@@ -245,7 +245,7 @@ class WakeWordService : Service() {
         }.onFailure {
             Log.w(TAG, "Smart Turn did not load; using the fixed pause", it)
         }.getOrNull()
-        // "Stop" while Jarvis talks: optional too. Without it, only "hey
+        // "Stop" while Atlas talks: optional too. Without it, only "hey
         // Jarvis" can interrupt.
         val stopHead: StopHead? = runCatching {
             StopHead.parse(asset(ASSET_DIR, StopHead.FILE))
@@ -263,7 +263,7 @@ class WakeWordService : Service() {
             var outage = !answeredAtStart
             while (running) {
                 // The talk button owns the microphone while it records,
-                // Jarvis Live while it is on on this phone (LiveService), call
+                // Atlas Live while it is on on this phone (LiveService), call
                 // recording while it is armed or recording, and the hands-free
                 // answer window while it holds it (2026-11-04). Asked of the ONE
                 // arbitration point (voice/MicOwner.kt), so a fifth user of the
@@ -516,9 +516,9 @@ class WakeWordService : Service() {
     }
 
     /**
-     * "Interrupting Jarvis" is "Interrupt by voice" (LiveRules.INTERRUPT;
+     * "Interrupting Atlas" is "Interrupt by voice" (LiveRules.INTERRUPT;
      * the default only with an echo canceller). "By button only" and
-     * "Don't interrupt" both keep this listener off while Jarvis talks, as
+     * "Don't interrupt" both keep this listener off while Atlas talks, as
      * the old switch's "off" did.
      */
     private fun bargeInOn(): Boolean = JarvisRuntime.settings.interrupt.value == LiveRules.INTERRUPT_VOICE

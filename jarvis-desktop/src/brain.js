@@ -802,7 +802,7 @@ const VIEWS = {
   // still says "Galaxy - everything at a glance" (the owner's own wording).
   galaxy: { title: "The memory map", sub: "what Atlas remembers" },
   // "Now" - called "Live" until 2026-09-28, renamed by the owner so it is
-  // not confused with Jarvis Live (the voice conversation).
+  // not confused with Atlas Live (the voice conversation).
   now: { title: "Now", sub: "what Atlas is doing" },
   trust: { title: "Trust", sub: "the audit chain and what outside text tried" },
   watch: { title: "Watch", sub: "the GitHub watchlist" },
@@ -15992,7 +15992,7 @@ function pushTrace(frame) {
     // The id and how it ended - never the question or the answer.
     body = `question ${String(data.id || "?")} ${String(data.state || "")}`.trim();
   } else if (kind === "live") {
-    // Jarvis Live's session (jarvis_live.status(): fixed words and numbers,
+    // Atlas Live's session (jarvis_live.status(): fixed words and numbers,
     // never anything said), in one readable line rather than raw JSON (the
     // Live review, 2026-09-28).
     body = liveTraceLine(data);
@@ -16020,7 +16020,7 @@ function pushTrace(frame) {
   dom.trace.scrollTop = dom.trace.scrollHeight;
 }
 
-/** A `live` event (Jarvis Live's status) as one line. */
+/** A `live` event (Atlas Live's status) as one line. */
 function liveTraceLine(s) {
   const d = s && typeof s === "object" ? s : {};
   if (d.on === true) {

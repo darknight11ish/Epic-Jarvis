@@ -580,7 +580,7 @@ object JarvisRuntime {
     }
 
     /**
-     * "Turn on/off hands-free" typed in chat or said in Jarvis Live
+     * "Turn on/off hands-free" typed in chat or said in Atlas Live
      * ([com.jarvis.client.net.Handsfree.command]).
      *
      * Answered on the phone rather than sent to the model: it is one sentence
@@ -1380,12 +1380,12 @@ object JarvisRuntime {
             heardSoundOn = { clientSettings.heardSound.value },
             // "Stop speaking when I press the mic" ([MicBargeIn]) - this
             // phone's own switch, ON by default (the owner's ask of
-            // 2026-11-13): a press while Jarvis talks stops the reply at once
+            // 2026-11-13): a press while Atlas talks stops the reply at once
             // and starts listening for the next thing, as the desktop's own
             // talk button always has. Read at the press, so a change applies to
             // the very next one.
             micBargeInOn = { clientSettings.micBargeIn.value },
-            // "Read out answers that use what Jarvis remembers" (Settings,
+            // "Read out answers that use what Atlas remembers" (Settings,
             // Voice) - the owner's setting of 2026-11-05, this phone's own
             // and OFF by default. Read per sentence, so a switch changed
             // mid-answer applies at the next sentence, and only ever used for
@@ -1412,12 +1412,12 @@ object JarvisRuntime {
                     runCatching { app.startActivity(intent) }
                 }
             },
-            // "Turn on/off hands-free" said in Jarvis Live (2026-11-04): the
+            // "Turn on/off hands-free" said in Atlas Live (2026-11-04): the
             // phone answers it, the same parser the typed chat uses, so the two
             // surfaces cannot say different things about one switch.
             onHandsfreeCommand = { asked -> handsfreeCommand(asked) },
             // "stop reading remembered answers out loud" / "read everything out
-            // loud" / the state question, said in Jarvis Live or by "hey
+            // loud" / the state question, said in Atlas Live or by "hey
             // Jarvis" (the owner's decision of 2026-11-07): the switch is this
             // phone's own, so the phone changes it - the same parser the typed
             // box uses, so the two surfaces cannot disagree.
@@ -1433,7 +1433,7 @@ object JarvisRuntime {
             // phone's own, so the phone changes it - the same parser the typed
             // box uses, so the two surfaces cannot disagree.
             onLocalAiCommand = { change -> localAiCommand(change) },
-            // Jarvis Live (voice/LiveRules.kt): lowered, not paused, while
+            // Atlas Live (voice/LiveRules.kt): lowered, not paused, while
             // the PC checks another voice; no tap buttons while a card of
             // THIS session waits (LiveRules.cardInSession - an older card
             // used to hide them for good); every reply that is about Live,
@@ -1460,7 +1460,7 @@ object JarvisRuntime {
             chatSession.send(
                 text, onDelta, onRoute = onRoute, provenance = com.jarvis.client.net.Provenance.VOICE,
                 onStatus = onStatus,
-                // Said in Jarvis Live: `live: true` on the message.
+                // Said in Atlas Live: `live: true` on the message.
                 live = live,
             )?.takeIf { it.isNotBlank() }
         }
@@ -1480,7 +1480,7 @@ object JarvisRuntime {
         updates = UpdateChecker(clientSettings)
         chat = chatSession
         voice = voiceSession
-        // Jarvis Live: a call ringing or starting while Jarvis talks takes
+        // Atlas Live: a call ringing or starting while Atlas talks takes
         // the audio focus - Jarvis stops, and Live pauses for the call.
         voiceSession.speaker.onFocusLost = { liveFocusLost() }
         // A question that starts ends a read-aloud that is still playing (the
@@ -2565,7 +2565,7 @@ object JarvisRuntime {
                 val status = (event.data as? JsonObject)?.takeIf { it.containsKey("state") }
                 if (status != null) _screenWatch.value = status else scope.launch { refreshScreenWatch() }
             }
-            // Jarvis Live changed (`{"state", "device", "paused", "muted"...}`
+            // Atlas Live changed (`{"state", "device", "paused", "muted"...}`
             // only - a doorbell, never anything said): read it again.
             "live" -> liveRead()
             // Face and bindings changed on another device. Each device renders
@@ -10143,7 +10143,7 @@ object JarvisRuntime {
         )
     }
 
-    // ------------------------------------------------- Jarvis Live ----
+    // ------------------------------------------------- Atlas Live ----
     // The owner's decision and answers of 2026-09-28 (docs/LIVE-DESIGN.md):
     // a back-and-forth voice conversation the owner starts and stops. The
     // session is the PC's (GET/POST /api/voice/live); the phone's microphone
@@ -10175,7 +10175,7 @@ object JarvisRuntime {
     /**
      * Which microphone Live listens through on this phone ("Microphone: your
      * Bluetooth headset (Buds)"), set by LiveService each time it opens one;
-     * null while Live is not listening here (the Jarvis Live extras).
+     * null while Live is not listening here (the Atlas Live extras).
      */
     val liveMic: StateFlow<String?> = _liveMic.asStateFlow()
 
@@ -10292,7 +10292,7 @@ object JarvisRuntime {
     }
 
     /**
-     * Start Jarvis Live on this phone. No card - the owner's own act - but
+     * Start Atlas Live on this phone. No card - the owner's own act - but
      * held on a stale link (rule 4). The PC refuses it until the owner's
      * voice is trained (the voice check runs on every clip), and says so.
      * Null when it started, or why not in words. [resume]: "Resume Live" or
@@ -10400,7 +10400,7 @@ object JarvisRuntime {
     }
 
     /**
-     * End Jarvis Live. Never held, never a card. The microphone closes here
+     * End Atlas Live. Never held, never a card. The microphone closes here
      * first, and the phone shows Live as ended at once; if the PC cannot be
      * reached, the end is sent again in the background until it is (the
      * review's B1 and B2: an End could be lost, and a bad link left the
@@ -10612,7 +10612,7 @@ object JarvisRuntime {
 
     /**
      * This phone lost the audio focus while Live is on here - a call ringing
-     * or starting while Jarvis talks (the review's B6: the audio mode alone
+     * or starting while Atlas talks (the review's B6: the audio mode alone
      * was only read between answers). Jarvis stops talking, and Live pauses
      * for the call; the service unmutes it when the call is over.
      */
@@ -10638,7 +10638,7 @@ object JarvisRuntime {
         if (_liveFlash.value.thinking) _liveFlash.value = LiveFlash()
     }
 
-    /** A Live answer that was side talk: "(not for Jarvis)" on the sign for a moment. */
+    /** A Live answer that was side talk: "(not for Atlas)" on the sign for a moment. */
     fun liveSideTalk() {
         _liveFlash.value = LiveFlash(sideTalk = true, until = SystemClock.elapsedRealtime() + LIVE_FLASH_MS)
     }
@@ -10710,7 +10710,7 @@ object JarvisRuntime {
                 }
             }
             com.jarvis.client.voice.LiveRules.Action.REFUSED -> {
-                val why = heard.reason.ifBlank { "Jarvis Live could not start." }
+                val why = heard.reason.ifBlank { "Atlas Live could not start." }
                 liveNotice(why)
                 // Said aloud, in the PC's fixed words (the review's #7).
                 scope.launch { voice.sayLine(why) }
@@ -11377,7 +11377,7 @@ object JarvisRuntime {
                 if (!here && failures == 0) {
                     val line = com.jarvis.client.voice.LiveRules.transition(before, now)
                     endLiveHere(cancelWatch = false)
-                    // "Live ended - Resume" (the Jarvis Live extras): after an
+                    // "Live ended - Resume" (the Atlas Live extras): after an
                     // end here the PC can resume, for the rest of its 10 minutes.
                     com.jarvis.client.voice.LiveExtras.resumeFor(now)?.let { ms ->
                         val words = (now?.get("ended_words") as? JsonPrimitive)?.takeIf { it.isString }?.content.orEmpty()
@@ -11449,7 +11449,7 @@ object JarvisRuntime {
         }
     }
 
-    private const val LIVE_MISSING = "This PC's Jarvis does not have Jarvis Live yet. Run " +
+    private const val LIVE_MISSING = "This PC's Jarvis does not have Atlas Live yet. Run " +
         "scripts\\apply-patches.ps1 on the PC to add it."
 
     /**

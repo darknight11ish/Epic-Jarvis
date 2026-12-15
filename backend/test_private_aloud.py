@@ -62,7 +62,7 @@ def t_the_list_is_real_and_only_reads():
           jarvis_screen.SCREEN_TOOL == "read_screen" and "read_screen" in G.RECORDED_READS)
     check("... and it is not a tool the model can call (nothing on the screen starts a look)",
           "read_screen" not in jarvis_agent.TOOLS)
-    # read_camera: the read a Jarvis Live camera question records (the
+    # read_camera: the read a Atlas Live camera question records (the
     # owner's answer of 2026-09-28, docs/LIVE-DESIGN.md) - not a model tool
     # either, and on the step event's list so it reaches the apps by name.
     import jarvis_live

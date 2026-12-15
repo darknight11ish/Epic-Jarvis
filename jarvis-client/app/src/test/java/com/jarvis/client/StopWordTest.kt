@@ -20,7 +20,7 @@ import kotlin.math.abs
 import kotlin.math.sin
 
 /**
- * "Stop" while Jarvis talks: the phone's copy of the stop head does the PC's
+ * "Stop" while Atlas talks: the phone's copy of the stop head does the PC's
  * arithmetic, and the rules for what a heard word may do.
  *
  * `stop-golden.json` is written by tools/train_stopword.py from the PC's own

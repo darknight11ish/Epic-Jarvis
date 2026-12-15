@@ -221,7 +221,7 @@ object ChatHistory {
         picture: String? = null,
         interrupted: String? = null,
         /**
-         * Jarvis Live (docs/LIVE-DESIGN.md): the newest message was SAID in a
+         * Atlas Live (docs/LIVE-DESIGN.md): the newest message was SAID in a
          * Live conversation - `live: true` on it, so the PC adds its Live
          * note (short answers, choices in words, side talk answered with the
          * marker only). Never on the history, never on a typed message.
@@ -509,14 +509,14 @@ object ChatHistory {
     /** Appended to the words about a temporary chat starting, when the chat before it was kept. */
     const val LAST_IN_HISTORY = " The chat before it is in History."
 
-    /** Jarvis Live started here, and the chat Home was in was kept (phone worst-three #1). */
+    /** Atlas Live started here, and the chat Home was in was kept (phone worst-three #1). */
     const val LIVE_STARTED_NOTE = "Atlas Live started a new conversation. The one before it is in History."
 
-    /** Jarvis Live ended: its session is its own chat in History. */
+    /** Atlas Live ended: its session is its own chat in History. */
     const val LIVE_ENDED_NOTE = "Live ended. If chat history is on, this session is in History."
 
     /** "Continue this chat" is refused while Live runs here: it would swap the chat under it. */
-    const val CONTINUE_LIVE = "Jarvis Live is on here. End Live first, then continue the chat."
+    const val CONTINUE_LIVE = "Atlas Live is on here. End Live first, then continue the chat."
 
     /** An id this PC could never have made. */
     const val CONTINUE_INVALID = "That is not a conversation this PC keeps."

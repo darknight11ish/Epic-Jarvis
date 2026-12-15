@@ -184,7 +184,7 @@ windows-sys = { version = "0.59", features = [
   # memory SetClipboardData itself requires. Same module, clipboard_privacy.rs.
   "Win32_System_Memory",
   # OpenInputDesktop / GetUserObjectInformationW / CloseDesktop: is the
-  # Windows lock screen in front? Jarvis Live ends when it is, and pauses
+  # Windows lock screen in front? Atlas Live ends when it is, and pauses
   # when it cannot tell (live.rs).
   "Win32_System_StationsAndDesktops",
   # getnameinfo / WSAStartup (ws2_32): the reverse lookup that turns this PC's

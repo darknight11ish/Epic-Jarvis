@@ -916,7 +916,7 @@
       "order": 94,
       "module": "jarvis_live",
       "install": "handler",
-      "summary": "Jarvis Live: a back-and-forth voice conversation the owner starts and stops, with no \"hey Jarvis\" between turns.",
+      "summary": "Atlas Live: a back-and-forth voice conversation the owner starts and stops, with no \"hey Jarvis\" between turns.",
       "why": "adds one startup call to jarvis_live.install(); nothing else"
     },
     {

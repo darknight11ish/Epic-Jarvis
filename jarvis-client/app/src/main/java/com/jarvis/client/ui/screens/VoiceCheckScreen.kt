@@ -373,7 +373,7 @@ private fun CheckPlates(
                         onPick = onPick,
                     )
                 }
-                // Jarvis Live under "Only trust the talk button" (the owner's
+                // Atlas Live under "Only trust the talk button" (the owner's
                 // answers, 2026-09-28) - only when the PC reports it. Three
                 // choices; a stricter one applies at once, a looser one asks,
                 // and is held on a stale link (StrictVoice.blocker).
@@ -388,7 +388,7 @@ private fun CheckPlates(
                         onPick = onPick,
                     )
                 }
-                // "Interrupting Jarvis" is this phone's own, ONE setting for
+                // "Interrupting Atlas" is this phone's own, ONE setting for
                 // Live and ordinary replies (the owner's answer of 2026-09-28):
                 // on Platform checks, beside the other listening switches -
                 // not here, above a footnote about cards that does not apply

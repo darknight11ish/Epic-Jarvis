@@ -22,7 +22,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Jarvis Live's rules on the phone, held to the table both apps share
+ * Atlas Live's rules on the phone, held to the table both apps share
  * (`src/test/resources/contract/live-cases.json`, written by
  * tools/gen_live_cases.py from backend/jarvis_live.py; the desktop's
  * tests/jarvis-live.mjs runs the same file through live-rules.js).

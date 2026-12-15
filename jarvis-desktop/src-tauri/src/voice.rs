@@ -97,7 +97,7 @@
 //! for the first two seconds to be checked by the PC as "stop or not"
 //! (`source=barge_in`, never transcribed); the utterance still goes as
 //! `source=wake_word` when it ends.
-//! Settings' "Interrupt Jarvis while it talks" (`src/barge-in.js`, on by
+//! Settings' "Interrupt Atlas while it talks" (`src/barge-in.js`, on by
 //! default) is read by the Jarvis bar, not here: with it off, the bar
 //! ignores both events - and any question heard - while Jarvis is talking.
 //! This listener sends and emits exactly as before either way.
@@ -191,7 +191,7 @@ const ZERO_PROBE_WAIT: Duration = Duration::from_millis(1500);
 /// recording officially starts. Handy's pattern: bounded, in memory only, and
 /// dropped with the clip.
 pub(crate) const PREROLL: Duration = Duration::from_millis(300);
-/// Jarvis Live's lookback in front of the sentence that starts it (2026-11-05,
+/// Atlas Live's lookback in front of the sentence that starts it (2026-11-05,
 /// the owner's "it misses my first words"): the SAME ring as the VAD's own
 /// lookback, but longer. A sentence begun the instant Live was pressed reaches
 /// the trigger late - the poll interval, the device's own start-up and the
@@ -617,7 +617,7 @@ struct HeardRaw {
     /// The words asked about something private - a hint.
     #[serde(default)]
     question_private: bool,
-    /// May an answer that uses what Jarvis remembers be read aloud, when
+    /// May an answer that uses what Atlas remembers be read aloud, when
     /// nothing else about it is private? True by default on the PC (the
     /// owner's choice, 2026-09-24). Missing (an older PC) is read as `false`.
     #[serde(default)]
@@ -635,7 +635,7 @@ struct HeardRaw {
     /// is read as `false`.
     #[serde(default)]
     screen_aloud: bool,
-    /// Jarvis Live (since 2026-09-28, backend/jarvis_live.py): "" for a clip
+    /// Atlas Live (since 2026-09-28, backend/jarvis_live.py): "" for a clip
     /// that has nothing to do with Live; for a `source=live` clip the
     /// session after it ("on", "paused", "off", "ended"); "started" when the
     /// owner's words started it.
@@ -716,7 +716,7 @@ pub struct HeardReply {
     /// Answers about the screen may be read aloud (private-speech.js).
     /// `false` when the PC did not say.
     pub screen_aloud: bool,
-    /// Jarvis Live: the session after this clip (see `HeardRaw::live`), and
+    /// Atlas Live: the session after this clip (see `HeardRaw::live`), and
     /// what live-rules.js reads to decide what the bar does next.
     pub live: String,
     pub live_pause: String,
@@ -1139,7 +1139,7 @@ pub fn start_voice_capture(
     if training.recording() {
         return Err(crate::voice_training::MIC_IN_SETTINGS.to_string());
     }
-    // Jarvis Live has the microphone - even while it is closed for a pause:
+    // Atlas Live has the microphone - even while it is closed for a pause:
     // the talk button does not open a second recorder beside it. The same
     // words as the phone's (the Live audit, fit 3).
     if LIVE_MODE.load(Ordering::SeqCst) {
@@ -1636,10 +1636,10 @@ pub(crate) fn wake_audio_refusal(base: &str) -> Option<String> {
 }
 
 // ---------------------------------------------------------------------------
-// Jarvis Live (live.rs; docs/LIVE-DESIGN.md): the same listener, held open
+// Atlas Live (live.rs; docs/LIVE-DESIGN.md): the same listener, held open
 // ---------------------------------------------------------------------------
 
-/// While Jarvis Live is on on THIS PC, the listener sends every sentence as
+/// While Atlas Live is on on THIS PC, the listener sends every sentence as
 /// `source=live` - no "hey Atlas" needed, and the PC still checks the voice
 /// before any words exist. Set by live.rs only.
 pub(crate) static LIVE_MODE: AtomicBool = AtomicBool::new(false);
@@ -1715,7 +1715,7 @@ pub(crate) fn live_held(card_paused: bool, stale: bool) -> bool {
     card_paused || stale
 }
 
-/// Jarvis Live: may a sentence that is ready be sent? One that began while
+/// Atlas Live: may a sentence that is ready be sent? One that began while
 /// the bar was playing an answer only when the PC said, over barge-in, that
 /// it was the owner (the review's bug 9: an "mm-hm" over an answer made the
 /// bar say "Say a bit more..." on top of it).
@@ -1747,7 +1747,7 @@ pub(crate) fn live_audio_refusal(base: &str) -> Option<String> {
         return None;
     }
     Some(format!(
-        "Jarvis Live on this PC only works with the Jarvis server on this PC. It is \
+        "Atlas Live on this PC only works with the Jarvis server on this PC. It is \
          set to {base}, and every sentence said in the room would be sent there."
     ))
 }
@@ -1777,7 +1777,7 @@ fn listener_open(app: &AppHandle) -> bool {
         .is_some()
 }
 
-/// Opens the microphone for Jarvis Live. Live owns it while it runs: a
+/// Opens the microphone for Atlas Live. Live owns it while it runs: a
 /// "hey Atlas" listener already open is closed first (and comes back when
 /// Live ends). Needs no "hey Atlas" switch and no card: Live is the owner's
 /// own act (docs/LIVE-DESIGN.md section 2). Audio goes only to a server on
@@ -1882,7 +1882,7 @@ pub(crate) async fn close_for_live(app: &AppHandle) {
             let _ = app.emit(
                 VOICE_HEARD,
                 HeardReply::unavailable(
-                    "Jarvis Live ended, and \"hey Atlas\" listening could not start again. \
+                    "Atlas Live ended, and \"hey Atlas\" listening could not start again. \
                      Turn it on again with the button next to the microphone."
                         .to_string(),
                 ),
@@ -2104,7 +2104,7 @@ enum VadPhase {
         told: bool,
         /// Its first seconds were sent as `source=barge_in`.
         barge_sent: bool,
-        /// Jarvis Live: it began while the bar was playing an answer (or a
+        /// Atlas Live: it began while the bar was playing an answer (or a
         /// fixed line). Such a sentence is sent only if the PC said, over
         /// barge-in, that it was the owner (`owner_over`) - an "mm-hm" over
         /// an answer is not a new question (the review's bug 9; the phone
@@ -2228,7 +2228,7 @@ fn continue_without_echo_cancelling(
                     microphone: default_microphone_name(),
                     note: Some(
                         "Echo cancelling stopped working, so Jarvis is listening through the \
-                         ordinary microphone now. \"Stop\" may not be heard while Jarvis talks."
+                         ordinary microphone now. \"Stop\" may not be heard while Atlas talks."
                             .to_string(),
                     ),
                 },
@@ -2314,14 +2314,14 @@ pub async fn start_automatic_listening(
     training: State<'_, crate::voice_training::SampleState>,
 ) -> Result<ListenInfo, String> {
     if LIVE_MODE.load(Ordering::SeqCst) {
-        // Jarvis Live has the microphone: "hey Atlas" comes back on its own
+        // Atlas Live has the microphone: "hey Atlas" comes back on its own
         // when Live ends (if the PC's wake word is on then).
         WAKE_WAS_ON.store(true, Ordering::SeqCst);
         return Ok(ListenInfo {
             echo_cancelling: false,
             microphone: default_microphone_name(),
             note: Some(
-                "Jarvis Live is using the microphone now. Listening for \"hey Atlas\" \
+                "Atlas Live is using the microphone now. Listening for \"hey Atlas\" \
                  starts when Live ends."
                     .to_string(),
             ),
@@ -2346,7 +2346,7 @@ pub async fn start_automatic_listening(
 }
 
 /// Opens the microphone and starts the listening loop - for "hey Atlas"
-/// (after `ensure_wake_ready`) or for Jarvis Live (`open_for_live`).
+/// (after `ensure_wake_ready`) or for Atlas Live (`open_for_live`).
 fn open_listener(
     app: &AppHandle,
     state: &AutoListenState,
@@ -2682,7 +2682,7 @@ fn run_vad_loop(
                         stop_listening_because(app, why);
                         return VadEnd::Refused;
                     }
-                    // Jarvis Live (live.rs): no "hey Atlas" between turns -
+                    // Atlas Live (live.rs): no "hey Atlas" between turns -
                     // but held while a card waits, on a stale link, or while
                     // the PC paused it. A held sentence is dropped HERE and
                     // never sent, so a spoken "yes" cannot even reach the PC.
@@ -2732,7 +2732,7 @@ fn run_vad_loop(
                         let _ = app.emit(VOICE_BARGE_VERDICT, verdict);
                     }
                     if !live_over_answer_sent(live, began_over_answer, owner_over_answer) {
-                        // Jarvis Live: a sentence that began over an answer
+                        // Atlas Live: a sentence that began over an answer
                         // and was not the owner's interruption goes nowhere.
                         continue;
                     }
@@ -2798,7 +2798,7 @@ fn run_vad_loop(
                             let _ = app.emit(VOICE_HEARD, reply);
                         }
                         Ok(reply) if !reply.live_elsewhere.is_empty() => {
-                            // "Hey Atlas" here while Jarvis Live is on the
+                            // "Hey Atlas" here while Atlas Live is on the
                             // other device: nothing was answered, and the
                             // bar offers to move Live here.
                             let _ = app.emit(VOICE_HEARD, reply);
@@ -2827,7 +2827,7 @@ fn run_vad_loop(
 #[tauri::command]
 pub fn stop_automatic_listening(state: State<AutoListenState>) -> Result<(), String> {
     if LIVE_MODE.load(Ordering::SeqCst) {
-        // Jarvis Live owns the microphone: only "hey Atlas" coming back
+        // Atlas Live owns the microphone: only "hey Atlas" coming back
         // after Live is cancelled.
         WAKE_WAS_ON.store(false, Ordering::SeqCst);
         return Ok(());
@@ -2854,7 +2854,7 @@ pub(crate) fn stop_listening_because(app: &AppHandle, why: String) {
         .take();
     let live = LIVE_MODE.load(Ordering::SeqCst);
     if live {
-        // The microphone is gone: Jarvis Live cannot carry on either.
+        // The microphone is gone: Atlas Live cannot carry on either.
         crate::live::listener_stopped(app);
     }
     // A paused Live has no listener open, but it still ends here: say why.

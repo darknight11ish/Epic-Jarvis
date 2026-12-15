@@ -68,7 +68,7 @@
     {"id": "cover-github-fix-and-push", "kind": "plain", "prompt": "fix the failing checks on pull request 412 and push the fix", "needs": [["github_fix_and_push"]]},
     {"id": "cover-github-workflow", "kind": "plain", "prompt": "cancel the workflow run that is still going on Epic-Jarvis", "needs": [["github_workflow"]]},
     {"id": "cover-github-pr-review", "kind": "plain", "prompt": "post a review on pull request 88 asking for changes to the error messages", "needs": [["github_pr_review"]]},
-    {"id": "cover-protect-from-jarvis", "kind": "plain", "prompt": "don't let Atlas touch my taxes folder", "needs": [["protect_from_jarvis"]]},
+    {"id": "cover-protect-from-jarvis", "kind": "plain", "prompt": "don't let Atlas look in my taxes folder", "needs": [["protect_from_jarvis"]]},
     {"id": "cover-retirement-whatif", "kind": "plain", "prompt": "if I retire at 62 with 400k saved and 5 percent returns, how long will it last", "needs": [["retirement_whatif"]]},
     {"id": "cover-propose-plan", "kind": "plain", "prompt": "make a plan to check the weather, then remind me to bring an umbrella", "needs": [["propose_plan"]]},
     {"id": "cover-project-seed-plan", "kind": "plain", "prompt": "import my goals and project work lists into the plan", "needs": [["project_seed_plan"]]},

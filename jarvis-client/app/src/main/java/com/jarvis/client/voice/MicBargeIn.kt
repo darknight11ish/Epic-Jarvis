@@ -77,7 +77,7 @@ object MicBargeIn {
     /** The one line that says whose setting this is, and which one it is not. */
     const val NOTE =
         "This phone's own setting, and on by default. It is about the microphone BUTTON: " +
-            "\"Interrupting Jarvis\" above is about this phone listening by itself while Jarvis " +
+            "\"Interrupting Atlas\" above is about this phone listening by itself while Atlas " +
             "talks. Your PC's talk button already stops a reply when you press it; this switch " +
             "changes only this phone's microphone button."
 

@@ -3,7 +3,7 @@
     python -B backend/test_folders_chat.py
 
 The owner asked for total awareness and for changing almost everything by
-chat / Jarvis Live (2026-11-07). The folder list was the one place his words
+chat / Atlas Live (2026-11-07). The folder list was the one place his words
 had no door: he could not add a folder from chat and could not ask which
 folders were allowed. These checks pin both halves:
 

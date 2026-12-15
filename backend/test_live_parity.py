@@ -339,7 +339,7 @@ def t_the_live_note_is_the_only_difference_in_the_prompt():
 
 def t_the_server_reads_the_marks_both_apps_send():
     """The phone sends live+voice on the newest spoken message
-    (ChatHistoryTest: "a question said in Jarvis Live is marked live - the
+    (ChatHistoryTest: "a question said in Atlas Live is marked live - the
     newest spoken one only"); the desktop does the same (main.js liveTag)."""
     def watch_for(msg):
         return A._TurnWatch([msg], {"messages": [msg]})

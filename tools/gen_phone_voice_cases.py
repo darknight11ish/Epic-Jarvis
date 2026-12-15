@@ -564,7 +564,7 @@ def strict_cases():
             {"mode": "hands_free_screen", "value": "screen_on_screen"})), w)
         status["screen_back_on_screen"] = scrub(S.status(), w)
         # The owner's answers of 2026-09-28 (docs/LIVE-DESIGN.md): under "Only
-        # trust the talk button", Jarvis Live is trusted like the talk button
+        # trust the talk button", Atlas Live is trusted like the talk button
         # by default however it started; "Only when I start it with the
         # button" and "Be as careful as with Hey Jarvis" are stricter and
         # immediate; each looser choice is the voice card.

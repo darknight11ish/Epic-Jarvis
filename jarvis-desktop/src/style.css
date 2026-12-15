@@ -3083,7 +3083,7 @@ html[data-state="approval"] .pulse {
   padding: 1px 7px;
 }
 
-/* -- Jarvis Live (live-rules.js): the sign in the bar ------------------- */
+/* -- Atlas Live (live-rules.js): the sign in the bar ------------------- */
 .jarvis-live {
   display: flex;
   flex-direction: column;

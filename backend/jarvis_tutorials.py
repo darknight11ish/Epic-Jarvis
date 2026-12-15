@@ -146,7 +146,7 @@ CATALOGUE = (
                      "recording or a copy from the real you, and it says so.",
              "where": "Settings → Voice → Your voice",
              "point": {"desktop": None, "phone": None}},
-            {"title": "Jarvis Live",
+            {"title": "Atlas Live",
              "body": "A back-and-forth conversation with no wake word between "
                      "turns, which you can interrupt. It pauses during a phone "
                      "or video call, and nothing is approved by voice in it "
@@ -1321,7 +1321,7 @@ CATALOGUE = (
              "body": "Your voice is sent to this PC, where the model makes the "
                      "words. The phone's talk button is not put to the voice "
                      "check - a press on your own phone is your act, like typing "
-                     "- while \"Hey Atlas\" and Jarvis Live still are. The phone "
+                     "- while \"Hey Atlas\" and Atlas Live still are. The phone "
                      "never turns speech "
                      "into text itself, and it never keeps the model or your "
                      "memory.",
@@ -1498,7 +1498,7 @@ CATALOGUE = (
                      "minutes, so a session ended by accident is one tap away. If "
                      "Incognito is on, the Live screen says plainly that this Live "
                      "session will not be kept in History.",
-             "where": "The notification \"Jarvis Live ended\", and the Live screen"},
+             "where": "The notification \"Atlas Live ended\", and the Live screen"},
         ),
     },
     {

@@ -66,6 +66,24 @@ m = re.search(r'<string name="widget_calendar_name">([^<]*)</string>', strings)
 check("the phone's calendar widget is named Atlas Calendar", bool(m) and m.group(1) == "Atlas Calendar",
       m and m.group(1))
 
+# --- The voice and Live modules (field test 2026-12-12, finding 5) -----------
+# What a person hears or reads about voice and Atlas Live says Atlas. What is
+# left is deliberate, and each kept string is matched by WHY it may stay:
+#  - a header or credential name (identifiers, never sentences);
+#  - the second "hey Jarvis" detector (microWakeWord): its only model really
+#    hears "hey Jarvis", so a sentence about IT must name that phrase;
+#  - PHRASE_TITLES' "Hey Jarvis", the title of a phrase this build still knows;
+#  - the speaking voice's self-test sentence, which is never shown or stored.
+VOICE_MODULES = ("jarvis_live.py", "jarvis_voice_enroll.py", "jarvis_voice_training.py",
+                 "jarvis_wakeword.py", "jarvis_speech.py", "rebuilt/jarvis_voice.py")
+KEPT = ("X-Jarvis-Token", "Jarvis Backend/", "detector", "its own model only hears")
+KEPT_WHOLE = {"Hey Jarvis", "Hey Jarvis, what is the weather like tomorrow?"}
+for module in VOICE_MODULES:
+    bad = [(line, text[:80]) for line, text in visible_strings(HERE / module)
+           if "Jarvis" in text and text not in KEPT_WHOLE
+           and not any(k in text for k in KEPT)]
+    check(f"{module}: no voice or Live sentence names Jarvis as the assistant", not bad, bad)
+
 import_ok = True
 try:
     sys.path.insert(0, str(HERE))

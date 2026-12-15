@@ -588,10 +588,10 @@ data class Heard(
     @SerialName("too_short") val tooShort: Boolean = false,
     /** The clip was the stop word: silence the reply being spoken, nothing else. */
     val stop: Boolean = false,
-    /** A "Hey Atlas" clip while Jarvis Live is on the other device: nothing was answered. */
+    /** A "Hey Atlas" clip while Atlas Live is on the other device: nothing was answered. */
     @SerialName("other_device") val otherDevice: Boolean = false,
     /**
-     * Jarvis Live (backend/jarvis_live.py; voice/LiveRules.kt): "" for a clip
+     * Atlas Live (backend/jarvis_live.py; voice/LiveRules.kt): "" for a clip
      * that has nothing to do with Live; for a `source=live` clip the session
      * after it ("on", "paused", "off", "ended"); "started" or "refused"
      * for "Hey Jarvis, let's talk".

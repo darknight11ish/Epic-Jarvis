@@ -173,7 +173,7 @@ private val SETTINGS_ITEM_INDEX: Map<String, Int> = mapOf(
 /**
  * The Voice section's line about Android 17's assistant volume slider. Said
  * with its one exception: while "Listen on this phone" is on together with
- * "Interrupt Jarvis while it talks", an answer plays as a voice call
+ * "Interrupt Atlas while it talks", an answer plays as a voice call
  * (WakeWordService -> Speaker.beginVoiceCall), so the call volume sets it.
  * The slider's name on the phone is Android's, not checked on a real
  * Android 17 phone - so the line does not quote one.
@@ -181,7 +181,7 @@ private val SETTINGS_ITEM_INDEX: Map<String, Int> = mapOf(
 internal const val ASSISTANT_VOLUME_LINE =
     "On Android 17 and later, Atlas's spoken answers have their own volume " +
         "slider for assistants in the phone's volume panel, apart from music. When " +
-        "this phone listens with \"Interrupt Jarvis while it talks\" on, answers play " +
+        "this phone listens with \"Interrupt Atlas while it talks\" on, answers play " +
         "as a call, so the call volume sets them instead."
 
 @Composable

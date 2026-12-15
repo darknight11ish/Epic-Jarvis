@@ -1,4 +1,4 @@
-"""jarvis_live_photo_test.py - the photo test that decides whether Jarvis Live's
+"""jarvis_live_photo_test.py - the photo test that decides whether Atlas Live's
 camera may be switched on (docs/LIVE-DESIGN.md section 5, build steps 9-10).
 
 NEW MODULE, shipped whole beside jarvis_hud.py. Run ONCE, by hand, on the
@@ -435,7 +435,7 @@ def run(*, lane=None, main_url: Optional[str] = None, folder: Optional[Path] = N
 
 def words(doc: dict) -> str:
     """results.txt: plain words."""
-    lines = ["Jarvis Live - the camera's photo test", ""]
+    lines = ["Atlas Live - the camera's photo test", ""]
     if doc.get("problem"):
         lines += [doc["problem"], ""]
     for model, v in (doc.get("models") or {}).items():
@@ -448,7 +448,7 @@ def words(doc: dict) -> str:
         lines += ["", "Most graphics memory used:"]
         for card, v in doc["vram_most"].items():
             lines.append(f"   {card}: {v['used_mb']} MB of {v['total_mb']} MB")
-    lines += ["", ("The camera can be switched on in Jarvis Live on your phone."
+    lines += ["", ("The camera can be switched on in Atlas Live on your phone."
                    if doc.get("passed") and doc.get("model") == doc.get("lane_model")
                    else "The camera stays off.")]
     return "\n".join(lines) + "\n"

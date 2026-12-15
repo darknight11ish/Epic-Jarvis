@@ -17,8 +17,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /**
- * The Jarvis Live Quick Settings tile (the owner's decision of 2026-09-28,
- * the Jarvis Live extras): start or end Live on this phone from the pulled-
+ * The Atlas Live Quick Settings tile (the owner's decision of 2026-09-28,
+ * the Atlas Live extras): start or end Live on this phone from the pulled-
  * down shade, with the minutes left while it is on ([LiveExtras.tile]).
  *
  * - END is done here, at once: never held, never a card - it only makes

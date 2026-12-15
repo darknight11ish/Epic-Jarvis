@@ -1,4 +1,4 @@
-"""test_live_idle_timeout.py - how long Jarvis Live waits before it turns off.
+"""test_live_idle_timeout.py - how long Atlas Live waits before it turns off.
 
     python -B backend/test_live_idle_timeout.py
 
@@ -27,7 +27,7 @@ WHAT IS PROVED, in order:
 3. **Out of range is refused, in words that name the range, and nothing is
    written.** Both the spoken lane and the route itself refuse 5 s and 2 hours.
 4. **The spoken reply names the new value AND the accepted range** - the
-   owner's own example, "Okay - Jarvis Live will now wait three minutes before
+   owner's own example, "Okay - Atlas Live will now wait three minutes before
    turning off" - and the ASK answer names the current value and the range.
 5. **The desktop AND phone catalogues carry it**, with the same title, range,
    unit and step, because both screens read the one row through `view(app=...)`.
@@ -278,7 +278,7 @@ def t_the_spoken_reply_names_the_value_and_the_range():
     _, out = say("make jarvis live wait three minutes before turning off")
     reply = "" if out is None else out.reply
     check("the change is answered in the owner's own shape",
-          reply.startswith("Okay") and "Jarvis Live will now wait 3 minutes "
+          reply.startswith("Okay") and "Atlas Live will now wait 3 minutes "
           "before turning off when it hears nothing" in reply, reply)
     check("...and the reply names the accepted range",
           "from 30 seconds to 10 minutes" in reply, reply)

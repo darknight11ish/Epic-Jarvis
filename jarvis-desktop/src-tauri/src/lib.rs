@@ -1805,7 +1805,7 @@ pub fn run() {
             voice::start_automatic_listening,
             voice::stop_automatic_listening,
             voice::speak_reply,
-            // Jarvis Live: a back-and-forth voice conversation (live.rs).
+            // Atlas Live: a back-and-forth voice conversation (live.rs).
             live::live_status,
             live::live_start,
             live::live_stop,
@@ -2008,7 +2008,7 @@ pub fn run() {
                         // not by a waiting card. Stopping only makes Jarvis
                         // do less (backend/jarvis_stop_all.py).
                         "stop_everything" => commands::stop_everything_now(app),
-                        // Jarvis Live's own key, OFF until the owner picks
+                        // Atlas Live's own key, OFF until the owner picks
                         // one (the owner's decision of 2026-09-28). Start is
                         // held on a stale link and under App lock, exactly
                         // as the tray's row; End never is.

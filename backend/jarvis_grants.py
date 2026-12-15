@@ -108,7 +108,7 @@ WHERE THE CAP'S DEFAULT LIVES, AND WHY IT IS NOT A CONSTANT
     This module only READS the setting: changing it is the existing
     `POST /api/limits/settings` gate action (a raise asks one card, exactly
     like every other limit), and no code here writes a setting. The chat and
-    Jarvis Live sentences that name this setting - and the `NUMBER_SETTINGS`
+    Atlas Live sentences that name this setting - and the `NUMBER_SETTINGS`
     row that lets the spoken settings runner find it - arrive with the wiring
     PR; this PR registers the limit and reads it.
 
@@ -270,7 +270,7 @@ MAX_TRUSTED_ACTIONS_CEILING = 30
 #: in the settings file, declared ONCE as `jarvis_limits.LIMITS["trusted_actions"]`
 #: (1..30, default 20), with its words and its card in that table. The engine
 #: only READS it, at the moment a window opens; changing it is the existing
-#: limits route's gate action, never a write from here. The chat and Jarvis Live
+#: limits route's gate action, never a write from here. The chat and Atlas Live
 #: sentences that name it arrive with the wiring PR.
 SETTING_KEY = "trusted_actions"
 

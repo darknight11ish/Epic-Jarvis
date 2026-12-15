@@ -354,8 +354,8 @@ export function crisisRoute(route) {
   return Boolean(route && typeof route === "object" && route.wellbeing === "crisis");
 }
 export const CONTINUE_BUSY = "Wait for the answer to finish, then continue the chat.";
-/** Jarvis Live is on here: its words are filed in its own chat. */
-export const CONTINUE_LIVE = "Jarvis Live is on here. End Live first, then continue the chat.";
+/** Atlas Live is on here: its words are filed in its own chat. */
+export const CONTINUE_LIVE = "Atlas Live is on here. End Live first, then continue the chat.";
 export const CHAT_GONE =
   "That chat was deleted, so this is a new conversation. Nothing from it is sent to Jarvis again.";
 export const MOVED_HERE = "Carrying on the same chat here.";
@@ -474,7 +474,7 @@ export function idleExpired(lastAtMs, nowMs, hasConversation, thresholdMs = IDLE
     && nowMs - lastAtMs >= limit;
 }
 
-const SIDE_TALK_SHOWN = "(not for Jarvis)";
+const SIDE_TALK_SHOWN = "(not for Atlas)";
 
 function sideTalk(answer) {
   const a = String(answer || "").trim().toLowerCase().replace(/\.+$/, "").trim();

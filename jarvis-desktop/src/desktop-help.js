@@ -83,7 +83,7 @@ export const DESKTOP_FAQ = Object.freeze([
   },
   {
     id: "jarvis-live",
-    q: "What is Jarvis Live, and how do I end it?",
+    q: "What is Atlas Live, and how do I end it?",
     a: "A back-and-forth voice conversation. Click Live in the Atlas bar (or say your " +
       "wake phrase, then \"let's talk\") and just talk: no wake phrase before each " +
       "sentence. Your voice is checked once for the Live session on this PC - one " +

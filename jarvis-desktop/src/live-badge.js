@@ -1,5 +1,5 @@
 /**
- * The Jarvis Live badge (live-badge.html; live.rs `show_badge`).
+ * The Atlas Live badge (live-badge.html; live.rs `show_badge`).
  *
  * Draws the sign from the PC's session (`live-status`, fixed words and
  * minutes) with live-rules.js - the same rule the bar and the phone use -

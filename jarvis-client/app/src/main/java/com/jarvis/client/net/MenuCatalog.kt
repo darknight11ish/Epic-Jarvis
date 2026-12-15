@@ -103,7 +103,7 @@ object MenuCatalog {
         Menu("settings.watch-notify", "Smartwatch notifications", "Whether notifications show on a watch.", false, true, "settings", "", "card", null, null, true, true, "", listOf("smartwatch notifications", "watch notifications")),
         Menu("settings.phone-notify", "Phone notifications", "Reading phone notifications, and the apps allowed.", false, true, "settings", "", "card", null, null, true, true, "", listOf("phone notifications")),
         Menu("settings.floating-avatar", "Floating Jarvis", "The floating face or bubble.", false, true, "settings", "", "card", null, null, true, true, "", listOf("floating jarvis", "floating face", "the bubble")),
-        Menu("settings.pip-mode", "Picture-in-picture", "A small Jarvis window that stays on screen over other apps: the face and the answer, the conversation, or Jarvis Live.", false, true, "settings", "", "card", null, null, true, true, "", listOf("picture in picture", "picture-in-picture", "pip", "the small window", "the little window over other apps", "the floating window")),
+        Menu("settings.pip-mode", "Picture-in-picture", "A small Jarvis window that stays on screen over other apps: the face and the answer, the conversation, or Atlas Live.", false, true, "settings", "", "card", null, null, true, true, "", listOf("picture in picture", "picture-in-picture", "pip", "the small window", "the little window over other apps", "the floating window")),
         Menu("settings.quick-tiles", "Quick Settings tiles", "The tiles in the phone's quick panel.", false, true, "settings", "", "card", null, null, true, true, "", listOf("quick settings tiles", "quick tiles")),
         Menu("settings.screen-rate", "Screen refresh rate", "The rate the screen is asked to run at while Jarvis is on screen.", false, true, "settings", "", "card", null, null, true, true, "", listOf("screen refresh rate", "refresh rate", "the refresh rate")),
         Menu("settings.menu-visibility", "Show or hide menus", "The list you are looking at.", true, true, "settings", "", "card", null, null, false, false, "Otherwise nothing hidden could be shown again.", listOf("show or hide menus", "menus", "the menu list")),
@@ -180,7 +180,7 @@ object MenuCatalog {
         Menu("safety.stale-link", "Stale-link banner", "The warning that the link is old.", true, true, "safety", "", "answer", null, null, false, false, "Rule 4: acting is blocked when the event stream is stale.", listOf()),
         Menu("safety.crisis-help", "Crisis help", "The help line shown in an answer.", true, true, "safety", "", "answer", null, null, false, false, "It lives in the answer itself and is never a menu.", listOf("crisis help")),
         Menu("safety.stop-everything", "Stop everything", "The hotkey, tray entry and phone control.", true, true, "safety", "", "answer", null, null, false, false, "Stop must always work.", listOf("stop everything")),
-        Menu("safety.live-stop", "Stop button in Jarvis Live", "End Live.", false, true, "safety", "", "answer", null, null, false, false, "Stop must always work.", listOf()),
+        Menu("safety.live-stop", "Stop button in Atlas Live", "End Live.", false, true, "safety", "", "answer", null, null, false, false, "Stop must always work.", listOf()),
     )
 
     /** The fixed never-hideable list (design section 5); a test fails if one is hideable. */

@@ -5,7 +5,7 @@
  * WHAT IT IS. "Read replies out loud", ON by default. The PC's backend holds
  * the one value (`GET/POST /api/read-aloud`, jarvis_read_aloud.py); the
  * Settings window draws it, the quickbar's voice answers obey it, and a chat or
- * Jarvis Live sentence changes it. This module carries the words the page shows
+ * Atlas Live sentence changes it. This module carries the words the page shows
  * and the one reading rule for the PC's answer; `read-aloud-settings.js` is the
  * wiring that calls the two commands.
  *
@@ -145,7 +145,7 @@ export const MISSING =
  *  to trust: a typed question is silent, and a private answer is never read. */
 export function describeReadAloud(on) {
   return on
-    ? "On: a voice answer - the quickbar's push-to-talk, Jarvis Live, " +
+    ? "On: a voice answer - the quickbar's push-to-talk, Atlas Live, " +
         '"hey Atlas" - is read aloud in Jarvis\'s voice. A typed question is ' +
         "never read automatically: use the speaker beside an answer, or " +
         '"Read out loud" in its menu. A private answer always stays on screen.'

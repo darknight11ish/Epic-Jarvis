@@ -685,7 +685,7 @@
     },
     {
       "id": "live_idle_seconds",
-      "title": "How long should Jarvis Live wait before it turns itself off?",
+      "title": "How long should Atlas Live wait before it turns itself off?",
       "help": "How long Live keeps listening after it last hears you. This never starts Live and never opens the microphone; no card either way.",
       "section": "voice",
       "version": 2,

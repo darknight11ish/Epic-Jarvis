@@ -9,7 +9,7 @@
  * British first, then any English one, then whatever came first - under a
  * comment that said "match the Kokoro bm_george choice: British, male". The
  * owner's configured voice is Kokoro's (default `af_heart`, a woman), the same
- * voice a spoken answer and Jarvis Live use, and WebView2 cannot produce it.
+ * voice a spoken answer and Atlas Live use, and WebView2 cannot produce it.
  * The owner's report of 2026-11-08 names the fallback he heard: Windows'
  * index-0 `Microsoft David`, a man.
  *

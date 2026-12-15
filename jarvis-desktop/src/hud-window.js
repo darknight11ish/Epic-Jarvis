@@ -16,7 +16,7 @@
  * WHERE IT IS KEPT, AND WHY NOT SOMEWHERE ELSE. It is a per-computer
  * cosmetic choice, so it lives in this window origin's `localStorage`
  * (key below), the same place and for the same reasons as the floating
- * face (floating.js), "Interrupt Jarvis while it talks" (barge-in.js,
+ * face (floating.js), "Interrupt Atlas while it talks" (barge-in.js,
  * live-rules.js) and the face tuning (face-tuning.js): one key, read by the
  * Settings window that changes it and by the HUD window that obeys it, and
  * no roundtrip to the backend for a switch that changes nothing Jarvis does.

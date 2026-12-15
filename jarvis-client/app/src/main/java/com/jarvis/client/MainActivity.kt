@@ -209,11 +209,11 @@ class MainActivity : FragmentActivity() {
      */
     private val startVoiceRequested = mutableStateOf(false)
 
-    /** The Jarvis Live notification was tapped: its screen. */
+    /** The Atlas Live notification was tapped: its screen. */
     private val openLiveRequested = mutableStateOf(false)
 
     /**
-     * The Jarvis Live Quick Settings tile (start) or the "Live ended - Resume"
+     * The Atlas Live Quick Settings tile (start) or the "Live ended - Resume"
      * notification (resume) asked to start Live here: null, "start" or
      * "resume". Acted on only once the app is unlocked (App lock), then
      * cleared.
@@ -1218,7 +1218,7 @@ class MainActivity : FragmentActivity() {
     }
 
     /**
-     * The Jarvis Live notification: its screen (behind the app lock, as
+     * The Atlas Live notification: its screen (behind the app lock, as
      * ever). The Quick Settings tile and the "Resume" notification also
      * start Live - the owner's own tap - once the app is unlocked.
      */
@@ -1326,12 +1326,12 @@ class MainActivity : FragmentActivity() {
         val hapticLevelNow by JarvisRuntime.settings.hapticLevel.collectAsState()
         // "Stop speaking when I press the mic" - this phone's own switch, ON by
         // default (the owner's ask of 2026-11-13). Its row is drawn just below
-        // "Interrupting Jarvis", which is the other way a reply gets cut short
+        // "Interrupting Atlas", which is the other way a reply gets cut short
         // (voice.MicBargeIn says which is which).
         val micBargeInOn by JarvisRuntime.settings.micBargeIn.collectAsState()
         // The owner's own setting of 2026-11-05, this phone's and off by
         // default: may a mic-press question on an unlocked phone read out an
-        // answer that uses what Jarvis remembers? (voice.MemoryAloud.)
+        // answer that uses what Atlas remembers? (voice.MemoryAloud.)
         val memoryAloudOn by JarvisRuntime.settings.readMemoriesAloud.collectAsState()
         // THE ONE VOICE-CHECK SETTING (2026-11-03): the rule is the PC's
         // (jarvis_live.voice_check_needed); this reads its answer over the
@@ -1442,7 +1442,7 @@ class MainActivity : FragmentActivity() {
             micBargeIn = micBargeInOn,
             onMicBargeIn = { on -> JarvisRuntime.settings.setMicBargeIn(on) },
             // The owner's 2026-11-05 setting: read out an answer that uses
-            // what Jarvis remembers, on this phone's own mic press, while it
+            // what Atlas remembers, on this phone's own mic press, while it
             // was unlocked. Off by default and this phone's alone - nothing
             // is sent to the PC to change.
             memoryAloud = memoryAloudOn,
@@ -3097,7 +3097,7 @@ class MainActivity : FragmentActivity() {
                                 // voice of its own and no cached copy: the PC's
                                 // `voices/state.json` is the only record, so it
                                 // is read the moment there is a link. Without
-                                // this the Voices screen and Jarvis Live stayed
+                                // this the Voices screen and Atlas Live stayed
                                 // on "Asking your PC..." (and Live said the
                                 // built-in line) until the owner opened
                                 // Settings -> Voice, which read as "it forgot
@@ -3989,7 +3989,7 @@ class MainActivity : FragmentActivity() {
                         // "Show the card": the cards are on Home. Back comes
                         // back to Live (the review's C7: it reset the stack).
                         onOpenCards = { nav.go(Screen.HOME) },
-                        // "Jarvis Live didn't start: it needs your voice
+                        // "Atlas Live didn't start: it needs your voice
                         // trained first - Settings, then Train my voice."
                         onTrainVoice = { nav.go(Screen.VOICE) },
                         // "Live settings" (2026-12-14): Settings at Atlas Live's
@@ -4679,7 +4679,7 @@ class MainActivity : FragmentActivity() {
                                     // every other branch, including a note, and
                                     // answered from the PC's own state - the
                                     // words are `Handsfree.command`'s, the same
-                                    // parser Jarvis Live uses, so the two
+                                    // parser Atlas Live uses, so the two
                                     // surfaces cannot drift. Nothing is sent to
                                     // the model for it.
                                     val handsfree = com.jarvis.client.net.Handsfree.command(text)
@@ -5031,7 +5031,7 @@ class MainActivity : FragmentActivity() {
                                         nav.go(place.first)
                                     }
                                 },
-                                // Jarvis Live (ui/screens/LiveScreen.kt).
+                                // Atlas Live (ui/screens/LiveScreen.kt).
                                 onOpenLive = { nav.go(Screen.LIVE) },
                                 // "Try again" under a failed question: the same
                                 // words, tag and shared text, asked again - and
@@ -6115,7 +6115,7 @@ class MainActivity : FragmentActivity() {
          */
         const val ACTION_OPEN_CALENDAR_SETTINGS = "com.jarvis.client.action.OPEN_CALENDAR_SETTINGS"
 
-        /** Fired by the Jarvis Live notification ([com.jarvis.client.service.LiveService]). */
+        /** Fired by the Atlas Live notification ([com.jarvis.client.service.LiveService]). */
         const val ACTION_OPEN_LIVE = "com.jarvis.client.action.OPEN_LIVE"
 
         /** The assistant gesture looked at the screen: open Home. See [readLookIntent]. */
@@ -6131,7 +6131,7 @@ class MainActivity : FragmentActivity() {
         /** An empty Quick Settings tile slot's tap: Settings, at "Quick Settings tiles". */
         const val ACTION_OPEN_TILE_SETTINGS = "com.jarvis.client.action.OPEN_TILE_SETTINGS"
 
-        /** Fired by the Jarvis Live tile ([com.jarvis.client.service.LiveTileService]): start Live. */
+        /** Fired by the Atlas Live tile ([com.jarvis.client.service.LiveTileService]): start Live. */
         const val ACTION_START_LIVE = "com.jarvis.client.action.START_LIVE"
 
         /** Fired by "Live ended - Resume" ([com.jarvis.client.service.LiveService.showResume]). */
@@ -6191,7 +6191,7 @@ private const val ASSISTANT_ROLE_NOT_DONE =
 private val lockSession = LockSession()
 
 /**
- * Would App lock lock Jarvis now? Jarvis Live on this phone ends then
+ * Would App lock lock Jarvis now? Atlas Live on this phone ends then
  * (JarvisRuntime's Live watcher; docs/LIVE-DESIGN.md): the owner may talk
  * with the Live screen away from them, but not past the point the app would
  * ask for the fingerprint or PIN again. Changes nothing.

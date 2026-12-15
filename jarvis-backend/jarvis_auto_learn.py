@@ -1486,13 +1486,13 @@ def check_voice(entry: dict) -> str:
 #: The card's reason when the owner's "hands-free" voice setting is "only
 #: trust the talk button" and the turn was not started with the button.
 HANDS_FREE_WHY = "said hands-free - your setting only trusts the talk button"
-#: The same for a Jarvis Live turn, when the owner also gave Live the "Hey
+#: The same for a Atlas Live turn, when the owner also gave Live the "Hey
 #: Jarvis" caution (the voice setting `hands_free_live`, 2026-09-28).
-LIVE_WHY = "said in Jarvis Live - your setting gives Live the same caution as \"Hey Jarvis\""
+LIVE_WHY = "said in Atlas Live - your setting gives Live the same caution as \"Hey Jarvis\""
 #: And for a Live session started by voice ("Hey Jarvis, let's talk"), which
 #: "Only trust the talk button" treats like "Hey Jarvis" (jarvis_live.
 #: VOICE_START_TRUSTED_LIKE_BUTTON).
-LIVE_VOICE_WHY = ("said in Jarvis Live started by \"Hey Jarvis\" - your setting only trusts "
+LIVE_VOICE_WHY = ("said in Atlas Live started by \"Hey Jarvis\" - your setting only trusts "
                   "the talk button")
 
 

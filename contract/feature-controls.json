@@ -240,7 +240,7 @@
       "name": "Jarvis reads its answers aloud",
       "group": "Talking",
       "surface": "both",
-      "where": "On by default: a question asked by voice, or in Jarvis Live, gets a spoken answer; an answer to a typed question stays silent. PC: Settings, The big HUD window, \"Read replies out loud\" turns the automatic reading off and back on. Phone: there is no Settings row for it - the phone reads an answer aloud when you tap Read out loud on it, and its own setting for reading remembered answers aloud is changed by chat: say \"stop reading remembered answers out loud\", and \"read everything out loud\" turns it back on. The speaker beside a finished answer, and Read out loud in its menu, read that one answer again; the same card's \"Read-aloud buttons on answers\" adds those speakers on the PC. An answer that used a sensitive saved fact stays on screen. No card is raised, and no model can change this switch.",
+      "where": "On by default: a question asked by voice, or in Atlas Live, gets a spoken answer; an answer to a typed question stays silent. PC: Settings, The big HUD window, \"Read replies out loud\" turns the automatic reading off and back on. Phone: there is no Settings row for it - the phone reads an answer aloud when you tap Read out loud on it, and its own setting for reading remembered answers aloud is changed by chat: say \"stop reading remembered answers out loud\", and \"read everything out loud\" turns it back on. The speaker beside a finished answer, and Read out loud in its menu, read that one answer again; the same card's \"Read-aloud buttons on answers\" adds those speakers on the PC. An answer that used a sensitive saved fact stays on screen. No card is raised, and no model can change this switch.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -716,15 +716,15 @@
     },
     {
       "id": "interrupt",
-      "name": "Interrupt Jarvis while it talks",
+      "name": "Interrupt Atlas while it talks",
       "group": "Talking",
       "surface": "both",
       "where": "Settings, Voice - the one interrupt setting: by voice, by tap only, or not at all.",
       "control": {
         "type": "refused",
         "setting_keys": [],
-        "turn_on": "turn on Interrupt Jarvis while it talks",
-        "turn_off": "turn off Interrupt Jarvis while it talks",
+        "turn_on": "turn on Interrupt Atlas while it talks",
+        "turn_off": "turn off Interrupt Atlas while it talks",
         "adjust": [],
         "intent": "feature_switch_refused"
       },
@@ -733,7 +733,7 @@
         "location": "Settings > voice",
         "search": [
           "voice",
-          "Interrupt Jarvis while it talks"
+          "Interrupt Atlas while it talks"
         ],
         "found": true
       },
@@ -751,7 +751,7 @@
       "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
       "label": "Command-Only (Runs When You Ask — No Switch Needed)",
       "label_evidence": {
-        "example_phrase": "turn on Interrupt Jarvis while it talks",
+        "example_phrase": "turn on Interrupt Atlas while it talks",
         "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
       },
       "command": {
@@ -769,15 +769,15 @@
     },
     {
       "id": "live",
-      "name": "Jarvis Live",
+      "name": "Atlas Live",
       "group": "Talking",
       "surface": "both",
       "where": "Press Start Live in the Jarvis bar, or say \"Hey Jarvis, let's talk\". On the phone, Live on Home or the Quick Settings tile. A PC hotkey can start and end it (asked for once, off until you pick one).",
       "control": {
         "type": "refused",
         "setting_keys": [],
-        "turn_on": "turn on Jarvis Live",
-        "turn_off": "turn off Jarvis Live",
+        "turn_on": "turn on Atlas Live",
+        "turn_off": "turn off Atlas Live",
         "adjust": [],
         "intent": "feature_switch_refused"
       },
@@ -785,7 +785,7 @@
         "section": null,
         "location": "Press Start Live in the Jarvis bar, or say \"Hey Jarvis, let's talk\".",
         "search": [
-          "Jarvis Live"
+          "Atlas Live"
         ],
         "found": true
       },
@@ -793,16 +793,16 @@
         "section": null,
         "location": "Press Start Live in the Jarvis bar, or say \"Hey Jarvis, let's talk\".",
         "search": [
-          "jarvis live"
+          "atlas live"
         ],
-        "found": false
+        "found": true
       },
       "status": "not-a-setting",
       "owner": "none-needed",
       "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
       "label": "Command-Only (Runs When You Ask — No Switch Needed)",
       "label_evidence": {
-        "example_phrase": "turn on Jarvis Live",
+        "example_phrase": "turn on Atlas Live",
         "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
       },
       "command": {
@@ -2948,7 +2948,7 @@
       "name": "Show Jarvis the camera in Live",
       "group": "Screen and pictures",
       "surface": "phone",
-      "where": "Nothing to press yet - inside Jarvis Live the phone says showing it from the phone comes in a later update.",
+      "where": "Nothing to press yet - inside Atlas Live the phone says showing it from the phone comes in a later update.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -2959,7 +2959,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "Nothing to press yet - inside Jarvis Live the phone says showing it from the phone comes in a later update.",
+        "location": "Nothing to press yet - inside Atlas Live the phone says showing it from the phone comes in a later update.",
         "search": [
           "Show Jarvis the camera in Live"
         ],
@@ -2967,7 +2967,7 @@
       },
       "phone": {
         "section": null,
-        "location": "Nothing to press yet - inside Jarvis Live the phone says showing it from the phone comes in a later update.",
+        "location": "Nothing to press yet - inside Atlas Live the phone says showing it from the phone comes in a later update.",
         "search": [
           "show jarvis the camera in live"
         ],
@@ -9227,7 +9227,7 @@
       "name": "Stop everything",
       "group": "Safety",
       "surface": "both",
-      "where": "Press Alt+Shift+X on the PC. On the phone, the Stop button in Jarvis Live.",
+      "where": "Press Alt+Shift+X on the PC. On the phone, the Stop button in Atlas Live.",
       "control": {
         "type": "refused",
         "setting_keys": [],

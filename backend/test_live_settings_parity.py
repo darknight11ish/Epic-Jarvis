@@ -57,7 +57,7 @@ WHAT THIS SUITE PROVES, headless (no model, no network, no real card decision):
      before.
 
   7. LP-3, THE FALSE DENIAL. "Can you change your own settings by voice through
-     Jarvis Live?" is answered deterministically: yes, the same sentence, the
+     Atlas Live?" is answered deterministically: yes, the same sentence, the
      same card, the same effect; some settings are PC-only and their card is
      tapped, never said.
 
@@ -139,7 +139,7 @@ import jarvis_settings_registry as R  # noqa: E402
 #      do not change during a test run.
 #
 # Neither read is what this suite tests: it tests that a setting changed by
-# TYPING changes the same way through Jarvis Live, door for door. So the two
+# TYPING changes the same way through Atlas Live, door for door. So the two
 # static reads are cached for the process, and ONE check at the end
 # (`t_zzz_the_static_read_cache_is_behaviour_preserving`) proves the cache
 # changed speed and nothing else: every hardware answer is checked for the real
@@ -234,7 +234,7 @@ def skip(why):
 
 
 def body(text, live):
-    """The exact request shape: typed chat, and the marks Jarvis Live sends."""
+    """The exact request shape: typed chat, and the marks Atlas Live sends."""
     msg = {"role": "user", "content": text, "provenance": "voice"}
     if live:
         msg["live"] = True
@@ -423,7 +423,7 @@ def t_every_choice_changes_the_same_way_in_both_doors():
 # ------------------------------------------------------- 3. the one number row
 
 def t_the_one_number_setting_changes_the_same_way_in_both_doors():
-    """How long Jarvis Live waits: the same writer, the same seconds, one file."""
+    """How long Atlas Live waits: the same writer, the same seconds, one file."""
     if not R.NUMBER_SETTINGS:
         skip("this backend has no number setting")
         return
@@ -699,7 +699,7 @@ def t_the_typed_sentences_still_resolve_exactly_as_before():
 
 # ------------------------------------------------------------ 7. the LP-3 answer
 
-LIVE_QUESTION = "Can you change your own settings by voice through Jarvis Live?"
+LIVE_QUESTION = "Can you change your own settings by voice through Atlas Live?"
 
 
 def t_the_self_answer_says_yes_plainly():
@@ -720,7 +720,7 @@ def t_the_self_answer_says_yes_plainly():
     low = reply.lower()
     for want, why in (
             ("yes", "it says yes"),
-            ("jarvis live", "it names Jarvis Live"),
+            ("atlas live", "it names Atlas Live"),
             ("same", "it says the change is the same as typing"),
             ("card", "it names the approval card"),
             ("pc-only", "it says some settings are PC-only"),

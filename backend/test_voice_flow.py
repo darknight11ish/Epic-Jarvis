@@ -1,4 +1,4 @@
-"""Interrupting Jarvis by talking, the delay in numbers, and "One moment."
+"""Interrupting Atlas by talking, the delay in numbers, and "One moment."
 (jarvis_voice_flow.py, voice-flow.patch - the owner's three decisions of
 2026-09-24).
 

@@ -44,7 +44,7 @@ await check("where Jarvis reads from: the pairs above the line", async () => {
 });
 
 await check("Continue is refused while Live is on here, in the phone's words", async () => {
-  assert.equal(CH.CONTINUE_LIVE, "Jarvis Live is on here. End Live first, then continue the chat.");
+  assert.equal(CH.CONTINUE_LIVE, "Atlas Live is on here. End Live first, then continue the chat.");
   assert.match(await (await import("node:fs/promises")).readFile(new URL("../src/main.js", import.meta.url), "utf8"),
     /if \(!moved && liveOnHere\(\)\) \{[\s\S]{0,300}CONTINUE_LIVE/);
 });

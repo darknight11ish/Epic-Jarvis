@@ -107,7 +107,7 @@ SENT_BY_THE_BACKEND = {
     "ui": "a screen-layout command is waiting for an app - produced by backend/jarvis_ui_layout.py (`publish(\"ui\", {\"changed\": True})`, JARVIS-API screens by chat); hud-chat-layout.js re-reads `GET /api/ui/commands?device=desktop` on it.",
     "devices": "a device was paired or removed (devices.js re-reads the list on it).",
     "step": "one chat turn's own progress line, fanned out on this same bus (main.js `toolWatch`).",
-    "live": "Jarvis Live started or ended on the phone (main.js takes the phone's session from it).",
+    "live": "Atlas Live started or ended on the phone (main.js takes the phone's session from it).",
     "voices": "the voice list or a custom-voice card changed (voice-panel.js re-reads it).",
     "ring_phone": "the PC was asked to ring the phone (its producer is `EVENT` in the backend's own jarvis_find_phone.py, which this check does not read; the desktop ignores the event on purpose and the PHONE rings on its alarm channel - net/FindPhone.kt's EVENT is the other end, and tools/check_event_names.py now reads it, 2026-10-14).",
     "antislop": "the Anti-Slop filter changed anywhere - chat, the desktop card or another phone (produced by backend/jarvis_antislop.py's `_publish`, JARVIS-API section 159; src/antislop-settings.js re-reads on it and net/Antislop.kt's EVENT is the phone's end, 2026-10-28).",

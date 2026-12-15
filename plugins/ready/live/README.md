@@ -1,6 +1,6 @@
 # live
 
-Jarvis Live: a back-and-forth voice conversation the owner starts and stops, with no "hey Jarvis" between turns.
+Atlas Live: a back-and-forth voice conversation the owner starts and stops, with no "hey Jarvis" between turns.
 
 **Drop-in.** Nothing about `jarvis_hud.py` changes to add this. Copy
 this folder into the backend's `jarvis_plugins\` folder (or run

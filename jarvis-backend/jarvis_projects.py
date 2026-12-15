@@ -3999,7 +3999,7 @@ _WHEN_TAIL = re.compile(r"\s+(today|this morning|this afternoon|this evening|ton
                         r"|just now|yesterday)$")
 _NAME = r"(?P<name>[a-z][a-z' -]{0,38}[a-z]|[a-z])"
 _OWN = r"(?:(?:my|the|our)\s+)?"
-_LEAD = re.compile(r"^(?:(?:hey|hi|ok|okay)\s+jarvis\b[\s,]*|jarvis\b[\s,]*|please\s+)+")
+_LEAD = re.compile(r"^(?:(?:hey|hi|ok|okay)\s+(?:jarvis|atlas)\b[\s,]*|(?:jarvis|atlas)\b[\s,]*|please\s+)+")
 
 _LOG_PATTERNS = [
     # 0: "log 5 km run", "log 5 km for my run", "log 72.5 kg weight", "log 30 pages"
@@ -4025,7 +4025,7 @@ def _tidy(text) -> str:
     t = re.sub(r"\s+", " ", t)
     t = _LEAD.sub("", t).strip()
     t = re.sub(r"[\s.!?,]+$", "", t)
-    t = re.sub(r"(?:[\s,]+(?:please|thanks|thank you|jarvis))+$", "", t).strip()
+    t = re.sub(r"(?:[\s,]+(?:please|thanks|thank you|(?:jarvis|atlas)))+$", "", t).strip()
     return t
 
 

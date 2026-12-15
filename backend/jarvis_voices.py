@@ -955,7 +955,7 @@ def _recheck_saved_blend(kind: str) -> None:
 # chosen voice untouched: it only makes a sound for the app that asked, like
 # an animal's "Try it" (below), so it is not a way out of this PC and is not
 # held on a stale link. What the apps do around it - never over Jarvis, not
-# while the talk button, "hey Jarvis" or Jarvis Live has the microphone, only
+# while the talk button, "hey Jarvis" or Atlas Live has the microphone, only
 # in an unlocked app - is the apps' own, exactly as for "Try it".
 #
 # One at a time (the same lock "Try it" uses: the sound is made on the

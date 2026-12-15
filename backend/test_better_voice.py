@@ -416,7 +416,7 @@ def t_vad_choice():
         cfg["vad_version"] = "v9"
         c = S.vad_choice()
         check("an unknown version: v4, and it says so", c["in_use"] == "v4"
-              and "not one Jarvis knows" in c["note"], c)
+              and "not one Atlas knows" in c["note"], c)
         cfg["vad_model"] = "C:/my/vad.onnx"
         c = S.vad_choice()
         check("an explicit vad_model path still wins, as it always has",

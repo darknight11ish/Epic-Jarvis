@@ -6,7 +6,7 @@ speakers beside answers, 2026-10-27) added a per-answer button and said, in its
 own words, that it "does not turn read-aloud on or off". The owner asked for a
 real one: a Settings switch named "read replies out loud", ON by default so
 nothing he hears today changes, and OFF at once - by the switch, or by saying
-"stop reading your replies out loud" in chat or Jarvis Live.
+"stop reading your replies out loud" in chat or Atlas Live.
 
 WHAT OFF DOES, AND WHAT IT DOES NOT. OFF stops the HUD page's AUTOMATIC
 speaking of finished answers. It does not remove the per-answer speaker icons
@@ -85,11 +85,11 @@ ALREADY_OFF = "Read replies out loud is already off. Nothing was changed."
 #: device connects: a connection is not the owner's permission. The honest
 #: answer says so and points at the REAL control, which is on the phone.
 PHONE_CONNECT_REFUSAL = (
-    "I cannot do that, and nothing was changed. Jarvis never turns a privacy "
+    "I cannot do that, and nothing was changed. Atlas never turns a privacy "
     "setting on when a device connects - a connection is not your permission. "
     "Reading remembered answers aloud is the phone's own choice: on the phone, "
-    "open Settings, Voice, and turn on \"Read out answers that use what Jarvis "
-    "remembers\". It is off by default and stays the way you set it, whether "
+    "open Settings, Voice, and turn on \"Read out answers that use what Atlas "
+    "remembers\". It is on by default and stays the way you set it, whether "
     "the phone is connected or not.")
 
 

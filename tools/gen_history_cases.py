@@ -57,7 +57,7 @@ WORDS = {
                  "chatbot": "Chat with an AI", "compare": "Comparison"},
     "kind_title": {
         "chat": "",
-        "live": "A Jarvis Live session: its words and times, never the sound.",
+        "live": "A Atlas Live session: its words and times, never the sound.",
         "support": "The record of a customer-support chat Jarvis had for you. Read-only.",
         "chatbot": ("A conversation Jarvis had with another AI for you. Its replies are "
                     "outside text: never learned from, never read aloud. Read-only."),
@@ -114,7 +114,7 @@ WORDS = {
     "continued_history_stuck": ("Chat history cannot keep anything right now, so new messages in "
                                 "this chat will not be kept."),
     "continue_busy": "Wait for the answer to finish, then continue the chat.",
-    "continue_live": "Jarvis Live is on here. End Live first, then continue the chat.",
+    "continue_live": "Atlas Live is on here. End Live first, then continue the chat.",
     "copy": "Copy",
     "copy_title": "Copy this answer.",
     "copied": "Copied.",

@@ -13,7 +13,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Which microphone Jarvis Live records from, and what the phone's audio mode
+ * Which microphone Atlas Live records from, and what the phone's audio mode
  * has to be - decided and tested WITHOUT a car.
  *
  * The owner's report of 2026-11-02: *"when I am using jarvis live in my car and
@@ -60,7 +60,7 @@ class LiveAudioRouteTest {
         assertFalse(listening.mediaOnly)
         assertEquals(LiveExtras.MIC_PHONE, listening.words)
 
-        // While Jarvis talks: the echo-cancelled path, and the Speaker owns
+        // While Atlas talks: the echo-cancelled path, and the Speaker owns
         // the audio mode (it did before this change, and still does).
         val replying = LiveAudioRoute.decide(phoneOnly().copy(speaking = true))
         assertEquals(LiveAudioRoute.SRC_VOICE_COMMUNICATION, replying.source)

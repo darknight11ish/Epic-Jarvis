@@ -11,7 +11,7 @@ import org.junit.Test
 
 /**
  * The wiring pins for the owner's setting of 2026-11-05 (the phone may read
- * out an answer that uses what Jarvis remembers). It is ON by default since
+ * out an answer that uses what Atlas remembers). It is ON by default since
  * the owner's decision of 2026-11-07, it covers every voice answer on this
  * phone, and the PC now has its own separate read-aloud switch (Wave 9).
  *
@@ -29,7 +29,7 @@ import org.junit.Test
  *    presses the mic, do not re-read it later. So `MainActivity.beginVoice`
  *    must read it, hand it to `VoiceSession.begin`, and `VoiceSession` must
  *    not ask Android anything about the keyguard at all.
- *  - **the setting cannot reach "hey Jarvis" or Jarvis Live.** It applies only
+ *  - **the setting cannot reach "hey Jarvis" or Atlas Live.** It applies only
  *    when the request's `source` is `push_to_talk` AND the PC's own reply says
  *    `mode: "quick_message"` - the one clip that runs no voice check. Both are
  *    pinned in one expression, so removing either half fails here.
@@ -185,7 +185,7 @@ class MemoryAloudWiringTest {
         assertFalse(com.jarvis.client.voice.CardVoice.isCardLine(PrivateAloud.ON_SCREEN))
         assertEquals(PrivateAloud.MEMORY_ON_SCREEN, PrivateAloud.refusalLine(PrivateAloud.Refusal.MEMORY))
         assertEquals(PrivateAloud.ON_SCREEN, PrivateAloud.refusalLine(PrivateAloud.Refusal.TOOL))
-        assertEquals(MemoryAloud.NAME, "Read out answers that use what Jarvis remembers")
+        assertEquals(MemoryAloud.NAME, "Read out answers that use what Atlas remembers")
     }
 
     @Test

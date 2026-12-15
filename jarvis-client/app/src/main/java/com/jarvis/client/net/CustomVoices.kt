@@ -655,7 +655,7 @@ object CustomVoices {
     /** The button on each voice. */
     const val HEAR_LABEL = "Hear it"
 
-    /** Refused: Jarvis is talking, or listening to the owner, or Jarvis Live has the microphone. */
+    /** Refused: Jarvis is talking, or listening to the owner, or Atlas Live has the microphone. */
     const val HEAR_BUSY = "Jarvis is busy talking or listening. Try again in a moment."
 
     /** Refused: App lock would ask again (the button is out of reach then; belt and braces). */

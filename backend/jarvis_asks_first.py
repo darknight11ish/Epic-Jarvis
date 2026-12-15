@@ -1789,7 +1789,7 @@ GROUPS = (
                                       "second_card_combined_enable", "second_card_third_assign",
                                       "chat_card_pin",
                                       "screen_picture_enable", "big_model_enable"]),
-    # Jarvis Live (the owner's decision of 2026-09-28; jarvis_live.py): the
+    # Atlas Live (the owner's decision of 2026-09-28; jarvis_live.py): the
     # page promises every action, and starting Live is one (the review of
     # 2026-09-28). Decided in the code: no card, ever.
     ("Talking with Jarvis", ["fixed:live", "fixed:screen",
@@ -1952,7 +1952,7 @@ FIXED = {
                     "from chat deletes a goal or a progress line."),
     # The plug-in programs (jarvis_mcp.py): a program someone else wrote,
     # running as the owner - every use asks, in code, whatever the file says.
-    "fixed:live": ("Start Jarvis Live (a back-and-forth voice conversation)", SAYS_NO_CARD,
+    "fixed:live": ("Start Atlas Live (a back-and-forth voice conversation)", SAYS_NO_CARD,
                    "Your own tap or words (\"Hey Jarvis, let's talk\"). Your voice is checked "
                    "once per Live session and not again on each sentence; ending Live ends "
                    "that trust. A card that comes up during Live still waits for your tap. "
