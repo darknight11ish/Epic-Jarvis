@@ -4411,7 +4411,7 @@ def _kokoro_generate(engine, text: str, sid: int, speed: float):
 
 def tts_speed(voices_module=None) -> float:
     """How fast the built-in voice speaks: the owner's speaking-speed setting
-    (jarvis_voices.speed(), both apps' "How fast Jarvis speaks") - times the
+    (jarvis_voices.speed(), both apps' "How fast Atlas speaks") - times the
     animal's own pace while "Voice follows the face" speaks for an animal
     face (jarvis_voices.builtin_voice()) - or, with an older
     jarvis_voices.py, or none, `[voice] tts_speed`, as before."""
