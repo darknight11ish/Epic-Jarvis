@@ -2361,6 +2361,7 @@ $SHIPPED = @(
     'jarvis_local_http.py'       # HTTP to this PC's own services (Ollama, Joplin, the second card) never through a proxy
     'jarvis_child_env.py'        # what the second Ollama and colibri inherit: an allowlist, so no token or key goes with them
     'jarvis_price_sources.py'    # price radar F2: local SearXNG price mentions + dual-persona steering probe (no route yet)
+    'jarvis_price_watch.py'      # "track the price of X" (2026-12-15): one product, several shops, a price history, one alert per drop; a "tell me when" source, one card per watch
     'jarvis_voices.py'           # voices.patch: custom voices (ZipVoice on the processor); jarvis_speech.say() asks it first
     'jarvis_f5_worker.py'        # the better voice (F5-TTS) as its own program on the second card; jarvis_voices.py starts it
     'jarvis_voicestudio.py'      # the VoiceStudio sidecar CLIENT: HTTP to 127.0.0.1:11439 only, stdlib plus this repository's proxy-free opener. No AGPL code, no route, no import of its program, no weights; OFF by default ([voicestudio] enabled = false) and nothing calls it yet - the speaking voice is the next slice. docs/VOICESTUDIO.md

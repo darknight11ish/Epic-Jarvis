@@ -404,6 +404,9 @@ _JOB_CAN_NEED = frozenset({
     "note_append", "note_create", "note_customize", "note_format", "note_insert",
     "note_make", "note_move", "note_rename", "note_replace", "note_tag",
     "template_create", "template_save",
+    # "track the price of X" / "add <url> to X" raise a card; "stop tracking X"
+    # does not (jarvis_price_watch.py, 2026-12-15).
+    "price_watch",
 })
 #: Intents that ask their own card only in a repeating form. `reminder_set` and
 #: `alarm_set` are deliberately NOT here: their repeating form is

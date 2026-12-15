@@ -3182,6 +3182,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- "track the price of X" (jarvis_price_watch.py, 2026-12-15) -------------
+    # Before "tell me when": a product watch is a "tell me when" of its own
+    # source, and its sentences never start with "tell me".
+    got = _price_watch(s, text)
+    if got is not None:
+        return got
+
     # --- "tell me when ..." (jarvis_tellme.py) ------------------------------------------
     got = _tellme(s, text, now)
     if got is not None:
@@ -7078,6 +7085,32 @@ def _repo_events_words(events: list) -> str:
     if len(got) == 1:
         return got[0]
     return ", ".join(got[:-1]) + " and " + got[-1]
+
+
+def _price_watch(s: str, original) -> Optional[Intent]:
+    """"track the price of X at <url>", "add <url> to X", "how's the price of
+    X", "stop tracking X", "list my price watches" - the grammar is the
+    module's own (jarvis_price_watch.match); this is only the hook."""
+    try:
+        import jarvis_price_watch as PW
+        f = PW.match(s, str(original or ""))
+    except Exception:
+        return None
+    if f is None:
+        return None
+    return Intent("price_watch_read" if f["do"] in ("list", "status") else "price_watch", f)
+
+
+def _run_price_watch(intent: Intent, sched) -> Optional[Result]:
+    try:
+        import jarvis_price_watch as PW
+        got = PW.chat(intent.f, sched)
+    except Exception as exc:
+        return Result(f"The price watch could not answer ({type(exc).__name__}).", intent.name)
+    if got is None:
+        return None
+    reply, ids, private = got
+    return Result(reply, intent.name, list(ids), private=private)
 
 
 def _run_tellme(intent: Intent, sched, now: float, conversation=None) -> Result:
@@ -44519,6 +44552,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_lockdown(intent, peer, local)
     if n.startswith("screen_"):
         return _run_screen(intent, peer, local)
+    if n.startswith("price_watch"):
+        return _run_price_watch(intent, sched)
     if n.startswith("tellme_"):
         return _run_tellme(intent, sched, now, conversation)
     if n.startswith("repo_watch"):
@@ -45134,6 +45169,9 @@ READ_ONLY_INTENTS = frozenset({
     # The playbook list reads the notebook; "playbook_change" writes, so it is
     # absent on purpose.
     "playbook",
+    # "how's the price of X" / "list my price watches" read the price history
+    # and the list; "price_watch" (set up, add, stop) writes, so it is absent.
+    "price_watch_read",
     # The two Wave-9 fixed refusals (2026-11-07): the phone-connect trap's
     # answer and the cloud switch's read-only rule question write nothing, so
     # they may not take away what "cancel that" would undo.
