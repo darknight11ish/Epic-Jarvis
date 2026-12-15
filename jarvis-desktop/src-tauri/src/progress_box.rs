@@ -6,6 +6,23 @@
 //! or note text) and pushes it to the box's page. The page calls nothing but
 //! the theme read. The on/off switch is this computer's own, kept in
 //! `progress-box.json`.
+//!
+//! WHEN THE BOX SHOWS (2026-12-14, the owner: "the atlas background job window
+//! even when blank remains open in the bottom right corner even though nothing
+//! is running"). Two things kept it up with nothing going on:
+//!   * a job the PC's own queue still calls "running" but that has not reported
+//!     in for longer than the queue allows - backend `_job_items` flags it
+//!     `stuck` - kept the list non-empty for as long as the row stayed, which
+//!     has been weeks. A job that may be stuck is not work going on, so on its
+//!     own it no longer keeps the box up. It is still listed when the box shows
+//!     for something else, and Work still lists it with its Cancel.
+//!   * a freshly built box was shown BEFORE its page was listening, so its first
+//!     two seconds were an empty frame. The list is now sent before the box is
+//!     shown, and the page has words of its own until the list arrives.
+//!
+//! Three ways to show it, from the two switches this computer keeps:
+//! off (never), on (only while Atlas is working - the default), and on with
+//! "keep it on screen" (always, saying "Nothing is running right now" when idle).
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -36,11 +53,63 @@ fn read_on(raw: Option<&str>) -> bool {
         .unwrap_or(true)
 }
 
-fn is_on(app: &AppHandle) -> bool {
-    let raw = prefs_path(app)
+/// "Keep it on screen when nothing is running": off unless the file plainly
+/// says on. Off is the owner's default - the box shows only while working.
+fn read_always(raw: Option<&str>) -> bool {
+    raw.and_then(|r| serde_json::from_str::<Value>(r).ok())
+        .and_then(|v| v.get("always").and_then(Value::as_bool))
+        .unwrap_or(false)
+}
+
+fn read_raw(app: &AppHandle) -> Option<String> {
+    prefs_path(app)
         .ok()
-        .and_then(|p| std::fs::read_to_string(p).ok());
-    read_on(raw.as_deref())
+        .and_then(|p| std::fs::read_to_string(p).ok())
+}
+
+fn is_on(app: &AppHandle) -> bool {
+    read_on(read_raw(app).as_deref())
+}
+
+fn is_always(app: &AppHandle) -> bool {
+    read_always(read_raw(app).as_deref())
+}
+
+/// Saves both switches together, so changing one never resets the other.
+fn save(app: &AppHandle, on: bool, always: bool) -> Result<(), String> {
+    let path = prefs_path(app)?;
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|e| format!("unable to create {}: {e}", parent.display()))?;
+    }
+    std::fs::write(
+        &path,
+        serde_json::json!({ "on": on, "always": always }).to_string(),
+    )
+    .map_err(|e| format!("unable to save the progress box switch: {e}"))
+}
+
+/// True when an item is real work going on: anything but a job the PC itself
+/// says may be stuck (backend `_job_items` sets `stuck` once a running job has
+/// been silent past the queue's own limit).
+fn is_active(item: &Value) -> bool {
+    item.get("stuck").and_then(Value::as_bool) != Some(true)
+}
+
+/// What the box does this beat: `None` hides it, `Some(list)` shows that list.
+///
+/// * off: never shown;
+/// * on (the default): shown only while at least one item is real work - a
+///   list of nothing but possibly-stuck jobs is not work going on;
+/// * on and "keep it on screen": always shown, even with an empty list.
+pub fn decide(work: &[Value], on: bool, always: bool) -> Option<Vec<Value>> {
+    if !on {
+        return None;
+    }
+    if always || work.iter().any(is_active) {
+        return Some(work.to_vec());
+    }
+    None
 }
 
 /// The items to show: `now` from the PC's answer, empty when there is none.
@@ -68,17 +137,23 @@ pub fn get_progress_box(app: AppHandle) -> bool {
 
 #[tauri::command]
 pub fn set_progress_box(app: AppHandle, on: bool) -> Result<bool, String> {
-    let path = prefs_path(&app)?;
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)
-            .map_err(|e| format!("unable to create {}: {e}", parent.display()))?;
-    }
-    std::fs::write(&path, serde_json::json!({ "on": on }).to_string())
-        .map_err(|e| format!("unable to save the progress box switch: {e}"))?;
+    save(&app, on, is_always(&app))?;
     if !on {
         hide(&app);
     }
     Ok(on)
+}
+
+/// "Keep it on screen when nothing is running" - off to start.
+#[tauri::command]
+pub fn get_progress_box_always(app: AppHandle) -> bool {
+    is_always(&app)
+}
+
+#[tauri::command]
+pub fn set_progress_box_always(app: AppHandle, always: bool) -> Result<bool, String> {
+    save(&app, is_on(&app), always)?;
+    Ok(always)
 }
 
 async fn read_now(app: &AppHandle) -> Option<Vec<Value>> {
@@ -147,16 +222,25 @@ pub fn spawn(app: AppHandle) {
             // decides whether the box is drawn.
             let all = read_now(&app).await.unwrap_or_default();
             crate::emit_quickbar(&app, crate::events::PRESET_LOADING, preset_item(&all));
-            let work = if is_on(&app) { all } else { Vec::new() };
-            let wait = if work.is_empty() {
-                hide(&app);
-                IDLE_EVERY
-            } else {
-                if let Err(why) = show(&app) {
-                    eprintln!("[progress] {why}");
+            let wait = match decide(&all, is_on(&app), is_always(&app)) {
+                None => {
+                    hide(&app);
+                    IDLE_EVERY
                 }
-                let _ = app.emit_to(BOX_LABEL, "progress-box", &work);
-                BUSY_EVERY
+                Some(work) => {
+                    // The list goes FIRST, then the box: a box shown before its
+                    // words arrive is the empty frame the owner saw.
+                    let _ = app.emit_to(BOX_LABEL, "progress-box", &work);
+                    if let Err(why) = show(&app) {
+                        eprintln!("[progress] {why}");
+                    }
+                    let _ = app.emit_to(BOX_LABEL, "progress-box", &work);
+                    if work.iter().any(is_active) {
+                        BUSY_EVERY
+                    } else {
+                        IDLE_EVERY
+                    }
+                }
             };
             tokio::time::sleep(wait).await;
         }
@@ -184,6 +268,48 @@ mod tests {
         assert_eq!(preset_item(&list)["kind"], "preset");
         assert!(preset_item(&list[..1]).is_null());
         assert!(preset_item(&[]).is_null());
+    }
+
+    #[test]
+    fn keep_on_screen_is_off_unless_the_file_says_on() {
+        assert!(!read_always(None));
+        assert!(!read_always(Some("not json")));
+        assert!(!read_always(Some(r#"{"on":true}"#)));
+        assert!(read_always(Some(r#"{"on":true,"always":true}"#)));
+    }
+
+    #[test]
+    fn the_box_shows_only_while_something_is_really_running() {
+        let working = vec![json!({"kind": "job", "title": "Checking GitHub for news"})];
+        let stuck = vec![json!({"kind": "job", "title": "A background job", "stuck": true})];
+        // The default (on, not always): an empty list hides it ...
+        assert!(decide(&[], true, false).is_none());
+        // ... and so does a list of nothing but possibly-stuck jobs (2026-12-14).
+        assert!(decide(&stuck, true, false).is_none());
+        // Real work shows it, with the stuck job still listed beside it.
+        let mixed = vec![working[0].clone(), stuck[0].clone()];
+        assert_eq!(decide(&mixed, true, false).map(|l| l.len()), Some(2));
+        assert_eq!(decide(&working, true, false).map(|l| l.len()), Some(1));
+    }
+
+    #[test]
+    fn off_never_shows_and_always_shows_even_when_idle() {
+        let working = vec![json!({"kind": "job", "title": "x"})];
+        assert!(decide(&working, false, true).is_none());
+        assert!(decide(&working, false, false).is_none());
+        assert_eq!(decide(&[], true, true), Some(Vec::new()));
+    }
+
+    #[test]
+    fn the_list_is_sent_before_the_box_is_shown() {
+        let src = include_str!("progress_box.rs");
+        let body = &src[src.find("Some(work) => {").expect("the show arm")..];
+        let emit = body.find("emit_to(BOX_LABEL").expect("an emit");
+        let show = body.find("show(&app)").expect("a show");
+        assert!(
+            emit < show,
+            "the list must reach the page before the box shows"
+        );
     }
 
     #[test]
