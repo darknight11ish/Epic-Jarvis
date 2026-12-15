@@ -13,7 +13,7 @@
     "build:debug": "tauri build --debug",
     "bundle:msi": "tauri build --bundles msi",
     "bundle:nsis": "tauri build --bundles nsis",
-    "icons": "python3 scripts/make-icons.py",
+    "icons": "python3 ../tools/make_app_icons.py",
     "info": "tauri info",
     "fmt": "cd src-tauri && cargo fmt",
     "lint": "cd src-tauri && cargo clippy --all-targets -- -D warnings",
