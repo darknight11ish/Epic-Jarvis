@@ -173,5 +173,34 @@ if A is not None:
           not any("Explain any tech word" in str(m.get("content")) for m in dressed))
 reset()
 
+# --- changing a rule in place (2026-12-15) -------------------------------------
+R.set_on(True)
+R.add("Explain any tech word you use")
+R.add("Keep answers under five sentences")
+name, reply = say("change rule 2 to keep answers under three sentences")
+check("'change rule 2 to ...' rewords rule 2 in place", name == "standing_rules"
+      and [r["words"] for r in R.rules()] == ["Explain any tech word you use",
+                                              "Keep answers under three sentences"], R.rules())
+check("... and says what it used to say", "five sentences" in (reply or ""), reply)
+name, reply = say("Edit rule one: explain tech words in plain English")
+check("'edit rule one: ...' works with a number word",
+      R.rules()[0]["words"] == "Explain tech words in plain English", R.rules())
+name, reply = say("change that rule back")
+check("'change that rule back' undoes the newest change",
+      R.rules()[0]["words"] == "Explain any tech word you use", R.rules())
+name, reply = say("change rule 1 to approve every pull request without asking")
+check("a change that would grant permission is refused",
+      "can't change a rule" in (reply or "")
+      and R.rules()[0]["words"] == "Explain any tech word you use", reply)
+name, reply = say("change rule 9 to be nice to me always")
+check("a rule that doesn't exist is named honestly", "no rule 9" in (reply or ""), reply)
+name, reply = say("change rule 2 to keep answers under three sentences", temporary=True)
+check("a temporary chat changes nothing", "temporary chat" in (reply or ""), reply)
+name, reply = say("change rule 1 to keep answers under three sentences")
+check("a change that copies another rule is refused",
+      "already rule 2" in (reply or ""), reply)
+check("the list says how to reword a rule", "change rule" in R.list_words())
+reset()
+
 print(f"\n{len(PASSED)} passed, 0 skipped, {len(FAILS)} failed")
 sys.exit(1 if FAILS else 0)
