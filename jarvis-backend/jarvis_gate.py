@@ -4456,3 +4456,13 @@ _REPLACES_ACTIONS = _REPLACES_ACTIONS | {
 _REPLACES_KINDS.update({
     "tool_update_undo": "replaces_code_or_state",
 })
+
+# --------------------------------------------------------------------------
+#   Overnight research (jarvis_overnight.py, 2026-12-15)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + the repair tool,
+# never a new patch). ONE card per question, raised when the owner asks; its yes
+# is the one capability frozen onto that night's job.
+_RISK.update({
+    "overnight_research": ("no", "outbound", "makes this PC send the search words printed on the card to your chosen web search provider tonight, unattended, for one research question; only those words leave this PC (no memory, email, files or chat), the provider sees them and the internet address of this PC, and it cannot be taken back; no page is opened, and the AI model on this PC writes the answer for the morning"),
+})

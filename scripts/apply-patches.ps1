@@ -3451,6 +3451,7 @@ $SHIPPED = @(
     'jarvis_workout.py'          # workout coach: your own training style, kept on this PC, never learned (2026-12-12)
     'jarvis_standing_rules.py'   # standing rules: from now on rules in the owner's own words, listed and removed by chat, how to answer only (2026-12-14)
     'jarvis_habit_offers.py'     # habit offers: a follow-up the owner keeps repeating becomes an offer to make it a default, nothing changes without his yes (2026-12-14)
+    'jarvis_overnight.py'        # overnight research: ask tonight behind one card, the searches run before standby, read the answer in the morning (2026-12-15)
     'jarvis_homework.py'         # the homework loop: the routing replay, the honest explanation, the merge gate that names the seven checks
     'jarvis_code_box.py'         # the locked box code Atlas writes runs in: only the task's folder, no network, no extra powers (the owner's choice of 2026-12-14); Android app builds use it when it is ready
     'jarvis_bench.py'

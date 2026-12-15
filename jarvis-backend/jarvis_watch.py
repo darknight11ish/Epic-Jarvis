@@ -778,6 +778,14 @@ def register_job() -> bool:
         jarvis_jobs.register("watch_repos", repo_handler)
     except Exception:
         pass
+    # OVERNIGHT RESEARCH'S BODY (2026-12-15), the same one start-up call, so a
+    # job queued last night still has its body after a restart. Registering
+    # starts nothing; each job was created by the owner's yes on its own card.
+    try:
+        import jarvis_overnight
+        jarvis_overnight.register_job()
+    except Exception:
+        pass
     # The repeating half: the scheduler's own kind for this watcher, so the
     # job that keeps checking is created by `add_repeat` - the same call the
     # older "tell me when" GitHub watch makes, with the same one card.

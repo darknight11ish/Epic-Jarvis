@@ -2084,6 +2084,22 @@ DEEP_RESEARCH_RISK = Repair(
 )
 
 
+#: Overnight research (jarvis_overnight.py, 2026-12-15): its one card row. Same shape as the
+#: deep research rows above: the base carries it at the end of jarvis_gate.py, a live install
+#: predates it, and without it the card reads "Unclassified action".
+OVERNIGHT_RISK = Repair(
+    name="overnight-research-risk",
+    filename="jarvis_gate.py",
+    probes=('"overnight_research": ("no", "outbound",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-15): overnight research, one card.\n"
+        '    "overnight_research": ("no", "outbound", "makes this PC send the search words printed on the card to your chosen web search provider tonight, unattended, for one research question; only those words leave this PC (no memory, email, files or chat), the provider sees them and the internet address of this PC, and it cannot be taken back; no page is opened, and the AI model on this PC writes the answer for the morning"),\n'
+    ),
+    why="without this row the overnight research card is classified as an unclassified action",
+)
+
 #: Turning a recording into a transcript file (jarvis_transcripts.py, 2026-12-12):
 #: the `my_files` tool's `transcribe` is asked under `recording_transcript_write`.
 #: Three rows, all copied from the published base's end-of-file block; a live
@@ -2170,7 +2186,7 @@ TOOL_UPDATE_UNDO_NO_RULE = Repair(
 )
 
 
-REPAIRS = {r.name: r for r in (DEEP_RESEARCH_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
+REPAIRS = {r.name: r for r in (DEEP_RESEARCH_RISK, OVERNIGHT_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,
                               EMPTY_TRASH_RISK, EMPTY_TRASH_NO_RULE,
