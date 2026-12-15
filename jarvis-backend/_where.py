@@ -959,6 +959,7 @@ SHIPPED = (
     # one plain GET and the words a reader would see, handed back as outside
     # text; no new dependency.
     "jarvis_readpage.py",
+    "jarvis_shared_chat.py",  # shared AI chats: a Gemini, ChatGPT or Claude share link read once, so Atlas carries on from it (2026-12-15)
     # "Read these few pages" (2026-12-02): the model's read_web_pages tool - up
     # to three addresses a search found behind ONE card, the same guarded fetch.
     "jarvis_readpages.py",

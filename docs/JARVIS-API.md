@@ -36190,6 +36190,32 @@ is generated, so no fixture or catalogue needed regenerating, and
 `docs/ARCHITECTURE.md` §8 carries the one-sided half: the settings receipt has no
 screen in either app, so "say undo in the same chat" is the only way back.
 
+**A CONVERSATION SHARED FROM ANOTHER AI (2026-12-15).** The owner asked: "If I
+were to share links to full conversations with other AI with atlas (like a Gemini
+conversation) could Atlas process it and continue off of it?" A share link from
+Gemini (`gemini.google.com/share/`, `g.co/gemini/share/`), ChatGPT
+(`chatgpt.com/share/`, `chat.openai.com/share/`), Claude (`claude.ai/share/`),
+Copilot (`copilot.microsoft.com/shares/`) or Grok (`grok.com/share/`) is
+recognised by its shape (`jarvis_shared_chat.service_of`, no network) and read
+through the same door as any page: `jarvis_readpage.prepare`, ONE card under
+`read_web_page` (the page reader's own card, with one line on top saying it is a
+shared conversation), and ONE guarded GET (`jarvis_shared_chat.fetch`, the page
+reader's own private-address check, transport, 2 MB cap and non-page refusal).
+The answer is the conversation's turns, read from the markup each service's page
+uses (`data-message-author-role`, `<user-query>`/`<model-response>`, Claude's
+test id and class) - the first question and the newest turns, each cut to 900
+characters and 6,000 in all, with a line saying how many were left out - and
+closes by asking what to do next. Because it is an ordinary chat answer, the
+owner's next message carries the transcript to the model as part of the
+conversation, which is how Atlas carries on from it. Besides the usual read verbs
+and a bare paste, a share link with handing-over words ("continue this Gemini
+chat <link>", "here is my ChatGPT conversation <link>") is a read; "continue"
+next to any other link is not. A share page that only draws its conversation in
+a browser gives no turns: the answer says so and asks for a paste, and its menus
+are never passed off as the conversation. The turn carries the `read_web_page`
+read mark, so the conversation is outside text everywhere that checks. No new
+route, tool, gate action or tier. Tests: `backend/test_shared_chat.py`.
+
 ## 184. What Jarvis knows about itself: the self portrait, opening a place, clearing ONE conversation, a storage self-scan and a refresh (added 2026-11-03)
 
 The owner's ask of 2026-11-03, in his own words: *"Jarvis must be as flexible and
