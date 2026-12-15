@@ -601,11 +601,18 @@ def watches(sched=None) -> list:
     return out
 
 
-def find(asked: str, sched=None) -> list:
-    """The product watches the owner's words name - newest per product."""
+def find(asked: str, sched=None, how: str = "words") -> list:
+    """The product watches the owner's words name - newest per product.
+    `how`: "exact" (the same name), "words" (every word said is in the name:
+    "the sony headphones"), or "words2" (the same, but at least two words, for
+    a sentence that may not be about prices at all: "stop watching the game"
+    must not stop "Zelda game")."""
+    asked_key, n = key_of(asked), len(_words(asked))
     by_key = {}
     for j, w in watches(sched):
-        if key_of(asked) == w.get("key") or name_matches(asked, w.get("product", "")):
+        if asked_key == w.get("key") or (
+                how != "exact" and (how == "words" or n >= 2)
+                and name_matches(asked, w.get("product", ""))):
             by_key[w["key"]] = (j, w)
     return list(by_key.values())
 
@@ -819,7 +826,7 @@ def chat(f: dict, sched=None) -> Optional[tuple]:
         j, w = got[0]
         return status_words(w, sched.now(), waiting=j.get("state") == "waiting"), [], True
     if do == "stop":
-        got = find(f["name"], sched)
+        got = find(f["name"], sched, "words2" if f.get("only_if_known") else "words")
         if not got:
             if f.get("only_if_known"):
                 return None
@@ -837,7 +844,7 @@ def chat(f: dict, sched=None) -> Optional[tuple]:
         return (f"Stopped tracking the price of {name}. Its price history stays on this PC, "
                 "so tracking it again carries on from it.", [], False)
     if do == "add":
-        got = find(f["name"], sched)
+        got = find(f["name"], sched, "words2" if f.get("only_if_known") else "words")
         if len(got) > 1:
             return ("That could be " + " or ".join(w["product"] for _j, w in got)
                     + " - say which.", [], True)
@@ -850,7 +857,9 @@ def chat(f: dict, sched=None) -> Optional[tuple]:
             watch = {"product": f["name"], "urls": f["urls"]}
         return _add(watch, sched)
     if do == "track":
-        got = find(f["name"], sched)
+        # The same name only: "track the price of headphones at <url>" is a
+        # new product, not more shops for "Sony headphones".
+        got = find(f["name"], sched, "exact")
         if not got and not f["urls"] and not f.get("search"):
             try:
                 name = clean_name(f.get("name"))

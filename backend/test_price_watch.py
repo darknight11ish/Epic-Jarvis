@@ -534,11 +534,18 @@ def t_the_chat_end_to_end():
     jobs = [j for j in w.s.listed() if j["kind"] == "tellme"]
     check("a new number for a tracked product: a new card that keeps its shop",
           len(w.cards) == n + 1 and A in w.cards[-1][2] and "below 90" in w.cards[-1][2]
-          and "replaces" in w.cards[-1][2], w.cards[-1][2])
+          and "replaces your current" in w.cards[-1][2], w.cards[-1][2])
     res = w.say("add https://shop-z.example.com/k to my price watch for the toaster")
     check("'... to my price watch for <new product>' starts one",
           res is not None and res.intent == "price_watch" and "approval card" in res.reply,
           res and res.reply)
+    res = w.say("stop watching the kettles")
+    check("'stop watching <one other word>' does not stop a watch", res is None
+          or not res.intent.startswith("price_watch"), res and res.reply)
+    res = w.say("track the price of the electric kettle at https://shop-y.example.com/e")
+    check("a longer name is a NEW product, not more shops for the kettle",
+          "replaces your current" not in w.cards[-1][2], w.cards[-1][2])
+    res = w.say("stop tracking the price of the electric kettle")
     res = w.say("stop tracking the toaster")
     res = w.say("stop tracking the kettle")
     check("stopped at once, no card; history kept",
