@@ -43470,7 +43470,7 @@ No new route, and no new field in any answer. `jarvis_deep_research.py`, reached
 - **Stops:** Lockdown on or a private chat (an unreadable state counts as on). `[deep_research] enabled = "off"` turns it off; it is on when the line is missing.
 - **Tests:** `backend/test_deep_research.py`. **Not field-tested on a real PC or phone.**
 
-## 245. Coaching: how hard Atlas nudges, and a pause (2026-12-12)
+## 246. Coaching: how hard Atlas nudges, and a pause (2026-12-12)
 
 The owner's pick from the self-improvement research: features that are never overwhelming, easy to switch off, and never push harder than they want. One small file on the PC, `coaching.json` beside `manner.json` (`backend/jarvis_coaching.py`), read by the scheduler, the goals briefing, both apps' Settings and the chat sentences.
 
