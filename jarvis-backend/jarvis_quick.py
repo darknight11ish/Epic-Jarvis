@@ -2050,6 +2050,14 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # read-only; keep, discard and forget change ONE note (or forget them all)
     # and are the owner's own typed choice. Keeping a note does not make it
     # live: a regression run must pass with it first.
+    # --- "turn on the playbook" / "turn off the overnight playbook check" -----
+    # (jarvis_learn_mistakes.py, 2026-12-14): the two switches of learning from
+    # mistakes, and "how is learning from my mistakes going". Before the
+    # playbook's own list so "turn off the playbook" is a switch, not a list.
+    got = _learn_mistakes_prompt(s)
+    if got is not None:
+        return got
+
     got = _playbook_prompt(s)
     if got is not None:
         return got
@@ -2815,6 +2823,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- the owner's standing rules (jarvis_standing_rules.py, 2026-12-14) -----
+    # "new rule: ...", "show my rules", "remove rule 2", "pause my rules". Read
+    # from the RAW text so a rule keeps the owner's own case and spelling.
+    got = _standing_rules(text)
+    if got is not None:
+        return got
+
     # --- habit offers (jarvis_habit_offers.py, 2026-12-14) -----------------------
     # "any habit offers?", "yes to the habit offer", "no to habit offer 2".
     got = _habit_offers(s)
@@ -2824,6 +2839,14 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # --- "from now on ..." (jarvis_manner.py, 2026-09-27) -----------------------
     got = _from_now_on(s)
     if got is not None:
+        # A "from now on, ..." no fixed dial took becomes the owner's own
+        # standing rule (2026-12-14), in his words, instead of "I can't make
+        # that a standing rule".
+        if (got.name == "manner_from_now_on" and got.f.get("manner") is None
+                and not got.f.get("brevity")):
+            words = _standing_rule_words(text)
+            if words:
+                return Intent("standing_rules", {"words": text, "add": words})
         return got
 
     # --- the typed answer's layout (jarvis_answer_style.py, 2026-11-25) --------
@@ -7370,6 +7393,11 @@ _TO_WARM = re.compile(
     r"|(?:be|stop\s+being)\s+less\s+(?:plain(?:ly)?|formal(?:ly)?|cold|robotic)")
 
 
+_TO_BRIEF = re.compile(
+    r"(?:be|stay|answer|talk|keep\s+it)\s+(?:more\s+)?(?:brief(?:er|ly)?|concise(?:ly)?|short(?:er)?|succinct(?:ly)?)"
+    r"|keep\s+(?:it|answers|your\s+answers)\s+(?:brief|short|concise)", re.I)
+
+
 _TO_THINK_DEEP = re.compile(r"think\s+(?:harder|more|deeply|deeper)|deep\s+thinking", re.I)
 _TO_THINK_QUICK = re.compile(r"think\s+(?:fast|faster|quick|quicker|quickly|less)|quick\s+thinking", re.I)
 _TO_THINK_OFF = re.compile(r"stop\s+thinking|don't\s+think|turn\s+off\s+thinking|no\s+thinking|thinking\s+off", re.I)
@@ -7453,6 +7481,12 @@ def _from_now_on(s: str) -> Optional[Intent]:
     got = _personality(tail)
     if got is not None and got.name in ("personality_set", "personality_dial"):
         return got
+    # "From now on, be brief" / "... be concise" / "... keep it short"
+    # (2026-12-14): the brevity dial, through manner's own sentence. Before
+    # this it fell to the unmapped reply; with standing rules it would have
+    # become a rule, when a real dial for it already exists.
+    if _TO_BRIEF.fullmatch(tail):
+        return Intent("manner_from_now_on", {"manner": None, "brevity": "concise"})
     return Intent("manner_from_now_on", {"manner": None})
 
 
@@ -16474,6 +16508,25 @@ _PB_ALL = re.compile(r"(?:forget|delete|clear|erase)\s+(?:all\s+(?:of\s+)?)?"
                      r"(?:my\s+|the\s+)?playbook(?:\s+notes)?")
 
 
+def _learn_mistakes_prompt(s: str) -> Optional[Intent]:
+    """jarvis_learn_mistakes.parse, or None when the module is missing."""
+    try:
+        import jarvis_learn_mistakes as LM
+    except Exception:                       # noqa: BLE001 - not on this PC
+        return None
+    act = LM.parse(s)
+    return Intent("learn_mistakes", {"act": act}) if act else None
+
+
+def _run_learn_mistakes(f: dict, now: float) -> Result:
+    try:
+        import jarvis_learn_mistakes as LM
+        return Result(LM.handle(f.get("act") or "status", now), "learn_mistakes")
+    except Exception:                       # noqa: BLE001
+        return Result("Learning from your corrections is not set up on this PC.",
+                      "learn_mistakes")
+
+
 def _playbook_prompt(s: str) -> Optional[Intent]:
     if _PB_SHOW.fullmatch(s):
         return Intent("playbook", {})
@@ -20619,6 +20672,40 @@ def _run_ui_layout(intent: Intent) -> Result:
                   intent.name)
 
 
+def _standing_rules(text: str) -> Optional[Intent]:
+    """A sentence about the owner's STANDING RULES (jarvis_standing_rules.py):
+    add one in his own words, list them, remove one or all, pause or resume.
+    Whole sentences only; anything else returns None and carries on."""
+    try:
+        import jarvis_standing_rules as RULES
+        if RULES.parse(text) is not None:
+            return Intent("standing_rules", {"words": text})
+    except Exception:                       # noqa: BLE001 - absent or broken: not ours
+        return None
+    return None
+
+
+def _standing_rule_words(text: str) -> str:
+    """The tail of an unmapped "from now on, ..." in the owner's own words, or ""."""
+    try:
+        import jarvis_standing_rules as RULES
+        return RULES.from_now_on_words(text)
+    except Exception:                       # noqa: BLE001 - absent: the old refusal stands
+        return ""
+
+
+def _run_standing_rules(intent: Intent, temporary: bool) -> Result:
+    try:
+        import jarvis_standing_rules as RULES
+        add = intent.f.get("add")
+        if add:
+            said = RULES.add(add, temporary=temporary)
+        else:
+            said = RULES.handle(intent.f.get("words", ""), temporary=temporary)
+    except Exception:                       # noqa: BLE001 - said, not hidden
+        said = None
+    return Result(said or "I could not change your standing rules just now. Nothing was "
+                  "changed.", intent.name)
 def _habit_offers(s: str) -> Optional[Intent]:
     """A sentence about a HABIT OFFER (jarvis_habit_offers.py). Whole sentences only."""
     try:
@@ -40264,6 +40351,10 @@ def _run_from_now_on(f: dict, conversation: Optional[str], temporary: bool) -> R
     (jarvis_manner.handle_set), exactly as a tap in Settings would."""
     n = "manner_from_now_on"
     manner = f.get("manner")
+    if manner is None and f.get("brevity"):
+        got = _run_personality_dial({"name": "brevity", "value": f["brevity"]})
+        got.intent = n
+        return got
     if manner is None:
         return Result(FROM_NOW_ON_UNMAPPED, n)
     try:
@@ -43494,6 +43585,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_cloud_lessons(f)
     if n == "cloud_lessons_change":
         return _run_cloud_lessons_change(f)
+    if n == "learn_mistakes":
+        return _run_learn_mistakes(f, now)
     if n == "playbook":
         return _run_playbook(f)
     if n == "playbook_change":
@@ -44242,6 +44335,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_ui_layout(intent)
     if n == "modes":
         return _run_modes(intent)
+    if n == "standing_rules":
+        return _run_standing_rules(intent, temporary)
     if n == "habit_offers":
         return _run_habit_offers(f, sched, now, conversation, temporary)
     if n == "how_memory":
@@ -46794,6 +46889,24 @@ def _touch(now: Optional[float]) -> Optional[float]:
         return None
 
 
+def _note_meant(body, private: Optional[bool]) -> None:
+    """"No, I meant ..." in chat or Live (2026-12-14, jarvis_learn_mistakes):
+    the owner's own newest words, right after an answer, keep ONE "retry" row
+    in the private corrections notebook (when its own switch is on). Says
+    nothing and changes nothing about this turn. Never in a private or
+    temporary chat. Never raises."""
+    try:
+        own = newest_own_words(body)
+        if not own:
+            return
+        if private is None:
+            private = _private_body(body)
+        import jarvis_learn_mistakes as LM
+        LM.note_turn(body, own, private=bool(private), temporary=_temporary_body(body))
+    except Exception:                       # noqa: BLE001 - never breaks a turn
+        pass
+
+
 def answer_turn(body, *, sched=None, now: Optional[float] = None,
                 peer=None, local=None, private: Optional[bool] = None,
                 client_surface: Optional[str] = None,
@@ -46805,6 +46918,7 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
     it. Rules are checked only on a turn this path answers, so that line always
     has a reply to sit in front of; a private chat, a crisis turn and a turn the
     model answers never check them. With no rules it costs one small file read.)"""
+    _note_meant(body, private)
     # Habit offers (jarvis_habit_offers.py, 2026-12-14): count the owner's own
     # short follow-up ("shorter please") by its KIND only, never in a private or
     # temporary chat; a counting error never touches the turn.
