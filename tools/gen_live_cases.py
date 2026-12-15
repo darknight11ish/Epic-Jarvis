@@ -39,8 +39,10 @@ and must be the SAME on both:
   side_talk   an answer that is only the side-talk marker is never spoken
               and shows as "(not for Jarvis)"; speech waits while an answer
               could still turn out to be the marker
-  barge       interrupting in Live: another voice starting LOWERS Jarvis's
-              volume; it stops only when the PC says it was the owner
+  barge       interrupting in Live: another voice starting PAUSES Atlas
+              at once (the owner's answer of 2026-12-13), or only LOWERS its
+              voice under "Lower its voice first"; it stops for good only when
+              the PC says it was the owner, and carries on otherwise
   fold        a second thought said before Jarvis's first sound is folded
               into the same question
   camera      whether the phone shows the camera switch: only when the PC
@@ -125,6 +127,20 @@ INTERRUPT = [
                 "it.")},
 ]
 STOP_TALKING = "Stop talking"
+#: What Atlas does in Live in the second the PC takes to check whose voice
+#: cut in (the owner's answer of 2026-12-13, "1A": pause at once, carry on
+#: if it wasn't him; lowering the voice, the 2026-09-28 behaviour, stays a
+#: choice). Each app's own, like the interrupt setting; no card either way.
+BARGE_TITLE = "When you talk over Atlas in Live"
+BARGE_PAUSE, BARGE_LOWER = "pause", "lower"
+BARGE_STYLE = [
+    {"id": BARGE_PAUSE, "label": "Pause at once", "recommended": True,
+     "detail": ("Atlas goes quiet the moment it hears a voice, then carries on if the voice "
+                "wasn't yours. Feels quickest, but a loud TV can cause short pauses.")},
+    {"id": BARGE_LOWER, "label": "Lower its voice first", "recommended": False,
+     "detail": ("Atlas keeps talking quietly while it checks the voice, and stops only once "
+                "it knows it was you. Fewer false pauses, but cutting in feels slower.")},
+]
 #: Smart Turn in Live: a sentence it thinks is unfinished may pause this long.
 TURN = {"ask_after_ms": 200, "max_pause_ms": 1500}
 #: How far Jarvis's volume drops while another voice is being checked.
@@ -376,11 +392,14 @@ def could_be_side_talk(partial: str) -> bool:
     return bool(p) and (L.SIDE_TALK_MARK.startswith(p) or L.is_side_talk(p))
 
 
-def barge(event: str) -> str:
+def barge(event: str, style: str = BARGE_PAUSE) -> str:
     """Interrupting in Live: "onset" (another voice started while Jarvis
     talks), "owner" (the PC says it was the owner, or "stop"), "not_owner",
-    "timeout" (no answer in time)."""
-    return {"onset": "duck", "owner": "stop"}.get(event, "restore")
+    "timeout" (no answer in time). `style`: the "When you talk over Atlas in
+    Live" setting - anything but "lower" pauses."""
+    if event == "onset":
+        return "duck" if style == BARGE_LOWER else "pause"
+    return "stop" if event == "owner" else "restore"
 
 
 def fold(previous: str, new: str, sounded: bool) -> str:
@@ -746,7 +765,8 @@ def build() -> dict:
     side_cases = [{"name": n, "answer": a, "side_talk": L.is_side_talk(a)} for n, a in side]
     partials = ["[", "[not", "[not for", "[not for me", "[not for me]", "[nob", "It", "", "  [n"]
     partial_cases = [{"partial": p, "hold": could_be_side_talk(p)} for p in partials]
-    barges = [{"event": ev, "want": barge(ev)}
+    barges = [{"event": ev, "style": st, "want": barge(ev, st)}
+              for st in (BARGE_PAUSE, BARGE_LOWER, "", "odd")
               for ev in ("onset", "owner", "not_owner", "timeout")]
     folds = [
         {"previous": "set a timer", "new": "for ten minutes", "sounded": False,
@@ -784,7 +804,7 @@ def build() -> dict:
                      "an app may send the next clip and keep its microphone open (never "
                      "while a card waits, never on a stale link, never while muted), what to "
                      "do with the PC's reply, the fixed lines, the tap chips (never on a "
-                     "card, never garbled), side talk (never spoken), interrupting (duck, "
+                     "card, never garbled), side talk (never spoken), interrupting (pause or duck, "
                      "then stop only for the owner), the one Interrupting Jarvis setting, "
                      "and that the camera switch shows only on the phone and only when the "
                      "PC says it is ready."),
@@ -817,6 +837,8 @@ def build() -> dict:
         "interrupt_title": INTERRUPT_TITLE,
         "interrupt": INTERRUPT,
         "stop_talking": STOP_TALKING,
+        "barge_title": BARGE_TITLE,
+        "barge_style": BARGE_STYLE,
         "turn": dict(TURN),
         "duck_volume": DUCK_VOLUME,
         "max_chips": MAX_CHIPS,
