@@ -13989,6 +13989,16 @@ class _TurnWatch:
         raw = req.get("messages") if isinstance(req.get("messages"), list) else messages
         raw = [m for m in (raw or []) if isinstance(m, dict)]
         users = [m for m in raw if m.get("role") == "user"]
+        # Fewer stray chats (jarvis_chat_tidy.py, 2026-12-15): a new chat's
+        # first message, and whether the chat is kept at all (a private or
+        # temporary chat is not, and gets no "continue there?" line). Fails
+        # closed: anything unreadable counts as off the record.
+        self.first_turn = len(users) == 1
+        try:
+            import jarvis_chat_tidy as _CT
+            self.off_record = bool(_CT.off_record(req)) if request is not None else True
+        except Exception:                                    # noqa: BLE001
+            self.off_record = True
         self.provenance = None
         self.spoken = False          # the newest question was said out loud
         # ...in Jarvis Live (the app's `live: true` on a spoken message):
@@ -21449,6 +21459,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         recorder = None
     steps: list = []
     watch = _TurnWatch(messages, request)
+    watch.off_record = bool(watch.off_record or private)   # jarvis_chat_tidy.py
     if private:
         # private-chat.patch (H10; the round-3 review's blocker): the Write
         # Like Me drafting block is SKIPPED ENTIRELY in a private turn. It
@@ -24302,6 +24313,9 @@ def postscript_lines(text: str, steps=(), *, watch=None, owner_words: str = "",
             words, getattr(watch, "conversation_id", "") if watch is not None else "", spoken)
         if line:
             kinds.append(("hint", line))
+        line = _chat_tidy_line(watch, words, spoken)
+        if line:
+            kinds.append(("hint", line))
     if crisis:
         line = ""
         try:
@@ -24356,6 +24370,26 @@ def _coding_preset_hint_line(owner_words: str, conversation_id, spoken: bool = F
             _CODING_HINTED.clear()
         _CODING_HINTED[cid] = True
         return CODING_PRESET_HINT_SPOKEN if spoken else CODING_PRESET_HINT
+    except Exception:                                        # noqa: BLE001
+        return ""
+
+
+def _chat_tidy_line(watch, owner_words: str, spoken: bool = False) -> str:
+    """Fewer stray chats (jarvis_chat_tidy.py, 2026-12-15): on a new chat's
+    first message, ONE "this looks like your <title> chat" line when it clearly
+    matches a recent chat; else, while the weekly tidy is on, its weekly line.
+    Only with a turn watch (the local answer): a cloud relay passes none, so it
+    adds nothing. Never in a private, temporary or Live turn. Never raises."""
+    if watch is None:
+        return ""
+    try:
+        import jarvis_chat_tidy as _CT
+        return _CT.after_answer(
+            getattr(watch, "conversation_id", ""), owner_words,
+            first_turn=bool(getattr(watch, "first_turn", False)),
+            off=bool(getattr(watch, "off_record", True)),
+            live=bool(getattr(watch, "live", False)),
+            crisis=bool(getattr(watch, "crisis", False)), spoken=spoken)
     except Exception:                                        # noqa: BLE001
         return ""
 
