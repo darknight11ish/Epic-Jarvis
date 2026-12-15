@@ -4898,6 +4898,19 @@ own words. Any other value - or none - on the newest message, or on a
 shaped by outside text: a note write asks first, and every card says so.
 So does any `system` message in the request as the app sent it.
 
+**One exception, for to-do lists only (the owner's ruling of 2026-12-15).**
+When the newest message is `pasted` and the owner's previous user message -
+`typed` or `voice`, with only assistant turns after it - asked to add items to
+the to-do list and named none itself ("add these things to my to-do list for
+today"), the PC's fast path (`jarvis_quick._pasted_todo_list`) saves each line
+or sentence of the paste as its own to-do item and answers without the model,
+`intent: "todo_paste"`. The paste is never read as a command: a line like
+"remind me at 5" is saved as an item's text and nothing else. "for today" /
+"for tomorrow" in the typed request sets the items' day. More than 20 items, or
+an item over 200 characters, adds nothing and says so. Nothing changes for the
+apps: they keep tagging the paste `pasted`, and every other rule above still
+applies to it.
+
 **The server takes `provenance`, `interrupted`, `conversation_id` and
 `device` off before anything goes to any model**, local or cloud: the local answering loop gets
 the messages without them, and every request the relay sends (each hop of

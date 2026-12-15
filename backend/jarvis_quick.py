@@ -46968,6 +46968,11 @@ def _answer_turn(body, *, sched=None, now: Optional[float] = None,
         said = _pasted_note_command(body, now, conversation)
         if said is not None:
             return said
+        # The owner's ruling of 2026-12-15: a paste right after his own "add
+        # these to my to-do list" is saved as to-do items and nothing else.
+        said = _pasted_todo_list(body, now, sched, conversation)
+        if said is not None:
+            return said
     # `desktop`: the app's own report of the build that sent this chat, built
     # in Rust (commands.rs `chat_extras`) and never by a page. The update
     # answers need it, and nothing else reads it (2026-10-26).
@@ -47045,6 +47050,161 @@ def _pasted_note_command(body, now, conversation) -> Optional[Result]:
     if got is None or not got.name.startswith("note_") or got.name in READ_ONLY_INTENTS:
         return None
     return Result(NOTE_PASTED_SAID, "note_pasted")
+
+
+# --------------------------------------------------------------------------
+#   A pasted list right after a typed "add these to my to-do list"
+# --------------------------------------------------------------------------
+#
+# THE OWNER'S CHAT OF 2026-12-15 (from the phone). He typed "add these things
+# to my to do list for today", then pasted the list - "Headphones. Ted talks
+# ... Fix clinic card . Review credit cards". A pasted message is not the
+# owner's own words (jarvis_agent.OWN_WORDS), so the fast path left the turn to
+# the model, which said "I'll add those to your list", added nothing, and read
+# "Fix clinic card" and "Review credit cards" as jobs it was being asked to do.
+#
+# THE OWNER'S RULING, the same day: "Yes, for to-dos only" - a paste that comes
+# right after a typed (or spoken) "add these to my to-do list" is saved as
+# to-do items AND CAN TRIGGER NOTHING ELSE. So this path:
+#
+#   * acts only when the owner's OWN previous message (typed or voice) was a
+#     request to add items to the to-do list that named none itself, and only
+#     assistant turns came between it and the paste;
+#   * never reads the paste as a command: no `match()`, no intent, no tool -
+#     every line is plain text handed to `add_todo`, so "remind me at 5" or
+#     "delete my notes" inside a paste is an item on the list and nothing more;
+#   * adds to the main to-do list only (no named list, no other store), and
+#     refuses a paste too long to be a list, adding nothing.
+
+#: The typed request this path follows: "add these (things) to my to-do list",
+#: "put the following on my todo list for today", "add to my to-do list" - and
+#: NOTHING after the list name, since a request that carries its own items is
+#: answered by the ordinary `todo_add` grammar. Read on `normalise()`d words,
+#: which already spell every form of "to-do" as "todo" and drop "please".
+_TODO_PASTE_ASK = re.compile(
+    r"(?:add|put|write|stick|pop)\s+"
+    r"(?:(?:these|those|this|them|the\s+following|some|a\s+few|a\s+couple\s+of|my|the)"
+    r"(?:\s+(?:things|items|tasks|ones|bits|stuff|to-?dos?))?\s+)?"
+    r"(?:to|on|onto|in(?:to)?)\s+(?:my|the)\s+todo(?:\s+list)?"
+    r"(?:\s+for\s+(today|tomorrow))?")
+
+#: A paste bigger than this is not a to-do list; nothing is added.
+TODO_PASTE_MAX_ITEMS = 20
+TODO_PASTE_MAX_ITEM_CHARS = 200
+TODO_PASTE_MAX_CHARS = 2000
+TODO_PASTE_TOO_LONG = ("That paste is too long to add as a to-do list (at most {n} items of "
+                       "{c} characters each), so nothing was added. Paste it in smaller "
+                       "parts, right after asking me to add them.")
+
+#: A bullet, a number or a checkbox at the start of a pasted line.
+_PASTE_BULLET = re.compile(r"^\s*(?:[-*+•▪◦–—]|\d{1,2}[.)]|"
+                           r"\[\s?[xX]?\s?\])\s*")
+#: Where one item ends inside a line: a full stop or a semicolon with space
+#: after it ("Headphones. Ted talks", "Fix clinic card . Review credit cards").
+_PASTE_SPLIT = re.compile(r"\s*;\s*|\s*\.\s+")
+#: A short word a full stop belongs to, so "Dr. Lee" stays one item.
+_PASTE_ABBREV = re.compile(r"(?:^|\s)(?:dr|mr|mrs|ms|st|mt|vs|etc|e\.g|i\.e|no|approx|appt)$",
+                           re.I)
+
+
+def todo_paste_items(text) -> list:
+    """The to-do items in a pasted list, in order: one per line, and one per
+    sentence within a line. Bullets, numbers and checkboxes are dropped, so
+    are empty lines and a trailing full stop. Pure; never raises on text."""
+    out = []
+    for raw in str(text or "").splitlines():
+        line = _PASTE_BULLET.sub("", raw).strip()
+        if not line:
+            continue
+        parts = []
+        for piece in _PASTE_SPLIT.split(line):
+            if parts and _PASTE_ABBREV.search(parts[-1]):
+                parts[-1] = parts[-1] + ". " + piece
+            else:
+                parts.append(piece)
+        for p in parts:
+            p = re.sub(r"\s+", " ", p).strip(" \t.;,")
+            if p:
+                out.append(p)
+    return out
+
+
+def _todo_paste_ask(body):
+    """(True, due-word or None) when the request is a paste right after the
+    owner's own "add these to my to-do list"; (False, None) otherwise."""
+    last, _content = _newest_plain_message(body)
+    if last is None or last.get("provenance") != "pasted":
+        return False, None
+    msgs = [m for m in body.get("messages") if isinstance(m, dict)]
+    for m in reversed(msgs[:-1]):
+        role = m.get("role")
+        if role == "assistant":
+            continue
+        if role != "user" or m.get("provenance") not in _OWN_WORDS:
+            return False, None
+        content = m.get("content")
+        if not isinstance(content, str):
+            return False, None
+        got = _TODO_PASTE_ASK.fullmatch(normalise(content))
+        return (True, got.group(1)) if got else (False, None)
+    return False, None
+
+
+def _pasted_todo_list(body, now, sched, conversation=None) -> Optional[Result]:
+    """The answer to a pasted to-do list (the owner's ruling of 2026-12-15),
+    or None when the turn is not that shape. See the block above."""
+    ok, due_word = _todo_paste_ask(body)
+    if not ok:
+        return None
+    _last, content = _newest_plain_message(body)
+    items = todo_paste_items(content)
+    if not items:
+        return None
+    if (len(items) > TODO_PASTE_MAX_ITEMS or len(content) > TODO_PASTE_MAX_CHARS
+            or any(len(i) > TODO_PASTE_MAX_ITEM_CHARS for i in items)):
+        return Result(TODO_PASTE_TOO_LONG.format(n=TODO_PASTE_MAX_ITEMS,
+                                                 c=TODO_PASTE_MAX_ITEM_CHARS), "todo_paste")
+    if sched is None:
+        import jarvis_schedule
+        sched = jarvis_schedule.get()
+    now = time.time() if now is None else now
+    due = None
+    if due_word:
+        y, mo, d = _day_of(now, 1 if due_word == "tomorrow" else 0)
+        due = "%04d-%02d-%02d" % (y, mo, d)
+    added, already, failed = [], [], []
+    for item in items:
+        try:
+            j = sched.add_todo(item, source="quick", due=due)
+        except (ValueError, OverflowError):
+            failed.append(item)
+            continue
+        (already if j.get("already") else added).append((item, j.get("id")))
+    if not added and not already:
+        return Result("None of those could be added to your to-do list, so nothing "
+                      "changed.", "todo_paste")
+    when = " for %s" % due_word if due_word and added else ""
+    said = []
+    if added:
+        n = len(added)
+        said.append("Added %s to your to-do list%s: %s." % (
+            "1 item" if n == 1 else "%d items" % n, when,
+            "; ".join(i for i, _ in added)))
+    if already:
+        said.append("Already on it: %s." % "; ".join(i for i, _ in already))
+    if failed:
+        said.append("Not added: %s." % "; ".join(failed))
+    made = [jid for _, jid in added if jid]
+    if made and conversation:
+        # "cancel that" takes these back, as it does for a typed to-do.
+        try:
+            sched.note_set(conversation, made, "the items just added to your to-do list",
+                           "todo_add", nouns=("item", "items"))
+        except Exception:                                   # noqa: BLE001
+            pass
+    return Result(" ".join(said), "todo_paste",
+                  [jid for _, jid in added + already if jid], made=made,
+                  what="the items just added to your to-do list", nouns=("item", "items"))
 
 
 #: private-chat.patch: the refusal sentence's fallback, byte-identical to the
