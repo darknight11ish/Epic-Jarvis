@@ -271,7 +271,7 @@ await check("how fast Jarvis speaks: the PC's three choices and words, from ever
     const sp = CV.speedView(st);
     assert.equal(sp.show, true, `${name}: no speed block`);
     assert.deepEqual(sp.choices.map((c) => c.label), ["Slower", "Normal", "Faster"], name);
-    assert.equal(sp.title, "How fast Jarvis speaks", name);
+    assert.equal(sp.title, "How fast Atlas speaks", name);
     assert.match(sp.detail, /never asks first/, name);
     noRaw([sp.title, sp.detail, sp.note, ...sp.choices.map((c) => c.label)].join(" "));
   }
@@ -279,7 +279,7 @@ await check("how fast Jarvis speaks: the PC's three choices and words, from ever
   assert.equal(CV.speedView(V.speed_chosen).choice, "faster");
   assert.equal(CV.speedView({ voices: [] }).show, false, "an older PC has no speed block: nothing shown");
   const reply = CV.voiceReply(P("speed_faster"), WHERE);
-  assert.equal(reply.text, "Jarvis now speaks faster.");
+  assert.equal(reply.text, "Atlas now speaks faster.");
   assert.equal(reply.waiting, false, "no card");
   assert.equal(CV.voiceReply(P("speed_bad"), WHERE).text, "The speed must be slower, normal or faster.");
 });
@@ -298,7 +298,7 @@ await check("how fast Jarvis speaks: one click, at once; held on a stale link", 
   assert.equal(shown.hidden, false);
   assert.deepEqual(shown.radios, [["slower", false], ["normal", true], ["faster", false]]);
   assert.deepEqual(sent, [{ speed: "faster" }]);
-  assert.equal(said, "Jarvis now speaks faster.");
+  assert.equal(said, "Atlas now speaks faster.");
   assert.doesNotMatch(said, /approv/i, "no card for the speed");
 
   const stale = await open(V.builtin_nothing_installed, {}, { link: { stale: true } });
@@ -711,7 +711,7 @@ await check("the fallback, a waiting card, the last card and the timings are on 
   const all = await text(page, "voices");
   await page.close();
   assert.match(all, /Atlas is using its built-in voice instead, because the ZipVoice model files are not on this PC yet/);
-  assert.match(all, /Jarvis now speaks in "Grandpa"\./);
+  assert.match(all, /Atlas now speaks in "Grandpa"\./);
   assert.match(all, /The built-in voice: 0\.8 s to make 2\.0 s of speech \(13 characters\)\./);
   noRaw(all);
   const waiting = await open(V.switch_waiting);

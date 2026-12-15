@@ -1358,10 +1358,10 @@ pub(crate) fn rings(kind: &str, data: &serde_json::Value) -> bool {
 /// PC's own words are `lock_screen` on the job (jarvis_schedule.KINDS).
 pub(crate) fn lock_screen_words(kind: &str) -> &'static str {
     match kind {
-        "timer" => "Jarvis: your timer is done.",
-        "alarm" => "Jarvis: alarm.",
-        "reminder" => "Jarvis: a reminder is due.",
-        "todo" => "Jarvis: a to-do item is due.",
+        "timer" => "Atlas: your timer is done.",
+        "alarm" => "Atlas: alarm.",
+        "reminder" => "Atlas: a reminder is due.",
+        "todo" => "Atlas: a to-do item is due.",
         "briefing" => "Jarvis: your morning briefing is ready.",
         "tellme" => TELLME_LOCK_SCREEN,
         "quote" => "Jarvis: a quote is ready.",
@@ -2616,8 +2616,8 @@ mod tests {
         );
         assert_eq!(missed_words("07:00", "Wake up"), "Missed at 07:00. Wake up");
         assert_eq!(
-            missed_words("", "Jarvis: alarm."),
-            "Missed earlier. Jarvis: alarm."
+            missed_words("", "Atlas: alarm."),
+            "Missed earlier. Atlas: alarm."
         );
         assert_eq!(missed_words("07:00", " "), "Missed at 07:00.");
         // age_s tests
@@ -2859,18 +2859,18 @@ mod tests {
     #[test]
     fn a_toast_shows_the_words_only_when_nothing_is_locked() {
         let job = serde_json::json!({"id": "s0123456789", "kind": "reminder",
-            "text": "call Mum", "lock_screen": "Jarvis: a reminder is due.",
+            "text": "call Mum", "lock_screen": "Atlas: a reminder is due.",
             "missed": "missed at 07:00"});
         let (t, b) = toast_words("reminder", Some(&job), false, "");
         assert_eq!(t, "Reminder");
         assert_eq!(b, "call Mum (missed at 07:00 - the PC was off or asleep.)");
         let (_, b) = toast_words("reminder", Some(&job), true, "");
-        assert_eq!(b, "Jarvis: a reminder is due.");
+        assert_eq!(b, "Atlas: a reminder is due.");
         assert!(!b.contains("Mum"));
         let (t, b) = toast_words("timer", None, false, "");
         assert_eq!(
             (t.as_str(), b.as_str()),
-            ("Timer done", "Jarvis: your timer is done.")
+            ("Timer done", "Atlas: your timer is done.")
         );
         let timer = serde_json::json!({"kind": "timer", "text": "pasta"});
         assert_eq!(
@@ -2882,7 +2882,7 @@ mod tests {
     #[test]
     fn a_chosen_personality_words_the_toast_but_never_when_locked() {
         let job = serde_json::json!({"id": "s0123456789", "kind": "reminder",
-            "text": "call Mum", "lock_screen": "Jarvis: a reminder is due.",
+            "text": "call Mum", "lock_screen": "Atlas: a reminder is due.",
             "voice": {"title": "Gentle nudge", "body": "Heads up: call Mum"}});
         let (t, b) = toast_words("reminder", Some(&job), false, "");
         assert_eq!(
@@ -2891,7 +2891,7 @@ mod tests {
         );
         let (t, b) = toast_words("reminder", Some(&job), true, "");
         assert_eq!(t, "Reminder");
-        assert_eq!(b, "Jarvis: a reminder is due.");
+        assert_eq!(b, "Atlas: a reminder is due.");
         // An older PC sends no voice: today's plain words, unchanged.
         let plain = serde_json::json!({"kind": "reminder", "text": "call Mum"});
         assert_eq!(

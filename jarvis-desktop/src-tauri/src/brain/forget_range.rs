@@ -53,7 +53,7 @@ pub(crate) const CONFIRM_PATH: &str = "/api/memory/forget_range/confirm";
 /// A PC without `jarvis_forget_range.py` / `forget-range.patch`. The phone
 /// and forget-range.js say the same - all from the contract's `words.missing`.
 pub(crate) const FORGET_RANGE_MISSING: &str =
-    "Your PC's Jarvis cannot forget a time frame yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas cannot forget a time frame yet - run apply-patches.ps1 on the PC.";
 
 const STALE: &str =
     "The connection to Jarvis is catching up, so nothing can be sent until it does.";

@@ -190,10 +190,10 @@ export const TOAST_TITLES = Object.freeze({
 
 /** What a locked screen may show, by kind, when the PC did not say. */
 export const LOCK_SCREEN = Object.freeze({
-  timer: "Jarvis: your timer is done.",
-  alarm: "Jarvis: alarm.",
-  reminder: "Jarvis: a reminder is due.",
-  todo: "Jarvis: a to-do item is due.",
+  timer: "Atlas: your timer is done.",
+  alarm: "Atlas: alarm.",
+  reminder: "Atlas: a reminder is due.",
+  todo: "Atlas: a to-do item is due.",
   tellme: TELLME_LOCK_SCREEN,
 });
 

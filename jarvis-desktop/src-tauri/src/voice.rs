@@ -662,6 +662,11 @@ struct HeardRaw {
     /// ("phone"), so the bar offers to move Live here. Nothing was answered.
     #[serde(default)]
     live_elsewhere: String,
+    /// Live's FIXED "could not answer" line (`jarvis_live.SAY_FAILED`), sent
+    /// only while the PC's `[live] say_failures` switch is on; "" otherwise.
+    /// The bar says it when this clip's answer comes back empty or fails.
+    #[serde(default)]
+    live_fail_say: String,
 }
 
 fn default_true() -> bool {
@@ -720,6 +725,7 @@ pub struct HeardReply {
     pub live_ended: String,
     pub live_short: String,
     pub live_elsewhere: String,
+    pub live_fail_say: String,
 }
 
 impl HeardReply {
@@ -752,6 +758,7 @@ impl HeardReply {
             live_ended: String::new(),
             live_short: String::new(),
             live_elsewhere: String::new(),
+            live_fail_say: String::new(),
         }
     }
 }
@@ -784,6 +791,7 @@ impl From<HeardRaw> for HeardReply {
             live_ended: raw.live_ended,
             live_short: raw.live_short,
             live_elsewhere: raw.live_elsewhere,
+            live_fail_say: raw.live_fail_say,
         }
     }
 }
@@ -3094,6 +3102,22 @@ mod heard_tests {
         assert_eq!(older["screenAloud"], false);
         let off = serde_json::to_value(HeardReply::unavailable("no".into())).unwrap();
         assert_eq!(off["screenAloud"], false);
+    }
+
+    /// 2026-12-12: Live's fixed "could not answer" line reaches the bar as
+    /// `liveFailSay`, word for word; a PC with the switch off (or an older
+    /// PC) sends none and the bar reads "", so nothing is said.
+    #[test]
+    fn the_live_fail_line_is_passed_on_and_missing_is_empty() {
+        let line = "Sorry, I couldn't get an answer. Try again in a moment.";
+        let said = reply(&format!(
+            r#"{{"is_owner": true, "text": "what time is it", "live": "on", "live_fail_say": "{line}"}}"#
+        ));
+        assert_eq!(said["liveFailSay"], line);
+        let older = reply(r#"{"is_owner": true, "text": "hello", "live": "on"}"#);
+        assert_eq!(older["liveFailSay"], "");
+        let off = serde_json::to_value(HeardReply::unavailable("no".into())).unwrap();
+        assert_eq!(off["liveFailSay"], "");
     }
 }
 

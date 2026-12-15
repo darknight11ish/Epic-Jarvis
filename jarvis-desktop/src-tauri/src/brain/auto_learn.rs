@@ -81,6 +81,11 @@ pub(crate) fn list_path(limit: Option<u32>, before: Option<f64>) -> Result<Strin
     Ok(path)
 }
 
+/// "Kept quiet" (2026-12-13): every current fact the owner marked "Don't
+/// bring this up", whatever saved it. A PC from before then ignores `quiet=1`
+/// and answers the ordinary list, without `quiet_list` - the page checks.
+pub(crate) const QUIET_LIST_PATH: &str = "/api/memory/auto?quiet=1";
+
 /// Which switch: the route each one posts to.
 pub(crate) fn switch_path(which: Switch) -> &'static str {
     match which {
@@ -300,8 +305,15 @@ pub async fn brain_memory_auto_list(
     app: AppHandle,
     before: Option<f64>,
     limit: Option<u32>,
+    quiet: Option<bool>,
 ) -> Result<serde_json::Value, String> {
-    let path = list_path(limit, before)?;
+    // `quiet: true` reads "Kept quiet" instead of a page (2026-12-13). It is
+    // a read like the page, and hidden with it below.
+    let path = if quiet == Some(true) {
+        QUIET_LIST_PATH.to_string()
+    } else {
+        list_path(limit, before)?
+    };
     let (status, body) = get(&app, &path).await?;
     let answer = list_answer(status, &body)?;
     Ok(if crate::lock::private_hidden(&app) {
@@ -460,6 +472,7 @@ mod tests {
     #[test]
     fn a_page_is_asked_for_within_limits() {
         assert_eq!(list_path(None, None).unwrap(), "/api/memory/auto?limit=30");
+        assert_eq!(QUIET_LIST_PATH, "/api/memory/auto?quiet=1");
         assert_eq!(
             list_path(Some(0), None).unwrap(),
             "/api/memory/auto?limit=1"

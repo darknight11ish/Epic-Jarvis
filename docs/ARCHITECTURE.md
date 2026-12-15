@@ -679,8 +679,10 @@ follows from it, and the one the next change must keep:
   (`jarvis_agent._off_tool_lines`); "Jarvis cannot send email" is false.
 - **Three of the six have no card to raise, and the answer names the real
   door** - driven by the owner's own words, never guessed from the model's
-  answer: a single saved fact is forgotten on the Memory screen's own Forget
-  (2026-09-24 decision; there is no tool that forgets one fact); the phone's
+  answer: a single saved fact is forgotten on the Memory screen's own Forget,
+  or from chat and Atlas Live with "forget that ..." (2026-12-13: the quick
+  path `jarvis_quick._run_forget_fact` finds the fact and raises ONE
+  `memory_manage` card; the model still has no tool that forgets); the phone's
   "Read out answers that use what Jarvis remembers" is a **phone-local** switch
   (§8, one-sided on purpose), so this PC cannot change it and no card exists for
   it; and a skill pack or plugin is a file or folder ON THIS PC - there is no
@@ -3078,6 +3080,13 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **The live activity panel is the phone's; the desktop keeps its Floating progress box** (2026-12-14;
+  `docs/JARVIS-API.md`, "Live activity panel on the phone"). The phone's panel shows what Atlas is
+  doing on the PC and phone from the `activity` and `step` events and `GET /api/task`, inside the app
+  and over other apps from the floating face. The desktop already has the "Floating progress box"
+  (Settings -> Appearance), shown in the corner while Atlas works on the same PC it is drawn on, so a
+  second panel there would be a duplicate. No route is added, so `tools/check_parity.py` has nothing
+  new. Reversible: if the owner wants the step list on the PC too, the progress box could gain it.
 - **Voice drafts (record in pieces, play back, write down once) are on the phone only** (2026-12-12;
   step 2 of the Ares-inspired chat ideas). The phone keeps each piece as a clip in memory, lets the
   owner play and remove pieces, and sends ONE combined clip to the PC as `source=dictate` (the route
@@ -3101,6 +3110,20 @@ backend routes, in both directions; the rest are listed here only.
   for every real action is unchanged. It is send-only: no reply is read, and approving never happens by
   text. A "commands back" step is not built and needs the owner's go-ahead first. Settings screens for
   it in both apps would land together, not one side first.
+- **Replying to Atlas from a notification is phone-only** (2026-12-12). A finished job's notice on
+  the phone has a Reply box (`net/NotificationReply.kt`, `ScheduleNotifier.replyAction`): the words go
+  to Atlas as a typed chat message, with the notice's title before it tagged "shared", and the notice
+  then says whether it was sent - never Atlas's answer, which stays in the app. It is offered only when
+  the notice is not hidden (App lock, "Hide memory lists", no secure lock), needs the phone unlocked
+  before it runs, and is a chat message, never an answer to a card. The desktop has no such box on
+  purpose: its quick bar is one key away (Alt+Space) on the same screen as the toast, so a reply box
+  in a Windows toast would be a second chat entry for no gain.
+
+- **NFC tags and automation-app triggers are phone-only** (2026-12-12). A tag holding
+  `atlas://do/<name>`, or an intent from Tasker and the like, makes the phone app do one of seven
+  safe things it already does from a shortcut or the widget (`AtlasTriggers.kt`,
+  docs/PHONE-NFC-AND-AUTOMATION.md). The PC has no NFC reader, and its own automation route is the
+  quick bar and the existing local API, so there is nothing to mirror.
 - **Naming the microphone "Hey Atlas" hears you on is phone-only** (2026-12-12). Under "Listen on
   this phone" a line says whether Android routed the wake recorder to the phone's own microphone,
   a wired or USB headset, or a Bluetooth headset (`voice/WakeMic.kt`). It only names the route; the
@@ -3112,6 +3135,13 @@ backend routes, in both directions; the rest are listed here only.
   always-open phone microphone are phone things; the PC listens from the wall. The PC's own wake
   word has no such counter yet - its false wake-ups are counted by hand (field test B23/W12).
   Whole numbers only, kept on the phone, never audio or words, never sent.
+- **The clipboard push is two buttons that meet in a holding slot** (2026-12-12). The phone presses
+  "Send my clipboard to the PC" (`POST /api/clip/push`) and the PC presses "Send my clipboard to my
+  phone" (`POST /api/clip/send`); each side's text waits in memory for ten minutes and is copied only
+  when a person presses Copy on the receiving device, so a stolen key can never swap what you paste.
+  The desktop reads what a phone sent from `/api/clip/held` (PC only) and the phone reads what the PC
+  sent from `/api/clip/inbox`; each app calls only its own half on purpose. Not a synced clipboard.
+
 - **Battery both ways: the phone reports and asks, the desktop only reads** (2026-12-12). The phone
   sends `POST /api/devices/battery` (a whole number and charging or not, on app open) and reads
   `GET /api/pc/battery`; the desktop IS the PC, so it shows each phone's charge from the `battery`
@@ -3142,6 +3172,19 @@ backend routes, in both directions; the rest are listed here only.
   flags is not saved. Both apps reach it by chat and show the card; the job helper's screens are
   step 4 of the build order, in both apps together, so this is "not built yet in either".
 
+- **Deep research is a chat phrase with two approval cards, and has no screen in either app
+  yet** (2026-12-12). "Deep research: <question>" (or "research <question> in depth") has the
+  local model plan up to four sets of search words, raises ONE `deep_research_search` card that
+  prints every set in full, runs them through the owner's own web search provider
+  (`jarvis_search.run`, so the web search switch and its key rules apply), then raises ONE
+  `deep_research_read` card listing up to five https page addresses (at most two per website,
+  never a private address) before any is read. `jarvis_deep_research.py` makes one guarded GET
+  of each, and the local model writes the report as JSON; every point must quote its page, and a
+  quote that is not on the page is dropped and counted. With no checked point there is no
+  summary. Only the search words and the addresses leave the PC; it refuses while Lockdown is on
+  or a chat is private; nothing is written to disk. The phone and the desktop reach it the same
+  way, by the chat phrase, and both apps already show every approval card, so there is nothing
+  one-sided. On unless `[deep_research] enabled` is "off".
 - **Reading a job page is a chat phrase with one approval card, and has no screen in either
   app yet** (2026-12-11). "Read this job page: <https address>" raises ONE `job_page_read`
   card (tier "ask", one page per card, the address in full, nothing fetched before the yes)
@@ -5387,6 +5430,36 @@ half, so `tools/check_parity.py` classifies nothing new.
 **Picture-in-picture is the phone's, and the platform is why** (2026-10-30, the owner's settled design of 2026-10-11: *"can you add a picture in picture mode to jarvis that's similar to Google maps"*; `docs/PIP-DESIGN.md`). Android's own PiP - a small Jarvis window that stays on screen while other apps are in front - is the activity itself, resized by the OS: `MainActivity` declares `supportsPictureInPicture`, draws its own compact layout while `isInPictureInPictureMode` is true, and shows the face and the first line of the answer, the last few messages, or Jarvis Live (`data/PipMode.kt`, `ui/PipWindow.kt`). **The PC has no such window**: its nearest equivalent is the floating face over other windows (`docs/JARVIS-API.md` §57), which is a window of Jarvis's own and not an OS-managed miniature of the whole activity, so there is no desktop PiP layout to build and no desktop Settings row of the same name - the mode is saved on that phone only (`ClientSettings.pipMode`, key `pip_mode`), like every other display setting. It adds **no route and no permission**: the window is fed by the existing chat and Live flows, and its only system action is Expand. Two rules are the reason it is a design rather than a shrunken screen: it never approves anything (`JarvisRuntime.decide` is not reachable from that surface at all), and while "Hide memory lists and chat history" or App lock hides content it draws a dimmed face and the owner's own sentence - "Hidden while Jarvis is locked." - never the answer or the conversation (`docs/PIP-DESIGN.md` §4, §5, §9.1). `tools/check_parity.py` has nothing to classify here.
 **Protecting things from Jarvis is a list both apps read, and only the PC can add to it** (2026-10-31, the owner's ask: *"add a list of file folders, and programs that i can manually add to (or ask jarvis to exclude in chat and get a card) that blocks jarvis from having any access ... or the ability to make certain files or folders or programs read only"*; JARVIS-API §170). The store, the two modes (blocked, and read-only - the owner's *"see it, never act"* for programs) and every refusal sentence are the PC's, and both apps read them through `GET /api/protection`; Remove asks exactly ONE card on the PC from either app, so no app can loosen the list by itself. **What is the desktop's alone is `POST /api/protection/add`** - the immediate add with NO card, from Windows' own folder/file/program pickers, which only TIGHTENS what Jarvis may reach. The phone has no file browser to drive those dialogs, and adding from the phone is not missing, only one step slower: the owner asks in chat, which goes through `/api/protection/propose` and its ONE `protect_item` card, the same card and the same store (that chat door is backend-only, so `tools/check_parity.py` classifies the add route `deliberate` and the propose route under `BACKEND_ONLY`). No second list and no second mode exists on either side.
 
+**Four phone-screen tidy-ups are the phone's only, on purpose** (2026-12-14, the owner's
+*"review and streamline the phone app UI and add greater flexibility"*). (1) The phone's
+Limits card draws its rows under small headings (`ui/LimitsGroups.kt`: Atlas Live first - drawn in its own section since (4) - then
+Approvals and undo, Quiet hours, Voice, Background jobs and watching, Memory, chats and study,
+Other), grouped by each row's key, so the PC and `GET /api/limits` are unchanged and a newer
+PC's row still shows (a `live_*` key under Atlas Live, anything else under Other). (2) The Live
+screen's top bar has "Live settings", which opens Settings at Atlas Live's own section (4,
+below). (3) Appearance ->
+Home -> "Buttons on the tabs row" picks which of Home's six tab buttons show and in what order
+(`ui/NavTabs.kt`, kept in its own file `jarvis_nav_tabs`, which a phone settings backup
+carries); Settings can be moved but not hidden, because Appearance is opened from it, and the
+default is the old row exactly. (4) Atlas Live has its own section in Settings, under
+"Talking and learning" right after Hands-free (the owner's answer "2b"): it is the same
+Limits card drawn for the `live_*` rows only (`LimitsSection(liveOnly = true)`), and the Limits
+card leaves those rows out and says where they went, so each Live setting has one home; it
+has no menu id and is always drawn. **The desktop gets no copy for now**: the ask was about the
+phone, the desktop lays out its own window differently, and its Limits card was not part of this
+review; grouping it the same way is a small follow-up if the owner wants it. Nothing is sent
+and no route changes.
+
+**Full-screen Live is the phone's only, on purpose** (2026-12-14, the owner's answer "2A":
+full-screen Live on the phone, as a setting). Settings -> Atlas Live -> "How Live looks" picks
+Full screen (the default) or Classic (`ui/LiveLook.kt`, kept in its own file
+`jarvis_live_look`, which a phone settings backup carries). It is a layout of the phone's Live
+screen only: every button calls what the classic one calls, and the screen before Live starts
+and while Live is on the PC is the classic one either way. **The desktop gets no copy**: it has
+no Live screen to lay out (its Live is the always-on-top badge, `live-badge.html`), and a Live
+window on the PC was a separate option the owner did not pick. Nothing is sent and no route
+changes, so `tools/check_parity.py` has nothing to classify.
+
 **Setting a folder-level restriction by plain chat works on BOTH apps, and nothing new is one-sided** (2026-11-04, the owner's own list of phrasings: *"restrict the folder D:\Photos from Jarvis"*, *"stop Jarvis reading C:\X"*, *"don't let Jarvis touch the folder with my medical scans"*, *"unrestrict D:\Photos"*, *"let Jarvis read that folder again"*, *"what folders are restricted?"*, *"is Jarvis blocked from C:\X?"*). Both apps chat through the same `/api/chat`, which runs the same fast path and the same server-side tool loop, so all seven phrasings reach the same routes from either device with no client change: add and remove raise the list's own `protect_item` / `unprotect_item` card, and the two questions are answered from the real store with no card. What stays the desktop's alone is still only `POST /api/protection/add` (the immediate Settings add), for the reason above. This is deliberately NOT a new entry in §8: there is no new one-sided surface to explain.
 
 
@@ -6160,6 +6233,24 @@ model answer must never toggle it). **The desktop gets no copy**: its listener
 runs on the PC itself, so "while my PC is off" has no meaning there. No route,
 no card: nothing is sent and nothing on the PC changes.
 
+
+**The locked box for code Atlas runs is the PC's alone, on purpose** (the
+owner's choice of 2026-12-14: *"C (my pick): when Atlas writes and runs its own
+code or builds an app for you, do it inside a box, so a mistake can't touch your
+files."*). `jarvis_code_box.py` runs an Android app build inside a Docker
+container that sees only that task's copy, has no network, drops every extra
+power and is thrown away after the run (`--network none`, `--pull never`,
+`--cap-drop ALL`, `no-new-privileges`, limits on processes, memory and CPU). The
+build card says which way it will run. Both apps show that card as they always
+have, so nothing about answering it is one-sided. **What is one-sided is the
+setting** (`code-box.json`: box when ready, which is the default; box only; or
+off): it is changed by `python jarvis_code_box.py mode <name>` on the PC, and
+neither app has a switch for it yet. The box exists only on the PC that builds,
+the phone never runs code, and a wrong switch could make builds run unboxed, so
+it waits for a both-apps setting with its own card rather than a quiet toggle.
+Preparing the box downloads (a Java image, Gradle, the plugin and SDK parts), so
+it is a command the owner types on the PC and never a route, a card or a chat
+step. No route, no card of its own.
 
 ## 9. Where the backend lives
 

@@ -31,6 +31,11 @@ object Devices {
     /** This phone tells the PC how full its battery is (battery both ways, 2026-12-12). */
     const val BATTERY_PATH = "/api/devices/battery"
 
+    /** One-button clipboard push (2026-12-12): this phone's button, and the PC's holding slot for it. */
+    const val CLIP_PUSH_PATH = "/api/clip/push"
+    const val CLIP_INBOX_PATH = "/api/clip/inbox"
+    const val CLIP_CLEAR_PATH = "/api/clip/clear"
+
     /** This phone asks how full the PC's battery is. A read. */
     const val PC_BATTERY_PATH = "/api/pc/battery"
 
@@ -45,7 +50,7 @@ object Devices {
      * the owner to run `apply-patches.ps1` against a PC that was perfectly up to
      * date. Measured 2026-10-10 (`docs/ANDROID-PAIRED-AUDIT-2026-10-10.md`).
      */
-    val POST_PATHS: Set<String> = setOf(REMOVE_PATH, LABEL_PATH, SHARED_PATH, BATTERY_PATH)
+    val POST_PATHS: Set<String> = setOf(REMOVE_PATH, LABEL_PATH, SHARED_PATH, BATTERY_PATH, CLIP_PUSH_PATH, CLIP_CLEAR_PATH)
 
     const val SHARED_PROMPT_RETIRE =
         "Your phone now signs risky approvals. Retire the old shared key now so unverified devices cannot approve risky actions."
@@ -297,6 +302,37 @@ object Devices {
         val line = batteryLine(obj.long("percent")?.toInt(), obj.bool("charging") == true) ?: return null
         return "This PC: " + line.replaceFirst("Battery", "battery")
     }
+
+    /** The most a clipboard push may carry; the PC refuses more. */
+    const val CLIP_MAX_CHARS = 20_000
+
+    /** The body of `POST /api/clip/push`: the text and nothing else. */
+    fun clipPushBody(text: String): String =
+        JsonObject(mapOf("text" to JsonPrimitive(text))).toString()
+
+    const val CLIP_CLEAR_BODY = """{"which":"to_phone"}"""
+
+    /** Why a clipboard cannot be sent before it leaves the phone, or null. */
+    fun clipProblem(text: String?): String? = when {
+        text.isNullOrBlank() -> "Your clipboard is empty, so there is nothing to send."
+        text.length > CLIP_MAX_CHARS -> "That is too long to send (the most is $CLIP_MAX_CHARS characters)."
+        else -> null
+    }
+
+    /** What the PC said about a push, in words. The PC's own sentence wins. */
+    fun clipPushSaid(code: Int, body: JsonObject?): String = when (code) {
+        200 -> "Sent to your PC. It waits there for ten minutes, and nothing changes on the PC until you press Copy."
+        423 -> body.str("error") ?: "Sending your clipboard is switched off for this phone on your PC."
+        else -> body.str("error") ?: "Your PC did not take that. Nothing was sent."
+    }
+
+    /** What the PC is holding for this phone: the text, or null when nothing waits. */
+    fun clipInbox(obj: JsonObject?): String? =
+        if (obj?.bool("has") == true) obj.str("text")?.takeIf { it.isNotEmpty() } else null
+
+    /** "Your PC sent 11 characters", for the Copy card. */
+    fun clipInboxLine(chars: Int): String =
+        "Your PC sent " + (if (chars == 1) "1 character" else "$chars characters") + ". It waits for ten minutes."
 
     /** Said under the list: where these switches are. */
     const val ABILITIES_HELP = "What each phone may do is switched on or off on your PC, in Settings, Devices."

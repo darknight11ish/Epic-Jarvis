@@ -1314,7 +1314,7 @@ function paintVoices() {
   paintAnimals();
 }
 
-/** "How fast Jarvis speaks": the PC's three choices, as radios. */
+/** "How fast Atlas speaks": the PC's three choices, as radios. */
 function paintSpeed() {
   paintChoiceRow(CV.speedView(cv.status), "cv-speed", setSpeed);
 }
