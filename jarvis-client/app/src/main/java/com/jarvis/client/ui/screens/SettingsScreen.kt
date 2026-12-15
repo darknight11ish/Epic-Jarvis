@@ -121,52 +121,53 @@ private val SETTINGS_ITEM_INDEX: Map<String, Int> = mapOf(
     // ── Talking and learning ──
     "voice" to 2,
     "handsfree" to 3,
-    "manner" to 4,
-    "prompt-coach" to 5,
-    "idle-new" to 6,
-    "learning" to 7,
-    "setup-questionnaire" to 8,
+    "live" to 4,
+    "manner" to 5,
+    "prompt-coach" to 6,
+    "idle-new" to 7,
+    "learning" to 8,
+    "setup-questionnaire" to 9,
     // ── What Atlas may do ──
-    "asks-first" to 9,
-    "reach" to 10,
-    "app-control" to 11,
-    "web-search" to 12,
-    "browser-engine" to 13,
-    "handoff" to 14,
-    "handoff-front" to 15,
-    "email-sending" to 16,
-    "folders" to 17,
-    "files" to 18,
-    "protection" to 19,
-    "screen-look" to 20,
-    "sandbox" to 21,
+    "asks-first" to 10,
+    "reach" to 11,
+    "app-control" to 12,
+    "web-search" to 13,
+    "browser-engine" to 14,
+    "handoff" to 15,
+    "handoff-front" to 16,
+    "email-sending" to 17,
+    "folders" to 18,
+    "files" to 19,
+    "protection" to 20,
+    "screen-look" to 21,
+    "sandbox" to 22,
     // ── Security, devices and backups ──
-    "security" to 22,
-    "devices" to 23,
-    "backup" to 24,
-    "phone-backup" to 25,
+    "security" to 23,
+    "devices" to 24,
+    "backup" to 25,
+    "phone-backup" to 26,
     // ── Notifications ──
-    "watch-notify" to 26,
-    "phone-notify" to 27,
-    "jarvis-notify" to 28,
+    "watch-notify" to 27,
+    "phone-notify" to 28,
+    "jarvis-notify" to 29,
     // ── How it looks ──
     // The desktop's ids for two things the phone draws inside Appearance
     // (MenuPlaces.SETTINGS_ALIAS maps them to this row).
-    "appearance-card" to 29,
-    "animal-options" to 29,
-    "approval-cards" to 30,
-    "edit-hud" to 31,
-    "menu-visibility" to 32,
-    "floating-avatar" to 33,
-    "pip-mode" to 34,
-    "quick-tiles" to 35,
-    "screen-rate" to 36,
+    "appearance-card" to 30,
+    "animal-options" to 30,
+    "approval-cards" to 31,
+    "edit-hud" to 32,
+    "menu-visibility" to 33,
+    "floating-avatar" to 34,
+    "pip-mode" to 35,
+    "quick-tiles" to 36,
+    "screen-rate" to 37,
     // ── AI model, limits and the rest ──
-    "model-lane" to 37,
-    "on-device-model" to 38,
-    "limits" to 39,
-    "calendar" to 40,
-    "all-features" to 41,
+    "model-lane" to 38,
+    "on-device-model" to 39,
+    "limits" to 40,
+    "calendar" to 41,
+    "all-features" to 42,
 )
 
 /**
@@ -668,6 +669,17 @@ fun SettingsScreen(
                 HandsfreeSection(canAct = canAct)
             }
 
+            // "Atlas Live" (2026-12-14, the owner's answer "2b": Atlas Live gets
+            // its own section in Settings). It is the Limits card drawn for the
+            // PC's `live_*` rows only (LimitsPlate.kt, `liveOnly`), so it reads
+            // and writes exactly what that card did; the Limits card now leaves
+            // those rows out and says where they went. Not a hideable menu: no
+            // catalogue menu id exists for it, and the Live screen's "Live
+            // settings" button opens it, so it is always drawn, like Limits.
+            if (drawn("live")) item(key = "live") {
+                LimitsSection(canAct = canAct, liveOnly = true)
+            }
+
             // Moved whole from Brain's old "Settings" group - see this file's
             // own doc comment.
             if (menus.shows("settings.manner")) if (drawn("manner")) if (menus.shows("settings.manner")) item(key = "manner") {
@@ -857,6 +869,7 @@ fun SettingsScreen(
                     val version by com.jarvis.client.JarvisRuntime.version.collectAsState()
                     if (version?.can("pairing") == true) {
                         DevicesSection(onPair = onPairWithPc)
+                        ClipboardSection()
                     } else {
                         Section("Devices") {
                             Plate {

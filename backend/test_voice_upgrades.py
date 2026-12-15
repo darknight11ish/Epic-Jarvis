@@ -249,7 +249,7 @@ def t_the_speed_choices_come_from_the_pc():
     check("normal by default, and speed() is 1.0", view["choice"] == "normal"
           and V.speed() == 1.0 and not view["note"], view)
     check("the title and the detail say what it does, and that it never asks",
-          view["title"] == "How fast Jarvis speaks" and "never asks" in view["detail"])
+          view["title"] == "How fast Atlas speaks" and "never asks" in view["detail"])
     check("GET /api/voice/voices carries it", V.status()["speed"] == V.speed_view())
     check("Slower is slower and Faster is faster",
           V.SPEED_VALUE["slower"] < 1.0 < V.SPEED_VALUE["faster"])
@@ -263,7 +263,7 @@ def t_setting_it_asks_nothing_and_says_so():
     check("it is kept, and speed() follows it",
           V._read_state()["speed"] == "faster" and V.speed() == V.SPEED_VALUE["faster"])
     check("the answer says it in words and carries the new view",
-          out["message"] == "Jarvis now speaks faster." and out["speed"]["choice"] == "faster")
+          out["message"] == "Atlas now speaks faster." and out["speed"]["choice"] == "faster")
     check("both apps are told to read again (a `voices` event, no words)",
           EVENTS == [{"what": "speed", "outcome": "set"}], EVENTS)
     check("the audit line has the choice only", AUDIT == [("voices.speed", {"speed": "faster"})],
