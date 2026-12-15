@@ -3151,6 +3151,34 @@ body {
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+/* Pinned messages (JARVIS-API.md section 18.8): Pin / Unpin on a message of
+   an opened chat, the "Pinned" word beside a pinned one, and the one list of
+   every pin above Conversations. Existing tokens only; no motion. */
+.history-pin {
+  font-size: var(--text-xs);
+  margin-left: auto;
+}
+.history-fork ~ .history-pin,
+.history-newsection ~ .history-pin {
+  margin-left: 0;
+}
+.history-pin:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.history-mark-pinned {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.history-turn.pin-target {
+  outline: var(--stroke-hair) solid var(--accent);
+  outline-offset: 4px;
+}
+.message-pin-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .history-section-break {
   display: flex;
   align-items: center;

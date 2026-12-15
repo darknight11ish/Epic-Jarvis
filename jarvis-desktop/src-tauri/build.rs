@@ -152,6 +152,9 @@ fn main() {
             // Downloads. It takes the text and a bare file name, never a
             // path, and answers with where it saved. HUD only.
             "hud_history_export",
+            // Pinned messages (2026-12-15, section 18.8): the HUD's answer
+            // menu pins or unpins the answer on screen, by its words. HUD only.
+            "hud_message_pin",
             // A reminder's own action (2026-10-27, the owner's request): the
             // Open button on a reminder that has gone off. The job's ID only -
             // the PC reads the target back from its own answer and re-checks
@@ -352,6 +355,10 @@ fn main() {
             // "New section here" (JARVIS-API section 106) and the "Suggest
             // tags overnight" switch (section 104). Brain only.
             "brain_history_mark",
+            // Pinned messages (2026-12-15, section 18.8): the list of every
+            // pin and pin/unpin ONE message. No card. Brain only.
+            "brain_message_pins",
+            "brain_message_pin",
             "brain_history_tag_suggest",
             "brain_history_fork",
             // "Continue this chat" (the chat audit, 2026-09-28): the Brain

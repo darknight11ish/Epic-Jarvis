@@ -2552,6 +2552,22 @@ class JarvisApi(
     suspend fun historyArchive(json: String): ApiResult<Pair<Int, JsonObject?>> =
         historyWrite(ChatLog.ARCHIVE_PATH, json)
 
+    /**
+     * `GET /api/history/message-pins` (docs/JARVIS-API.md section 18.8): every
+     * pinned message, from every chat, newest pin first. A read, never held on
+     * a stale link. A 404 or 501 is a PC without the route.
+     */
+    suspend fun messagePins(): ApiResult<JsonObject> = probe(MessagePins.LIST_PATH)
+
+    /**
+     * `POST /api/history/message-pin` (section 18.8): [json] is
+     * [MessagePins.byNumber] or [MessagePins.byWords]. The status and body come
+     * back whole so the PC's own sentence reaches the owner. Same rules as
+     * [historyPin]; the token is never logged.
+     */
+    suspend fun messagePinPost(json: String): ApiResult<Pair<Int, JsonObject?>> =
+        historyWrite(MessagePins.PIN_PATH, json)
+
     /** One JSON POST to a History route, the answer whole (status and body), like [forkPost]. */
     private suspend fun historyWrite(path: String, json: String): ApiResult<Pair<Int, JsonObject?>> =
         withContext(Dispatchers.IO) {

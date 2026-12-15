@@ -3466,6 +3466,34 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             if (h.transcripts[args.id]) h.transcripts[args.id].marks = h.marks[args.id];
             return { ok: true, id: args.id, idx: args.idx, on: args.on, marks: h.marks[args.id] };
           }
+          // Pinned messages (JARVIS-API section 18.8): `h.pins` is the PC's
+          // list, `[{id, idx, role, text, title, at, pinned_at}]`; unset reads
+          // as none. A pin by number takes the words from the transcript.
+          case "brain_message_pins": {
+            const h = window.__history;
+            const sec = window.__security;
+            const pins = h.pins || [];
+            if (sec.hidden && !sec.revealed) return { ok: true, hidden: true, hidden_count: pins.length, pins: [], count: 0, cap: 200 };
+            return { ok: true, pins: JSON.parse(JSON.stringify(pins)), count: pins.length, cap: 200, why_not: "" };
+          }
+          case "brain_message_pin": {
+            const h = window.__history;
+            (h.pinCalls = h.pinCalls || []).push({ ...args });
+            const sec = window.__security;
+            if (sec.hidden && !sec.revealed) throw new Error("Your chat history is hidden. Press Show on the Brain's History tab and confirm it is you with Windows Hello first.");
+            h.pins = h.pins || [];
+            const t = h.transcripts[args.id];
+            const turn = t && t.turns.find((x) => x.idx === args.idx);
+            if (!turn) return { ok: false, error: "not_found", message: "That message is not in this chat any more." };
+            h.pins = h.pins.filter((p) => !(p.id === args.id && p.idx === args.idx));
+            if (args.pinned) {
+              if (h.pins.length >= 200) return { ok: false, error: "full", message: "You can pin up to 200 messages. Unpin one to make room." };
+              h.pins.unshift({ id: args.id, idx: args.idx, role: turn.role, text: String(turn.text).slice(0, 300),
+                title: t.title || "", at: turn.at ?? null, pinned_at: Date.now() / 1000 });
+            }
+            t.pinned_turns = h.pins.filter((p) => p.id === args.id).map((p) => p.idx).sort((a, b) => a - b);
+            return { ok: true, id: args.id, idx: args.idx, pinned: !!args.pinned, count: h.pins.length };
+          }
           // "Suggest tags overnight" (JARVIS-API section 104.1): the read
           // (enabled null) and the write (exactly {enabled}). `h.suggest` is
           // the PC's state ({enabled, paused, waiting, last_day}); unset is a

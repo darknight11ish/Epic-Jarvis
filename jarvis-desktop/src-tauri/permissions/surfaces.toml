@@ -1333,7 +1333,7 @@ permissions = [
 # uses the same private copy as the bar's own Copy (clipboard_privacy.rs).
 [[set]]
 identifier = "brain-history"
-description = "List, read and search the chat history kept on the PC, sort chats under the owner's own tags (and switch on overnight tag suggestions, which only ever raise a card), put a divider above one of their own messages, fork a chat from a message into a new one, archive or bring back one conversation (reversible, card-free, and its archived list), delete one conversation, change its two settings (turning it on only raises an approval card), hand a chat to the Jarvis bar to continue, and copy an old answer. No bulk delete."
+description = "List, read and search the chat history kept on the PC, sort chats under the owner's own tags (and switch on overnight tag suggestions, which only ever raise a card), put a divider above one of their own messages, pin or unpin ONE message and read the one list of pinned messages (no card), fork a chat from a message into a new one, archive or bring back one conversation (reversible, card-free, and its archived list), delete one conversation, change its two settings (turning it on only raises an approval card), hand a chat to the Jarvis bar to continue, and copy an old answer. No bulk delete."
 permissions = [
   "allow-brain-history-list",
   "allow-brain-history-open",
@@ -1342,6 +1342,8 @@ permissions = [
   "allow-brain-history-tags-edit",
   "allow-brain-history-tag",
   "allow-brain-history-mark",
+  "allow-brain-message-pins",
+  "allow-brain-message-pin",
   "allow-brain-history-tag-suggest",
   "allow-brain-history-fork",
   "allow-brain-history-delete",
@@ -2519,12 +2521,18 @@ permissions = [
 # overwriting. Like every History command here it is refused while the
 # private lists are hidden. No card, nothing loosened, and no file outside
 # Downloads.
+# `hud_message_pin` (2026-12-15, the owner's ask for pinned messages; JARVIS-API
+# section 18.8): the answer menu's Pin message. It takes the chat id, a yes/no
+# and the answer's words - always as an Atlas answer, never a turn number - and
+# sends ONE `POST /api/history/message-pin`. No card (a bookmark undone in one
+# tap), refused while the lists are hidden, held on a stale link.
 [[set]]
 identifier = "hud-history"
-description = "Pin or unpin ONE chat, file ONE chat under one of the owner's tags (or unfiled), archive or bring back ONE chat, or delete ONE chat. Also save ONE chat's already-read transcript as a Markdown file inside Downloads. No card, no delete-all, held on a stale link."
+description = "Pin or unpin ONE chat, file ONE chat under one of the owner's tags (or unfiled), archive or bring back ONE chat, or delete ONE chat. Pin or unpin ONE answer on screen, by its words (no card). Also save ONE chat's already-read transcript as a Markdown file inside Downloads. No card, no delete-all, held on a stale link."
 permissions = [
   "allow-hud-history-act",
   "allow-hud-history-export",
+  "allow-hud-message-pin",
 ]
 
 # A reminder's own action (2026-10-27, the owner's request: "a reminder that

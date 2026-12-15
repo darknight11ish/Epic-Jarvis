@@ -513,7 +513,8 @@ data class HomeState(
     val chatId: String? = null,
     /**
      * The keys ([com.jarvis.client.data.ChatPins.key]) of every message
-     * already pinned on this phone. Read by the per-message menu so the row
+     * already pinned on this phone, and the PC's keys of its pins
+     * ([com.jarvis.client.net.MessagePins.matchKeys], since 2026-12-15). Read by the per-message menu so the row
      * says "Unpin message" for a pinned answer and "Pin message" for one that
      * is not. Ids only - the pinned words themselves are the Pinned messages
      * screen's to read, not Home's.
@@ -1081,11 +1082,12 @@ data class HomeActions(
      * kept, in which case the pin still keeps the words but cannot offer to
      * re-open the chat.
      *
-     * Nothing is sent to the PC: the list is this phone's own
-     * ([com.jarvis.client.data.PinnedChatStore]).
+     * Since 2026-12-15 the pin is kept on the PC with its chat when the PC
+     * can keep it (docs/JARVIS-API.md section 18.8), else on this phone
+     * ([com.jarvis.client.data.PinnedChatStore]), and the notice says which.
      */
     val onPinMessage: (chatId: String, chatLabel: String, text: String) -> Unit = { _, _, _ -> },
-    /** Unpin the message with this [com.jarvis.client.data.ChatPins.key]. Immediate, local. */
+    /** Unpin the message pinned under this key - on the PC, or on this phone. */
     val onUnpinMessage: (key: String) -> Unit = {},
     // NOTE (2026-10-30): there is no "open pins" action here any more. The
     // pinned-messages list moved into History's header (the owner's choice:
@@ -4863,10 +4865,24 @@ internal data class PinMenu(
     fun keyFor(text: String): String =
         com.jarvis.client.data.ChatPins.key(chatId.orEmpty(), text)
 
+    /** The PC's key for these words (docs/JARVIS-API.md section 18.8, `match`). */
+    fun pcKeyFor(text: String): String =
+        com.jarvis.client.net.MessagePins.matchKeyFor(chatId.orEmpty(), text)
+
+    /**
+     * The key these words are pinned under - the PC's first (since 2026-12-15
+     * the PC keeps pins), then this phone's own - or "" when they are not.
+     */
+    fun pinnedKey(text: String): String {
+        if (com.jarvis.client.data.ChatPins.normalise(text).isEmpty()) return ""
+        val pc = pcKeyFor(text)
+        if (pinnedKeys.contains(pc)) return pc
+        val here = keyFor(text)
+        return if (pinnedKeys.contains(here)) here else ""
+    }
+
     /** True when these words are already pinned, so the menu's row says "Unpin message". */
-    fun isPinned(text: String): Boolean =
-        com.jarvis.client.data.ChatPins.normalise(text).isNotEmpty() &&
-            pinnedKeys.contains(keyFor(text))
+    fun isPinned(text: String): Boolean = pinnedKey(text).isNotEmpty()
 }
 
 /**
@@ -5116,11 +5132,12 @@ private fun MessageMenu(
             Gap(4)
 
             // The pin. Its key is worked out once, here, so the row that says
-            // "Unpin message" and the action that unpins cannot disagree.
+            // "Unpin message" and the action that unpins cannot disagree. It is
+            // the key the message is pinned under (the PC's or this phone's),
+            // or "" when it is not pinned.
             val pinMenu = pins
-            val pinKey = pinMenu?.keyFor(text).orEmpty()
-            val pinned = pinMenu != null && pinMenu.allowed && pinKey.isNotEmpty() &&
-                pinMenu.pinnedKeys.contains(pinKey)
+            val pinKey = pinMenu?.pinnedKey(text).orEmpty()
+            val pinned = pinMenu != null && pinMenu.allowed && pinKey.isNotEmpty()
             when {
                 pinMenu == null -> Unit
                 !pinMenu.allowed -> Text(

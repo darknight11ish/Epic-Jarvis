@@ -5518,6 +5518,100 @@ about today's limits).
 
 ---
 
+
+### 18.8 Pinned messages (added 2026-12-15)
+
+The owner's ask of 2026-12-15: "Can atlas pin messages within a
+conversation? And have a list of pinned messages I can view that puts all of
+the pinned messages from a variety of conversations?" Not to be confused
+with pinning a whole chat (`POST /api/history/pin`, a chat's `pinned` flag in
+the list) or a section break (`POST /api/history/mark`, §106).
+
+**Where they live.** On the PC, in `chat-history.db`, table `message_pins`
+(`conversation_id`, `idx`, `role`, `pinned_at`, `v`): one row per pinned
+message, keyed by its chat and turn number. `v` is a short copy of the words
+(300 characters, "…" when cut), sealed with the history key like every turn
+(AAD `<cid>|pin:<idx>`), so the list can be drawn without opening every chat.
+The routes live in `jarvis_chat_log.py` and are served through the brain
+door (`jarvis_brain_reads.py` `PATHS` / `POST_PATHS`), the same door as
+`GET /api/history/search`; no patch changes. Both apps draw the same list.
+
+**Rules.**
+- Only a message the PC's History keeps can be pinned: a turn of a kept chat
+  (`user`, `assistant`, `support` or `chatbot`). A cloud answer the PC did not
+  keep, a temporary chat, or a message sent while chat history was off
+  answers `not_kept`. (The phone keeps such pins on the phone itself, as it
+  did before; the desktop has nothing to keep them in.)
+- At most 200 pins (`MESSAGE_PIN_MAX`). The 201st is REFUSED (`409 full`);
+  no older pin is dropped.
+- No approval card: a pin is the owner's own bookmark on a chat that is
+  already kept. Nothing is sent to a model, learned or acted on, and an unpin
+  takes it back at once. Each change is audited (`history.message_pin`).
+- Deleting a chat deletes its pins, through the one delete path (`_drop`):
+  the short copy is the chat's own words, and a pin must not outlive the chat
+  the owner chose to delete. "Forget a time frame" takes a chat's pins out
+  with it and its 10-minute Undo puts them back.
+- Pinning works while recording is switched off (it marks a chat already
+  kept) but needs the history key; while the App lock or "Hide memory lists
+  and chat history" is on, the list withholds every row and every pin request
+  answers `423 locked`.
+
+**`GET /api/history/message-pins`** - every pin, from every chat, newest pin
+first:
+
+```json
+{"ok": true, "count": 2, "cap": 200, "why_not": "",
+ "pins": [{"id": "<chat id>", "idx": 3, "role": "assistant",
+           "text": "<the short copy>", "title": "<the chat's title>",
+           "at": 1765800000, "pinned_at": 1765800100,
+           "match": "dec6d00a34174999"}]}
+```
+
+`at` is when the message was said, `pinned_at` when it was pinned (epoch
+seconds). `match` is 16 hex characters of SHA-256 over the message's whole
+words with their spaces squeezed, first 2000 characters: an app compares it
+with the answer on its own screen to say "Unpin message" without the PC
+sending the whole message. While locked: `{"ok": true, "hidden": true,
+"hidden_count": N, "pins": [], "count": 0}`. Without the history key:
+`ok: false` with `why_not`.
+
+**`POST /api/history/message-pin`** - pin or unpin ONE message. The body is
+`{"id", "pinned"}` and exactly one of:
+- `"idx"`: the turn number (History knows it), or
+- `"text"` (and optionally `"role"`): the message's words, squeezed and cut
+  to 2000 characters by the app; the PC finds the NEWEST turn of that chat
+  whose words match. This is how the bar and Home pin the answer on screen.
+
+Answers: `200 {"ok": true, "id", "idx", "role", "pinned", "pinned_at",
+"count"}` (pinning twice is pinning once and keeps the first moment; an
+unpin of a pin that is not there is still 200); `400 bad_request`;
+`404 not_found` (no such chat); `404 not_kept` (no kept message matches);
+`409 full`; `423 locked`; `503 unavailable` (no history key). A refusal
+carries `ok: false`, `error` and a plain `message`. Through the brain door,
+`501` means this PC's `jarvis_chat_log.py` predates the route (the apps say
+to update the PC).
+
+**In the conversation read** (`GET /api/history/conversation`):
+`pinned_turns`, the turn numbers pinned in that chat (always present, `[]`
+when none).
+
+**What each app shows.**
+- Desktop: the Brain window's History tab has a "Pinned messages" card above
+  Conversations (each row: the words, who said them, the chat's title and
+  when; Open chat, which opens the chat and scrolls to the message; Unpin),
+  and an opened chat has Pin / Unpin on every kept message with a "Pinned"
+  mark (Tauri `brain_message_pins`, `brain_message_pin`). The bar's answer
+  menu has "Pin message" (`hud_message_pin`: by the answer's own words,
+  always `role: "assistant"`; the page holds no token).
+- Phone: History's "Pinned" list shows the PC's pins first (Open chat opens
+  History at that chat and scrolls to the message), then any pins kept on
+  the phone only; an opened chat has Pin / Unpin on every kept message; the
+  answer chevron's "Pin message" pins on the PC when it can, else on the
+  phone. The phone's older local pins are moved to the PC once it can keep
+  them.
+- Not offered: pinning by voice or chat command ("pin that"); the list is
+  not searchable or sortable.
+
 ## 19. Automatic learning (added 2026-09-24)
 
 **What it is.** The owner decided on 2026-09-24 (CLAUDE.md): "Jarvis learns

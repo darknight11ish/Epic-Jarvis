@@ -3621,13 +3621,15 @@ await check("the HUD holds the mic's command, its reads, chat and mark - and ans
   // ...and the History panel's grant is its own set, holding its own
   // commands: pin, file or delete one chat (hud_history_act), and the Export
   // item's one file write into Downloads (hud_history_export, 2026-11-15 -
-  // no network, no path from the page, never an overwrite). No tag creation,
-  // no bulk clear, no send.
+  // no network, no path from the page, never an overwrite), and "Pin message"
+  // on one answer (hud_message_pin, 2026-12-15 - by its words, always an
+  // Atlas answer, never a turn number). No tag creation, no bulk clear, no
+  // send.
   const hudHistory = surfaces.slice(surfaces.indexOf('identifier = "hud-history"'));
   const historyPerms = hudHistory.slice(hudHistory.indexOf("permissions = ["),
     hudHistory.indexOf("]") + 1);
   assert.deepEqual(historyPerms.match(/allow-[a-z-]+/g),
-    ["allow-hud-history-act", "allow-hud-history-export"]);
+    ["allow-hud-history-act", "allow-hud-history-export", "allow-hud-message-pin"]);
   // The token is never put in the page.
   const lib = readFileSync(join(HERE, "..", "src-tauri", "src", "lib.rs"), "utf8");
   assert.doesNotMatch(BOOT, /__JARVIS_TOKEN__/);
