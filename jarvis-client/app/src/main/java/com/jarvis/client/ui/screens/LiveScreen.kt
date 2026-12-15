@@ -1,17 +1,26 @@
 package com.jarvis.client.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,24 +38,37 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.jarvis.client.FaceState
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.data.LiveEnd
+import com.jarvis.client.data.LiveLookStore
 import com.jarvis.client.face.Bindings
 import com.jarvis.client.face.Face
 import com.jarvis.client.face.FaceView
 import com.jarvis.client.net.Provenance
+import com.jarvis.client.ui.LiveFullScreen
+import com.jarvis.client.ui.LiveLook
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Primary
 import com.jarvis.client.ui.parts.Quiet
 import com.jarvis.client.ui.parts.Secondary
+import com.jarvis.client.ui.parts.pressable
+import com.jarvis.client.ui.theme.LocalAccent
 import com.jarvis.client.ui.theme.LocalChrome
+import com.jarvis.client.ui.theme.LocalMotion
 import com.jarvis.client.ui.theme.LocalRadii
 import com.jarvis.client.voice.BargeIn
 import com.jarvis.client.voice.LiveMicGate
@@ -251,6 +273,15 @@ fun LiveScreen(
     }
 
     val on = LiveRules.onHere(status)
+    // How Live is laid out on this phone (2026-12-14, the owner's "2A"):
+    // full screen or classic, from Settings -> Atlas Live -> How Live looks.
+    val context = LocalContext.current
+    // Opened before the first frame (not in an effect), so a phone set to
+    // Classic never shows one frame of the full-screen layout.
+    remember(context) { LiveLookStore.load(context) }
+    val look by LiveLookStore.look.collectAsState()
+    // The "More" panel of the full-screen layout; closed each time Live opens.
+    var more by remember { mutableStateOf(false) }
     // The screen stays on only while Live is on (the review's #1).
     val view = LocalView.current
     DisposableEffect(view, on) {
@@ -278,6 +309,34 @@ fun LiveScreen(
             else -> ""
         }
     }
+    // What the owner should know while Live is on (see the notes plate below).
+    // Worked out here so the classic and the full-screen layouts show the
+    // same lines.
+    val notes = buildList {
+        if (security.appLock) {
+            add(
+                if (security.liveEnd == LiveEnd.SCREEN_LOCK) {
+                    "App lock is on: Live ends when the phone's screen locks (\"End Live " +
+                        "when\" in Security)."
+                } else {
+                    "App lock is on: Live ends when App lock would lock Atlas again " +
+                        "(\"Lock again after\" in Security)."
+                },
+            )
+        }
+        if (interrupt == LiveRules.INTERRUPT_VOICE && !JarvisRuntime.settings.echoCanceller) {
+            add(BargeIn.describe(true, echoCancellerAvailable = false) + " Or use Stop talking.")
+        }
+        if (interrupt == LiveRules.INTERRUPT_VOICE && !voiceStatus.flow.bargeInUsable) {
+            add(
+                "Interrupting by voice is off on your PC right now, so talking over Atlas does " +
+                    "not stop it - use Stop talking.",
+            )
+        }
+    }
+    // The notes end here. (LiveExtrasTest measures the list from its
+    // declaration above down to this line.)
+
     fun act(block: suspend () -> String?) {
         if (busy) return
         busy = true
@@ -294,195 +353,533 @@ fun LiveScreen(
             subtitle = "Talk back and forth - no \"Hey Atlas\" needed",
             trailing = { Quiet(LIVE_SETTINGS, onClick = onOpenLiveSettings) },
         )
-        // The face first, and the larger share of everything below the status
-        // line: the sign, the captions and the buttons scroll in what is left.
-        // Weighted rather than a fixed size, so a tall phone gives it more room
-        // and a short one still keeps a whole face; FaceView draws from its
-        // smaller side, so the box stays round.
-        LiveFacePane(
-            face = face,
-            modifier = Modifier.fillMaxWidth().weight(LIVE_FACE_WEIGHT),
-        )
-        Column(
-            Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Plate {
-                Text(
-                    if (sign.show) sign.title else LiveRules.TITLE,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = chrome.textHi,
-                )
-                if (detail.isNotEmpty()) {
-                    Gap(4)
-                    // Said by TalkBack when it changes (the review's C11).
+        // Full screen only while a session runs HERE and nothing else needs
+        // the screen's own controls: before Live starts (Start, the microphone
+        // routes, the explanation) and while it is on the PC ("Move it here")
+        // the classic layout is drawn whatever is chosen, so no state of the
+        // screen is ever missing from either layout.
+        val full = on && !sign.move && move.isEmpty() && look == LiveLook.FULL
+        if (full) {
+            LiveFullStage(
+                face = face,
+                title = if (sign.show) sign.title else LiveRules.TITLE,
+                detail = detail,
+                handsfreeLine = handsfreeNow.line,
+                handsfreeListening = handsfreeNow.listening,
+                temporary = temporary,
+                notice = notice,
+                said = said,
+                question = question,
+                reply = reply,
+                chips = chips,
+                shared = shared,
+                notes = notes,
+                cameraShown = LiveRules.cameraShown(status),
+                stop = sign.stop,
+                mute = sign.mute,
+                carryOn = sign.carryOn,
+                moreTime = sign.moreTime,
+                showCard = sign.showCard,
+                canStopTalking = phase == VoiceSession.Phase.SPEAKING && interrupt != LiveRules.INTERRUPT_OFF,
+                more = more,
+                onMore = { more = !more },
+                onEnd = { JarvisRuntime.liveEndNow("owner") },
+                onMute = { act { JarvisRuntime.liveMute(sign.mute == LiveRules.MIC_OFF) } },
+                onStopTalking = { JarvisRuntime.voice.stopSpeaking() },
+                onCarryOn = { act { JarvisRuntime.liveCarryOn() } },
+                onMoreTime = { act { JarvisRuntime.liveExtend(20) } },
+                onOpenCards = onOpenCards,
+                onTrainVoice = onTrainVoice,
+                onDropShared = onDropShared,
+                onUseClassic = {
+                    more = false
+                    LiveLookStore.save(context, LiveLook.CLASSIC)
+                },
+                modifier = Modifier.fillMaxWidth().weight(1f),
+            )
+        } else {
+            // The face first, and the larger share of everything below the status
+            // line: the sign, the captions and the buttons scroll in what is left.
+            // Weighted rather than a fixed size, so a tall phone gives it more room
+            // and a short one still keeps a whole face; FaceView draws from its
+            // smaller side, so the box stays round.
+            LiveFacePane(
+                face = face,
+                modifier = Modifier.fillMaxWidth().weight(LIVE_FACE_WEIGHT),
+            )
+            Column(
+                Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Plate {
                     Text(
-                        detail,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = chrome.textMid,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    )
-                }
-                // Hands-free (the owner's request, 2026-11-04): this screen is
-                // where he is talking to Jarvis, so it is where the answer
-                // window must be visible - "Listening for your confirm/deny"
-                // while the microphone is Jarvis's rather than his, and the
-                // PC's own words after an answer. The line is the runtime's,
-                // so it is the same sentence Home and the notification carry.
-                handsfreeNow.line?.let { line ->
-                    Gap(4)
-                    Text(
-                        line,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (handsfreeNow.listening) chrome.warnInk else chrome.textMid,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    )
-                }
-                if (on && detail.isEmpty()) {
-                    Gap(4)
-                    Text(
-                        LiveRules.SEEN.getValue("end_hint"),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = chrome.textMid,
-                    )
-                }
-                if (temporary) {
-                    Gap(4)
-                    // Said by TalkBack when it appears, like the sign's detail.
-                    Text(
-                        LiveRules.SEEN.getValue("temporary_on"),
-                        style = MaterialTheme.typography.bodySmall,
+                        if (sign.show) sign.title else LiveRules.TITLE,
+                        style = MaterialTheme.typography.titleMedium,
                         color = chrome.textHi,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
-                }
-                Gap(12)
-                if (sign.move || move.isNotEmpty()) {
-                    // Live is on the PC: say so, and one tap moves it here -
-                    // the same chat carries on here: the PC's status names
-                    // the session's chat, and Home takes it over (the review's
-                    // C3; the chat audit, 2026-09-28, which found the phone
-                    // carrying on whatever chat Home was in instead).
-                    if (!sign.move) {
-                        Text(LiveRules.moveWords(move), style = MaterialTheme.typography.bodyMedium, color = chrome.textHi)
-                        Gap(8)
-                    }
-                    Primary(
-                        "Move it here",
-                        modifier = Modifier.fillMaxWidth(),
-                        busy = busy,
-                        onClick = { act { JarvisRuntime.liveStart(move = true); null } },
-                    )
-                } else if (!on) {
-                    // LM-3A: no microphone, no start - the sentence and the
-                    // two honest routes are drawn before the Start button.
-                    micBlocked?.let { blocked ->
-                        Gap(6)
+                    if (detail.isNotEmpty()) {
+                        Gap(4)
+                        // Said by TalkBack when it changes (the review's C11).
                         Text(
-                            blocked.banner,
+                            detail,
                             style = MaterialTheme.typography.bodyMedium,
+                            color = chrome.textMid,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    }
+                    // Hands-free (the owner's request, 2026-11-04): this screen is
+                    // where he is talking to Jarvis, so it is where the answer
+                    // window must be visible - "Listening for your confirm/deny"
+                    // while the microphone is Jarvis's rather than his, and the
+                    // PC's own words after an answer. The line is the runtime's,
+                    // so it is the same sentence Home and the notification carry.
+                    handsfreeNow.line?.let { line ->
+                        Gap(4)
+                        Text(
+                            line,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (handsfreeNow.listening) chrome.warnInk else chrome.textMid,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    }
+                    if (on && detail.isEmpty()) {
+                        Gap(4)
+                        Text(
+                            LiveRules.SEEN.getValue("end_hint"),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = chrome.textMid,
+                        )
+                    }
+                    if (temporary) {
+                        Gap(4)
+                        // Said by TalkBack when it appears, like the sign's detail.
+                        Text(
+                            LiveRules.SEEN.getValue("temporary_on"),
+                            style = MaterialTheme.typography.bodySmall,
                             color = chrome.textHi,
                             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         )
-                        Gap(8)
+                    }
+                    Gap(12)
+                    if (sign.move || move.isNotEmpty()) {
+                        // Live is on the PC: say so, and one tap moves it here -
+                        // the same chat carries on here: the PC's status names
+                        // the session's chat, and Home takes it over (the review's
+                        // C3; the chat audit, 2026-09-28, which found the phone
+                        // carrying on whatever chat Home was in instead).
+                        if (!sign.move) {
+                            Text(LiveRules.moveWords(move), style = MaterialTheme.typography.bodyMedium, color = chrome.textHi)
+                            Gap(8)
+                        }
+                        Primary(
+                            "Move it here",
+                            modifier = Modifier.fillMaxWidth(),
+                            busy = busy,
+                            onClick = { act { JarvisRuntime.liveStart(move = true); null } },
+                        )
+                    } else if (!on) {
+                        // LM-3A: no microphone, no start - the sentence and the
+                        // two honest routes are drawn before the Start button.
+                        micBlocked?.let { blocked ->
+                            Gap(6)
+                            Text(
+                                blocked.banner,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = chrome.textHi,
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            )
+                            Gap(8)
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                if (blocked.offerAllow) {
+                                    Primary(LiveMicGate.ALLOW, onClick = onAskLiveMicrophone)
+                                }
+                                if (blocked.offerSettings) {
+                                    Secondary(LiveMicGate.OPEN_SETTINGS, onClick = onOpenAppPermissionSettings)
+                                }
+                            }
+                            Gap(10)
+                        }
+                        Primary(
+                            if (sign.resume) "Resume Live" else "Start Atlas Live",
+                            modifier = Modifier.fillMaxWidth(),
+                            busy = busy,
+                            onClick = { act { JarvisRuntime.liveStart(resume = sign.resume); null } },
+                        )
+                        Gap(6)
+                        // THE OWNER'S RULE OF 2026-11-03, said ONCE (the audit of
+                        // 2026-11-16, finding 4). This sentence used to promise the
+                        // 2026-11-01 behaviour - "every full sentence is checked
+                        // ... once this session is verified" - which stopped being
+                        // true on 2026-11-03, and never came back. What this screen
+                        // keeps is the two things the owner cannot get by pressing
+                        // Start: when a session ends by itself, and that a start on
+                        // a locked phone checks the voice. The cases - "hi Jarvis"
+                        // on a locked phone, the mic press never checking, an
+                        // unlocked start - and the DEF-033 caveat that an unlocked
+                        // "hi Jarvis" is still checked are said in full on the
+                        // Voice card (VoiceSwitchesPlate), which also owns the
+                        // button that changes the setting, so this screen points
+                        // there instead of re-telling them. The quiet length is the
+                        // owner's own setting (jarvis_live.quiet_seconds, 30 s to
+                        // 10 min, 90 s by default), so no number is stated here;
+                        // the PC warns before a quiet session ends.
+                        Text(
+                            "Atlas listens until you end it, say \"Okay Atlas, that's all for " +
+                                "now\", or it has been quiet for a while. Starting Live on a " +
+                                "locked phone checks your voice; Settings, Voice changes that.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = chrome.textMid,
+                        )
+                    } else {
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            if (blocked.offerAllow) {
-                                Primary(LiveMicGate.ALLOW, onClick = onAskLiveMicrophone)
+                            // End Live never waits for another button (the
+                            // review's B2), and ends here at once.
+                            Primary(sign.stop, onClick = { JarvisRuntime.liveEndNow("owner") })
+                            Secondary(sign.mute, onClick = {
+                                act { JarvisRuntime.liveMute(sign.mute == LiveRules.MIC_OFF) }
+                            })
+                            if (sign.carryOn) {
+                                Secondary("Carry on", onClick = { act { JarvisRuntime.liveCarryOn() } })
                             }
-                            if (blocked.offerSettings) {
-                                Secondary(LiveMicGate.OPEN_SETTINGS, onClick = onOpenAppPermissionSettings)
+                            if (phase == VoiceSession.Phase.SPEAKING && interrupt != LiveRules.INTERRUPT_OFF) {
+                                Secondary(LiveRules.STOP_TALKING, onClick = { JarvisRuntime.voice.stopSpeaking() })
+                            }
+                            if (sign.moreTime) {
+                                Quiet(LiveRules.MORE_TIME, onClick = { act { JarvisRuntime.liveExtend(20) } })
                             }
                         }
-                        Gap(10)
-                    }
-                    Primary(
-                        if (sign.resume) "Resume Live" else "Start Atlas Live",
-                        modifier = Modifier.fillMaxWidth(),
-                        busy = busy,
-                        onClick = { act { JarvisRuntime.liveStart(resume = sign.resume); null } },
-                    )
-                    Gap(6)
-                    // THE OWNER'S RULE OF 2026-11-03, said ONCE (the audit of
-                    // 2026-11-16, finding 4). This sentence used to promise the
-                    // 2026-11-01 behaviour - "every full sentence is checked
-                    // ... once this session is verified" - which stopped being
-                    // true on 2026-11-03, and never came back. What this screen
-                    // keeps is the two things the owner cannot get by pressing
-                    // Start: when a session ends by itself, and that a start on
-                    // a locked phone checks the voice. The cases - "hi Jarvis"
-                    // on a locked phone, the mic press never checking, an
-                    // unlocked start - and the DEF-033 caveat that an unlocked
-                    // "hi Jarvis" is still checked are said in full on the
-                    // Voice card (VoiceSwitchesPlate), which also owns the
-                    // button that changes the setting, so this screen points
-                    // there instead of re-telling them. The quiet length is the
-                    // owner's own setting (jarvis_live.quiet_seconds, 30 s to
-                    // 10 min, 90 s by default), so no number is stated here;
-                    // the PC warns before a quiet session ends.
-                    Text(
-                        "Atlas listens until you end it, say \"Okay Atlas, that's all for " +
-                            "now\", or it has been quiet for a while. Starting Live on a " +
-                            "locked phone checks your voice; Settings, Voice changes that.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = chrome.textMid,
-                    )
-                } else {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        // End Live never waits for another button (the
-                        // review's B2), and ends here at once.
-                        Primary(sign.stop, onClick = { JarvisRuntime.liveEndNow("owner") })
-                        Secondary(sign.mute, onClick = {
-                            act { JarvisRuntime.liveMute(sign.mute == LiveRules.MIC_OFF) }
-                        })
-                        if (sign.carryOn) {
-                            Secondary("Carry on", onClick = { act { JarvisRuntime.liveCarryOn() } })
-                        }
-                        if (phase == VoiceSession.Phase.SPEAKING && interrupt != LiveRules.INTERRUPT_OFF) {
-                            Secondary(LiveRules.STOP_TALKING, onClick = { JarvisRuntime.voice.stopSpeaking() })
-                        }
-                        if (sign.moreTime) {
-                            Quiet(LiveRules.MORE_TIME, onClick = { act { JarvisRuntime.liveExtend(20) } })
+                        if (sign.showCard) {
+                            Gap(8)
+                            Secondary("Show the card", onClick = onOpenCards)
                         }
                     }
-                    if (sign.showCard) {
+                    notice?.let { n ->
                         Gap(8)
-                        Secondary("Show the card", onClick = onOpenCards)
+                        Text(n.text, style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
+                        if (n.needsVoice) {
+                            Gap(6)
+                            Secondary("Train my voice", modifier = Modifier.fillMaxWidth(), onClick = onTrainVoice)
+                        }
+                    }
+                    said?.let {
+                        Gap(8)
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
                     }
                 }
-                notice?.let { n ->
-                    Gap(8)
-                    Text(n.text, style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
-                    if (n.needsVoice) {
+
+                // This session's question and answer, as captions. Side talk is
+                // never spoken, and shown as "(not for Atlas)". Nothing from the
+                // chat before Live started (a new Live session is a new chat).
+                if (on) {
+                    Plate {
+                        question?.takeIf { it.isNotBlank() }?.let {
+                            Text(it, style = MaterialTheme.typography.bodyMedium, color = chrome.textMid)
+                            Gap(6)
+                        }
+                        val shown = when {
+                            LiveRules.isSideTalk(reply) -> LiveRules.SEEN.getValue("not_for_me")
+                            LiveRules.couldBeSideTalk(reply) -> ""
+                            else -> reply
+                        }
+                        if (shown.isNotBlank()) {
+                            Text(shown, style = MaterialTheme.typography.bodyLarge, color = chrome.textHi)
+                        }
+                        if (chips.isNotEmpty()) {
+                            Gap(8)
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                chips.forEach { chip ->
+                                    Secondary(chip, onClick = { JarvisRuntime.liveTap(chip) })
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Text shared with "Talk about this in Live" (the owner's decision
+                // of 2026-09-28; the Share sheet). It waits here as a chip and goes
+                // to Jarvis only when the owner taps Send, tagged "shared" (outside
+                // text, so the PC treats the chat as having read it).
+                //
+                // This is now the ONE way words that are not speech reach a Live
+                // turn: the typing box that used to sit here was removed on the
+                // owner's answer of 2026-10-13 ("if im in jarvis live i probably
+                // dont need the type to jarvis typed answers stay on screen").
+                // `liveType("")` with text held is the same call the box made.
+                if (shared != null) {
+                    Plate {
+                        Text(
+                            Provenance.sharedLine(shared),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = chrome.textHi,
+                        )
+                        Gap(4)
+                        Text(
+                            "Shared from another app: outside text. It goes to Atlas when you tap " +
+                                "Send, then you can talk about it.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = chrome.textMid,
+                        )
                         Gap(6)
-                        Secondary("Train my voice", modifier = Modifier.fillMaxWidth(), onClick = onTrainVoice)
+                        Secondary("Send", enabled = on, onClick = {
+                            JarvisRuntime.liveType("", shared)
+                            onDropShared()
+                        })
+                        Gap(6)
+                        Quiet("Remove", onClick = onDropShared)
                     }
                 }
-                said?.let {
-                    Gap(8)
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
+
+                // What the owner should know while Live is on: App lock ends it
+                // (the review's #3), and interrupting by voice needs an echo
+                // canceller on this phone and the PC's voice check. The long
+                // headset-button explanation that used to open this plate was
+                // removed on the owner's request of 2026-10-26 ("get rid of the
+                // long explanation on jarvis live"): the button still does the
+                // same things, it is just not explained on screen any more.
+                //
+                // The two fixed lines that used to open this plate - which
+                // microphone Live listens through ("Microphone: this phone's", or
+                // a Bluetooth headset's) and which voice it speaks in ("Voice:
+                // American (female) - Heart, from your PC") - were removed on the
+                // owner's request of 2026-11-02: "i dontt need this to say
+                // Microphone: this phone'sVoice: American (female) - Heart, at the
+                // bottom of the screen during jarvis live." The microphone route
+                // and the PC's voice are unchanged; only their lines on this
+                // screen are gone, and the plate is not drawn at all when the
+                // remaining notes below are empty.
+                if (on) {
+                    if (notes.isNotEmpty()) {
+                        Plate {
+                            notes.forEachIndexed { i, line ->
+                                if (i > 0) Gap(6)
+                                Text(line, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+                            }
+                        }
+                    }
+                }
+
+                // The camera: only when the PC says it is ready, which it will
+                // not be until the 12 GB graphics card is in and passes the photo
+                // test (the owner's answer of 2026-09-28). Nothing is shown before.
+                if (LiveRules.cameraShown(status)) {
+                    Plate {
+                        Text(
+                            "The camera is ready on your PC. Showing it to Atlas from this phone comes " +
+                                "in a later update.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = chrome.textMid,
+                        )
+                    }
+                }
+                Gap(24)
+            }
+        }
+    }
+}
+
+/**
+ * The full-screen Live layout (2026-12-14, the owner's "2A"; [LiveLook.FULL]).
+ *
+ * The face fills the screen with no box around it, on the face's own dark
+ * background, which darkens towards the edges and takes a faint light from
+ * the face, so it reads as a face in a room rather than a picture in a frame.
+ * A soft glow along the bottom edge follows whoever is talking - the owner in
+ * one colour, Atlas in the face's own colour ([LiveFullScreen.talker]). The
+ * sign and the captions sit on see-through panels over the face, and the
+ * buttons are a few round ones; everything else the classic layout shows is
+ * one tap away under "More", with a way back to the classic layout.
+ *
+ * NOTHING HERE IS NEW BEHAVIOUR. Every button calls exactly what the classic
+ * layout's button of the same name calls (LiveScreen passes the same
+ * lambdas), every line is the same line, and a prompt that needs the owner -
+ * Show the card, Carry on, More time, Train my voice, Shared text - is never
+ * folded away under More. End Live never waits for another button, as in the
+ * classic layout (the review's B2).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LiveFullStage(
+    face: LiveFace,
+    title: String,
+    detail: String,
+    handsfreeLine: String?,
+    handsfreeListening: Boolean,
+    temporary: Boolean,
+    notice: JarvisRuntime.LiveNotice?,
+    said: String?,
+    question: String?,
+    reply: String,
+    chips: List<String>,
+    shared: String?,
+    notes: List<String>,
+    cameraShown: Boolean,
+    stop: String,
+    mute: String,
+    carryOn: Boolean,
+    moreTime: Boolean,
+    showCard: Boolean,
+    canStopTalking: Boolean,
+    more: Boolean,
+    onMore: () -> Unit,
+    onEnd: () -> Unit,
+    onMute: () -> Unit,
+    onStopTalking: () -> Unit,
+    onCarryOn: () -> Unit,
+    onMoreTime: () -> Unit,
+    onOpenCards: () -> Unit,
+    onTrainVoice: () -> Unit,
+    onDropShared: () -> Unit,
+    onUseClassic: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val chrome = LocalChrome.current
+    val accent = LocalAccent.current
+    val reduced = LocalMotion.current.reduced
+    val glass = chrome.surface0.copy(alpha = GLASS_ALPHA)
+    val panel = RoundedCornerShape(18.dp)
+    // The owner's colour and Atlas's: Atlas talks in the face's own colour.
+    val ownerColour = chrome.okInk
+    val atlasColour = accent
+    Box(modifier.background(chrome.well)) {
+        // The face, in the upper part of the screen so the captions and the
+        // buttons below never cover it. FaceView draws from its smaller side,
+        // so it stays round. Its own touches (the press ring, petting) work;
+        // a tap on it never walks out of Live, as in the classic layout.
+        FaceView(
+            state = face.state,
+            notches = face.notches,
+            face = face.face,
+            bindings = face.bindings,
+            offline = face.offline,
+            focusQuiet = face.focusQuiet,
+            serious = face.serious,
+            glow = face.glow,
+            calmMotion = face.calmMotion,
+            stillMotion = face.stillAnimal,
+            // Read from the frame loop, never in composition (see LiveFacePane).
+            micLevel = { face.micLevel.value },
+            speechLevel = { face.speechLevel.value },
+            speechMouth = face.speechMouth,
+            background = chrome.well,
+            modifier = Modifier.fillMaxWidth().fillMaxHeight(FACE_SHARE).align(Alignment.TopCenter),
+        )
+        // Depth: a faint light from the face, then the edges darkening. Drawn
+        // over the face layer but under the panels; it takes no touches.
+        Spacer(
+            Modifier.fillMaxSize().drawBehind {
+                val faceCentre = Offset(size.width / 2f, size.height * FACE_SHARE / 2f)
+                drawRect(
+                    Brush.radialGradient(
+                        colors = listOf(atlasColour.copy(alpha = 0.10f), Color.Transparent),
+                        center = faceCentre,
+                        radius = size.minDimension * 0.6f,
+                    ),
+                )
+                drawRect(
+                    Brush.radialGradient(
+                        0.55f to Color.Transparent,
+                        1f to Color.Black.copy(alpha = 0.45f),
+                        center = faceCentre,
+                        radius = size.maxDimension * 0.8f,
+                    ),
+                )
+            },
+        )
+        // Who is talking, as a glow along the bottom edge. The levels are read
+        // while drawing, so fifty microphone levels a second redraw this one
+        // layer and recompose nothing. Under reduced motion it is a steady
+        // light that only changes colour, never a flicker.
+        Spacer(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(GLOW_HEIGHT.dp).drawBehind {
+                val mic = face.micLevel.value
+                val speech = face.speechLevel.value
+                val who = LiveFullScreen.talker(mic, speech)
+                if (who != LiveFullScreen.Talker.NOBODY) {
+                    val strength = if (reduced) STEADY_GLOW else LiveFullScreen.glow(mic, speech)
+                    val colour = if (who == LiveFullScreen.Talker.ATLAS) atlasColour else ownerColour
+                    drawRect(Brush.verticalGradient(listOf(Color.Transparent, colour.copy(alpha = strength))))
+                }
+            },
+        )
+
+        // The sign, at the top: what Live is doing right now.
+        Column(
+            Modifier.align(Alignment.TopCenter).fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+                .clip(panel).background(glass).border(1.dp, chrome.hairline, panel)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+        ) {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = chrome.textHi)
+            if (detail.isNotEmpty()) {
+                Text(
+                    detail,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = chrome.textMid,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+            handsfreeLine?.let { line ->
+                Text(
+                    line,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (handsfreeListening) chrome.warnInk else chrome.textMid,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+            if (temporary) {
+                Text(
+                    LiveRules.SEEN.getValue("temporary_on"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = chrome.textHi,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+            notice?.let { n ->
+                Gap(4)
+                Text(n.text, style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
+                if (n.needsVoice) {
+                    Gap(6)
+                    Secondary("Train my voice", modifier = Modifier.fillMaxWidth(), onClick = onTrainVoice)
                 }
             }
+            said?.let {
+                Gap(4)
+                Text(it, style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
+            }
+        }
 
-            // This session's question and answer, as captions. Side talk is
-            // never spoken, and shown as "(not for Atlas)". Nothing from the
-            // chat before Live started (a new Live session is a new chat).
-            if (on) {
-                Plate {
-                    question?.takeIf { it.isNotBlank() }?.let {
+        // The captions, the prompts and the buttons, at the bottom.
+        Column(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            // This session's question and answer, as in the classic layout.
+            val shown = when {
+                LiveRules.isSideTalk(reply) -> LiveRules.SEEN.getValue("not_for_me")
+                LiveRules.couldBeSideTalk(reply) -> ""
+                else -> reply
+            }
+            val asked = question?.takeIf { it.isNotBlank() }
+            if (asked != null || shown.isNotBlank() || chips.isNotEmpty()) {
+                Column(
+                    Modifier.fillMaxWidth().heightIn(max = CAPTIONS_MAX.dp)
+                        .clip(panel).background(glass).border(1.dp, chrome.hairline, panel)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                ) {
+                    asked?.let {
                         Text(it, style = MaterialTheme.typography.bodyMedium, color = chrome.textMid)
                         Gap(6)
-                    }
-                    val shown = when {
-                        LiveRules.isSideTalk(reply) -> LiveRules.SEEN.getValue("not_for_me")
-                        LiveRules.couldBeSideTalk(reply) -> ""
-                        else -> reply
                     }
                     if (shown.isNotBlank()) {
                         Text(shown, style = MaterialTheme.typography.bodyLarge, color = chrome.textHi)
@@ -501,105 +898,125 @@ fun LiveScreen(
                 }
             }
 
-            // Text shared with "Talk about this in Live" (the owner's decision
-            // of 2026-09-28; the Share sheet). It waits here as a chip and goes
-            // to Jarvis only when the owner taps Send, tagged "shared" (outside
-            // text, so the PC treats the chat as having read it).
-            //
-            // This is now the ONE way words that are not speech reach a Live
-            // turn: the typing box that used to sit here was removed on the
-            // owner's answer of 2026-10-13 ("if im in jarvis live i probably
-            // dont need the type to jarvis typed answers stay on screen").
-            // `liveType("")` with text held is the same call the box made.
+            // Text shared with "Talk about this in Live": the owner sent it
+            // here, so it is shown, never folded under More.
             if (shared != null) {
-                Plate {
+                Column(
+                    Modifier.fillMaxWidth().clip(panel).background(glass).border(1.dp, chrome.hairline, panel)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                ) {
                     Text(
                         Provenance.sharedLine(shared),
                         style = MaterialTheme.typography.bodySmall,
                         color = chrome.textHi,
-                    )
-                    Gap(4)
-                    Text(
-                        "Shared from another app: outside text. It goes to Atlas when you tap " +
-                            "Send, then you can talk about it.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = chrome.textMid,
+                        maxLines = 3,
                     )
                     Gap(6)
-                    Secondary("Send", enabled = on, onClick = {
-                        JarvisRuntime.liveType("", shared)
-                        onDropShared()
-                    })
-                    Gap(6)
-                    Quiet("Remove", onClick = onDropShared)
-                }
-            }
-
-            // What the owner should know while Live is on: App lock ends it
-            // (the review's #3), and interrupting by voice needs an echo
-            // canceller on this phone and the PC's voice check. The long
-            // headset-button explanation that used to open this plate was
-            // removed on the owner's request of 2026-10-26 ("get rid of the
-            // long explanation on jarvis live"): the button still does the
-            // same things, it is just not explained on screen any more.
-            //
-            // The two fixed lines that used to open this plate - which
-            // microphone Live listens through ("Microphone: this phone's", or
-            // a Bluetooth headset's) and which voice it speaks in ("Voice:
-            // American (female) - Heart, from your PC") - were removed on the
-            // owner's request of 2026-11-02: "i dontt need this to say
-            // Microphone: this phone'sVoice: American (female) - Heart, at the
-            // bottom of the screen during jarvis live." The microphone route
-            // and the PC's voice are unchanged; only their lines on this
-            // screen are gone, and the plate is not drawn at all when the
-            // remaining notes below are empty.
-            if (on) {
-                val notes = buildList {
-                    if (security.appLock) {
-                        add(
-                            if (security.liveEnd == LiveEnd.SCREEN_LOCK) {
-                                "App lock is on: Live ends when the phone's screen locks (\"End Live " +
-                                    "when\" in Security)."
-                            } else {
-                                "App lock is on: Live ends when App lock would lock Atlas again " +
-                                    "(\"Lock again after\" in Security)."
-                            },
-                        )
-                    }
-                    if (interrupt == LiveRules.INTERRUPT_VOICE && !JarvisRuntime.settings.echoCanceller) {
-                        add(BargeIn.describe(true, echoCancellerAvailable = false) + " Or use Stop talking.")
-                    }
-                    if (interrupt == LiveRules.INTERRUPT_VOICE && !voiceStatus.flow.bargeInUsable) {
-                        add(
-                            "Interrupting by voice is off on your PC right now, so talking over Atlas does " +
-                                "not stop it - use Stop talking.",
-                        )
-                    }
-                }
-                if (notes.isNotEmpty()) {
-                    Plate {
-                        notes.forEachIndexed { i, line ->
-                            if (i > 0) Gap(6)
-                            Text(line, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
-                        }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Secondary("Send", onClick = {
+                            JarvisRuntime.liveType("", shared)
+                            onDropShared()
+                        })
+                        Quiet("Remove", onClick = onDropShared)
                     }
                 }
             }
 
-            // The camera: only when the PC says it is ready, which it will
-            // not be until the 12 GB graphics card is in and passes the photo
-            // test (the owner's answer of 2026-09-28). Nothing is shown before.
-            if (LiveRules.cameraShown(status)) {
-                Plate {
+            // What needs the owner now. These come and go, so they are
+            // ordinary buttons above the round ones and never under More.
+            if (showCard || carryOn || moreTime) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (showCard) Secondary("Show the card", onClick = onOpenCards)
+                    if (carryOn) Secondary("Carry on", onClick = onCarryOn)
+                    if (moreTime) Quiet(LiveRules.MORE_TIME, onClick = onMoreTime)
+                }
+            }
+
+            // The round buttons: End Live, the microphone, Stop talking while
+            // Atlas talks, and More.
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RoundAction(stop, emphasised = true, onClick = onEnd)
+                RoundAction(mute, onClick = onMute)
+                if (canStopTalking) RoundAction(LiveRules.STOP_TALKING, onClick = onStopTalking)
+                RoundAction(if (more) LiveFullScreen.LESS else LiveFullScreen.MORE, onClick = onMore)
+            }
+
+            if (more) {
+                Column(
+                    Modifier.fillMaxWidth().heightIn(max = MORE_MAX.dp)
+                        .clip(panel).background(glass).border(1.dp, chrome.hairline, panel)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                ) {
                     Text(
-                        "The camera is ready on your PC. Showing it to Atlas from this phone comes " +
-                            "in a later update.",
+                        LiveRules.SEEN.getValue("end_hint"),
                         style = MaterialTheme.typography.bodySmall,
                         color = chrome.textMid,
                     )
+                    notes.forEach { line ->
+                        Gap(6)
+                        Text(line, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+                    }
+                    if (cameraShown) {
+                        Gap(6)
+                        Text(
+                            "The camera is ready on your PC. Showing it to Atlas from this phone comes " +
+                                "in a later update.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = chrome.textMid,
+                        )
+                    }
+                    Gap(8)
+                    Quiet(LiveFullScreen.USE_CLASSIC, onClick = onUseClassic)
                 }
             }
-            Gap(24)
         }
     }
 }
+
+/**
+ * One round button of the full-screen layout: the label inside a circle,
+ * styled like [Primary] and [Secondary] (a hairline, the accent's light fill
+ * for the main one) so it reads as part of the same app.
+ */
+@Composable
+private fun RoundAction(label: String, emphasised: Boolean = false, onClick: () -> Unit) {
+    val chrome = LocalChrome.current
+    val accent = LocalAccent.current
+    val fill = if (emphasised) accent.copy(alpha = 0.18f).compositeOver(chrome.surface1) else chrome.surface1
+    Box(
+        Modifier.size(ROUND_SIZE.dp)
+            .clip(CircleShape)
+            .background(fill)
+            .border(1.dp, if (emphasised) chrome.hairlineFocus else chrome.hairlineStrong, CircleShape)
+            .pressable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            color = chrome.textHi,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            modifier = Modifier.padding(horizontal = 6.dp),
+        )
+    }
+}
+
+/** The face's share of the full-screen layout's height, from the top. */
+private const val FACE_SHARE = 0.72f
+/** How see-through the panels are: enough to see the face, solid enough to read. */
+private const val GLASS_ALPHA = 0.78f
+private const val GLOW_HEIGHT = 140
+/** Under reduced motion the glow is this strong whenever someone talks. */
+private const val STEADY_GLOW = 0.4f
+private const val CAPTIONS_MAX = 200
+private const val MORE_MAX = 220
+private const val ROUND_SIZE = 72

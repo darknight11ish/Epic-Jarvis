@@ -251,15 +251,19 @@ class LiveExtrasTest {
         .let { if (it.length <= 100) it else it.take(100) + "..." }
 
     /**
-     * The notes plate: from `val notes = buildList {` to the
-     * `if (notes.isNotEmpty())` that shows it. If either marker has moved, that
+     * The notes plate: from `val notes = buildList {` to the "The notes end
+     * here." line right after it. Until 2026-12-14 the close was the
+     * `if (notes.isNotEmpty())` that shows the plate; the list is now worked out
+     * once, before the layout, because the full-screen Live layout shows the
+     * same notes in its More panel, so that `if` is no longer next to it. If
+     * either marker has moved, that
      * is a failure that names itself - never a slice that quietly becomes the
      * whole file (an old version of this test did exactly that, then failed on
      * a KDoc comment with a message about a note).
      */
     private fun notesPlate(screen: String): String {
         val open = "val notes = buildList {"
-        val close = "if (notes.isNotEmpty()) {"
+        val close = "// The notes end here."
         val start = screen.indexOf(open)
         assertTrue(
             "the notes plate's opening marker moved - update this test: \"$open\" is not in " +
