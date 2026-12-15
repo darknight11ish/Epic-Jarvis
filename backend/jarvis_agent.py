@@ -11212,6 +11212,43 @@ TOOL_BUDGET_ERROR = ("This answer has been working for a while, so no more tools
                      "is still left to do.")
 
 
+#: A pull request fix or a new pull request is ONE job of several steps
+#: (prepare, read, write or edit, check, push or open), each its own call, and
+#: the copy and the check alone can take minutes on a large repository. Under
+#: the plain six rounds and 180 seconds the job stopped half-way (the owner,
+#: 2026-12-14: "Atlas can almost do the important task but drops the ball"), and
+#: the next message had to start the copy again. Once one of these tools runs
+#: in an answer, that answer gets LONG_FLOW_ROUNDS rounds and LONG_FLOW_BUDGET_S
+#: seconds instead. Every step still asks on its own card as before; this only
+#: lets the answer reach the steps it was asked for. Time a person spends on a
+#: card never counts against any budget (2026-12-15).
+LONG_FLOW_TOOLS = frozenset({"github_fix_and_push", "github_open_pr"})
+LONG_FLOW_ROUNDS = 16
+LONG_FLOW_BUDGET_S = float(os.environ.get("JARVIS_LONG_FLOW_BUDGET_S") or 900.0)
+
+
+def _turn_budget_s(watch) -> float:
+    """The tool budget for this answer, in seconds (0: no bound)."""
+    if TOOL_TURN_BUDGET_S <= 0:
+        return 0.0
+    if getattr(watch, "long_flow", False):
+        return max(TOOL_TURN_BUDGET_S, LONG_FLOW_BUDGET_S)
+    return TOOL_TURN_BUDGET_S
+
+
+def _tool_seconds_used(started: float, watch, now: Optional[float] = None) -> float:
+    """Seconds this answer has spent on tools, without a person's card time."""
+    now = time.monotonic() if now is None else now
+    return max(0.0, (now - started) - float(getattr(watch, "card_wait_s", 0.0) or 0.0))
+
+
+def _rounds_cap(max_rounds: int, watch) -> int:
+    """How many tool rounds this answer may use."""
+    if getattr(watch, "long_flow", False):
+        return max(int(max_rounds), LONG_FLOW_ROUNDS)
+    return int(max_rounds)
+
+
 def _turn_budget_refusal(call: dict, convo: list, steps: list, say_step) -> None:
     """One tool call refused because the turn has run past its budget. Shaped
     exactly like every other refusal - a `tool` message with `ok: False` and
@@ -13932,6 +13969,8 @@ class _TurnWatch:
         self.reasked = False         # a round was asked again (Ollama)
         self.cards = 0               # approval cards this turn (CARDS_PER_TURN)
         self.cards_browser = 0       # ...of which browser_control's own (_card_limit)
+        self.card_wait_s = 0.0       # seconds spent waiting for a person's card
+        self.long_flow = False       # a pull request fix or a new pull request ran
         # What earlier browser_control calls this turn DID on the form's site:
         # words typed, things chosen, clicks - listed on the Submit card so the
         # owner sees every page's words in one place (jarvis_form_review.py).
@@ -22565,8 +22604,13 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # refused and left no step): the no-call nudge is only for a turn where
         # it never asked for one.
         any_call_made = False
-        for _round in range(max_rounds + 1):
-            final = _round == max_rounds
+        _round = -1
+        while True:
+            _round += 1
+            _cap = _rounds_cap(max_rounds, watch)
+            if _round > _cap:
+                break
+            final = _round == _cap
             if final:
                 convo.append({"role": "system",
                               "content": "Too many tool calls in a row; answer with "
@@ -22670,8 +22714,10 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                     # round continues.
                     _identical_call_refusal(call, convo, steps, say_step)
                     continue
-                if (TOOL_TURN_BUDGET_S > 0
-                        and (time.monotonic() - _tools_started) > TOOL_TURN_BUDGET_S):
+                if str(call_fn.get("name") or "") in LONG_FLOW_TOOLS:
+                    watch.long_flow = True
+                _budget = _turn_budget_s(watch)
+                if _budget > 0 and _tool_seconds_used(_tools_started, watch) > _budget:
                     # A turn-level bound: the rounds have a ceiling and every
                     # tool has its own timeout, but nothing bounded the ANSWER
                     # as a whole. Past the budget no further tool runs and the
@@ -26001,7 +26047,15 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         # Kept with the step if the app goes away before it runs, so a replay
         # can prove it is still these exact words (2026-12-13).
         card_fp = _card_fingerprint(action_name, detail, prompt)
-        verdict = checker(action_name, detail, prompt)
+        _card_asked = time.monotonic()
+        try:
+            verdict = checker(action_name, detail, prompt)
+        finally:
+            # A person's time on the card is not Atlas's work: it is kept out
+            # of the turn's tool budget (_tool_seconds_used, 2026-12-15).
+            if watch is not None:
+                watch.card_wait_s = (getattr(watch, "card_wait_s", 0.0)
+                                     + max(0.0, time.monotonic() - _card_asked))
         out.card_answered(verdict)
         out.set_status("thinking")
         if _a_card_was_shown(verdict):

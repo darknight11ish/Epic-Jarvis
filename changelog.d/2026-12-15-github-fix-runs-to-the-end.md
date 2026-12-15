@@ -1,0 +1,1 @@
+- **A pull request fix runs to the end.** When you ask Atlas to fix or open a pull request on GitHub, it no longer stops half-way: once that job starts, the answer gets up to 16 steps and 15 minutes instead of 6 steps and 3 minutes, and the time you spend on an approval card no longer counts against it. Every step still asks on its own card as before.
