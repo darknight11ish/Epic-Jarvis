@@ -118,6 +118,7 @@ pub mod pyfind;
 pub mod reach;
 // A reminder's own action (2026-10-27): the ONE command that opens what a
 // reminder points at, taking the job's id and nothing else (reminder_open.rs).
+pub mod model_windows;
 pub mod progress_box;
 pub mod reminder_open;
 pub mod sandbox_exec;
@@ -1814,6 +1815,10 @@ pub fn run() {
             // one verb on it, and the Never look at list.
             progress_box::get_progress_box,
             progress_box::set_progress_box,
+            progress_box::get_progress_box_always,
+            progress_box::set_progress_box_always,
+            model_windows::get_model_windows,
+            model_windows::set_model_windows,
             look::screen_status,
             look::screen_watch,
             look::screen_never,

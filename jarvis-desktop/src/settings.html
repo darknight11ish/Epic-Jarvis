@@ -844,7 +844,29 @@
             </span>
           </span>
         </label>
+        <label class="toggle">
+          <input id="progress-box-always" type="checkbox" />
+          <span>
+            Keep the progress box on screen when nothing is running
+            <span class="toggle-detail" id="progress-box-always-detail">
+              Off to start: the box hides itself once nothing is running, and
+              comes back when Atlas starts on something.
+            </span>
+          </span>
+        </label>
         <p class="note" id="progress-box-status" role="status"></p>
+        <label class="toggle">
+          <input id="model-windows-show" type="checkbox" />
+          <span>
+            Show the model servers' windows
+            <span class="toggle-detail" id="model-windows-detail">
+              The two black windows the model servers run in at start-up. Off
+              to start, so they run out of sight; their logs are kept either
+              way. On is only for fixing a problem.
+            </span>
+          </span>
+        </label>
+        <p class="note" id="model-windows-status" role="status"></p>
         <h3 class="subhead">Shared with your phone</h3>
         <p class="note">
           The face and the state colours — which face Atlas wears, and the

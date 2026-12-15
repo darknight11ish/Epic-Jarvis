@@ -28,7 +28,22 @@ export function line(item) {
   return parts.join(" · ") || "Running now";
 }
 
+// 2026-12-14 ("the atlas background job window even when blank remains open
+// ... even though nothing is running"): the box is now shown only while
+// something is really running, unless the owner chose "Keep the progress box
+// on screen". In that case an empty list says so in words, never a blank box.
+export const NOTHING = "Nothing is running right now.";
+
 function render(items) {
+  if (!items.length) {
+    const li = document.createElement("li");
+    const title = document.createElement("span");
+    title.className = "line";
+    title.textContent = NOTHING;
+    li.append(title);
+    list.replaceChildren(li);
+    return;
+  }
   list.replaceChildren(
     ...items.slice(0, 2).map((item) => {
       const li = document.createElement("li");
