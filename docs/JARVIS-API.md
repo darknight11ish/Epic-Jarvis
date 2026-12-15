@@ -43470,7 +43470,7 @@ No new route, and no new field in any answer. `jarvis_deep_research.py`, reached
 - **Stops:** Lockdown on or a private chat (an unreadable state counts as on). `[deep_research] enabled = "off"` turns it off; it is on when the line is missing.
 - **Tests:** `backend/test_deep_research.py`. **Not field-tested on a real PC or phone.**
 
-## 244. How easily "Hey Atlas" wakes (added 2026-12-12)
+## 246. How easily "Hey Atlas" wakes (added 2026-12-12)
 
 One more voice setting on the route the others use (section 80); no new route or patch. In `backend/jarvis_wakeword.py` (`SensitivitySetting`) and `backend/jarvis_voice_enroll.py`.
 
