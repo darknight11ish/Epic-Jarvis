@@ -412,6 +412,11 @@ class FindAnythingTest {
                 // `SETTINGS` place in MenuPlaces and both this test and
                 // MenuVisibilityTest say so.
                 "settings-row.handsfree",
+                // "Atlas Live" (2026-12-14, the owner's "2b"): the PC's live_*
+                // limit rows drawn as their own section. They are PC limits,
+                // not a feature switch, so there is no catalogue menu id and
+                // the row is always drawn, like Limits itself.
+                "settings-row.live",
                 "settings-row.app-control",
                 // "Phone settings backup" (2026-11-13, the copy-over wave):
                 // the phone backs up its OWN settings, so there is no PC switch
