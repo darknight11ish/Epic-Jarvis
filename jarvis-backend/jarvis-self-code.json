@@ -2,8 +2,8 @@
  "schema": 1,
  "repo": "darknight11ish/Epic-Jarvis",
  "public": true,
- "ref": "38d0f17f7225df38d1a64ce1fedfc121bedf7f29",
- "built_at": "2026-12-15T00:48:41+00:00",
+ "ref": "fd3d920d4b8713f5adaeb23255275a2578a8bc8c",
+ "built_at": "2026-12-15T22:05:09+00:00",
  "version": "0.2.0",
  "generated_by": "tools/gen_self_code_map.py",
  "about": "A map of Jarvis's own code as it stood at this commit: the major parts, the files each part owns, the module to start reading for each, and the suites and documents that go with it. It names code; it does not hold code and it runs nothing.",
@@ -291,13 +291,14 @@
     "backend/jarvis_sayable.py",
     "backend/jarvis_settings_registry.py",
     "backend/jarvis_setup.py",
+    "backend/jarvis_standing_rules.py",
     "backend/jarvis_surface.py",
     "backend/jarvis_ui_layout.py",
     "backend/jarvis_visuals.py",
     "backend/jarvis_widgets.py",
     "backend/quotes_corpus.json"
    ],
-   "file_count": 16,
+   "file_count": 17,
    "key_modules": [
     {
      "path": "backend/jarvis_quick.py",
@@ -3646,6 +3647,7 @@
     "backend/jarvis_job_prefill.py",
     "backend/jarvis_job_read.py",
     "backend/jarvis_job_shortlist.py",
+    "backend/jarvis_learn_mistakes.py",
     "backend/jarvis_lock_card.py",
     "backend/jarvis_messaging.py",
     "backend/jarvis_model_compare.py",
@@ -3663,7 +3665,7 @@
     "backend/jarvis_tutor_prefs.py",
     "backend/selftest.py"
    ],
-   "file_count": 28,
+   "file_count": 29,
    "key_modules": [
     {
      "path": "backend/jarvis_self_portrait.py",
@@ -4506,6 +4508,7 @@
     "backend/test_lane_integrity.py",
     "backend/test_lane_prompt.py",
     "backend/test_lanes.py",
+    "backend/test_learn_mistakes.py",
     "backend/test_learner_real_model.py",
     "backend/test_learner_window.py",
     "backend/test_learning_after_pass.py",
@@ -4890,6 +4893,7 @@
     "backend/test_stalled_promise.py",
     "backend/test_standby_hours.py",
     "backend/test_standby_schedule.py",
+    "backend/test_standing_rules.py",
     "backend/test_startup_preset.py",
     "backend/test_status_cache.py",
     "backend/test_status_latches.py",
@@ -5045,7 +5049,7 @@
     "contract/personalities.json",
     "contract/schedule-cases.json"
    ],
-   "file_count": 939,
+   "file_count": 941,
    "key_modules": [
     {
      "path": "backend/_where.py",
@@ -5213,7 +5217,9 @@
     "changelog.d/2026-12-14-desktop-updates-without-the-windows-box.md",
     "changelog.d/2026-12-14-habit-offers.md",
     "changelog.d/2026-12-14-hidden-model-windows-and-quiet-jobs-box.md",
+    "changelog.d/2026-12-14-learn-mistakes.md",
     "changelog.d/2026-12-14-phone-tidier-and-more-flexible.md",
+    "changelog.d/2026-12-14-standing-rules.md",
     "changelog.d/README.md",
     "decisions.d/2026-12-11-atlas-says-who-it-is.md",
     "decisions.d/2026-12-11-chat-box-on-short-windows.md",
@@ -5296,7 +5302,9 @@
     "decisions.d/2026-12-14-code-box.md",
     "decisions.d/2026-12-14-desktop-updates-per-user.md",
     "decisions.d/2026-12-14-habit-offers.md",
+    "decisions.d/2026-12-14-learn-mistakes.md",
     "decisions.d/2026-12-14-phone-tidier-and-more-flexible.md",
+    "decisions.d/2026-12-14-standing-rules.md",
     "decisions.d/README.md",
     "docs/ABOUT-JARVIS.md",
     "docs/ACCOUNT-KEYS-DESIGN.md",
@@ -5457,12 +5465,14 @@
     "docs/HANDOFF-2026-10-04-test-suite-fixes.md",
     "docs/HANDOFF-2026-10-05-tutorials-and-ci.md",
     "docs/HANDOFF-2026-10-06-self-improvement-audit-and-openjarvis-borrows.md",
+    "docs/HANDOFF-2026-12-15.md",
     "docs/HANDOFF-AFTER-PR39.md",
     "docs/HANDOFF-ANDROID-2026-10-09.md",
     "docs/HANDOFF-DESKTOP-2026-10-09.md",
     "docs/HANDOFF-GATE-ENTRIES-2026-10-03.md",
     "docs/HANDOFF-SETTINGS-AND-INSTALLER.md",
     "docs/HANDOFF-UI-RESEARCH-2026-10-09.md",
+    "docs/HANDOFF-VERSION-LEDGER.md",
     "docs/HANDOFF.md",
     "docs/HANDOVER-2026-10-12.md",
     "docs/HARDWARE-DETECTION-AUDIT-2026-09-28.md",
@@ -5835,7 +5845,7 @@
     "field-test-archive/2026-11/WAVE17-DEPLOY-2026-11-11/README-ACCEPTANCE-WAVE17.md",
     "field-test-archive/2026-11/WAVE17-DEPLOY-2026-11-11/ROLLBACK-WAVE17.md"
    ],
-   "file_count": 749,
+   "file_count": 755,
    "key_modules": [],
    "tests": [
     "backend/test_docs_map_generator.py",
@@ -6812,6 +6822,7 @@
     "jarvis-backend/jarvis_job_shortlist.py",
     "jarvis-backend/jarvis_jobs.py",
     "jarvis-backend/jarvis_kokoro.py",
+    "jarvis-backend/jarvis_learn_mistakes.py",
     "jarvis-backend/jarvis_learning_switch.py",
     "jarvis-backend/jarvis_ledger.py",
     "jarvis-backend/jarvis_limits.py",
@@ -6963,6 +6974,7 @@
     "jarvis-backend/jarvis_spending.py",
     "jarvis-backend/jarvis_sqlite.py",
     "jarvis-backend/jarvis_standby_schedule.py",
+    "jarvis-backend/jarvis_standing_rules.py",
     "jarvis-backend/jarvis_stop_all.py",
     "jarvis-backend/jarvis_stopword.py",
     "jarvis-backend/jarvis_storage.py",
@@ -7046,7 +7058,7 @@
     "jarvis-backend/sw.js",
     "jarvis-backend/theme.css"
    ],
-   "file_count": 399,
+   "file_count": 401,
    "key_modules": [
     {
      "path": "jarvis-backend/jarvis_self_code.py",
@@ -7075,6 +7087,21 @@
   }
  ],
  "recent_commits": [
+  {
+   "sha": "fd3d920d4b8713f5adaeb23255275a2578a8bc8c",
+   "date": "2026-12-15",
+   "subject": "Learning from mistakes: \"no, I meant\" counts and the playbook check runs overnight by itself (#2151)"
+  },
+  {
+   "sha": "bee6930222a5d4e9ffac744c7803f318f5328fa9",
+   "date": "2026-12-15",
+   "subject": "Handoff note (Dec 15): where every PR and decision stands (#2156)"
+  },
+  {
+   "sha": "309ea09cfeff4c82e7cc4d3835542e282e0cbdcf",
+   "date": "2026-12-15",
+   "subject": "Standing rules: \"from now on, ...\" in your own words (#2146)"
+  },
   {
    "sha": "38d0f17f7225df38d1a64ce1fedfc121bedf7f29",
    "date": "2026-12-15",
@@ -7159,28 +7186,13 @@
    "sha": "3c023701bd4f47df055705fc6f5b5db18de4ae74",
    "date": "2026-12-14",
    "subject": "Show eight groups of look-alike tools as eight combined tools (#2056)"
-  },
-  {
-   "sha": "78db0946c8f80ca7f789fbc1be7e1e3582d23805",
-   "date": "2026-12-14",
-   "subject": "Deep research: a report with sources, behind two approval cards (#2009)"
-  },
-  {
-   "sha": "d715d167309e26e60e8fd3436272c5dd01797096",
-   "date": "2026-12-14",
-   "subject": "File Guardian keeps the newest copies; uploads can't overwrite each other (#2088)"
-  },
-  {
-   "sha": "5ff208a19298da4e7b96fada031d5fba22387d05",
-   "date": "2026-12-14",
-   "subject": "Memory: \"Kept quiet\" list with \"Bring it up again\", and \"Your words\" on saved facts (both apps) (#2087)"
   }
  ],
  "top_level": [
   {
    "path": "backend/",
    "line": "the Python modules, patches and tests this repository installs on the PC",
-   "files": 1764
+   "files": 1768
   },
   {
    "path": "jarvis-desktop/",
@@ -7195,12 +7207,12 @@
   {
    "path": "docs/",
    "line": "the documentation, the audits and the records",
-   "files": 528
+   "files": 530
   },
   {
    "path": "jarvis-backend/",
    "line": "the published base: a complete runnable copy of the backend",
-   "files": 412
+   "files": 414
   },
   {
    "path": "tools/",
@@ -7220,12 +7232,12 @@
   {
    "path": "changelog.d/",
    "line": "one bullet per pull request, rolled into CHANGELOG.md",
-   "files": 123
+   "files": 125
   },
   {
    "path": "decisions.d/",
    "line": "one dated decision per pull request, rolled into DECISIONS.md",
-   "files": 83
+   "files": 85
   },
   {
    "path": "jarvis-android/",
@@ -7299,8 +7311,8 @@
   }
  ],
  "coverage": {
-  "tracked_files": 6392,
-  "covered": 5896,
+  "tracked_files": 6404,
+  "covered": 5908,
   "excluded": 496,
   "subsystems": 27
  },
