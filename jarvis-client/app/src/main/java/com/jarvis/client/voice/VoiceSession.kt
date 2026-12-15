@@ -117,6 +117,18 @@ class VoiceSession(
      */
     private val onReadMemoriesCommand: (suspend (ReadMemoriesCommand.Change) -> String?)? = null,
     /**
+     * "Listen while my PC is off" asked by VOICE or in Live (2026-12-13): this
+     * phone's own switch, so the phone applies it and returns the line to say
+     * ([WakeAwayCommand]). Null: the sentence goes to the model as before.
+     */
+    private val onWakeAwayCommand: (suspend (WakeAwayCommand.Change) -> String?)? = null,
+    /**
+     * Every status the PC ANSWERED: the phone remembers whether "Hey Atlas"
+     * was on and its threshold, for starting while the PC is away
+     * ([WakeRules.mayStart]). Never called for an unanswered read.
+     */
+    private val onStatusAnswered: ((VoiceStatus) -> Unit)? = null,
+    /**
      * "Turn on the phone's model" / "turn off local AI" / "is the phone's model
      * on?", asked by voice or in Atlas Live (2026-12-12). The switch is this
      * phone's own, so this callback applies the change and returns the line to
@@ -126,10 +138,16 @@ class VoiceSession(
     private val onLocalAiCommand: (suspend (com.jarvis.client.localai.LocalAiCommand.Change) -> String?)? = null,
     /**
      * Jarvis Live is on on this phone (voice.LiveRules): another voice over a
-     * reply LOWERS it instead of pausing it, and talking over the first
-     * three seconds counts too.
+     * reply pauses it or LOWERS it, as [bargeStyle] says, and talking over the
+     * first three seconds counts too.
      */
     private val liveOn: () -> Boolean = { false },
+    /**
+     * "When you talk over Atlas in Live" on this phone ([LiveRules.BARGE_STYLE]):
+     * "pause" (the default, the owner's answer of 2026-12-13) or "lower".
+     * Read at each onset, so a change applies to the very next interruption.
+     */
+    private val bargeStyle: () -> String = { LiveRules.BARGE_PAUSE },
     /**
      * An approval card is on this phone's screen now: no tap buttons after
      * a Live answer while it is (LiveRules.chips).
@@ -379,9 +397,10 @@ class VoiceSession(
     }
 
     private fun pauseSpeaking() {
-        // Jarvis Live: lowered, not paused (LiveRules.barge) - it stops only
-        // if the PC says the voice was the owner's.
-        if (liveOn()) speaker.duck(true) else speaker.pause()
+        // Atlas Live: paused at once, or only lowered under "Lower its voice
+        // first" (LiveRules.barge) - it stops for good only if the PC says the
+        // voice was the owner's, and carries on otherwise.
+        if (liveOn() && LiveRules.barge("onset", bargeStyle()) == "duck") speaker.duck(true) else speaker.pause()
         pauseTimer?.cancel()
         pauseTimer = scope.launch {
             delay(VoiceFlow.WAIT_MAX_MS)
@@ -672,6 +691,7 @@ class VoiceSession(
                 _strict.value = r.value.second
                 _answered.value = true
                 flow = r.value.first.flow
+                runCatching { onStatusAnswered?.invoke(r.value.first) }
                 refreshMoment()
             }
             is ApiResult.Failed -> {
@@ -1544,6 +1564,16 @@ class VoiceSession(
         // the typed box uses. Nothing is sent, so a model can never toggle it.
         onReadMemoriesCommand?.let { ask ->
             ReadMemoriesCommand.command(text)?.let { wanted ->
+                setPhase(turn, Phase.THINKING)
+                speaker.arm()
+                val line = runCatching { ask(wanted) }.getOrNull()
+                if (!line.isNullOrBlank()) runCatching { sayLine(line) }
+                setPhase(turn, Phase.OFF)
+                return heard
+            }
+        }
+        onWakeAwayCommand?.let { ask ->
+            WakeAwayCommand.command(text)?.let { wanted ->
                 setPhase(turn, Phase.THINKING)
                 speaker.arm()
                 val line = runCatching { ask(wanted) }.getOrNull()

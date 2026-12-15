@@ -181,5 +181,72 @@ else:
 check("with no card waiting, thinking passes through untouched",
       TC.effective_activity("thinking", "x") == ("thinking", "x"), TC.effective_activity("thinking", "x"))
 
+# A background job says which job it is and how long it has run (2026-12-13: the
+# owner's floating box said only "A background job", with nothing under it).
+_jobs = types.ModuleType("jarvis_jobs")
+_jobs.PLAN_HANDLER = "duet_plan_steps"
+_jobs._stale_seconds = lambda: 900.0
+_NOW = time.time()
+_rows = []
+_jobs._read = lambda sql, params=(): [dict(r) for r in _rows]
+_old_jobs = sys.modules.get("jarvis_jobs")
+sys.modules["jarvis_jobs"] = _jobs
+_rows[:] = [{"handler": "watch_pr_checks", "started": _NOW - 75, "heartbeat": _NOW - 5,
+             "created": _NOW - 80}]
+got = TC.now_items(_NOW)
+check("a known job is named in everyday words",
+      got and got[0]["kind"] == "job" and got[0]["title"] == "Checking a pull request's tests", got)
+check("... with how long it has run", got and got[0]["seconds"] == 75, got)
+check("... and no stuck note while it is reporting in", got and "note" not in got[0], got)
+said = Q._run_working_now().reply
+check("... and chat names it too", "Checking a pull request's tests" in said, said)
+check("the old blank title is gone for a known job",
+      not any(i["title"] == "A background job" for i in got), got)
+
+_rows[:] = [{"handler": "send_weekly_report", "started": _NOW - 10, "heartbeat": _NOW - 10,
+             "created": _NOW - 10}]
+got = TC.now_items(_NOW)
+check("an unknown job still says which one it is",
+      got and got[0]["title"] == "A background job: send weekly report", got)
+check("an empty handler falls back to the plain words", TC.job_name("") == "A background job")
+
+_rows[:] = [{"handler": "watch_github", "started": None, "heartbeat": _NOW - 30,
+             "created": _NOW - 40}]
+got = TC.now_items(_NOW)
+check("a row with no start time still says how long, from its last sign of life",
+      got and got[0]["seconds"] == 30, got)
+_rows[:] = [{"handler": "watch_github", "started": None, "heartbeat": None,
+             "created": _NOW - 40}]
+got = TC.now_items(_NOW)
+check("... or from when it was made", got and got[0]["seconds"] == 40, got)
+
+_rows[:] = [{"handler": "watch_repos", "started": _NOW - 7200, "heartbeat": _NOW - 3600,
+             "created": _NOW - 7300}]
+got = TC.now_items(_NOW)
+check("a job silent past the queue's own limit says it may be stuck",
+      got and got[0].get("stuck") is True and "may be stuck" in got[0]["note"]
+      and "60 min" in got[0]["note"] and "cancel it in Work" in got[0]["note"], got)
+said = Q._run_working_now().reply
+check("... and chat says so too", "may be stuck" in said, said)
+
+# The row the owner's box really showed (2026-12-13): marked running on
+# November 16 by a test, never started, never beat.
+_rows[:] = [{"handler": "watch_repos", "started": None, "heartbeat": None,
+             "created": _NOW - 27 * 86400}]
+got = TC.now_items(_NOW)
+check("a row that never ran is named, timed from when it was made, and called stuck",
+      got and got[0]["title"] == "Checking your GitHub projects"
+      and got[0]["seconds"] == 27 * 86400 and got[0].get("stuck") is True
+      and "27 days" in got[0]["note"], got)
+
+_rows[:] = [{"handler": "duet_plan_steps", "started": _NOW - 5, "heartbeat": _NOW - 5,
+             "created": _NOW - 5}]
+check("a plan is still left to the task list", TC.now_items(_NOW) == [], TC.now_items(_NOW))
+_rows[:] = []
+if _old_jobs is not None:
+    sys.modules["jarvis_jobs"] = _old_jobs
+else:
+    del sys.modules["jarvis_jobs"]
+
 print(f"{PASSED} passed, {FAILED} failed")
 sys.exit(1 if FAILED else 0)

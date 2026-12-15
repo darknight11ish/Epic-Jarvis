@@ -2,13 +2,16 @@
  * What just happened, for the animal faces in the other windows (the new
  * behaviours, owner 2026-09-28; docs/CRITTERS.md "What each app feeds them").
  *
- * Three of the new behaviours answer something Jarvis did:
+ * Four of the behaviours answer something that happened:
  *  - a small NOD when a fact is saved (the `memory_saved` event) - never
  *    while App lock or "Hide memory lists and chat history" is on (the
  *    owner's rule);
  *  - a GLOW when a long answer is ready (the `deep` event, `state: "done"`);
  *  - the FOCUS BUDDY while a focus session runs, and a stretch as it ends
- *    (the `focus` event: `started` / `changed` / `ended`).
+ *    (the `focus` event: `started` / `changed` / `ended`);
+ *  - a small CHEER when the owner ticks a to-do off (the `schedule` event
+ *    with `kind: "todo"` and `done: true`, 2026-12-12): a nod and a glow
+ *    together on an animal, one soft ring on any other face.
  * Every face that shows them is a `faces.html?mode=display&feed=parent`
  * frame (the Widget's tray, the floating face, the HUD), and Tauri delivers
  * an event to a window's top-level page, never to a frame inside it - so,
@@ -64,6 +67,20 @@ export function momentOf(frame, quiet, seen) {
     return fresh > 0 && !quiet ? { kind: "fact" } : null;
   }
   if (frame.kind === "deep") return d.state === "done" ? { kind: "glow" } : null;
+  if (frame.kind === "schedule") {
+    // A to-do ticked off. Only `done: true` on a to-do counts - a delete, an
+    // edit or a timer going off is a plain change. Keyed in `seen` like a
+    // fact, so a reconnect that replays the event never cheers twice.
+    if (d.kind !== "todo" || d.done !== true || d.state !== "changed") return null;
+    const id = typeof d.id === "string" || typeof d.id === "number" ? `todo:${d.id}` : null;
+    if (!id) return null;
+    if (seen) {
+      if (seen.has(id)) return null;
+      seen.add(id);
+      while (seen.size > SEEN_MAX) seen.delete(seen.values().next().value);
+    }
+    return { kind: "cheer" };
+  }
   if (frame.kind === "focus") {
     if (d.state === "started" || d.state === "changed") return { kind: "focus", on: true };
     if (d.state === "ended") return { kind: "focus", on: false };

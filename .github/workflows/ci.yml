@@ -58,7 +58,83 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # WHICH PARTS A PULL REQUEST TOUCHES (2026-12-14, the owner's ask: keep the
+  # checks running efficiently). GitHub runs 20 jobs at a time for this
+  # repository and one pull request's run is about 23 of them, so with many
+  # pull requests open every run waited behind every other. The jobs below
+  # that can only be broken by a change to certain folders now skip when the
+  # pull request touches none of them. A job skipped by its `if` reports
+  # success to a required check, so each rule has to be safe on its own:
+  #
+  #   rust          the desktop's Rust reads jarvis-desktop/, jarvis-client's
+  #                 shared test cases, contract/, tools/ and this workflow.
+  #   windows       the Windows backend shards, Credential Manager and the live
+  #                 browser suite test the BACKEND's code; a change elsewhere
+  #                 is still read by the same suites on Linux (backend-shard,
+  #                 which always runs), so only an OS-specific break in
+  #                 backend code could hide, and only backend code can make one.
+  #   powershell    every .ps1, scripts/, and the backend the apply-patches
+  #                 step patches.
+  #   phone         the phone's unit tests read jarvis-client/, the backend,
+  #                 the desktop's pages and Rust, contract/ and keystore/.
+  #
+  # FAILS OPEN: a push to main, a list that cannot be read, or a pull request
+  # with 3000 files or more (the API's limit) runs EVERY job, and every gated
+  # job below also runs when this job did not succeed - so a broken filter can
+  # only cost time, never skip a check. The frontend, backend (Linux) and audit
+  # jobs are never gated: they read the whole tree.
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      rust: ${{ steps.pick.outputs.rust }}
+      windows: ${{ steps.pick.outputs.windows }}
+      powershell: ${{ steps.pick.outputs.powershell }}
+      phone: ${{ steps.pick.outputs.phone }}
+    steps:
+      - name: Which parts this change touches
+        id: pick
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -uo pipefail
+          every() {
+            echo "$1 - every job runs"
+            for k in rust windows powershell phone; do echo "$k=true" >> "$GITHUB_OUTPUT"; done
+            exit 0
+          }
+          [ "$EVENT" = "pull_request" ] || every "not a pull request"
+          if ! files=$(gh api "repos/$REPO/pulls/$PR/files?per_page=100" --paginate \
+                --jq '.[] | .filename, (.previous_filename // empty)'); then
+            every "the changed files could not be listed"
+          fi
+          count=$(printf '%s\n' "$files" | grep -c . || true)
+          [ "$count" -gt 0 ] || every "no changed files were listed"
+          [ "$count" -lt 3000 ] || every "3000 or more files changed (the list may be cut)"
+          pick() {
+            if printf '%s\n' "$files" | grep -qE "$2"; then v=true; else v=false; fi
+            echo "$1=$v" >> "$GITHUB_OUTPUT"
+            echo "$1: $v"
+          }
+          echo "$count changed file(s)"
+          pick rust '^(jarvis-desktop|jarvis-client|contract|tools|\.github)/|^VERSION$'
+          pick windows '^(backend|jarvis-backend|scripts|tools|plugins|contract|server|\.github)/|\.(py|ps1|toml)$|^VERSION$'
+          pick powershell '\.ps1$|^(scripts|backend|jarvis-backend|plugins|tools|\.github)/|^VERSION$'
+          pick phone '^(jarvis-client|jarvis-android|backend|jarvis-backend|jarvis-desktop|contract|keystore|tools|\.github)/|^VERSION$'
+
   rust:
+    # Gated by `changes` (above): skipped only when the pull request touches
+    # nothing this job reads.
+    needs: [changes]
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.rust == 'true') }}
     # The product is a Windows app. Checking it anywhere else would type-check
     # the wrong half of every `#[cfg(windows)]`.
     runs-on: windows-latest
@@ -937,6 +1013,10 @@ jobs:
   # FAIL (and the grep below catches the skip line as well). A green line from
   # this job means 66 checks really ran against a real Chromium.
   backend-browser-live:
+    # Gated by `changes` (above): skipped only when the pull request touches
+    # nothing this job reads.
+    needs: [changes]
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.windows == 'true') }}
     name: backend-browser-live
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -999,6 +1079,10 @@ jobs:
   # two-file rule is the one check this job has always carried that a shard
   # alone could quietly lose, and the required check must keep proving it.
   backend-windows-shard:
+    # Gated by `changes` (above): skipped only when the pull request touches
+    # nothing this job reads.
+    needs: [changes]
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.windows == 'true') }}
     name: backend-windows-shard (${{ matrix.shard }}/${{ strategy.job-total }})
     # The Windows half of the backend job above. CI ran the backend suites on
     # Ubuntu only, which is why about fifteen of them turned out to assume
@@ -1151,7 +1235,24 @@ jobs:
     #        used for a whole run, and the other 123 checks passed there). The
     #        same-second name collision the checks exist for is untouched: it is
     #        a backup FILE name (jarvis-backup-<stamp>-2), not a folder name.
-    runs-on: windows-latest
+    #
+    # OPTIONAL: THE OWNER'S OWN PC AS THE WINDOWS RUNNER (added 2026-12-14).
+    # The repository is public, so GitHub runs 20 jobs at a time for it, and
+    # these four Windows shards wait longest in that queue. When the repository
+    # variable ATLAS_PC_RUNNER is "true", and only then, the shards run on a
+    # self-hosted runner carrying the labels self-hosted, Windows and atlas-pc.
+    # With the variable unset (the default) nothing changes: windows-latest.
+    #
+    # NEVER FOR A FORK. Anyone can open a pull request on a public repository,
+    # and a self-hosted runner runs that pull request's code on the machine. So
+    # the PC is used only for a push to this repository or a pull request whose
+    # branch lives in this repository; a fork's pull request always gets
+    # windows-latest, whatever the variable says.
+    #
+    # NO AUTOMATIC FALLBACK. GitHub does not move a job to its own runners when
+    # a self-hosted one is offline: the shards would wait for the PC. Turn the
+    # variable off (or delete it) whenever the PC will be off for a while.
+    runs-on: ${{ (vars.ATLAS_PC_RUNNER == 'true' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON('["self-hosted", "Windows", "atlas-pc"]') || 'windows-latest' }}
     # 60 MINUTES PER SHARD, derived from the recorded whole-job measurement
     # rather than guessed. Measured on the owner's 24-core PC while another
     # audit was running: 31 minutes of suite time in repo mode with the live
@@ -1429,6 +1530,8 @@ jobs:
             'test_picture_text.py',
             'test_places.py',
             'test_plan.py',
+            'test_playbook.py',
+            'test_playbook_split.py',
             'test_power_switch.py',
             'test_private_aloud.py',
             'test_profiles.py',
@@ -1599,7 +1702,7 @@ jobs:
   # aggregator with one tiny check.
   backend-windows:
     name: backend-windows
-    needs: [backend-windows-shard]
+    needs: [changes, backend-windows-shard]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -1623,6 +1726,14 @@ jobs:
           set -euo pipefail
           result="${{ needs.backend-windows-shard.result }}"
           echo "backend-windows-shard result: ${result}"
+          # Skipped ON PURPOSE is a pass: `changes` ran, succeeded, and found
+          # no file the Windows backend shards read. Any other skip is not.
+          if [ "${result}" = "skipped" ] \
+             && [ "${{ needs.changes.result }}" = "success" ] \
+             && [ "${{ needs.changes.outputs.windows }}" = "false" ]; then
+            echo "Skipped: this pull request changes nothing the Windows backend shards test."
+            exit 0
+          fi
           if [ "${result}" != "success" ]; then
             echo "::error::one or more Windows backend shards did not succeed (${result})"
             exit 1
@@ -1630,6 +1741,10 @@ jobs:
           echo "All Windows backend shards succeeded."
 
   credential-manager:
+    # Gated by `changes` (above): skipped only when the pull request touches
+    # nothing this job reads.
+    needs: [changes]
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.windows == 'true') }}
     # The pairing token lives in Windows Credential Manager (CLAUDE.md rule 3,
     # backend/jarvis_token_store.py). Linux has no Credential Manager, so the
     # backend job above only tests the logic against a stand-in; this runs the
@@ -1650,6 +1765,10 @@ jobs:
         run: python backend/test_account_secrets.py
 
   powershell-5:
+    # Gated by `changes` (above): skipped only when the pull request touches
+    # nothing this job reads.
+    needs: [changes]
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.powershell == 'true') }}
     # The owner runs these scripts in Windows PowerShell 5.1, not 7. 5.1 does
     # not know `??`, `?:`, `&&` or `||`, and reads a script file that has no
     # BOM as ANSI (Windows-1252), not UTF-8 - so a non-ASCII character in
@@ -2180,6 +2299,19 @@ jobs:
       run:
         working-directory: jarvis-desktop/src-tauri
     steps:
+      # EVERY CHECK RUNS, EVEN AFTER AN EARLIER ONE WENT RED (2026-12-13). A
+      # step stops the job when it fails, so the first red check here (usually
+      # cargo deny) hid every check after it: one red line, thirty-odd
+      # unanswered questions. Each check step now carries
+      # `if: success() || failure()`, so it runs whatever the checks before it
+      # said, and the job still ends red if any of them failed. Not `always()`:
+      # a cancelled run still stops. The setup steps (checkout and the two
+      # tool installs) keep no condition, so a failed setup still stops the
+      # job. Two steps lean on another one, and say so in their condition: the
+      # pip install runs only if the install-context guard passed, and the
+      # claims check only if that install succeeded. A NEW STEP HERE carries
+      # the same `if:` line.
+      #
       # FULL HISTORY (architect ruling Q4, 2026-11-07): the claims step runs
       # test_self_code.py, whose generator rebuilds the self-code map's recent
       # history from git commits. A shallow checkout can only skip that, and
@@ -2195,7 +2327,8 @@ jobs:
       - uses: taiki-e/install-action@1e29709c0ec63babbe8f266397a465f29a825f91 # v2.87.31
         with:
           tool: cargo-deny
-      - run: cargo deny check licenses advisories sources
+      - if: success() || failure()
+        run: cargo deny check licenses advisories sources
       # THIRD-PARTY-NOTICES.txt's Python half (section 3) must name every
       # package backend/requirements.lock pins, with the licence that release
       # itself declares. This step needs neither cargo nor an installed
@@ -2209,12 +2342,14 @@ jobs:
       # track record. The Rust half below has been guarded here since
       # DEPS audit B-22.
       - name: The Python half of the third-party notices is up to date
+        if: success() || failure()
         run: python3 ../../tools/gen_notices.py --check --python
       # THIRD-PARTY-NOTICES.txt must name every Rust library the Windows
       # build ships, with its copyright lines (DEPS audit B-22). After adding
       # or updating a crate: python3 tools/gen_notices.py, and commit the file.
       # (No flag: this run checks the Rust and Python halves together.)
       - name: Third-party notices are up to date
+        if: success() || failure()
         run: |
           cargo fetch --locked
           python3 ../../tools/gen_notices.py --check
@@ -2236,6 +2371,7 @@ jobs:
       # spoke nothing at all, with no error anywhere and no failing test. The
       # CSP is fixed; this is what keeps it fixed.
       - name: Media sources are permitted by the app CSP
+        if: success() || failure()
         run: python3 ../../tools/check_media_csp.py
 
       # A pull request no longer edits CHANGELOG.md - it writes ONE fragment
@@ -2246,6 +2382,7 @@ jobs:
       # present (a PR with no changelog-worthy change owes none) and the heading
       # the roll inserts under; it never requires a roll to have happened yet.
       - name: CHANGELOG fragments are well formed
+        if: success() || failure()
         run: python3 ../../tools/roll_changelog.py --check
 
       # The same rule, one file over (2026-10-28, Gemini's ruling Q8): a pull
@@ -2257,7 +2394,25 @@ jobs:
       # never requires a roll to have happened yet - and it never rolls one
       # (the roll is deliberate, run by hand on a quiet main).
       - name: DECISIONS fragments are well formed
+        if: success() || failure()
         run: python3 ../../tools/roll_decisions.py --check
+
+      # The two checks above read the fragments' SHAPE, never what the pull
+      # request changed - so a hand edit to CHANGELOG.md or docs/DECISIONS.md,
+      # or a pull request adding three changelog fragments, passed them both.
+      # This reads the pull request's own diff against its base branch and
+      # fails on exactly that (the roll pull requests and the combined
+      # chore/records-and-generated-refresh chore are let through; a pull
+      # request with NO fragment is fine). Pull requests only: a push to main
+      # has no pull request diff to read. The branch names go in through env,
+      # never pasted into the script. backend/test_check_pr_records.py proves
+      # every case on a real temporary git repository.
+      - name: A pull request writes record fragments, not the records
+        if: (success() || failure()) && github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: python3 ../../tools/check_pr_records.py --base "origin/$BASE_REF" --head-branch "$HEAD_REF"
 
       # Section 7's pre-build guards for the P-Doc, P-GH and P-Pub waves: the
       # zip/XML bomb reader, the phone-upload name sanitiser, the GitHub
@@ -2268,6 +2423,7 @@ jobs:
       # real-junction probe says NOT-TESTABLE on the Linux runner (a skip is
       # never counted as a pass); everything else runs there.
       - name: Pre-build guards for the document, GitHub and publishing waves
+        if: success() || failure()
         run: python3 ../../tools/prebuild_guards/test_guards.py
 
       # ---------------------------------------------------------------------
@@ -2281,13 +2437,17 @@ jobs:
       # tools/check_package_install_context.py refuses that context for pip and
       # for uv, names the offending folder and says the fix. This step runs
       # BEFORE this job's own `python3 -m pip install` (the claims step's
-      # dependencies) further down: GitHub Actions stops the job on a failed
-      # step, so a working directory moved back to the root, or a TMP/TEMP
-      # pointing inside the checkout, stops the install before it starts rather
-      # than after it has scattered folders. The required `backend` job runs
+      # dependencies) further down, and that install runs only when THIS step
+      # passed (`steps.install-context.outcome == 'success'`; the other checks
+      # in this job no longer stop at an earlier red, see the job's top), so a
+      # working directory moved back to the root, or a TMP/TEMP pointing inside
+      # the checkout, stops the install before it starts rather than after it
+      # has scattered folders. The required `backend` job runs
       # backend/test_package_install_guards.py, which proves every refusal this
       # step can print and that this exact working directory passes.
       - name: A package install would not write into the repository
+        id: install-context
+        if: success() || failure()
         run: python3 ../../tools/check_package_install_context.py --manager pip
 
       # The plug-in catalogue must match the patch stack. It drifted and nothing
@@ -2298,8 +2458,10 @@ jobs:
       #   py -3 tools/gen_plugin_catalogue.py
       # and commit what it writes. These two checks are what keep it honest.
       - name: The plug-in catalogue matches the patch stack
+        if: success() || failure()
         run: python3 ../../tools/check_plugins.py
       - name: The plug-in catalogue is up to date
+        if: success() || failure()
         run: python3 ../../tools/gen_plugin_catalogue.py --check
       # The shell hands the event stream to the HUD by dispatching each frame
       # with its KIND as the EventSource event type, while the page reads those
@@ -2311,6 +2473,7 @@ jobs:
       # a branch added, renamed or moved out from under its entry. It protects
       # the HUD's live path from going quietly dead, and the list from growing.
       - name: Event names dispatched and listened for
+        if: success() || failure()
         run: python3 ../../tools/check_event_names.py
       # A dictionary or a JSON object that writes the same key twice keeps the
       # last one, silently, in both languages. The owner's own gate carried four
@@ -2321,6 +2484,7 @@ jobs:
       # duplicate in a tracked file is still a failure. What it protects is a
       # table that looks complete while one of its entries no longer exists.
       - name: No literal repeats a key
+        if: success() || failure()
         run: python3 ../../tools/check_literal_keys.py
       # A button that calls a Tauri command its window's capability does not
       # grant is refused at runtime and does nothing at all: no compile error,
@@ -2329,6 +2493,7 @@ jobs:
       # has to be in a set, and the set granted to the window whose page calls
       # it. This is the other half.
       - name: Every command a page calls is granted to its window
+        if: success() || failure()
         run: python3 ../../tools/check_invoke_grants.py
       # A throwaway folder named from a clock, then created without `exist_ok`.
       # On Windows `time.time_ns()` is `GetSystemTimeAsFileTime`: 100-nanosecond
@@ -2346,6 +2511,7 @@ jobs:
       # and each one's teardown deleted the other's - which is what "a suite
       # that passes alone fails in a combined run" was, for a day.
       - name: No path is named from a clock and created without exist_ok
+        if: success() || failure()
         run: python3 ../../tools/check_same_tick_paths.py
       # The tutorials are data, so nothing compiles them and nothing reads them.
       # Each step ends with a `where` line naming the button, card or screen to
@@ -2364,6 +2530,7 @@ jobs:
       # stops being reported is itself a failure, so the list cannot quietly
       # absorb a real finding.
       - name: A tutorial names only screens and buttons that exist
+        if: success() || failure()
         run: python3 ../../tools/check_tutorial_places.py
       # A suite check that cannot fail hides a real defect indefinitely, and it
       # is worse than a failing one: it is counted as a PASS. On 2026-10-05 this
@@ -2384,6 +2551,7 @@ jobs:
       # property of the file and not of who runs it; what it proves is the
       # SHAPE, never that those files' checks have ever executed.
       - name: No suite check can pass while checking nothing
+        if: success() || failure()
         run: python3 ../../tools/check_vacuous_checks.py
       # Review #8 (10-Review Playbook): every user-facing string in the backend's
       # messages, the HUD page, Rust command errors and the Android resources is
@@ -2394,6 +2562,7 @@ jobs:
       # The count is real and non-zero today - cleaning it is follow-up work -
       # so this is deliberately not a "zero jargon" gate yet.
       - name: User-facing strings carry no new developer jargon (Review #8)
+        if: success() || failure()
         run: python3 ../../tools/check_zero_jargon.py --check
       # What this project says about itself in prose was checked by nobody, and
       # on 2026-10-05 five false statements reached the owner that way - the
@@ -2446,8 +2615,11 @@ jobs:
       # these packages on job 134754547505, so the extra checks the packages
       # unlock are not a timeout risk either.
       - name: The Python test dependencies the required backend job installs
+        id: test-dependencies
+        if: (success() || failure()) && steps.install-context.outcome == 'success'
         run: python3 -m pip install --disable-pip-version-check numpy==2.5.3 sherpa-onnx==1.13.8 onnxruntime==1.30.0 cryptography==50.0.1 pyyaml==6.0.3 pillow==13.0.0 fsrs==6.3.2
       - name: Every claim in docs/CLAIMS.tsv still holds, and every open gap is still open
+        if: (success() || failure()) && steps.test-dependencies.outcome == 'success'
         run: python3 ../../tools/check_claims.py
       # docs/DEFECT-REGISTER.md and docs/defect-register.tsv are the board the
       # agents claim a defect on, so that the same real bug is not repaired
@@ -2459,6 +2631,7 @@ jobs:
       # which defects are open. Standard library only, two files read, no
       # network.
       - name: The defect register is well-formed and names only real files
+        if: success() || failure()
         run: python3 ../../tools/check_defect_register.py
       # docs/README.md is the map of docs/, and it opens by stating how many
       # markdown documents are here and how big they are. Both are hand-typed,
@@ -2470,6 +2643,7 @@ jobs:
       # tenth because the page itself says "about" and tells the reader to
       # re-measure rather than trust the digits.
       - name: The documents page's own count and size match docs/
+        if: success() || failure()
         run: python3 ../../tools/check_docs_map.py
       # README.md is the first page anyone reads, and it was the one page no
       # checker measured. On 2026-10-21 a review of it found three kinds of
@@ -2487,6 +2661,7 @@ jobs:
       # copy, never the file). It prints every reference it checked, so a
       # reference that stopped matching cannot pass unnoticed.
       - name: Every reference in README.md is real, with no PR numbers, stale claims or rewritten links
+        if: success() || failure()
         run: python3 ../../tools/check_readme_truth.py
       # ---------------------------------------------------------------------
       # Five more scanners, each of which existed and which NO workflow ran.
@@ -2502,14 +2677,18 @@ jobs:
       # its order, and each carries the reason it exists, as the others do.
       # ---------------------------------------------------------------------
       - name: Every shipped backend module matches the repository's twin
+        if: success() || failure()
         run: python3 ../../tools/check_stale_twins.py
       # Read-only: says how much of each patch the published base already has, and
       # fails only for a patch in the apply list with no stamp (tools/check_patch_health.py).
       - name: Every patch in the apply list has a health stamp
+        if: success() || failure()
         run: python3 ../../tools/check_patch_health.py
       - name: Every feature the feature list claims is really there
+        if: success() || failure()
         run: python3 ../../tools/check_feature_list.py
       - name: The model lanes and the models they name agree
+        if: success() || failure()
         run: python3 ../../tools/check_lanes.py
       # The launcher that decides a lane's cards lives on the owner's PC, not in
       # this repository, so the live comparison cannot run here (it prints
@@ -2524,10 +2703,13 @@ jobs:
       # preflight (tools/reconcile_live_backend.py) and by this tool with no
       # --repo-only. Read-only: it reads files and prints; it changes no task.
       - name: The tracked lane launcher agrees with the repository's lane table
+        if: success() || failure()
         run: python3 ../../tools/check_lane_launcher.py --repo-only
       - name: The phone's settings registry matches the PC's
+        if: success() || failure()
         run: python3 ../../tools/check_registry_phone.py
       - name: The screen feature's safety rules hold
+        if: success() || failure()
         run: python3 ../../tools/check_screen_safety.py
       # ---------------------------------------------------------------------
       # ONE MORE SCANNER: every way out names the one egress gate.
@@ -2557,6 +2739,7 @@ jobs:
       # senders came to have their own rules in the first place.
       # ---------------------------------------------------------------------
       - name: Every path to a cloud service asks the one egress gate
+        if: success() || failure()
         run: python3 ../../tools/check_egress_gate.py
       # ---------------------------------------------------------------------
       # THE TWO FEATURE DIRECTORY WRITERS, EACH WITH ITS OWN --check STEP.
@@ -2597,8 +2780,10 @@ jobs:
       # reason to hold a pull request.
       # ---------------------------------------------------------------------
       - name: The desktop's feature directory is up to date
+        if: success() || failure()
         run: python3 ../../tools/gen_feature_directory.py --check
       - name: The phone's FeatureDirectory.kt is up to date
+        if: success() || failure()
         run: python3 ../../jarvis-client/tools/gen_feature_directory.py --check
       # ---------------------------------------------------------------------
       # Three are deliberately NOT wired, and this comment is here so nobody
@@ -2653,6 +2838,7 @@ jobs:
       # backend/test_unmanaged_files.py, which runs in the required `backend`
       # job through run_suites.py, is the proof that this checker bites.
       - name: Every .py in the published base is delivered, or recorded as not
+        if: success() || failure()
         run: python3 ../../tools/check_unmanaged_files.py
       # A test must exercise the seam at runtime, never pin the source TEXT of a
       # production module. Seven checks in this project passed while measuring
@@ -2665,6 +2851,7 @@ jobs:
       # never rise. backend/test_no_source_pins.py, which runs in the required
       # `backend` job through run_suites.py, is the proof that this checker bites.
       - name: No test pins the source text of a production module
+        if: success() || failure()
         run: python3 ../../tools/check_no_source_pins.py
       # ... and the ratchet above was BLIND to the pin one step sideways: a
       # text pin fails when the source's CONTENT changes; a POSITION pin
@@ -2679,6 +2866,7 @@ jobs:
       # backend/test_position_pins.py, which runs in the required `backend` job
       # through run_suites.py, is the proof that this checker bites.
       - name: No test pins a position in a production module's source
+        if: success() || failure()
         run: python3 ../../tools/check_position_pins.py
       # ---------------------------------------------------------------------
       # THE ONE STEP IN THIS JOB THAT REPORTS WITHOUT FAILING, on purpose.
@@ -2713,6 +2901,7 @@ jobs:
       # when an audit is recorded in tools/stale-areas.tsv.
       # ---------------------------------------------------------------------
       - name: Which audited areas have moved since their last audit
+        if: success() || failure()
         run: python3 ../../tools/check_stale_area.py --all
 
       # ---------------------------------------------------------------------
@@ -2732,6 +2921,7 @@ jobs:
       # clean-after-removal run on a real fixture repository it makes and
       # removes, so this step going red means real folders really are there.
       - name: No package-manager temporary folder is in the repository root
+        if: success() || failure()
         run: python3 ../../tools/check_package_manager_temp_artifacts.py
 
   python-advisories:
@@ -2767,6 +2957,10 @@ jobs:
   # incidents are phone tests, and the plate-placement incident happened in
   # ScrollToKeyTest - in the tests whose invocation was optional.
   phone-unit-tests:
+    # Gated by `changes` (above): skipped only when the pull request touches
+    # nothing this job reads.
+    needs: [changes]
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.phone == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:

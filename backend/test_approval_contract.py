@@ -310,6 +310,31 @@ def t_notice_is_built_from_the_action_and_never_the_payload():
               and "approve now" not in text, text)
 
 
+def t_the_voice_training_card_says_it_is_about_your_voice():
+    """Field test, 2026-12-13: the voice-training card's title said only "change
+    one of its settings". Its detail's fixed `subject` marker names it; the
+    words come from the patch, never from the row."""
+    notice_for = load_notice_for()
+    for shape, detail in (("object", {"subject": "owner_voice", "text": "Replace the voice"}),
+                          ("string", '{"subject": "owner_voice", "clips": 5}')):
+        n = notice_for({"action": "change_own_config", "detail": detail})
+        check(f"a voice-training card ({shape} detail) is titled as about the voice",
+              n["title"] == "Atlas wants to change the voice it listens for", n)
+        check(f"... and its short words say so too ({shape} detail)",
+              n["summary"] == "Change the voice Atlas listens for.", n)
+    for label, detail in (("another setting", {"setting": "voice_strictness"}),
+                          ("a subject it does not know", {"subject": "owner_voice "}),
+                          ("a broken detail", "{not json"),
+                          ("no detail", None)):
+        n = notice_for({"action": "change_own_config", "detail": detail})
+        check(f"{label}: the shared settings title, untouched",
+              "voice it listens for" not in n["title"]
+              and n["title"].startswith("Atlas wants to "), n)
+    n = notice_for({"action": "send_email", "detail": {"subject": "owner_voice"}})
+    check("the marker on any other action changes nothing",
+          "voice it listens for" not in n["title"], n)
+
+
 def kotlin_fields(src: str, cls: str) -> list:
     src = re.sub(r"/\*.*?\*/", "", src, flags=re.S)
     src = re.sub(r"//[^\n]*", "", src)
@@ -427,6 +452,7 @@ if __name__ == "__main__":
                t_expires_in_counts_down_from_created_and_never_guesses,
                t_the_fixture_is_what_the_producer_makes_today,
                t_notice_is_built_from_the_action_and_never_the_payload,
+               t_the_voice_training_card_says_it_is_about_your_voice,
                t_the_phone_reads_every_field_the_row_has,
                t_the_desktop_reads_every_field_the_row_has,
                t_every_card_says_heavy_when_the_gate_would,
