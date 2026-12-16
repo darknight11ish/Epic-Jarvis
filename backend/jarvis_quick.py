@@ -2859,6 +2859,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
         # that a standing rule".
         if (got.name == "manner_from_now_on" and got.f.get("manner") is None
                 and not got.f.get("brevity")):
+            # A preference that is really a SETTING (2026-12-16, the owner's
+            # "tell Atlas my preference ... and it remembers"): "from now on,
+            # set the undo window to a week" changes that setting, with its
+            # card, instead of becoming a rule the model cannot carry out.
+            pref = _preference_as_setting(s)
+            if pref is not None:
+                return pref
             words = _standing_rule_words(text)
             if words:
                 return Intent("standing_rules", {"words": text, "add": words})
@@ -20836,6 +20843,60 @@ def _standing_rule_words(text: str) -> str:
         return RULES.from_now_on_words(text)
     except Exception:                       # noqa: BLE001 - absent: the old refusal stands
         return ""
+
+
+#: What a preference that names a setting may become: the settings lane's own
+#: change intents. Anything else (an unknown name, a help answer) leaves the
+#: sentence to the standing rules, exactly as before.
+_PREFERENCE_SETTING_INTENTS = frozenset({
+    "settings_bool", "settings_choice", "settings_limit", "settings_tool",
+    "settings_not_by_asking", "settings_choice_bad", "settings_limit_bad",
+})
+_FROM_NOW_ON_TAIL = re.compile(r"^.*?\bfrom\s+now\s+on\b[,:]?\s*(?:please\s+)?(?P<w>.+?)[.!]*$")
+_KEEP_AT = re.compile(r"^(?:always\s+)?(?:keep|leave|have|put)\s+(?P<name>.+?)\s+(?:at|on)\s+(?P<value>.+)$")
+_SETTING_VERB = re.compile(r"^(?:always\s+)?(?:set|keep|leave|have|put|change|make|raise|lower)\b")
+
+
+def _preference_as_setting(s: str) -> Optional[Intent]:
+    """The settings intent for "from now on, <a change to one setting>", or the
+    explain answer for that one setting when the change can't be read; None
+    when the tail names no setting, so it stays a standing rule."""
+    m = _FROM_NOW_ON_TAIL.match(s)
+    if not m:
+        return None
+    tail = m.group("w").strip(" ,")
+    if not tail:
+        return None
+    tries = [tail]
+    sw = re.match(r"^(?:always\s+)?(?:keep|leave|have)\s+(?P<name>.+?)\s+(?P<state>on|off)$", tail)
+    if sw:
+        tries.append(f"turn {sw.group('state')} {sw.group('name')}")
+    k = _KEEP_AT.match(tail)
+    if k:
+        # Every "at"/"on" split, so "keep jobs at once at 3" finds "jobs at once".
+        body = tail[k.start("name"):]
+        for sep in re.finditer(r"\s+(?:at|on)\s+", body):
+            name, value = body[:sep.start()], body[sep.end():]
+            if name and value:
+                tries.append(f"set {name} to {value}")
+    for words in tries:
+        try:
+            got = _settings_adjust(words, None)
+        except Exception:                   # noqa: BLE001 - no answer, no guess
+            got = None
+        if got is not None and got.name in _PREFERENCE_SETTING_INTENTS:
+            return got
+    if not _SETTING_VERB.match(tail):
+        return None
+    named = _named_value_setting_in(tail)
+    if named is None or named[0] == "bool":
+        return None
+    try:
+        import jarvis_settings_registry as R
+        found = R.find_explain_setting(named[1].names[0])
+    except Exception:                       # noqa: BLE001
+        found = None
+    return Intent("setting_explain", found) if found else None
 
 
 def _run_standing_rules(intent: Intent, temporary: bool) -> Result:

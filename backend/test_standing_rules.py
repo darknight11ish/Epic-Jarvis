@@ -202,5 +202,29 @@ check("a change that copies another rule is refused",
 check("the list says how to reword a rule", "change rule" in R.list_words())
 reset()
 
+# --- a preference that is really a setting (2026-12-16) -------------------------
+import jarvis_settings_registry as _SR  # noqa: E402
+_SR.CHAT_CARD_GATE = lambda action, detail, prompt: None   # the card: test_chat_change_card
+for words, want in (
+        ("from now on, set the undo window to a week", ("settings_limit", "undo_window", 604800)),
+        ("From now on turn off web search.", ("settings_bool", "web_search", False)),
+        ("from now on, keep jobs at once at 3", ("settings_limit", "jobs_per_tick", 3)),
+        ("from now on leave handsfree off", ("settings_bool", "handsfree", False))):
+    got = Q.match(words)
+    val = None if got is None else got.f.get("value", got.f.get("on"))
+    check(f"{words!r} changes the setting, not a rule",
+          got is not None and (got.name, got.f.get("key"), val) == want, got)
+got = Q.match("from now on keep jobs at once low")
+check("a setting named with no value it can read explains that setting",
+      got is not None and got.name == "setting_explain" and got.f.get("key") == "jobs_per_tick", got)
+for words in ("from now on use metric units", "from now on always cite your web search sources",
+              "from now on keep my answers on topic", "from now on use the 26b for code"):
+    got = Q.match(words)
+    check(f"{words!r} stays a standing rule", got is not None and got.name == "standing_rules", got)
+check("no rule was kept for the setting-shaped preferences", R.rules() == [], R.rules())
+check("the model note asks for one short line when a rule changed the answer",
+      "Using metric, as you asked." in R.NOTE_HEAD and "never more than one" in R.NOTE_HEAD)
+reset()
+
 print(f"\n{len(PASSED)} passed, 0 skipped, {len(FAILS)} failed")
 sys.exit(1 if FAILS else 0)
