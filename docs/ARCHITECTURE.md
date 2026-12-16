@@ -5158,6 +5158,17 @@ phone: it calls none of the three verbs, so `tools/check_parity.py` sees no
 drift. The verbs are ready for it, and JARVIS-API section 21 documents the
 shapes it will use.
 
+**A list item's note is edited on both apps and by chat** (2026-12-15,
+phone 2026-12-16). The Brain's Coming up editor has a Note box for a to-do
+item, sent as the same ONE `edit` with `note`. The phone still has no row
+editor (the paragraph above), but each open to-do or list item has a Note
+button that opens a box sending that same one `edit` (`Schedule.noteBody`,
+`JarvisRuntime.scheduleNote`). By chat: "change the note on Veritasium on my
+channels list to great explainers", which the PC answers without the model.
+The note is the owner's words, so both apps blank it while the private lists
+are hidden. The HUD's Reminders tab has no Note box, for a lean reason: the
+Brain window is where a list is tidied.
+
 **The Galaxy layout presets are the desktop's, on purpose** (2026-10-23; the
 Galaxy rework's Phase G0: `jarvis-desktop/src/galaxy-presets.js`, `brain.js`).
 The three flat views - **Star map**, **Clean tree** and **Zen ring** - and the

@@ -6920,7 +6920,10 @@ twice on ONE list are one item.
   `POST /api/schedule/act` (`""` clears it; 409 on anything but a list item;
   400 over 300 characters, never cut). The note's words are never written
   to the audit log, every answer that quotes one is private, and Atlas
-  learns nothing from it.
+  learns nothing from it. Both apps change it with that same `edit`: the
+  desktop's Coming up editor has a Note box, and the phone's Coming up rows
+  have a Note button (2026-12-16). While the private lists are hidden, both
+  apps blank a list item's note like its words.
 
 ### 21.8 The standby schedule - "sleep mode" (added 2026-09-25)
 
