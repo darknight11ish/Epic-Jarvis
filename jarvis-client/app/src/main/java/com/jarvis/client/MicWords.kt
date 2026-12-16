@@ -87,6 +87,9 @@ object MicWords {
      *   ([com.jarvis.client.voice.MicBargeIn]). Then the button is enabled and
      *   [ANSWERING] is not shown, because "wait for it to finish" is no longer
      *   what the press does.
+     * @param hearsOnPhone "Hear me on this phone while my PC is off" is not Off
+     *   (2026-12-14): the link being down no longer holds the button, because
+     *   the clip is heard on this phone and never sent.
      */
     fun heldLine(
         link: LinkState,
@@ -94,8 +97,9 @@ object MicWords {
         micAllowed: Boolean,
         voiceOffered: Boolean,
         bargeIn: Boolean = false,
+        hearsOnPhone: Boolean = false,
     ): String? = when {
-        link != LinkState.CONNECTED -> LinkWords.composerHeldLine(link)
+        link != LinkState.CONNECTED && !hearsOnPhone -> LinkWords.composerHeldLine(link)
         !micAllowed -> NO_PERMISSION
         // Still the answer's own sentence when this press could not stop it.
         streaming && !bargeIn -> ANSWERING
