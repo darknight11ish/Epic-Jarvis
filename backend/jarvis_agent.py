@@ -3984,7 +3984,8 @@ def _cloud_tool_text() -> str:
     class of request in words unless the tool text itself says to call it.
     Nothing here promises a result: `cloud_escalate`'s own message is what the
     answer must repeat."""
-    return ("Turn the standing cloud escalation switch on or off. Call this tool "
+    return ("Turn the standing cloud escalation switch on or off. It never sends "
+            "this question to the cloud. Call this tool "
             "when the owner asks to turn cloud escalation on or off, in any words - "
             "\"let hard questions go to the cloud\", \"escalate to the cloud when "
             "it is too complex\" - do not ask first, just call it. \"on\" raises ONE "
@@ -21616,6 +21617,42 @@ def warm_after_learning(*, learner: Optional[Callable[[], tuple]] = None,
         return {"state": "failed", "why": type(exc).__name__}
 
 
+#: The stream line that names one receipt this answer made (2026-12-13) -
+#: jarvis_receipts.STREAM_MARK, kept here too so a backend without that module
+#: still imports this one.
+_UNDO_MARK = ": jarvis-undo "
+
+
+def _undo_watch_begin():
+    """Open this answer's receipt bag (jarvis_receipts.watch_begin), or None."""
+    try:
+        import jarvis_receipts
+        return jarvis_receipts.watch_begin()
+    except Exception:                                      # noqa: BLE001
+        return None
+
+
+def _undo_watch_end(bag) -> None:
+    if bag is None:
+        return
+    try:
+        import jarvis_receipts
+        jarvis_receipts.watch_end(bag)
+    except Exception:                                      # noqa: BLE001
+        pass
+
+
+def _undo_offers(bag) -> list:
+    """The ids in the bag that can still be undone now; [] on any trouble."""
+    if not bag:
+        return []
+    try:
+        import jarvis_receipts
+        return list(jarvis_receipts.offers(list(bag)))
+    except Exception:                                      # noqa: BLE001
+        return []
+
+
 @_counted_turn
 def run_local_turn(messages: list, model: str, *, ollama_url: str,
                    stream_out: Callable[[bytes], None],
@@ -22696,6 +22733,10 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # faces go neutral before it; an ordinary question ends an earlier
     # crisis answer's moment. Ended in the `finally` below.
     serious_moment("begin" if watch.crisis else "calm")
+    # The Undo button under this answer (2026-12-13): every receipt a tool
+    # records on this thread from here on is this answer's (jarvis_receipts.
+    # watch_begin). Closed in the `finally` below; None without the module.
+    undo_bag = _undo_watch_begin()
     try:
         # Security audit H1: nothing is sent to a "local" model that is not on
         # this PC - the everyday model, or the second card's lane if one was
@@ -23256,7 +23297,14 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 announce(dropped)
             except Exception:
                 pass
+        # The receipts this answer made that can still be put back, ids only:
+        # one `: jarvis-undo <id>` line each before the end (an SSE comment,
+        # skipped by an app that does not know it), or `jarvis_undo` in a
+        # whole body. The apps draw an Undo button for each (2026-12-13).
+        undo_ids = _undo_offers(undo_bag)
         if out.sse:
+            for _rid in undo_ids:
+                out.send((_UNDO_MARK + _rid + "\n\n").encode("utf-8"))
             if last is not None and (last.ended or last.finish):
                 out.send(_sse(_chunk(cid, created, cur["model"], {}, finish or "stop")))
                 out.send(_sse("[DONE]"))
@@ -23270,6 +23318,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             }
             if watch.spending_id:
                 body_out["jarvis_table"] = watch.spending_id   # GET /api/chat/table?id=
+            if undo_ids:
+                body_out["jarvis_undo"] = undo_ids             # POST /api/receipts/<id>/undo
             out.send(json.dumps(body_out, ensure_ascii=False,
                                 separators=(",", ":")).encode("utf-8") + b"\n")
     except ClientGone:
@@ -23292,6 +23342,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         else:
             fail(str(exc))
     finally:
+        _undo_watch_end(undo_bag)
         if sa is not None:
             try:
                 sa.end_turn()
@@ -24597,6 +24648,19 @@ def postscript_lines(text: str, steps=(), *, watch=None, owner_words: str = "",
         line = ""
     if line:
         kinds.append(("claim", line))
+    # 2026-12-15, the owner's chat: "I have escalated your question to the cloud
+    # - DeepSeek is now processing it" after a call to the cloud SWITCH, which
+    # sends nothing. Only on a LOCAL turn: `watch` is this turn's own record,
+    # and the cloud relay (cloud_postscript) passes none - its answer really
+    # was sent, so a sentence about the cloud is not a claim to correct there.
+    if watch is not None:
+        try:
+            import jarvis_claims as _claims_cloud
+            line = _claims_cloud.cloud_send_line(text, list(steps or ()), spoken)
+        except Exception:                                    # noqa: BLE001
+            line = ""
+        if line:
+            kinds.append(("claim", line))
     words = str(owner_words or getattr(watch, "newest_own_words", "") or "")
     # DEF-115 (2026-11-30): a pull request or issue number in the model's words
     # that no GitHub tool could have read, and the owner never typed. Said once,
@@ -25121,6 +25185,13 @@ def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,
            "error": "" if ok else (said or "that setting could not be changed.")})
 
 
+#: What every cloud_escalation result says it did NOT do (2026-12-15).
+CLOUD_SWITCH_NOTE = ("This only changed or confirmed the cloud escalation SETTING. "
+                     "Nothing was sent to the cloud and no cloud answer is coming. "
+                     "Do not say the question was escalated or sent. If the owner "
+                     "wanted a search, use web_search.")
+
+
 def _cloud_call(args: dict, call: dict, convo: list, steps: list, say_step,
                 *, watch: "_TurnWatch", checker, out: "_Out") -> None:
     """One cloud_escalation call: the standing cloud escalation switch.
@@ -25223,9 +25294,14 @@ def _cloud_call(args: dict, call: dict, convo: list, steps: list, say_step,
     else:
         steps.append({"tool": name, "ran": False, "ok": False, "outcome": "refused"})
         say_step("tool_refused", name)
+    # 2026-12-15, the owner's chat: after an ok call the model told him "I have
+    # escalated your question to the cloud - DeepSeek is now processing it". The
+    # tool's own answer now says, every time, what it did NOT do, so the model
+    # has the fact in front of it rather than a bare "ok".
     reply({"ok": bool(body.get("ok")), "changed": changed, "on": now_on,
            "card": carded, "outcome": str(body.get("outcome") or ""),
            "said": said, "http": status,
+           "question_sent": False, "note": CLOUD_SWITCH_NOTE,
            "error": "" if body.get("ok") else (said or "cloud escalation was not "
                                                "changed.")})
 

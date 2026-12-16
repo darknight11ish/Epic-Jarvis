@@ -1989,7 +1989,6 @@ class MainActivity : FragmentActivity() {
         val noticeProblem by JarvisRuntime.problem.collectAsState()
         val shownProblem = noticeProblem?.takeIf { notice != null && it.text == notice }
         val digest by JarvisRuntime.digest.collectAsState()
-        val undo by JarvisRuntime.undo.collectAsState()
         val jobs by JarvisRuntime.jobs.collectAsState()
         val pastApprovals by JarvisRuntime.pastApprovals.collectAsState()
         // How each Inbox list's last read came back, so the screen can tell
@@ -2070,6 +2069,9 @@ class MainActivity : FragmentActivity() {
         // The spending table's id under that answer (an id only; the table is
         // fetched and held in memory by the screen that draws it).
         val answerTableId by chat.tableId.collectAsState()
+        // The changes that answer made, for its Undo button (receipt ids only;
+        // whether each can still be undone is read by the screen).
+        val answerUndoIds by chat.undoIds.collectAsState()
         // When the answer on screen finished (ms since the epoch, memory only).
         // The per-answer menu shows it as its first, read-only line - the
         // desktop HUD's own line in the same place (2026-11-01).
@@ -3520,7 +3522,6 @@ class MainActivity : FragmentActivity() {
                             stale = stale,
                             attention = attention,
                             digest = digest,
-                            undo = undo,
                             jobs = jobs,
                             // The cards waiting for OK, from the one list Home's
                             // "N waiting" line and the "Open the card" line use -
@@ -3543,14 +3544,12 @@ class MainActivity : FragmentActivity() {
                                 focusApproval.value = id
                                 scope.launch { JarvisRuntime.refreshPending() }
                             },
-                            onRevert = { scope.launch { JarvisRuntime.revert(it) } },
                             onCancelJob = { scope.launch { JarvisRuntime.cancelJob(it) } },
-                            onCancelHold = { scope.launch { JarvisRuntime.cancelHold(it) } },
                             onMarkSeen = { scope.launch { JarvisRuntime.markDigestSeen() } },
                             onBack = { nav.back() },
                             modifier = root,
                             read = inboxRead,
-                            // A Revert, Cancel, mute or Mark read that failed used
+                            // A Cancel, mute or Mark read that failed used
                             // to say so only on Home, where nobody was looking.
                             notice = notice,
                             onDismissNotice = { JarvisRuntime.clearNotice() },
@@ -4602,6 +4601,7 @@ class MainActivity : FragmentActivity() {
                             // own line in the same place).
                             answerAtMs = answerAt,
                             answerTableId = answerTableId,
+                            answerUndoIds = answerUndoIds,
                             crisisAnswer = crisisAnswer,
                             cloudOffer = cloudOffer,
                             cloudCard = cloudCard,
@@ -4894,6 +4894,10 @@ class MainActivity : FragmentActivity() {
                                 // PC's handshake says it has the count-only read.
                                 onLoadRetrieveCount = { q -> JarvisRuntime.retrieveCount(q) },
                                 onLoadSpendingTable = { tid -> JarvisRuntime.spendingTable(tid) },
+                                // Undo under the answer: a read, then a request
+                                // for the PC's own approval card - never its answer.
+                                onReadUndo = { ids -> JarvisRuntime.undoChangeRead(ids) },
+                                onUndoChange = { id -> JarvisRuntime.undoChangeUndo(id) },
                                 onShowPrivate = ::showPrivateLists,
                                 // A fingerprint instead of a tap for anything that
                                 // leaves the machine, cannot be undone, or arrived

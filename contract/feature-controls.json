@@ -7826,7 +7826,7 @@
       "name": "Undo",
       "group": "The PC itself",
       "surface": "both",
-      "where": "Brain, Work, Undo shelf. On the phone it is the shelf on Jobs and approvals.",
+      "where": "In the Jarvis bar on the desktop and in the chat on the phone, under the answer that changed something: one Undo button for each change that can still be put back.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -7837,7 +7837,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "Brain, Work, Undo shelf.",
+        "location": "Under the answer that changed something, in the Jarvis bar.",
         "search": [
           "Undo"
         ],
@@ -7845,7 +7845,7 @@
       },
       "phone": {
         "section": null,
-        "location": "Brain, Work, Undo shelf.",
+        "location": "Under the answer that changed something, in the chat.",
         "search": [
           "undo"
         ],
@@ -9709,7 +9709,7 @@
       "name": "A receipt for every change",
       "group": "Safety",
       "surface": "both",
-      "where": "No screen of its own: the receipts are routes only - GET /api/receipts for the list and POST /api/receipts/<receipt_id>/undo for Undo. The owner-facing Undo is the button on the action card; the Brain's separate Undo shelf is a different feature.",
+      "where": "In the Jarvis bar on the desktop and in the chat on the phone, under the answer that made the change: its Undo button reads the receipt (GET /api/receipts?ids=) and asks for it to be put back (POST /api/receipts/<receipt_id>/undo). There is no list screen.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -9720,7 +9720,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "No screen of its own: the receipts are routes only - GET /api/receipts for the list and POST /api/receipts/<receipt_id>/undo for Undo. The owner-facing Undo is the button on the action card; the Brain's separate Undo shelf is a different feature.",
+        "location": "In the Jarvis bar on the desktop and in the chat on the phone, under the answer that made the change: its Undo button reads the receipt (GET /api/receipts?ids=) and asks for it to be put back (POST /api/receipts/<receipt_id>/undo). There is no list screen.",
         "search": [
           "A receipt for every change"
         ],
@@ -9728,7 +9728,7 @@
       },
       "phone": {
         "section": null,
-        "location": "No screen of its own: the receipts are routes only - GET /api/receipts for the list and POST /api/receipts/<receipt_id>/undo for Undo. The owner-facing Undo is the button on the action card; the Brain's separate Undo shelf is a different feature.",
+        "location": "In the Jarvis bar on the desktop and in the chat on the phone, under the answer that made the change: its Undo button reads the receipt (GET /api/receipts?ids=) and asks for it to be put back (POST /api/receipts/<receipt_id>/undo). There is no list screen.",
         "search": [
           "a receipt for every change"
         ],
