@@ -401,11 +401,19 @@ def t_stricter_is_immediate_from_either_app():
           code == 403)
 
 
-def t_looser_only_on_the_pc_only_from_the_list_only_with_a_card():
+def t_looser_from_either_app_only_from_the_list_only_with_a_card():
     tiers = Tiers(calendar_read="ask")
-    code, out = _req({"action": "calendar_read", "ask": False}, tiers, here=False)
-    check("from the phone: 403, the PC only, nothing written",
-          code == 403 and out.get("pc_only") is True and tiers.writes == [], out)
+    asked = []
+    code, out = _req({"action": "calendar_read", "ask": False}, tiers, here=False,
+                     gate=lambda a, d, p: asked.append(a) or Verdict(False, "ask", "denied"))
+    # The owner's ruling of 2026-12-13: the phone may ASK. It gets the SAME one
+    # card (an always-checked action: its yes is the phone's signed fingerprint
+    # or PIN), and nothing is written unless a person approves that card.
+    check("from the phone: 202, ONE card, nothing written while it is not approved",
+          code == 202 and out.get("waiting") is True and asked == [AF.LOOSEN_ACTION]
+          and tiers.writes == [], (code, out, asked))
+    check("... and it says the phone's fingerprint or PIN approves it",
+          "fingerprint or PIN" in out.get("message", ""), out)
     for action in ("send_email", "home_control", "write_notes_after_outside_text",
                    "wiki_update", "run_shell_on_host", "search_the_web", AF.LOOSEN_ACTION,
                    "spend_money", "delete_file", "learning_sensitive_enable", "nonsense"):
@@ -942,11 +950,16 @@ def t_off_is_instant_from_either_app():
           and out["changed"] is False)
 
 
-def t_on_only_on_the_pc_only_from_the_list_only_with_a_card():
+def t_on_from_either_app_only_from_the_list_only_with_a_card():
     tools = ToolsFile()
-    code, out = _treq({"tool": "calendar_read", "enabled": True}, tools, here=False)
-    check("from the phone: 403, the PC only, nothing written",
-          code == 403 and out.get("pc_only") is True and tools.writes == [], out)
+    asked = []
+    code, out = _treq({"tool": "calendar_read", "enabled": True}, tools, here=False,
+                      gate=lambda a, d, p: asked.append(a) or Verdict(False, "ask", "denied"))
+    # 2026-12-13: the phone may ASK; the card is risky, so the phone's yes is
+    # its signed fingerprint or PIN. Nothing is written unless it is approved.
+    check("from the phone: 202, ONE card, nothing written while it is not approved",
+          code == 202 and asked == [AF.ENABLE_TOOL_ACTION] and tools.writes == [],
+          (code, out, asked))
     for tool in ("send_email", "home_control", "append_obsidian_daily",
                  "github_search", "send_file_to_phone", "calendar_read"):
         tools = ToolsFile()
@@ -1729,9 +1742,13 @@ def t_the_github_master_switch_writes_all_twenty_in_one_step():
 
 def t_the_github_master_switch_is_one_card_and_instant_off():
     tools = ToolsFile()
-    code, out = _treq({"tool": AF.GITHUB_TOOLS_GROUP, "enabled": True}, tools, here=False)
-    check("ON from the phone: 403, the PC only, nothing written",
-          code == 403 and out.get("pc_only") is True and tools.writes == [], (code, out))
+    phone_asked = []
+    code, out = _treq({"tool": AF.GITHUB_TOOLS_GROUP, "enabled": True}, tools, here=False,
+                      gate=lambda a, d, p: phone_asked.append(a)
+                      or Verdict(False, "ask", "denied"))
+    check("ON from the phone (2026-12-13): 202, ONE card, nothing written unapproved",
+          code == 202 and len(phone_asked) == 1 and tools.writes == [],
+          (code, out, phone_asked))
     asked, held = [], []
     tools = ToolsFile("plugin_scan", "web_search")
     # The card's own words: the default spawn runs the card synchronously, so

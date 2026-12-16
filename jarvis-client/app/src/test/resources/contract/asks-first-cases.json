@@ -352,6 +352,28 @@
        "tier": "ask",
        "title": "Empty your Obsidian vault's .trash folder for good",
        "windows_hello": false
+      },
+      {
+       "action": "trash_delete_for_good",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "trash_delete_for_good",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Delete things in Atlas's trash for good",
+       "windows_hello": false
+      },
+      {
+       "action": "trash_keep_shorter",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "trash_keep_shorter",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep things in Atlas's trash for less time",
+       "windows_hello": false
       }
      ],
      "title": "Writing your notes"
@@ -3546,6 +3568,28 @@
        "tier": "ask",
        "title": "Empty your Obsidian vault's .trash folder for good",
        "windows_hello": false
+      },
+      {
+       "action": "trash_delete_for_good",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "trash_delete_for_good",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Delete things in Atlas's trash for good",
+       "windows_hello": false
+      },
+      {
+       "action": "trash_keep_shorter",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "trash_keep_shorter",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep things in Atlas's trash for less time",
+       "windows_hello": false
       }
      ],
      "title": "Writing your notes"
@@ -6735,6 +6779,28 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Empty your Obsidian vault's .trash folder for good",
+       "windows_hello": false
+      },
+      {
+       "action": "trash_delete_for_good",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "trash_delete_for_good",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Delete things in Atlas's trash for good",
+       "windows_hello": false
+      },
+      {
+       "action": "trash_keep_shorter",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "trash_keep_shorter",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep things in Atlas's trash for less time",
        "windows_hello": false
       }
      ],
@@ -9936,6 +10002,28 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Empty your Obsidian vault's .trash folder for good",
+       "windows_hello": false
+      },
+      {
+       "action": "trash_delete_for_good",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "trash_delete_for_good",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Delete things in Atlas's trash for good",
+       "windows_hello": false
+      },
+      {
+       "action": "trash_keep_shorter",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "trash_keep_shorter",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep things in Atlas's trash for less time",
        "windows_hello": false
       }
      ],
@@ -13140,6 +13228,28 @@
        "tier": "ask",
        "title": "Empty your Obsidian vault's .trash folder for good",
        "windows_hello": false
+      },
+      {
+       "action": "trash_delete_for_good",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "trash_delete_for_good",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Delete things in Atlas's trash for good",
+       "windows_hello": false
+      },
+      {
+       "action": "trash_keep_shorter",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "trash_keep_shorter",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep things in Atlas's trash for less time",
+       "windows_hello": false
       }
      ],
      "title": "Writing your notes"
@@ -16340,6 +16450,28 @@
        "tier": "ask",
        "title": "Empty your Obsidian vault's .trash folder for good",
        "windows_hello": false
+      },
+      {
+       "action": "trash_delete_for_good",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "trash_delete_for_good",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Delete things in Atlas's trash for good",
+       "windows_hello": false
+      },
+      {
+       "action": "trash_keep_shorter",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "trash_keep_shorter",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep things in Atlas's trash for less time",
+       "windows_hello": false
       }
      ],
      "title": "Writing your notes"
@@ -19532,6 +19664,28 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Empty your Obsidian vault's .trash folder for good",
+       "windows_hello": false
+      },
+      {
+       "action": "trash_delete_for_good",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "trash_delete_for_good",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Delete things in Atlas's trash for good",
+       "windows_hello": false
+      },
+      {
+       "action": "trash_keep_shorter",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "trash_keep_shorter",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep things in Atlas's trash for less time",
        "windows_hello": false
       }
      ],
@@ -22730,6 +22884,28 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Empty your Obsidian vault's .trash folder for good",
+       "windows_hello": false
+      },
+      {
+       "action": "trash_delete_for_good",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "trash_delete_for_good",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Delete things in Atlas's trash for good",
+       "windows_hello": false
+      },
+      {
+       "action": "trash_keep_shorter",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "trash_keep_shorter",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep things in Atlas's trash for less time",
        "windows_hello": false
       }
      ],
@@ -25940,6 +26116,28 @@
        "tier": "ask",
        "title": "Empty your Obsidian vault's .trash folder for good",
        "windows_hello": false
+      },
+      {
+       "action": "trash_delete_for_good",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "trash_delete_for_good",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Delete things in Atlas's trash for good",
+       "windows_hello": false
+      },
+      {
+       "action": "trash_keep_shorter",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "trash_keep_shorter",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep things in Atlas's trash for less time",
+       "windows_hello": false
       }
      ],
      "title": "Writing your notes"
@@ -29138,6 +29336,28 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Empty your Obsidian vault's .trash folder for good",
+       "windows_hello": false
+      },
+      {
+       "action": "trash_delete_for_good",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "trash_delete_for_good",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Delete things in Atlas's trash for good",
+       "windows_hello": false
+      },
+      {
+       "action": "trash_keep_shorter",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "trash_keep_shorter",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep things in Atlas's trash for less time",
        "windows_hello": false
       }
      ],
@@ -32344,6 +32564,28 @@
        "tier": "ask",
        "title": "Empty your Obsidian vault's .trash folder for good",
        "windows_hello": false
+      },
+      {
+       "action": "trash_delete_for_good",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "trash_delete_for_good",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Delete things in Atlas's trash for good",
+       "windows_hello": false
+      },
+      {
+       "action": "trash_keep_shorter",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "trash_keep_shorter",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep things in Atlas's trash for less time",
+       "windows_hello": false
       }
      ],
      "title": "Writing your notes"
@@ -35543,6 +35785,28 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Empty your Obsidian vault's .trash folder for good",
+       "windows_hello": false
+      },
+      {
+       "action": "trash_delete_for_good",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "trash_delete_for_good",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Delete things in Atlas's trash for good",
+       "windows_hello": false
+      },
+      {
+       "action": "trash_keep_shorter",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "trash_keep_shorter",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep things in Atlas's trash for less time",
        "windows_hello": false
       }
      ],
