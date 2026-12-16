@@ -25268,6 +25268,44 @@ def _github_repo_call(call: dict, every: dict, watch) -> dict:
     return fixed
 
 
+#: The tools that act on the PC's own screen (2026-12-12, the owner's ruling
+#: "Both your picks"): clicking in a Windows program, and driving a browser on
+#: the PC. Asked from the phone, they still run on the PC - but Atlas says so
+#: FIRST, in the answer itself and on the approval card, because "my screen"
+#: from the phone is the phone's screen (jarvis_surface's own rule line).
+PC_SCREEN_TOOLS = frozenset({"control_computer", "browser_control"})
+
+#: The line said first in the answer, once per turn, before the card.
+ON_PC_FROM_PHONE_LINE = "You asked from the phone, so this happens on your PC, not on the phone."
+
+#: What the approval card's own words start with in that case.
+ON_PC_CARD_PREFIX = "On your PC (asked from the phone): "
+
+
+def _on_pc_from_phone(name: str) -> bool:
+    """Is this a PC-screen tool asked for from the phone? Never raises."""
+    return name in PC_SCREEN_TOOLS and _surface_now() == "phone"
+
+
+def _on_pc_card(text):
+    """The card's words with the PC named first. Unchanged when already so."""
+    if isinstance(text, str) and not text.startswith(ON_PC_CARD_PREFIX):
+        return ON_PC_CARD_PREFIX + text
+    return text
+
+
+def _say_on_pc_first(watch, tell_owner) -> None:
+    """Put ON_PC_FROM_PHONE_LINE in the answer, once per turn, BEFORE the card
+    is raised or the tool runs - so the owner reads where it will happen first.
+    Called only when `_on_pc_from_phone(name)` is true."""
+    if "(on the PC)" not in watch.told and tell_owner is not None:
+        watch.told.add("(on the PC)")
+        try:
+            tell_owner(ON_PC_FROM_PHONE_LINE)
+        except Exception:                    # noqa: BLE001 - a line is a courtesy
+            pass
+
+
 def _one_call(call: dict, names: list, convo: list, steps: list, checker,
               announce, out: "_Out", say_step, *, watch: Optional[_TurnWatch] = None,
               tell_owner: Optional[Callable[[str], None]] = None,
@@ -26075,6 +26113,12 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         plan_text = f"{plan_text}\n\n{sandbox_why}"
     if shaped:
         plan_text = f"{plan_text}\n\nWhat shaped this request:\n{shaped}"
+    # Asked from the phone, a PC-screen tool names the PC first on its card
+    # (2026-12-12, the owner's ruling). Before the length check, so the card is
+    # never cut short by it.
+    on_pc = _on_pc_from_phone(name)
+    if on_pc:
+        plan_text = _on_pc_card(plan_text)
     # THE CONVERSATION GRANT FOR THE FIX LOOP'S FILE WRITE (2026-11-25). Read
     # BEFORE the two card checks below on purpose: a covered write raises no
     # card, so neither a card-shaped length limit nor the per-answer card limit
@@ -26114,6 +26158,9 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
             watch.told.add("(card limit)")
             tell_owner(CARD_LIMIT_LINE.format(n=_card_limit(watch, name)))
         return
+    if on_pc:
+        # ... and says so in the answer itself, before the card or the run.
+        _say_on_pc_first(watch, tell_owner)
     def _card_words():
         """The card's own words: (detail, prompt). One place, so the card a
         person approves and the replay's check (above) are built the same way.
@@ -26128,6 +26175,8 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
                  else _gate_prompt(name, args))
         if name in (SEND_TEXT_TOOL, SEND_MESSAGE_TOOL):
             words = plan_text
+        if on_pc:
+            words = _on_pc_card(words)
         return _card_detail(name, plan_text, state), words
 
     card_fp = ""                         # set only when a card's words exist

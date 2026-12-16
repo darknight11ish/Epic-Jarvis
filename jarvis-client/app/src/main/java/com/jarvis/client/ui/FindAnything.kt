@@ -174,6 +174,9 @@ object FindAnything {
         // card. Without this entry the phone would have the catalogue row but
         // no place for it, and `FindAnythingTest` would refuse the row.
         "settings.focus-presets" to (Screen.BRAIN to "hardware"),
+        // Searchable recordings and videos (2026-12-12) is drawn inside the
+        // Folders row, because the index only looks in the folders listed there.
+        "settings.media-index" to (Screen.SETTINGS to "folders"),
         // Updating the app is done in the This app card on Platform checks
         // (Check now, Download, Install). "update" typed here or into
         // Settings' box found nothing before this entry (2026-11-30).

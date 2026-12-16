@@ -1346,6 +1346,17 @@ fun BrainScreen(
                     }
                 }
 
+                // "File history" (the owner's ruling of 2026-12-12; JARVIS-API
+                // section 140; FileHistoryPlate.kt): the copies Atlas took of a
+                // file before changing it, the difference, and "Put this version
+                // back" behind the usual approval card - the desktop's Brain ->
+                // Projects -> File history drawer. Not guarded, because the
+                // desktop draws it with no menu id either. Its name has no
+                // "-hidden", so it is not drawn while the private lists are.
+                plate("file-history", drawn = { true }) {
+                    FileHistorySection(canAct = canAct, hidden = privateHidden)
+                }
+
                 // "Goals" (the owner's "build it now", 2026-09-27): a plan the
                 // owner writes and edits, one approval card for its weekly
                 // check-in, no card for ticking a step or Stop tracking
@@ -1478,6 +1489,15 @@ fun BrainScreen(
                     }
                 }
 
+                // "Preset suggestions" (2026-12-12; JARVIS-API section 160): the
+                // model advisor's preset changes from models already measured on
+                // the PC, the owner's opinion on them, and a benchmark of an
+                // installed model. No menu id: the desktop's model advisor has
+                // none either. Nothing is applied here (PresetAdvicePlate.kt).
+                plate("preset-advice", drawn = { true }) {
+                    PresetAdviceSection(canAct = canAct)
+                }
+
                 // backend/hardware.patch (docs/HARDWARE-PROFILES.md 4.6, "Phone"):
                 // the cards and the three setups, above the second card's own
                 // switches. Reads and acts through JarvisRuntime directly
@@ -1545,6 +1565,9 @@ fun BrainScreen(
                 if (menus.shows("settings.big-model")) plate("big-model", drawn = { true }) {
                     MenuFrame(menus, "settings.big-model") {
                         BigModelSection(canAct = canAct, onOpenApprovals = onOpenApprovals)
+                        // The 30B coder's own switch (2026-12-12; JARVIS-API
+                        // section 126), where the desktop keeps it too.
+                        BigCoderSection(canAct = canAct)
                     }
                 }
                 // The questions and answers are the owner's own words: hidden with
