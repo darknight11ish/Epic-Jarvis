@@ -2103,7 +2103,7 @@ path ever appears in it (`routes.rs:67-101`).
 | Endpoint | Method | Desktop | Android | Notes |
 |---|---|---|---|---|
 | `/api/version` | GET | `sidecar.rs:321`, `stream.rs:569` | `JarvisApi.kt:268` | The handshake. **Branch on capabilities, never on version numbers** (`JarvisRuntime.kt:394-396`). Also carries `activity` (the state word) - since 2026-09-23 in the rebuilt `jarvis_events.hello()`, which did not send it before. `capabilities.power` is `jarvis_power.status()` (`mode`, `why`, `quiet_hours`, ...) rather than a bare `true` (both apps read `why` for one thing: `"the focus session"` means a focus session put Jarvis on Quiet, so the animal shows its focus buddy, not a sleeping face - the desktop derives `power_set_by = "focus"` from it, the phone reads it on the handshake and on every `power` event; docs/CRITTERS.md); `capabilities.appearance` is true when `appearance.patch` is in the running server; `capabilities.temporary_chat` (2026-09-25) when `temporary-chat.patch` is - both apps offer a temporary chat only then (§4), the desktop asking through `temporary_chat_available` and again in `stream_chat`. `capabilities.owner_check` (2026-09-25) is `"backend"` when `owner-check.patch` has wrapped the running server's `/api/approve` (§3, "The PC's own check before an approval"); the desktop then leaves Windows Hello for risky cards to the backend. `capabilities.stop_all` (2026-09-25) is true when `stop-all.patch` has wrapped the running server's POST handler, so `POST /api/stop_all` answers (§28). `started` (2026-09-25) is when the server process started, in epoch seconds (§29). The desktop falls back to `/api/status` for anything an older server leaves out. |
-| `/api/status` | GET | `commands.rs:677`, `routes.rs:16`, `stream.rs` (power/activity fallback) | `JarvisApi.kt:271` | Reports the power mode (written by `POST /api/power` since `power-mode.patch`). Also `held` (a boolean): **what sets it is not documented anywhere in this repository** - it comes from the owner's `jarvis_hud.py`. Two phone comments used to give it two different meanings; the Brain screen now says only "something held back" and points to the undo shelf, and the quick-settings tile does not read it. **`ollama`** (a boolean, documented here 2026-10-14) is `_reachable(OLLAMA_URL + "/api/tags")` in `jarvis_hud.py:3206` - whether the PC's OWN model server is answering, at the address the chat itself uses. The owner's everyday lane runs on `http://127.0.0.1:11436` (`OLLAMA_URL` in his environment), not the default 11434, so only the PC can answer this. **Both apps draw a standing line from it, before and without a question** (the desktop windows from `check_server_health`, whose Ollama row IS this field; the phone from `StatusInfo.ollama`, on Home's status line), and **only a plain `false` draws it**: `true` is the model answering, and an absent field is a PC that did not say, which is not "down". The incident it answers: both of the owner's lanes were dead from about 16:30 to about 21:5x on 2026-10-14, this field said `false` the whole time, and neither app drew it - Jarvis admitted it only when he asked a question, with `model_not_running`. It is a different state from "Jarvis isn't connected" (the PC unreachable): here the PC is answering perfectly and only answers are missing. Nothing acts on it - no app starts or restarts a lane. **`taint_latched` / `rush_latched`** (A4, 2026-10-23): read-only booleans (`true`, `false`, or `null` for "the PC has not said" - never "not latched"). They read the two persistent session latches the gate already keeps on this PC: the taint latch (`jarvis_gate.taint_active()`, a SQLite row, which fails CLOSED - `true` when its store cannot be read) and the rush latch (`jarvis_content_risk.rush_active()`, a small JSON state file). Persisting is the point: a screen can stay honest across a backend restart. Reading them adds, clears, approves and decides nothing - no new route, permission, card or grant; `/api/status` is already on the HUD's fixed allowlist (`hud_proxy.rs` `HUD_GET_PATHS`), and the HUD's fixed `#hud-safety` strip is the consumer its own slice wires. A missing module answers `null`; a latch that is armed answers `true`; clearing a latch is a PC-only code path with no route and no screen control. |
+| `/api/status` | GET | `commands.rs:677`, `routes.rs:16`, `stream.rs` (power/activity fallback) | `JarvisApi.kt:271` | Reports the power mode (written by `POST /api/power` since `power-mode.patch`). Also `held` (a boolean): **what sets it is not documented anywhere in this repository** - it comes from the owner's `jarvis_hud.py`. Two phone comments used to give it two different meanings; the Brain screen now says only "something held back" (it pointed to the undo shelf until that was retired on 2026-12-13), and the quick-settings tile does not read it. **`ollama`** (a boolean, documented here 2026-10-14) is `_reachable(OLLAMA_URL + "/api/tags")` in `jarvis_hud.py:3206` - whether the PC's OWN model server is answering, at the address the chat itself uses. The owner's everyday lane runs on `http://127.0.0.1:11436` (`OLLAMA_URL` in his environment), not the default 11434, so only the PC can answer this. **Both apps draw a standing line from it, before and without a question** (the desktop windows from `check_server_health`, whose Ollama row IS this field; the phone from `StatusInfo.ollama`, on Home's status line), and **only a plain `false` draws it**: `true` is the model answering, and an absent field is a PC that did not say, which is not "down". The incident it answers: both of the owner's lanes were dead from about 16:30 to about 21:5x on 2026-10-14, this field said `false` the whole time, and neither app drew it - Jarvis admitted it only when he asked a question, with `model_not_running`. It is a different state from "Jarvis isn't connected" (the PC unreachable): here the PC is answering perfectly and only answers are missing. Nothing acts on it - no app starts or restarts a lane. **`taint_latched` / `rush_latched`** (A4, 2026-10-23): read-only booleans (`true`, `false`, or `null` for "the PC has not said" - never "not latched"). They read the two persistent session latches the gate already keeps on this PC: the taint latch (`jarvis_gate.taint_active()`, a SQLite row, which fails CLOSED - `true` when its store cannot be read) and the rush latch (`jarvis_content_risk.rush_active()`, a small JSON state file). Persisting is the point: a screen can stay honest across a backend restart. Reading them adds, clears, approves and decides nothing - no new route, permission, card or grant; `/api/status` is already on the HUD's fixed allowlist (`hud_proxy.rs` `HUD_GET_PATHS`), and the HUD's fixed `#hud-safety` strip is the consumer its own slice wires. A missing module answers `null`; a latch that is armed answers `true`; clearing a latch is a PC-only code path with no route and no screen control. |
 | `/api/graph` | GET | **no longer** (the HUD page only, through `hud_proxy.rs`) | **no — by rule** | The memory graph stays off the phone. **Taken off the Brain's allowlist on 2026-09-28** (§71.3, privacy finding B1): its fact dots were not hidden by "Windows Hello for memory lists". Galaxy is drawn from `/api/memory/entities` instead. The HUD's copy loses its fact, document and person dots while the lists are hidden (`lock/rules.rs` `redact_graph`). |
 | `/api/models` | GET | `routes.rs:17` | `JarvisApi.kt:300` | Phone reads it only where the handshake reports the `models` capability. A failed read falls back to the phone's own last successful one, cached on disk and clearly marked as old - see the note below the table. |
 | `/api/compute` | GET | `routes.rs:18` | via `probe` | GPU/VRAM plan. Shape undocumented — see below. |
@@ -4900,6 +4900,19 @@ own words. Any other value - or none - on the newest message, or on a
 shaped by outside text: a note write asks first, and every card says so.
 So does any `system` message in the request as the app sent it.
 
+**One exception, for to-do lists only (the owner's ruling of 2026-12-15).**
+When the newest message is `pasted` and the owner's previous user message -
+`typed` or `voice`, with only assistant turns after it - asked to add items to
+the to-do list and named none itself ("add these things to my to-do list for
+today"), the PC's fast path (`jarvis_quick._pasted_todo_list`) saves each line
+or sentence of the paste as its own to-do item and answers without the model,
+`intent: "todo_paste"`. The paste is never read as a command: a line like
+"remind me at 5" is saved as an item's text and nothing else. "for today" /
+"for tomorrow" in the typed request sets the items' day. More than 20 items, or
+an item over 200 characters, adds nothing and says so. Nothing changes for the
+apps: they keep tagging the paste `pasted`, and every other rule above still
+applies to it.
+
 **The server takes `provenance`, `interrupted`, `conversation_id` and
 `device` off before anything goes to any model**, local or cloud: the local answering loop gets
 the messages without them, and every request the relay sends (each hop of
@@ -6923,7 +6936,10 @@ twice on ONE list are one item.
   `POST /api/schedule/act` (`""` clears it; 409 on anything but a list item;
   400 over 300 characters, never cut). The note's words are never written
   to the audit log, every answer that quotes one is private, and Atlas
-  learns nothing from it.
+  learns nothing from it. Both apps change it with that same `edit`: the
+  desktop's Coming up editor has a Note box, and the phone's Coming up rows
+  have a Note button (2026-12-16). While the private lists are hidden, both
+  apps blank a list item's note like its words.
 
 ### 21.8 The standby schedule - "sleep mode" (added 2026-09-25)
 
@@ -25971,8 +25987,14 @@ Two ways back, and the answer says which one ran:
 ```
 GET  /api/receipts                       the recent list, newest first
      ?limit=<n>                          whole number, 1 to 200 (default 20)
+     ?ids=<id>,<id>                      only these receipts (at most 5; 2026-12-13)
 POST /api/receipts/<receipt_id>/undo      put one change back
 ```
+
+`?ids=` (2026-12-13) is what the apps' Undo button reads: only the receipts
+one answer named, each with its own `"undoable"`, plus `"waiting"` and
+`"last"` as usual. An id of the wrong shape is dropped, an unknown one simply
+is not in the list, and a locked view withholds the rows exactly as below.
 
 Both are installed by the module's own `install()`, wrapped round the core's
 Handler after its own origin and token checks, exactly as `jarvis_news.py`,
@@ -26063,13 +26085,45 @@ honest reversal - deleting the row a draft created, putting back the check-in
 job `delete` removed - and inventing one that does not truly reverse the
 change is worse than not offering the button.
 
-### 132.7 Neither app has a screen for it yet
+### 132.7 The Undo button under an answer (2026-12-13)
 
-`docs/ARCHITECTURE.md` §8 carries the row: the machine-readable half is built
-and both routes are live, and the UI is not built on either app. When it is,
-it goes on BOTH, on this same store and this same card. `tools/check_parity.py`
-now carries both routes in its `BACKEND_ONLY` register (2026-10-28), with that
-follow-up written in the reason, so the gap is named rather than invisible.
+Until 2026-12-13 neither app had a screen for this. Now both show an **Undo**
+button under the answer that made a change (the owner's pick), and both
+apps' old undo shelf (`/api/undo`, which nothing on the PC ever filled -
+`jarvis_undo.record()` has no caller) is retired. The PC route stays for an
+older app; `jarvis_undo.py` and `jarvis_hud.py` are unchanged.
+
+**How an answer names its changes.** While a turn runs, `jarvis_receipts`
+collects the receipts that turn's own thread recorded (`watch_begin` /
+`watch_end`; another thread's receipts are never mixed in), keeps only the
+undoable ones, at most five, and the answer carries their ids one of three
+ways:
+
+```
+quick answer        X-Jarvis-Route: {..., "undo": ["rc...", ...]}
+model turn (SSE)    : jarvis-undo <receipt_id>      one comment line each, before the final chunk
+model turn (JSON)   "jarvis_undo": ["rc...", ...]    stream:false only
+note filed later    GET /api/notes/capture?id=note_... -> "receipt": "rc..."
+```
+
+The last one is for a note change approved on its card after the answer went
+out: the follow that already replaces "Waiting for your approval." with the
+PC's sentence also offers Undo, under that same answer only.
+
+**What the apps do.** Each app reads `GET /api/receipts?ids=` for exactly
+those ids and draws Undo only for a receipt the PC calls undoable. Pressing
+it is `POST /api/receipts/<id>/undo`: the PC raises its one `undo_action`
+card and nothing changes before the owner's yes there - neither app answers
+that card. The app then reads `"last"` every 2 seconds and shows the PC's
+own sentence, refusals included; after a yes, a no or a refusal the button
+is gone, so Undo happens once. The one exception is a change that was never
+asked about because another card was already waiting: its button comes back.
+Both apps hold the press on a stale link and while App lock or "Hide memory
+lists and chat history" holds, and say so. Desktop: `src/undo-change.js`
+over `src-tauri/src/brain/undo_change.rs` (`undo_change_read`,
+`undo_change_undo`). Phone: `ui/screens/UndoChangePlate.kt` over
+`net/UndoChange.kt` and `JarvisRuntime.undoChangeRead` / `undoChangeUndo`.
+`tools/check_parity.py` classifies both routes `ported`.
 ## 133. "Write Like Me": drafting in the owner's own voice (added 2026-10-15)
 
 **Drafting-turn wiring (Q4 follow-up, 2026-10-20).** `jarvis_agent.run_local_turn`
@@ -43556,6 +43610,24 @@ message says so, in `jarvis_asks_first.PHONE_APPROVES`'s own words.
 action, and the loosenings inside one setup plan (`jarvis_setup._pc_only_change`),
 so one plan applied from a phone never raises several loosening cards at once.
 Tightening stays instant and cardless from either app.
+
+## 246. Atlas's trash bin (added 2026-12-13)
+
+The owner's ask: anything Atlas deletes, notes or files, goes to a trash bin first and is kept for a set time - 30 days unless he changes it, for everything, for one type of item, or for one item. In `backend/jarvis_trash.py`, installed by its own drop-in folder (`plugins/ready/trash`); no patch.
+
+- **Where things are kept.** A note the notes editor deletes or merges away still moves into the vault's own `.trash` (section 170.14); the trash only writes it down (`record_vault_moves`). Any other file Atlas deletes goes to `<config>/atlas-trash/files/<id>/` through `put()`, which refuses a file outside the allowed folders, a link, or anything on the Protected-from-Atlas list. A file in `.trash` that Atlas did not put there (Obsidian's own delete, or one by hand) is listed with `by_atlas: false` and is never deleted on its own.
+- **`GET /api/trash`** `{"ok", "title", "detail", "count", "bytes", "size_words", "items": [...], "truncated", "vault", "keep": {"default", "default_words", "types": [{"type", "words", "keep", "keep_words"}], "min": 1, "max": 3650}, "waiting", "waiting_what", "last"}`. Each item: `{"id", "name", "type", "type_words", "from", "where", "bytes", "size_words", "deleted_at", "age_days", "by_atlas", "keep", "keep_words", "goes_at", "said", "heads_up_sent"}`. Newest first, at most 500 (`truncated`). `said` is the PC's own sentence about when it goes. A read: no card, nothing changes.
+- **Keep times.** A keep time is a whole number of days from 1 to 3650, or `"forever"`. The default is 30. Each type - `notes`, `documents`, `pictures`, `other`, decided by ONE extension table - follows the default unless it has its own; each item follows its type unless it has its own. An item goes at `deleted_at + keep`, and never less than a day after its heads-up.
+- **`POST /api/trash`**, one change per request:
+  - `{"do": "restore", "id"}` - puts it back where it came from, at once, no card. Never overwrites: a name already taken gets " (restored)", then " (restored 2)". Refuses a folder that is gone or is a link, and anything protected. **200** `{"ok", "message", "restored_as", "view"}`.
+  - `{"do": "keep", "id", "keep"}` (`keep` may be `"default"`) and `{"do": "settings", "default"?, "types"?: {type: keep or "default"}}`. LONGER (or the same) applies at once: **200** `{"ok", "message", "view"}`. SHORTER - for any item or type, even one with nothing in it yet - raises ONE `trash_keep_shorter` card naming every item that would go sooner and when; nothing changes until a person says yes, and nothing changes if the keep times moved while the card waited. Only items Atlas put there take a keep time of their own.
+  - `{"do": "delete", "ids": [1-50 ids]}` and `{"do": "empty"}` - ONE `trash_delete_for_good` card listing every item with its type, age and size, the total, and "this cannot be undone". After the yes, nothing is deleted if the set of items changed while the card waited. More than 50 is refused, never cut.
+  - A card answers **202** `{"ok": true, "waiting": true, "message", "view"}` while it waits (the request waits up to 1.5 s first); **200** when it was approved in that time; **409** `{"ok": false, "error", "view"}` when it was not. An item that left the trash meanwhile is **409** too (a 404 means "no such route" to both apps). One trash card waits at a time; a second request answers 202 with the same words and asks nothing. **400** for a bad body; **503** when either action's tier is not `ask`.
+- **Gate rows.** `trash_delete_for_good` (risk `no`) and `trash_keep_shorter` (risk `yes`), both tier `ask` in `jarvis-framework.toml`, both in `_NO_RULE_FROM_DENIAL` (a no is never learned as a rule). Live installs get the rows from `tools/repair_live_backend_gaps.py`.
+- **The hourly look.** A scheduler kind `trash_sweep` (hourly, silent, not listed) runs `sweep()`: items due within a day that have had no heads-up get ONE heads-up for all of them, a one-off `trash_notice` job whose text is a count only ("3 things in Atlas's trash are due to be deleted for good tomorrow. To keep any, open Trash (Settings on the PC, Brain on the phone)."), toasted by both apps through the ordinary `schedule` "went off" event - no new event kind. An item past its time AND a day past its heads-up is deleted; one that is overdue with no heads-up (the PC was off) is warned first. Each deletion writes the audit line `trash.auto_deleted` `{id, type, bytes, age_days}`, never the name.
+- **Chat and Atlas Live** (`jarvis_quick`, `trash` read-only and `trash_change`): "what's in the trash", "keep things in the trash for 60 days", "set the trash to 2 weeks", "keep deleted pictures for a year", "keep Shopping in the trash forever", "restore Shopping from the trash", "empty Atlas's trash". A bare "empty the trash" stays the vault's own route (section 170.15). A private chat refuses the changes.
+- **Apps.** Desktop: Settings, Folders, Trash (`trash_settings.rs` `get_trash`/`trash_change`, `trash-settings.js`). Phone: Brain, Trash (`net/TrashSettings.kt`, `TrashPlate.kt`). Both draw the keep times, the list with Restore, the item's own keep time and "Delete for good...", and "Empty trash...", and both say "waiting" rather than "deleted".
+- **Tests:** `backend/test_trash.py`, `jarvis-desktop/tests/trash-settings.mjs`, `TrashSettingsTest.kt`, the Rust unit tests in `trash_settings.rs`. **Not field-tested on a real PC or phone; the Rust and Kotlin were not compiled in this change.**
 
 
 

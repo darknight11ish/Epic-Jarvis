@@ -783,6 +783,13 @@ data class HomeState(
      */
     val answerTableId: String? = null,
     /**
+     * The changes the answer on screen made that may be undone - receipt ids
+     * from the route key `undo`, the `: jarvis-undo` stream lines or a filed
+     * note's follow (docs/JARVIS-API.md section 132). Ids only: whether each
+     * can still be undone is read by [UndoAnswerBlock].
+     */
+    val answerUndoIds: List<String> = emptyList(),
+    /**
      * Security's "Hide memory lists and chat history" is hiding the memory
      * lists now - the facts under "Used 2 memories" are one of them, and so
      * is "Where this came from" (the same gate, not a second one).
@@ -1264,6 +1271,15 @@ data class HomeActions(
     /** The spending table under an answer ([com.jarvis.client.JarvisRuntime.spendingTable]). A read. */
     val onLoadSpendingTable: suspend (String?) -> com.jarvis.client.net.Spending.Read =
         { com.jarvis.client.net.Spending.Read.Gone(com.jarvis.client.net.Spending.TABLE_GONE) },
+    /** Reads the answer's changes ([com.jarvis.client.JarvisRuntime.undoChangeRead]). A read. */
+    val onReadUndo: suspend (List<String>) -> com.jarvis.client.net.UndoChange.Read =
+        { com.jarvis.client.net.UndoChange.Read(available = false) },
+    /**
+     * Undo one change ([com.jarvis.client.JarvisRuntime.undoChangeUndo]): the
+     * PC raises its approval card; this answers nothing on it.
+     */
+    val onUndoChange: suspend (String) -> com.jarvis.client.net.UndoChange.Press =
+        { com.jarvis.client.net.UndoChange.Press(false, com.jarvis.client.net.UndoChange.w("missing"), false) },
     /** Show a hidden memory list, after the phone's lock says it is the owner. */
     val onShowPrivate: () -> Unit = {},
     /** "Try again" under a failed question: ask the same question again. */
@@ -2178,6 +2194,14 @@ private fun ConversationList(
                     tableId = state.answerTableId,
                     hidden = state.memoryHidden,
                     load = actions.onLoadSpendingTable,
+                ),
+                // Undo for each change this answer made that can still be
+                // undone; the PC's approval card decides.
+                undoChange = UndoAnswer(
+                    ids = state.answerUndoIds,
+                    hidden = state.memoryHidden,
+                    read = actions.onReadUndo,
+                    undo = actions.onUndoChange,
                 ),
             )
         }
@@ -4238,6 +4262,9 @@ private fun Reply(
     // The spending table under this answer (docs/JARVIS-API.md section 100):
     // drawn as sent, memory only, never copied, shared or read aloud.
     spending: SpendingAnswer? = null,
+    // The Undo button for the changes this answer made (docs/JARVIS-API.md
+    // section 132). Null for a caller that offers none.
+    undoChange: UndoAnswer? = null,
     // The crisis help line (jarvis_wellbeing.py, 2026-09-27): draws this
     // answer as a calm, plain panel instead of an ordinary bubble. Wording,
     // the word check and never learning from it all happen on the PC;
@@ -4405,6 +4432,7 @@ private fun Reply(
                 // The spending table, right under the checked sentence. It is
                 // not part of `text`, so Copy and Share below never carry it.
                 if (spending != null) SpendingAnswerBlock(spending)
+                if (undoChange != null) UndoAnswerBlock(undoChange)
                 if (note != null) {
                     Gap(6)
                     Text(

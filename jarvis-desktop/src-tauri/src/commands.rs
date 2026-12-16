@@ -2695,6 +2695,33 @@ pub fn route_line_from_header(header: &str) -> Option<String> {
     if !choices.is_empty() {
         out.insert("choices".to_string(), serde_json::Value::Array(choices));
     }
+    // The Undo button (jarvis_receipts.py, 2026-12-13): the receipts this
+    // answer made that can still be undone - ids only, at most five, each in
+    // the PC's own shape (brain/undo_change.rs reads them back).
+    let undo: Vec<String> = route
+        .get("undo")
+        .and_then(|v| v.as_array())
+        .map(|list| {
+            list.iter()
+                .filter_map(|v| v.as_str().map(str::to_string))
+                .collect()
+        })
+        .unwrap_or_default();
+    if let Some(ids) = crate::brain::undo_change::checked_ids(&undo) {
+        out.insert("undo".to_string(), serde_json::json!(ids));
+    }
+    // A note change left on its approval card (jarvis_quick.py `note_job`):
+    // note-capture.js follows it through `capture_note_status`. It used to be
+    // dropped here, so the bar kept "Waiting for your approval card." for good.
+    // Only the PC's own shape (`note_` and 8 to 64 lowercase hex digits).
+    if let Some(job) = route.get("note_job").and_then(|v| v.as_str()) {
+        if valid_note_job(job) {
+            out.insert(
+                "note_job".to_string(),
+                serde_json::Value::String(job.to_string()),
+            );
+        }
+    }
     // "Used in this answer": which remembered facts went in, as the fact ids
     // alone (`injected_ids`' "mem:<id>" entries, as numbers) - never a word
     // of them. The quickbar asks for the words only when the owner opens the
@@ -2720,6 +2747,16 @@ pub fn route_line_from_header(header: &str) -> Option<String> {
         }
     }
     (!out.is_empty()).then(|| serde_json::Value::Object(out).to_string())
+}
+
+/// `X-Jarvis-Route`'s `note_job` in the PC's own shape: `note_` and 8 to 64
+/// lowercase hex digits (note-capture.js `noteJobFromRoute` checks the same).
+fn valid_note_job(job: &str) -> bool {
+    let hex = job.strip_prefix("note_").unwrap_or("");
+    (8..=64).contains(&hex.len())
+        && hex
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 /// `X-Jarvis-Route`'s `choices`: up to three `{id, label, description}`,
@@ -8075,6 +8112,27 @@ mod turn_tests {
     /// The route line carries lane, where and gate - and never the reason
     /// text or the memory ids. An older backend has no `where`; the page
     /// then reads the gate (only "escalate" is a cloud lane).
+    #[test]
+    fn an_answers_undo_ids_and_note_job_reach_the_page_and_junk_does_not() {
+        let line = super::route_line_from_header(
+            r#"{"undo":["rc_0001","../x","rc_0001","rc_0002",7],
+                "note_job":"note_0123456789abcdef"}"#,
+        )
+        .expect("a route line");
+        let got: serde_json::Value = serde_json::from_str(&line).unwrap();
+        assert_eq!(got["undo"], serde_json::json!(["rc_0001", "rc_0002"]));
+        assert_eq!(got["note_job"], "note_0123456789abcdef");
+        for bad in [
+            r#"{"lane":"x","undo":["no way"],"note_job":"note_XYZ"}"#,
+            r#"{"lane":"x","undo":"rc_0001","note_job":"0123456789abcdef"}"#,
+        ] {
+            let line = super::route_line_from_header(bad).expect("a route line");
+            let got: serde_json::Value = serde_json::from_str(&line).unwrap();
+            assert!(got.get("undo").is_none(), "{bad}");
+            assert!(got.get("note_job").is_none(), "{bad}");
+        }
+    }
+
     #[test]
     fn a_question_with_choices_reaches_the_page_and_junk_does_not() {
         let line = super::route_line_from_header(

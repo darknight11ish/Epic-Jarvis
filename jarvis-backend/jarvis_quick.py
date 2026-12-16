@@ -2303,6 +2303,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _phone_updates_phrase(text)
     if got is not None:
         return got
+    # Atlas's trash bin (2026-12-13): strict phrases that say "trash", fixed local
+    # words. A bare "empty the trash" stays on the vault's own route below.
+    got = _trash_phrase(text)
+    if got is not None:
+        return got
     got = _job_hunt_phrase(text)
     if got is not None:
         return got
@@ -12876,6 +12881,7 @@ PLUGIN_CATALOGUE = (
     ('sky', 'the sun, the moon and the weather behind the animal faces and the robot (which counts as an animal face for every option).'),
     ('spending', '"How much did I spend on food last month?", added up from a bank export the owner dropped into a folder Jarvis may look in.'),
     ('tool-updates', '"Check for tool updates", on request: is each Python package, Rust building block and pinned GitHub-hosted tool Jarvis is built from still the newe...'),
+    ('trash', "Atlas's trash bin: anything Atlas deletes waits there first, 30 days by default, adjustable for everything, per type and per item; GET/POST /api/trash, restore without overwriting, and one approval card before anything is deleted for good or kept for less time."),
     ('tutorials', "Tutorials and the FAQ, for both apps, with the owner's progress."),
     ('tutor-settings', 'the teaching choices for "teach me": GET/POST /api/tutor-settings, so the Settings line reads and changes piece size, hints before the answer and depth. Cardless; marking is as strict at every setting.'),
     ('ui-layout', 'rearrange the screens by chat: "move the calendar card to the left", "hide the Systems card", "undo that layout change". Each screen applies it through its own rules and says what it did.'),
@@ -27946,7 +27952,12 @@ def _note_write_result(body, ok_intent: str, wait_intent: str, why_intent: str):
     # note did not exist, so there was nothing to compare - it is a success,
     # not a refusal. Every other caller still reports "saved"/"unchanged".
     if state in ("saved", "unchanged", "created"):
-        return Result(said or "Done.", ok_intent)
+        # A change whose card was answered inside the short wait ran on the
+        # editor's own thread, so the answer's receipt bag never saw it: its
+        # receipt is named here, and `answer_turn` keeps it only while it can
+        # still be undone (the Undo button, 2026-12-13).
+        rid = str(body.get("receipt") or "").strip()
+        return Result(said or "Done.", ok_intent, undo=[rid] if rid else [])
     if state == "waiting":
         return Result(said or "Waiting for your approval card.", wait_intent,
                       note_job=_edit_job_to_follow(body))
@@ -40847,6 +40858,11 @@ class Result:
     # neither key, byte for byte as before.
     project_id: Optional[str] = None
     project_name: str = ""
+    # The Undo button under this answer (2026-12-13): the receipts THIS turn
+    # recorded that can still be put back (jarvis_receipts.offers), ids only.
+    # Filled by `answer_turn`, never by a reader; `route_fields` publishes them
+    # as `undo`. Empty on every answer that changed nothing undoable.
+    undo: list = field(default_factory=list)
 
 
 def _join(items: list) -> str:
@@ -44086,6 +44102,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_job_page(intent.f)
     if n == "job_file":
         return _run_job_file(intent.f)
+    if n in ("trash", "trash_change"):
+        return _run_trash(intent.f)
     if n == "phone_updates":
         return _run_phone_updates(intent.f)
     if n == "deep_research":
@@ -45651,6 +45669,10 @@ READ_ONLY_INTENTS = frozenset({
     # Progress updates to the phone by chat (2026-12-11): a status line or ONE fixed test line to the
     # owner's own server; nothing for "cancel that" to take back.
     "phone_updates",
+    # Atlas's trash bin by chat (2026-12-13): "trash" only READS the list. Every
+    # change ("trash_change": restore, keep times, empty) is deliberately NOT
+    # here, so a private chat refuses it and "cancel that" forgets the record.
+    "trash",
     # Deep research by chat (2026-12-12): every search and every page waits on its own approval
     # card inside jarvis_deep_research; the report is kept in memory only - nothing to take back.
     "deep_research",
@@ -47116,7 +47138,12 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
     the mode on this turn, the reply starts with one line saying which rule did
     it. Rules are checked only on a turn this path answers, so that line always
     has a reply to sit in front of; a private chat, a crisis turn and a turn the
-    model answers never check them. With no rules it costs one small file read.)"""
+    model answers never check them. With no rules it costs one small file read.)
+
+    And a second, 2026-12-13: the receipts this turn recorded on this thread
+    that can still be put back go on the answer as `undo` (the Undo button
+    under it; jarvis_receipts.watch_begin). Off a try: without jarvis_receipts
+    the answer is exactly what it was."""
     _note_meant(body, private)
     # Habit offers (jarvis_habit_offers.py, 2026-12-14): count the owner's own
     # short follow-up ("shorter please") by its KIND only, never in a private or
@@ -47127,8 +47154,22 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
             HO.note(newest_own_words(body) or "", now)
     except Exception:                       # noqa: BLE001 - a count never breaks a turn
         pass
-    res = _answer_turn(body, sched=sched, now=now, peer=peer, local=local, private=private,
-                       client_surface=client_surface, project=project)
+    try:
+        import jarvis_receipts as _RC
+        _bag = _RC.watch_begin()
+    except Exception:                       # noqa: BLE001 - no receipts module
+        _RC, _bag = None, None
+    try:
+        res = _answer_turn(body, sched=sched, now=now, peer=peer, local=local, private=private,
+                           client_surface=client_surface, project=project)
+    finally:
+        _made = _RC.watch_end(_bag) if _RC is not None else []
+    if res is not None and (_made or getattr(res, "undo", None)):
+        try:
+            res.undo = (_RC.offers(list(res.undo or []) + _made) if _RC is not None
+                        else [])
+        except Exception:                   # noqa: BLE001 - never breaks a reply
+            res.undo = []
     try:
         # A new habit offer rides once on the end of the next fast-path reply.
         if res is not None and getattr(res, "intent", "") != "habit_offers" \
@@ -47270,6 +47311,11 @@ def _answer_turn(body, *, sched=None, now: Optional[float] = None,
         said = _pasted_note_command(body, now, conversation)
         if said is not None:
             return said
+        # The owner's ruling of 2026-12-15: a paste right after his own "add
+        # these to my to-do list" is saved as to-do items and nothing else.
+        said = _pasted_todo_list(body, now, sched, conversation)
+        if said is not None:
+            return said
     # `desktop`: the app's own report of the build that sent this chat, built
     # in Rust (commands.rs `chat_extras`) and never by a page. The update
     # answers need it, and nothing else reads it (2026-10-26).
@@ -47347,6 +47393,161 @@ def _pasted_note_command(body, now, conversation) -> Optional[Result]:
     if got is None or not got.name.startswith("note_") or got.name in READ_ONLY_INTENTS:
         return None
     return Result(NOTE_PASTED_SAID, "note_pasted")
+
+
+# --------------------------------------------------------------------------
+#   A pasted list right after a typed "add these to my to-do list"
+# --------------------------------------------------------------------------
+#
+# THE OWNER'S CHAT OF 2026-12-15 (from the phone). He typed "add these things
+# to my to do list for today", then pasted the list - "Headphones. Ted talks
+# ... Fix clinic card . Review credit cards". A pasted message is not the
+# owner's own words (jarvis_agent.OWN_WORDS), so the fast path left the turn to
+# the model, which said "I'll add those to your list", added nothing, and read
+# "Fix clinic card" and "Review credit cards" as jobs it was being asked to do.
+#
+# THE OWNER'S RULING, the same day: "Yes, for to-dos only" - a paste that comes
+# right after a typed (or spoken) "add these to my to-do list" is saved as
+# to-do items AND CAN TRIGGER NOTHING ELSE. So this path:
+#
+#   * acts only when the owner's OWN previous message (typed or voice) was a
+#     request to add items to the to-do list that named none itself, and only
+#     assistant turns came between it and the paste;
+#   * never reads the paste as a command: no `match()`, no intent, no tool -
+#     every line is plain text handed to `add_todo`, so "remind me at 5" or
+#     "delete my notes" inside a paste is an item on the list and nothing more;
+#   * adds to the main to-do list only (no named list, no other store), and
+#     refuses a paste too long to be a list, adding nothing.
+
+#: The typed request this path follows: "add these (things) to my to-do list",
+#: "put the following on my todo list for today", "add to my to-do list" - and
+#: NOTHING after the list name, since a request that carries its own items is
+#: answered by the ordinary `todo_add` grammar. Read on `normalise()`d words,
+#: which already spell every form of "to-do" as "todo" and drop "please".
+_TODO_PASTE_ASK = re.compile(
+    r"(?:add|put|write|stick|pop)\s+"
+    r"(?:(?:these|those|this|them|the\s+following|some|a\s+few|a\s+couple\s+of|my|the)"
+    r"(?:\s+(?:things|items|tasks|ones|bits|stuff|to-?dos?))?\s+)?"
+    r"(?:to|on|onto|in(?:to)?)\s+(?:my|the)\s+todo(?:\s+list)?"
+    r"(?:\s+for\s+(today|tomorrow))?")
+
+#: A paste bigger than this is not a to-do list; nothing is added.
+TODO_PASTE_MAX_ITEMS = 20
+TODO_PASTE_MAX_ITEM_CHARS = 200
+TODO_PASTE_MAX_CHARS = 2000
+TODO_PASTE_TOO_LONG = ("That paste is too long to add as a to-do list (at most {n} items of "
+                       "{c} characters each), so nothing was added. Paste it in smaller "
+                       "parts, right after asking me to add them.")
+
+#: A bullet, a number or a checkbox at the start of a pasted line.
+_PASTE_BULLET = re.compile(r"^\s*(?:[-*+•▪◦–—]|\d{1,2}[.)]|"
+                           r"\[\s?[xX]?\s?\])\s*")
+#: Where one item ends inside a line: a full stop or a semicolon with space
+#: after it ("Headphones. Ted talks", "Fix clinic card . Review credit cards").
+_PASTE_SPLIT = re.compile(r"\s*;\s*|\s*\.\s+")
+#: A short word a full stop belongs to, so "Dr. Lee" stays one item.
+_PASTE_ABBREV = re.compile(r"(?:^|\s)(?:dr|mr|mrs|ms|st|mt|vs|etc|e\.g|i\.e|no|approx|appt)$",
+                           re.I)
+
+
+def todo_paste_items(text) -> list:
+    """The to-do items in a pasted list, in order: one per line, and one per
+    sentence within a line. Bullets, numbers and checkboxes are dropped, so
+    are empty lines and a trailing full stop. Pure; never raises on text."""
+    out = []
+    for raw in str(text or "").splitlines():
+        line = _PASTE_BULLET.sub("", raw).strip()
+        if not line:
+            continue
+        parts = []
+        for piece in _PASTE_SPLIT.split(line):
+            if parts and _PASTE_ABBREV.search(parts[-1]):
+                parts[-1] = parts[-1] + ". " + piece
+            else:
+                parts.append(piece)
+        for p in parts:
+            p = re.sub(r"\s+", " ", p).strip(" \t.;,")
+            if p:
+                out.append(p)
+    return out
+
+
+def _todo_paste_ask(body):
+    """(True, due-word or None) when the request is a paste right after the
+    owner's own "add these to my to-do list"; (False, None) otherwise."""
+    last, _content = _newest_plain_message(body)
+    if last is None or last.get("provenance") != "pasted":
+        return False, None
+    msgs = [m for m in body.get("messages") if isinstance(m, dict)]
+    for m in reversed(msgs[:-1]):
+        role = m.get("role")
+        if role == "assistant":
+            continue
+        if role != "user" or m.get("provenance") not in _OWN_WORDS:
+            return False, None
+        content = m.get("content")
+        if not isinstance(content, str):
+            return False, None
+        got = _TODO_PASTE_ASK.fullmatch(normalise(content))
+        return (True, got.group(1)) if got else (False, None)
+    return False, None
+
+
+def _pasted_todo_list(body, now, sched, conversation=None) -> Optional[Result]:
+    """The answer to a pasted to-do list (the owner's ruling of 2026-12-15),
+    or None when the turn is not that shape. See the block above."""
+    ok, due_word = _todo_paste_ask(body)
+    if not ok:
+        return None
+    _last, content = _newest_plain_message(body)
+    items = todo_paste_items(content)
+    if not items:
+        return None
+    if (len(items) > TODO_PASTE_MAX_ITEMS or len(content) > TODO_PASTE_MAX_CHARS
+            or any(len(i) > TODO_PASTE_MAX_ITEM_CHARS for i in items)):
+        return Result(TODO_PASTE_TOO_LONG.format(n=TODO_PASTE_MAX_ITEMS,
+                                                 c=TODO_PASTE_MAX_ITEM_CHARS), "todo_paste")
+    if sched is None:
+        import jarvis_schedule
+        sched = jarvis_schedule.get()
+    now = time.time() if now is None else now
+    due = None
+    if due_word:
+        y, mo, d = _day_of(now, 1 if due_word == "tomorrow" else 0)
+        due = "%04d-%02d-%02d" % (y, mo, d)
+    added, already, failed = [], [], []
+    for item in items:
+        try:
+            j = sched.add_todo(item, source="quick", due=due)
+        except (ValueError, OverflowError):
+            failed.append(item)
+            continue
+        (already if j.get("already") else added).append((item, j.get("id")))
+    if not added and not already:
+        return Result("None of those could be added to your to-do list, so nothing "
+                      "changed.", "todo_paste")
+    when = " for %s" % due_word if due_word and added else ""
+    said = []
+    if added:
+        n = len(added)
+        said.append("Added %s to your to-do list%s: %s." % (
+            "1 item" if n == 1 else "%d items" % n, when,
+            "; ".join(i for i, _ in added)))
+    if already:
+        said.append("Already on it: %s." % "; ".join(i for i, _ in already))
+    if failed:
+        said.append("Not added: %s." % "; ".join(failed))
+    made = [jid for _, jid in added if jid]
+    if made and conversation:
+        # "cancel that" takes these back, as it does for a typed to-do.
+        try:
+            sched.note_set(conversation, made, "the items just added to your to-do list",
+                           "todo_add", nouns=("item", "items"))
+        except Exception:                                   # noqa: BLE001
+            pass
+    return Result(" ".join(said), "todo_paste",
+                  [jid for _, jid in added + already if jid], made=made,
+                  what="the items just added to your to-do list", nouns=("item", "items"))
 
 
 #: private-chat.patch: the refusal sentence's fallback, byte-identical to the
@@ -47579,6 +47780,12 @@ def route_fields(res: Result) -> dict:
         # the PC transcribes, labels who spoke and writes the note; a feature
         # that is off never reaches here (the answer says so instead).
         out["call_record"] = dict(res.call_record)
+    if getattr(res, "undo", None):
+        # The Undo button under this answer (2026-12-13): receipt ids only,
+        # each one still undoable when the answer was made. The apps draw one
+        # button per id and press POST /api/receipts/<id>/undo, which raises
+        # the usual `undo_action` card. Additive: absent on every other answer.
+        out["undo"] = [str(r) for r in res.undo][:5]
     return out
 
 
@@ -49891,6 +50098,113 @@ def _phone_updates_phrase(text) -> Optional[Intent]:
     except Exception:                                        # noqa: BLE001
         return None
     return None
+
+
+# Atlas's trash bin (2026-12-13): strict, whole-sentence phrases, fixed local words.
+# Emptying needs the word "atlas" ("empty Atlas's trash"), because a bare "empty
+# the trash" is the vault's own route (note_empty_trash) and keeps its meaning.
+# Every write goes through jarvis_trash, which raises the approval card itself.
+_TR_BIN = r"(?:the\s+|my\s+)?(?:atlas'?s?\s+)?(?:trash|recycle)(?:\s+bin|\s+can)?"
+_TR_LIST = re.compile(r"^\W*(?:please\s+)?(?:what(?:'s|\s+is)\s+in|show(?:\s+me)?|list|read)\s+" + _TR_BIN + r"\s*[?.!]*$", re.I)
+_TR_EMPTY = re.compile(r"^\W*(?:please\s+)?(?:empty|clear(?:\s+out)?)\s+(?:the\s+)?atlas'?s?\s+(?:trash|recycle)(?:\s+bin)?\s*[.!]*$", re.I)
+_TR_TIME = r"(forever|for\s+good|(?:for\s+)?(?:an?|one|\d{1,4}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fourteen|twenty|thirty|sixty|ninety)\s+(?:days?|weeks?|months?|years?))"
+_TR_KEEP_DEFAULT = re.compile(r"^\W*(?:please\s+)?(?:keep\s+(?:things|everything|stuff|deleted\s+things)\s+in\s+" + _TR_BIN +
+                              r"|set\s+" + _TR_BIN + r"\s+to\s+keep\s+(?:things|everything)|set\s+" + _TR_BIN + r"\s+to)\s+" + _TR_TIME + r"\s*[.!]*$", re.I)
+_TR_TYPES = {"note": "notes", "notes": "notes", "document": "documents", "documents": "documents",
+             "doc": "documents", "docs": "documents", "picture": "pictures", "pictures": "pictures",
+             "photo": "pictures", "photos": "pictures", "image": "pictures", "images": "pictures",
+             "other files": "other", "other things": "other", "everything else": "other"}
+_TR_KEEP_TYPE = re.compile(r"^\W*(?:please\s+)?keep\s+(?:deleted|trashed)\s+(notes?|documents?|docs?|pictures?|photos?|images?|other\s+files|other\s+things)"
+                           r"(?:\s+in\s+" + _TR_BIN + r")?\s+" + _TR_TIME + r"\s*[.!]*$", re.I)
+_TR_KEEP_ITEM = re.compile(r"^\W*(?:please\s+)?keep\s+(.{1,200}?)\s+in\s+" + _TR_BIN + r"\s+" + _TR_TIME + r"\s*[.!]*$", re.I)
+_TR_RESTORE = re.compile(r"^\W*(?:please\s+)?(?:restore|bring\s+back|put\s+back|undelete|recover)\s+(.{1,200}?)\s+from\s+" + _TR_BIN + r"\s*[.!]*$", re.I)
+_TR_NUMBERS = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
+               "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "fourteen": 14, "twenty": 20,
+               "thirty": 30, "sixty": 60, "ninety": 90}
+_TR_UNIT = {"day": 1, "week": 7, "month": 30, "year": 365}
+
+
+def _trash_keep_value(raw: str):
+    """A spoken keep time as days or "forever"; None when it does not read."""
+    t = " ".join(str(raw or "").casefold().split())
+    if t in ("forever", "for good"):
+        return "forever"
+    m = re.fullmatch(r"(?:for\s+)?(\S+)\s+(day|week|month|year)s?", t)
+    if not m:
+        return None
+    n = int(m.group(1)) if m.group(1).isdigit() else _TR_NUMBERS.get(m.group(1))
+    if not n:
+        return None
+    return n * _TR_UNIT[m.group(2)]
+
+
+def _trash_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 300 or not re.search(r"trash|recycle|deleted", head, re.I):
+            return None
+        if _TR_LIST.match(head):
+            return Intent("trash", {"do": "list"})
+        if _TR_EMPTY.match(head):
+            return Intent("trash_change", {"do": "empty"})
+        m = _TR_RESTORE.match(head)
+        if m:
+            return Intent("trash_change", {"do": "restore", "name": m.group(1).strip().strip('"\u201c\u201d')})
+        m = _TR_KEEP_DEFAULT.match(head)
+        if m:
+            keep = _trash_keep_value(m.group(1))
+            return Intent("trash_change", {"do": "keep", "kind": None, "keep": keep}) if keep is not None else None
+        m = _TR_KEEP_TYPE.match(head)
+        if m:
+            keep = _trash_keep_value(m.group(2))
+            kind = _TR_TYPES.get(" ".join(m.group(1).casefold().split()))
+            if keep is None or kind is None:
+                return None
+            return Intent("trash_change", {"do": "keep", "kind": kind, "keep": keep})
+        m = _TR_KEEP_ITEM.match(head)
+        if m:
+            keep = _trash_keep_value(m.group(2))
+            raw = m.group(1).strip()
+            name = raw.strip('"\u201c\u201d')
+            if keep is None or re.fullmatch(r"(?:things|everything|stuff|deleted\s+things)", name, re.I):
+                return None
+            # "keep my notes in the trash for 60 days" means the TYPE; a quoted
+            # "Notes" is still the one item of that name.
+            plain = re.sub(r"^(?:all\s+)?(?:my\s+|the\s+)?(?:deleted\s+)?", "", " ".join(name.casefold().split()))
+            if raw == name and plain in _TR_TYPES:
+                return Intent("trash_change", {"do": "keep", "kind": _TR_TYPES[plain], "keep": keep})
+            return Intent("trash_change", {"do": "keep_item", "name": name, "keep": keep})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_trash(f: dict) -> Result:
+    """Read Atlas's trash, restore one item, or ask for a keep-time change or an
+    empty. Shortening a keep time and deleting for good wait on a card."""
+    try:
+        import jarvis_trash as TR
+    except Exception:                                        # noqa: BLE001 - older PC
+        TR = None
+    f = f or {}
+    do = f.get("do")
+    route = "trash" if do in (None, "list") else "trash_change"
+    if TR is None:
+        return Result("Atlas's trash bin is not on this backend yet, so nothing changed.", route, private=True)
+    try:
+        if do == "empty":
+            said = TR.chat_empty()
+        elif do == "restore":
+            said = TR.chat_restore(f.get("name") or "")
+        elif do == "keep":
+            said = TR.chat_keep(f.get("kind"), f.get("keep"))
+        elif do == "keep_item":
+            said = TR.chat_keep_item(f.get("name") or "", f.get("keep"))
+        else:
+            said = TR.chat_summary()
+    except Exception:                                        # noqa: BLE001 - never a traceback in chat
+        said = "Atlas's trash could not be read just now, so nothing changed."
+    return Result(said or "Nothing changed in Atlas's trash.", route, private=True)
 
 
 def _run_phone_updates(f: dict) -> Result:

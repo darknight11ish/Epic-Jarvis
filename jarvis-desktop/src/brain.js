@@ -836,7 +836,7 @@ const VIEW_SECTIONS = {
   // stream already polls for the live queue, read again here for its
   // `history` half - see brain/routes.rs's own comment on why one more GET
   // to that route is the right way to reach it.
-  work: ["jobs", "tasks", "undo", "gate_history"],
+  work: ["jobs", "tasks", "gate_history"],
   // Read through its own command (brain/projects.rs), by projects-panel.js.
   projects: [],
   trust: ["content_risk", "ledger"],
@@ -933,7 +933,6 @@ const dom = {
   personDossierTitle: $("person-dossier-title"),
   personDossierBody: $("person-dossier"),
   jobs: $("jobs"),
-  undo: $("undo"),
   activity: $("activity"),
   activityFilters: $("activity-filters"),
   focus: $("focus"),
@@ -1536,7 +1535,6 @@ function render(name) {
       retirementCard.enter();
       renderBriefing();
       renderJobs();
-      renderUndo();
       renderActivity();
       break;
     case "projects":
@@ -10696,6 +10694,10 @@ function changeFromEditor(job, form) {
     const list = value("List");
     const current = job.list || "todo";
     if (list && list !== current) out.list = list === "todo" ? "todo" : list;
+    // Only a note the owner changed is sent; an emptied box sends "" and the
+    // PC clears the note.
+    const note = value("Note");
+    if (note !== (job.note || "")) out.note = note;
   } else if (!job.repeats) {
     // Only a field the owner actually changed goes to the PC (review 737 #5).
     const date = value("Date");
@@ -10780,6 +10782,9 @@ function openScheduleEditor(job, item, groupJobs) {
     form.append(el("p", "schedule-editor-note", REPEAT_CARD_WORDS));
   } else if (job.kind === "todo") {
     grid.append(scheduleEditorField(job, "List", job.list || "todo"));
+    // The owner's reason for the item (2026-12-15): "because Sam liked it".
+    // Cleared by emptying the box.
+    grid.append(scheduleEditorField(job, "Note", job.note || ""));
   }
   form.append(grid);
   const buttons = el("div", "schedule-editor-buttons");
@@ -15388,92 +15393,15 @@ function renderJobs() {
   dom.jobs.append(renderTaskList());
 }
 
-function renderUndo() {
-  const body = state.data.undo || {};
-  const why = unavailable("undo");
-  if (why) return rows(dom.undo, [], null, whyNode("undo"));
-  const shelf = Array.isArray(body.shelf) ? body.shelf : [];
-
-  rows(
-    dom.undo,
-    shelf,
-    (e) => {
-      // Either set of names: this window's (action/kind, revertible, ts) or
-      // the phone's (label/what, reversible, at_ms). jarvis_undo.py is only on
-      // the owner's PC, so both apps read both.
-      const revertible = e.revertible === true || e.reversible === true;
-      const when = e.ts ?? (Number(e.at_ms) > 0 ? Number(e.at_ms) / 1000 : undefined);
-      const actions = [];
-      if (revertible) {
-        actions.push(
-          button("Put it back", async () => {
-            try {
-              await invoke("brain_revert_undo", { id: String(e.id) });
-              toast("Reverted.", "ok");
-              await load(["undo"], { quiet: true });
-              render("work");
-            } catch (error) {
-              toast(String((error && error.message) || error), "bad");
-            }
-          })
-        );
-      }
-      // A hold is a message inside its send window: cancellable now, gone in a
-      // moment, and never unsendable afterwards.
-      if (e.category === "hold" && e.detail && e.detail.handle) {
-        actions.push(
-          button(
-            "Stop sending",
-            async () => {
-              try {
-                await invoke("brain_cancel_hold", { handle: String(e.detail.handle) });
-                toast("Stopped before it went.", "ok");
-                await load(["undo"], { quiet: true });
-                render("work");
-              } catch (error) {
-                const message = String((error && error.message) || error);
-                toast(
-                  /409/.test(message)
-                    ? "That one has already gone — there is no unsend."
-                    : message,
-                  "bad"
-                );
-              }
-            },
-            { danger: true }
-          )
-        );
-      }
-      // A hold inside its send window is the one entry that is neither
-      // revertible nor final: it has not happened yet. Tagging it "final" next
-      // to a live "Stop sending" button made the tag contradict the action.
-      const holding = e.category === "hold" && e.detail && e.detail.handle;
-      return row({
-        tag: holding ? "holding" : revertible ? "revertible" : "final",
-        state: holding ? "warn" : revertible ? "ok" : "bad",
-        title: String(e.action || e.kind || e.label || e.what || "(action)"),
-        meta: [
-          e.target || "",
-          holding
-            ? e.reason || "still inside its send window — it can still be stopped"
-            : revertible
-              ? ""
-              : e.reason || "cannot be undone",
-          [ago(when), e.before_bytes ? `${bytes(e.before_bytes)} held` : ""]
-            .filter(Boolean)
-            .join(" · "),
-        ],
-        actions,
-      });
-    },
-    "Nothing on the shelf."
-  );
-}
+// The Undo shelf that stood here (it read `/api/undo`) was retired
+// on 2026-12-13: nothing ever put an entry on it (jarvis_undo.py's record()
+// has no caller). A change is undone from under the answer that made it
+// instead - the Jarvis bar's Undo button (undo-change.js, jarvis_receipts.py).
 
 /**
  * "Activity" - past approvals, read-only (ease-of-use audit, 2026-09-27,
- * row 11): title, Approved/Denied/Timed out, when, and which device. Next
- * to the Undo shelf, on purpose, and never sharing a list with a WAITING
+ * row 11): title, Approved/Denied/Timed out, when, and which device. Never
+ * sharing a list with a WAITING
  * card - this reads `gate_history`, its own section (brain/routes.rs), which
  * is the SAME `/api/pending` the stream already polls for the live queue,
  * asked for again so this pane can show the `history` half of that answer -

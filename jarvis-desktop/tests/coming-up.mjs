@@ -950,6 +950,30 @@ await check("Phase 2: a to-do's ONE Edit button changes its words through brain_
   await page.close();
 });
 
+await check("A list item's note is shown in its editor and a change is sent with the edit", async () => {
+  const page = await workTab({ schedule: { phase2: true, jobs: [], todo: [
+    { id: "s00000000e7", kind: "todo", text: "Veritasium", state: "active", list: "channels",
+      note: "a friend recommended it", rank: 0 },
+  ], lists: [{ name: "channels", title: "Channels list", open: 1 }] } });
+  const row = page.locator('[data-id="s00000000e7"]');
+  await row.getByRole("button", { name: EDIT_LABEL }).click();
+  const box = page.locator('.schedule-editor input[data-field="Note"]');
+  assert.equal(await box.inputValue(), "a friend recommended it", "the editor shows the saved note");
+  await page.getByRole("button", { name: SAVE_LABEL }).click();
+  await page.waitForTimeout(300);
+  let sent = await page.evaluate(() => window.__scheduleCalls.slice());
+  assert.equal(sent.filter((c) => c.cmd === "brain_schedule_act").length, 0,
+    "an unchanged note sends nothing");
+  await box.fill("great science explainers");
+  await page.getByRole("button", { name: SAVE_LABEL }).click();
+  await page.waitForTimeout(300);
+  sent = await page.evaluate(() => window.__scheduleCalls.slice());
+  assert.deepEqual(sent.filter((c) => c.cmd === "brain_schedule_act"),
+    [{ cmd: "brain_schedule_act", id: "s00000000e7", action: "edit",
+       change: { note: "great science explainers" } }]);
+  await page.close();
+});
+
 await check("Phase 2: an older backend draws no Edit at all (no fake controls)", async () => {
   const page = await workTab({ schedule: { jobs: [], todo: [
     { id: "s00000000e1", kind: "todo", text: "milk", state: "active", list: "" },

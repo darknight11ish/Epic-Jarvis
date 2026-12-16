@@ -259,6 +259,8 @@ import { aloudFor } from "./coming-up.js";
 import { READING as PHOTO_READING, mountProposal } from "./photo-reminder.js";
 // "Inbox tidy by voice" (2026-09-28): the Undo strip under the input.
 import { mountInboxTidy } from "./inbox-tidy.js";
+// The Undo button under an answer that changed something (2026-12-13).
+import { idFromJob, idFromLine, idsFromBody, idsFromRoute, mountUndoChange } from "./undo-change.js";
 // "Coach this" - the prompt coach's button above the box and the panel its
 // critique opens (prompt-coach-panel.js; the owner's request of 2026-10-08).
 import { historyFor, mountPromptCoach, withClarification } from "./prompt-coach-panel.js";
@@ -555,6 +557,7 @@ const dom = {
   clipboardPrivacy: $("clipboard-privacy"),
   clipboardKeys: $("clipboard-keys"),
   spendingTable: $("spending-table"),
+  undoChange: $("undo-change"),
   approvalPicture: $("approval-picture"),
   clipboardChip: $("attachment-clipboard"),
   clipboardMeta: $("clipboard-meta"),
@@ -1032,6 +1035,25 @@ if (dom.spendingTable) {
 }
 
 /**
+ * The Undo button under an answer that changed something (undo-change.js;
+ * JARVIS-API.md section 132; the owner's pick of 2026-12-13). The answer
+ * names its receipts (route line `undo`, `: jarvis-undo <id>`, or a note
+ * job's `receipt`); the PC is asked whether each can still be undone, and
+ * Undo raises the PC's ONE approval card - nothing is put back before the
+ * owner's yes there. Held on a stale link and while Jarvis is locked.
+ */
+let undoChangeView = null;
+if (dom.undoChange) {
+  undoChangeView = mountUndoChange(dom.undoChange, {
+    invoke: (command, args) => invokeStrict(command, args),
+    isStale: () => Boolean(currentLink().stale),
+    announce,
+    onChange: () => syncWindowHeight(),
+  });
+  window.addEventListener("focus", () => undoChangeView.recheck());
+}
+
+/**
  * The picture of a filled-in web form on a "submit this form" card
  * (form-review.js; docs/FORM-REVIEW-DESIGN.md). Only this bar's full card
  * shows it - never the widget, a toast or the HUD page. Held in memory only
@@ -1330,6 +1352,7 @@ function closeCard({ wasTemporary = temporaryChat.on, wasPrivate = privateChat.o
   dom.answer.innerHTML = "";
   dom.answer.classList.remove("wellbeing-crisis");
   if (spendingView) spendingView.clear();
+  if (undoChangeView) undoChangeView.clear();
   dom.cardStat.textContent = "";
   paintProblem(null, "");
   dom.cursor.hidden = true;
@@ -1817,6 +1840,9 @@ function applyHeaderRoute(route) {
   state.choices = Array.isArray(state.turnRoute?.choices) ? state.turnRoute.choices : [];
   openBrainFromRoute(state.turnRoute);
   menuVisibilityFromRoute(state.turnRoute);
+  // A quick answer that changed something names its receipts here.
+  const undoIds = idsFromRoute(state.turnRoute);
+  if (undoIds.length && undoChangeView) undoChangeView.offer(undoIds);
   const next = routeFromHeader(route);
   if (!next) return;
   state.routeFromHeader = true;
@@ -3906,6 +3932,9 @@ function consumeLine(rawLine) {
     // under this answer. Not the answer's words, so never appended.
     const tableId = tableIdFromLine(line);
     if (tableId && spendingView) spendingView.arrived(tableId);
+    // `: jarvis-undo <id>`: a change this answer made, for its Undo button.
+    const undoId = idFromLine(line);
+    if (undoId && undoChangeView) undoChangeView.offer([undoId]);
     return false;
   }
 
@@ -3935,6 +3964,9 @@ function consumeLine(rawLine) {
   // A `stream: false` style body names its table as a top-level field.
   const bodyTable = tableIdFromBody(chunk);
   if (bodyTable && spendingView) spendingView.arrived(bodyTable);
+  // ...and the changes it made, for the Undo button.
+  const bodyUndo = idsFromBody(chunk);
+  if (bodyUndo.length && undoChangeView) undoChangeView.offer(bodyUndo);
 
   if (chunk.error) {
     // The PC's own failure (jarvis_agent's plain sentence, with a `code`):
@@ -4587,6 +4619,8 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   paintChoices();
   // ...and the last answer's spending table goes too (it is not kept).
   if (spendingView) spendingView.clear();
+  // ...and its Undo button: an Undo belongs under the answer that made it.
+  if (undoChangeView) undoChangeView.clear();
   spokenUpTo = 0;
   // "Stop" silences one turn, not every turn after it: a new question is
   // allowed to be answered out loud again. Cleared only past the guard
@@ -5097,7 +5131,17 @@ function finishStream(phase, statusText) {
 async function followWaitingNote(jobId, question, waiting) {
   const settled = await followNoteAnswer(
     (id) => invokeStrict("capture_note_status", { id }),
-    jobId
+    jobId,
+    {
+      // Approved and done: the PC names the change's receipt, so it can be
+      // undone from under this same answer - unless a newer question came.
+      onFinal: (job) => {
+        const receipt = idFromJob(job);
+        if (receipt && undoChangeView && !state.inFlight && state.buffer === waiting) {
+          undoChangeView.offer([receipt]);
+        }
+      },
+    }
   );
   state.conversation = settleAnswer(state.conversation, question, waiting, settled);
   state.thread = settleAnswer(state.thread, question, waiting, settled);
@@ -6887,6 +6931,7 @@ listen("focus-input", () => {
   // A spending table still on screen is asked for again: hidden if the PC
   // has been locked meanwhile, drawn again once it is unlocked.
   if (spendingView) spendingView.recheck();
+  if (undoChangeView) undoChangeView.recheck();
   // Rust sizes the bar back to its short height every time it is shown; the
   // height this window last reported would then look current and nothing
   // would grow it again - a chat still in memory sat invisible under the
@@ -6901,6 +6946,7 @@ listen("focus-input", () => {
 listen("private-hidden", () => {
   // The spending table goes at once, before anything else is decided.
   if (spendingView) spendingView.hide();
+  if (undoChangeView) undoChangeView.hide();
   // A highlighted-text chip is a piece of the screen: hidden with the rest.
   clearSelectionChip();
   if (state.threadHidden) return;
