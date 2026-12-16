@@ -154,7 +154,7 @@ def sanitize_cases() -> list:
         ("phone", {"hidden": ["group.finance", "brain.tab.galaxy", "settings.floating-avatar",
                               "entry.settings", "x"],
                    "collapsed": ["brain.memory.topics", "settings.quick-tiles",
-                                 "brain.work.undo"]}),
+                                 "brain.work.coming-up"]}),
         ("desktop", {"hidden": [], "collapsed": []}),
     ):
         end = M.sanitize(M.State.of(start), app)

@@ -415,14 +415,19 @@ def _route(body, *, here, gate=None, tier="ask", armed=True):
     return code, out, gate, writes, spawned
 
 
-def t_the_settings_route_is_pc_only_for_on_and_instant_for_off():
+def t_the_settings_route_is_one_card_for_on_and_instant_for_off():
     fresh()
+    # The owner's ruling of 2026-12-13: a phone may ASK for full GitHub mode.
+    # It is the same one card (always checked: the phone's yes is its signed
+    # fingerprint or PIN), and nothing turns on unless a person approves it.
     code, out, gate, writes, _spawned = _route(
-        {"tool": "github_mode", "enabled": True}, here=False)
-    check("ON from anywhere but the PC: 403 pc_only, no card, nothing written",
-          code == 403 and out.get("pc_only") is True and gate.calls == []
+        {"tool": "github_mode", "enabled": True}, here=False, gate=Gate(DENIED))
+    check("ON from the phone: 202, ONE card, nothing turned on while it is refused",
+          code == 202 and out.get("waiting") is True and len(gate.calls) == 1
           and writes == [] and P.github_mode_on() is False,
           (code, out, gate.calls, writes))
+    check("... and it says the phone's fingerprint or PIN approves it",
+          "fingerprint or PIN" in out.get("message", ""), out)
     fresh()
     code, out, gate, writes, spawned = _route(
         {"tool": "github_mode", "enabled": True, "conversation_id": "chat-9"},

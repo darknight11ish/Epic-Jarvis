@@ -244,7 +244,7 @@ check("a few letters of a menu's own name find it", () => {
     ["reach", "settings.reach"],
     ["animal", "settings.animal-options"],
     ["retirement", "brain.work.retirement"],
-    ["undo", "brain.work.undo"],
+    ["background jobs", "brain.work.jobs"],
   ]) {
     const hit = top(query);
     assert.ok(hit, `"${query}" matched nothing at all`);

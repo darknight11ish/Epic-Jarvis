@@ -76,6 +76,14 @@ object ChatChunkParser {
         data class Table(val id: String) : Result
 
         /**
+         * `: jarvis-undo <receipt id>` - an SSE comment (jarvis_agent.py,
+         * 2026-12-13) before the end of a turn that changed something: one
+         * receipt the answer's Undo button may offer ([UndoChange.idFromLine]
+         * checks the id's shape). Never text, never shown as words.
+         */
+        data class Undo(val id: String) : Result
+
+        /**
          * The stream ended at the length limit with no text of its own - the
          * shape Ollama sends: a finish chunk with an empty delta and
          * `finish_reason: "length"`. Stop, like [Terminal], and say the
@@ -146,7 +154,10 @@ object ChatChunkParser {
             if (word != null) return Result.Status(word)
             // A spending table's id (never text, never shown, never logged).
             val table = Spending.tableIdFromLine(line)
-            return if (table != null) Result.Table(table) else Result.Ignored
+            if (table != null) return Result.Table(table)
+            // A change this answer made, for its Undo button.
+            val undo = UndoChange.idFromLine(line)
+            return if (undo != null) Result.Undo(undo) else Result.Ignored
         }
         // SSE fields other than `data:` carry nothing this route renders.
         if (FIELD_ONLY.containsMatchIn(line)) return Result.Ignored
