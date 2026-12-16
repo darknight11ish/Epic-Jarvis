@@ -1547,6 +1547,23 @@ def set_voice_id_model(value: str, *, peer=None, local=None) -> Outcome:
     return _voice_mode("voice_id_model", str(value), on_ok="Done - that applies now.")
 
 
+def set_live_phone_open_apps(value: str, *, peer=None, local=None) -> Outcome:
+    """Where "open Spotify" opens from Live on the phone (2026-12-13, the
+    owner's pick 5A, built to be changeable): `jarvis_live.set_open_apps_on`,
+    the one writer. No card either way - neither choice opens anything, and
+    opening on the phone still asks the `control_phone` card each time."""
+    try:
+        import jarvis_live as L
+    except Exception:
+        return _missing("where apps open from Live")
+    out = L.set_open_apps_on(value)
+    if not out.get("ok"):
+        return Outcome(False, str(out.get("error") or "That did not work."))
+    if out.get("changed") is False:
+        return Outcome(True, "It was already set that way. " + str(out.get("message") or ""))
+    return Outcome(True, str(out.get("message") or "Done - that applies now."))
+
+
 # --- the universal-control pass (2026-10-22) ------------------------------
 # The owner's requirement: every function or feature can be turned on or off
 # by typing at Jarvis on either app. These switches already had a real route
@@ -4993,6 +5010,15 @@ CHOICE_SETTINGS: tuple = (
         set_voice_live_end,
         "when Jarvis Live ends on the PC (only when Windows locks asks one card)"),
     ChoiceSetting(
+        "live_phone_open_apps",
+        ("where apps open from live on my phone", "where apps open in live",
+         "where live opens apps", "opening apps from live on my phone"),
+        "voice", {"phone": "phone", "on the phone": "phone", "on my phone": "phone",
+                  "pc": "pc", "on the pc": "pc", "on my pc": "pc", "computer": "pc",
+                  "on the computer": "pc"},
+        set_live_phone_open_apps,
+        "where \"open\" an app goes when you are in Live on your phone (the phone or the PC)"),
+    ChoiceSetting(
         "wake_detectors",
         ("the wake word detectors", "how many wake word detectors", "wake confirmation"),
         "voice", {"both": "both", "two": "both", "one": "one"},
@@ -5694,6 +5720,9 @@ def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
             import jarvis_handoff_mode as HM
             mode = str((HM.view() or {}).get("mode") or "")
             return _option_words(setting, mode) if mode else None
+        if key == "live_phone_open_apps":
+            import jarvis_live as L
+            return _option_words(setting, L.open_apps_on())
         if key == "handoff_front":
             import jarvis_handoff_front as HF
             mode = str((HF.view() or {}).get("mode") or "")
