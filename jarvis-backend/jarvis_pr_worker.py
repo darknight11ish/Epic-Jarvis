@@ -97,7 +97,9 @@ FIX_TOOLS = ("github_fix_and_push", "github_ci_status", "github_pr_read",
 WORDS = ("held", "draft", "conflict", "failing", "running", "waiting",
          "blocked", "ready")
 
-FIX_PROMPT = """You are fixing pull request #{number} in {repo}, "{title}".
+#: The brief the local model gets for one fix. It is read by the model, never
+#: shown to the owner, so it may name the GitHub tools it should call.
+FIX_BRIEF = """You are fixing pull request #{number} in {repo}, "{title}".
 These required checks failed on its head commit {sha}: {failing}.
 
 Do this, in order, with your GitHub tools:
@@ -648,7 +650,7 @@ def fix_with_model(repo: str, doc: dict, failing: list, *,
     """ONE fix try on the local model. {"answer", "notes", "tools_ran"}."""
     notes: list = []
     number = doc.get("number")
-    prompt = FIX_PROMPT.format(number=number, repo=repo,
+    prompt = FIX_BRIEF.format(number=number, repo=repo,
                                title=str(doc.get("title") or "")[:120],
                                sha=str((doc.get("head") or {}).get("sha") or "")[:12],
                                failing=", ".join(failing) or "(none named)")
