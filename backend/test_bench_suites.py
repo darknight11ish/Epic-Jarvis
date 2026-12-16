@@ -1144,6 +1144,118 @@ def t_the_model_identity_carries_digest_quant_and_capabilities():
           empty["digest"] == "" and empty["capabilities"] == [])
 
 
+# ---- sensible sizes: the owner's "no 1k, no 500k, fit the hardware" -------
+_QWEN8 = {"model_info": {"qwen3.block_count": 36, "qwen3.context_length": 40960,
+                         "qwen3.attention.head_count": 32,
+                         "qwen3.attention.head_count_kv": 8,
+                         "qwen3.attention.key_length": 128,
+                         "qwen3.attention.value_length": 128,
+                         "qwen3.embedding_length": 4096}}
+
+
+def t_plan_reads_the_model_shape():
+    shape = B.attention_shape(_QWEN8)
+    check("the shape is read from the model's own facts",
+          shape["layers"] == 36 and shape["trained"] == 40960
+          and shape["kv_heads"] == 8 and shape["key_length"] == 128, shape)
+    per = B.kv_bytes_per_token(shape)
+    check("memory per token is layers x kv heads x (key+value) x q8_0 bytes",
+          per == 36 * 8 * 256 * 34 / 32, per)
+    listed = B.attention_shape({"model_info": {
+        "x.block_count": 3, "x.attention.head_count_kv": [2, 0, 2],
+        "x.attention.key_length": 64, "x.attention.value_length": 64}})
+    check("a per-layer list of kv heads is summed, not multiplied again",
+          B.kv_bytes_per_token(listed) == 4 * 128 * 34 / 32)
+    fallback = B.attention_shape({"model_info": {
+        "y.block_count": 2, "y.attention.head_count": 8, "y.attention.head_count_kv": 2,
+        "y.embedding_length": 1024}})
+    check("key/value length fall back to width / heads",
+          fallback["key_length"] == 128 and fallback["value_length"] == 128)
+    check("a model with no shape is not guessed at",
+          B.kv_bytes_per_token(B.attention_shape({})) is None)
+
+
+def t_plan_drops_ridiculous_sizes():
+    shape = B.attention_shape(_QWEN8)
+    plan = B.plan_context(model="qwen3:8b", shape=shape, weights_bytes=5_200_000_000,
+                          vram_mb=28672, ram_mb=32768, served_ctx=16384)
+    check("an 8B model on 28 GB of cards gets doubling sizes up to its trained length",
+          plan["rungs"] == [4096, 8192, 16384, 32768, 40960], plan["rungs"])
+    check("nothing below the 4,096 floor is ever a rung",
+          min(plan["rungs"]) >= B.CTX_FLOOR)
+    check("1,000 tokens is refused with a plain reason",
+          "too small" in (B.check_ctx_request(1000, plan) or ""))
+    check("500,000 tokens is refused as above what the model was trained for",
+          "trained for" in (B.check_ctx_request(500000, plan) or ""))
+    check("a size inside the plan is allowed", B.check_ctx_request(32768, plan) is None)
+    check("every dropped size says why",
+          all(d["why"] for d in plan["dropped"]) and plan["dropped"])
+
+    big = {"layers": 48, "kv_heads": 4, "key_length": 128, "value_length": 128,
+           "trained": 262144}
+    p2 = B.plan_context(model="big", shape=big, weights_bytes=22_000_000_000,
+                        vram_mb=28672, ram_mb=32768)
+    check("a big model stops where its memory would no longer fit the cards",
+          p2["rungs"][-1] == 65536 and "graphics" in p2["words"], p2["words"])
+    check("its 500k is still refused, never tried",
+          B.check_ctx_request(500000, p2) is not None)
+    check("a size between the ceiling and the trained length is refused for the cards",
+          "graphics" in (B.check_ctx_request(131072, p2) or ""))
+
+    huge = B.plan_context(model="huge", shape=big, weights_bytes=70_000_000_000,
+                          vram_mb=28672, ram_mb=32768)
+    check("a model bigger than the cards and main memory together is refused outright",
+          huge["fits"] is False and huge["rungs"] == [] and "cannot be tested" in huge["words"])
+    check("and any size asked for it says the same",
+          "cannot be tested" in (B.check_ctx_request(8192, huge) or ""))
+
+    slow = B.plan_context(model="slow", shape=shape, weights_bytes=5_200_000_000,
+                          vram_mb=28672, ram_mb=32768, prompt_tps=30)
+    check("a size whose prompt alone takes over 15 minutes is dropped",
+          slow["rungs"][-1] == 16384 and "minutes" in slow["words"], slow["words"])
+
+    blind = B.plan_context(model="blind", shape={"trained": 131072},
+                           weights_bytes=5_200_000_000, vram_mb=28672)
+    check("without a shape the plan says the measured spill decides",
+          blind["estimated"] is False and "spills" in blind["words"])
+
+
+def t_speed_slider_never_goes_below_the_floor():
+    got, notes = B.normalise_controls({"num_ctx": 1000}, block_count=36,
+                                      context_length=40960)
+    check("a 1,000-token speed test snaps up to the floor and says why",
+          got["num_ctx"] == B.CTX_FLOOR and any("Atlas's own rules" in n for n in notes),
+          (got, notes))
+    check("the speed ladder starts at the floor", B.CTX_LADDER[0] == B.CTX_FLOOR)
+
+
+def t_plan_for_reads_live_inputs():
+    def get(url):
+        return {"models": [{"name": "qwen3:8b", "size": 5_200_000_000}]}
+
+    def show(url, payload):
+        return _QWEN8
+
+    def row(i, total):
+        vals = {"index": str(i), "uuid": f"GPU-{i}", "name": "card",
+                "memory.total": str(total), "memory.used": "100",
+                "memory.free": str(total - 100), "utilization.gpu": "0",
+                "display_active": "Disabled", "driver_version": "617.42"}
+        return ", ".join(vals.get(f, "0") for f in B.SMI_FIELDS)
+
+    smi = lambda: "\n".join([row(0, 12288), row(1, 8192), row(2, 8192)])
+    plan = B.plan_for("http://127.0.0.1:11434", "qwen3:8b", get=get, show=show,
+                      smi=smi, ram=lambda: 32768)
+    check("the planner reads the model's size, shape and the cards itself",
+          plan["inputs"].get("weights_bytes") == 5_200_000_000
+          and plan["inputs"].get("vram_mb") == 28672
+          and plan["rungs"][-1] == 40960, plan)
+    one = B.plan_for("http://127.0.0.1:11434", "qwen3:8b", indexes=[1], get=get,
+                     show=show, smi=smi, ram=lambda: 32768)
+    check("a run pinned to one 8 GB card gets a smaller ceiling",
+          one["ceiling"] < plan["ceiling"], (one["ceiling"], plan["ceiling"]))
+
+
 if __name__ == "__main__":
     tests = [(n, f) for n, f in list(globals().items())
              if n.startswith("t_") and callable(f) and f.__module__ == "__main__"]

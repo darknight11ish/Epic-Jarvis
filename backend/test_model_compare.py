@@ -162,7 +162,44 @@ check("a busy Atlas is refused before any card",
       and asked == [])
 check("a gate that cannot answer is a no",
       C._ask_card(["a"], ["speed"], gate=lambda *a: 1 / 0)["allowed"] is False)
-check("chat never tests above 32k", C.CHAT_MAX_CTX == 32768)
+check("chat has no fixed 32k cap any more: the PC's own plan decides",
+      C.CHAT_MAX_CTX is None)
+
+# ---- sensible sizes (owner, 2026-12-15: no 1k, no 500k, fit the hardware) ---
+class Spill(Fake):
+    """Loads fine at every size, but only 70% sits on the cards from 16k up."""
+    def __init__(self):
+        super().__init__()
+        self.ctx = 0
+    def get(self, base, path, timeout=10):
+        if path == "/api/ps":
+            return {"models": [{"name": "s:1", "size": 100,
+                                "size_vram": 70 if self.ctx >= 16384 else 100}]}
+        return super().get(base, path, timeout)
+    def post(self, base, path, payload, timeout=900):
+        self.ctx = (payload.get("options") or {}).get("num_ctx") or self.ctx
+        if path == "/api/chat" and self.ctx >= 32768:
+            import re
+            found = re.findall(r"vault code word is ([a-z]+-\d+)", payload["messages"][0]["content"])
+            return {"eval_count": 5, "eval_duration": 10**9, "prompt_eval_count": self.ctx,
+                    "prompt_eval_duration": 10**9, "message": {"content": " ".join(found)}}
+        return super().post(base, path, payload, timeout)
+
+sp = Spill()
+plan = {"rungs": [4096, 8192, 16384, 32768, 65536], "fits": True, "words": "w", "dropped": []}
+pc = C.part_context(C.DEFAULT_BASE, "s:1", post=sp.post, get=sp.get, plan=plan)
+check("the ladder stops at the first rung that spills off the cards",
+      [r["ctx"] for r in pc["rows"]] == [4096, 8192, 16384] and pc["rows"][-1]["spilled"]
+      and "70%" in pc["stopped"], pc)
+check("a spilled rung never counts as the best size", pc["best_perfect_ctx"] == 8192, pc)
+check("the plan's sentence is kept with the result", pc["plan"] == "w")
+nofit = {"rungs": [], "fits": False, "words": "too big for this PC", "dropped": []}
+pn = C.part_context(C.DEFAULT_BASE, "s:1", post=sp.post, get=sp.get, plan=nofit)
+check("a model that cannot load on this PC is not run, and says why",
+      pn["status"] == "not_run" and pn["why"] == "too big for this PC" and pn["rows"] == [])
+check("the owner's own cap still wins over the plan",
+      [r["ctx"] for r in C.part_context(C.DEFAULT_BASE, "s:1", max_ctx=8192, post=Spill().post,
+                                         get=Spill().get, plan=plan)["rows"]] == [4096, 8192])
 check("results in chat with nothing saved say so plainly",
       "No model comparison has been saved" in (lambda: (setattr(C, "load_all", lambda d=None: []), C.chat_results())[1])())
 

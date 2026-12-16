@@ -152,8 +152,11 @@ LANE_KEYS = ("everyday", "coding", "pooled")
 #: zero-spill; 20,480/24,576/28,672 spilling 204-212 MiB; 32,768 spilling
 #: 323.5 MiB (jarvis_model_lanes.py's POOLED comment and
 #: docs/MEASURED-2026-11-02-POOLED-LANE.md). The last rung is the largest
-#: context the local models are trained for.
-CTX_LADDER = (2048, 4096, 8192, 12288, 16384, 20480, 24576, 28672, 32768,
+#: context the local models are trained for. 2,048 was dropped on 2026-12-16
+#: (the owner: "no ridiculous benchmarking like a context size of 1,000
+#: tokens"): Atlas's own rules and tools need about 3,000-4,000 tokens, so the
+#: ladder starts at CTX_FLOOR and a smaller ask snaps up to it with a note.
+CTX_LADDER = (4096, 8192, 12288, 16384, 20480, 24576, 28672, 32768,
               49152, 65536, 98304, 131072, 196608)
 
 #: Prompt depth. 512 is llama-bench's own default (`-p 512`), and prefill speed
@@ -1330,7 +1333,9 @@ def normalise_controls(raw: dict, *, block_count=None,
     snapped = min(capped, key=lambda c: (abs(c - ctx), c))
     if snapped != ctx:
         why = (f" (the model is trained for {context_length})"
-               if context_length and ctx > context_length else "")
+               if context_length and ctx > context_length else
+               f" (below {CTX_FLOOR:,} it would not hold Atlas's own rules and "
+               "tools)" if ctx < CTX_FLOOR else "")
         notes.append(f"num_ctx {ctx} snapped to {snapped} on the measured "
                      f"ladder{why}")
     out["num_ctx"] = snapped
@@ -2957,6 +2962,325 @@ def scorecard_row(*, run_id: str, identity: dict, lane: str, suite: dict,
         "ollama_version": ollama_version, "driver_version": driver,
         "measured_on": "this_pc",
     }
+
+
+# ==========================================================================
+#   Sensible sizes: what a test may ask of THIS PC and THIS model
+# ==========================================================================
+#
+# THE OWNER'S RULE (2026-12-15): "Make sure that atlas knows not to have
+# ridiculous benchmarking either like a context size of 1,000 tokens or testing
+# one at 500k tokens. Or other parameters that don't make sense to run, based on
+# the hardware of the desktop computer that hosts it."
+#
+# So a size is never taken from a fixed list alone. Every rung a test may use is
+# checked against four things, and every rung that is dropped says why:
+#   1. the FLOOR. Atlas's own rules and tool list are about 3,000-4,000 tokens
+#      before the owner says a word (tools/tool_eval/README.md, "a model needs
+#      room for Jarvis's rules and tools"), so a window below 4,096 measures a
+#      setting Atlas can never use. RULER, the usual long-context test, starts
+#      at 4k for the same kind of reason (arxiv.org/abs/2404.06654).
+#   2. the MODEL. Never above the length it was trained for (`/api/show`'s
+#      `<arch>.context_length`), read, never guessed.
+#   3. the CARDS. The model's file plus its conversation memory (the "KV
+#      cache") must fit on the cards the run measures on. The memory per token
+#      is worked out from the model's own shape:
+#          layers x kv heads x (key length + value length) x bytes per value
+#      with bytes per value 34/32 because every lane and the throwaway server
+#      store it as q8_0 (`throwaway_env`). A model that cannot be shaped is not
+#      guessed at: its ladder stops at the first rung that really spills.
+#   4. the CLOCK. A rung whose prompt alone would take longer than
+#      RUNG_SECONDS_MAX to read at this model's measured prompt speed is
+#      dropped, so "every base" never means one step running for an hour.
+# The ESTIMATE only picks where to stop trying. The MEASUREMENT still decides:
+# a rung that spills more than SPILL_STOP_FRACTION of the model off the cards
+# ends the ladder, whatever the estimate said.
+
+CTX_FLOOR = 4096
+#: Doubling rungs, the shape RULER and every long-context table uses. The top
+#: rungs exist so a bigger PC or a newer model is not capped by this list; the
+#: four checks above drop them on this one.
+CTX_PLAN_RUNGS = (4096, 8192, 16384, 32768, 65536, 131072, 262144, 524288,
+                  1048576)
+#: q8_0: 32 values in 34 bytes (a 2-byte scale plus 32 one-byte values).
+KV_BYTES_PER_VALUE = 34.0 / 32.0
+#: The share of the cards' memory a plan may fill. The rest is left for the
+#: driver, the desktop and estimate error. A cautious round figure, not a
+#: measured one: docs/MODEL-TOPOLOGY.md shows real spills starting close to the
+#: cards' limit, and the measured spill (below) still has the last word.
+FIT_SHARE = 0.92
+#: Fixed working memory a loaded model needs beyond its file and its cache
+#: (Ollama's compute graph). A round, cautious figure; the measurement decides.
+COMPUTE_OVERHEAD_MB = 768
+#: The longest one long-context step may spend just reading its prompt.
+RUNG_SECONDS_MAX = 15 * 60
+#: A measured spill above this share of the model ends the ladder: the run is
+#: then timing the PC's main memory, not the model on its cards.
+SPILL_STOP_FRACTION = 0.10
+TOO_SMALL_WORDS = ("{ctx:,} tokens is too small to mean anything: Atlas's own "
+                   "rules and tools take about 3,000-4,000 tokens before you "
+                   "say a word, so the smallest size I test is {floor:,}.")
+TOO_BIG_TRAINED = ("{ctx:,} tokens is more than {model} was trained for "
+                   "({trained:,}), so I will not test it there.")
+TOO_BIG_CARDS = ("{ctx:,} tokens would need about {need:.1f} GB of graphics "
+                 "memory, and the cards this test uses have {have:.1f} GB to "
+                 "spare ({total:.1f} GB less room for the driver and the "
+                 "desktop), so it would spill into the PC's main memory and "
+                 "time that instead of the model.")
+TOO_BIG_PC = ("{model} needs about {need:.1f} GB just to load, more than the "
+              "graphics cards ({vram:.1f} GB) and main memory ({ram:.1f} GB) "
+              "together, so it cannot be tested on this PC.")
+TOO_SLOW = ("{ctx:,} tokens would take about {minutes:.0f} minutes just to "
+            "read at this model's measured speed, so I stop before it.")
+
+
+def _info_by_suffix(info: dict, suffix: str):
+    """The first `model_info` value whose key ends with `suffix`. Families name
+    their keys differently (qwen3moe., gemma4., llama.), so the suffix is the
+    only stable part - the same rule `_shape_of` follows."""
+    for k, v in (info or {}).items():
+        if isinstance(k, str) and k.endswith(suffix):
+            return v
+    return None
+
+
+def attention_shape(show_body: dict) -> dict:
+    """What decides how much memory each token of context costs, from an
+    `/api/show` body. Missing fields stay None; nothing is guessed.
+
+    `head_count_kv` can be ONE number or a list with one entry per layer (some
+    hybrid families keep no cache on some layers); a list is summed, which
+    already counts the layers, so `layers` is then not multiplied again.
+    """
+    info = (show_body or {}).get("model_info") if isinstance(show_body, dict) else None
+    info = info if isinstance(info, dict) else {}
+    layers = _int(_info_by_suffix(info, ".block_count"))
+    trained = _int(_info_by_suffix(info, ".context_length"))
+    heads = _info_by_suffix(info, ".attention.head_count")
+    kv = _info_by_suffix(info, ".attention.head_count_kv")
+    key_len = _int(_info_by_suffix(info, ".attention.key_length"))
+    val_len = _int(_info_by_suffix(info, ".attention.value_length"))
+    width = _int(_info_by_suffix(info, ".embedding_length"))
+    window = _int(_info_by_suffix(info, ".attention.sliding_window"))
+    per_layer_kv = None
+    kv_sum = None
+    if isinstance(kv, list):
+        vals = [_int(x) for x in kv]
+        if vals and all(v is not None for v in vals):
+            kv_sum = sum(vals)
+    else:
+        per_layer_kv = _int(kv)
+    if isinstance(heads, list):
+        hv = [_int(x) for x in heads if _int(x)]
+        heads = max(hv) if hv else None
+    else:
+        heads = _int(heads)
+    if (not key_len or not val_len) and width and heads:
+        key_len = key_len or width // heads
+        val_len = val_len or width // heads
+    return {"layers": layers, "trained": trained, "kv_heads": per_layer_kv,
+            "kv_heads_total": kv_sum, "key_length": key_len,
+            "value_length": val_len, "sliding_window": window}
+
+
+def kv_bytes_per_token(shape: dict) -> Optional[float]:
+    """Bytes of conversation memory one token costs, or None when the shape
+    cannot be read. A sliding-window family keeps less than this on most of its
+    layers, so for those this is an UPPER bound - a cautious stop, and the
+    measured spill still decides."""
+    s = shape or {}
+    k, v = s.get("key_length"), s.get("value_length")
+    if not k or not v:
+        return None
+    if s.get("kv_heads_total"):
+        heads_times_layers = s["kv_heads_total"]
+    elif s.get("kv_heads") and s.get("layers"):
+        heads_times_layers = s["kv_heads"] * s["layers"]
+    else:
+        return None
+    return float(heads_times_layers) * (k + v) * KV_BYTES_PER_VALUE
+
+
+def ram_total_mb() -> Optional[int]:
+    """The PC's main memory in MB, read from the operating system. None when it
+    cannot be read - never a guess."""
+    try:
+        if os.name == "nt":
+            import ctypes
+
+            class _MS(ctypes.Structure):
+                _fields_ = [("dwLength", ctypes.c_ulong),
+                            ("dwMemoryLoad", ctypes.c_ulong),
+                            ("ullTotalPhys", ctypes.c_ulonglong),
+                            ("ullAvailPhys", ctypes.c_ulonglong),
+                            ("ullTotalPageFile", ctypes.c_ulonglong),
+                            ("ullAvailPageFile", ctypes.c_ulonglong),
+                            ("ullTotalVirtual", ctypes.c_ulonglong),
+                            ("ullAvailVirtual", ctypes.c_ulonglong),
+                            ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+            st = _MS()
+            st.dwLength = ctypes.sizeof(_MS)
+            if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(st)):
+                return int(st.ullTotalPhys // (1024 * 1024))
+            return None
+        pages = os.sysconf("SC_PHYS_PAGES")
+        size = os.sysconf("SC_PAGE_SIZE")
+        if pages > 0 and size > 0:
+            return int(pages * size // (1024 * 1024))
+    except Exception:
+        return None
+    return None
+
+
+def cards_total_mb(cards: list, indexes: Optional[list] = None) -> Optional[int]:
+    """The memory of the cards a run uses (all of them when `indexes` is None).
+    None when no card reports a size."""
+    rows = [c for c in (cards or ())
+            if indexes is None or _int(c.get("index")) in set(indexes)]
+    vals = [c.get("total_mb") for c in rows
+            if isinstance(c.get("total_mb"), (int, float))
+            and not isinstance(c.get("total_mb"), bool) and c.get("total_mb")]
+    return int(round(sum(vals))) if vals else None
+
+
+def estimate_mb(ctx: int, weights_bytes: Optional[int],
+                kv_per_token: Optional[float]) -> Optional[float]:
+    """Graphics memory the model needs at `ctx`, in MB, or None."""
+    if not weights_bytes or kv_per_token is None:
+        return None
+    total = float(weights_bytes) + kv_per_token * int(ctx)
+    return total / (1024 * 1024) + COMPUTE_OVERHEAD_MB
+
+
+def _rung_reason(ctx: int, inputs: dict) -> Optional[str]:
+    """None when `ctx` makes sense for this model on this PC, else the one
+    sentence that says why not. The order is the order of the checks above."""
+    gb = 1024.0
+    if ctx < CTX_FLOOR:
+        return TOO_SMALL_WORDS.format(ctx=ctx, floor=CTX_FLOOR)
+    trained = inputs.get("trained")
+    if trained and ctx > trained:
+        return TOO_BIG_TRAINED.format(ctx=ctx, model=inputs.get("model"),
+                                      trained=trained)
+    need = estimate_mb(ctx, inputs.get("weights_bytes"), inputs.get("per_tok"))
+    vram = inputs.get("vram_mb")
+    if need is not None and vram and need > vram * FIT_SHARE and ctx > CTX_FLOOR:
+        return TOO_BIG_CARDS.format(ctx=ctx, need=need / gb,
+                                    have=vram * FIT_SHARE / gb, total=vram / gb)
+    tps = inputs.get("prompt_tps")
+    if tps and tps > 0 and ctx / tps > RUNG_SECONDS_MAX:
+        return TOO_SLOW.format(ctx=ctx, minutes=ctx / tps / 60)
+    return None
+
+
+def plan_context(*, model: str = "", shape: Optional[dict] = None,
+                 weights_bytes: Optional[int] = None,
+                 vram_mb: Optional[int] = None, ram_mb: Optional[int] = None,
+                 served_ctx: Optional[int] = None,
+                 prompt_tps: Optional[float] = None,
+                 rungs=CTX_PLAN_RUNGS) -> dict:
+    """The context sizes a test may use for ONE model on THIS PC, and why.
+
+    Returns {"rungs": [...], "dropped": [{"ctx", "why"}], "fits": bool,
+    "ceiling": int|None, "estimated": bool, "words": str}. `fits` is False only
+    when the model cannot load on this PC at all; then `rungs` is empty and
+    `words` says so. A model that loads but spills is still allowed its floor
+    rung, so the speed test can show how slow it is.
+    """
+    shape = shape or {}
+    trained = _int(shape.get("trained"))
+    per_tok = kv_bytes_per_token(shape)
+    out_rungs, dropped = [], []
+    gb = 1024.0
+    load_mb = estimate_mb(0, weights_bytes, 0.0) if weights_bytes else None
+    if load_mb is not None and vram_mb and ram_mb and load_mb > vram_mb + ram_mb:
+        words = TOO_BIG_PC.format(model=model or "this model", need=load_mb / gb,
+                                  vram=vram_mb / gb, ram=ram_mb / gb)
+        return {"rungs": [], "dropped": [{"ctx": None, "why": words}],
+                "fits": False, "ceiling": None, "estimated": per_tok is not None,
+                "kv_bytes_per_token": per_tok, "words": words, "inputs": {}}
+    # The served size and the trained length are rungs too: the first is what
+    # the owner actually runs, the second is "the biggest sensible size" when
+    # the cards allow it.
+    wanted = sorted(set(int(r) for r in rungs)
+                    | ({int(served_ctx)} if _int(served_ctx) else set())
+                    | ({trained} if trained else set()))
+    inputs = {"model": model or "this model", "trained": trained,
+              "per_tok": per_tok, "weights_bytes": weights_bytes,
+              "vram_mb": vram_mb, "prompt_tps": prompt_tps}
+    for ctx in wanted:
+        why = _rung_reason(ctx, inputs)
+        if why:
+            dropped.append({"ctx": ctx, "why": why})
+        else:
+            out_rungs.append(ctx)
+    ceiling = max(out_rungs) if out_rungs else None
+    if out_rungs:
+        words = (f"Context sizes to test: {', '.join(f'{c:,}' for c in out_rungs)}"
+                 " tokens.")
+        top = next((d for d in dropped if d["ctx"] and d["ctx"] > ceiling), None)
+        if top:
+            words += " Stopping there because " + top["why"][0].lower() + top["why"][1:]
+        if per_tok is None:
+            words += (" Its memory use could not be worked out ahead, so the "
+                      "test also stops at the first size that spills off the cards.")
+    else:
+        words = "No context size makes sense for this model on this PC."
+    return {"rungs": out_rungs, "dropped": dropped, "fits": bool(out_rungs),
+            "ceiling": ceiling, "estimated": per_tok is not None,
+            "kv_bytes_per_token": per_tok, "words": words, "inputs": inputs}
+
+
+def check_ctx_request(ctx, plan: dict) -> Optional[str]:
+    """None when an explicitly asked-for size makes sense, else the one sentence
+    that says why not (the plan's own reason). For "benchmark it at 1k" and
+    "test it at 500k" - the two the owner named."""
+    n = _int(ctx)
+    if n is None:
+        return None
+    if n < CTX_FLOOR:
+        return TOO_SMALL_WORDS.format(ctx=n, floor=CTX_FLOOR)
+    for d in (plan or {}).get("dropped") or ():
+        if d.get("ctx") is None:
+            return d.get("why")
+    why = _rung_reason(n, (plan or {}).get("inputs") or {})
+    if why:
+        return why
+    return None
+
+
+def model_weights_bytes(base: str, model: str, *,
+                        get: Optional[Callable[[str], dict]] = None) -> Optional[int]:
+    """The model file's size from `/api/tags`, or None."""
+    try:
+        body = (get or http_get)(f"{base}/api/tags")
+    except Exception:
+        return None
+    for m in (body or {}).get("models") or []:
+        if isinstance(m, dict) and _same(str(m.get("name") or m.get("model") or ""), model):
+            return _int(m.get("size"))
+    return None
+
+
+def plan_for(base: str, model: str, *, indexes: Optional[list] = None,
+             served_ctx: Optional[int] = None, prompt_tps: Optional[float] = None,
+             get: Optional[Callable[[str], dict]] = None,
+             show: Optional[Callable[[str, dict], dict]] = None,
+             smi: Optional[Callable[[], str]] = None,
+             ram: Optional[Callable[[], Optional[int]]] = None) -> dict:
+    """`plan_context` with every input read live: the model's shape and size
+    from Ollama, the cards from nvidia-smi, main memory from the system."""
+    try:
+        body = (show or http_post_json)(f"{base}/api/show", {"model": model})
+    except Exception:
+        body = {}
+    plan = plan_context(
+        model=model, shape=attention_shape(body),
+        weights_bytes=model_weights_bytes(base, model, get=get),
+        vram_mb=cards_total_mb(_cards_now(smi), indexes),
+        ram_mb=(ram or ram_total_mb)(), served_ctx=served_ctx,
+        prompt_tps=prompt_tps)
+    return plan
 
 
 # ==========================================================================

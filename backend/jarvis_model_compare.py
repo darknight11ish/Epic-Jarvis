@@ -26,8 +26,7 @@ WHAT IT NEVER DOES
   - It counts nothing it did not run as a pass: a part that could not run says
     so in its own row.
 
-THE CONTEXT TEST. For each rung of the ladder (4k, 8k, 16k, 32k, 64k tokens, never
-above what the model was trained for or what the owner capped) it loads the model
+THE CONTEXT TEST. For each rung of the ladder it loads the model
 with that `num_ctx`, hides three made-up code words in filler text (near the
 start, the middle and the end), and asks for all three. The score is how many it
 found. The row also keeps the speed at that size (prompt tokens a second,
@@ -35,6 +34,15 @@ answer tokens a second) and says so when Ollama quietly cut the prompt short
 (`prompt_eval_count` far below what was sent), because a model that never saw the
 code word did not "fail to find" it. The ladder stops at the first rung that
 errors (usually: does not fit in video memory), and that rung is recorded.
+
+THE RUNGS (2026-12-16, the owner's rule "not ridiculous ... based on the
+hardware"): the rungs come from `jarvis_bench.plan_context` - doubling sizes
+from 4,096, never above what the model was trained for, never above what its
+file plus its conversation memory fit on this PC's graphics cards, never one
+whose prompt would take more than 15 minutes to read - plus the model's
+trained length. The fixed 4k-64k ladder is only the fallback when the planner
+cannot run. And the measurement still has the last word: a rung where more
+than a tenth of the model spilled off the cards ends the ladder.
 """
 
 from __future__ import annotations
@@ -243,13 +251,52 @@ def part_general(base, model, *, post=_post) -> dict:
             "rows": rows}
 
 
-def part_context(base, model, *, max_ctx=None, post=_post, get=_get) -> dict:
+def context_plan(base, model, *, post=_post, get=_get, smi=None, ram=None) -> Optional[dict]:
+    """The sizes that make sense for THIS model on THIS PC (jarvis_bench's
+    planner: the 4,096 floor, the trained length, the cards, the clock), read
+    live. None when the planner cannot run; the fixed ladder is used then."""
+    try:
+        import jarvis_bench
+        return jarvis_bench.plan_for(
+            base, model,
+            get=lambda url: get(base, url[len(base):]),
+            show=lambda url, payload: post(base, "/api/show", payload, 30),
+            smi=smi, ram=ram)
+    except Exception:                                           # noqa: BLE001
+        return None
+
+
+def _on_card(base, model, get) -> Optional[int]:
+    """How much of the model is on the graphics cards right now, in percent."""
+    try:
+        import jarvis_bench
+        loaded = [m for m in (get(base, "/api/ps") or {}).get("models") or []
+                  if isinstance(m, dict)]
+        return jarvis_bench.on_card_percent(model, loaded)
+    except Exception:                                           # noqa: BLE001
+        return None
+
+
+def part_context(base, model, *, max_ctx=None, post=_post, get=_get,
+                 plan: Optional[dict] = None, smi=None, ram=None) -> dict:
     try:
         trained = trained_context(post(base, "/api/show", {"model": model}, 30))
     except Exception:                                           # noqa: BLE001
         trained = None
-    rungs, out = ladder(max_ctx, trained), []
-    for ctx in rungs:
+    if plan is None:
+        plan = context_plan(base, model, post=post, get=get, smi=smi, ram=ram)
+    if plan is not None and not plan.get("fits"):
+        return {"status": "not_run", "why": plan.get("words") or "",
+                "trained_context": trained, "rows": [], "best_perfect_ctx": None}
+    if plan is not None and plan.get("rungs"):
+        rungs = list(plan["rungs"])
+        if max_ctx:                     # the owner's own cap still wins
+            rungs = [c for c in rungs if c <= max_ctx] or rungs[:1]
+    else:
+        rungs = ladder(max_ctx, trained)
+    stop_pct, slow_s = _stop_limits()
+    out, stopped = [], ""
+    for i, ctx in enumerate(rungs):
         codes = make_codes(f"{model}/{ctx}")
         body = haystack(int(ctx * 0.7), codes)
         prompt = (body + "\n\nQuestion: list the three vault code words that were "
@@ -273,11 +320,46 @@ def part_context(base, model, *, max_ctx=None, post=_post, get=_get) -> dict:
         if cut:
             row["note"] = ("Ollama cut the prompt short, so the model never saw it all; "
                            "this rung does not measure its memory")
+        pct = _on_card(base, model, get)
+        if pct is not None:
+            row["on_card_percent"] = pct
         out.append(row)
-    ok = [r for r in out if r.get("status") == "ok" and not r.get("truncated")]
+        # The MEASUREMENT has the last word over the plan: a rung that spilled
+        # is timing the PC's main memory, and a bigger one only spills more.
+        if pct is not None and pct < stop_pct:
+            row["spilled"] = True
+            stopped = (f"Stopped after {ctx:,} tokens: only {pct}% of the model "
+                       "was on the graphics cards, so bigger sizes would time the "
+                       "PC's main memory, not the model.")
+            break
+        nxt = rungs[i + 1] if i + 1 < len(rungs) else None
+        tps = r.get("prompt_tps")
+        if nxt and tps and nxt * 0.7 / tps > slow_s:
+            stopped = (f"Stopped after {ctx:,} tokens: {nxt:,} would take about "
+                       f"{nxt * 0.7 / tps / 60:.0f} minutes just to read at the "
+                       "speed measured here.")
+            break
+    ok = [r for r in out if r.get("status") == "ok" and not r.get("truncated")
+          and not r.get("spilled")]
     perfect = [r["ctx"] for r in ok if r["found"] == r["of"]]
-    return {"status": "ok" if ok else "error", "trained_context": trained,
-            "rows": out, "best_perfect_ctx": max(perfect) if perfect else None}
+    doc = {"status": "ok" if ok else "error", "trained_context": trained,
+           "rows": out, "best_perfect_ctx": max(perfect) if perfect else None}
+    if plan is not None:
+        doc["plan"] = plan.get("words") or ""
+    if stopped:
+        doc["stopped"] = stopped
+    return doc
+
+
+def _stop_limits():
+    """(lowest on-card percent that still counts, longest read in seconds),
+    from jarvis_bench so the two benchmarks stop at the same place."""
+    try:
+        import jarvis_bench
+        return (100 - int(round(jarvis_bench.SPILL_STOP_FRACTION * 100)),
+                jarvis_bench.RUNG_SECONDS_MAX)
+    except Exception:                                           # noqa: BLE001
+        return 90, 15 * 60
 
 
 def find_tool_eval(explicit: Optional[str] = None):
@@ -505,9 +587,10 @@ def installed(base=DEFAULT_BASE, get=_get) -> list:
 # --------------------------------------------------------------------------
 
 CARD_ACTION = "model_compare_run"
-#: Chat never tests above this unless the owner raises it on the command line:
-#: 64k on a big model can spill out of video memory and take a very long time.
-CHAT_MAX_CTX = 32768
+#: Chat no longer has a fixed context cap (it was 32,768). Each model is
+#: tested up to the biggest size that makes sense for it on this PC
+#: (`context_plan`), and the ladder stops at the first rung that spills.
+CHAT_MAX_CTX = None
 _CHAT = {"note": ""}
 
 
@@ -565,7 +648,8 @@ def chat_start(parts=PARTS, *, models: Optional[list] = None, gate=None, busy=No
     return ("I have put one approval card in front of you. Nothing is tested until you "
             f"approve it. It would compare {len(names)} model{'s' if len(names) != 1 else ''} "
             f"({', '.join(names)}) on: {', '.join(PART_WORDS[p] for p in parts)}. Context "
-            f"is tested up to {CHAT_MAX_CTX // 1024}k. It takes a long time, Atlas may answer "
+            "is tested from 4,096 tokens up to the biggest size each model can really use "
+            "on this PC's graphics cards. It takes a long time, Atlas may answer "
             "slowly meanwhile, and it never changes which model Atlas uses. Ask "
             "\"how is the model comparison going?\" any time.")
 
