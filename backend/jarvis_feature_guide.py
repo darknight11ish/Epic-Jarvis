@@ -508,6 +508,14 @@ def _read_vault_organizer():
     return M.enabled() is True
 
 
+def _read_chat_tidy(which):
+    """The two chat-tidy suggestion switches (2026-12-15, jarvis_chat_tidy.py):
+    "continue there?" is on unless the file says off, the weekly tidy is off
+    unless the file says on - the module's own readers."""
+    import jarvis_chat_tidy as M
+    return (M.continue_on() if which == "continue" else M.tidy_on()) is True
+
+
 def _read_timeline(source):
     """One timeline source's switch (2026-12-11, jarvis_timeline.py). Off unless
     the file says true; a damaged file reads as everything off."""
@@ -749,6 +757,8 @@ STATE_READERS = {
     "timeline_chats": lambda: _read_timeline("chats"),
     "timeline_habits": lambda: _read_timeline("habits"),
     "timeline_mood": lambda: _read_timeline("mood"),
+    "chat_continue_suggestions": lambda: _read_chat_tidy("continue"),
+    "chat_tidy_weekly": lambda: _read_chat_tidy("weekly"),
     "talk_to_type": _read_talk_to_type,
     "antislop": _read_antislop,
     "skip_questions": lambda: _read_smart("skip_questions"),
@@ -4034,6 +4044,9 @@ CARD_FREE_SWITCHES = frozenset({
     # The Jarvis calendar's switch hides or shows the owner's own events and
     # keeps every one of them: no card either way (2026-10-29).
     "jarvis_calendar",
+    # The two chat-tidy suggestion switches (2026-12-15): each only adds or
+    # removes a suggestion line; every archive is still the owner's own words.
+    "chat_continue_suggestions", "chat_tidy_weekly",
 })
 
 #: The Settings place the owner is sent to for an ability with no switch. The
