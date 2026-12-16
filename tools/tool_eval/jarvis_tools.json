@@ -2806,7 +2806,7 @@
   "type": "function",
   "function": {
    "name": "cloud_escalation",
-   "description": "Turn the standing cloud escalation switch on or off. Call this tool when the owner asks to turn cloud escalation on or off, in any words - \"let hard questions go to the cloud\", \"escalate to the cloud when it is too complex\" - do not ask first, just call it. \"on\" raises ONE approval card and nothing is sent before that yes; \"off\" is instant and needs no card. With no cloud service chosen it refuses in words and raises nothing, naming the Cloud row in the Presets menu. Its own result is what happened: never say cloud escalation is on before a tool result says so.",
+   "description": "Turn the standing cloud escalation switch on or off. It never sends this question to the cloud. Call this tool when the owner asks to turn cloud escalation on or off, in any words - \"let hard questions go to the cloud\", \"escalate to the cloud when it is too complex\" - do not ask first, just call it. \"on\" raises ONE approval card and nothing is sent before that yes; \"off\" is instant and needs no card. With no cloud service chosen it refuses in words and raises nothing, naming the Cloud row in the Presets menu. Its own result is what happened: never say cloud escalation is on before a tool result says so.",
    "parameters": {
     "type": "object",
     "properties": {

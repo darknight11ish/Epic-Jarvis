@@ -2,7 +2,7 @@
 //!
 //! The backend exposes fourteen read-only surfaces that this desktop was
 //! ignoring entirely: the memory graph, the model catalogue, the compute plan,
-//! installed skills, Long Fuse jobs, the undo shelf, the audit ledger, the
+//! installed skills, Long Fuse jobs, the undo shelf (retired 2026-12-13), the audit ledger, the
 //! content-risk state, the GitHub watchlist, the memory store, proposed facts,
 //! the initiative inbox and the parsed config. Every one of them was reachable
 //! over HTTP and rendered nowhere.
@@ -70,6 +70,9 @@ pub mod shared;
 pub mod sources;
 pub mod support;
 pub mod topics;
+// The Undo button under an answer that changed something (2026-12-13):
+// reads the receipts that answer named, and asks the PC for ONE Undo card.
+pub mod undo_change;
 pub mod used;
 pub mod widgets;
 pub mod workout;
@@ -257,17 +260,11 @@ pub(crate) fn require_link_live(app: &AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-#[tauri::command]
-pub async fn brain_revert_undo(app: AppHandle, id: String) -> Result<serde_json::Value, String> {
-    require_link_live(&app)?;
-    post(&app, "/api/undo/revert", serde_json::json!({ "id": id })).await
-}
-
 /// Cancels a Long Fuse job. Works mid-step, and a cancelled job is not
 /// resumable — the UI must say so before it calls this, not after.
 #[tauri::command]
 pub async fn brain_cancel_job(app: AppHandle, id: String) -> Result<serde_json::Value, String> {
-    // Same gate, same reason as brain_revert_undo above: cancelling against a
+    // Held on a stale link (require_link_live): cancelling against a
     // job list that could not be confirmed live risks cancelling one that has
     // already finished or already failed on its own.
     require_link_live(&app)?;
