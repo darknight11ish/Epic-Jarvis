@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "source": "contract/feature-controls.json",
-  "source_sha256": "a05a3cca3250eefcca1cc3cc8284d8e77174eff1cf44bc08310ee248acb97362",
-  "feature_count": 186,
+  "source_sha256": "a9c9eae3f2c999acb9082ca1cba9509f710d04b145f0f1f30885d8a7b1d3b4a7",
+  "feature_count": 187,
   "label_order": [
     "Switchable / Adjustable (Typed & Settings)",
     "Settings-Only (By Design — Security Boundary)",
@@ -656,6 +656,22 @@
       "where_desktop": "learning",
       "where_phone": "All features and abilities",
       "note": "Both learning switches have the Learning card on both apps since 2026-10-28; the Brain's Memory tab keeps the fuller panel and every saved fact.",
+      "not_a_control": true
+    },
+    {
+      "id": "smart-memory",
+      "title": "Smart memory",
+      "group": "Memory",
+      "surface": "both",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "status": "enforced",
+      "label_note": "",
+      "example": "turn on quieter recall",
+      "example_ok": true,
+      "where": "desktop Settings: Learning, Smart memory; phone: Settings, Learning, Smart memory",
+      "where_desktop": "Learning, Smart memory",
+      "where_phone": "Settings, Learning, Smart memory",
+      "note": "",
       "not_a_control": true
     },
     {

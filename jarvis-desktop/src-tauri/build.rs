@@ -653,6 +653,11 @@ fn main() {
             // bulleted), opens no way out of the PC and takes no action.
             "get_answer_style",
             "set_answer_style",
+            // Smart memory's five switches (2026-12-13; jarvis_smart_memory.py,
+            // GET/POST /api/memory/smart). ONE cardless read and ONE cardless
+            // write of one yes/no value for Settings; no switch removes a fact.
+            "get_smart_memory",
+            "set_smart_memory",
             // The "teach me" choices (2026-12-09; jarvis_tutor_prefs.py,
             // GET/POST /api/tutor-settings): piece size, hints before the answer
             // and depth. ONE cardless read and ONE cardless write for Settings;

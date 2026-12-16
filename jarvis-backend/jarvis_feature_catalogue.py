@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 186 rows from features/features.json.
+The owner's feature list, as data: 187 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 4b48c276a74e2c9d6414c3c08bfb6d055925d3a894ae9a625b95bebc2716bb61); the apps' Features pages read their own
+`features/features.json` (sha256 e81f5d411261cf03c0e66e2dfe82d33cd7e1ed573c6ab748eddec13670ee880a); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "4b48c276a74e2c9d6414c3c08bfb6d055925d3a894ae9a625b95bebc2716bb61"
+SOURCE_SHA256 = "e81f5d411261cf03c0e66e2dfe82d33cd7e1ed573c6ab748eddec13670ee880a"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -486,6 +486,18 @@ FEATURES = (
         "limit": "Everyday facts are learned automatically by default.",
         "surface": "both",
         "covers": ["brain.memory.learning", "memory", "money-and-health", "settings.learning"],
+    },
+    {
+        "id": "smart-memory",
+        "group": "Memory",
+        "title": "Smart memory",
+        "what": "Keeps memory about you, not about what you asked. A passing question like \"what is 2+2?\" is never saved as a fact. The nightly tidy can ask about old trivia, about facts Atlas never uses and about facts said twice, each as its own question for you to answer. Quieter recall lets a fact into an answer only when it really fits the question.",
+        "where": "PC: Settings, Learning, Smart memory. Phone: Settings, Learning, Smart memory. Five switches, one for each part. You can also say it, for example \"turn off skip passing questions\" or \"turn on quieter recall\".",
+        "asks": "No card for the switches either way. A tidy card asks before anything changes: accepting \"Worth keeping?\" forgets the fact, accepting \"Still worth keeping?\" ends it today, and denying either changes nothing.",
+        "limit": "Nothing is removed without your tap. Facts you asked Atlas to remember, pinned facts and sensitive facts are never offered. Quieter recall is off by default and needs the PC's reranker files; until they are there it changes nothing. \"Ask about facts said twice\" follows the settings file until you flip it.",
+        "surface": "both",
+        "aliases": ["smart memory", "memory management", "smart memory switches", "stop remembering my questions"],
+        "covers": ["settings.learning"],
     },
     {
         "id": "wiki",
