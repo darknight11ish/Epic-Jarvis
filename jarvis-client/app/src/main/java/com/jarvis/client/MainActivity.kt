@@ -55,6 +55,7 @@ import androidx.lifecycle.lifecycleScope
 import com.jarvis.client.data.CheckMethod
 import com.jarvis.client.data.CheckOutcome
 import com.jarvis.client.data.FloatingAvatarMode
+import com.jarvis.client.data.FloatingIconSize
 import com.jarvis.client.data.LockSession
 import com.jarvis.client.data.NothingToBackUpException
 import com.jarvis.client.data.PipLayout
@@ -2291,6 +2292,37 @@ class MainActivity : FragmentActivity() {
                         on -> settings.setFloatingAvatar(FloatingAvatarMode.BUBBLE)
                         now == FloatingAvatarMode.OFF -> JarvisRuntime.setNotice(already)
                         else -> settings.setFloatingAvatar(FloatingAvatarMode.OFF)
+                    }
+                }
+                // The Overlay's small floating icon (2026-12-16). Turning it on
+                // needs Android's "draw over other apps" once; without it the
+                // setting is still saved, and the notice says where to allow it.
+                "floating_icon" -> {
+                    val now = settings.floatingAvatar.value
+                    when {
+                        on && now == FloatingAvatarMode.OVERLAY &&
+                            Settings.canDrawOverlays(this@MainActivity) -> JarvisRuntime.setNotice(already)
+                        on -> {
+                            settings.setFloatingAvatar(FloatingAvatarMode.OVERLAY)
+                            if (!Settings.canDrawOverlays(this@MainActivity)) {
+                                JarvisRuntime.setNotice(com.jarvis.client.net.AppSettingRoute.FLOATING_ICON_NEEDS_OVERLAY)
+                            }
+                        }
+                        now != FloatingAvatarMode.OVERLAY -> JarvisRuntime.setNotice(already)
+                        else -> settings.setFloatingAvatar(FloatingAvatarMode.OFF)
+                    }
+                }
+                "floating_size" -> {
+                    val now = settings.floatingIconSize.value
+                    val want = FloatingIconSize.forChat(change.value, now)
+                    when {
+                        want == null || want == now -> JarvisRuntime.setNotice(already)
+                        else -> {
+                            settings.setFloatingIconSize(want)
+                            if (settings.floatingAvatar.value != FloatingAvatarMode.OVERLAY) {
+                                JarvisRuntime.setNotice(com.jarvis.client.net.AppSettingRoute.FLOATING_SIZE_SAVED_ONLY)
+                            }
+                        }
                     }
                 }
                 "pip" -> {

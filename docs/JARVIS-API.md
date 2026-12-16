@@ -13603,6 +13603,21 @@ principle. `AvatarOverlayService.start`/`stop` never restart themselves
 `MainActivity`'s effect is what starts it again the next time the app is
 opened while the setting and the permission both still say yes.
 
+**Size and motion (2026-12-16, the owner's pick "a small animated icon you
+can resize in chat").** The icon is one of four sizes (`FloatingIconSize`:
+Small 40 dp, Medium 56 dp - the size it always was and the default - Large
+72 dp, Extra large 88 dp), picked under Overlay in Settings or by chat ("make
+the floating icon smaller", "set the floating icon size to large"), and
+`AvatarOverlayService` resizes its window in place. It breathes slowly while
+this phone listens and pulses while it heard you or Atlas is working
+(`floatingMotion`); it only shrinks a little from full size so nothing clips,
+and it stays still when "Animated icon" is off or Android's own "Remove
+animations" is on. "Turn on the small floating icon" by chat sets Overlay; if
+Android has not allowed "draw over other apps" yet, the setting is saved and a
+notice says where to allow it. The same `floating_size` words resize the
+desktop's floating face (`app-settings-route.js`, its four sizes in
+`windows.rs`), so one phrase means the same step on both apps.
+
 ### 56.4 "Open a chat"
 
 Recognising the phrase is NOT a second speech-to-text path (CLAUDE.md: "a
