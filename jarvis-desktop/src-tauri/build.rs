@@ -251,7 +251,6 @@ fn main() {
             // The Brain. One fan-out read over a fixed allowlist, then one
             // command per power it can exercise.
             "brain_read",
-            "brain_revert_undo",
             "brain_cancel_job",
             // Long Fuse's two writes (2026-10-30, jobs-routes.patch): create
             // ONE job from the owner's words, and answer ONE parked grant.
@@ -1163,6 +1162,15 @@ fn main() {
             // are hidden. The tidy itself is an ordinary approval card.
             "inbox_tidy_read",
             "inbox_tidy_undo",
+            // The Undo button under an answer that changed something
+            // (jarvis_receipts.py; JARVIS-API section 132; the owner's pick
+            // of 2026-12-13): read whether the receipts the answer named can
+            // still be undone (a read; the PC is not asked while the words
+            // are hidden), and ask the PC for its ONE undo_action approval
+            // card - held on a stale link and while the words are hidden.
+            // It approves nothing.
+            "undo_change_read",
+            "undo_change_undo",
             // The picture of a filled-in web form, shown on the "Jarvis wants
             // to submit this form" card in the Jarvis bar (docs/FORM-REVIEW-
             // DESIGN.md, 2026-09-30). A read; nothing when App lock is on.

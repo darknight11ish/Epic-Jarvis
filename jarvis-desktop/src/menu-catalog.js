@@ -2622,24 +2622,6 @@ export const MENUS = [
     ]
   },
   {
-    "id": "brain.work.undo",
-    "title": "Undo shelf",
-    "about": "Changes you can still undo.",
-    "apps": [
-      "desktop",
-      "phone"
-    ],
-    "area": "brain",
-    "view": "work",
-    "kind": "card",
-    "group": null,
-    "parent": "brain.tab.work",
-    "hide": false,
-    "collapse": true,
-    "why": "Undo is a safety net; hiding it could strand a 10-minute Undo.",
-    "names": []
-  },
-  {
     "id": "brain.work.activity",
     "title": "Activity",
     "about": "What Jarvis did lately.",
@@ -3092,7 +3074,6 @@ export const NEVER_HIDE = [
   "brain.memory.waiting",
   "brain.history.tags",
   "brain.work.coming-up",
-  "brain.work.undo",
   "brain.work.activity",
   "brain.now.budget",
   "brain.trust.rush-latch",
@@ -3402,7 +3383,6 @@ export const ALIASES = {
   "tutorial": "brain.model.tutorials",
   "tutorials": "brain.tab.tutorials",
   "tutorials and the faq": "brain.tab.tutorials",
-  "undo shelf": "brain.work.undo",
   "update": "settings.updates",
   "updates": "settings.updates",
   "voice": "settings.voice",

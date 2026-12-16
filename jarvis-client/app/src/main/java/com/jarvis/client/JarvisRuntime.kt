@@ -24,7 +24,6 @@ import com.jarvis.client.net.GateHistoryItem
 import com.jarvis.client.net.JobRecord
 import com.jarvis.client.net.ModelsInfo
 import com.jarvis.client.net.SseEvent
-import com.jarvis.client.net.UndoEntry
 import com.jarvis.client.net.EventStream
 import com.jarvis.client.net.ChatSession
 import com.jarvis.client.net.JarvisApi
@@ -202,7 +201,6 @@ data class ModelRequest(
  */
 data class InboxRead(
     val digest: SectionRead = SectionRead.Reading,
-    val undo: SectionRead = SectionRead.Reading,
     val jobs: SectionRead = SectionRead.Reading,
     /**
      * "Past approvals" - the decided cards ([pastApprovals]). Its own key:
@@ -1320,9 +1318,6 @@ object JarvisRuntime {
     private val _digest = MutableStateFlow<List<DigestItem>>(emptyList())
     val digest: StateFlow<List<DigestItem>> = _digest.asStateFlow()
 
-    private val _undo = MutableStateFlow<List<UndoEntry>>(emptyList())
-    val undo: StateFlow<List<UndoEntry>> = _undo.asStateFlow()
-
     private val _inboxRead = MutableStateFlow(InboxRead())
 
     /** Whether each Inbox list has been read, failed, or is not on this backend. */
@@ -1361,8 +1356,8 @@ object JarvisRuntime {
      * Routes whose subsystem answered "not running here".
      *
      * Distinct from "empty", and the difference is the whole reason it exists:
-     * an inbox with no undo shelf because the undo module is off, and an inbox
-     * with an empty undo shelf, look identical and mean opposite things.
+     * an inbox with no job list because the jobs module is off, and an inbox
+     * with an empty job list, look identical and mean opposite things.
      */
     val absent: StateFlow<Set<String>> = _absent.asStateFlow()
 
@@ -5897,7 +5892,6 @@ object JarvisRuntime {
                     }
                 }
             val digest = note("digest", api.digest()) { _digest.value = it }
-            val undo = note("undo", api.undo()) { _undo.value = it }
             val jobs = note("jobs", api.jobs()) { _jobs.value = it }
             // "Activity" (past approvals): read alongside the other three,
             // never merged with them and never with `pending` - it has its
@@ -5912,7 +5906,6 @@ object JarvisRuntime {
             _inboxRead.update {
                 it.copy(
                     digest = digest,
-                    undo = undo,
                     jobs = jobs,
                     activity = activity,
                     fetchedAtMs = System.currentTimeMillis(),
@@ -5934,9 +5927,8 @@ object JarvisRuntime {
      * [com.jarvis.client.ui.screens.ApprovalsScreen]): the history half
      * of `/api/pending`, and nothing else.
      *
-     * [refreshInbox] reads the same rows, but alongside the brief, the undo shelf
-     * and the job list. The screen shows none of those three, so opening it used
-     * to mean three reads whose answers were thrown away - and a phone owner on a
+     * [refreshInbox] reads the same rows, but alongside the brief and the job
+     * list. The screen shows neither, so opening it used to mean extra reads whose answers were thrown away - and a phone owner on a
      * mesh link pays for every one of them. This reads the one list.
      *
      * The same read the Inbox makes, into the same place: [pastApprovals] and the
@@ -6187,48 +6179,11 @@ object JarvisRuntime {
         return result
     }
 
-    suspend fun revert(entry: UndoEntry): ApiResult<Unit> {
-        actionBlocker()?.let {
-            _notice.value = it
-            return ApiResult.Failed(ApiError.Unreachable(it))
-        }
-        val result = api.revert(entry.id)
-        when (result) {
-            is ApiResult.Ok -> refreshInbox()
-            is ApiResult.Failed -> _notice.value = describe(result.error)
-        }
-        return result
-    }
-
-    /**
-     * Stops a message still inside its send window - `/api/holds/cancel`.
-     * Always the safe direction (it only stops something), so no approval
-     * card; still held while the link is stale, like every other write here.
-     * A 409 means it already went, and there is no unsend - said as that,
-     * not as "already handled elsewhere".
-     */
-    suspend fun cancelHold(entry: UndoEntry): ApiResult<Unit> {
-        actionBlocker()?.let {
-            _notice.value = it
-            return ApiResult.Failed(ApiError.Unreachable(it))
-        }
-        val handle = entry.holdHandle
-            ?: return ApiResult.Failed(ApiError.Malformed("not a held message"))
-        val result = api.cancelHold(handle)
-        when (result) {
-            is ApiResult.Ok -> {
-                _notice.value = "Stopped before it went."
-                refreshInbox()
-            }
-            is ApiResult.Failed -> _notice.value =
-                if (result.error == ApiError.AlreadyHandled) {
-                    "That one has already gone - there is no unsend."
-                } else {
-                    describe(result.error)
-                }
-        }
-        return result
-    }
+    // The Inbox's undo shelf (`/api/undo`, with its revert and its held-message
+    // stop) was retired on 2026-12-13: it read a list nothing on the PC filled.
+    // Undo now sits under the answer that made the change - see
+    // [undoChangeRead] and [undoChangeUndo]. Stopping a held message by its
+    // handle is still [cancelHold].
 
     /**
      * Switch the desktop to Active, Quiet or Standby (`backend/power-mode.patch`).
@@ -6866,9 +6821,11 @@ object JarvisRuntime {
                     break
                 }
                 follow.answered()
-                val settled = com.jarvis.client.net.NoteCapture.settledText(
-                    (next as ApiResult.Ok).value,
-                ) ?: continue
+                val job = (next as ApiResult.Ok).value
+                val settled = com.jarvis.client.net.NoteCapture.settledText(job) ?: continue
+                // A note filed after a later yes names its receipt here: offer
+                // Undo under the same answer (only if it is still on screen).
+                com.jarvis.client.net.UndoChange.idFromJob(job)?.let { chat.offerUndo(waiting, it) }
                 chat.settleAnswer(question, waiting, settled)
                 break
             }
@@ -13302,6 +13259,44 @@ object JarvisRuntime {
         }
     }
 
+    // ------------------------------------------------ undo a change ----
+    // docs/JARVIS-API.md section 132: an answer names the changes it made
+    // (route key `undo`, the `: jarvis-undo` stream line, or a filed note's
+    // `receipt`), and the answer shows Undo for each one still undoable. See
+    // [com.jarvis.client.net.UndoChange] and ui/screens/UndoChangePlate.kt.
+
+    /**
+     * Reads the named receipts. A read; never held on a stale link, but
+     * while "Hide memory lists and chat history" is on it asks nothing and
+     * says the rows are hidden (the PC withholds them then anyway).
+     */
+    suspend fun undoChangeRead(ids: List<String>): com.jarvis.client.net.UndoChange.Read {
+        if (privateListsHidden) return com.jarvis.client.net.UndoChange.Read(available = true, hidden = true)
+        val path = com.jarvis.client.net.UndoChange.readPath(ids)
+            ?: return com.jarvis.client.net.UndoChange.Read(available = false)
+        return when (val r = api.receiptsCall(path, post = false)) {
+            is ApiResult.Ok -> com.jarvis.client.net.UndoChange.parseRead(r.value)
+            is ApiResult.Failed -> com.jarvis.client.net.UndoChange.Read(available = false)
+        }
+    }
+
+    /**
+     * Asks the PC to undo one change - `POST /api/receipts/<id>/undo`. The PC
+     * raises its own approval card (`undo_action`) and nothing changes until
+     * the owner says yes there; this never answers that card. Held while the
+     * link is stale (rule 4) and while the lists are hidden.
+     */
+    suspend fun undoChangeUndo(id: String): com.jarvis.client.net.UndoChange.Press {
+        val uc = com.jarvis.client.net.UndoChange
+        if (actionBlocker() != null) return com.jarvis.client.net.UndoChange.Press(false, uc.w("stale"), true)
+        if (privateListsHidden) return com.jarvis.client.net.UndoChange.Press(false, uc.w("locked"), true)
+        val path = uc.undoPath(id) ?: return com.jarvis.client.net.UndoChange.Press(false, uc.w("gone"), false)
+        return when (val r = api.receiptsCall(path, post = true)) {
+            is ApiResult.Ok -> uc.pressFor(r.value)
+            is ApiResult.Failed -> com.jarvis.client.net.UndoChange.Press(false, "Not asked. " + describe(r.error), true)
+        }
+    }
+
     // ---------------------------------------------------- chat history ----
     // docs/JARVIS-API.md section 18 (2026-09-24) - see
     // [com.jarvis.client.net.ChatLog] and ui/screens/HistoryScreen.kt. The
@@ -14328,7 +14323,7 @@ object JarvisRuntime {
      * a dozing radio would flap the indicator for no reason.
      */
     /** The keys refreshInbox owns; it must not touch the rest of the set. */
-    private val INBOX_KEYS = setOf("digest", "undo", "jobs", INBOX_ACTIVITY_KEY)
+    private val INBOX_KEYS = setOf("digest", "jobs", INBOX_ACTIVITY_KEY)
 
     /** How often the coalesced resume point may reach SharedPreferences. */
     private const val RESUME_WRITE_GAP_MS = 2_000L

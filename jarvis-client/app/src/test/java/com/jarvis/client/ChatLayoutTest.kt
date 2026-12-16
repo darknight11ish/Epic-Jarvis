@@ -169,7 +169,7 @@ class ChatLayoutTest {
         val third = history.undo(second.layout)
         assertFalse("only the newest two can be taken back", third.ok)
         assertNotEquals(started, second.layout)
-        val another = ChatLayout.apply(second.layout, cmd("hide", "brain.work.undo")).layout
+        val another = ChatLayout.apply(second.layout, cmd("hide", "brain.work.focus")).layout
         history.record(second.layout, another)
         assertFalse("a new change clears redo", history.redo(another).ok)
     }

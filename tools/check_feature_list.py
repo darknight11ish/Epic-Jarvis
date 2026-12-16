@@ -351,7 +351,6 @@ INTERNAL = {
     "memory_fault": "the learning-fault banner's own read; drawn at the top of 'memory-waiting'",
     "content_risk": "the scanner's own read; its results are drawn in the Trust tab 'trust' names",
     "status": "the connection and model status read; the 'connection' entry names the line it feeds",
-    "undo": "the undo shelf's own read; the 'undo' entry names the pane",
     "watch": "the GitHub watchlist's own read; 'github-watchlist' names the feature",
     "watch_report": "the GitHub watchlist's read-only peek; 'github-watchlist' names the feature",
     # 2026-10-23, #749: the phone's "All features and abilities" row is the

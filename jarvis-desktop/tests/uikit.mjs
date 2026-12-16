@@ -1756,7 +1756,6 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           case "brain_watch_add":
           case "brain_watch_remove":
           case "brain_watch_seen":
-          case "brain_revert_undo":
           case "brain_cancel_job":
           // Long Fuse's way in and out (2026-10-30): start one job, answer one
           // parked grant. Both are ordinary writes from this UI's point of
