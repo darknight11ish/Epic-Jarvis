@@ -1,0 +1,1 @@
+- **The audit's event-name check knows the quotes event.** Quote notifications (from #2050) send a `quotes` event that the phone reads; the check now lists it as sent by the backend, so the audit no longer fails on every pull request.
