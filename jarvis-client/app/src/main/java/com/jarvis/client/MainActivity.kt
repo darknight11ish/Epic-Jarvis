@@ -3831,6 +3831,14 @@ class MainActivity : FragmentActivity() {
                             // "Jarvis Calendar" (the owner's ask of 2026-10-29):
                             // the row beside Coming up opens the calendar screen.
                             onOpenCalendar = { nav.go(Screen.CALENDAR) },
+                            // "Benchmark choices" (2026-12-16): the sentence
+                            // goes in the chat box and Home opens, the same as
+                            // Reminders' "Help with this". Nothing is sent.
+                            onBenchInChat = { words ->
+                                draftPasted = false
+                                draft = words
+                                nav.resetTo(Screen.HOME)
+                            },
                         )
                     }
 

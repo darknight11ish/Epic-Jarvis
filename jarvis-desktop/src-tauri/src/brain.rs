@@ -1064,6 +1064,42 @@ pub async fn brain_model_recommend(
     post_with(&app, path, body, budget).await
 }
 
+/// The benchmark choices box (2026-12-16; the owner: "Add to the PR now"):
+/// opens the chat window and puts ONE benchmark sentence in its box, for the
+/// owner to read and send. It sends nothing, starts nothing and raises no card;
+/// the PC's own chat door checks every size when the owner sends it. The page
+/// builds the sentence from fixed words (src/bench-choices.js), so anything
+/// else is refused here rather than put in front of the owner as if the box
+/// had written it.
+#[tauri::command]
+pub fn brain_bench_in_chat(app: AppHandle, text: String) -> Result<(), String> {
+    use tauri::Emitter;
+    let words = bench_chat_words(&text)?;
+    crate::windows::show_hud(&app)?;
+    app.emit_to(crate::HUD_LABEL, crate::events::PREFILL_CHAT, words)
+        .map_err(|e| format!("could not put that in the chat box: {e}"))
+}
+
+/// The longest sentence the box can build, with room to spare.
+const BENCH_CHAT_MAX_CHARS: usize = 200;
+
+/// A benchmark sentence as the choices box builds it, or why not.
+fn bench_chat_words(text: &str) -> Result<String, String> {
+    let t = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let plain = t
+        .chars()
+        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, ' ' | ',' | '-'));
+    if t.is_empty()
+        || t.chars().count() > BENCH_CHAT_MAX_CHARS
+        || !plain
+        || !t.starts_with("run the ")
+        || !t.contains(" suite")
+    {
+        return Err("that is not a benchmark the choices box builds".to_string());
+    }
+    Ok(t)
+}
+
 /// What one advisor action sends, checked before a request is built: the exact
 /// route, the body, and the wait. Pure, so the contract can be asserted without
 /// a window, a Tauri app or a network.
@@ -1251,6 +1287,33 @@ async fn post_with(
     }
     Ok(serde_json::from_str(&text)
         .unwrap_or_else(|_| serde_json::json!({ "ok": true, "status": status.as_u16() })))
+}
+
+#[cfg(test)]
+mod bench_chat_tests {
+    use super::*;
+
+    /// Every sentence the choices box can build, from the shared table, is
+    /// accepted as it is; anything else is refused.
+    #[test]
+    fn the_box_sentences_pass_and_nothing_else_does() {
+        let doc: serde_json::Value =
+            serde_json::from_str(include_str!("../../../contract/bench-choices.json")).unwrap();
+        for case in doc["cases"].as_array().unwrap() {
+            let s = case["sentence"].as_str().unwrap();
+            assert_eq!(bench_chat_words(s).unwrap(), s);
+        }
+        for bad in [
+            "",
+            "delete my files",
+            "run the suite; then email everyone",
+            "Run the coding suite",
+            "run the coding suite and send https://x.y",
+        ] {
+            assert!(bench_chat_words(bad).is_err(), "{bad} was accepted");
+        }
+        assert!(bench_chat_words(&format!("run the {} suite", "a".repeat(300))).is_err());
+    }
 }
 
 #[cfg(test)]
