@@ -105,6 +105,18 @@ object Manner {
         val builtin: Boolean = true,
     )
 
+    /**
+     * One personal touch (2026-12-12), e.g. "Match my style": the PC's own id,
+     * title, detail line and whether it is on. The PC sends the list, so a new
+     * touch shows here with no app change.
+     */
+    data class Touch(
+        val id: String,
+        val title: String,
+        val detail: String,
+        val on: Boolean,
+    )
+
     data class View(
         val manner: String,
         val title: String,
@@ -122,6 +134,8 @@ object Manner {
         val personalities: List<Personality> = emptyList(),
         /** The preset the PC is really using; "" when the answer names none. */
         val personality: String = "",
+        /** The PC's personal touches, in its order; empty on an older PC. */
+        val touches: List<Touch> = emptyList(),
     ) {
         /** True when the PC answered with its personality list (the new shape). */
         val hasPersonalities: Boolean get() = personalities.isNotEmpty()
@@ -178,7 +192,35 @@ object Manner {
             humorDetail = body.text("humor_detail") ?: HUMOR_DETAIL,
             personalities = personalities,
             personality = personality,
+            touches = parseTouches(body["touches"] as? JsonArray),
         )
+    }
+
+    private val TOUCH_ID = Regex("^[a-z_]{1,40}$")
+
+    /** The touch rows, keeping only well-formed ones (an id and a title). */
+    fun parseTouches(rows: JsonArray?): List<Touch> = rows.orEmpty().mapNotNull { row ->
+        val o = row as? JsonObject ?: return@mapNotNull null
+        val id = o.text("id")?.takeIf { TOUCH_ID.matches(it) } ?: return@mapNotNull null
+        Touch(
+            id = id,
+            title = o.text("title") ?: return@mapNotNull null,
+            detail = o.text("detail").orEmpty(),
+            on = (o["on"] as? JsonPrimitive)?.booleanOrNull ?: false,
+        )
+    }
+
+    /** One touch on or off, at once, never asking first - the SAME route, so
+     * it never resets another setting. Null for an id that is not a touch id. */
+    fun touchBody(id: String, on: Boolean): String? =
+        id.takeIf { TOUCH_ID.matches(it) }
+            ?.let { JsonObject(mapOf(it to JsonPrimitive(on))).toString() }
+
+    /** What to say after changing a touch: the PC's sentence, else "Done." */
+    fun touchReplyLine(result: ApiResult<JsonObject>): String = when (result) {
+        is ApiResult.Ok -> result.value.text("said") ?: result.value.text("error") ?: "Done."
+        is ApiResult.Failed ->
+            if (missing(result.error)) MISSING else PlainErrors.forApiError(result.error).text
     }
 
     /** A read that failed because this PC has no manner setting. */
