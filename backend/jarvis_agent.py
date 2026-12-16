@@ -21391,6 +21391,42 @@ def warm_after_learning(*, learner: Optional[Callable[[], tuple]] = None,
         return {"state": "failed", "why": type(exc).__name__}
 
 
+#: The stream line that names one receipt this answer made (2026-12-13) -
+#: jarvis_receipts.STREAM_MARK, kept here too so a backend without that module
+#: still imports this one.
+_UNDO_MARK = ": jarvis-undo "
+
+
+def _undo_watch_begin():
+    """Open this answer's receipt bag (jarvis_receipts.watch_begin), or None."""
+    try:
+        import jarvis_receipts
+        return jarvis_receipts.watch_begin()
+    except Exception:                                      # noqa: BLE001
+        return None
+
+
+def _undo_watch_end(bag) -> None:
+    if bag is None:
+        return
+    try:
+        import jarvis_receipts
+        jarvis_receipts.watch_end(bag)
+    except Exception:                                      # noqa: BLE001
+        pass
+
+
+def _undo_offers(bag) -> list:
+    """The ids in the bag that can still be undone now; [] on any trouble."""
+    if not bag:
+        return []
+    try:
+        import jarvis_receipts
+        return list(jarvis_receipts.offers(list(bag)))
+    except Exception:                                      # noqa: BLE001
+        return []
+
+
 @_counted_turn
 def run_local_turn(messages: list, model: str, *, ollama_url: str,
                    stream_out: Callable[[bytes], None],
@@ -22455,6 +22491,10 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # faces go neutral before it; an ordinary question ends an earlier
     # crisis answer's moment. Ended in the `finally` below.
     serious_moment("begin" if watch.crisis else "calm")
+    # The Undo button under this answer (2026-12-13): every receipt a tool
+    # records on this thread from here on is this answer's (jarvis_receipts.
+    # watch_begin). Closed in the `finally` below; None without the module.
+    undo_bag = _undo_watch_begin()
     try:
         # Security audit H1: nothing is sent to a "local" model that is not on
         # this PC - the everyday model, or the second card's lane if one was
@@ -22996,7 +23036,14 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 announce(dropped)
             except Exception:
                 pass
+        # The receipts this answer made that can still be put back, ids only:
+        # one `: jarvis-undo <id>` line each before the end (an SSE comment,
+        # skipped by an app that does not know it), or `jarvis_undo` in a
+        # whole body. The apps draw an Undo button for each (2026-12-13).
+        undo_ids = _undo_offers(undo_bag)
         if out.sse:
+            for _rid in undo_ids:
+                out.send((_UNDO_MARK + _rid + "\n\n").encode("utf-8"))
             if last is not None and (last.ended or last.finish):
                 out.send(_sse(_chunk(cid, created, cur["model"], {}, finish or "stop")))
                 out.send(_sse("[DONE]"))
@@ -23010,6 +23057,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             }
             if watch.spending_id:
                 body_out["jarvis_table"] = watch.spending_id   # GET /api/chat/table?id=
+            if undo_ids:
+                body_out["jarvis_undo"] = undo_ids             # POST /api/receipts/<id>/undo
             out.send(json.dumps(body_out, ensure_ascii=False,
                                 separators=(",", ":")).encode("utf-8") + b"\n")
     except ClientGone:
@@ -23032,6 +23081,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         else:
             fail(str(exc))
     finally:
+        _undo_watch_end(undo_bag)
         if sa is not None:
             try:
                 sa.end_turn()

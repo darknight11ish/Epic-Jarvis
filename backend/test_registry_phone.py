@@ -92,7 +92,9 @@ def t_the_real_registries_pass_and_are_read_at_all():
     check("the phone's own menu reads were really found",
           len(C.phone_menu_reads()) >= 40, len(C.phone_menu_reads()))
     check("every menu the audit corrected is recorded as one the phone has",
-          len(C.PHONE_HAS) == 8, sorted(C.PHONE_HAS))
+          # 7: of the audit's eight, `brain.work.undo` was retired with the
+          # Undo shelf itself (2026-12-13).
+          len(C.PHONE_HAS) == 7, sorted(C.PHONE_HAS))
     check("the phone's own PC_ONLY list was really read",
           "shortcuts" in C.open_place_pc_only(), sorted(C.open_place_pc_only()))
 
@@ -185,10 +187,10 @@ def t_a_phone_has_it_correction_that_has_gone_stale_fails():
     check("a PHONE_HAS correction whose phone code moved or went is reported",
           any("SomethingThatWasRenamed" in line for line in got), got)
     # And the finding itself: still marked desktop-only while the phone has it.
-    with patched(PHONE_HAS={"brain.work.undo": (
-            "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/InboxScreen.kt",
-            '"UNDO SHELF"')},
-            desktop_only_ids=lambda: ["brain.work.undo"]):
+    with patched(PHONE_HAS={"brain.work.activity": (
+            "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/ApprovalsScreen.kt",
+            "fun ApprovalsScreen(")},
+            desktop_only_ids=lambda: ["brain.work.activity"]):
         got = errors()
     check("an id the phone has and the registry still calls desktop-only is reported",
           any("under-report the phone again" in line for line in got), got)
