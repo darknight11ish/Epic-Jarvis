@@ -1528,6 +1528,9 @@ class _Owners:
             "chat_history_exchanges": 30,
             # ... and the one total cap on remembered text, another row.
             "memory_total_chars": 6000,
+            # 2026-12-13: where "open Spotify" opens from Live on the phone
+            # (the owner's pick 5A). Stored by jarvis_live's own one writer.
+            "live_phone_open_apps": "phone",
         }
         self.calls = []
         self._saved = {}
@@ -1659,6 +1662,15 @@ class _Owners:
         self.state["todo_carryover"] = str(mode)
         return str(mode)
 
+    def _set_open_apps(self, value):
+        self.calls.append(("live_phone_open_apps", value))
+        value = str(value or "").strip().lower()
+        if value not in ("phone", "pc"):
+            return {"ok": False, "error": "say phone or PC"}
+        changed = value != self.state["live_phone_open_apps"]
+        self.state["live_phone_open_apps"] = value
+        return {"ok": True, "changed": changed, "on": value, "message": "Done."}
+
     def _todo_get(self):
         owner = self
 
@@ -1752,6 +1764,17 @@ class _Owners:
         vc = types.ModuleType("jarvis_voice")
         vc.settings = self._voice_settings
         out["jarvis_voice"] = vc
+
+        # Live's "where apps open" row (2026-12-13): the REAL jarvis_live with
+        # only its one reader and one writer stood in, so nothing else the
+        # turn reads from Live changes.
+        import jarvis_live as _real_live
+        lv = types.ModuleType("jarvis_live")
+        lv.__dict__.update({k: v for k, v in vars(_real_live).items()
+                            if not k.startswith("__")})
+        lv.open_apps_on = lambda: self.state["live_phone_open_apps"]
+        lv.set_open_apps_on = self._set_open_apps
+        out["jarvis_live"] = lv
 
         ve = types.ModuleType("jarvis_voice_enroll")
         ve.stage = self._voice_stage
