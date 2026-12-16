@@ -6351,6 +6351,9 @@ A `job`:
                                   both apps say "High priority" / "Low priority" under the item
                                   (2026-12-02; normal says nothing)
  "due_date": "YYYY-MM-DD",        a to-do's due day, only when set; both apps say "Due 7 Dec"
+ "note": "his reviews are honest", a to-do's reason, in the owner's own words, only when set
+                                  (2026-12-15, 21.9); both apps already draw `note` as the
+                                  line under a job
  "snoozed": true,                 a snoozed copy of something that went off (21.9)
  "lock_screen": "Jarvis: a reminder is due.",   the kind's words, never the job's
  "notify": false,                 only for a kind that tells nobody (the standby schedule)
@@ -6904,6 +6907,23 @@ twice on ONE list are one item.
   neither Add nor Clear list is offered.
 - The morning briefing's to-do part counts each named list as one line
   ("Shopping list: 2 items").
+- **A reason on an item** (added 2026-12-15). Any item may keep a short note,
+  the owner's own words for why it is there (up to 300 characters, one line).
+  Said or typed: "add MKBHD to the list of channels I like because his
+  reviews are honest" ("list of X" names the same list as "X list"),
+  "Veritasium is on my channels I like list because ..." (adds the note to an
+  item already there), "why is MKBHD on my channels I like list", "change the
+  note on MKBHD on my channels I like list to ...", "remove the note from MKBHD
+  on my channels I like list". Reading the list shows each note beside its
+  item. In the API: `{"kind": "todo", "text", "list"?, "note"?}` on
+  `POST /api/schedule/add`, and `{"do": "edit", "id", "note": "..."}` on
+  `POST /api/schedule/act` (`""` clears it; 409 on anything but a list item;
+  400 over 300 characters, never cut). The note's words are never written
+  to the audit log, every answer that quotes one is private, and Atlas
+  learns nothing from it. Both apps change it with that same `edit`: the
+  desktop's Coming up editor has a Note box, and the phone's Coming up rows
+  have a Note button (2026-12-16). While the private lists are hidden, both
+  apps blank a list item's note like its words.
 
 ### 21.8 The standby schedule - "sleep mode" (added 2026-09-25)
 
@@ -10246,7 +10266,7 @@ from the real `view()`. `tools/check_parity.py` records all three routes as
 |---|---|---|---|
 | `GET /api/asks_first` | - | 200 the page (32.2); 503 `{"available": false, "error"}` without `jarvis_asks_first.py` | Token + origin. A read: never held. `can_loosen` is true only for a request from this PC (`jarvis_owner_check.from_this_pc`: loopback, the PC's own addresses, or anything that cannot be placed). |
 | `POST /api/asks_first/tier` | `{"action", "ask": true}` | 200 `{"ok", "changed", "message", "view"}` | **Stricter**, from either app, at once, never a card, never held on a stale link: the action's line becomes `"ask"`. Also withdraws a waiting loosening card for the same action. |
-| `POST /api/asks_first/tier` | `{"action", "ask": false}` | **202** `{"ok", "waiting": true, "message", "view"}` while its card waits; 200 `changed: false` if it already goes ahead; **403** `{"error", "pc_only": true}` from any device but this PC; **403** for an action off the list; **409** "never" in the file, or another loosening card already waits; **503** the backend cannot ask Windows Hello itself (`owner-check.patch` not armed), or `loosen_what_asks_first` is not tier `ask` | **Looser**: the desktop only, held on a stale link. ONE approval card, action **`loosen_what_asks_first`** (32.3). Only a person's "approved" writes the line back to the shipped tier (32.4). |
+| `POST /api/asks_first/tier` | `{"action", "ask": false}` | **202** `{"ok", "waiting": true, "message", "view"}` while its card waits; 200 `changed: false` if it already goes ahead; **202** too from a paired phone since 2026-12-13 ("A phone may loosen with one card"): the same ONE card, approved with the phone's own fingerprint or PIN; **403** for an action off the list; **409** "never" in the file, or another loosening card already waits; **503** the backend cannot ask Windows Hello itself (`owner-check.patch` not armed), or `loosen_what_asks_first` is not tier `ask` | **Looser**: either app since 2026-12-13 ("A phone may loosen with one card"), held on a stale link. ONE approval card, action **`loosen_what_asks_first`** (32.3). Only a person's "approved" writes the line back to the shipped tier (32.4). |
 | `POST /api/asks_first/lights` | `{"enabled": bool}` | as the briefing's senders switch (section 22): OFF 200 at once; ON **202** while ONE card waits; 503 if `change_own_config` is not `ask` | Section 33. |
 
 ### 32.2 The page
@@ -11796,7 +11816,7 @@ editing on the phone): the phone reads the same list but `can_enable` is false.
 
 | Route | Body | Answers | Notes |
 |---|---|---|---|
-| `POST /api/asks_first/tools` | `{"tool", "enabled": true}` | **202** `{"ok", "waiting": true, "message", "tools"}` while its card waits; 200 `changed: false` if already offered; **403** `{"error", "pc_only": true}` from any device but this PC; **403** with the PC's own sentence naming the real switch for one of the four `not_switchable` tools, and "does not know that name" for an unknown one; **503** the backend cannot ask Windows Hello itself, or `enable_reading_tool` is not tier `ask` | **ON**: requested from the PC only, held on a stale link. ONE approval card, action **`enable_reading_tool`** (§43.2), and that card may be approved on the PC (Windows Hello) or on the phone (its own fingerprint or PIN); a phone with no approval key is refused with `no_approval_key` so it can offer to turn signing on. Only a person's "approved" adds the tool to `[tools].enabled`. **Since 2026-11-04 this accepts EVERY tool the AI model can be offered** (60), not just Tier A/B. |
+| `POST /api/asks_first/tools` | `{"tool", "enabled": true}` | **202** `{"ok", "waiting": true, "message", "tools"}` while its card waits; 200 `changed: false` if already offered; **202** from a paired phone too since 2026-12-13 ("A phone may loosen with one card"); **403** with the PC's own sentence naming the real switch for one of the four `not_switchable` tools, and "does not know that name" for an unknown one; **503** the backend cannot ask Windows Hello itself, or `enable_reading_tool` is not tier `ask` | **ON**: requested from either app since 2026-12-13 ("A phone may loosen with one card"), held on a stale link. ONE approval card, action **`enable_reading_tool`** (§43.2), and that card may be approved on the PC (Windows Hello) or on the phone (its own fingerprint or PIN); a phone with no approval key is refused with `no_approval_key` so it can offer to turn signing on. Only a person's "approved" adds the tool to `[tools].enabled`. **Since 2026-11-04 this accepts EVERY tool the AI model can be offered** (60), not just Tier A/B. |
 | (both) | **A row may name a legacy row id.** The row id and the tool name are the same now except `email_read` -> `email_check`; an old `"email_read"` entry in the file is read as `email_check` and removed when that switch is turned off (`jarvis_asks_first.TOOL_NAME`). | | |
 | `POST /api/asks_first/tools` | `{"tools": ["<name>", ...], "enabled": true}` | **202** `{"ok", "waiting": true, "count", "tools_named", "message", "tools"}`; 200 `changed: false` when every one is already offered; **400** for `"enabled": false`, an empty list or more than 60; **403** for any name this page cannot switch on (the WHOLE request is refused and nothing changes) or from any device but this PC; **503** as for one tool | **Several tools ON with ONE card** (the owner, 2026-12-01: "one windows hello can activate as many as I want"). PC only, held on a stale link (desktop command `set_tools_enabled_many`). Names already on are dropped; ONE `enable_reading_tool` card names every remaining tool by its plain label, and one Windows Hello (or the phone's own signed approval) writes them all to `[tools].enabled` in one change. It is one change approved once - like the GitHub group switch - not a bulk approval of separate cards. While it waits, every named row reads "waiting"; turning any one of them off withdraws the card. OFF stays per tool and instant. |
 | `POST /api/asks_first/tools` | `{"tool", "enabled": false}` | 200 `{"ok": true, "changed", "message", "tools"}` | **OFF**: at once, from either app, never held: it only narrows what the model may be offered. **Since D4 (the owner, 2026-11-04) this works for EVERY tool that is on**, including one enabled in `[tools].enabled` that has no in-app switch row, or a name this PC does not know at all (a drop-in module's own tool). The settings line is removed. For a name the PC does not know, the answer names `jarvis-framework.toml` so the owner can put it back by hand; for `run_data_script` it says the Data sandbox switch still offers it, and for the two grant tools that they ride with Web search - never "not offered any more", which would be false. An OFF for a name with no switch of its own that is **not** on changes nothing and keeps the old **403**. |
@@ -20613,15 +20633,35 @@ cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 
 
 It prints a new `jdk1...` key **once** and stores only its SHA-256; paste it
 into the web app's pairing sheet, which calls `POST /api/devices/web-session`
-and keeps the cookie. There is deliberately no route for this: a remote way
-to create credentials is exactly what the `pair_device` card gates, while
-this command runs only at a terminal on the PC, where the owner already
-controls Jarvis. `--kind` is display only (`phone`, `laptop` or `tablet`).
+and keeps the cookie. Until 2026-12-12 there was deliberately no route for
+this: a remote way to create credentials is exactly what the `pair_device`
+card gates, while this command runs only at a terminal on the PC, where the
+owner already controls Atlas. (The key button below is a route, but one the PC
+answers only from the PC itself.) `--kind` is display only (`phone`, `laptop` or `tablet`).
 **The shared-key cliff:** the moment any device holds its own key, the old
 shared HUD_TOKEN is refused from every other device (`shared_first_pair_only`
 above). Mint the browser's key instead of relying on the shared token for a
 tablet - a browser that only had `?token=` stops working after the first
 phone pairing, and this is the step that gives it its own key first.
+
+**The key button on the PC** (the owner's choice of 2026-12-12). Settings,
+Devices in Atlas Desktop on the PC has **Make a key**, which asks Windows
+Hello and then calls:
+
+- `POST /api/devices/mint` `{"name", "kind"}` (`kind` is `laptop` or
+  `tablet`; the button offers no `phone`, which pairs by QR code). 200
+  `{"ok": true, "device_id", "token"}`, the key handed over **once**, only its
+  SHA-256 written, audit line `devices.minted` with the id only. 403 from any
+  peer that is not this PC (`from_this_pc`), whatever key it holds; 403
+  `button_off` when the button is switched off; 400 with the owner's sentence
+  for a refused name or kind.
+- `POST /api/devices/mint-methods` `{"button": bool, "terminal": bool}`:
+  which ways may make a key. Also this PC only; the desktop asks Windows Hello
+  before sending it. 400 when it would switch both off. Saved in the device
+  list as `"mint": {...}` (absent means both on), and `GET /api/devices`
+  carries it as `mint`. With `terminal` off, `--add-device` prints where to
+  turn it back on and adds nothing - a preference, not a lock, because anyone
+  at this PC's terminal can already edit the device list.
 
 ### 90.6 Failing safe
 
@@ -38609,7 +38649,7 @@ The owner's own words of 2026-11-24: *"also add a full github mode that gives fu
 
 **Turning it on offers all twenty GitHub tools and lets a GitHub question reach the cloud; asked in chat, it also stops the fix loop asking once per file in that chat.** The per-file half is the chat door only: a conversation grant needs a conversation to be scoped to, so the Settings row turns the mode on without one and its card says so in its own words. Those are the eighteen GitHub tools and both local review gates §190.6 already lists (`jarvis_asks_first.GITHUB_TOOLS`); slice 1 adds no tool, and it makes no card disappear from the tool surface. What it changes is the card count of ONE loop: the fix loop's `github_fix_write` (§190.13) - the one write that is local and reversible, `("yes", "local", ...)` in `jarvis_gate.py` because it changes one file inside the throwaway scratch copy - stops asking once per file **in this conversation** and asks once for the conversation instead. That grant lives in memory, is keyed on the conversation, and **dies on any of four things**: saying "stop", starting a new chat, eight hours passing, or a restart. It covers `github_fix_write` and nothing else.
 
-**Turning it ON is one card, on the PC, with Windows Hello**, and it is refused `403 pc_only` from anywhere else - the phone included - because "less cards" changes what this PC asks, and only the PC may decide that. **Turning it OFF is instant, from either app, with no card**: taking an ability away never waits for a yes. Both apps send it through `POST /api/asks_first/tools` with `github_mode` as the tool id - the route and the body the group switch already uses (§190.6), so there is **no new route and no new Tauri command**. The PC answers with one `github_mode` object beside `github_group`, with **exactly four keys**: `on`, `can_enable`, `effect` and `where`. A PC older than it sends no object at all; neither app draws a row then, and neither invents a default.
+**Turning it ON is one card, with Windows Hello on the PC** - and, since 2026-12-13 ("A phone may loosen with one card"), a phone may ask for it too, the same one card approved with its own fingerprint or PIN; it was refused `403 pc_only` from a phone before. **Turning it OFF is instant, from either app, with no card**: taking an ability away never waits for a yes. Both apps send it through `POST /api/asks_first/tools` with `github_mode` as the tool id - the route and the body the group switch already uses (§190.6), so there is **no new route and no new Tauri command**. The PC answers with one `github_mode` object beside `github_group`, with **exactly four keys**: `on`, `can_enable`, `effect` and `where`. A PC older than it sends no object at all; neither app draws a row then, and neither invents a default.
 
 **What "less cards" does NOT remove, which is the whole of the safety case.** Merge, push, open a pull request, comment, re-run a workflow, create a repository, labels, edit a pull request, review a pull request and cancel or re-run a workflow **each keep their own approval card, unchanged, in both apps, whether the mode is on or off**. Nothing becomes `auto`; no `[autonomy.tiers]` row moves; every GitHub write stays in `jarvis_agent.NEEDS_A_PERSON`, so a loosened tier still cannot run one with nobody asked. **And CLAUDE.md's first rule is untouched:** email, files, credentials, pictures and stored memory still never leave this PC, in GitHub mode or out of it - the mode's cloud door cannot carry any of them, because the gates that refuse those turns run before it (§190.4).
 
@@ -39204,7 +39244,7 @@ dimension explicitly:
    would otherwise skip it (a "small" card).
 3. **The second yes is the owner's own choice.** It is the one dimension a
    loosening can really remove, so it is behind the strongest card the system
-   has: ONE `change_approval_policy` card, on this PC only, which itself needs
+   has: ONE `change_approval_policy` card (asked from either app since 2026-12-13, "A phone may loosen with one card"), which itself needs
    Windows Hello, whose words say exactly what stops being asked, and nothing is
    written until a person approves it. This is deliberately different from a
    blanket "risky actions never lose their second yes" floor (Gemini's Q4 option
@@ -43539,4 +43579,45 @@ No new route, and no new field in any answer. `jarvis_deep_research.py`, reached
 - **Show:** "show the research report", "how is the research going?" or "is my research ready?". Showing a finished report counts as having read outside text (`read_web_page`), so a later web search in that chat asks first.
 - **Stops:** Lockdown on or a private chat (an unreadable state counts as on). `[deep_research] enabled = "off"` turns it off; it is on when the line is missing.
 - **Tests:** `backend/test_deep_research.py`. **Not field-tested on a real PC or phone.**
+
+## Quote notifications (added 2026-12-12)
+
+The owner's own list of quotes, one at a time on the phone, at the times he chooses. In `backend/jarvis_quotes.py` (installed by the ready plug-in `quotes`; no patch). The older one-off scheduler kind `quote` ("send me a quote every morning at 8") is unchanged.
+
+- **`GET /api/quotes`** `{"ok", "enabled", "plan", "plan_words", "needs_plan", "mine", "using": "mine"|"built_in", "built_in", "left_in_pass", "favorites", "today": ["HH:MM"], "quiet_hours": {"start","end"}|null, "last": {"id","line","favorite"}|null, "file_unreadable", "limits", "modes"}`. A read.
+- **`GET /api/quotes/list?offset&limit&q`** one page of his list; **`GET /api/quotes/favorites`** `{"favorites": [{"id","text","author","line"}]}`.
+- **`POST /api/quotes/plan`** (also `POST /api/quotes`) `{"plan"?: {...}, "enabled"?: bool}`. A plan is `{"mode": "times", "days": [0-6], "times": ["HH:MM"]}` or `{"mode": "random"|"week", "days", "count", "start", "end"}` (up to 12 a day, 50 a week, 12 set times, 20 minutes apart). **There is no default frequency:** `enabled: true` with no plan answers 400 `{"needs_plan": true}`, and both apps open the "how often?" choice instead. Times never fall inside the PC's quiet hours.
+- **`POST /api/quotes/import`** `{"text", "replace"?}`: pasted lines or a CSV with a quote/text column and an optional author column; duplicates are skipped; up to 20,000 quotes. 400 when nothing readable was found.
+- **`POST /api/quotes/next`** `{}` sends one now; **`POST /api/quotes/favorite`** `{"id"?, "on"?}` (no id: the quote sent last); **`POST /api/quotes/remove`** `{"id"}`; **`POST /api/quotes/clear`** `{"confirm": true}`.
+- **Event `quotes`:** `{"state": "sent", "id", "text", "favorite", "asked", "at"}`. The words travel on the event; the phone shows one notification (channel `jarvis_quotes`, DEFAULT importance) with **Another** and **Favorite**, and only "Atlas: a quote is ready." while its lock screen hides private things. A replayed event is never shown again.
+- **Choosing:** a shuffled bag, so nothing repeats until every quote has been sent once; the built-in public-domain list is used while his list is empty. Missed times more than 30 minutes late are skipped, never sent in a burst.
+- **No approval card** for any of it: a quote changes nothing Atlas can do. Every phone write is held on a stale link.
+- **Chat and Atlas Live:** "turn on quote notifications" (asks how often when none is chosen), "send me quotes three times a day", "send me 4 quotes a week on weekends", "send me quotes at 8am and 6pm", "quotes between 9am and 9pm", "another quote", "favorite that quote", "my favorite quotes", "add a quote: ...", "turn off quote notifications".
+- **Apps:** phone Settings, Notifications from Atlas, Quotes (`net/Quotes.kt`, `QuotesPlate.kt`, `QuoteNotifier.kt`); desktop Settings, Notifications, Quotes (`quotes_settings.rs`, `quotes-settings.js`). The desktop shows no quote toast of its own: the owner asked for them on his phone (ARCHITECTURE section 8).
+- **Tests:** `backend/test_my_quotes.py`, `QuotesTest.kt`, `jarvis-desktop/tests/quotes-settings.mjs`. **Not field-tested on a real phone.**
+
+## A phone may loosen with one card (2026-12-13)
+
+The owner's ruling: the phone should have the full approval abilities, with the
+same safeguards - a card, and a fingerprint where it is needed. So five
+loosenings that used to answer `403 pc_only` from a phone now answer **202
+`{"ok": true, "waiting": true, ...}`** and raise the same ONE card the PC
+raises:
+
+- `POST /api/asks_first/tier` with `"ask": false` (card `loosen_what_asks_first`);
+- `POST /api/asks_first/tools` with `"enabled": true` (card `enable_reading_tool`);
+- `POST /api/asks_first/tools` for `github_mode` (card `github_mode`);
+- a loosening through the approval policy (card `change_approval_policy`);
+- turning the fingerprint on small approvals off (the small-approvals card).
+
+Every one of these cards is always checked (`jarvis_owner_check.PC_ONLY_ACTIONS`
+or `is_risky`), so on the PC it asks Windows Hello, and from a phone it needs
+that phone's own signed fingerprint or PIN approval - a phone with no approval
+key is refused `no_approval_key`, and nothing is written. The phone's 202
+message says so, in `jarvis_asks_first.PHONE_APPROVES`'s own words.
+
+**Still on the PC only:** turning Lockdown off, adding Windows Hello to an
+action, and the loosenings inside one setup plan (`jarvis_setup._pc_only_change`),
+so one plan applied from a phone never raises several loosening cards at once.
+Tightening stays instant and cardless from either app.
 

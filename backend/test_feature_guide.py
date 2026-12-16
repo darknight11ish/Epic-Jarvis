@@ -2683,7 +2683,7 @@ def t_a_named_choice_answers_state_and_how_to():
     # 2026-11-25: `answer_style` joined CHOICE_SETTINGS (the typed answer's
     # layout dial beside the manner pair), so ten -> eleven. Measured from the
     # registry, not chosen.
-    check("twenty-four named-choice settings to answer (ten voice-check rows, 2026-12-02; the auto-pick pin and return time, 2026-12-13; its move-up rule, 2026-12-14)", len(real) == 24, len(real))
+    check("twenty-five named-choice settings to answer (ten voice-check rows, 2026-12-02; the auto-pick pin and return time and where Live opens apps, 2026-12-13; its move-up rule, 2026-12-14)", len(real) == 25, len(real))
     # 1. The real rows are RESOLVED by their own key and their own name - no
     #    module is read for this half.
     for choice in real:

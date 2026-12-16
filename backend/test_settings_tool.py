@@ -1523,6 +1523,9 @@ class _Owners:
             "live_end_rule": "live_end_app_lock",
             "wake_detectors": "both",
             "voice_id_model_choice": "titanet",
+            # 2026-12-13: where "open Spotify" opens from Live on the phone
+            # (the owner's pick 5A). Stored by jarvis_live's own one writer.
+            "live_phone_open_apps": "phone",
             # 2026-12-13: model auto-pick's pin and return time, two
             # jarvis_limits rows. The stand-in keeps the row's own VALUE.
             "model_pick_pin": 0,
@@ -1646,6 +1649,15 @@ class _Owners:
         self.state["todo_carryover"] = str(mode)
         return str(mode)
 
+    def _set_open_apps(self, value):
+        self.calls.append(("live_phone_open_apps", value))
+        value = str(value or "").strip().lower()
+        if value not in ("phone", "pc"):
+            return {"ok": False, "error": "say phone or PC"}
+        changed = value != self.state["live_phone_open_apps"]
+        self.state["live_phone_open_apps"] = value
+        return {"ok": True, "changed": changed, "on": value, "message": "Done."}
+
     def _todo_get(self):
         owner = self
 
@@ -1739,6 +1751,17 @@ class _Owners:
         vc = types.ModuleType("jarvis_voice")
         vc.settings = self._voice_settings
         out["jarvis_voice"] = vc
+
+        # Live's "where apps open" row (2026-12-13): the REAL jarvis_live with
+        # only its one reader and one writer stood in, so nothing else the
+        # turn reads from Live changes.
+        import jarvis_live as _real_live
+        lv = types.ModuleType("jarvis_live")
+        lv.__dict__.update({k: v for k, v in vars(_real_live).items()
+                            if not k.startswith("__")})
+        lv.open_apps_on = lambda: self.state["live_phone_open_apps"]
+        lv.set_open_apps_on = self._set_open_apps
+        out["jarvis_live"] = lv
 
         ve = types.ModuleType("jarvis_voice_enroll")
         ve.stage = self._voice_stage
@@ -1941,8 +1964,12 @@ def t_the_tool_never_passes_itself_off_as_this_pc():
               owners._approvals_mode() == "risky", owners._approvals_mode())
         check("...and is not reported as changed",
               out.get("changed") is False and out.get("ok") is False, repr(out))
-        check("...and says it cannot tell which device asked",
-              out.get("said") == AG.SETTINGS_PC_ONLY_WORDS, repr(out.get("said")))
+        # Since 2026-12-13 a device that is not this PC may ASK for this
+        # loosening through ONE always-checked card (the owner's ruling), so
+        # the answer is the setter's own: here no phone check is armed, so no
+        # card can be raised and it says so. Either way nothing changed above.
+        check("...and says why nothing was changed",
+              out.get("said") == R._SMALL_APPROVALS_NO_CHECK, repr(out.get("said")))
     finally:
         owners.restore()
 
