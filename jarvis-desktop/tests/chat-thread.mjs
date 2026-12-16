@@ -138,9 +138,15 @@ async function ask(page, text, expected) {
 }
 
 await check("the bar: the question is shown above its answer, and the thread opens on its newest end", async () => {
-  const replies = Array.from({ length: 12 }, (_, i) => `Answer ${i + 1}.`);
+  // Two more questions than the window holds (CH.MAX_EXCHANGES, 60 since the
+  // window grew on 2026-12-13): the one past the ceiling trims the window to
+  // CH.KEEP_EXCHANGES, and the next adds one, so KEEP + 1 are re-sent and the
+  // rest sit above the line. Derived from the module, so the numbers move with it.
+  const N = CH.MAX_EXCHANGES + 2;
+  const resent = CH.KEEP_EXCHANGES + 1;
+  const replies = Array.from({ length: N }, (_, i) => `Answer ${i + 1}.`);
   const page = await bar({ chatReplies: replies });
-  for (let i = 1; i <= 12; i++) await ask(page, `Question ${i}?`, `Answer ${i}.`);
+  for (let i = 1; i <= N; i++) await ask(page, `Question ${i}?`, `Answer ${i}.`);
   const you = await page.locator("#you-line").innerText();
   const summary = await page.locator("#previous-answer-summary").innerText();
   await page.locator("#previous-answer-summary").click();
@@ -156,10 +162,11 @@ await check("the bar: the question is shown above its answer, and the thread ope
   const label = await page.locator("#previous-answer-body").getAttribute("aria-label");
   const tab = await page.locator("#previous-answer-body").getAttribute("tabindex");
   await page.close();
-  assert.equal(you, "You: Question 12?");
-  assert.equal(summary, "Earlier in this chat · 11 questions");
+  assert.equal(you, `You: Question ${N}?`);
+  assert.equal(summary, `Earlier in this chat · ${N - 1} questions`);
   assert.deepEqual(line, [CH.THREAD_READS_FROM]);
-  assert.equal(above, 5, "the line is drawn where the model's window starts (12 in the thread, 7 re-sent)");
+  assert.equal(above, N - resent,
+    `the line is drawn where the model's window starts (${N} in the thread, ${resent} re-sent)`);
   assert.equal(scroll.scrolls, true, "the test thread is too short to scroll");
   assert.equal(scroll.atEnd, true, "the thread opened on its OLDEST end");
   assert.equal(role, "region");
