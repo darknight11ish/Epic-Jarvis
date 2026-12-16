@@ -389,6 +389,10 @@ INTERNAL = {
 #: claim a lesson that does not exist.
 LESSON_EXEMPT = {
     "typing": "the box you type in; the app's own prompt field is the lesson",
+    # Smart memory (2026-12-13): five Settings switches, each with its own
+    # detail line, and the tidy questions explain themselves when they appear;
+    # there is no multi-step flow to teach.
+    "smart-memory": "five Settings switches whose own lines say what each does; no tutorial lesson yet",
     # The Wave-10 auto Wi-Fi reconnect switch (owner ruling Q4) is ONE Settings
     # switch, ON by default, whose own card and detail line say what it does;
     # there is no multi-step flow to teach yet, so its lesson is a named
