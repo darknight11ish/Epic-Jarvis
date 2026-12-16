@@ -346,6 +346,31 @@ def t_the_apps_choice_sentences_read_back_as_the_same_choices():
           [x["id"] for x in doc["suites"]] == list(B.SUITE_KEYS))
 
 
+def t_atlas_describes_the_choices_it_really_reads():
+    # The help answer and the feature guide name example sentences; each one
+    # must really be read as choices, and both name the Benchmark choices box.
+    import jarvis_feature_guide as G
+    how = Q._run_bench_how().reply
+    guide = G.SELF_FACTS["model_benchmarks"]["sentence"]
+    for said in ("run only the coding suite", "run the speed and tool-calling suites",
+                 "speed test at 32k with 5 repeats"):
+        check(f"the help names {said!r}", said in how, how)
+        check(f"... and {said!r} is really read as choices",
+              Q.bench_options(said) is not None, Q.bench_options(said))
+    check("the help names the Benchmark choices box and where it is",
+          "Benchmark choices" in how and "Brain, Model, Measured results" in how, how)
+    check("the help says the box only fills the chat box",
+          "puts the request in the chat box for you to send" in how, how)
+    check("the help says the speed test times long conversations",
+          "long conversations" in how, how)
+    speed = next(s for s in B.SUITES if s["id"] == "speed")
+    check("the speed suite's own words name the long conversations",
+          "longer conversations" in speed["words"] and "fresh prompt" in speed["words"],
+          speed["words"])
+    check("the feature guide names the same choices",
+          "run only the coding suite" in guide and "Benchmark choices" in guide, guide)
+
+
 def main() -> int:
     home = os.environ.get("OPENJARVIS_HOME") or ""
     try:

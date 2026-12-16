@@ -1076,6 +1076,7 @@ pub async fn brain_model_recommend(
 /// had written it.
 #[tauri::command]
 pub fn brain_bench_in_chat(app: AppHandle, text: String) -> Result<(), String> {
+    use tauri::Emitter;
     let words = bench_chat_words(&text)?;
     crate::windows::show_hud(&app)?;
     app.emit_to(crate::HUD_LABEL, crate::events::PREFILL_CHAT, words)

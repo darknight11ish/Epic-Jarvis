@@ -2475,8 +2475,9 @@ SUITE_KEYS = ("speed", "coding", "general", "tool_calling", "vision_ocr")
 SUITES = (
     {"id": "speed", "label": "Speed",
      "words": ("decode and prompt tokens a second, cold load, video memory and "
-               "spill, three repeats; only a 100%-on-card, zero-spill run is "
-               "promotion-grade"),
+               "spill, three repeats, then longer conversations of 8k, 16k and "
+               "32k tokens up to a nearly full window, a fresh prompt each time; "
+               "only a 100%-on-card, zero-spill run is promotion-grade"),
      "needs_image": False, "needs_tools": False},
     {"id": "coding", "label": "Coding",
      "words": ("six fixed coding tasks, each checked by running its own test"),
