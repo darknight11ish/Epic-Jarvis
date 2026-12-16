@@ -9,7 +9,7 @@ tokens of context for the five-part check.
 
 The raw files are in `docs/measured-2026-12-15-new-models/`:
 - the 35 `bench-scores.jsonl` rows;
-- the comparison tool's dated `.json`/`.md` file for each run.
+- the comparison tool's dated `.json` file for each run.
 
 ## The five-part check (speed, coding, general, tool calling, vision)
 
