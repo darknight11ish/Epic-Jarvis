@@ -829,6 +829,123 @@ def mood_rule() -> str:
             "a fact. Do not propose it.")
 
 
+def skip_questions_on() -> bool:
+    """The owner's "Skip passing questions" switch (jarvis_smart_memory,
+    2026-12-13): ON unless turned off. A PC without that module keeps the
+    skip list on, which is its shipped state."""
+    try:
+        import jarvis_smart_memory as SM
+    except Exception:
+        return True
+    try:
+        return bool(SM.enabled("skip_questions"))
+    except Exception:
+        return True
+
+
+def worth_keeping_rule() -> str:
+    """Smart memory, change 1 (the owner's choice of 2026-12-13, "All four").
+
+    Before this the learner was told only "useful in a month" and "never
+    questions", and nothing judged whether a fact was WORTH keeping: an 8B
+    model would turn "I asked you what 2+2 is" into "Owner has asked what 2+2
+    is", which is not a question by shape, every word is the owner's own, and
+    so auto-save kept it. Every memory project compared in the research
+    (Mem0's include/exclude rules, A-MAC's type prior, Generative Agents'
+    importance score) has a "worth keeping?" step before saving; this is the
+    plainest one: what to keep, what to skip, and three examples that give
+    nothing. gate_not_worth_keeping() below is the code half, for the two
+    shapes a rule in words cannot be trusted to stop."""
+    return ("4. Worth keeping. Keep only facts about the owner's own life: who "
+            "they are, their people and pets, what they like and dislike, their "
+            "plans, projects, routines, places and things, and instructions for "
+            "the assistant. Never propose: general knowledge or trivia (sums, "
+            "spellings, capitals, definitions, how things work); a one-off "
+            "lookup (the weather, a conversion, a time, a price checked once); "
+            "the fact that the owner asked, said or wanted to know something; "
+            "greetings, thanks or small talk; or what the assistant answered. "
+            "For example, \"what is 2+2?\", \"what is the capital of France?\" "
+            "and \"thanks, that's all\" give {\"facts\": []}.")
+
+
+#: "Owner asked what 2+2 is", "The user wanted to know about the weather",
+#: "Boss has asked Atlas how tall Everest is". The verb must be followed by a
+#: question word or "about" (optionally after "you"/"Atlas"/"the assistant"),
+#: so "Owner asked Dana to marry him" and "asked for a raise" are left alone.
+_ASKED_RE = re.compile(
+    r"\b(?:asked|asks|asking|has\s+asked|wanted\s+to\s+know|wants\s+to\s+know|"
+    r"inquired|enquired|wondered|was\s+curious)\s+"
+    r"(?:(?:you|me|jarvis|atlas|the\s+assistant|the\s+ai)\s+)?"
+    r"(?:what|how|whether|if|why|when|where|who|which|about)\b", re.I)
+#: A sum: two numbers joined by + * × ÷ ^ x, "plus", "minus", "times" or
+#: "divided by", AND an answer ("=", "equals", "is"). "-" and "/" are left
+#: out on purpose: they are how dates and addresses are written
+#: ("2026-12-20", "12/20", "12-14 Main St"), and those are the owner's facts.
+_SUM_RE = re.compile(
+    r"\d\s*(?:[+*×÷^]|\bx\b|\btimes\b|\bplus\b|\bminus\b|\bdivided\s+by\b)\s*\d"
+    r"[\d\s.]*(?:=|\bequals\b|\bis\b|\bmakes\b)", re.I)
+#: Words that tie a fact to the owner's own life. A sum beside one of these
+#: ("My budget is 2 x 500") is kept; a bare sum ("2+2 equals 4") is not.
+_OWN_WORDS = frozenset({
+    "i", "me", "my", "mine", "we", "our", "us", "owner", "owner's", "user",
+    "user's", "boss", "boss's", "his", "her", "their", "budget", "pay", "rent",
+    "salary", "costs", "cost", "owes", "owe", "price"})
+
+_worth_lock = threading.Lock()
+_worth_dropped = 0
+
+
+def not_worth_keeping(text) -> str:
+    """Why a fact is not worth keeping, in plain words, or "" when it may be.
+
+    Deliberately narrow, because a fact dropped here is lost before anyone
+    sees it: only the two shapes that are never a fact about the owner.
+      * that the owner ASKED something ("Owner has asked what 2+2 is");
+      * a bare sum ("2 + 2 equals 4") with nothing tying it to the owner.
+    General knowledge in words ("Paris is the capital of France") cannot be
+    told from a fact about the owner's world ("Dana likes Paris") by shape,
+    so it is left to the prompt rule above and, for facts already kept, to
+    the overnight tidy's "Worth keeping?" card, which asks the local model
+    and then the owner. Never raises."""
+    t = " ".join(str(text or "").split())
+    if not t:
+        return ""
+    if _ASKED_RE.search(t):
+        return "it only says that you asked something"
+    if _SUM_RE.search(t):
+        words = set(re.findall(r"[a-z']+", t.lower()))
+        if not (words & _OWN_WORDS):
+            return "it is a sum, not something about you"
+    return ""
+
+
+def gate_not_worth_keeping(doc_json: str) -> str:
+    """The learner model's answer with every NEW fact not_worth_keeping()
+    names taken out. A correction (one that says what it replaces) is never
+    touched: the owner corrected something, and that is theirs to see.
+    Anything unreadable comes back untouched. Each drop is counted."""
+    global _worth_dropped
+    try:
+        doc = json.loads(doc_json)
+    except Exception:
+        return doc_json
+    facts = doc.get("facts") if isinstance(doc, dict) else doc if isinstance(doc, list) else None
+    if not isinstance(facts, list):
+        return doc_json
+    kept, dropped = [], 0
+    for f in facts:
+        if (isinstance(f, dict) and f.get("replaces") in (None, "")
+                and not_worth_keeping(f.get("text"))):
+            dropped += 1
+            continue
+        kept.append(f)
+    if not dropped:
+        return doc_json
+    with _worth_lock:
+        _worth_dropped += dropped
+    return json.dumps(dict(doc, facts=kept) if isinstance(doc, dict) else kept)
+
+
 # --------------------------------------------------------------------------
 #   4. Corrections point at the old fact by number
 # --------------------------------------------------------------------------
@@ -929,6 +1046,8 @@ def addendum(when: float, cands: Optional[list]) -> str:
     if rule:
         parts.append(rule)
     parts.append(mood_rule())
+    if skip_questions_on():
+        parts.append(worth_keeping_rule())
     return ("\n\n---\nMore rules. Where anything above disagrees with them, "
             "these win.\n\n" + "\n\n".join(parts) + "\n")
 
@@ -1035,6 +1154,14 @@ def prepare_llm(llm: Callable, messages, *, when=None, store=None) -> Callable:
         try:
             import jarvis_topics
             fixed = jarvis_topics.gate_proposals(fixed, store=store)
+        except Exception:
+            pass
+        # Worth keeping (smart memory, 2026-12-13): a proposal that only says
+        # the owner asked something, or is a sum, is taken out here, before
+        # the review queue or auto-save ever sees it. Counted, never quoted.
+        try:
+            if skip_questions_on():
+                fixed = gate_not_worth_keeping(fixed)
         except Exception:
             pass
         return fixed
@@ -1654,6 +1781,12 @@ def status(store=None) -> dict:
                 "No words are kept for these.")
     except Exception:
         pass
+    if _worth_dropped:
+        out["not_worth_keeping_dropped"] = _worth_dropped
+        out["not_worth_keeping_note"] = (
+            f"{_worth_dropped} proposal(s) since this backend started only said "
+            "that you asked something, or were a sum, and were not kept. No "
+            "words are kept for these.")
     if _remember_last:
         out["remember_last"] = dict(_remember_last)
     return out
