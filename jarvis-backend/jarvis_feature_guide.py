@@ -521,6 +521,11 @@ def _read_smart(key):
     never to a guess."""
     import jarvis_smart_memory as M
     return M.enabled(key) is True
+def _read_show_where():
+    """"Show me where to click" (2026-12-13). ON unless the file says false -
+    the module's own default, so this answer cannot disagree with a request."""
+    import jarvis_show_where as M
+    return M.enabled()
 
 
 def _read_antislop():
@@ -749,6 +754,7 @@ STATE_READERS = {
     "timeline_chats": lambda: _read_timeline("chats"),
     "timeline_habits": lambda: _read_timeline("habits"),
     "timeline_mood": lambda: _read_timeline("mood"),
+    "show_where_enabled": _read_show_where,
     "talk_to_type": _read_talk_to_type,
     "antislop": _read_antislop,
     "skip_questions": lambda: _read_smart("skip_questions"),
@@ -4022,6 +4028,9 @@ CARD_ON_LOOSENING = frozenset({
 #: semantic read caught: `set_humor` - "At once either way - it changes wording
 #: only." (registry:910-912).
 CARD_FREE_SWITCHES = frozenset({
+    # "Show me where to click" (2026-12-13): at once both ways, no card - it only
+    # reads one window when asked and never clicks.
+    "show_where_enabled",
     "prompt_coach",   # "Neither direction asks" registry:566-568
     "humor",          # "At once either way" registry:910-912
     "write_like_me",  # "No card either way" registry:976-979

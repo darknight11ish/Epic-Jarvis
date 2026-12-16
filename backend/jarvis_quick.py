@@ -993,6 +993,80 @@ def _run_timeline_phrase(intent: Intent) -> Result:
                       intent.name)
 
 
+# --- show me where to click (2026-12-13, jarvis_show_where.py) --------------
+# Outlines one control in the program the owner was just using, and the owner
+# presses it himself: Atlas never clicks here. Whole sentences only. A noun such
+# as "button" is required after a bare name, so "show me where my passport is"
+# and "highlight this paragraph" keep their own lanes.
+_SW_NOUN = r"(?:button|menu|tab|link|option|icon|box|field|switch|toggle|checkbox|tick\s+box)"
+_SW_FIND = (
+    re.compile(r"(?:(?:can|could|would)\s+you\s+|please\s+)?show\s+me\s+where\s+"
+               r"(?:i\s+(?:should\s+|need\s+to\s+|have\s+to\s+)?|to\s+)(?:click|press|tap)"
+               r"(?:\s+on)?(?:\s+to|\s+for)?\s+(?P<w>.{2,80}?)(?:\s+please)?", re.I),
+    re.compile(r"(?:(?:can|could|would)\s+you\s+|please\s+)?show\s+me\s+where\s+"
+               r"(?:the\s+|my\s+|a\s+)?(?P<w>.{2,60}?)\s+" + _SW_NOUN + r"\s+is(?:\s+please)?", re.I),
+    re.compile(r"where\s+(?:do|should|can|would)\s+i\s+(?:click|press|tap)(?:\s+on)?\s+"
+               r"(?:to|for)\s+(?P<w>.{2,80}?)", re.I),
+    re.compile(r"(?:(?:can|could|would)\s+you\s+|please\s+)?(?:point\s+(?:me\s+)?(?:to|at)|"
+               r"highlight|outline)\s+(?:the\s+|my\s+|a\s+)?(?P<w>.{2,60}?)\s+" + _SW_NOUN
+               + r"(?:\s+for\s+me)?(?:\s+please)?", re.I),
+)
+_SW_BARE = re.compile(r"(?:(?:can|could|would)\s+you\s+)?show\s+me\s+where\s+(?:to|i)\s+"
+                      r"(?:click|press|tap)", re.I)
+_SW_ABOUT = re.compile(r"(?:is\s+|been\s+)?(?:(?:turned|switched)\s+(?:on|off)|on|off|enabled|"
+                       r"disabled|(?:not\s+)?working|broken)(?:\s+(?:now|yet|right\s+now))?", re.I)
+_SW_CLEAR = re.compile(r"(?:hide|clear|remove|take\s+away|get\s+rid\s+of)\s+(?:the\s+|that\s+)?"
+                       r"outline|stop\s+pointing(?:\s+at\s+it)?", re.I)
+
+
+def _show_where_phrase(s: str) -> Optional[Intent]:
+    """"show me where to click to save", "highlight the print button", "hide
+    the outline". None for anything else, and for an exact Atlas feature name."""
+    head = str(s or "").strip(" .!?")
+    if not head or len(head) > 200:
+        return None
+    if _SW_CLEAR.fullmatch(head):
+        return Intent("show_where_clear")
+    if _SW_BARE.fullmatch(head):
+        return Intent("show_where", {"what": ""})
+    for i, rx in enumerate(_SW_FIND):
+        m = rx.fullmatch(head)
+        if not m:
+            continue
+        what = m.group("w").strip()
+        if _SW_ABOUT.fullmatch(what):
+            # "show me where to click turned on?" asks about the feature itself.
+            return None
+        if i in (1, 3):
+            # "show me where the talk button is" names Atlas's own feature.
+            try:
+                if _feature_lookup_exact(what) is not None or _feature_lookup_exact(
+                        what + " button") is not None:
+                    return None
+            except Exception:                                # noqa: BLE001
+                pass
+        return Intent("show_where", {"what": what})
+    return None
+
+
+def _run_show_where(intent: Intent, peer=None, local=None) -> Result:
+    try:
+        import jarvis_show_where as SW
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Show me where to click is not on this PC yet: run apply-patches.ps1 "
+                      "again.", intent.name)
+    if intent.name == "show_where_clear":
+        return Result(SW.clear()["words"], intent.name)
+    try:
+        import jarvis_owner_check as OC
+        here = OC.from_this_pc(peer, local)
+    except Exception:                                        # noqa: BLE001
+        here = True
+    if not here:
+        return Result(SW.PHONE_WORDS, intent.name)
+    return Result(SW.find(intent.f.get("what") or "")["words"], intent.name)
+
+
 def _calm_exercise(s: str) -> Optional[Intent]:
     """"help me breathe" / "ground me" (2026-12-08): a fixed script from
     jarvis_wellbeing, never the model's words. answer_turn has already refused
@@ -2057,6 +2131,15 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # reminder" and "stop listening" keep their own lanes.
     if _STOP_EVERYTHING.fullmatch(s):
         return Intent("stop_all")
+
+    # --- "show me where to click to save" (2026-12-13, jarvis_show_where.py) --
+    # Early, because "where do I click to ..." and "highlight the ... button"
+    # would otherwise reach the settings-finder and editing grammars below. An
+    # exact Atlas feature name ("show me where the talk button is") is left for
+    # the feature guide, which answers it with the row's own place.
+    got = _show_where_phrase(s)
+    if got is not None:
+        return got
 
     # --- the homework loop (2026-11-26) --------------------------------------
     # "do homework on that" / "homework about the boiler chat" - point at an
@@ -19704,6 +19787,8 @@ CHANGE_BY_ASKING = frozenset({
     # (jarvis_smart_memory.set_switch); each one's reader answers True/False.
     "skip_questions", "worth_cards", "quiet_recall", "fade_unused", "merge_repeats",
     "talk_to_type",  # 2026-12-02: OFF instant, ON its one change_own_config card; reads back
+    # Show me where to click (2026-12-13, jarvis_show_where.py).
+    "show_where_enabled",
 })
 
 
@@ -43586,6 +43671,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     here is a carded setting change, which says one calm line instead of the
     setter's own sentence, because Live speaks the answer aloud."""
     n, f = intent.name, intent.f
+    # Show me where to click (2026-12-13): reads one window and outlines one
+    # control; it never clicks. Refused from the phone.
+    if n in ("show_where", "show_where_clear"):
+        return _run_show_where(intent, peer=peer, local=local)
     # A picture the owner attached and asked to save (2026-11-23). The bytes
     # ride in the request's own messages; nothing is read from disk.
     if n == "chat_picture_save":
@@ -45352,6 +45441,10 @@ _ADDING_INTENTS = frozenset({
 })
 
 READ_ONLY_INTENTS = frozenset({
+    # Show me where to click (2026-12-13): reads one window and draws an outline
+    # that goes by itself; it changes nothing and never clicks.
+    "show_where", "show_where_clear",
+
     # "Repeat that" and "carry on" (2026-12-13, Atlas Live): both only read the
     # conversation the app sent and say part of the last answer again.
     "repeat_answer", "carry_on",
