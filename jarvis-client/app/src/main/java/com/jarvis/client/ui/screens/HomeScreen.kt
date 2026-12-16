@@ -299,6 +299,12 @@ data class HomeState(
      */
     val phoneFallbackReady: Boolean = false,
     /**
+     * "Hear me on this phone while my PC is off" is not Off (2026-12-14,
+     * `offline/speech`): the talk button stays usable with the link down, and
+     * the clip is heard on this phone, never sent.
+     */
+    val phoneHearsAway: Boolean = false,
+    /**
      * "Tailscale (or Meshnet) is off on this phone", or null - shown under
      * a link that is down ([com.jarvis.client.LinkWords.vpnOffLine]).
      */
@@ -345,6 +351,15 @@ data class HomeState(
     val laneAutoFailure: String? = null,
     /** Messages typed while Atlas was answering, waiting their turn. */
     val followUps: com.jarvis.client.net.FollowUpQueue.State = com.jarvis.client.net.FollowUpQueue.State(),
+    /** Typed messages kept on this phone for the PC while it was off (offline/PcWait.kt). */
+    val pcWait: com.jarvis.client.offline.PcWaitList.State = com.jarvis.client.offline.PcWaitList.State(),
+    /**
+     * "Keep my messages while my PC is off" is on, so Send stays usable with
+     * the link down ([com.jarvis.client.offline.PcWaitRules.sendsWithoutLink]):
+     * the message really goes to the PC first and is kept only when it surely
+     * did not arrive.
+     */
+    val pcWaitKeepOn: Boolean = false,
     val pending: List<PendingItem>,
     val attention: Attention,
     val notice: String?,
@@ -915,6 +930,9 @@ data class HomeActions(
     val onSendNextQueued: () -> Unit = {},
     /** The owner's "Send now" on one waiting message ([com.jarvis.client.JarvisRuntime.sendFollowUpNow]). */
     val onSendNowQueued: (Long) -> Unit = {},
+    /** Send one message kept for the PC now, or drop it (offline/PcWait.kt). */
+    val onSendKept: (Long) -> Unit = {},
+    val onRemoveKept: (Long) -> Unit = {},
     val onApprove: (PendingItem) -> Unit,
     val onDeny: (PendingItem) -> Unit,
     val onApproveWithReset: ((PendingItem, onReset: () -> Unit) -> Unit)? = null,
@@ -5569,6 +5587,7 @@ private fun Composer(
     val canSend = (text.isNotBlank() || state.sharedLine != null) &&
         (state.link == LinkState.CONNECTED ||
             com.jarvis.client.localai.PhoneFallbackPolicy.sendsWithoutLink(false, state.phoneFallbackReady) ||
+            com.jarvis.client.offline.PcWaitRules.sendsWithoutLink(linkUp = false, keepOn = state.pcWaitKeepOn) ||
             com.jarvis.client.localai.PhoneLocalCommands.matches(text)) &&
         !state.pictureBusy && !state.attachBusy
     // Said here - this screen's own words, not Jarvis's bubble and not the
@@ -5685,6 +5704,13 @@ private fun Composer(
         onRemove = actions.onRemoveQueued,
         onSendNext = actions.onSendNextQueued,
         onSendNow = actions.onSendNowQueued,
+    )
+    com.jarvis.client.ui.parts.KeptForPcList(
+        state = state.pcWait,
+        canSend = state.link == LinkState.CONNECTED && !state.stale && !busy,
+        isStale = { com.jarvis.client.offline.PcWaitList.isStale(it, System.currentTimeMillis()) },
+        onSend = actions.onSendKept,
+        onRemove = actions.onRemoveKept,
     )
     // Atlas offers a project when the words name one (net/ProjectOffer.kt).
     state.projectOffer?.let {
@@ -5924,7 +5950,7 @@ private fun Composer(
                 // 2026-11-13, "Stop speaking when I press the mic"). Without
                 // it the greyed button made the press impossible, which was
                 // half of what the owner was reporting.
-                enabled = state.link == LinkState.CONNECTED && !handsfreeNow.listening &&
+                enabled = (state.link == LinkState.CONNECTED || state.phoneHearsAway) && !handsfreeNow.listening &&
                     (!state.streaming || state.micPressStopsSpeech()),
                 capturing = state.voicePhase == VoiceSession.Phase.CAPTURING,
                 micLevel = micLevel,
@@ -5999,6 +6025,7 @@ private fun Composer(
             // A press that stops the reply being spoken is not "Jarvis is
             // answering" - the line would name a reason that no longer holds.
             bargeIn = state.micPressStopsSpeech(),
+            hearsOnPhone = state.phoneHearsAway,
         )?.let { why ->
             Text(
                 why,
@@ -6091,6 +6118,7 @@ private fun VoiceBar(
     val canSend = (text.isNotBlank() || state.sharedLine != null) &&
         (state.link == LinkState.CONNECTED ||
             com.jarvis.client.localai.PhoneFallbackPolicy.sendsWithoutLink(false, state.phoneFallbackReady) ||
+            com.jarvis.client.offline.PcWaitRules.sendsWithoutLink(linkUp = false, keepOn = state.pcWaitKeepOn) ||
             com.jarvis.client.localai.PhoneLocalCommands.matches(text)) &&
         !state.pictureBusy && !state.attachBusy &&
         !state.streaming
@@ -6217,7 +6245,7 @@ private fun VoiceBar(
                     if (state.voiceOffered) {
                         VoiceButton(
                             enabled = state.voiceOffered &&
-                                state.link == LinkState.CONNECTED &&
+                                (state.link == LinkState.CONNECTED || state.phoneHearsAway) &&
                                 (!state.streaming || state.micPressStopsSpeech()),
                             capturing = state.voicePhase == VoiceSession.Phase.CAPTURING,
                             micLevel = micLevel,
@@ -6266,6 +6294,7 @@ private fun VoiceBar(
             // A press that stops the reply being spoken is not "Jarvis is
             // answering" - the line would name a reason that no longer holds.
             bargeIn = state.micPressStopsSpeech(),
+            hearsOnPhone = state.phoneHearsAway,
         )?.let { why ->
             Gap(6)
             Text(
