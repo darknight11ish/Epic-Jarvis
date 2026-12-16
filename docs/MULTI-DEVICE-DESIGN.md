@@ -108,6 +108,23 @@ Said plainly, because this is the largest item in the request:
 * **Honest estimate:** this is a project of its own, not a settings change.
   The pieces that exist (per-device keys, the registry, the list, Remove, the
   address rule) are about a third of it.
+* **Started 2026-12-12: satellite mode, step 1.** The owner said yes to the
+  desktop app on a laptop "connected to Atlas fully" without hosting it.
+  Settings, Connection now has **Use Atlas on my PC from this computer**
+  (`jarvis-desktop/src-tauri/src/satellite.rs`, a switch in this app's own
+  settings file). On, this app never starts Atlas here (`ensure_backend` says
+  so, supervision is switched off and cannot be switched back on until the
+  switch is off), and **Check the connection to my PC** asks the PC which
+  device this computer's key belongs to (`GET /api/devices`, the row whose id
+  is `you`) and says it in one sentence, or says to mint a key of its own when
+  the key is the shared one or a phone's. Pairing is unchanged: the key is
+  minted at the PC with `jarvis_devices.py --add-device "<name>" --kind laptop`
+  and pasted into Token, which keeps it in Windows Credential Manager - the
+  "second credential store" above is the store this app already had. Risky
+  approvals stay refused from a device without its own signing key, as for
+  the phone. **Not built yet:** a first-run "connect to my PC" screen, hiding
+  the PC-only controls in satellite mode, desktop notifications from the PC's
+  events, and voice.
 
 ### The phone half of the risky-approval chip — **PARTLY EXISTS (backend done, phone missing)**
 

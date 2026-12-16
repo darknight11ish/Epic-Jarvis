@@ -41548,7 +41548,7 @@ def _settings_undo_words(label: str, said: str, waiting: bool = False) -> str:
 
     A real, unanswered card says the card thing (`SETTINGS_UNDO_CARD`). A plain
     setter refusal quotes the setter's own words (`choice_bad_words`,
-    `_SMALL_APPROVALS_PC_ONLY`, ...), prefixed by the one fact that is always
+    `_SMALL_APPROVALS_ONE`, ...), prefixed by the one fact that is always
     true - nothing was changed - and never mentions a card it did not raise.
     With no words from anyone, `SETTINGS_UNDO_FAILED` says only what is known.
     """
@@ -44644,6 +44644,27 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
             # name those, and NO route field rides with the answer (there is
             # nothing for the phone to open on the PC).
             return Result(PHONE_OPEN_WORDS[opened.kind], n)
+        if phone and live and opened.kind == "app":
+            # "OPEN SPOTIFY" IN LIVE ON THE PHONE OPENS ON THE PHONE (2026-12-13,
+            # the owner's pick 5A, built as a setting he can change:
+            # jarvis_live.open_apps_on). It was answered "I have asked this PC
+            # to open Spotify" while he was talking to his phone. With the
+            # setting on the phone, the sentence belongs to the model, which is
+            # shown the phone tool (jarvis_agent.phone_open_question) and whose
+            # `control_phone` card is unchanged - a tap opens it, never a voice
+            # yes. With phone control off, say so. The "pc" choice, a typed
+            # turn and a desktop turn keep the words below exactly.
+            try:
+                import jarvis_live as _L
+                on_phone = _L.opens_on_phone(live=True, phone=True)
+            except Exception:                   # noqa: BLE001 - the old answer stands
+                on_phone = False
+            if on_phone:
+                if "control_phone" in _enabled_tools_turn():
+                    return None
+                return _run_honest_chat({"shape": "capability_off",
+                                         "subject": "Opening an app on your phone",
+                                         "action": "control_phone"})
         if opened.kind == "brain":
             # Jarvis's own window (2026-10-31): "open the second brain",
             # "open history", "open tutorials", "open my notes". The route's
