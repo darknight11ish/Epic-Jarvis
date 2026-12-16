@@ -2727,6 +2727,42 @@ class BoolSetting:
     off_word: str = "off"
 
 
+# --- smart memory (jarvis_smart_memory.py, 2026-12-13) ---------------------
+
+def _set_smart(key: str, label: str, on: bool) -> Outcome:
+    """One of the five smart memory switches, through the module's ONE writer
+    (`jarvis_smart_memory.set_switch`) - the same call the Settings rows on
+    both apps make through POST /api/memory/smart. Cardless either way: each
+    switch only decides whether Atlas asks (or saves a passing question), and
+    none removes anything by itself."""
+    try:
+        import jarvis_smart_memory as SM
+    except Exception:
+        return _missing(f"smart memory ({label})")
+    out = SM.set_switch(key, bool(on))
+    return _say(200 if out.get("ok") else 400, out)
+
+
+def set_skip_questions(on: bool, *, peer=None, local=None) -> Outcome:
+    return _set_smart("skip_questions", "skip passing questions", on)
+
+
+def set_worth_cards(on: bool, *, peer=None, local=None) -> Outcome:
+    return _set_smart("worth_cards", "ask about old trivia", on)
+
+
+def set_quiet_recall(on: bool, *, peer=None, local=None) -> Outcome:
+    return _set_smart("quiet_recall", "quieter recall", on)
+
+
+def set_fade_unused(on: bool, *, peer=None, local=None) -> Outcome:
+    return _set_smart("fade_unused", "ask about facts Atlas never uses", on)
+
+
+def set_merge_repeats(on: bool, *, peer=None, local=None) -> Outcome:
+    return _set_smart("merge_repeats", "ask about facts said twice", on)
+
+
 # --- the auto Wi-Fi reconnect (jarvis_wifi.py, 2026-11-08; ruling Q4) ------
 
 def set_wifi_auto_reconnect(on: bool, *, peer=None, local=None) -> Outcome:
@@ -2896,6 +2932,31 @@ BOOL_SETTINGS: tuple = (
     BoolSetting("antislop",
                ("anti-slop", "anti slop", "slop filter"),
                None, set_antislop),
+    # Smart memory (2026-12-13, the owner's "build all of them with the
+    # ability to turn them off"): five switches, each through
+    # jarvis_smart_memory.set_switch, cardless either way. Section None: they are drawn as their
+    # own "Smart memory" block inside the Learning card, and a section link
+    # would hand them to the learning rows' own switches; the feature row
+    # `smart-memory` links them by hand (jarvis_feature_guide.EXTRA_CONTROLS).
+    BoolSetting("skip_questions",
+               ("skip passing questions", "skipping passing questions",
+                "skip trivia", "skipping trivia"),
+               None, set_skip_questions),
+    BoolSetting("worth_cards",
+               ("ask about old trivia", "asking about old trivia",
+                "worth keeping cards", "worth keeping questions"),
+               None, set_worth_cards),
+    BoolSetting("quiet_recall",
+               ("quieter recall", "quiet recall", "the quieter recall"),
+               None, set_quiet_recall),
+    BoolSetting("fade_unused",
+               ("ask about facts atlas never uses", "asking about unused facts",
+                "ask about unused facts", "fading unused facts", "fade unused facts"),
+               None, set_fade_unused),
+    BoolSetting("merge_repeats",
+               ("ask about facts said twice", "asking about facts said twice",
+                "said twice cards", "merging repeats", "merge repeats"),
+               None, set_merge_repeats),
     # The Jarvis-owned local calendar (2026-10-29): ON when no settings file
     # says otherwise, OFF hides every surface and keeps every event. Its
     # `section` is None because the Settings card that will draw this switch
