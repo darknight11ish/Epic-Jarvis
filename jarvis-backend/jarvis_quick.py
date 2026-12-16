@@ -801,6 +801,50 @@ def _mood_phrase(s: str) -> Optional[Intent]:
     return Intent("mood_phrase", {"kind": kind, **fields})
 
 
+def _tracker_phrase(s: str, late: bool = False) -> Optional[Intent]:
+    # Trackers (2026-12-15): "log 40 dollars of gas", "I slept 7 hours", "how
+    # much did I spend on gas this month". Same seam as mood: never by name.
+    # The matcher has no store in hand, so a sentence that only counts when the
+    # tracker exists (marked "check") is taken only on the LATE call, at the
+    # end of _match, unless it says "tracker" itself.
+    try:
+        import jarvis_schedule as S
+        got = S.tracker_phrase_parse(s)
+    except Exception:                                           # noqa: BLE001
+        return None
+    if got is None:
+        return None
+    kind, fields = got
+    early = not fields.get("check") or fields.get("said_tracker")
+    if early == late:
+        return None
+    # An exercise sentence is the workout coach's ("log 5 rounds on the bag",
+    # "log 20 push ups"): the tracker grammar would read it as a new "bag"
+    # tracker because it carries a unit. Unless it says "tracker" itself, the
+    # workout log goes first (test_workout.py pins it).
+    if not late and not fields.get("said_tracker") and _workout_log(s) is not None:
+        return None
+    return Intent("tracker_phrase", {"kind": kind, **fields})
+
+
+def _run_tracker_phrase(intent: Intent, sched, now) -> Optional[Result]:
+    """A tracker sentence, answered privately: its numbers are the owner's own
+    and are never learned. None hands the turn on (a read of a tracker that
+    does not exist, such as "how much did I spend on food" with no food
+    tracker, belongs to the bank-export answer)."""
+    f = dict(intent.f)
+    kind = str(f.pop("kind", ""))
+    try:
+        import jarvis_schedule as S
+        said = S.tracker_phrase_run(sched, kind, f, now=now)
+    except Exception as exc:                                    # noqa: BLE001
+        if f.get("check") and not f.get("said_tracker"):
+            return None     # it was only ever a maybe: let the turn go on
+        return Result(f"That tracker step could not be done ({type(exc).__name__}).",
+                      intent.name)
+    return None if said is None else Result(said, intent.name, private=True)
+
+
 def _run_mood_phrase(intent: Intent) -> Result:
     """The same actions a tap in the app makes, in one short sentence. The
     mood number is never learned as memory and the answer is private."""
@@ -2449,6 +2493,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _list_note(s)
     if got is not None:
         return got
+    # Trackers by chat (2026-12-15): a number logged against a name the owner
+    # chose ("log 40 dollars of gas"), read back with a plain total. Ahead of
+    # the note grammar, so "rename my gas tracker to fuel" and "note down 5
+    # pages of reading" are the tracker's. Whole-sentence matches only.
+    got = _tracker_phrase(s)
+    if got is not None:
+        return got
     # A rename/move is read from the RAW sentence first, so a new title keeps
     # its capital letters ("Home", not the lowercased matching form "home").
     got = _note_rename_move_asking(text)
@@ -3446,6 +3497,14 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # pinned triggers, and after every other matcher - so these can only claim
     # a sentence nothing else owns. See the section above `_model_lab_intent`.
     got = _model_lab_intent(text)
+    if got is not None:
+        return got
+    # --- a tracker sentence that only counts if the tracker exists -----------
+    # ("how much did I spend on gas", "show my gas log", "I spent $40 on gas").
+    # Here, after every other matcher, because the runner hands the turn on
+    # when there is no such tracker - so no earlier door can lose a sentence
+    # to it ("what's in my mood log" stays the notes').
+    got = _tracker_phrase(s, late=True)
     if got is not None:
         return got
     # --- a self setting/capability question naming nothing installed ----------
@@ -43750,6 +43809,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_reminder_move(intent, sched, now, conversation=conversation)
     if n == "mood_phrase":
         return _run_mood_phrase(intent)
+    if n == "tracker_phrase":
+        return _run_tracker_phrase(intent, sched, now)
     if n == "workout_phrase":
         return _run_workout_phrase(intent)
     if n == "workout_log":
@@ -43990,7 +44051,7 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n == "bench_run":
         return _run_bench_run(intent.f)
     if n == "bench_suites":
-        return _run_bench_suites()
+        return _run_bench_suites(intent.f)
     if n == "bench_how":
         return _run_bench_how()
     if n == "bench_progress":
@@ -48546,6 +48607,133 @@ def _bench_target_row(words: str):
     return None
 
 
+# ---- Benchmark choices in a sentence (2026-12-16) ------------------------
+# The owner: "Add to the PR now" - set a benchmark's options from chat, like
+# "run only the coding suite", "run the speed and tool-calling suites", "speed
+# test at 32k with 5 repeats" or "benchmark the coding model with a 40k
+# prompt". `bench_options` reads ONLY these pieces; anything else left in the
+# sentence means it was not a benchmark ask, and the sentence falls through to
+# the doors after this one. Sizes are snapped and checked by jarvis_bench
+# itself, which says where a size moved.
+_BENCH_SUITE_NAMES = {
+    "speed": "speed", "coding": "coding", "code": "coding", "general": "general",
+    "tool-calling": "tool_calling", "tool calling": "tool_calling",
+    "tool-call": "tool_calling", "tool call": "tool_calling",
+    "tool calls": "tool_calling", "tools": "tool_calling", "tool": "tool_calling",
+    "vision": "vision_ocr", "ocr": "vision_ocr", "vision/ocr": "vision_ocr",
+    "vision and ocr": "vision_ocr", "picture": "vision_ocr",
+}
+_BENCH_SUITE_WORD = (r"(?:speed|coding|code|general|tool[- ]?calling|tool[- ]calls?|"
+                     r"tools?|vision(?:\s*/\s*ocr|\s+and\s+ocr)?|ocr|picture)")
+_BENCH_NUM_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+                    "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
+_BENCH_N = r"(\d+(?:\.\d+)?|one|two|three|four|five|six|seven|eight|nine|ten)"
+_BENCH_PIECES = (
+    ("suites", re.compile(
+        r"\b(?:only\s+|just\s+)?(?:the\s+)?(" + _BENCH_SUITE_WORD
+        + r"(?:\s*(?:,\s*(?:and\s+)?|\s+and\s+|\s*&\s*)(?:the\s+)?" + _BENCH_SUITE_WORD
+        + r")*)\s+(?:suites?|tests?|benchmarks)\b(?:\s+only)?")),
+    ("target", re.compile(
+        r"\b(?:on|of|for|with)?\s*(?:the\s+)?(coding|general|fast|everyday|current)"
+        r"\s+(?:model|preset)\b")),
+    ("prefill", re.compile(
+        r"\b(?:with|using|and)?\s*(?:a|an)?\s*" + _BENCH_N
+        + r"\s*(k)?(?:\s*-?\s*tokens?)?\s*(?:-?\s*long\s+)?(?:prompts?|conversation)\b")),
+    ("predict", re.compile(
+        r"\b(?:with|and)?\s*(?:a|an)?\s*" + _BENCH_N
+        + r"\s*-?\s*tokens?\s+(?:answers?|replies|reply)\b"
+        r"|\b(?:with\s+)?(?:an?\s+)?answer\s+length\s+(?:of\s+)?" + _BENCH_N + r"\b")),
+    ("repeats", re.compile(
+        r"\b(?:with|and)?\s*" + _BENCH_N + r"\s+(?:repeats?|repetitions?|runs?|times)\b")),
+    ("ctx", re.compile(
+        r"\b(?:at|with|in|using|and)?\s*(?:a|an)?\s*" + _BENCH_N
+        + r"\s*(k)?(?:\s*-?\s*tokens?)?(?:\s+(?:of\s+)?(?:context|window)"
+        r"(?:\s+(?:window|size|length))?)?(?=\s|$)")),
+)
+_BENCH_FILLER = frozenset(
+    "please can could you would run start do take measure benchmark benchmarks "
+    "test tests a an the one another speed suite suites only just and with at on "
+    "of for in using me now full all quick a model current window context".split())
+
+
+def _bench_number(word: str, k: str = "") -> Optional[int]:
+    word = (word or "").strip().lower()
+    if word in _BENCH_NUM_WORDS:
+        value = float(_BENCH_NUM_WORDS[word])
+    else:
+        try:
+            value = float(word)
+        except ValueError:
+            return None
+    return int(round(value * 1024)) if k else int(round(value))
+
+
+def bench_options(text: str) -> Optional[dict]:
+    """The benchmark choices a sentence names, or None when it is not a
+    benchmark ask with choices. Keys: kind ("speed" or "suites"), and any of
+    suites, target, num_ctx, prefill_tokens, num_predict, repeats."""
+    low = " ".join(str(text or "").lower().replace("’", "'").split()).strip(" ?.!")
+    if not re.search(r"\bbenchmarks?\b|\bspeed\s+test\b|\bsuites?\b|\btests\b", low):
+        return None
+    found, rest = {}, low
+    for key, rx in _BENCH_PIECES:
+        m = None
+        for cand in rx.finditer(rest):
+            if key == "ctx":
+                n = _bench_number(cand.group(1), cand.group(2) or "")
+                if n is None or (not cand.group(2) and n < 1000):
+                    continue      # "run one benchmark" is not a window size
+            if key == "suites" and re.fullmatch(
+                    r"speed", cand.group(1).strip()) and re.search(
+                    r"\btests?\b", cand.group(0)):
+                continue          # "a speed test" is the speed bench, not a suite
+            m = cand
+            break
+        if not m:
+            continue
+        if key == "suites":
+            names = re.split(r"\s*(?:,\s*(?:and\s+)?|\s+and\s+(?!ocr)|&)\s*", m.group(1))
+            picked = []
+            for n in names:
+                n = re.sub(r"^the\s+", "", n.strip())
+                n = re.sub(r"\s*/\s*", "/", n)
+                sid = _BENCH_SUITE_NAMES.get(n)
+                if sid is None:
+                    return None
+                if sid not in picked:
+                    picked.append(sid)
+            found["suites"] = picked
+        elif key == "target":
+            found["target"] = m.group(1)
+        elif key == "prefill":
+            found["prefill_tokens"] = _bench_number(m.group(1), m.group(2) or "")
+        elif key == "predict":
+            num = next(g for g in m.groups() if g)
+            found["num_predict"] = _bench_number(num)
+        elif key == "repeats":
+            found["repeats"] = _bench_number(m.group(1))
+        elif key == "ctx":
+            found["num_ctx"] = _bench_number(m.group(1), m.group(2) or "")
+        rest = rest[:m.start()] + " " + rest[m.end():]
+    if any(v is None for v in found.values()):
+        return None
+    left = [w for w in re.split(r"[\s,]+", rest) if w]
+    if any(w not in _BENCH_FILLER for w in left):
+        return None
+    choices = {k: v for k, v in found.items() if k != "target"}
+    if not choices:
+        return None
+    found["kind"] = ("suites" if found.get("suites") or re.search(r"\bsuites?\b", low)
+                     else "speed")
+    return found
+
+
+def _bench_choice_words(out: dict) -> str:
+    """The notes jarvis_bench wrote when it moved a size, as one sentence."""
+    notes = [str(n) for n in (out or {}).get("notes") or [] if n]
+    return (" " + "; ".join(notes).capitalize().rstrip(".") + ".") if notes else ""
+
+
 def _run_bench_run(f: Optional[dict] = None) -> Result:
     """Start ONE async benchmark through jarvis_bench itself.
 
@@ -48595,6 +48783,9 @@ def _run_bench_run(f: Optional[dict] = None) -> Result:
         lane = _bench_lane(pid)
     body = {"model": model, "lane": lane,
             "confirm": {"model": model, "lane": lane, "may_evict": True}}
+    for key in ("num_ctx", "prefill_tokens", "num_predict", "repeats"):
+        if (f or {}).get(key) is not None:
+            body[key] = f[key]
     try:
         code, out = B.start(body, busy=B.own_turn_hold)
     except Exception as exc:                       # noqa: BLE001 - said plainly
@@ -48616,6 +48807,9 @@ def _run_bench_run(f: Optional[dict] = None) -> Result:
     said = (f"Measuring {model} now on the {lane} lane - run {run_id}. "
             "Nothing else should use the model until it finishes. Ask \"how is the "
             'benchmark going?" and I will tell you.')
+    if any((f or {}).get(k) is not None
+           for k in ("num_ctx", "prefill_tokens", "num_predict", "repeats")):
+        said += _bench_choice_words(out)
     note = str(out.get("message") or "")
     if note and "Nothing else" not in note:
         said += " " + note
@@ -48646,7 +48840,7 @@ def _run_model_compare(f: Optional[dict] = None) -> Result:
     return Result(MC.chat_start(parts, busy=busy), "model_compare")
 
 
-def _run_bench_suites() -> Result:
+def _run_bench_suites(f: Optional[dict] = None) -> Result:
     """Start ONE five-suite run of the current model through jarvis_bench itself.
 
     The five suites are the owner's ask of 2026-11-07 (speed, coding, general,
@@ -48656,7 +48850,18 @@ def _run_bench_suites() -> Result:
     record the speed bench uses, never guessed.
     """
     import jarvis_bench as B
-    model = _model_record() or ""
+    f = f or {}
+    target = str(f.get("target") or "")
+    model, lane = "", ""
+    if target and target != "current":
+        row = _bench_target_row(target)
+        if not row or not str(row.get("model") or ""):
+            return Result("Nothing was measured: I do not know a model for the \""
+                          + target + "\" preset on this PC.", "bench_suites")
+        model = str(row.get("model") or "")
+        lane = _bench_lane(row.get("id"))
+    if not model:
+        model = _model_record() or ""
     if not model:
         try:
             import jarvis_presets as P
@@ -48666,15 +48871,18 @@ def _run_bench_suites() -> Result:
     if not model:
         return Result("Nothing was measured: I cannot read which model is running on "
                       "this PC right now, and I will not guess one.", "bench_suites")
-    lane = "everyday"
-    try:
-        import jarvis_presets as P
-        pid = str(P.choice() or "").lower()
-    except Exception:
-        pid = ""
-    lane = _bench_lane(pid)
+    if not lane:
+        try:
+            import jarvis_presets as P
+            pid = str(P.choice() or "").lower()
+        except Exception:
+            pid = ""
+        lane = _bench_lane(pid)
     body = {"model": model, "lane": lane, "mode": "owner",
             "confirm": {"model": model, "lane": lane, "may_evict": True}}
+    for key in ("suites", "num_ctx", "prefill_tokens", "num_predict", "repeats"):
+        if f.get(key) is not None:
+            body[key] = f[key]
     try:
         code, out = B.start_suites(body, busy=B.own_turn_hold)
     except Exception as exc:                       # noqa: BLE001 - said plainly
@@ -48693,6 +48901,30 @@ def _run_bench_suites() -> Result:
                        "kind": "suites", "at": int(time.time())}, fh)
     except Exception:
         pass
+    if f.get("suites") or any(f.get(k) is not None for k in
+                               ("num_ctx", "prefill_tokens", "num_predict", "repeats")):
+        labels = {x["id"]: x["label"].lower() for x in B.SUITES}
+        picked = [labels.get(x, x) for x in (f.get("suites") or B.SUITE_KEYS)]
+        named = (picked[0] if len(picked) == 1 else
+                 ", ".join(picked[:-1]) + " and " + picked[-1])
+        dials = []
+        if f.get("num_ctx") is not None:
+            dials.append("the window size you named")
+        if f.get("repeats") is not None and "speed" in (f.get("suites") or B.SUITE_KEYS):
+            dials.append("your repeats")
+        if f.get("prefill_tokens") is not None:
+            dials.append("your prompt length")
+        if f.get("num_predict") is not None:
+            dials.append("your answer length")
+        return Result(
+            f"Started the benchmark on {model}: {named}"
+            + (" suite" if len(picked) == 1 else " suites")
+            + (", with " + ", ".join(dials) if dials else "") + "."
+            + _bench_choice_words(out)
+            + " It runs on a throwaway model server and may pause the lane it "
+            "needs, then put the active preset back. Ask \"how is the benchmark "
+            "going?\" for progress; the scorecards are kept in Brain, Model, Models.",
+            "bench_suites")
     return Result(
         f"Started the five-suite benchmark on {model}: speed, coding, general, "
         "tool-calling and vision. A model that cannot see pictures skips the "
@@ -48712,7 +48944,13 @@ def _run_bench_how() -> Result:
         "To start one, just say it: \"start a benchmark\" measures the current "
         "model's speed, and \"start the benchmark suites\" runs all five - speed, "
         "coding, general, tool-calling and vision. You can name one too, like "
-        "\"benchmark the coding model\". A run uses a throwaway model server on a "
+        "\"benchmark the coding model\". You can pick what runs, too: \"run only "
+        "the coding suite\", \"run the speed and tool-calling suites\" or \"speed "
+        "test at 32k with 5 repeats\". The speed test also times long "
+        "conversations, up to a nearly full window, and if a size does not fit "
+        "this PC I say what I used instead. The same choices are in Brain, Model, "
+        "Measured results, under Benchmark choices, which puts the request in the "
+        "chat box for you to send. A run uses a throwaway model server on a "
         "spare port, never your live lane's own server directly: it may pause the "
         "lane it needs and puts your active preset back afterwards. It refuses "
         "while I am answering a turn, and only one runs at a time. The results "
@@ -50461,6 +50699,10 @@ def _awareness_chat(s: str, text: str) -> Optional[Intent]:
         return Intent("bench_run", {"target": target.lower()})
     if _AW_BENCH_RUN.fullmatch(low):
         return Intent("bench_run")
+    picked = bench_options(low)
+    if picked:
+        kind = picked.pop("kind")
+        return Intent("bench_suites" if kind == "suites" else "bench_run", picked)
     if _AW_BENCH_PROGRESS.fullmatch(low):
         return Intent("bench_progress")
     if _AW_BENCH_STOP.fullmatch(low):

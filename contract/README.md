@@ -90,3 +90,14 @@ When a surface consumes the table, remove its `"xfail": true` (none today) and f
 `"enforced"`; the same checker then becomes the complete cross-surface test, and
 `--strict` can be wired in that PR. The suite proves that one-switch flip on a
 copy of the contract today.
+
+## `bench-choices.json` - the benchmark choices box (2026-12-16)
+
+The suites and sizes the Benchmark choices box offers in Brain, Model, Measured
+results, its defaults (today's run), and pinned cases: the choices, the ONE chat
+sentence each app builds from them, and what the PC must read back from that
+sentence (`null` for the plain default, which keeps its old meaning). Read by
+`backend/test_bench_chat.py` (the PC's chat door), `jarvis-desktop/tests/bench-choices.mjs`
+(`src/bench-choices.js`), the Rust `bench_chat_tests` in `src-tauri/src/brain.rs`
+(which accepts every sentence) and the phone's `BenchChoicesTest`
+(`net/BenchChoices.kt`). The box only fills the chat box; nothing is sent.
