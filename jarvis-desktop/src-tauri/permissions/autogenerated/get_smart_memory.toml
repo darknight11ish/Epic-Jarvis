@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-get-smart-memory"
+description = "Enables the get_smart_memory command without any pre-configured scope."
+commands.allow = ["get_smart_memory"]
+
+[[permission]]
+identifier = "deny-get-smart-memory"
+description = "Denies the get_smart_memory command without any pre-configured scope."
+commands.deny = ["get_smart_memory"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-satellite-check"
+description = "Enables the satellite_check command without any pre-configured scope."
+commands.allow = ["satellite_check"]
+
+[[permission]]
+identifier = "deny-satellite-check"
+description = "Denies the satellite_check command without any pre-configured scope."
+commands.deny = ["satellite_check"]

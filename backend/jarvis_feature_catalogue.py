@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 185 rows from features/features.json.
+The owner's feature list, as data: 186 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 1e6945a154127de8d885bcf100ea1f2411e9b63f79b0d2ff2e7bdb523bb70a5f); the apps' Features pages read their own
+`features/features.json` (sha256 6dde5ec95144ad5a124ed0558adec409e31a428df945db67b46eed9f671fa20d); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "1e6945a154127de8d885bcf100ea1f2411e9b63f79b0d2ff2e7bdb523bb70a5f"
+SOURCE_SHA256 = "6dde5ec95144ad5a124ed0558adec409e31a428df945db67b46eed9f671fa20d"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -486,6 +486,18 @@ FEATURES = (
         "limit": "Everyday facts are learned automatically by default.",
         "surface": "both",
         "covers": ["brain.memory.learning", "memory", "money-and-health", "settings.learning"],
+    },
+    {
+        "id": "smart-memory",
+        "group": "Memory",
+        "title": "Smart memory",
+        "what": "Keeps memory about you, not about what you asked. A passing question like \"what is 2+2?\" is never saved as a fact. The nightly tidy can ask about old trivia, about facts Atlas never uses and about facts said twice, each as its own question for you to answer. Quieter recall lets a fact into an answer only when it really fits the question.",
+        "where": "PC: Settings, Learning, Smart memory. Phone: Settings, Learning, Smart memory. Five switches, one for each part. You can also say it, for example \"turn off skip passing questions\" or \"turn on quieter recall\".",
+        "asks": "No card for the switches either way. A tidy card asks before anything changes: accepting \"Worth keeping?\" forgets the fact, accepting \"Still worth keeping?\" ends it today, and denying either changes nothing.",
+        "limit": "Nothing is removed without your tap. Facts you asked Atlas to remember, pinned facts and sensitive facts are never offered. Quieter recall is off by default and needs the PC's reranker files; until they are there it changes nothing. \"Ask about facts said twice\" follows the settings file until you flip it.",
+        "surface": "both",
+        "aliases": ["smart memory", "memory management", "smart memory switches", "stop remembering my questions"],
+        "covers": ["settings.learning"],
     },
     {
         "id": "wiki",
@@ -1726,12 +1738,12 @@ FEATURES = (
         "id": "undo",
         "group": "The PC itself",
         "title": "Undo",
-        "what": "The changes you can still undo.",
-        "where": "Brain, Work, Undo shelf. On the phone it is the shelf on Jobs and approvals.",
-        "asks": "Undo itself never asks.",
-        "limit": "Some things offer 10 minutes to undo; after that they are gone.",
+        "what": "Put back a change Jarvis made, from under the answer that made it.",
+        "where": "In the Jarvis bar on the desktop and in the chat on the phone, under the answer that changed something: one Undo button for each change that can still be put back.",
+        "asks": "Yes: Undo raises one approval card, and nothing is put back until you say yes there.",
+        "limit": "Only a change that left a receipt and can still be put back. One Undo per change: the button goes once the card is answered.",
         "surface": "both",
-        "covers": ["brain.work.undo", "work-and-attention"],
+        "covers": ["work-and-attention"],
     },
     {
         "id": "past-approvals",
@@ -2182,7 +2194,7 @@ FEATURES = (
         "group": "Safety",
         "title": "A receipt for every change",
         "what": "Every action that changed something leaves a receipt with one Undo for that change.",
-        "where": "No screen of its own: the receipts are routes only - GET /api/receipts for the list and POST /api/receipts/<receipt_id>/undo for Undo. The owner-facing Undo is the button on the action card; the Brain's separate Undo shelf is a different feature.",
+        "where": "In the Jarvis bar on the desktop and in the chat on the phone, under the answer that made the change: its Undo button reads the receipt (GET /api/receipts?ids=) and asks for it to be put back (POST /api/receipts/<receipt_id>/undo). There is no list screen.",
         "asks": "No card to read a receipt; the action's own card has already happened, and Undo uses that receipt.",
         "limit": "Only actions that changed something; a read never makes one, and Undo lasts as long as the receipt's own window.",
         "surface": "both",
