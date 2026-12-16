@@ -1185,6 +1185,7 @@ the tiers themselves are section 3 above.)
 | **One job on the schedule** - pause, resume, delete, done, add time or snooze on ONE job, plus a ONE-OFF reminder/alarm/timer add (`jarvis_schedule` `act()` / the add route) | "Stopping only makes things quieter": one job's state, or one new item. There is no list form and no delete-all - clearing a named list stays the Brain window's, by Ruling 15. | The stale-link hold blocks ACTING while the event stream is stale (rule 4); the audit line carries ids, kinds and outcomes only, never the item's words; and a REPEATING add does raise its one `schedule_repeat` card at tier `ask`. |
 | **One background job's priority** - `jarvis_jobs.set_priority()` (2026-11-16), reached only by the owner's own fixed-grammar sentence in `jarvis_quick.py` ("make job 2 urgent", "do job 1 first", "lower job 2") | It reorders work that was already allowed to run: it grants nothing, starts nothing, answers no card, changes no capability set, and never makes a job run before its own `due` time. Changing it back is one sentence. | The level is clamped in one place, so nothing outside `-1`/`0`/`2` can be stored; a priority is read nowhere in `_claim`, `ctx.require()` or `_grant_step()`, so a parked job still parks and asks; the audit line is `jobs.priority` with the id, the level and `by`, never the label or the params; and a MODEL cannot reach it - no route and no tool was added (the owner's ruling, `decisions.d/2026-11-16-job-priority-is-the-owners.md`). |
 | **One local calendar event** - add, change or delete ONE event in Jarvis's own calendar (`jarvis_local_calendar` `handle_add`/`handle_act`, 2026-10-29) | The same reasoning as the row above, and the owner's 2026-10-29 decision: it writes one row on the owner's own PC, changes nothing outside it, and there is no list form, no delete-all and no bulk anything. | The same stale-link hold blocks ACTING where a surface draws it (rule 4); the three routes ride the server's existing origin and token checks with no new permission model; the audit line is `calendar.add` / `calendar.change` / `calendar.delete` with the id and outcome only, never the title, place or note; and the store is wall clock plus `tz`, never an epoch. |
+| **Restoring from Atlas's trash, or keeping something there longer** - `jarvis_trash.restore()` and the longer half of `request_keep()` (2026-12-13; `POST /api/trash` with `restore`, `keep` or `settings`, from either app's Trash list or the chat sentences) | Restoring puts ONE item back where it came from and never overwrites: a name already taken gets "(restored)". A longer keep time only delays a deletion. Neither removes anything, and either is undone in one press (delete it again, or set the shorter time, which asks). | The Protected-from-Atlas list is asked before a restore writes; a restore refuses a folder that is gone or a link instead of guessing; deleting for good, emptying and EVERY shorter keep time raise ONE card (`trash_delete_for_good`, `trash_keep_shorter`, tier `ask`, never loosened) that names what would go; the audit lines carry ids, types and counts, never a name. |
 | **A ready-for-review marker** - Wave D-1's ready-for-review path (`Scheduler.propose_ready`, `jarvis_schedule.py`; JARVIS-API section 21) - the ruling calls this `suggest_done` | It completes nothing and changes no state: it only says "Jarvis's part is done - check it". | Only a to-do can be marked; the item stays `active`/`paused` until the owner's own `act("done")`, the one action that completes a task; the audit line is `schedule.ready` with ids, kind and a short reason only - never the item's words. |
 | **The next message's lane** - the big HUD's ONE Cloud button (the same lane switch the bar always had; `jarvis_hud.html`'s rail) | It routes one message: it approves nothing, sends nothing, stores nothing, and it marks nothing until `/api/status` says the proxy is up. | The server's own rule-1 refusals still apply: a turn touching private material never runs on a cloud lane (`jarvis_agent.local_model_refusal`; `_one_call` refuses it again before any card - section 4). |
 | **Actions that only reduce or refuse** - Stop, Stop everything, Pause, Cancel, Mute, Deny and Undo | "Stopping is never gated" (section 3 above): each makes Jarvis do less or refuses a request, so a card asking permission to stop would be a card that cannot be safely refused. | Stop everything also refuses the remaining tool calls of the answer being written, and works while App lock is on; Deny is always the safe direction; Undo only puts back what ONE card removed, inside 10 minutes; none of them approves, denies, starts or resumes anything (only Resume raises a card). |
@@ -3240,6 +3241,29 @@ backend routes, in both directions; the rest are listed here only.
   and the phone's "How Jarvis talks" card draw the PC's own choices and post one key
   per tap (`net/TutorSettings.kt`, `TeachingPlate.kt`). Nothing is one-sided. Not yet
   driven on a real phone.
+- **Atlas's trash bin is on both apps, and it is the one screen that deletes for
+  good** (2026-12-13; the owner's *"anything Atlas deletes, notes or files, goes
+  there first and is kept for a set time"*, with the time his to change for
+  everything, per type and per item). `jarvis_trash.py` (`GET/POST /api/trash`)
+  lists every note the notes editor moved into the vault's `.trash` and every file
+  Atlas put in its own store, with a keep time each: 30 days by default, then per
+  type (notes, documents, pictures, other files, from one extension table), then
+  per item, any of them "forever". The desktop draws it in Settings, Folders
+  (`trash_settings.rs`, `trash-settings.js`); the phone on Brain
+  (`net/TrashSettings.kt`, `TrashPlate.kt`); the chat sentences ("what's in the
+  trash", "keep deleted pictures for a year", "restore Shopping from the trash",
+  "empty Atlas's trash") are the third door and Atlas Live's. Restore and a longer
+  keep time are cardless (section 3's list). Deleting for good, emptying and EVERY
+  shorter keep time raise ONE card naming each item with its type, age and size
+  and the total. This reverses, for this one list, the paragraph above that kept
+  the vault's empty a chat-only act: the owner asked for a trash he can see and
+  manage, and the card is still the only door to deleting anything. The hourly
+  sweep is a scheduler kind (`trash_sweep`), and the day-before heads-up a one-off
+  `trash_notice` job, so both apps toast it through the ordinary "went off" path
+  with a count and no names; no new event kind. A file Atlas did not put in
+  `.trash` (Obsidian's own, or a hand delete) is listed, marked so, and never
+  deleted on its own. Not yet driven on a real phone.
+
 - **Goals on the phone's Today card are a phone-only switch** (2026-12-10). "Show goals" (off by default, one flag on the phone, `TodayGoalsPrefs`) adds the briefing's goals section to the Today card's "From your briefing" parts. The desktop already shows that section in its briefing and lists each goal's next step on its Today board, so it gets no second switch.
 
 - **Editing the "About you" style card is desktop-only** (2026-12-06). The card's
@@ -4696,18 +4720,13 @@ and `POST /api/receipts/<receipt_id>/undo`, which raises ONE `undo_action`
 card - the shipped `jarvis-framework.toml` gives that action "ask" of its own
 (2026-10-16; before the line existed it took `unknown_action_tier`, which is
 also "ask", so the card is the same one) - and the reversal runs only on
-the gate's own answer. What neither app has yet is a screen - no receipts list
-and no Undo button on the desktop's Jarvis bar or Brain, none on the phone.
-That is one decision, not two: this slice is the backend half, and the change
-the owner can already see is a tick on a goal's plan, which both apps' Goal
-screens show. **When the screen is built it goes on BOTH apps, on the same
-store and the same card**, and nothing about either app's permission model
-changes - so nothing here is kept off one app on purpose. It is written in
-this section because `CLAUDE.md` asks where a feature that is in no app is
-recorded, and "not built yet" is not the same sentence as "kept off the
-phone". `tools/check_parity.py` carries both routes in `BACKEND_ONLY`
-(2026-10-28), with that follow-up written in the reason, so the gap is named
-rather than read as a clean pass it did not earn.
+the gate's own answer. Since 2026-12-13 both apps show it the same way: an
+**Undo button under the answer that made the change** (the desktop's Jarvis
+bar, the phone's Home), only for a change the PC says can still be undone,
+on the same store and the same card (JARVIS-API §132.7). There is still no
+receipts list on either app, on purpose: the button sits where the change was
+made. It replaced both apps' empty undo shelf. `tools/check_parity.py`
+classifies both routes `ported`.
 
 - **The settings undo receipt has no screen in either app, and "say undo in the
   same chat" is the only way back - one-sided on purpose, not an omission**
@@ -5052,7 +5071,7 @@ neither: nothing safe to build it on exists yet (§10).
 **"Start the local model" is on the Jarvis bar, the widget, the phone's Home and the HUD window** (2026-10-13, JARVIS-API §137; the owner's decision after both of his Ollama lanes were dead for about five hours; the HUD was added on 2026-10-28). The standing "the local model isn't running" line is drawn in all four places, and all four now offer the one action that starts the lane the chat uses - by running **his own** Windows logon task, found on that PC by the half of its name a rename does not touch. **The HUD page was the one that kept the line and offered no button**, because `jarvis_hud.html` is vendored from the backend and runs under `hud_proxy.rs`, which allowed it exactly five reads and one `POST /api/chat`. The owner reversed that on 2026-10-28 - *"when jarvis gets opened on the desktop from scratch, there should be a connect button next to these notifications saying its offline"* - and the reason the reversal is small is that the action was always a Tauri command with the token added in Rust, not a page fetch: `hud.json` now grants `hud-lane` (the bar's `read_model_lane` and `start_model_lane`, not the automatic switch), `hud_proxy.rs`'s list is untouched, and the page's own POST to `/api/model-lanes/start` is still refused by the bootstrap's fetch shim. So the worst a script in that page can do with it is what the bar's button does: ask the PC to start the one lane its chat is on, and read what the PC says about it. `tools/check_parity.py` is unaffected either way, because it reads the RUST commands and the JavaScript, and the bar's own `start_model_lane` is a desktop caller of both routes - so both are `ported`, and no other row in this section is needed for them.
 **The skill library's four new doors are on the backend only, and that is the scope of this slice rather than a one-sided decision** (2026-10-15): `jarvis_skill_hub.py` (`plugins/ready/skill-hub/`) serves `GET /api/skills/hub/references`, `GET /api/skills/hub/projects`, `POST /api/skills/chain` and `POST /api/skills/learn`. No screen calls any of them yet - reading a skill's own reference manual, opening a message with `/skill`, looking in a trusted project's `.jarvis/skills`, and `/learn` are all things no app offers today. **This slice adds no route that already existed**: the list (`GET /api/skills`) and the removal (`POST /api/skills/decide`, with the "are you sure?" before it) are unchanged and are still on BOTH apps. `tools/check_parity.py` carries all four in `BACKEND_ONLY` (2026-10-28), with this follow-up in each reason, so the gap is named rather than read as a clean pass it did not earn. **When a screen is built it goes on BOTH apps, on the same routes and the same card**: `/learn` saves only through `jarvis_skills.write_skill()`, which runs the scanner and raises the existing `modify_own_code` card itself, and it writes nothing at all when `jarvis_scrub` is absent.
 
-**Every documented route no app calls is declared in one register, with a written reason, and the wiring audit's eight are its first entries** (2026-10-28; the audit's "check_parity blind spot"; `tools/check_parity.py`'s `BACKEND_ONLY`). The receipts store's `GET /api/receipts` and `POST /api/receipts/<receipt_id>/undo` (JARVIS-API §132.7) and the skill hub's `GET /api/skills/hub/references`, `GET /api/skills/hub/projects`, `POST /api/skills/chain` and `POST /api/skills/learn` (§135.6) are backend-only today: neither app has the screen, and when it is built it goes on BOTH apps, on the same store, card and routes the paragraphs above describe. `POST /api/notion/preview` and `POST /api/notion/import` (§152) are backend-only and PC-only: the export and the vault are files on this PC, so a desktop screen is the named follow-up and the phone deliberately gets none. Until then no app has a surface for any of them, and the register says so for these eight and for every other documented route no app calls today. That is what makes "No undecided drift." mean something for a backend-only feature: a documented route in no app and in no table now fails the check, with the file and line, instead of printing a clean line over the gap.
+**Every documented route no app calls is declared in one register, with a written reason, and the wiring audit's eight are its first entries** (2026-10-28; the audit's "check_parity blind spot"; `tools/check_parity.py`'s `BACKEND_ONLY`). The receipts store's two routes were among them until both apps' Undo button arrived (2026-12-13, JARVIS-API §132.7); the skill hub's `GET /api/skills/hub/references`, `GET /api/skills/hub/projects`, `POST /api/skills/chain` and `POST /api/skills/learn` (§135.6) are backend-only today: neither app has the screen, and when it is built it goes on BOTH apps, on the same store, card and routes the paragraphs above describe. `POST /api/notion/preview` and `POST /api/notion/import` (§152) are backend-only and PC-only: the export and the vault are files on this PC, so a desktop screen is the named follow-up and the phone deliberately gets none. Until then no app has a surface for any of them, and the register says so for the six left and for every other documented route no app calls today. That is what makes "No undecided drift." mean something for a backend-only feature: a documented route in no app and in no table now fails the check, with the file and line, instead of printing a clean line over the gap.
 
 **The file guardian's history is on this PC only, and that is one-sided on purpose** (2026-10-18, LM-2A; JARVIS-API §140). `GET /api/guardian/snapshots` and `GET /api/guardian/diff` expose the already-shipped guardian store (`backend/jarvis_file_guardian.py`): the owner's snapshot index, newest first and bounded to 200 rows a page, and the bounded unified diff the module already produces. **The phone cannot and must not show it**: the copies are files on the PC, and `jarvis_owner_check.from_this_pc` refuses a request from another device BEFORE the module is read, so the phone gets a 403 rather than a list of the PC's files. The desktop half (a history drawer in Projects/Receipts) is a later slice; **no app calls either route yet**, so `tools/check_parity.py` sees no drift - a backend route no app calls is outside what it decides. The one honest gap, until that drawer lands: the backend cannot see App lock or "Hide memory lists and chat history", both desktop-side state, so these routes cannot withhold themselves while either is on - the drawer must hide itself, and JARVIS-API §140 records that as a gap rather than a guarantee. The restore route is a SECOND slice (LM-2B, 2026-10-18; JARVIS-API §140.4): `POST /api/guardian/restore` - POST-only, this PC only, and the EXISTING `undo_action` card through the real `jarvis_gate.check()`, with no gate nameable over the wire - saves the version here now and a new receipt before it writes, so the existing Undo reverses it, and a denied/timed-out/unraisable card writes nothing. The desktop drawer IS built (LM-2C, 2026-10-18): Brain -> Projects -> File history (`guardian-panel.js`, `guardian.js`, `brain/guardian.rs`) lists the copies newest first, shows the module's bounded diff, and offers Restore behind the EXISTING `undo_action` card (the PC decides it; the page approves nothing). It hides WHOLE under App lock and "Hide memory lists and chat history" - `brain/guardian.rs` replaces the answer with one sentence and asks the PC for nothing while either is on, which is the desktop-side half of the gap the backend cannot see. `tools/check_parity.py` now carries all three guardian routes as `deliberate`; the phone still has no page for them, by design.
 **The selection chip is on the PC's Jarvis bar only, and that is one-sided on purpose** (2026-10-18, Pillar 24-B; JARVIS-API §141). The owner's decision (Spotlight 6): he highlights text in another program and presses **Alt+Space**, and the bar shows one `📎 Attach selection from <program>` chip with the first ~40 scrubbed characters. **The phone cannot do this and must not try**: the route `GET /api/selection` reads the PC's own focused window and refuses a request from another device before anything is read (`jarvis_owner_check.from_this_pc`), because there is no phone-side selection to read and the answer is the PC's screen content. Everything else about it is shared safety: the screen's "Never look at" list, private browser windows, password boxes, the lock screen, and `jarvis_scrub` decide what - if anything - comes back, exactly as "Look at this" does. Two differences, both said plainly: the read happens BEFORE the bar takes focus (UI Automation reports the focused control, so a page-side ask after the bar is up would always be empty), and the window title is never carried anywhere - only the program's name and the already-scrubbed words. `tools/check_parity.py` classifies the route `deliberate`.
@@ -5157,6 +5176,17 @@ half-tested in this one would be worse than saying so. Nothing is faked on the
 phone: it calls none of the three verbs, so `tools/check_parity.py` sees no
 drift. The verbs are ready for it, and JARVIS-API section 21 documents the
 shapes it will use.
+
+**A list item's note is edited on both apps and by chat** (2026-12-15,
+phone 2026-12-16). The Brain's Coming up editor has a Note box for a to-do
+item, sent as the same ONE `edit` with `note`. The phone still has no row
+editor (the paragraph above), but each open to-do or list item has a Note
+button that opens a box sending that same one `edit` (`Schedule.noteBody`,
+`JarvisRuntime.scheduleNote`). By chat: "change the note on Veritasium on my
+channels list to great explainers", which the PC answers without the model.
+The note is the owner's words, so both apps blank it while the private lists
+are hidden. The HUD's Reminders tab has no Note box, for a lean reason: the
+Brain window is where a list is tidied.
 
 **The Galaxy layout presets are the desktop's, on purpose** (2026-10-23; the
 Galaxy rework's Phase G0: `jarvis-desktop/src/galaxy-presets.js`, `brain.js`).
@@ -7011,7 +7041,7 @@ repository either):
   serve can be read there). The owner checked their backend folder on
   2026-09-23 and all six files were there - checked by file presence only,
   so what is inside them, and the exact shape of the routes they serve, is
-  unverified from here. The Brain's **Work** (`/api/jobs`, `/api/undo`),
+  unverified from here. The Brain's **Work** (`/api/jobs`),
   **Trust** (`/api/ledger`, `/api/content-risk`) and **Watch** (`/api/watch`)
   tabs read those routes; if a route does not answer, the pane says "Not on
   this backend." (`brain.js`, `unavailable()`).

@@ -698,6 +698,20 @@
       "snoozable": false,
       "kind_module": "jarvis_tag_suggest",
       "states": {}
+    },
+    "trash_sweep": {
+      "listed": false,
+      "tag": "trash check",
+      "snoozable": false,
+      "kind_module": "jarvis_trash",
+      "states": {}
+    },
+    "trash_notice": {
+      "listed": false,
+      "tag": "trash heads-up",
+      "snoozable": false,
+      "kind_module": "jarvis_trash",
+      "states": {}
     }
   },
   "states": {
