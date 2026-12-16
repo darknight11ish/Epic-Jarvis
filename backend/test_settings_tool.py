@@ -1947,8 +1947,12 @@ def t_the_tool_never_passes_itself_off_as_this_pc():
               owners._approvals_mode() == "risky", owners._approvals_mode())
         check("...and is not reported as changed",
               out.get("changed") is False and out.get("ok") is False, repr(out))
-        check("...and says it cannot tell which device asked",
-              out.get("said") == AG.SETTINGS_PC_ONLY_WORDS, repr(out.get("said")))
+        # Since 2026-12-13 a device that is not this PC may ASK for this
+        # loosening through ONE always-checked card (the owner's ruling), so
+        # the answer is the setter's own: here no phone check is armed, so no
+        # card can be raised and it says so. Either way nothing changed above.
+        check("...and says why nothing was changed",
+              out.get("said") == R._SMALL_APPROVALS_NO_CHECK, repr(out.get("said")))
     finally:
         owners.restore()
 
