@@ -3954,9 +3954,8 @@ def _cloud_tool_text() -> str:
     class of request in words unless the tool text itself says to call it.
     Nothing here promises a result: `cloud_escalate`'s own message is what the
     answer must repeat."""
-    return ("Turn the standing cloud escalation switch on or off. It only flips "
-            "that setting: it never sends this question to the cloud, and no cloud "
-            "answer comes back from it. Call this tool "
+    return ("Turn the standing cloud escalation switch on or off. It never sends "
+            "this question to the cloud. Call this tool "
             "when the owner asks to turn cloud escalation on or off, in any words - "
             "\"let hard questions go to the cloud\", \"escalate to the cloud when "
             "it is too complex\" - do not ask first, just call it. \"on\" raises ONE "

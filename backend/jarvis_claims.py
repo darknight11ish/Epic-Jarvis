@@ -1165,7 +1165,7 @@ def surface_correction(text: str, steps) -> str:
 # worse than a missed one, and a tool this list does not know about might.
 
 #: The one tool that does NOT count as having sent anything: the switch.
-CLOUD_SWITCH_TOOL = "cloud_escalation"
+ESCALATION_SWITCH_NAME = "cloud_escalation"
 
 _CLOUD_PLACE = (r"(?:the\s+cloud(?:\s+(?:model|service|ai))?|deepseek|chat\s?gpt|openai|"
                 r"gemini|claude|a\s+(?:bigger|larger|stronger|cloud)\s+model)")
@@ -1199,7 +1199,7 @@ def cloud_send_claim(text: str, steps) -> bool:
     worked on by) a cloud model, and no tool but the switch ran. Never raises."""
     try:
         for s in steps or ():
-            if isinstance(s, dict) and s.get("ran") and s.get("tool") != CLOUD_SWITCH_TOOL:
+            if isinstance(s, dict) and s.get("ran") and s.get("tool") != ESCALATION_SWITCH_NAME:
                 return False
         for m in _SENTENCE.finditer(_unquoted(str(text or ""))):
             sentence = m.group(0).strip()
