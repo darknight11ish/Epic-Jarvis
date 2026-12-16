@@ -251,7 +251,6 @@ fn main() {
             // The Brain. One fan-out read over a fixed allowlist, then one
             // command per power it can exercise.
             "brain_read",
-            "brain_revert_undo",
             "brain_cancel_job",
             // Long Fuse's two writes (2026-10-30, jobs-routes.patch): create
             // ONE job from the owner's words, and answer ONE parked grant.
@@ -671,6 +670,11 @@ fn main() {
             "get_quotes",
             "get_quote_favorites",
             "quotes_change",
+            // Atlas's trash bin (2026-12-13; jarvis_trash.py, GET/POST /api/trash):
+            // ONE read and ONE change for Settings. Deleting for good and a shorter
+            // keep time raise an approval card on the PC; nothing goes without a yes.
+            "get_trash",
+            "trash_change",
             // The auto Wi-Fi reconnect (2026-11-08; JARVIS-API section 204,
             // backend/jarvis_wifi.py). Settings only: the switch, the PC's own
             // sentence and its last result. PC-only by the backend's own rule;
@@ -792,6 +796,13 @@ fn main() {
             "devices_list",
             "devices_remove",
             "devices_label",
+            "devices_mint",
+            "devices_mint_methods",
+            "satellite_status",
+            "set_satellite",
+            "satellite_check",
+            "get_keep_awake",
+            "set_keep_awake",
             "devices_abilities",
             "devices_clip",
             "devices_shared",
@@ -1153,6 +1164,15 @@ fn main() {
             // are hidden. The tidy itself is an ordinary approval card.
             "inbox_tidy_read",
             "inbox_tidy_undo",
+            // The Undo button under an answer that changed something
+            // (jarvis_receipts.py; JARVIS-API section 132; the owner's pick
+            // of 2026-12-13): read whether the receipts the answer named can
+            // still be undone (a read; the PC is not asked while the words
+            // are hidden), and ask the PC for its ONE undo_action approval
+            // card - held on a stale link and while the words are hidden.
+            // It approves nothing.
+            "undo_change_read",
+            "undo_change_undo",
             // The picture of a filled-in web form, shown on the "Jarvis wants
             // to submit this form" card in the Jarvis bar (docs/FORM-REVIEW-
             // DESIGN.md, 2026-09-30). A read; nothing when App lock is on.

@@ -286,7 +286,6 @@ object MenuPlaces {
         "settings.updates" to "ReadinessScreen: the Check for new versions row inside the This app card on Platform checks",
         "settings.about" to "FaqScreen: the About card at the end of Help",
         "brain.history.tags" to "HistoryScreen: the tag chips and the tag editor, which take that screen over",
-        "brain.work.undo" to "InboxScreen: the undo shelf, above the Activity row",
         "brain.work.activity" to "InboxScreen: the Activity row, which opens Past approvals",
         "entry.voice-check" to "SettingsScreen: the Voice check button in the Voice item",
         "brain.history.tag-suggestions" to "HistoryTags: the last row, Suggest tags overnight",
