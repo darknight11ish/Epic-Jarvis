@@ -982,6 +982,9 @@ fun SettingsScreen(
                 // where they belong on the phone, and giving it a new item key
                 // would move every index below it for no gain.
                 PcNotifySection(canAct = canAct)
+                // Quote notifications (2026-12-12): part of "how Atlas
+                // notifies you", so it sits here rather than under a new key.
+                QuotesSection(canAct = canAct)
             }
 
             settingsHeading(SettingsJump.LOOKS)
