@@ -1975,6 +1975,12 @@ def match(text, now: Optional[float] = None,
         got.f["about"] = _restore(text, got.f["about"])
     if got is not None and got.f.get("items"):
         got.f["items"] = [_restore(text, i) for i in got.f["items"]]
+    # A list item's note (2026-12-13) is the owner's own words, shown back as
+    # typed ("because his reviews are honest", "MKBHD"), and the item a note is
+    # read for is restored the same way.
+    for key in ("note", "why"):
+        if got is not None and isinstance(got.f.get(key), str) and got.f.get(key):
+            got.f[key] = _restore(text, got.f[key])
     # Names become FILE NAMES: the matching form is lowercased, so restore the
     # owner's capitals from the raw sentence before any handler uses them. On a
     # case-sensitive filesystem "Shopping" -> "shopping" is a different file.
@@ -2510,6 +2516,15 @@ def _match(text, now: float, conversation: Optional[str] = None,
         return got
     # model/preset self-knowledge (2026-10-31), before the notes and features.
     got = _model_chat(s)
+    if got is not None:
+        return got
+    # A NAMED LIST item's note (2026-12-13) before the Obsidian note grammar:
+    # "remove the note from MKBHD on my channels list" and "add Dune to my
+    # reading list - note: Mum recommended it" are about a list item, and the
+    # note grammar would read "the note" / "reading list - note: ..." as a vault
+    # note. Every shape here names "... <name> list", so a vault note command
+    # never reaches it.
+    got = _list_note(s)
     if got is not None:
         return got
     # A rename/move is read from the RAW sentence first, so a new title keeps
@@ -4432,10 +4447,84 @@ def _items(text: str) -> list:
     return out if 0 < len(out) <= 10 else []
 
 
+#: The words that start the owner's own note on a list item (2026-12-13): "add
+#: MKBHD to the list of channels I like BECAUSE his reviews are honest". The
+#: note is everything after them, kept as typed.
+_NOTE_LEAD = (r"\s*[,;:-]?\s*(?:because|'cause|cause|cos|coz|with\s+(?:the|a)\s+(?:note|reason)"
+              r"|(?:note|reason)\s*[:-])\s*(.+)")
+
+
+def _list_of(s: str) -> str:
+    """"... the list of channels I like ..." read as "... the channels i like
+    list ..." (2026-12-13), so every named-list sentence below takes both
+    shapes. Only where the name is followed by the end of the sentence or by a
+    note, so "the list of things to buy for the party" is not cut short."""
+    return re.sub(r"\b(my|the|our)\s+list\s+of\s+([a-z][a-z'-]*(?:\s+[a-z][a-z'-]*){0,2}?)"
+                  r"(?=$|" + _NOTE_LEAD.replace("(.+)", "") + r")",
+                  r"\1 \2 list", s)
+
+
+def _list_note(s: str) -> Optional[Intent]:
+    """A list item's NOTE (2026-12-13; the owner: "add this YouTube channel to
+    the list of channels I like because of xyz ... it will also keep track of
+    the nuanced detail"). Four shapes, all on a NAMED list:
+      * "add MKBHD to my channels list because his reviews are honest" (and
+        "the list of channels I like ..."): the item, with its note;
+      * "MKBHD is on my channels list because ...": the same, for an item that
+        may already be there - the note is saved on it;
+      * "why is MKBHD on my channels list", "why did I add MKBHD to my channels
+        list": the note read back;
+      * "change the note on MKBHD on my channels list to ...", "remove the note
+        from MKBHD on my channels list": the note changed or taken off.
+    """
+    s = _list_of(s)
+    ref = r"\s+" + _OWN + r"\s+" + _NAME + r"\s+list"
+    m = re.fullmatch(r"(?:add|put|write|stick|pop)\s+(.+?)\s+(?:to|on|onto|in)" + ref + _NOTE_LEAD, s)
+    if m is None:
+        m = re.fullmatch(r"(.+?)\s+(?:is|are|goes|go)\s+(?:on|in)" + ref + _NOTE_LEAD, s)
+    if m:
+        ok, key = _key(m.group(2))
+        text, note = m.group(1).strip(), m.group(3).strip(" .")
+        if ok and key and text and note and not re.fullmatch(_VAGUE, text):
+            items = _items(text)
+            if items and not any(re.fullmatch(_VAGUE, i) for i in items):
+                return Intent("todo_add", {"text": text, "items": items, "list": key,
+                                           "note": note})
+    m = re.fullmatch(r"why\s+(?:is|was|did\s+i\s+(?:add|put))\s+(.+?)\s+(?:on|in|to|onto)" + ref,
+                     s)
+    if m is None:
+        m = re.fullmatch(r"what(?:'s|\s+is)\s+(?:the|my)\s+(?:note|reason)\s+(?:for|on)\s+(.+?)"
+                         r"\s+(?:on|in)" + ref, s)
+    if m:
+        ok, key = _key(m.group(2))
+        text = m.group(1).strip()
+        if ok and key and text and not re.fullmatch(_VAGUE, text):
+            return Intent("todo_list", {"list": key, "named": True, "why": text})
+    m = re.fullmatch(r"(?:change|update|set|edit)\s+(?:the|my)\s+(?:note|reason)\s+(?:for|on)\s+"
+                     r"(.+?)\s+(?:on|in)" + ref + r"\s*(?:to|:)\s*(.+)", s)
+    if m:
+        ok, key = _key(m.group(2))
+        text, note = m.group(1).strip(), m.group(3).strip(" .")
+        if ok and key and text and note and not re.fullmatch(_VAGUE, text):
+            return Intent("todo_note", {"text": text, "list": key, "note": note})
+    m = re.fullmatch(r"(?:remove|delete|clear|drop)\s+(?:the|my)\s+(?:note|reason)\s+(?:from|for|on)\s+"
+                     r"(.+?)\s+(?:on|in)" + ref, s)
+    if m:
+        ok, key = _key(m.group(2))
+        text = m.group(1).strip()
+        if ok and key and text and not re.fullmatch(_VAGUE, text):
+            return Intent("todo_note", {"text": text, "list": key, "note": ""})
+    return None
+
+
 def _named_list(s: str) -> Optional[Intent]:
     """Add to, read, tick off or remove from a NAMED list ("shopping"). The
     to-do list's own sentences are matched above; a name that is the to-do
     list ("todo") lands here only in forms those do not cover."""
+    got = _list_note(s)
+    if got is not None:
+        return got
+    s = _list_of(s)
     m = re.fullmatch(r"(?:add|put|write|stick|pop)\s+(.+?)\s+(?:to|on|onto|in)\s+" + _OWN
                      + r"\s+" + _NAME + r"\s+list", s)
     if m:
@@ -44583,6 +44672,27 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
             # name those, and NO route field rides with the answer (there is
             # nothing for the phone to open on the PC).
             return Result(PHONE_OPEN_WORDS[opened.kind], n)
+        if phone and live and opened.kind == "app":
+            # "OPEN SPOTIFY" IN LIVE ON THE PHONE OPENS ON THE PHONE (2026-12-13,
+            # the owner's pick 5A, built as a setting he can change:
+            # jarvis_live.open_apps_on). It was answered "I have asked this PC
+            # to open Spotify" while he was talking to his phone. With the
+            # setting on the phone, the sentence belongs to the model, which is
+            # shown the phone tool (jarvis_agent.phone_open_question) and whose
+            # `control_phone` card is unchanged - a tap opens it, never a voice
+            # yes. With phone control off, say so. The "pc" choice, a typed
+            # turn and a desktop turn keep the words below exactly.
+            try:
+                import jarvis_live as _L
+                on_phone = _L.opens_on_phone(live=True, phone=True)
+            except Exception:                   # noqa: BLE001 - the old answer stands
+                on_phone = False
+            if on_phone:
+                if "control_phone" in _enabled_tools_turn():
+                    return None
+                return _run_honest_chat({"shape": "capability_off",
+                                         "subject": "Opening an app on your phone",
+                                         "action": "control_phone"})
         if opened.kind == "brain":
             # Jarvis's own window (2026-10-31): "open the second brain",
             # "open history", "open tutorials", "open my notes". The route's
@@ -44748,6 +44858,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
             return Result("That is already on your to-do list.", n, [j["id"]])
         return Result("Added to your to-do list.", n, [j["id"]], made=[j["id"]],
                       what="the item just added to your to-do list", nouns=("item",))
+    if n == "todo_list" and f.get("why"):
+        return _note_read(f, sched)
+    if n == "todo_note":
+        return _note_change(f, sched)
     if n == "todo_list":
         key = f.get("list")
         title = _list_words(key)
@@ -44816,7 +44930,69 @@ def _todo_said(item: dict) -> str:
     exactly as it did before this existed."""
     words = str(item.get("text") or "")
     carry = str(item.get("carry") or "")
-    return f"{words} ({carry})" if carry else words
+    said = f"{words} ({carry})" if carry else words
+    # The owner's own note on the item (2026-12-13), after a dash, so "what's
+    # on my channels list" says why each one is there. Long notes are cut in
+    # the read-out only; "why is X on my channels list" says the whole note.
+    note = str(item.get("note") or "") if item.get("kind", "todo") == "todo" else ""
+    if note:
+        said += " - " + (note if len(note) <= NOTE_READ_CHARS
+                         else note[:NOTE_READ_CHARS].rstrip() + "...")
+    return said
+
+
+#: How much of a list item's note one read-out of the whole list says.
+NOTE_READ_CHARS = 80
+
+
+def _find_on_list(f: dict, sched):
+    """(items on the named list called that, the list's words) - the same
+    exact-then-contains rule ticking an item off uses."""
+    key = f.get("list")
+    items = [i for i in sched.todos() if (i.get("list") or None) == key]
+    want = re.sub(r"^(?:the|my)\s+", "", str(f.get("why") or f.get("text") or "").lower().strip())
+    exact = [i for i in items if re.sub(r"^(?:the|my)\s+", "", i["text"].lower()) == want]
+    return exact or [i for i in items if want and want in i["text"].lower()], _list_words(key)
+
+
+def _note_read(f: dict, sched) -> Result:
+    """"why is MKBHD on my channels list": the item's note, word for word."""
+    n = "todo_list"
+    pool, title = _find_on_list(f, sched)
+    if not pool:
+        return Result(f"{repr_q(f.get('why'))} is not on your {title}.", n, private=True)
+    if len(pool) > 1:
+        return Result(f"Which one: {_join(repr_q(i['text']) for i in pool[:4])}?", n,
+                      private=True)
+    item = pool[0]
+    note = str(item.get("note") or "")
+    if not note:
+        return Result(f"{item['text']} is on your {title}, with no note. Say \"{item['text']} "
+                      f"is on my {title} because ...\" to add one.", n, [item["id"]],
+                      private=True)
+    return Result(f"{item['text']}: {note}", n, [item["id"]], private=True)
+
+
+def _note_change(f: dict, sched) -> Result:
+    """"change the note on MKBHD on my channels list to ...", "remove the note
+    from ...": the scheduler's own edit door, one item, no card."""
+    n = "todo_note"
+    pool, title = _find_on_list(f, sched)
+    if not pool:
+        return Result(f"{repr_q(f.get('text'))} is not on your {title}, so there is no note "
+                      f"to change.", n, private=True)
+    if len(pool) > 1:
+        return Result(f"Which one: {_join(repr_q(i['text']) for i in pool[:4])}?", n,
+                      private=True)
+    item = pool[0]
+    note = str(f.get("note") or "")
+    if not note and not item.get("note"):
+        return Result(f"{item['text']} has no note to remove.", n, [item["id"]], private=True)
+    code, out = sched.act(item["id"], "edit", fields={"note": note})
+    if code != 200:
+        return Result(out.get("error") or "That did not work.", n)
+    return Result(f"Saved the note on {item['text']}." if note
+                  else f"Removed the note from {item['text']}.", n, [item["id"]], private=True)
 
 
 def _as_adjective(length: str) -> str:
@@ -44837,10 +45013,14 @@ def _add_to_list(f: dict, key: str, sched) -> Result:
     n = "todo_add"
     title = _list_words(key)
     items = f.get("items") or [f["text"]]
+    note = str(f.get("note") or "")
     made, already = [], 0
     for text in items:
         try:
-            j = sched.add_todo(text, source="quick", list_name=key)
+            # `note` only when there is one, so a scheduler that predates notes
+            # (or a test's stand-in) still takes a plain add.
+            extra = {"note": note} if note else {}
+            j = sched.add_todo(text, source="quick", list_name=key, **extra)
         except (ValueError, OverflowError) as exc:
             if made:
                 break
@@ -44850,10 +45030,20 @@ def _add_to_list(f: dict, key: str, sched) -> Result:
         else:
             made.append(j["id"])
     if not made:
+        if note:
+            # Already there: add_todo saved the note on it (2026-12-13), so
+            # "MKBHD is on my channels list because ..." is how a reason is
+            # added to an item that had none.
+            return Result(f"That is already on your {title} - I saved the note with it."
+                          if already == 1 else
+                          f"Those are already on your {title} - I saved the note with them.",
+                          n, private=True)
         return Result(f"That is already on your {title}." if already == 1
                       else f"Those are already on your {title}.", n)
     if len(made) == 1 and not already:
         said, what = f"Added to your {title}.", f"the item just added to your {title}"
+        if note:
+            said = f"Added to your {title}, with your note."
     else:
         said = f"Added {len(made)} item{'s' if len(made) != 1 else ''} to your {title}."
         if already:

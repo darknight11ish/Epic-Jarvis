@@ -60,6 +60,18 @@ class LimitsGroupsTest {
     }
 
     @Test
+    fun `the chat history, memory total and full tool list rows go under Memory`() {
+        val keys = listOf("chat_history_exchanges", "memory_total_chars", "tools_full_list_fallback")
+        keys.forEach { assertEquals(it, LimitsGroups.MEMORY, LimitsGroups.headingFor(it)) }
+        val groups = LimitsGroups.group(pcOrder + keys) { it }
+        assertTrue("a known row fell into Other", groups.none { it.first == LimitsGroups.OTHER })
+        assertEquals(
+            listOf("study_run_cards", "tag_suggest_age", "memory_people") + keys,
+            groups.first { it.first == LimitsGroups.MEMORY }.second,
+        )
+    }
+
+    @Test
     fun `no rows, no headings`() {
         assertEquals(emptyList<Pair<String, List<String>>>(), LimitsGroups.group(emptyList<String>()) { it })
     }
