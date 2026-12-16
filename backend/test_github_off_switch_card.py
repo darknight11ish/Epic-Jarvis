@@ -320,24 +320,21 @@ def t_a_waiting_card_is_not_drawn_twice():
 
 
 # ---------------------------------------------------------------------------
-#   6. from a phone: no card is requested, and the answer says where
+#   6. from a phone: the same ONE card (the owner's ruling of 2026-12-13)
 # ---------------------------------------------------------------------------
 
 
-def t_from_a_phone_no_card_is_requested_and_it_says_where():
+def t_from_a_phone_the_same_one_card_is_requested():
     with _carded() as (calls, seen):
         _intent, reply = _ask("can you create a repository?",
                               peer="192.0.2.9", local="192.0.2.1")
-        check("a phone request asks the route, and the route's own PC rule refuses",
-              bool(seen), seen)
-        check("a phone request draws NO card", not calls["pending"],
-              calls["pending"])
-        check("... and no verdict", calls["cards"] == 0, calls["cards"])
-        check("... and the answer says the card is asked for on the PC",
-              "from a chat on the PC" in reply, reply[-900:])
-        check("... and says the card can be approved from the phone",
-              "approve it from this phone" in reply, reply[-900:])
-        check("... and says the tool is still off",
+        check("a phone request asks the route for the switch card", bool(seen), seen)
+        check("a phone request raises ONE card, the same as the PC's",
+              len(calls["pending"]) == 1, calls["pending"])
+        check("... and no verdict yet", calls["cards"] == 0, calls["cards"])
+        check("... and says it can be approved on the phone or the PC",
+              "fingerprint or PIN" in reply and "Windows Hello" in reply, reply[-900:])
+        check("... and says the tool is still off while the card waits",
               "cannot ask GitHub to create one" in reply, reply[-900:])
 
 
@@ -397,7 +394,7 @@ def main() -> int:
             t_nothing_is_written_until_a_person_approves()
             t_a_decline_is_said_and_then_the_card_is_offered_again()
             t_a_waiting_card_is_not_drawn_twice()
-            t_from_a_phone_no_card_is_requested_and_it_says_where()
+            t_from_a_phone_the_same_one_card_is_requested()
             t_an_on_tool_raises_no_card()
             t_a_pc_that_cannot_raise_it_says_the_settings_sentence()
     except Exception:

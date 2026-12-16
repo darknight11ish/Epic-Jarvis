@@ -45,6 +45,10 @@ pub mod lock_settings;
 // Quote notifications (2026-12-12; jarvis_quotes.py, /api/quotes): the Settings
 // card. Two reads and ONE write to five fixed routes; cardless.
 pub mod quotes_settings;
+// Atlas's trash bin (2026-12-13; jarvis_trash.py, GET/POST /api/trash): the list,
+// restore, keep times and delete for good. Deleting for good and a shorter keep
+// time raise ONE approval card on the PC.
+pub mod trash_settings;
 // The auto Wi-Fi reconnect (2026-11-08; the owner's ask that it default on and be
 // changeable in Settings or chat): every 2 hours while this PC has no internet,
 // try a saved password-protected Wi-Fi network it already knows. Settings only,
@@ -89,6 +93,7 @@ pub mod hud_nav;
 pub mod hud_proxy;
 pub mod hud_schedule;
 pub mod hud_secret_handoff;
+pub mod keep_awake;
 pub mod limits;
 pub mod live;
 pub mod lock;
@@ -129,6 +134,7 @@ pub mod model_windows;
 pub mod progress_box;
 pub mod reminder_open;
 pub mod sandbox_exec;
+pub mod satellite;
 pub mod screen_work;
 pub mod selection;
 pub mod setup_questionnaire;
@@ -1616,6 +1622,8 @@ pub fn run() {
             quotes_settings::get_quotes,
             quotes_settings::get_quote_favorites,
             quotes_settings::quotes_change,
+            trash_settings::get_trash,
+            trash_settings::trash_change,
             // The auto Wi-Fi reconnect switch (2026-11-08): GET/POST
             // /api/wifi-reconnect through jarvis_wifi.py. A read and ONE change,
             // cardless in both directions: OFF stops the two-hourly attempt at
@@ -1694,6 +1702,13 @@ pub fn run() {
             devices::devices_list,
             devices::devices_remove,
             devices::devices_label,
+            devices::devices_mint,
+            devices::devices_mint_methods,
+            satellite::satellite_status,
+            satellite::set_satellite,
+            satellite::satellite_check,
+            keep_awake::get_keep_awake,
+            keep_awake::set_keep_awake,
             devices::devices_abilities,
             devices::devices_clip,
             devices::devices_shared,
@@ -2254,6 +2269,10 @@ pub fn run() {
             // the tray colour, the approval queue in all three windows, the
             // online pill — is fed from here and nowhere else.
             stream::spawn(handle.clone());
+
+            // Keep the PC awake so Atlas answers the owner's other devices
+            // (keep_awake.rs). Holds nothing on a satellite.
+            keep_awake::spawn(handle.clone());
 
             // A Watch with me session that was on when this app started gets
             // its sign back (look.rs).
