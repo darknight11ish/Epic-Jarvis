@@ -46,6 +46,13 @@ object LimitsGroups {
         "study_run_cards" to MEMORY,
         "tag_suggest_age" to MEMORY,
         "memory_people" to MEMORY,
+        // How much of a chat and of memory one question carries (2026-12-15):
+        // the PC's rows for the earlier questions Atlas re-reads, the one
+        // total cap on remembered text, and the full-tool-list switch. A PC
+        // without them simply never sends these keys.
+        "chat_history_exchanges" to MEMORY,
+        "memory_total_chars" to MEMORY,
+        "tools_full_list_fallback" to MEMORY,
     )
 
     /** The heading one row goes under. */
