@@ -6,7 +6,7 @@
 export const FEATURE_DIRECTORY = {
   "schema": 1,
   "source": "contract/feature-controls.json",
-  "source_sha256": "dad3889b6250847a469212203ff9874a762e2624956ec4a65d6132064b17b05f",
+  "source_sha256": "aba01367da19d0f55201f9ef388f000acdf3d088d2a31f0a5028fc31fc5e40c8",
   "feature_count": 186,
   "label_order": [
     "Switchable / Adjustable (Typed & Settings)",
@@ -2443,7 +2443,7 @@ export const FEATURE_DIRECTORY = {
       "id": "file-history",
       "title": "File history",
       "group": "The PC itself",
-      "surface": "desktop",
+      "surface": "both",
       "label": "Command-Only (Runs When You Ask — No Switch Needed)",
       "status": "not-a-setting",
       "label_note": "",
