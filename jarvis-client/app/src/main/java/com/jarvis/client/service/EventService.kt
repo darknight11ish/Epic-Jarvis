@@ -142,6 +142,18 @@ class EventService : Service() {
             stopChatbotFromNotification(intent.getStringExtra(ChatbotNotifier.EXTRA_SESSION_ID))
             return START_STICKY
         }
+        val quoteAction = intent?.action
+        if (intent != null && (quoteAction == ACTION_QUOTE_ANOTHER || quoteAction == ACTION_QUOTE_FAVORITE)) {
+            // A quote's Another or Favorite (QuoteNotifier, 2026-12-12): the
+            // stream first, like Snooze, then ONE request once the link is
+            // live. Neither is an approval; neither changes what Atlas can do.
+            JarvisRuntime.startStream()
+            quoteFromNotification(
+                quoteAction == ACTION_QUOTE_FAVORITE,
+                intent.getStringExtra(QuoteNotifier.EXTRA_QUOTE_ID),
+            )
+            return START_STICKY
+        }
         if (intent?.action == ACTION_SNOOZE) {
             // A notification's Snooze (ScheduleNotifier): the stream first,
             // like Deny, then ONE snooze once the link is live.
@@ -191,6 +203,19 @@ class EventService : Service() {
      * went in a toast: the app is very likely not on screen. The
      * notification goes only once the PC said yes.
      */
+    private fun quoteFromNotification(favorite: Boolean, id: String?) {
+        if (!com.jarvis.client.net.Quotes.validId(id)) return
+        scope.launch {
+            awaitLive()
+            val (worked, said) = if (favorite) JarvisRuntime.quotesFavorite(id)
+            else JarvisRuntime.quotesAnother()
+            runCatching { Toast.makeText(this@EventService, said, Toast.LENGTH_SHORT).show() }
+            // Another replaces this notice with the next quote; a Favorite
+            // takes the button away by clearing it.
+            if (worked && favorite) runCatching { QuoteNotifier.cancel(this@EventService) }
+        }
+    }
+
     private fun snoozeFromNotification(id: String?) {
         if (id == null || !com.jarvis.client.net.Schedule.validId(id)) return
         scope.launch {
@@ -578,6 +603,10 @@ class EventService : Service() {
         // onStartCommand's last line, which only starts the link - it is
         // never read as a decision.
         const val ACTION_SNOOZE = "com.jarvis.client.SNOOZE_JOB"
+
+        /** A quote's two buttons (2026-12-12, [QuoteNotifier]). */
+        const val ACTION_QUOTE_ANOTHER = "com.jarvis.client.QUOTE_ANOTHER"
+        const val ACTION_QUOTE_FAVORITE = "com.jarvis.client.QUOTE_FAVORITE"
 
     /**
      * One of a question's own buttons on a reminder's notification (2026-11-02).
