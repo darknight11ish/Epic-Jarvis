@@ -1345,6 +1345,16 @@ def _editor_job(job_id: str):
     out = {"id": job_id, "state": state, "target": "obsidian",
            "message": str(job.get("message") or ""),
            "ok": state in ("filed", "waiting")}
+    if state == "filed" and job.get("receipt"):
+        # The Undo button (2026-12-13): a change approved after its chat answer
+        # was sent names its receipt here, the one place the app hears of it -
+        # only while it can still be put back (jarvis_receipts.offers).
+        try:
+            import jarvis_receipts as R
+            if R.offers([job["receipt"]]):
+                out["receipt"] = str(job["receipt"])
+        except Exception:                   # noqa: BLE001 - receipts absent
+            pass
     return (202 if state == "waiting" else 200), out
 
 
