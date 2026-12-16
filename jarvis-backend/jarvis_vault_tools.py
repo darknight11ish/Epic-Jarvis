@@ -12,7 +12,9 @@ under its ceiling; the operations themselves are unchanged.
 THE ONE CARD IS THE AGENT'S CARD. Each Tool entry is declared with a
 `gate_lookup_name` that resolves through `jarvis_gate.action_for_tool` to the
 action the owner already knows: `edit_vault_note` for every write,
-`delete_vault_notes` for every delete, and `notes_search` for reads. The agent
+`delete_vault_notes` for a delete or merge (into the .trash), `empty_vault_trash`
+for emptying the trash (gone for good - its own card lists every file, its age
+and the total size, 2026-12-13), and `notes_search` for reads. The agent
 raises exactly ONE card from `prepare()`'s description before `execute()` runs,
 so this module's `write()`/`delete()` functions take the already-approved scope
 and pass the existing handlers a gate shim that only records the outer card -
@@ -671,8 +673,52 @@ def _delete_body(op: str, args: dict) -> tuple:
     return {"into": into, "paths": paths}, ""
 
 
-def delete(args: dict, *, approved: bool = False) -> dict:
-    """One delete/merge/empty-trash, under the ONE `delete_vault_notes` card."""
+def empty_trash_card() -> tuple:
+    """(card words, file names) for emptying the trash, or (None, why).
+
+    The chat's card for op=empty is built HERE from the trash folder as it is
+    now, with the notes editor's own words (`_trash_prompt_detail`): every
+    file, how many days old it is, the count and the total size - the same
+    card the apps' own "Empty trash" shows. The names are kept so `delete()`
+    can refuse if the folder changed between the card and the yes.
+    """
+    try:
+        E = _editor()
+        vault, why = E._vault()
+    except Exception as exc:  # noqa: BLE001
+        return None, f"the notes editor is not available here ({type(exc).__name__})."
+    if vault is None:
+        return None, "the Obsidian vault could not be found: " + str(why or "") + "."
+    rows = E._trash_rows(vault)
+    if not rows:
+        return None, E.TRASH_EMPTY_SAID
+    if len(rows) > MAX_DELETE:
+        return None, (f"the vault's trash folder holds {len(rows)} files and I empty "
+                      f"at most {MAX_DELETE} at a time. Empty it in Explorer instead.")
+    prompt, _detail = E._trash_prompt_detail(rows)
+    return prompt, [r["rel"] for r in rows]
+
+
+def _trash_changed(expected) -> str:
+    """Plain words when the trash no longer holds exactly the files the card listed."""
+    try:
+        E = _editor()
+        vault, _why = E._vault()
+        now = sorted(r["rel"] for r in E._trash_rows(vault)) if vault is not None else None
+    except Exception:  # noqa: BLE001
+        now = None
+    if now is None or now != sorted(str(x) for x in expected):
+        return ("The trash folder changed since the card was shown, so nothing was "
+                "deleted. Ask again to see the new list.")
+    return ""
+
+
+def delete(args: dict, *, approved: bool = False, expected_trash=None) -> dict:
+    """One delete/merge/empty-trash, after the ONE card for it said yes.
+
+    A delete or merge was asked under `delete_vault_notes`; an empty-trash under
+    `empty_vault_trash`. `expected_trash` is the list of files that card named
+    (op=empty only): if the folder no longer matches it, nothing is deleted."""
     if not approved:
         return _refused("This deletion needs the approval card first; nothing was moved.")
     if not isinstance(args, dict):
@@ -683,6 +729,10 @@ def delete(args: dict, *, approved: bool = False) -> dict:
     body, why = _delete_body(op, args)
     if why:
         return _refused(why)
+    if op == "empty" and expected_trash is not None:
+        changed = _trash_changed(expected_trash)
+        if changed:
+            return _refused(changed, 409)
     try:
         E = _editor()
         handler = getattr(E, _DELETE_HANDLERS[op])
