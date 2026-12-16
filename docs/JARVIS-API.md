@@ -43561,6 +43561,17 @@ No new route, and no new field in any answer. `jarvis_deep_research.py`, reached
 - **Stops:** Lockdown on or a private chat (an unreadable state counts as on). `[deep_research] enabled = "off"` turns it off; it is on when the line is missing.
 - **Tests:** `backend/test_deep_research.py`. **Not field-tested on a real PC or phone.**
 
+## Search everywhere (2026-12-13)
+
+One sentence searches the owner's own places on this PC at once. In `backend/jarvis_search_everywhere.py`; the route is installed by `jarvis_brain_reads.install()`, so no new patch.
+
+- **Chat and Atlas Live:** "search everywhere for the boiler", "find the boiler anywhere", "search all my stuff for boiler", "search everywhere: boiler". `quick: "search_everywhere"`, read-only. The answer is one list grouped by place - old chats (titles and a date, never what was said, per section 71's owner rule), saved facts (as saved; counted as "Used N memories"), files in the added folders (names only) and notes (titles only) - with at most three per place and "and N more". It is a **private** answer (`gate: "private"`): kept on screen, not read aloud in Live, not learned from, and never handed to a model. Places are left out, with a sentence saying so, while the app is locked or memory lists are hidden (chats, facts, notes), in a temporary chat (chats, facts), with memory off (facts), and when reading files is set to ask first (files).
+- **`GET /api/search-everywhere`** → `{"ok": true, "sources": [{"id", "label", "on"}], "chats": bool, "facts": bool, "files": bool, "notes": bool}`. The four ids are `chats`, `facts`, `files`, `notes`; all on by default.
+- **`POST /api/search-everywhere`** `{"source": id, "on": bool}` - ONE place per request. **200** is the same view plus `said`; **400** for an unknown place or a missing `on`; **413** above 4 KB. At once in both directions with **no card**: a switch only narrows or restores what a private, on-screen search of the owner's own things reads.
+- **By asking:** "leave my files out of search everywhere", "include notes in search everywhere", "turn off old chats in search everywhere" (settings registry keys `search_everywhere_chats/facts/files/notes`, Settings section `search-everywhere`). "Is search everywhere on?" says which places it looks in.
+- **Desktop:** Settings, Search everywhere (`search-everywhere-settings.js`, `src-tauri/src/search_everywhere.rs` `get_search_everywhere` / `set_search_everywhere`, Settings window only). **Phone:** Settings, Search everywhere (`net/SearchEverywhere.kt`, `SearchEverywherePlate.kt`). Both draw one switch per row the PC sent.
+- **Not in v1:** calendar and email. **Tests:** `backend/test_search_everywhere.py`, `jarvis-desktop/tests/search-everywhere.mjs`, `SearchEverywhereTest.kt`. **Not field-tested on a real PC or phone.**
+
 ## Quote notifications (added 2026-12-12)
 
 The owner's own list of quotes, one at a time on the phone, at the times he chooses. In `backend/jarvis_quotes.py` (installed by the ready plug-in `quotes`; no patch). The older one-off scheduler kind `quote` ("send me a quote every morning at 8") is unchanged.

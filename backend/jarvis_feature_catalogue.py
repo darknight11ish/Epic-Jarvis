@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 185 rows from features/features.json.
+The owner's feature list, as data: 186 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 38d7a03fcdf60caac49e1a7411402c3d03fa34a1b2108cd7b7f75411e0f6ab11); the apps' Features pages read their own
+`features/features.json` (sha256 ecaadbccc997a41530ddc0e4a536e511c4bf43232a13b24eb5778ff789945c01); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "38d7a03fcdf60caac49e1a7411402c3d03fa34a1b2108cd7b7f75411e0f6ab11"
+SOURCE_SHA256 = "ecaadbccc997a41530ddc0e4a536e511c4bf43232a13b24eb5778ff789945c01"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -543,6 +543,17 @@ FEATURES = (
         "limit": "Kept on the PC, encrypted, by default. This phone keeps none of it.",
         "surface": "both",
         "covers": ["brain.tab.history", "brain.history.conversations", "entry.history", "records", "settings.security"],
+    },
+    {
+        "id": "search-everywhere",
+        "group": "Memory",
+        "title": "Search everywhere at once",
+        "what": "Say \"search everywhere for\" and a word, in chat or Atlas Live, and Jarvis looks through your old chats, your saved facts, the folders you added and your notes together, and lists what it found in one answer.",
+        "where": "Type or say \"search everywhere for\" and a word. Settings, Search everywhere, to choose which of the four places it looks in. You can also say \"leave my files out of search everywhere\".",
+        "asks": "No card, either way. Each place goes in or out at once, because a switch only narrows or restores what a search of your own things on this PC reads.",
+        "limit": "Old chats, files and notes are listed by name only, and saved facts as they are saved - open History or the file to see more. The answer stays on your screen: it is never read aloud, never learned from and never sent anywhere. A locked app, a temporary chat, memory turned off and the file-reading rule each leave a place out, and the answer says which.",
+        "surface": "both",
+        "covers": ["settings.search-everywhere", "documents-and-search"],
     },
     {
         "id": "chat-tags",

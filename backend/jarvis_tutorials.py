@@ -504,7 +504,7 @@ CATALOGUE = (
     },
     {
         "id": "documents-and-search",
-        "version": 1,
+        "version": 2,
         "section": "pc",
         "title": "Documents, folders and search",
         "why": "Which folders Jarvis may read, and what it does with them.",
@@ -521,6 +521,13 @@ CATALOGUE = (
                      "answer. What it reads is outside text, so it is never "
                      "learned from as a fact.",
              "where": "Type your question in the Jarvis bar"},
+            {"title": "Search everywhere at once",
+             "body": "Say \"search everywhere for\" and a word, and Jarvis looks "
+                     "through your old chats, saved facts, the folders you added "
+                     "and your notes together. It lists what it found by name, on "
+                     "your screen only, and nothing is read aloud. You can leave "
+                     "any of the four places out.",
+             "where": "Settings → Search everywhere"},
             {"title": "Bringing in a Notion export",
              "body": "The same page takes the .zip Notion makes. Jarvis unzips "
                      "it into a new folder inside a folder you choose, and the "

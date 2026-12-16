@@ -2811,6 +2811,21 @@ class JarvisApi(
     suspend fun promptCoach(): ApiResult<JsonObject> = probe(PromptCoach.PATH)
 
     /**
+     * `GET /api/search-everywhere` - which of the four places one "search
+     * everywhere for ..." looks in ([SearchEverywhere.parse]). A read. A 404 is
+     * an older backend ([SearchEverywhere.missing]).
+     */
+    suspend fun searchEverywhere(): ApiResult<JsonObject> = probe(SearchEverywhere.PATH)
+
+    /**
+     * `POST /api/search-everywhere {"source", "on"}` - ONE place on or off
+     * ([SearchEverywhere.changeBody]). At once both ways, no card on the PC.
+     * Held on a stale link by the runtime.
+     */
+    suspend fun setSearchEverywhere(source: String, on: Boolean): ApiResult<DesktopWrite.Outcome> =
+        postWrite(SearchEverywhere.PATH, SearchEverywhere.changeBody(source, on))
+
+    /**
      * `POST /api/prompt/coach/setting {"enabled": bool}` - the prompt coach
      * switch ([PromptCoach.enabledBody]). Either direction is at once and
      * raises no card on the PC: this reads only words the chat is about to

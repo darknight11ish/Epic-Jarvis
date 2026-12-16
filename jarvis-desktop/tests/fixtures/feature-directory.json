@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "source": "contract/feature-controls.json",
-  "source_sha256": "b0563cbd04493f55d36c69b725d7fadeaeae93104e29102c4b1aa5463a1633cd",
-  "feature_count": 185,
+  "source_sha256": "8f0016a32841a9179288a42667e37a0b7cb8ae5dee76991f1888401068083d12",
+  "feature_count": 186,
   "label_order": [
     "Switchable / Adjustable (Typed & Settings)",
     "Settings-Only (By Design — Security Boundary)",
@@ -736,6 +736,22 @@
       "where_desktop": "security",
       "where_phone": "All features and abilities",
       "note": "Real switch; its control is drawn by hand in the Security card (chat-history-settings.js, so it has no generated toggle row), and the phone changes it in its own History screen, not in Settings. The retention choice is not typed (2026-10-22 decision: no spoken path to immediate deletion)",
+      "not_a_control": true
+    },
+    {
+      "id": "search-everywhere",
+      "title": "Search everywhere at once",
+      "group": "Memory",
+      "surface": "both",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "status": "enforced",
+      "label_note": "",
+      "example": "turn on old chats in search everywhere",
+      "example_ok": true,
+      "where": "desktop Settings: search-everywhere; phone: Settings, Search everywhere",
+      "where_desktop": "search-everywhere",
+      "where_phone": "Settings, Search everywhere",
+      "note": "",
       "not_a_control": true
     },
     {

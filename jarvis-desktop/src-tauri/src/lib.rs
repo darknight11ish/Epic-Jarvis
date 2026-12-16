@@ -125,6 +125,7 @@ pub mod prompt_coach;
 pub mod protected;
 pub mod pyfind;
 pub mod reach;
+pub mod search_everywhere;
 // A reminder's own action (2026-10-27): the ONE command that opens what a
 // reminder points at, taking the job's id and nothing else (reminder_open.rs).
 pub mod model_windows;
@@ -1598,6 +1599,14 @@ pub fn run() {
             // loosens no rule. Settings window only.
             prompt_coach::get_prompt_coach,
             prompt_coach::set_prompt_coach,
+            // Settings' "Search everywhere" (2026-12-13; backend
+            // jarvis_search_everywhere.py): which of the four places one
+            // "search everywhere for ..." looks in (a read), and ONE place on
+            // or off - at once in BOTH directions, no card and never held on a
+            // stale link: it only narrows which of the owner's own places an
+            // on-screen search reads. Settings window only.
+            search_everywhere::get_search_everywhere,
+            search_everywhere::set_search_everywhere,
             // Settings' "Anti-Slop filter" (2026-10-28, JARVIS-API section
             // 159): the whole state (a read) and ONE change - the master
             // switch, one scope, the During/After mode or a Liveliness dial.

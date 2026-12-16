@@ -305,8 +305,9 @@ class FindAnythingTest {
             // drawn as a card in both apps.
             // 139 -> 138 (2026-12-13): `brain.work.undo`, the Undo shelf, was
             // retired; Undo now sits under the answer that made the change.
+            // 138 -> 139 (2026-12-13): `settings.search-everywhere`, a new settings place.
             "the catalogue must still carry the names at all",
-            138,
+            139,
             MenuCatalog.MENUS.size,
         )
         assertTrue(

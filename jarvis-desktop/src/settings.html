@@ -190,6 +190,7 @@
             <a href="#shortcuts">Shortcuts</a>
             <a href="#security">Security</a>
             <a href="#learning">Learning</a>
+            <a href="#search-everywhere">Search everywhere</a>
         <a href="#wifi-reconnect">Wi-Fi reconnect</a>
             <a href="#voicestudio">A second voice program (VoiceStudio)</a>
           </div>
@@ -2316,6 +2317,31 @@
           <p class="note" id="learning-paraphrase-waiting" data-tone="warn" hidden></p>
 
           <span class="status" id="learning-status" role="status"></span>
+        </div>
+      </section>
+
+      <!-- ── Search everywhere ──────────────────────────────────────────────
+           (2026-12-13; search-everywhere-settings.js,
+           src-tauri/src/search_everywhere.rs get_search_everywhere /
+           set_search_everywhere; backend jarvis_search_everywhere.py,
+           GET/POST /api/search-everywhere). Which of the owner's own places
+           one "search everywhere for ..." in chat or Atlas Live looks in: old
+           chats, saved facts, files and notes. The four switches are drawn by
+           the JS from the PC's own list (id, label, on), never typed here, so
+           a fifth place appears without touching this page. Each switch moves
+           AT ONCE in both directions with no card and is never held on a
+           stale link, the prompt coach's shape: it only narrows or restores
+           what a private, screen-only search reads. The same four answer
+           "leave my files out of search everywhere" in chat. -->
+      <section class="card" id="search-everywhere">
+        <h2>Search everywhere</h2>
+        <p class="note">Say "search everywhere for" and a word in chat or Atlas Live, and Atlas looks through your old chats, saved facts, files and notes on this PC at once. Answers stay on your screen: chats, files and notes are listed by name only, nothing is read aloud, and nothing is sent anywhere. Turn off a place below to leave it out.</p>
+        <p class="state" id="se-state" role="status">Asking Atlas…</p>
+        <div id="se-body" hidden>
+          <div id="se-rows"></div>
+          <div class="row">
+            <span class="status" id="se-status" role="status"></span>
+          </div>
         </div>
       </section>
 
@@ -4549,6 +4575,7 @@
     <script type="module" src="idle-new-settings.js"></script>
 <script type="module" src="todo-carryover-settings.js"></script>
     <script type="module" src="prompt-coach-settings.js"></script>
+    <script type="module" src="search-everywhere-settings.js"></script>
     <script type="module" src="thinking-settings.js"></script>
     <script type="module" src="handsfree-settings.js"></script>
     <script type="module" src="menu-visibility-settings.js"></script>
