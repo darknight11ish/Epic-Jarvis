@@ -8552,6 +8552,24 @@ object JarvisRuntime {
     }
 
     /**
+     * ONE list item's reason (2026-12-15): the same ONE `edit` with `note` the
+     * desktop's editor sends. No card - a note cannot make Atlas do more - but
+     * held on a stale link (rule 4), like every change. @return whether it
+     * changed, and the sentence to show.
+     */
+    suspend fun scheduleNote(id: String, note: String): Pair<Boolean, String> {
+        actionBlocker()?.let { return false to it }
+        val body = com.jarvis.client.net.Schedule.noteBody(id, note)
+            ?: return false to "That note is longer than ${com.jarvis.client.net.Schedule.MAX_NOTE} characters - say it more briefly."
+        return when (val r = api.scheduleWrite(com.jarvis.client.net.Schedule.ACT_PATH, body)) {
+            is ApiResult.Ok -> com.jarvis.client.net.Schedule.said(r.value).also {
+                _scheduleTick.update { n -> n + 1 }
+            }
+            is ApiResult.Failed -> false to ("Not changed. " + describe(r.error))
+        }
+    }
+
+    /**
      * ONE button of ONE reminder that ASKED a question (2026-11-02).
      *
      * The owner's own request: *"a notification on my Android phone saying 'Did

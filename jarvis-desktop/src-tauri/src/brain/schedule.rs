@@ -563,6 +563,14 @@ pub(crate) fn redact_list(mut list: serde_json::Value) -> serde_json::Value {
                         if o.contains_key("about") {
                             o.insert("about".into(), serde_json::json!(""));
                         }
+                        // A list item's note is the owner's reason for it
+                        // (2026-12-15, "because Sam liked it"). Another kind's
+                        // note is the PC's own line and stays.
+                        if o.get("kind").and_then(|k| k.as_str()) == Some("todo")
+                            && o.contains_key("note")
+                        {
+                            o.insert("note".into(), serde_json::json!(""));
+                        }
                         // A reminder's ONE action (2026-10-27) is the owner's
                         // words a third time: the web address he meant to open,
                         // the file's path (which names a folder of his), or the
@@ -2839,6 +2847,23 @@ mod tests {
         assert_eq!(hidden["jobs"][0]["about"], "");
         assert_eq!(hidden["jobs"][0]["when"], "until Sunday 27 December");
         assert_eq!(hidden["jobs"][0]["hidden"], true);
+    }
+
+    #[test]
+    fn hidden_lists_hide_a_list_items_note_too() {
+        // A list item's note is the owner's reason (2026-12-15); the PC's own
+        // line on another kind stays.
+        let list = serde_json::json!({
+            "jobs": [{"id": "s0123456785", "kind": "nexttime", "text": "ask about the bill",
+                      "note": "Waits for you to talk about it."}],
+            "todo": [{"id": "s0123456786", "kind": "todo", "text": "Veritasium",
+                      "list": "channels", "note": "because Sam liked it"}]
+        });
+        let hidden = redact_list(list);
+        let s = hidden.to_string();
+        assert!(!s.contains("Sam liked"), "{s}");
+        assert_eq!(hidden["todo"][0]["note"], "");
+        assert_eq!(hidden["jobs"][0]["note"], "Waits for you to talk about it.");
     }
 
     #[test]
