@@ -1185,6 +1185,7 @@ the tiers themselves are section 3 above.)
 | **One job on the schedule** - pause, resume, delete, done, add time or snooze on ONE job, plus a ONE-OFF reminder/alarm/timer add (`jarvis_schedule` `act()` / the add route) | "Stopping only makes things quieter": one job's state, or one new item. There is no list form and no delete-all - clearing a named list stays the Brain window's, by Ruling 15. | The stale-link hold blocks ACTING while the event stream is stale (rule 4); the audit line carries ids, kinds and outcomes only, never the item's words; and a REPEATING add does raise its one `schedule_repeat` card at tier `ask`. |
 | **One background job's priority** - `jarvis_jobs.set_priority()` (2026-11-16), reached only by the owner's own fixed-grammar sentence in `jarvis_quick.py` ("make job 2 urgent", "do job 1 first", "lower job 2") | It reorders work that was already allowed to run: it grants nothing, starts nothing, answers no card, changes no capability set, and never makes a job run before its own `due` time. Changing it back is one sentence. | The level is clamped in one place, so nothing outside `-1`/`0`/`2` can be stored; a priority is read nowhere in `_claim`, `ctx.require()` or `_grant_step()`, so a parked job still parks and asks; the audit line is `jobs.priority` with the id, the level and `by`, never the label or the params; and a MODEL cannot reach it - no route and no tool was added (the owner's ruling, `decisions.d/2026-11-16-job-priority-is-the-owners.md`). |
 | **One local calendar event** - add, change or delete ONE event in Jarvis's own calendar (`jarvis_local_calendar` `handle_add`/`handle_act`, 2026-10-29) | The same reasoning as the row above, and the owner's 2026-10-29 decision: it writes one row on the owner's own PC, changes nothing outside it, and there is no list form, no delete-all and no bulk anything. | The same stale-link hold blocks ACTING where a surface draws it (rule 4); the three routes ride the server's existing origin and token checks with no new permission model; the audit line is `calendar.add` / `calendar.change` / `calendar.delete` with the id and outcome only, never the title, place or note; and the store is wall clock plus `tz`, never an epoch. |
+| **Restoring from Atlas's trash, or keeping something there longer** - `jarvis_trash.restore()` and the longer half of `request_keep()` (2026-12-13; `POST /api/trash` with `restore`, `keep` or `settings`, from either app's Trash list or the chat sentences) | Restoring puts ONE item back where it came from and never overwrites: a name already taken gets "(restored)". A longer keep time only delays a deletion. Neither removes anything, and either is undone in one press (delete it again, or set the shorter time, which asks). | The Protected-from-Atlas list is asked before a restore writes; a restore refuses a folder that is gone or a link instead of guessing; deleting for good, emptying and EVERY shorter keep time raise ONE card (`trash_delete_for_good`, `trash_keep_shorter`, tier `ask`, never loosened) that names what would go; the audit lines carry ids, types and counts, never a name. |
 | **A ready-for-review marker** - Wave D-1's ready-for-review path (`Scheduler.propose_ready`, `jarvis_schedule.py`; JARVIS-API section 21) - the ruling calls this `suggest_done` | It completes nothing and changes no state: it only says "Jarvis's part is done - check it". | Only a to-do can be marked; the item stays `active`/`paused` until the owner's own `act("done")`, the one action that completes a task; the audit line is `schedule.ready` with ids, kind and a short reason only - never the item's words. |
 | **The next message's lane** - the big HUD's ONE Cloud button (the same lane switch the bar always had; `jarvis_hud.html`'s rail) | It routes one message: it approves nothing, sends nothing, stores nothing, and it marks nothing until `/api/status` says the proxy is up. | The server's own rule-1 refusals still apply: a turn touching private material never runs on a cloud lane (`jarvis_agent.local_model_refusal`; `_one_call` refuses it again before any card - section 4). |
 | **Actions that only reduce or refuse** - Stop, Stop everything, Pause, Cancel, Mute, Deny and Undo | "Stopping is never gated" (section 3 above): each makes Jarvis do less or refuses a request, so a card asking permission to stop would be a card that cannot be safely refused. | Stop everything also refuses the remaining tool calls of the answer being written, and works while App lock is on; Deny is always the safe direction; Undo only puts back what ONE card removed, inside 10 minutes; none of them approves, denies, starts or resumes anything (only Resume raises a card). |
@@ -3240,6 +3241,29 @@ backend routes, in both directions; the rest are listed here only.
   and the phone's "How Jarvis talks" card draw the PC's own choices and post one key
   per tap (`net/TutorSettings.kt`, `TeachingPlate.kt`). Nothing is one-sided. Not yet
   driven on a real phone.
+- **Atlas's trash bin is on both apps, and it is the one screen that deletes for
+  good** (2026-12-13; the owner's *"anything Atlas deletes, notes or files, goes
+  there first and is kept for a set time"*, with the time his to change for
+  everything, per type and per item). `jarvis_trash.py` (`GET/POST /api/trash`)
+  lists every note the notes editor moved into the vault's `.trash` and every file
+  Atlas put in its own store, with a keep time each: 30 days by default, then per
+  type (notes, documents, pictures, other files, from one extension table), then
+  per item, any of them "forever". The desktop draws it in Settings, Folders
+  (`trash_settings.rs`, `trash-settings.js`); the phone on Brain
+  (`net/TrashSettings.kt`, `TrashPlate.kt`); the chat sentences ("what's in the
+  trash", "keep deleted pictures for a year", "restore Shopping from the trash",
+  "empty Atlas's trash") are the third door and Atlas Live's. Restore and a longer
+  keep time are cardless (section 3's list). Deleting for good, emptying and EVERY
+  shorter keep time raise ONE card naming each item with its type, age and size
+  and the total. This reverses, for this one list, the paragraph above that kept
+  the vault's empty a chat-only act: the owner asked for a trash he can see and
+  manage, and the card is still the only door to deleting anything. The hourly
+  sweep is a scheduler kind (`trash_sweep`), and the day-before heads-up a one-off
+  `trash_notice` job, so both apps toast it through the ordinary "went off" path
+  with a count and no names; no new event kind. A file Atlas did not put in
+  `.trash` (Obsidian's own, or a hand delete) is listed, marked so, and never
+  deleted on its own. Not yet driven on a real phone.
+
 - **Goals on the phone's Today card are a phone-only switch** (2026-12-10). "Show goals" (off by default, one flag on the phone, `TodayGoalsPrefs`) adds the briefing's goals section to the Today card's "From your briefing" parts. The desktop already shows that section in its briefing and lists each goal's next step on its Today board, so it gets no second switch.
 
 - **Editing the "About you" style card is desktop-only** (2026-12-06). The card's
@@ -5157,6 +5181,17 @@ half-tested in this one would be worse than saying so. Nothing is faked on the
 phone: it calls none of the three verbs, so `tools/check_parity.py` sees no
 drift. The verbs are ready for it, and JARVIS-API section 21 documents the
 shapes it will use.
+
+**A list item's note is edited on both apps and by chat** (2026-12-15,
+phone 2026-12-16). The Brain's Coming up editor has a Note box for a to-do
+item, sent as the same ONE `edit` with `note`. The phone still has no row
+editor (the paragraph above), but each open to-do or list item has a Note
+button that opens a box sending that same one `edit` (`Schedule.noteBody`,
+`JarvisRuntime.scheduleNote`). By chat: "change the note on Veritasium on my
+channels list to great explainers", which the PC answers without the model.
+The note is the owner's words, so both apps blank it while the private lists
+are hidden. The HUD's Reminders tab has no Note box, for a lean reason: the
+Brain window is where a list is tidied.
 
 **The Galaxy layout presets are the desktop's, on purpose** (2026-10-23; the
 Galaxy rework's Phase G0: `jarvis-desktop/src/galaxy-presets.js`, `brain.js`).

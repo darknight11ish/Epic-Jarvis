@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -110,6 +112,14 @@ internal fun ComingUpSection(
     // "Clear list" is waiting for "are you sure?".
     var listText by remember { mutableStateOf(mapOf<String, String>()) }
     var confirmClear by remember { mutableStateOf<Schedule.ListPart?>(null) }
+    // The list item whose note is being changed, and the box's words.
+    var noteFor by remember { mutableStateOf<Schedule.Job?>(null) }
+    var noteText by remember { mutableStateOf("") }
+    var savingNote by remember { mutableStateOf(false) }
+    val openNote: (Schedule.Job) -> Unit = { job ->
+        noteFor = job
+        noteText = job.note
+    }
     var clearing by remember { mutableStateOf(false) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
@@ -172,6 +182,46 @@ internal fun ComingUpSection(
                 busyId = null
             }
         }
+    }
+
+    // "Why is this on the list?" (2026-12-15): ONE item's reason, saved as
+    // the same ONE edit the desktop sends. An emptied box clears it.
+    noteFor?.let { job ->
+        AlertDialog(
+            onDismissRequest = { if (!savingNote) noteFor = null },
+            title = { Text(Schedule.NOTE_TITLE) },
+            text = {
+                Column {
+                    Text(Schedule.titleOf(job), style = MaterialTheme.typography.bodySmall)
+                    Gap(6)
+                    TextInput(
+                        value = noteText,
+                        onValueChange = { noteText = it.take(Schedule.MAX_NOTE) },
+                        placeholder = Schedule.NOTE_HINT,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = canAct && !savingNote, onClick = {
+                    savingNote = true
+                    said = null
+                    scope.launch {
+                        try {
+                            val (_, sentence) = JarvisRuntime.scheduleNote(job.id, noteText)
+                            said = sentence
+                            noteFor = null
+                        } finally {
+                            savingNote = false
+                        }
+                    }
+                }) { Text(Schedule.NOTE_SAVE) }
+            },
+            dismissButton = {
+                TextButton(enabled = !savingNote, onClick = { noteFor = null }) {
+                    Text(Schedule.NOTE_CANCEL)
+                }
+            },
+        )
     }
 
     UpcomingPlate(privateHidden = privateHidden, showPrivateBusy = showPrivateBusy,
@@ -277,13 +327,14 @@ internal fun ComingUpSection(
                             Text(day.label, style = MaterialTheme.typography.labelSmall,
                                 color = chrome.textLo)
                             day.items.forEach {
-                                ScheduleRow(it, now - readAt, canAct && busyId == null) { a -> act(it, a) }
+                                ScheduleRow(it, now - readAt, canAct && busyId == null,
+                                    onNote = openNote) { a -> act(it, a) }
                             }
                         }
                     } else {
                         todoItems.forEach {
                             ScheduleRow(it, now - readAt, canAct && busyId == null,
-                                carry = Schedule.carryOf(it)) { a -> act(it, a) }
+                                carry = Schedule.carryOf(it), onNote = openNote) { a -> act(it, a) }
                         }
                     }
                     Gap(8)
@@ -322,7 +373,7 @@ internal fun ComingUpSection(
                         Text(part.title, style = MaterialTheme.typography.labelMedium, color = chrome.textMid)
                         part.items.forEach {
                             ScheduleRow(it, now - readAt, canAct && busyId == null,
-                                carry = Schedule.carryOf(it)) { a -> act(it, a) }
+                                carry = Schedule.carryOf(it), onNote = openNote) { a -> act(it, a) }
                         }
                         if (!shown.hidden) {
                             Gap(6)
@@ -540,6 +591,10 @@ internal fun ScheduleRow(
     // "Help with this" (2026-12-02), to-do rows only: hands the chat box the
     // item's words. Null where the surface cannot reach the chat box.
     onHelp: ((String) -> Unit)? = null,
+    // "Note" (2026-12-15), to-do and list rows only: opens the box that
+    // changes the owner's reason for the item. Null where the surface does
+    // not offer it.
+    onNote: ((Schedule.Job) -> Unit)? = null,
     onAct: (String) -> Unit,
 ) {
     val chrome = LocalChrome.current
@@ -577,6 +632,9 @@ internal fun ScheduleRow(
             val help = if (onHelp != null && job.state != "done") Schedule.helpWords(job) else ""
             if (help.isNotEmpty()) {
                 Quiet(Schedule.HELP_LABEL, enabled = enabled, onClick = { onHelp?.invoke(help) })
+            }
+            if (onNote != null && Schedule.canNote(job)) {
+                Quiet(Schedule.NOTE_LABEL, enabled = enabled, onClick = { onNote(job) })
             }
             // The owner's tap is the approval: it only opens the phone's own
             // Clock app or calendar, filled in, and the owner saves it there.
