@@ -2050,6 +2050,14 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # read-only; keep, discard and forget change ONE note (or forget them all)
     # and are the owner's own typed choice. Keeping a note does not make it
     # live: a regression run must pass with it first.
+    # --- "turn on the playbook" / "turn off the overnight playbook check" -----
+    # (jarvis_learn_mistakes.py, 2026-12-14): the two switches of learning from
+    # mistakes, and "how is learning from my mistakes going". Before the
+    # playbook's own list so "turn off the playbook" is a switch, not a list.
+    got = _learn_mistakes_prompt(s)
+    if got is not None:
+        return got
+
     got = _playbook_prompt(s)
     if got is not None:
         return got
@@ -7263,7 +7271,24 @@ def _quote(s: str, now: float) -> Optional[Intent]:
 
     The whole path is model-free and local: the words come from a file beside
     the backend module, so this answers in a second with the model asleep.
+
+    His own list and how often (2026-12-12): "turn on quotes", "send me quotes
+    3 times a day", "another quote", "favorite that quote" and the rest are
+    read by `jarvis_quotes.parse_phrase` first. It matches none of the older
+    sentences below, so each of those keeps doing what it did.
     """
+    try:
+        import jarvis_quotes as _Q
+        mine = _Q.parse_phrase(s) if callable(getattr(_Q, "parse_phrase", None)) else None
+    except Exception:                                           # noqa: BLE001
+        mine = None
+    if mine is not None:
+        kind, fields = mine
+        f = {"kind": kind, **fields}
+        if kind == "add":
+            # The quote's own words, restored to the owner's capitals by match().
+            f["text"] = _Q._original_text(s)
+        return Intent("quote_plan", f)
     # Now - "send me a quote", "give me a quote", "quote of the day",
     # "daily quote", "a quote for today", "what's today's quote".
     if re.fullmatch(r"quote\s+of\s+the\s+day|daily\s+quotes?"
@@ -12667,6 +12692,7 @@ PLUGIN_CATALOGUE = (
     ('projects', 'Projects, steps 1 and 2.'),
     ('protected-items', 'a list of folders, files and programs Jarvis may not touch: Blocked (no access) or Read-only (reads allowed, every write/action refused); one card...'),
     ('quiz', '"Quiz me on a text".'),
+    ('quotes', 'quote notifications: your own list of quotes (pasted, a text or CSV file, or said in chat), sent to your phone at the times you choose, never repeating until the whole list has been sent once. Off until you turn it on.'),
     ('read-aloud', 'the automatic read-aloud switch: GET/POST /api/read-aloud, so the Settings switch, the HUD page and chat/Live read and change the one value - ON by default, OFF at once, and a model answer can never toggle it.'),
     ('receipts', 'action receipts and one-click undo: every action that CHANGES something leaves a receipt saying what changed, with one button to put it back.'),
     ('retirement', 'the retirement what-if calculator.'),
@@ -16395,6 +16421,25 @@ _PB_ONE = re.compile(r"(keep|discard|forget|delete|remove)\s+(?:the\s+)?playbook
                      r"(?:number\s+|#\s*)?(\d{1,6})")
 _PB_ALL = re.compile(r"(?:forget|delete|clear|erase)\s+(?:all\s+(?:of\s+)?)?"
                      r"(?:my\s+|the\s+)?playbook(?:\s+notes)?")
+
+
+def _learn_mistakes_prompt(s: str) -> Optional[Intent]:
+    """jarvis_learn_mistakes.parse, or None when the module is missing."""
+    try:
+        import jarvis_learn_mistakes as LM
+    except Exception:                       # noqa: BLE001 - not on this PC
+        return None
+    act = LM.parse(s)
+    return Intent("learn_mistakes", {"act": act}) if act else None
+
+
+def _run_learn_mistakes(f: dict, now: float) -> Result:
+    try:
+        import jarvis_learn_mistakes as LM
+        return Result(LM.handle(f.get("act") or "status", now), "learn_mistakes")
+    except Exception:                       # noqa: BLE001
+        return Result("Learning from your corrections is not set up on this PC.",
+                      "learn_mistakes")
 
 
 def _playbook_prompt(s: str) -> Optional[Intent]:
@@ -43455,6 +43500,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_cloud_lessons(f)
     if n == "cloud_lessons_change":
         return _run_cloud_lessons_change(f)
+    if n == "learn_mistakes":
+        return _run_learn_mistakes(f, now)
     if n == "playbook":
         return _run_playbook(f)
     if n == "playbook_change":
@@ -45880,6 +45927,14 @@ def _run_quote(intent: Intent, sched, now: float) -> Result:
     except Exception:
         return Result(QUOTE_MISSING, n)
     import jarvis_schedule as S
+    if n == "quote_plan":
+        f = dict(f)
+        kind = str(f.pop("kind", ""))
+        said = Q.run_phrase(kind, f, "add a quote: " + str(f.get("text") or ""))
+        if kind == "off" and Q.setups(sched):
+            said += (" A quote set up under Coming up still goes off; say \"stop my "
+                     "quote\" to delete it.")
+        return Result(said, n)
     if n == "quote_now":
         # `now` is the scheduler's clock, so a test with a hand-moved clock and
         # a real afternoon agree about which day it is.
@@ -45894,6 +45949,13 @@ def _run_quote(intent: Intent, sched, now: float) -> Result:
                       + words + ".", n, [j["id"] for j in jobs[:4]])
     if n == "quote_cancel":
         if not jobs:
+            # The planned quotes (2026-12-12) are not jobs: "stop my quotes"
+            # turns them off rather than saying nothing is set up.
+            try:
+                if callable(getattr(Q, "status", None)) and Q.status().get("enabled"):
+                    return Result(Q.set_plan(enabled=False)["said"], n)
+            except Exception:                                   # noqa: BLE001
+                pass
             return Result("No quote is set up.", n)
         if len(jobs) > 1:
             return Result(f"You have {len(jobs)} quotes set up. Delete the one you mean "
@@ -46757,6 +46819,24 @@ def _touch(now: Optional[float]) -> Optional[float]:
         return None
 
 
+def _note_meant(body, private: Optional[bool]) -> None:
+    """"No, I meant ..." in chat or Live (2026-12-14, jarvis_learn_mistakes):
+    the owner's own newest words, right after an answer, keep ONE "retry" row
+    in the private corrections notebook (when its own switch is on). Says
+    nothing and changes nothing about this turn. Never in a private or
+    temporary chat. Never raises."""
+    try:
+        own = newest_own_words(body)
+        if not own:
+            return
+        if private is None:
+            private = _private_body(body)
+        import jarvis_learn_mistakes as LM
+        LM.note_turn(body, own, private=bool(private), temporary=_temporary_body(body))
+    except Exception:                       # noqa: BLE001 - never breaks a turn
+        pass
+
+
 def answer_turn(body, *, sched=None, now: Optional[float] = None,
                 peer=None, local=None, private: Optional[bool] = None,
                 client_surface: Optional[str] = None,
@@ -46768,6 +46848,7 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
     it. Rules are checked only on a turn this path answers, so that line always
     has a reply to sit in front of; a private chat, a crisis turn and a turn the
     model answers never check them. With no rules it costs one small file read.)"""
+    _note_meant(body, private)
     # Habit offers (jarvis_habit_offers.py, 2026-12-14): count the owner's own
     # short follow-up ("shorter please") by its KIND only, never in a private or
     # temporary chat; a counting error never touches the turn.
