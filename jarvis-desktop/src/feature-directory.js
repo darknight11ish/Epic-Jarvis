@@ -6,7 +6,7 @@
 export const FEATURE_DIRECTORY = {
   "schema": 1,
   "source": "contract/feature-controls.json",
-  "source_sha256": "9a8e8097a168faa4fba70f419075de651c67437ad61a4ef5c4a9e5586799f3de",
+  "source_sha256": "8ca5b406849b639cf317f3a320b60790beb26e11d0dbf3c8011cfb427e46fa5f",
   "feature_count": 186,
   "label_order": [
     "Switchable / Adjustable (Typed & Settings)",
