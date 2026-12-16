@@ -207,6 +207,73 @@ def t_move_updates_path_links_and_leaves_bare_title_links_alone():
     check("move undo restores every byte and path", tree(VAULT) == before)
 
 
+def _backup_dir_of(rid):
+    return Path(str((R.get(rid) or {}).get("before", {}).get("backup_dir") or ""))
+
+
+def t_undo_copies_are_kept_next_to_the_receipts_not_in_temp():
+    """2026-12-13: the copies used to sit in a temp folder Windows may empty."""
+    reset()
+    write("Keep.md", "# Keep\n\nbody\n")
+    code, out = call(E.handle_rename, {"path": "Keep.md", "title": "Kept"})
+    rid = out.get("receipt")
+    backup = _backup_dir_of(rid)
+    home = R.db_path().parent / E.UNDO_COPIES_DIR
+    check("the rename's undo copies live beside receipts.db",
+          backup.is_dir() and backup.parent == home, (str(backup), str(home)))
+    got = R.undo(rid)
+    check("... undo works from them", got.get("ok") is True
+          and read("Keep.md") == b"# Keep\n\nbody\n", got)
+    check("... and the copies are removed once used", not backup.exists(), str(backup))
+
+
+def t_undo_with_its_copies_gone_fails_and_keeps_the_receipt():
+    reset()
+    write("Gone.md", "# Gone\n\nbody\n")
+    write("Link.md", "See [[Gone]].\n")
+    code, out = call(E.handle_rename, {"path": "Gone.md", "title": "Moved"})
+    rid = out.get("receipt")
+    after = tree(VAULT)
+    # Move the copies aside rather than deleting them: an empty backup_dir
+    # would be Path(""), which is the working folder (tools/check_safe_rmtree.py).
+    backup = _backup_dir_of(rid)
+    check("the rename recorded where its undo copies are",
+          str(backup) not in ("", ".") and backup.is_dir(), str(backup))
+    backup.rename(backup.with_name(backup.name + "-gone"))
+    got = R.undo(rid)
+    check("undo with the copies gone is NOT ok", got.get("ok") is False, got)
+    check("... and says so in a plain sentence",
+          "copies saved for undoing this rename are gone" in str(got.get("error")), got)
+    check("... the receipt is not marked used", R.get(rid)["undone"] is False)
+    check("... and nothing in the vault changed", tree(VAULT) == after, tree(VAULT))
+
+
+def t_undo_refuses_when_the_renamed_note_was_edited_since():
+    reset()
+    write("Draft.md", "# Draft\n\nfirst\n")
+    write("Ref.md", "See [[Draft]].\n")
+    code, out = call(E.handle_rename, {"path": "Draft.md", "title": "Final"})
+    rid = out.get("receipt")
+    write("Final.md", "# Draft\n\nfirst\n\nan edit made after the rename\n")
+    after = tree(VAULT)
+    got = R.undo(rid)
+    check("undo of an edited note is refused", got.get("ok") is False, got)
+    check("... in a plain sentence naming the note",
+          "Final.md was changed after the rename" in str(got.get("error"))
+          and "Nothing was put back" in str(got.get("error")), got)
+    check("... the edit is kept and the old name is not back",
+          b"an edit made after the rename" in read("Final.md")
+          and not (VAULT / "Draft.md").exists())
+    check("... no file in the vault changed at all", tree(VAULT) == after, tree(VAULT))
+    check("... and the receipt stays unused", R.get(rid)["undone"] is False)
+    # The same refusal on the restorer path (a new process: no callable).
+    R._reset_for_tests()
+    got2 = R.undo(rid)
+    check("a new process refuses the same way",
+          got2.get("ok") is False and "was changed after" in str(got2.get("error"))
+          and tree(VAULT) == after, got2)
+
+
 def t_collisions_and_bad_paths_are_refused_before_any_card():
     reset()
     write("One.md", "# One\n")

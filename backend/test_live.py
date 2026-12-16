@@ -2281,7 +2281,12 @@ def t_the_module_keeps_to_itself():
     # save function is cut out of the source before the search, and the file it
     # writes is then read back to prove it holds one boolean and nothing else.
     writes_nothing_else = re.sub(r"def _save_voice_check[\s\S]*?\n\n\ndef ", "", code)
-    check("it writes no file except its own one setting (no audio, no words, no numbers)",
+    # 2026-12-13: Live gained a second one-word setting, where "open <app>"
+    # opens from Live on the phone (the owner's pick: on the phone, changeable).
+    # Its writer is cut out the same way, and its file is read back below to
+    # prove it holds the one choice word and nothing else.
+    writes_nothing_else = re.sub(r"def set_open_apps_on[\s\S]*?\n\n\ndef ", "", writes_nothing_else)
+    check("it writes no file except its own settings (no audio, no words, no numbers)",
           not re.search(r"write_text|write_bytes|(?<!url)open\(", writes_nothing_else))
     setting_tmp = Path(tempfile.mkdtemp(prefix="jarvis-live-setting-"))
     real_config = L._config_dir
@@ -2293,6 +2298,10 @@ def t_the_module_keeps_to_itself():
               saved.get("ok") is True and held == {L.VOICE_CHECK_SETTING: False}, held)
         check("...which is what the rule reads back",
               L.voice_check_setting() is False)
+        moved = L.set_open_apps_on("pc")
+        opened = json.loads(L._open_apps_path().read_text(encoding="utf-8"))
+        check("...and the open-apps file holds nothing but the one choice word",
+              moved.get("ok") is True and opened == {L.OPEN_APPS_SETTING: "pc"}, opened)
     finally:
         L._config_dir = real_config
         shutil.rmtree(setting_tmp, ignore_errors=True)

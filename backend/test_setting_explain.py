@@ -194,7 +194,7 @@ def t_the_counts_and_the_readers_are_the_registrys_own():
     # 2026-11-25: `answer_style` joined CHOICE_SETTINGS (the typed answer's
     # layout dial beside the manner pair), so ten -> eleven. Measured from the
     # registry, not chosen.
-    check("21 CHOICE_SETTINGS (ten voice-check rows joined 2026-12-02)", len(R.CHOICE_SETTINGS) == 21, len(R.CHOICE_SETTINGS))
+    check("22 CHOICE_SETTINGS (where Live opens apps joined 2026-12-13)", len(R.CHOICE_SETTINGS) == 22, len(R.CHOICE_SETTINGS))
     # 2026-12-12: Live's other timings and switches joined the quiet timeout.
     # 2026-12-15: every Limits row joined (fourteen more), 7 -> 21.
     check("21 NUMBER_SETTINGS", len(R.NUMBER_SETTINGS) == 21, len(R.NUMBER_SETTINGS))
