@@ -64,6 +64,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.SharingStarted
@@ -704,8 +705,208 @@ object JarvisRuntime {
         com.jarvis.client.data.NotificationDigestCommand.command(text)?.let {
             return notificationDigestCommand(it)
         }
-        val change = com.jarvis.client.localai.LocalAiCommand.command(text) ?: return null
-        return localAiCommand(change)
+        com.jarvis.client.offline.PhoneToolsCommand.command(text)?.let { return phoneToolsCommand(it) }
+        text?.let { com.jarvis.client.offline.speech.PhoneSpeechCommand.parse(it) }?.let { return phoneSpeechCommand(it) }
+        com.jarvis.client.localai.LocalAiCommand.command(text)?.let { return localAiCommand(it) }
+        // Timers, alarms, reminders and notes on the phone alone - ONLY while
+        // the PC cannot be reached (2026-12-14). With the link up the words go
+        // to the PC, whose own tools and cards own these jobs.
+        if (_link.value != LinkState.CONNECTED) phoneToolAnswer(text)?.let { return it }
+        return null
+    }
+
+    /** "turn on/off phone tools" / "are phone tools on?" ([com.jarvis.client.offline.PhoneToolsCommand]). */
+    fun phoneToolsCommand(change: com.jarvis.client.offline.PhoneToolsCommand.Change): String {
+        val c = com.jarvis.client.offline.PhoneToolsCommand
+        val app = appContext ?: return c.stateLine(false)
+        val settings = com.jarvis.client.offline.PhoneToolsAndroid.settings(app)
+        return when (change) {
+            com.jarvis.client.offline.PhoneToolsCommand.Change.ASK -> c.stateLine(settings.enabled)
+            com.jarvis.client.offline.PhoneToolsCommand.Change.ON -> { settings.setEnabled(true); c.SAID_ON }
+            com.jarvis.client.offline.PhoneToolsCommand.Change.OFF -> { settings.setEnabled(false); c.SAID_OFF }
+        }
+    }
+
+    /** "use Android speech when my PC is off" and the rest ([com.jarvis.client.offline.speech.PhoneSpeechCommand]). */
+    fun phoneSpeechCommand(asked: com.jarvis.client.offline.speech.PhoneSpeechCommand.Asked): String {
+        val app = appContext ?: return com.jarvis.client.offline.speech.PhoneSpeechWords.stateLine(
+            com.jarvis.client.offline.speech.PhoneSpeechSettings.Engine.PC_ONLY,
+        )
+        val settings = phoneSpeechSettings(app)
+        return when (asked) {
+            com.jarvis.client.offline.speech.PhoneSpeechCommand.Asked.Ask ->
+                com.jarvis.client.offline.speech.PhoneSpeechWords.stateLine(settings.engine)
+            is com.jarvis.client.offline.speech.PhoneSpeechCommand.Asked.Use -> {
+                settings.setEngine(asked.engine)
+                com.jarvis.client.offline.speech.PhoneSpeechCommand.said(asked.engine)
+            }
+        }
+    }
+
+    fun phoneSpeechSettings(app: Context): com.jarvis.client.offline.speech.PhoneSpeechSettings =
+        com.jarvis.client.offline.speech.PhoneSpeechSettings(com.jarvis.client.localai.SharedPrefsLocalAiFlags(app))
+
+    /** "Keep my messages while my PC is off" and "send them by themselves" (2026-12-14, `offline/PcWait.kt`). */
+    fun pcWaitSettings(app: Context): com.jarvis.client.offline.PcWaitSettings =
+        com.jarvis.client.offline.PcWaitSettings(com.jarvis.client.localai.SharedPrefsLocalAiFlags(app))
+
+    /**
+     * Typed messages kept on this phone while the PC could not be reached,
+     * sent when it is back (2026-12-14, [com.jarvis.client.offline.PcWaitList]).
+     * One private file in the app's no-backup folder, so a cloud backup never
+     * carries them off the phone. Read again once the app's storage is known.
+     */
+    val pcWait = com.jarvis.client.offline.PcWaitList(
+        object : com.jarvis.client.offline.PcWaitStore {
+            private fun file(): java.io.File? =
+                appContext?.let { java.io.File(it.noBackupFilesDir, PC_WAIT_FILE) }
+
+            override fun read(): String? = file()?.takeIf { it.isFile }?.readText()
+
+            override fun write(text: String) {
+                val target = file() ?: return
+                val temp = java.io.File(target.parentFile, "$PC_WAIT_FILE.tmp")
+                temp.writeText(text)
+                if (!temp.renameTo(target)) {
+                    target.writeText(text)
+                    temp.delete()
+                }
+            }
+        },
+    )
+
+    private const val PC_WAIT_FILE = "pc-wait.json"
+    private val pcWaitRunning = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * A message the PC surely did not get, kept for it when the owner has the
+     * setting on. Returns the line to show, or null when nothing was kept.
+     */
+    private fun keepForPc(
+        message: String,
+        provenance: String,
+        hasPicture: Boolean,
+        hasFile: Boolean,
+        hasShared: Boolean,
+    ): String? {
+        val app = appContext ?: return null
+        val settings = pcWaitSettings(app)
+        if (!settings.keep) return null
+        if (!com.jarvis.client.offline.PcWaitRules.surelyNotArrived(chat.problem.value?.kind)) return null
+        if (!com.jarvis.client.offline.PcWaitRules.keeps(provenance, hasPicture, hasFile, hasShared)) return null
+        return when (pcWait.add(message, provenance)) {
+            com.jarvis.client.offline.PcWaitList.Add.ADDED -> com.jarvis.client.offline.PcWaitWords.saved(settings.auto)
+            com.jarvis.client.offline.PcWaitList.Add.FULL -> com.jarvis.client.offline.PcWaitWords.FULL
+            com.jarvis.client.offline.PcWaitList.Add.TOO_LONG -> com.jarvis.client.offline.PcWaitWords.TOO_LONG
+            com.jarvis.client.offline.PcWaitList.Add.EMPTY -> null
+        }
+    }
+
+    /**
+     * Start handing kept messages to the PC: by themselves when the link is
+     * back (if the owner allows it), or one the owner tapped ([id]). Nothing
+     * goes while the link is down or stale, while Atlas is answering, or while
+     * the typed follow-up list is running, and only one run at a time.
+     */
+    fun kickPcWait(id: Long? = null) {
+        if (!::chat.isInitialized) return
+        if (_link.value != LinkState.CONNECTED || _stale.value) return
+        if (chat.streaming.value || followUps.state.value.running) return
+        if (!pcWaitRunning.compareAndSet(false, true)) return
+        scope.launch {
+            try {
+                drainPcWait(id)
+            } finally {
+                pcWaitRunning.set(false)
+                kickFollowUps()
+            }
+        }
+    }
+
+    /**
+     * One kept message at a time, each only after the one before got a real
+     * answer. A message leaves the list as it is handed over. It is put back
+     * only when the PC surely did not get it; any other failure holds the
+     * list, and nothing is sent a second time by itself.
+     */
+    private suspend fun drainPcWait(firstId: Long?) {
+        val app = appContext ?: return
+        var pick = firstId
+        while (true) {
+            if (_link.value != LinkState.CONNECTED || _stale.value || chat.streaming.value) return
+            val item = (pick?.let { pcWait.takeById(it) } ?: pcWait.takeNextAuto(pcWaitSettings(app).auto)) ?: return
+            pick = null
+            val answer = sendTypedChatNow(item.text, provenance = item.provenance, fromPcWait = true)
+            if (answer.isNullOrBlank()) {
+                val kind = chat.problem.value?.kind
+                if (com.jarvis.client.offline.PcWaitRules.surelyNotArrived(kind)) {
+                    pcWait.putBack(item)
+                } else {
+                    pcWait.hold(
+                        if (kind == "connection_dropped") com.jarvis.client.offline.PcWaitList.Hold.UNSURE
+                        else com.jarvis.client.offline.PcWaitList.Hold.FAILED,
+                    )
+                }
+                return
+            }
+        }
+    }
+
+    /**
+     * Hearing and answering on this phone while the PC is off (2026-12-14,
+     * `offline/speech`). The words go to this phone's own commands, then its
+     * timers, alarms and notes, then its model if Local AI is on - nothing is
+     * sent anywhere. The question and answer are put in the chat.
+     */
+    private val phoneHearing = object : com.jarvis.client.offline.speech.PhoneHearing {
+        override val engine: com.jarvis.client.offline.speech.PhoneSpeechSettings.Engine
+            get() = appContext?.let { phoneSpeechSettings(it).engine }
+                ?: com.jarvis.client.offline.speech.PhoneSpeechSettings.Engine.PC_ONLY
+
+        override fun linkUp(): Boolean = _link.value == LinkState.CONNECTED
+
+        override suspend fun words(wav: ByteArray): com.jarvis.client.offline.speech.PhoneHeard {
+            val app = appContext ?: return com.jarvis.client.offline.speech.PhoneHeard.No(
+                com.jarvis.client.offline.speech.PhoneSpeechWords.ANDROID_UNAVAILABLE,
+            )
+            return when (engine) {
+                com.jarvis.client.offline.speech.PhoneSpeechSettings.Engine.ANDROID_OFFLINE ->
+                    com.jarvis.client.offline.speech.AndroidOfflineSpeech.words(app, wav)
+                // Atlas's own speech model is the next step; until it is on the
+                // phone, the owner is told how to use Android's instead.
+                else -> com.jarvis.client.offline.speech.PhoneHeard.No(
+                    com.jarvis.client.offline.speech.PhoneSpeechWords.NO_MODEL,
+                )
+            }
+        }
+
+        override suspend fun answer(text: String): String? {
+            val app = appContext ?: return null
+            val line = phoneLocalCommand(text)
+                ?: phoneToolAnswer(text)
+                ?: run {
+                    val on = com.jarvis.client.localai.LocalAiSettings(
+                        com.jarvis.client.localai.SharedPrefsLocalAiFlags(app),
+                    ).enabled
+                    if (!on) return null
+                    // Already labelled as the phone's answer for the chat.
+                    runCatching { phoneFallback(app).answer(text) }.getOrNull()?.takeIf { it.isNotBlank() }
+                }
+                ?: return null
+            chat.showPhoneAnswer(text, line)
+            return com.jarvis.client.offline.speech.PhoneSpeechWords.spoken(line)
+        }
+    }
+
+    /**
+     * A timer, alarm, reminder or note done on this phone
+     * ([com.jarvis.client.offline.PhoneTools]), or null when [text] asks for
+     * none of these. Callers decide that the PC cannot be reached first.
+     */
+    private fun phoneToolAnswer(text: String?): String? {
+        val app = appContext ?: return null
+        val action = com.jarvis.client.offline.PhoneToolsAndroid.parse(text) ?: return null
+        return runCatching { com.jarvis.client.offline.PhoneToolsAndroid.run(app, action) }.getOrNull()
     }
 
     /**
@@ -1482,6 +1683,7 @@ object JarvisRuntime {
             // phone's own, so the phone changes it - the same parser the typed
             // box uses, so the two surfaces cannot disagree.
             onLocalAiCommand = { change -> localAiCommand(change) },
+            phoneHearing = phoneHearing,
             // Jarvis Live (voice/LiveRules.kt): lowered, not paused, while
             // the PC checks another voice; no tap buttons while a card of
             // THIS session waits (LiveRules.cardInSession - an older card
@@ -1563,6 +1765,17 @@ object JarvisRuntime {
             runCatching { app.getSharedPreferences(SKY_PREFS, Context.MODE_PRIVATE).getString(SKY_KEY, null) }
                 .getOrNull(),
         )
+        // Messages kept for the PC while it was off (offline/PcWait.kt): read
+        // the list now that the storage is known, and hand it over each time
+        // the link comes back and is fresh.
+        pcWait.load()
+        scope.launch {
+            combine(_link, _stale) { link, stale -> link == LinkState.CONNECTED && !stale }
+                .distinctUntilChanged()
+                .collect { live -> if (live) kickPcWait() }
+        }
+        // "Send them by themselves" turned on while the PC is reachable: go now.
+        scope.launch { com.jarvis.client.offline.PcWaitSettings.changes.collect { kickPcWait() } }
         scope.launch {
             _link.collectLatest { link ->
                 if (link != LinkState.CONNECTED) return@collectLatest
@@ -11071,6 +11284,9 @@ object JarvisRuntime {
         provenance: String = com.jarvis.client.net.Provenance.TYPED,
         shared: String? = null,
         attachment: com.jarvis.client.net.AttachFile.Ready? = null,
+        // A message from the kept list (offline/PcWait.kt): it goes to the PC
+        // and nowhere else, so the phone's own answers and keeping are skipped.
+        fromPcWait: Boolean = false,
     ): String? {
         // A new question owns the one speaker from here (the review's F2,
         // 2026-10-27). Clearing the offer alone stopped NOTHING: the OLD answer
@@ -11099,10 +11315,29 @@ object JarvisRuntime {
         // The PC could not be reached and the owner has Local AI on: answer
         // with the phone's own small model, labelled as such. Never kept in
         // the conversation sent to the PC, never read aloud through the PC.
-        if (answer.isNullOrBlank()) {
+        if (answer.isNullOrBlank() && !fromPcWait) {
+            // A timer, alarm, reminder or note the PC could not take: done on
+            // the phone itself, by fixed rules and with no model (2026-12-14).
+            if (picture == null && attachment == null &&
+                com.jarvis.client.localai.PhoneFallbackPolicy.pcUnreachable(chat.problem.value?.kind)
+            ) {
+                phoneToolAnswer(message)?.let { line ->
+                    chat.showPhoneAnswer(message, line)
+                    return line
+                }
+            }
+            // Kept for the PC (offline/PcWait.kt) when it surely did not get
+            // it. The phone's own model may still give a quick answer now; the
+            // PC answers the kept message properly when it is back.
+            val kept = keepForPc(message, provenance, picture != null, attachment != null, shared != null)
             phoneFallbackAnswer(message, picture != null, attachment != null)?.let { labelled ->
-                chat.showPhoneAnswer(message, labelled)
-                return labelled
+                val shown = kept?.let { "$labelled\n\n$it" } ?: labelled
+                chat.showPhoneAnswer(message, shown)
+                return shown
+            }
+            kept?.let { line ->
+                chat.showPhoneAnswer(message, line)
+                return line
             }
         }
         val now = readAloudWatch()
