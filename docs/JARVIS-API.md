@@ -40037,6 +40037,51 @@ The measure-first promotion harness is the owner's Q2 ruling as code:
 non-regression and speed-floor checks, and `applied` is always false - no
 preset default changes without a measured result and the ordinary card.
 
+### 202.1 Long conversations, thinking models, and benchmark choices (2026-12-16)
+
+**Speed at long prompts.** `run_speed_suite` keeps its three short repeats and
+then climbs `speed_long_targets(num_ctx, num_predict)`: 8192, 16384 and 32768
+where they are below the window, plus `int((num_ctx - num_predict - 256) * 0.9)`.
+Each repeat at each depth is a fresh tagged prompt, so no cached prefix is
+timed. The result gains `depths` (one row per depth: `tokens_asked`,
+`prompt_tokens`, `decode_tps`, `prompt_tps`, `repeats`, `truncated`, and
+`error` or `stopped` when the climb ended there), `long_prompt_tokens`,
+`long_prompt_tps` and `long_decode_tps` from the deepest prompt read in full,
+and a `long_words` sentence. The /api/ps row read after the long part decides
+the zero-spill grade. A prompt counted under 80% of its target (Ollama cut it),
+a reply over `SPEED_LONG_REPLY_MAX_S` (600 s) or an error stops the climb and
+is said; no number is invented for a depth that was not read.
+
+**Thinking models.** `jarvis_model_compare.part_context` and `part_general`
+read /api/show once; a model whose `capabilities` lists `thinking` is sent
+`"think": false` with a 512-token budget (60 for others in the long-context
+test), and only `message.content` with `<think>` blocks removed is scored -
+never `message.thinking`. A 400 from an Ollama that does not know `think` is
+retried once without it.
+
+**Choices from chat.** `jarvis_quick.bench_options(text)` reads a sentence made
+only of benchmark words and choices: suites ("run only the coding suite", "the
+speed and tool-calling suites"), window ("at 32k"), prompt length ("with a 40k
+prompt"), answer length ("128-token answers"), repeats ("5 repeats", 1-9) and a
+preset ("benchmark the coding model"). Any other word returns `None`, so the
+existing sentences keep their meaning. Suites go to `start_suites` with
+`suites`, `num_ctx` and the speed dials (`suite_speed_options`); a single speed
+run goes to `start`. A window not on `CTX_LADDER` snaps to the nearest rung, a
+prompt length snaps to `PREFILL_CHOICES` and comes down if it cannot fit the
+window, and each move is said in the reply. One run at a time and the refusal
+while a turn is streaming are unchanged.
+
+**Benchmark choices in Settings.** Brain, Model, Measured results on the PC
+(`jarvis-desktop/src/bench-choices.js`, drawn by `brain.js`) and on the phone
+(`net/BenchChoices.kt`, `ModelStatusPlate.kt`) offer the same suites and sizes
+and build ONE sentence such as "run the speed suite at 48k with a 32k prompt
+and 5 repeats". There is no new HTTP route and no card: the desktop's Tauri
+command `brain_bench_in_chat` accepts only a short lowercase "run the ...
+suite(s)" sentence and emits the existing prefill-chat event to the HUD; the
+phone puts the words in its chat box and opens Home. Nothing is sent until the
+owner sends it. The lists and the sentences are pinned in
+`contract/bench-choices.json`.
+
 ## 203. The hardware-aware model recommender (2026-11-07)
 
 `backend/jarvis_model_recommender.py` reads the real hardware profile (cards,
