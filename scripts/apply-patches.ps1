@@ -2811,6 +2811,10 @@ $SHIPPED = @(
 # inside-the-vault rule. Standard library only, no patch -
 # plugins/ready/vault-organizer calls install().
 'jarvis_vault_organizer.py'
+# --- Smart memory's five switches (2026-12-13): GET/POST /api/memory/smart,
+# one small settings file, no card either way. Standard library only, no
+# patch - plugins/ready/smart-memory calls install().
+'jarvis_smart_memory.py'
 # --- Two-stage context compaction (2026-10-16, the owner's "keep the thread").
 # A cleared older tool result becomes a small exact stub (tool, target, an
 # outcome that reads denied_by_owner when the gate refused it, up to three
@@ -3454,6 +3458,7 @@ $SHIPPED = @(
     'jarvis_habit_offers.py'     # habit offers: a follow-up the owner keeps repeating becomes an offer to make it a default, nothing changes without his yes (2026-12-14)
     'jarvis_homework.py'         # the homework loop: the routing replay, the honest explanation, the merge gate that names the seven checks
     'jarvis_code_box.py'         # the locked box code Atlas writes runs in: only the task's folder, no network, no extra powers (the owner's choice of 2026-12-14); Android app builds use it when it is ready
+    'jarvis_trackers.py'         # trackers: gas, sleep and the like, logged by chat into schedule.db beside the named lists, never learned (2026-12-15)
     'jarvis_bench.py'
 )
 

@@ -977,6 +977,11 @@ permissions = [
   # picker in this slice and changes the same value through the chat sentences.
   "allow-get-answer-style",
   "allow-set-answer-style",
+  # "Smart memory" (2026-12-13): the five yes/no switches inside the Learning
+  # card, on GET/POST /api/memory/smart. No card either way, and no switch
+  # removes a fact by itself. Settings window only.
+  "allow-get-smart-memory",
+  "allow-set-smart-memory",
   # "Teaching" (2026-12-09): piece size, hints before the answer and depth for
   # "teach me", on GET/POST /api/tutor-settings. Cardless; paces a lesson only,
   # marking is as strict at every setting. Settings window only.
@@ -1236,6 +1241,10 @@ permissions = [
   # (brain.rs brain_model_recommend); a lookup is not held, because a question
   # that fails says so plainly and nothing here acts on the answer.
   "allow-brain-model-recommend",
+  # The benchmark choices box (2026-12-16): the owner's picks become ONE chat
+  # sentence put in the chat box for them to read and send. It sends nothing and
+  # starts nothing; the PC's own chat door checks every size when it is sent.
+  "allow-brain-bench-in-chat",
 ]
 
 # Changing what Jarvis remembers about the owner.

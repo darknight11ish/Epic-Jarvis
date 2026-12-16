@@ -990,9 +990,10 @@ def the_two_settings_numbers_reconcile():
     # 2026-12-11: the vault organizer and the three timeline sources joined, 64 -> 68.
     # 2026-12-12: Live's other timings and switches joined the number rows, 68 -> 74.
     # 2026-12-13: `live_phone_open_apps` (where Live opens apps) joined CHOICE_SETTINGS, 74 -> 75.
+    # 2026-12-13: the five smart memory switches joined, 75 -> 80.
     # 2026-12-14: Live speed added two choice rows (`live_speed`, `live_finish_wait`)
-    # and three number rows (the auto graphics card voice, early start, smaller model), 75 -> 80.
-    check("the registry's own row count is 80", registry_rows == 80,
+    # and three number rows (the auto graphics card voice, early start, smaller model), 80 -> 85.
+    check("the registry's own row count is 85", registry_rows == 85,
           str(registry_rows))
     check("the spoken answer names how many of its count are those rows",
           f"{registry_rows} of them are the switches, named choices and numbers" in
