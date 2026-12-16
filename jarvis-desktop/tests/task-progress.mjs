@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  answerFrom, basisWords, nowLine, OUTCOME_WORDS, recentLine, seeMoreLines,
+  answerFrom, basisWords, sideBody, nowLine, OUTCOME_WORDS, recentLine, seeMoreLines,
   shouldAskOnTheSide, span, taskRunning,
 } from "../src/task-progress.js";
 
@@ -67,4 +67,16 @@ assert.match(read("../src-tauri/capabilities/quickbar.json"), /"side-question"/)
 assert.match(read("../src/main.js"), /shouldAskOnTheSide\(true, planRunning\(\), sideQuestionBusy\(\)\)/);
 assert.match(read("../src/main.js"), /Your words are kept in the box/);
 
+
+// Side questions are saved in History (the owner's pick, 2026-12-16): each
+// carries its own conversation id, the question alone, answered in one piece.
+{
+  const a = sideBody("how far along are you?");
+  const b = sideBody("how far along are you?");
+  assert.match(a.conversation_id, /^[A-Za-z0-9_-]{8,64}$/);
+  assert.notEqual(a.conversation_id, b.conversation_id);
+  assert.deepEqual(a.messages, [{ role: "user", content: "how far along are you?" }]);
+  assert.equal(a.stream, false);
+  assert.equal(sideBody("x", "fixed-id-1234").conversation_id, "fixed-id-1234");
+}
 console.log("task-progress: ok");

@@ -951,9 +951,12 @@ mod tests {
             "stream": true,
             "device": "hud",
             "token": "never passed on",
+            "conversation_id": "side-question-0001",
         });
         let out = side_payload(&body, serde_json::json!({"v": 1})).expect("a body");
         assert_eq!(out["device"], "desktop");
+        // Saved in History as its own chat (the owner's pick, 2026-12-16).
+        assert_eq!(out["conversation_id"], "side-question-0001");
         assert_eq!(out["desktop"]["v"], 1);
         assert_eq!(out["stream"], true);
         assert!(out.get("token").is_none());

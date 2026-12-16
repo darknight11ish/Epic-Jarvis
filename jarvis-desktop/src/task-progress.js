@@ -27,7 +27,14 @@
  * chat. Questions like "how far along are you?", "what's in your work queue?"
  * or "pause the task" are answered by the PC without the model, so they are
  * quick even while a task runs.
+ *
+ * SAVED IN HISTORY (the owner's pick, 2026-12-16: "Save in History"). Each
+ * side question carries its own fresh `conversation_id`, so the PC's History
+ * keeps it - question and answer - as its own short chat, beside the task's
+ * chat rather than mixed into it or into the day's untagged bucket.
  */
+import { newConversationId } from "./chat-history.js";
+
 const TAURI = globalThis.__TAURI__;
 const doc = globalThis.document;
 
@@ -35,6 +42,19 @@ const doc = globalThis.document;
 let latest = { now: [], history: [] };
 /** One side question at a time: the second waits for the first to answer. */
 let sideBusy = false;
+
+/**
+ * The side question's request: the question alone, answered in one piece,
+ * and its own new conversation id so History keeps it as its own chat.
+ */
+export function sideBody(question, cid = newConversationId()) {
+  return {
+    messages: [{ role: "user", content: question }],
+    stream: false,
+    auto: true,
+    conversation_id: cid,
+  };
+}
 
 export function span(seconds) {
   const s = Math.max(0, Math.round(Number(seconds) || 0));
@@ -224,7 +244,7 @@ export async function askOnTheSide(question, panel) {
       }
     };
     await TAURI.core.invoke("side_chat", {
-      body: { messages: [{ role: "user", content: question }], stream: false, auto: true },
+      body: sideBody(question),
       onEvent: channel,
     });
     answer.textContent = answerFrom(body) || "Atlas sent back an empty answer.";

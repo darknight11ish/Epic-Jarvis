@@ -1428,10 +1428,12 @@ While an answer is running a plan (a `now` item of kind `task`), a question
 typed in the desktop Jarvis bar or the phone's Home now goes as its own
 `POST /api/chat` with only that question in `messages` (desktop:
 `hud_proxy::side_chat`, its own stream slot beside the bar's and the HUD's,
-`"stream": false`, device `desktop`; phone: `ChatSession.askOnTheSide`, a fresh
-conversation id, read to the end), and its answer is shown marked "Side
-question" and never added to the conversation that is re-sent. One at a time
-on each app. Nothing about the request is new to the PC: it is an ordinary
+`"stream": false`, device `desktop`; phone: `ChatSession.askOnTheSide`, read
+to the end), and its answer is shown marked "Side question" and never added to
+the conversation that is re-sent. Both apps give each side question its own
+fresh `conversation_id`, so History keeps it, question and answer, as its own
+short chat (the owner's pick, 2026-12-16: "Save in History"). One at a time on
+each app. Nothing about the request is new to the PC: it is an ordinary
 chat question, answered with the same tools, cards and memory rules. Two
 things on the PC make that safe:
 
