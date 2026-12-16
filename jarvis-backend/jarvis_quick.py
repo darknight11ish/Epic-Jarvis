@@ -46190,7 +46190,9 @@ def answer(text, *, sched=None, now: Optional[float] = None,
            client_surface: Optional[str] = None,
            live: bool = False, project=None) -> Optional[Result]:
     """The fast path, now aware of messages that hold several requests (see
-    `_answer_multi`). One request: exactly `_answer_one`, byte for byte."""
+    `_answer_multi`). One request: exactly `_answer_one`, then, for what it
+    leaves to the model, the one question before a big task
+    (`_ask_before_big_task`)."""
     kw = dict(sched=sched, seen=seen, temporary=temporary, private=private, peer=peer,
               local=local, messages=messages, desktop=desktop,
               client_surface=client_surface, live=live, project=project)
@@ -46205,7 +46207,27 @@ def answer(text, *, sched=None, now: Optional[float] = None,
             return None
         if multi is not None:
             return multi
-    return _answer_one(text, now=now, conversation=conversation, **kw)
+    out = _answer_one(text, now=now, conversation=conversation, **kw)
+    if out is None:
+        out = _ask_before_big_task(text, messages)
+    return out
+
+
+def _ask_before_big_task(text, messages) -> Optional[Result]:
+    """Ask before a big task when a wrong guess would cost (the owner's pick of
+    2026-12-16; `jarvis_big_ask.py`). Only for what nothing above claimed, so
+    it is the last word before the model: one question with numbered choices,
+    nothing started. The owner's answer goes to the model with this question in
+    the history, and `newest_jarvis_words` stops it being asked twice. A
+    backend without the module, or any failure, goes to the model as before."""
+    try:
+        import jarvis_big_ask as BA
+        ask = BA.question(text, newest_jarvis_words(messages))
+    except Exception:                       # noqa: BLE001 - never a failed turn
+        return None
+    if ask is None:
+        return None
+    return Result(ask.reply(), "big_task_ask", choices=ask.choices())
 
 
 # --------------------------------------------------------------------------
