@@ -1376,6 +1376,13 @@ def _valid(doc) -> dict:
         off = row.get("abilities_off")
         if off is not None and not (isinstance(off, list) and all(isinstance(a, str) for a in off)):
             raise Broken("device abilities")
+    # `mint`: which ways of making a browser/laptop key are allowed, added
+    # 2026-12-12. Absent in every registry written before it, so optional and
+    # read as both on (`mint_methods`).
+    mint = doc.get("mint")
+    if mint is not None and not (isinstance(mint, dict) and all(
+            k in MINT_METHODS and isinstance(v, bool) for k, v in mint.items())):
+        raise Broken("mint")
     if not isinstance(shared.get("retired"), bool):
         raise Broken("shared")
     base = _empty()["shared"]
@@ -2679,7 +2686,7 @@ def devices_view(*, you: str, here: bool, tier_of=None, armed=None) -> dict:
     if waiting:
         shared["waiting"] = True
     problem = why_not(tier_of, armed)
-    return {"you": you, "devices": rows, "shared": shared,
+    return {"you": you, "devices": rows, "shared": shared, "mint": mint_methods(doc),
             "can_set_abilities": bool(here),
             "pairing": {"available": problem is None, "why_not": problem}}
 
@@ -3770,6 +3777,11 @@ def check_signed_approval(body, row: dict, device_id: str) -> Optional[tuple]:
 
 WEB_SESSION_ROUTE = "/api/devices/web-session"
 WEB_LOGOUT_ROUTE = "/api/devices/web-logout"
+#: Make a browser/laptop key from the PC's own Settings (2026-12-12), and the
+#: switch for which ways of making one are allowed. Both answer only a request
+#: from this PC itself; the desktop asks Windows Hello before it sends either.
+MINT_ROUTE = "/api/devices/mint"
+MINT_METHODS_ROUTE = "/api/devices/mint-methods"
 
 GET_ROUTES = ("/api/pair/session", "/api/devices", "/api/pc/battery",
               "/api/clip/inbox", "/api/clip/held")
@@ -3778,7 +3790,8 @@ POST_ROUTES = ("/api/pair/start", "/api/pair/cancel", "/api/pair/claim", "/api/p
                "/api/devices/abilities", "/api/devices/battery",
                "/api/clip/push", "/api/clip/send", "/api/clip/clear",
                CLEANUP_ROUTE, "/api/devices/approval-key",
-               "/api/approve/challenge", WEB_SESSION_ROUTE, WEB_LOGOUT_ROUTE)
+               "/api/approve/challenge", WEB_SESSION_ROUTE, WEB_LOGOUT_ROUTE,
+               MINT_ROUTE, MINT_METHODS_ROUTE)
 #: The only routes in Jarvis that take no key: the phone has none yet, and
 #: clearing your own browser cookie must work even after the key was revoked.
 KEYLESS = ("/api/pair/claim", "/api/pair/collect", WEB_LOGOUT_ROUTE)
@@ -4030,6 +4043,10 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
                         key=_presented_key(self), secure=_is_https(self))
                 elif route == WEB_LOGOUT_ROUTE:
                     code, out, extra = web_logout(secure=_is_https(self))
+                elif route == MINT_ROUTE:
+                    code, out = mint_from_settings(body, here=here)
+                elif route == MINT_METHODS_ROUTE:
+                    code, out = set_mint_methods(body, here=here)
                 else:
                     code, out = shared(body, you=you, here=here)
         except Exception as exc:
@@ -4104,6 +4121,107 @@ def mint_browser_key(name: str, kind: str = "tablet") -> tuple:
     return device_id, token
 
 
+# ---------------------------------------------------------------------------
+# The key button on the PC (the owner's choice of 2026-12-12)
+# ---------------------------------------------------------------------------
+#
+# Until 2026-12-12 a browser or laptop key could only be made at this PC's
+# terminal (the 2026-11-14 rule above). The owner chose to add a button in the
+# PC's own Settings, behind Windows Hello, and to keep the terminal way, with
+# "which ways are allowed" as a setting that also needs Windows Hello to change.
+#
+# What the backend enforces: both routes answer ONLY a request from this PC
+# itself (`from_this_pc`), with this PC's own key and the usual origin check,
+# so nothing on the mesh - not the phone, not the laptop the key is for - can
+# make a key or change the switch. What the desktop adds on top: Windows Hello
+# before it sends either request (`jarvis-desktop/src-tauri/src/devices.rs`).
+# That is exactly the terminal way's trust, plus a person at the PC: a
+# terminal on this PC is already full control of Atlas.
+#
+# The terminal switch is a preference, not a lock: anyone at a terminal on this
+# PC can edit the device list directly. It is offered because the owner asked
+# for the choice, and the words say so.
+
+#: The ways a browser/laptop key can be made, each on unless switched off.
+MINT_METHODS = ("button", "terminal")
+
+MINT_ROUTE_WORDS = {
+    "not_here": "Making a key works only in Atlas Desktop on the PC itself.",
+    "button_off": ("Making a key from Settings is switched off. Turn it back on "
+                   "under Settings, Devices, or use the PowerShell way."),
+    "terminal_off": ("Making a key from PowerShell is switched off in Atlas "
+                     "Desktop's Settings, Devices. Turn it back on there, or "
+                     "use the button."),
+    "one_must_stay": "At least one way of making a key has to stay on.",
+    "bad_methods": "Say which ways stay on: the Settings button, PowerShell, or both.",
+    "broken": "The device list could not be read, so nothing was changed.",
+}
+
+
+def mint_methods(doc: Optional[dict] = None) -> dict:
+    """Which ways of making a key are on, each True unless switched off."""
+    if doc is None:
+        doc, _why = load()
+    saved = doc.get("mint") if isinstance(doc, dict) else None
+    saved = saved if isinstance(saved, dict) else {}
+    return {m: saved.get(m) is not False for m in MINT_METHODS}
+
+
+def mint_from_settings(body, *, here: bool) -> tuple:
+    """POST /api/devices/mint {"name", "kind"}: the Settings button's key.
+
+    Only from this PC. Returns the key ONCE, the same as the terminal way;
+    only its SHA-256 is written."""
+    if not here:
+        return 403, {"ok": False, "error": MINT_ROUTE_WORDS["not_here"]}
+    doc, why = load()
+    if why:
+        return 503, {"ok": False, "error": MINT_ROUTE_WORDS["broken"]}
+    if not mint_methods(doc)["button"]:
+        return 403, {"ok": False, "error": MINT_ROUTE_WORDS["button_off"]}
+    body = body if isinstance(body, dict) else {}
+    name = body.get("name")
+    kind = body.get("kind") or "laptop"
+    try:
+        device_id, token = mint_browser_key(name if isinstance(name, str) else "",
+                                            kind if isinstance(kind, str) else "")
+    except ValueError as exc:
+        return 400, {"ok": False, "error": str(exc)}
+    return 200, {"ok": True, "device_id": device_id, "token": token}
+
+
+def set_mint_methods(body, *, here: bool) -> tuple:
+    """POST /api/devices/mint-methods {"button": bool, "terminal": bool}.
+
+    Only from this PC; the desktop asks Windows Hello first. At least one way
+    stays on, so the owner can always make a key."""
+    if not here:
+        return 403, {"ok": False, "error": MINT_ROUTE_WORDS["not_here"]}
+    body = body if isinstance(body, dict) else {}
+    wanted = {m: body[m] for m in MINT_METHODS if m in body}
+    if not wanted or not all(isinstance(v, bool) for v in wanted.values()) \
+            or any(k not in MINT_METHODS for k in body):
+        return 400, {"ok": False, "error": MINT_ROUTE_WORDS["bad_methods"]}
+
+    def change(doc):
+        now = mint_methods(doc)
+        now.update(wanted)
+        if not any(now.values()):
+            raise ValueError(MINT_ROUTE_WORDS["one_must_stay"])
+        doc["mint"] = now
+        return now
+
+    try:
+        now = _mutate(change)
+    except ValueError as exc:
+        return 400, {"ok": False, "error": str(exc)}
+    except Broken:
+        return 503, {"ok": False, "error": MINT_ROUTE_WORDS["broken"]}
+    _audit("devices.mint_methods", dict(now))
+    _publish("devices", {})
+    return 200, {"ok": True, "mint": now}
+
+
 def _cli_mint(argv) -> int:
     """`--add-device NAME [--kind KIND]`: the one-time reveal, on this PC."""
     import argparse
@@ -4116,6 +4234,9 @@ def _cli_mint(argv) -> int:
         args = parser.parse_args(list(argv))
     except SystemExit:
         # argparse already said what was wrong, in its own words.
+        return 2
+    if not mint_methods()["terminal"]:
+        print("  devices    " + MINT_ROUTE_WORDS["terminal_off"])
         return 2
     try:
         device_id, token = mint_browser_key(args.add_device, args.kind)

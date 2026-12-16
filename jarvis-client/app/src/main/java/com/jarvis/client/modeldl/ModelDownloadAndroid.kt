@@ -1,0 +1,228 @@
+package com.jarvis.client.modeldl
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import com.jarvis.client.localai.DeviceTiersAndroid
+import com.jarvis.client.localai.ModelStore
+import com.jarvis.client.localai.ModelStoreAndroid
+import com.jarvis.client.localai.SharedPrefsLocalAiFlags
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import okhttp3.Call
+import okhttp3.CookieJar
+import okhttp3.Dns
+import okhttp3.Interceptor
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.io.IOException
+import java.net.InetAddress
+import java.net.UnknownHostException
+import java.util.concurrent.TimeUnit
+
+/**
+ * The network half of [ModelDownloadRules]: one plain request for one file,
+ * on the owner's tap. This client is its own: it never carries the pairing
+ * secret, the Atlas header or a cookie, it talks only https, and every hop
+ * and every resolved address is checked to be on the public internet before
+ * a byte is read. Nothing here runs by itself, in the background or on a
+ * schedule; leaving the app does not stop a download the owner started.
+ */
+object ModelDownloadAndroid {
+
+    sealed interface State {
+        data object Idle : State
+        data object Checking : State
+        data class Checked(
+            val link: String,
+            val fingerprint: String?,
+            val name: String,
+            val bytes: Long?,
+            val fits: Boolean,
+            val words: String,
+        ) : State
+        data class Downloading(val name: String, val copied: Long, val total: Long?) : State
+        data class Done(val name: String, val words: String) : State
+        data class Failed(val words: String) : State
+    }
+
+    private val _state = MutableStateFlow<State>(State.Idle)
+    val state: StateFlow<State> = _state.asStateFlow()
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Volatile private var job: Job? = null
+    @Volatile private var call: Call? = null
+    @Volatile private var cancelled = false
+
+    private const val AGENT = "Atlas-phone-model-download"
+
+    /** Every hop must be https on a public host name; checked before the request goes out. */
+    private val publicOnly = Interceptor { chain ->
+        val url = chain.request().url
+        if (!url.isHttps || !ModelDownloadRules.publicHostName(url.host)) {
+            throw IOException(ModelDownloadWords.REDIRECT_REFUSED)
+        }
+        chain.proceed(chain.request())
+    }
+
+    /** Resolved addresses on this phone, the home network or a mesh network are dropped. */
+    private val publicDns = object : Dns {
+        override fun lookup(hostname: String): List<InetAddress> {
+            val all = Dns.SYSTEM.lookup(hostname).filter { ModelDownloadRules.publicAddress(it) }
+            if (all.isEmpty()) throw UnknownHostException(ModelDownloadWords.REDIRECT_REFUSED)
+            return all
+        }
+    }
+
+    private val client: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .followRedirects(true)
+            .followSslRedirects(false)
+            .retryOnConnectionFailure(false)
+            .cookieJar(CookieJar.NO_COOKIES)
+            .cache(null)
+            .dns(publicDns)
+            .addNetworkInterceptor(publicOnly)
+            .build()
+    }
+
+    fun settings(context: Context): ModelDownloadSettings = ModelDownloadSettings(SharedPrefsLocalAiFlags(context))
+
+    /** Back to the empty form, unless a download is running. */
+    fun reset() {
+        if (_state.value !is State.Downloading && _state.value != State.Checking) _state.value = State.Idle
+    }
+
+    private fun networkProblem(context: Context): String? {
+        val manager = context.getSystemService(ConnectivityManager::class.java) ?: return ModelDownloadWords.NO_NETWORK
+        val caps = manager.activeNetwork?.let { manager.getNetworkCapabilities(it) }
+            ?: return ModelDownloadWords.NO_NETWORK
+        if (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return ModelDownloadWords.NO_NETWORK
+        val wifi = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+        if (settings(context).wifiOnly && !wifi) return ModelDownloadWords.NO_WIFI
+        return null
+    }
+
+    /** The size and fit check: one HEAD request, nothing kept. */
+    fun check(context: Context, link: String, fingerprintText: String) {
+        if (_state.value is State.Downloading || _state.value == State.Checking) return
+        val app = context.applicationContext
+        val clean = link.trim()
+        ModelDownloadRules.linkProblem(clean)?.let { _state.value = State.Failed(it); return }
+        val fp = if (fingerprintText.isBlank()) null else {
+            ModelDownloadRules.fingerprint(fingerprintText)
+                ?: run { _state.value = State.Failed(ModelDownloadWords.SHA_BAD); return }
+        }
+        val name = ModelDownloadRules.fileName(clean) ?: run {
+            _state.value = State.Failed(ModelDownloadWords.LINK_NOT_GGUF); return
+        }
+        networkProblem(app)?.let { _state.value = State.Failed(it); return }
+        _state.value = State.Checking
+        job = scope.launch {
+            val tier = DeviceTiersAndroid.read(app)
+            val store = ModelStoreAndroid.forApp(app)
+            val result = runCatching {
+                val request = Request.Builder().url(clean).head().header("User-Agent", AGENT).build()
+                client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) return@runCatching Result.failure<Long?>(IOException(ModelDownloadWords.siteRefused(response.code)))
+                    Result.success(
+                        response.header("Content-Length")?.toLongOrNull()
+                            ?: response.priorResponse?.header("X-Linked-Size")?.toLongOrNull(),
+                    )
+                }
+            }.getOrElse { Result.failure(it) }
+            _state.value = result.fold(
+                onSuccess = { bytes ->
+                    if (store.list().any { it.name.equals(name, ignoreCase = true) }) {
+                        State.Failed(ModelStore.ALREADY_HERE_WORDS.format(name))
+                    } else {
+                        when (val size = ModelDownloadRules.sizeCheck(bytes, tier.maxModelBytes, store.freeBytes())) {
+                            is ModelDownloadRules.SizeCheck.Fits -> State.Checked(clean, fp, name, size.bytes, true, size.words)
+                            is ModelDownloadRules.SizeCheck.Refused -> State.Failed(size.words)
+                        }
+                    }
+                },
+                onFailure = { State.Failed(plain(it)) },
+            )
+        }
+    }
+
+    /** The owner's Download tap, after a check that fitted. */
+    fun download(context: Context) {
+        val checked = _state.value as? State.Checked ?: return
+        if (!checked.fits) return
+        val app = context.applicationContext
+        networkProblem(app)?.let { _state.value = State.Failed(it); return }
+        cancelled = false
+        _state.value = State.Downloading(checked.name, 0L, checked.bytes)
+        job = scope.launch {
+            val tier = DeviceTiersAndroid.read(app)
+            val cap = ModelDownloadRules.byteCap(checked.bytes, tier.maxModelBytes)
+            var stream: CheckedStream? = null
+            _state.value = try {
+                val request = Request.Builder().url(checked.link).get().header("User-Agent", AGENT).build()
+                val running = client.newCall(request)
+                call = running
+                running.execute().use { response ->
+                    if (!response.isSuccessful) {
+                        State.Failed(ModelDownloadWords.siteRefused(response.code))
+                    } else {
+                        val body = response.body ?: return@use State.Failed(ModelDownloadWords.failed())
+                        val total = body.contentLength().takeIf { it > 0L } ?: checked.bytes
+                        if (total != null && total > tier.maxModelBytes) {
+                            State.Failed(ModelDownloadWords.tooBig(total, tier.maxModelBytes))
+                        } else {
+                            val checkedStream = CheckedStream(body.byteStream(), cap, checked.fingerprint)
+                            stream = checkedStream
+                            val result = ModelStoreAndroid.forApp(app).import(checked.name, total, checkedStream) { copied, all ->
+                                _state.value = State.Downloading(checked.name, copied, all)
+                            }
+                            when (result) {
+                                is ModelStore.ImportResult.Ok ->
+                                    State.Done(result.model.name, ModelDownloadWords.done(result.model.name, checked.fingerprint != null))
+                                is ModelStore.ImportResult.Refused -> State.Failed(refusal(checkedStream, result.reason, cap))
+                            }
+                        }
+                    }
+                }
+            } catch (failure: Throwable) {
+                State.Failed(stream?.let { refusal(it, plain(failure), cap) } ?: plain(failure))
+            } finally {
+                call = null
+            }
+        }
+    }
+
+    /** Stops a running download; the half file is removed by the store. */
+    fun cancel() {
+        cancelled = true
+        call?.cancel()
+        job?.cancel()
+        _state.value = State.Failed(ModelDownloadWords.CANCELLED)
+    }
+
+    private fun refusal(stream: CheckedStream, reason: String, capBytes: Long): String = when {
+        cancelled -> ModelDownloadWords.CANCELLED
+        stream.mismatch -> ModelDownloadWords.MISMATCH
+        stream.overCap -> ModelDownloadWords.overCap(capBytes)
+        reason == ModelStore.COPY_FAILED_WORDS -> ModelDownloadWords.failed()
+        else -> reason
+    }
+
+    private fun plain(failure: Throwable): String = when {
+        cancelled -> ModelDownloadWords.CANCELLED
+        failure.message == ModelDownloadWords.REDIRECT_REFUSED -> ModelDownloadWords.REDIRECT_REFUSED
+        failure.message?.startsWith("The site answered") == true -> failure.message!!
+        failure is UnknownHostException -> ModelDownloadWords.NO_NETWORK
+        else -> ModelDownloadWords.failed()
+    }
+}

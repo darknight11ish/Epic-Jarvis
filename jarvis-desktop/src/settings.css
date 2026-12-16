@@ -433,6 +433,18 @@ input:focus-visible, textarea:focus-visible {
 
 .sq-filter input { accent-color: var(--cyan); width: 15px; height: 15px; }
 
+/* Satellite mode's switch (Settings -> Connection, 2026-12-12). Not a
+   `.toggle` either: it is this computer's own setting, kept in this app's
+   settings file and never on the PC, so it is not a registry row. Same shape. */
+.satellite-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+.satellite-switch input { accent-color: var(--cyan); width: 15px; height: 15px; }
+
 .row {
   display: flex;
   align-items: center;

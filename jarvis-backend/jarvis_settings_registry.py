@@ -151,6 +151,8 @@ exact wording and exact refusal shapes - read it before changing either.
 from __future__ import annotations
 
 import re
+import threading
+import uuid
 from dataclasses import dataclass, field
 from typing import Callable, Optional
 
@@ -4260,9 +4262,15 @@ def set_small_approvals(ask: bool, *, peer=None, local=None) -> Outcome:
         here = OC.from_this_pc(peer, local)
     except Exception:
         here = False
-    if not here:
-        return Outcome(False, _SMALL_APPROVALS_PC_ONLY, refused_pc_only=True)
     was = OC.approvals_mode()
+    if not here and not ask and was != OC.MODE_SMALL:
+        # THE OWNER'S RULING OF 2026-12-13: a phone may ask for the looser
+        # setting too, through ONE card. The card's action is always checked,
+        # so that phone's own signed fingerprint or PIN is the yes (this PC's
+        # is Windows Hello). Nothing changes until it is approved. Asking for
+        # MORE checks from the phone happens at once, below, like every other
+        # tightening.
+        return _small_approvals_card(OC)
     if ask and was in (OC.MODE_RISKY, OC.MODE_EVERY):
         return Outcome(True, "Every risky approval already asks for your fingerprint, "
                              "the small read-only ones too.")
@@ -4282,11 +4290,87 @@ def set_small_approvals(ask: bool, *, peer=None, local=None) -> Outcome:
                          "still asks.")
 
 
-#: Said when a phone (or another device) asks for the loosening. It is this
-#: PC's own check, so the PC is where it can be turned off.
-_SMALL_APPROVALS_PC_ONLY = (
-    "The fingerprint for small approvals can only be changed on your PC - it is "
-    "this PC's own check. Nothing was changed.")
+#: Said when a phone asked for the loosening and its card is up.
+_SMALL_APPROVALS_WAITING = (
+    "Waiting for your approval. Approve it on your phone with your fingerprint or "
+    "PIN, or on the PC with Windows Hello, and small cards are approved by the "
+    "card alone. Nothing has changed yet.")
+_SMALL_APPROVALS_ONE = (
+    "A card asking to skip the fingerprint on small approvals is already waiting. "
+    "Answer that one first. Nothing was changed.")
+_SMALL_APPROVALS_NO_CHECK = (
+    "Approvals from your phone are not being checked on this PC right now, so the "
+    "fingerprint for small approvals cannot be loosened from the phone. Nothing "
+    "was changed.")
+_SMALL_APPROVALS_CARD = (
+    "Approve small read-only cards - a web search, a page, a light, an email "
+    "draft - by the card alone, without your fingerprint or Windows Hello")
+
+#: The one waiting phone card, if any. Never more than one.
+_SA_LOCK = threading.Lock()
+_SA_STATE: dict = {"pending": "", "last": {}}
+
+
+def _small_approvals_gate(action, detail, prompt):
+    import jarvis_gate
+    return jarvis_gate.check(action, detail, prompt=prompt)
+
+
+def _small_approvals_spawn(fn) -> None:
+    threading.Thread(target=fn, name="jarvis-small-approvals-card", daemon=True).start()
+
+
+def _small_approvals_card(OC) -> Outcome:
+    """Raise ONE always-checked card for "skip the fingerprint on small cards",
+    asked from a phone. Changes nothing itself; `_small_approvals_decide`
+    writes the setting only after a person's yes on the card."""
+    try:
+        armed = bool(OC.armed())
+    except Exception:
+        armed = False
+    if not armed:
+        return Outcome(False, _SMALL_APPROVALS_NO_CHECK)
+    with _SA_LOCK:
+        if _SA_STATE["pending"]:
+            return Outcome(False, _SMALL_APPROVALS_ONE)
+        pid = uuid.uuid4().hex
+        _SA_STATE["pending"] = pid
+    try:
+        _small_approvals_spawn(lambda: _small_approvals_decide(pid, OC))
+    except Exception:
+        with _SA_LOCK:
+            _SA_STATE["pending"] = ""
+        return Outcome(False, "Jarvis could not raise the approval card, so nothing "
+                              "was changed.")
+    return Outcome(True, _SMALL_APPROVALS_WAITING, waiting=True)
+
+
+def _small_approvals_decide(pid: str, OC) -> None:
+    import jarvis_approval_policy as AP
+    detail = {"text": _SMALL_APPROVALS_CARD,
+              "what": "stop asking your fingerprint on small approval cards",
+              "setting": "small_approvals", "to": OC.MODE_SMALL,
+              "leaves_this_pc": False}
+    outcome = "refused"
+    try:
+        v = _small_approvals_gate(AP.ACTION, detail, _SMALL_APPROVALS_CARD)
+        if AP._person_said_yes(v):
+            # Only from the strictness it was asked from: if the owner chose
+            # "every approval" meanwhile, this card does not undo that.
+            if OC.approvals_mode() == OC.MODE_RISKY:
+                OC.set_approvals_mode(OC.MODE_SMALL)
+                outcome = "changed"
+            else:
+                outcome = "withdrawn"
+        else:
+            outcome = str(getattr(v, "outcome", None) or "refused")
+    except Exception as exc:
+        outcome = f"failed ({type(exc).__name__})"
+    finally:
+        with _SA_LOCK:
+            if _SA_STATE["pending"] == pid:
+                _SA_STATE["pending"] = ""
+            _SA_STATE["last"] = {"id": pid, "outcome": outcome}
 
 _SMALL_APPROVALS_CHOICES = {
     "ask": True, "ask me": True, "ask for them": True, "ask on them": True,
