@@ -19,7 +19,7 @@
     "Session B": "the Android Settings owner",
     "none-needed": "no gap: the row is honestly not a setting"
   },
-  "feature_count": 185,
+  "feature_count": 186,
   "features": [
     {
       "id": "typing",
@@ -977,6 +977,61 @@
         "label_source": "PC-Only Setting (Honest Refusal on Phone)"
       },
       "own_keys": [],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
+    },
+    {
+      "id": "chat-fullness",
+      "name": "How full is this chat",
+      "group": "Talking",
+      "surface": "both",
+      "where": "Ask \"how full is this chat\" in chat or Atlas Live, on the PC or the phone; the line shows under the chat by itself once it is half full. Settings, A new conversation starts after, Show how full the chat is, to hide the line; \"turn off the chat fullness line\" works too.",
+      "control": {
+        "type": "section_switch",
+        "setting_keys": [
+          "chat_fullness_line"
+        ],
+        "turn_on": "turn on the chat fullness line",
+        "turn_off": "turn off the chat fullness line",
+        "adjust": [],
+        "intent": "settings_bool"
+      },
+      "desktop": {
+        "section": "chat-fullness",
+        "location": "Settings > a new conversation starts after > Show how full the chat is",
+        "search": [
+          "How full is this chat"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": "chat-fullness",
+        "location": "Settings > a new conversation starts after > Show how full the chat is",
+        "search": [
+          "how full is this chat"
+        ],
+        "found": true
+      },
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "One real switch, \"Show how full the chat is\", in both apps' \"A new conversation starts after\" card and changed by asking; asking \"how full is this chat\" answers in chat or Atlas Live whether the switch is on or off.",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "label_evidence": {
+        "example_phrase": "turn on the chat fullness line",
+        "screen_path": "desktop Settings: a new conversation starts after; phone: a new conversation starts after"
+      },
+      "command": {
+        "status": "switch",
+        "reason_code": "command",
+        "owner": "voiceprint-wiring",
+        "reason": "",
+        "settings_gap": null,
+        "label_source": "Switchable / Adjustable (Typed & Settings)"
+      },
+      "own_keys": [
+        "chat_fullness_line"
+      ],
       "own_intents": [],
       "own_actions": {},
       "label_note": ""
@@ -10884,6 +10939,24 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed switch works but neither app draws a Settings control for it yet, so asking is the switch's only control"
+    },
+    {
+      "key": "chat_fullness_line",
+      "names": [
+        "show how full the chat is",
+        "the chat fullness line",
+        "how full the chat is",
+        "the chat meter",
+        "the how full is this chat line"
+      ],
+      "section": "chat-fullness",
+      "desktop_row": null,
+      "turn_on": "turn on the chat fullness line",
+      "turn_off": "turn off the chat fullness line",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps draw it in the \"A new conversation starts after\" card, but each card draws its switch from the PC's own answer, so no generated SETTINGS_ROWS row names it"
     }
   ],
   "setting_rows": [
@@ -11434,6 +11507,17 @@
         "how long before a new chat",
         "the quiet minutes",
         "the idle timeout"
+      ],
+      "app": "both",
+      "where": "settings",
+      "in_desktop_settings": true,
+      "in_phone_settings": true
+    },
+    {
+      "id": "chat-fullness",
+      "names": [
+        "the chat fullness settings",
+        "how full is this chat"
       ],
       "app": "both",
       "where": "settings",
@@ -15050,12 +15134,12 @@
     },
     "Switchable / Adjustable (Typed & Settings)": {
       "planned": 31,
-      "enforced": 16
+      "enforced": 17
     }
   },
   "label_counts": {
     "Command-Only (Runs When You Ask — No Switch Needed)": 105,
-    "Switchable / Adjustable (Typed & Settings)": 48,
+    "Switchable / Adjustable (Typed & Settings)": 49,
     "PC-Only Setting (Honest Refusal on Phone)": 18,
     "Always On (Core Safety Rule — Cannot Be Turned Off)": 12,
     "Settings-Only (By Design — Security Boundary)": 2

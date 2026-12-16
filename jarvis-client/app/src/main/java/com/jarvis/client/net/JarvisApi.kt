@@ -2811,6 +2811,20 @@ class JarvisApi(
     suspend fun promptCoach(): ApiResult<JsonObject> = probe(PromptCoach.PATH)
 
     /**
+     * `GET /api/chat-fullness` - the "Show how full the chat is" switch
+     * ([ChatFullness.switchOn]). A read. A 404 is an older backend
+     * ([ChatFullness.missing]).
+     */
+    suspend fun chatFullness(): ApiResult<JsonObject> = probe(ChatFullness.PATH)
+
+    /**
+     * `POST /api/chat-fullness` - the switch ([ChatFullness.enabledBody]). At
+     * once, no card on the PC. Held on a stale link by the runtime.
+     */
+    suspend fun setChatFullness(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(ChatFullness.PATH, body)
+
+    /**
      * `POST /api/prompt/coach/setting {"enabled": bool}` - the prompt coach
      * switch ([PromptCoach.enabledBody]). Either direction is at once and
      * raises no card on the PC: this reads only words the chat is about to

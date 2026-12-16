@@ -280,6 +280,15 @@ MENUS: tuple = (
        "How long a chat can sit idle before the next message starts a new one.",
        names=("a new conversation starts after", "new conversation timing",
               "the idle timeout")),
+    # "How full is this chat" (2026-12-13, jarvis_chat_fullness.py): its
+    # switch is drawn INSIDE the "A new conversation starts after" card on
+    # both apps, so - like settings.animal-options inside Appearance - it is
+    # not hideable on its own; hiding that card hides both.
+    _m("settings.chat-fullness", "How full is this chat",
+       "The line under the chat that says how full it is.", BOTH,
+       hide=False, collapse=False,
+       why="It is drawn inside A new conversation starts after; that menu is how it is hidden.",
+       names=("the chat fullness settings", "the how full is this chat settings")),
     # The phone draws this card inside its Morning briefing plate
     # (jarvis-client BriefingPlate.kt, `menus.shows("settings.briefing-settings")`
     # around the "When it arrives" block), so the feature is on both apps and

@@ -43561,6 +43561,18 @@ No new route, and no new field in any answer. `jarvis_deep_research.py`, reached
 - **Stops:** Lockdown on or a private chat (an unreadable state counts as on). `[deep_research] enabled = "off"` turns it off; it is on when the line is missing.
 - **Tests:** `backend/test_deep_research.py`. **Not field-tested on a real PC or phone.**
 
+## How full is this chat (2026-12-13)
+
+A short line under the chat that says how full it is, and a button that starts a new chat carrying a summary. In `backend/jarvis_chat_fullness.py`; the route is installed by `jarvis_brain_reads.install()`, so no new patch. The switch is stored in `chat_fullness.json` in the settings folder.
+
+- **What "full" means:** the share of the history both apps send back with a question - at most 10 question-and-answer pairs (`MAX_EXCHANGES`) or 18,000 characters (`MAX_CHARS`), whichever is reached first. System turns and the newest question are not counted; only text parts are.
+- **Chat and Atlas Live:** "how full is this chat", "is this conversation getting full", "how much room is left in this chat" (`quick: "chat_fullness"`, read-only, measured from the messages that came with the question). Answered whether the switch is on or off. "How full is my drive" and the like are not this.
+- **The line:** shows from 50% (`SHOW_AT`): "This chat is about N% full." From 80% (`NEAR_AT`) it adds "Soon Atlas starts forgetting how it began." and the button **Start fresh with a summary**, which sends one fixed question asking for a few short lines about the chat, then opens a new chat seeded with that question and its answer, sent with no provenance tag. Hidden in a temporary or private chat and while an answer is streaming.
+- **`GET /api/chat-fullness`** -> `{"ok": true, "enabled": bool, "max_exchanges": 10, "max_chars": 18000, "show_at": 50, "near_at": 80}`. **`POST /api/chat-fullness`** `{"enabled": bool}` -> the same plus `said`; 400 otherwise. At once, **no card**.
+- **Typed switch:** `chat_fullness_line` ("turn off the chat fullness line", "turn on show how full the chat is"), registry section `chat-fullness`.
+- **Settings:** "Show how full the chat is", inside the "A new conversation starts after" card on both apps (desktop `#chat-fullness` in `#idle-new`; the phone's `idle-new` item, aliased in `SETTINGS_ITEM_INDEX`).
+- **Tests:** `backend/test_chat_fullness.py`, `jarvis-desktop/tests/chat-fullness.mjs`, `ChatFullnessTest.kt`, one Rust unit test in `chat_fullness.rs`. **Not field-tested on the real PC or phone.**
+
 ## Quote notifications (added 2026-12-12)
 
 The owner's own list of quotes, one at a time on the phone, at the times he chooses. In `backend/jarvis_quotes.py` (installed by the ready plug-in `quotes`; no patch). The older one-off scheduler kind `quote` ("send me a quote every morning at 8") is unchanged.

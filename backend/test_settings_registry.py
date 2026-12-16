@@ -193,8 +193,19 @@ def t_sections_match_the_real_ui():
     kt = (REPO / "jarvis-client" / "app" / "src" / "main" / "java" / "com" / "jarvis" / "client"
           / "ui" / "screens" / "SettingsScreen.kt").read_text(encoding="utf-8")
     phone_keys = set(re.findall(r'item\(key\s*=\s*"([^"]+)"\)', kt))
+    # A section drawn INSIDE another card has an element id of its own there,
+    # not a card id: "chat-fullness" (2026-12-13) is a <div> in #idle-new.
+    # settings.js's applyPlace scrolls to any element id and unfolds the card
+    # round it, so the id is a real place all the same.
+    DESKTOP_INSIDE = {"chat-fullness": "idle-new"}
+    for inner, card in DESKTOP_INSIDE.items():
+        card_at = settings_html.find(f'id="{card}"')
+        inner_at = settings_html.find(f'id="{inner}"')
+        nxt = settings_html.find('<section class="card"', card_at + 1)
+        check(f"{inner!r} is an element inside the {card!r} card on settings.html",
+              card_at >= 0 and card_at < inner_at and (nxt < 0 or inner_at < nxt))
     desktop_missing = [s.id for s in R.SECTIONS if s.app in ("both", "desktop")
-                       and s.id not in desktop_ids]
+                       and s.id not in desktop_ids and s.id not in DESKTOP_INSIDE]
     check("every 'both'/'desktop' section is a real settings.html <section id>",
           not desktop_missing, desktop_missing)
     phone_missing = [s.id for s in R.SECTIONS if s.app in ("both", "phone")
@@ -210,7 +221,9 @@ def t_sections_match_the_real_ui():
     # never missing to begin with; anything else missing is a real drift.
     # "animal-options" (2026-09-28): on the phone the section is inside
     # Appearance, so it maps to the Appearance row (SETTINGS_ITEM_INDEX).
-    ALLOWED_NO_KEY = {"security", "appearance-card", "voice", "animal-options"}
+    # "chat-fullness" (2026-12-13) is drawn inside the idle-new item.
+    ALLOWED_NO_KEY = {"security", "appearance-card", "voice", "animal-options",
+                      "chat-fullness"}
     phone_missing = [i for i in phone_missing if i not in ALLOWED_NO_KEY]
     check("every 'both'/'phone' section (bar the appearance-card id spelling) "
           "is a real SettingsScreen.kt item key", not phone_missing, phone_missing)
@@ -528,7 +541,8 @@ def _check_settings_item_index(kt: str):
     # phone's own item key "appearance" (docs/JARVIS-API.md section 58.1's
     # own note on this one intentional name mismatch) - checked against
     # "appearance" instead of expecting the wire id to appear verbatim.
-    ALIAS = {"appearance-card": "appearance", "animal-options": "appearance"}
+    ALIAS = {"appearance-card": "appearance", "animal-options": "appearance",
+             "chat-fullness": "idle-new"}
     wrong = []
     for key, declared_i in declared.items():
         real_i = real_index.get(ALIAS.get(key, key))
