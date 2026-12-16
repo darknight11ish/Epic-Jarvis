@@ -1089,6 +1089,13 @@ recording_transcript_write = "ask"
 # one card naming the models, then the run. Nothing changes which model Atlas uses.
 model_compare_run        = "ask"
 
+# Atlas's trash bin (jarvis_trash.py, 2026-12-13): deleting things in the trash
+# for good by hand (one card listing every item), and a SHORTER keep time (one
+# card naming what would go sooner). Automatic deletion when a keep time is up
+# is the owner's own setting and asks nothing.
+trash_delete_for_good    = "ask"
+trash_keep_shorter       = "ask"
+
 # Locking or unlocking one private file, memory first (jarvis_lock_card.py, 2026-12-11): one card per
 # change; the change is made when Atlas next starts. Never loosened.
 lock_private_file        = "ask"

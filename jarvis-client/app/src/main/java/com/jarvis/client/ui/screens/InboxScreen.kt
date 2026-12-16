@@ -29,7 +29,6 @@ import com.jarvis.client.net.GateHistoryItem
 import com.jarvis.client.net.JobRecord
 import com.jarvis.client.net.Jobs
 import com.jarvis.client.net.PastApprovals
-import com.jarvis.client.net.UndoEntry
 import com.jarvis.client.ui.parts.Freshness
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Notice
@@ -55,8 +54,8 @@ import com.jarvis.client.ui.theme.LocalChrome
  * priority. There is no control that clears a rush latch.
  *
  * Past approvals are the one thing here that is only a way in: the rows live on
- * their own read-only screen ([ApprovalsScreen]), opened from the ACTIVITY row
- * under the Undo shelf, so that list can hide by the same rule as the phone's
+ * their own read-only screen ([ApprovalsScreen]), opened from the ACTIVITY row,
+ * so that list can hide by the same rule as the phone's
  * other history surfaces.
  */
 @Composable
@@ -65,7 +64,6 @@ fun InboxScreen(
     stale: Boolean,
     attention: Attention,
     digest: List<DigestItem>,
-    undo: List<UndoEntry>,
     jobs: List<JobRecord>,
     /**
      * How many approval cards are waiting for the owner - `JarvisRuntime.pending.size`,
@@ -84,16 +82,10 @@ fun InboxScreen(
      */
     pendingCards: Int,
     onOpenApproval: (String) -> Unit,
-    onRevert: (UndoEntry) -> Unit,
     onCancelJob: (JobRecord) -> Unit,
     onMarkSeen: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    /**
-     * Stop a message still inside its send window - [UndoEntry.holdHandle].
-     * Only offered on an entry that carries a handle.
-     */
-    onCancelHold: (UndoEntry) -> Unit = {},
     /**
      * How each list's last read came back - `JarvisRuntime.inboxRead`. Null
      * keeps the old untimed "Live." line and treats every list as read, for
@@ -101,7 +93,7 @@ fun InboxScreen(
      */
     read: InboxRead? = null,
     /**
-     * What a Revert, Cancel, mute or Mark read failed with - the shared
+     * What a Cancel, mute or Mark read failed with - the shared
      * `JarvisRuntime.notice`. Null hides it.
      */
     notice: String? = null,
@@ -120,9 +112,9 @@ fun InboxScreen(
     onOpenApprovals: () -> Unit = {},
 ) {
     val chrome = LocalChrome.current
-    // Rule 4, on this screen: Revert and Cancel are actions, so a stream we
-    // cannot confirm is live disables them. `JarvisRuntime.actionBlocker`
-    // refuses them again on the way out - this is the visible half of the same
+    // Rule 4, on this screen: Cancel is an action, so a stream we
+    // cannot confirm is live disables it. `JarvisRuntime.actionBlocker`
+    // refuses it again on the way out - this is the visible half of the same
     // rule, not a substitute for it.
     val canAct = link == LinkState.CONNECTED && !stale
     // A list whose route is not on this backend shows no rows, even ones left
@@ -130,7 +122,6 @@ fun InboxScreen(
     // different sentences.
     val showDigest = digest.isNotEmpty() && read?.digest != SectionRead.Absent
     val showJobs = jobs.isNotEmpty() && read?.jobs != SectionRead.Absent
-    val showUndo = undo.isNotEmpty() && read?.undo != SectionRead.Absent
     // The rows themselves are on their own screen now ([ApprovalsScreen]), so
     // the Inbox draws the way in and nothing else. It is drawn even with
     // nothing decided: a way in that vanishes when the list is empty cannot be
@@ -143,7 +134,7 @@ fun InboxScreen(
     // "Nothing waiting" is a claim that every list was read and came back
     // empty. Before the first read, or after a read that failed, the phone
     // does not know that - and this screen used to say it anyway.
-    val reads = read?.let { listOf(it.digest, it.undo, it.jobs, it.activity) }
+    val reads = read?.let { listOf(it.digest, it.jobs, it.activity) }
     val allAnswered = reads == null || (
         reads.all { it == SectionRead.Read || it == SectionRead.Absent } &&
             reads.any { it == SectionRead.Read }
@@ -182,7 +173,7 @@ fun InboxScreen(
             // The other half of the comment above. Dimming covers the stale
             // case; a real failure on a live link still landed only in the
             // shared notice that Home, Mind and Appearance drew, so a
-            // failed Undo, Cancel or mute on a LIVE link showed up only after
+            // failed Cancel or mute on a LIVE link showed up only after
             // going back to Home, and the row here just did not change.
             if (notice != null) {
                 item(key = "notice") { Notice(notice, onDismissNotice) }
@@ -192,7 +183,6 @@ fun InboxScreen(
                 val problems = listOf(
                     Triple("digest", "Today's brief", read.digest),
                     Triple("jobs", "Background jobs", read.jobs),
-                    Triple("undo", "The undo shelf", read.undo),
                     Triple("activity", "Past approvals", read.activity),
                 )
                 problems.forEach { (key, name, state) ->
@@ -203,7 +193,6 @@ fun InboxScreen(
                         val showingOld = when (key) {
                             "digest" -> showDigest
                             "jobs" -> showJobs
-                            "undo" -> showUndo
                             else -> false
                         }
                         item(key = "read-$key") {
@@ -328,50 +317,9 @@ fun InboxScreen(
                 }
             }
 
-            if (showUndo) {
-                item(key = "undo-label") {
-                    Text(
-                        "UNDO SHELF",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = chrome.textMid,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                }
-                items(undo, key = { "u-" + it.id }) { entry ->
-                    Plate {
-                        Text(
-                            entry.title,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = chrome.textHi,
-                        )
-                        if (entry.holdHandle != null) {
-                            // Not sent yet: neither undoable nor final. The
-                            // desktop's Brain window shows the same button.
-                            Gap(4)
-                            Text(
-                                entry.reason ?: "Still inside its send window - it can still be stopped.",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = chrome.warnInk,
-                            )
-                            Gap(8)
-                            Action("Stop sending", chrome.badInk, enabled = canAct) { onCancelHold(entry) }
-                        } else if (entry.canRevert) {
-                            Gap(8)
-                            Action("Undo", chrome.okInk, enabled = canAct) { onRevert(entry) }
-                        } else {
-                            // Listed anyway, marked, with the reason. A shelf
-                            // that quietly left these off would look like a
-                            // complete record of what happened when it is not.
-                            Gap(4)
-                            Text(
-                                entry.reason ?: "Cannot be undone.",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = chrome.warnInk,
-                            )
-                        }
-                    }
-                }
-            }
+            // The undo shelf that stood here was retired on 2026-12-13 (it read
+            // `/api/undo`, which nothing on the PC filled). Undo sits under the
+            // answer that made the change now - see UndoChangePlate.kt.
 
             // "Past approvals" - the way in. It was a list of rows here until
             // the approvals audit of 2026-09-30 found it was "only reachable
@@ -408,7 +356,7 @@ fun InboxScreen(
                 }
             }
 
-            if (allAnswered && !showDigest && !showUndo && !showJobs && !showActivity) {
+            if (allAnswered && !showDigest && !showJobs && !showActivity) {
                 item(key = "empty") {
                     Text(
                         "Nothing waiting.",

@@ -70,6 +70,14 @@ drift apart:
     tools that really show/open something or really send something; the same
     "earlier/already" and question/conditional exemptions as the rest, so a
     true sentence is never corrected.
+  - cloud_send_claim(text, steps) (2026-12-15) - a claim that the owner's
+    question was SENT to the cloud ("I have escalated your question to the
+    cloud - DeepSeek is now processing it", "the cloud is now checking") in an
+    answer this PC wrote itself. The owner's chat of 2026-12-15 is the reason:
+    the model called `cloud_escalation`, which only flips the standing switch,
+    then promised a cloud answer that could never come. Read only on a LOCAL
+    turn (the cloud relay's answer really was sent), and only when no tool but
+    that switch ran - any other tool leaves the sentence alone.
   - card_claim(text) and card_correction(text, cards, waiting=None) (2026-11-18,
     DEF-089) - a claim that an approval or confirmation card was raised: "I
     have raised the approval card", "I've sent that for your approval", "check
@@ -866,6 +874,9 @@ _PROMISE_VERBS = (
     r"check|search|look(?!\s+forward)(?:\s+up|\s+for|\s+at|\s+through|\s+into)?|"
     r"find|read|list|fetch|pull(?:\s+up)?|run|save|write|mark|tick|label|move|"
     r"post|draft|switch|turn(?:\s+on|\s+off)?|enable|disable|cancel|quiz|"
+    # 2026-12-15, the owner's chat: "I will now perform a web search." and the
+    # turn ended. "perform" and "carry out" name an action as surely as "run".
+    r"perform|carry\s+out|escalate|forward|"
     r"go\s+through)")
 _PROMISE = re.compile(
     r"^\W*(?:(?:ok(?:ay)?|sure|alright|got\s+it)\W+)?"
@@ -879,6 +890,20 @@ _PROMISE_LATER = re.compile(
     r"\b(next\s+time|from\s+now\s+on|in\s+future|going\s+forward|later|"
     r"tomorrow|tonight|this\s+(?:evening|afternoon|morning)|at\s+\d|"
     r"in\s+\d+\s+(?:min|hour|day|sec)|on\s+(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b",
+    re.I)
+
+
+#: The same promise said as if it were already under way (2026-12-15, the
+#: owner's chat): "I am now searching the Web for ..." with no tool run. Only
+#: tool-shaped verbs, and never "I'm looking forward" or "I'm reading your
+#: message" - those are ordinary talk, not an action the turn failed to take.
+_IN_PROGRESS = re.compile(
+    r"^\W*(?:(?:ok(?:ay)?|sure|alright|got\s+it)\W+)?"
+    r"i\s*(?:'m|\u2019m|\s+am)\s+(?:now\s+|currently\s+|right\s+now\s+)?"
+    r"(?:going\s+ahead\s+and\s+)?"
+    r"(?:adding|creating|setting\s+up|scheduling|sending|deleting|removing|"
+    r"searching|looking\s+(?:up|for|into|through)|fetching|pulling\s+up|running|"
+    r"saving|writing|performing|escalating|forwarding|updating|checking|opening)\b",
     re.I)
 
 
@@ -909,7 +934,7 @@ def promised_but_not_done(text: str, steps, cards=None) -> bool:
     for sentence in sentences[-2:]:
         if sentence.endswith(":"):                # opens content that follows
             continue
-        if not _PROMISE.search(sentence):
+        if not (_PROMISE.search(sentence) or _IN_PROGRESS.search(sentence)):
             continue
         if _NOT_A_CLAIM.search(sentence) or _PROMISE_LATER.search(sentence):
             continue
@@ -1118,6 +1143,81 @@ def surface_correction(text: str, steps) -> str:
             if not _ran_any_ok(steps, _SENT_TOOLS):
                 return SENT_CLAIM_CORRECTION
     return ""
+
+
+# --------------------------------------------------------------------------
+#   A claim that the question was SENT TO THE CLOUD (2026-12-15)
+# --------------------------------------------------------------------------
+#
+# THE OWNER'S CHAT OF 2026-12-15, on the local General Uncensored model. He said
+# "yes" to "Would you like me to search for a list?"; the model called
+# `cloud_escalation` - the standing on/off switch, already on, so the call
+# changed nothing - and answered "I have escalated your question to the cloud -
+# DeepSeek is now processing it ... When the result comes, I'll share it." No
+# question went anywhere (the chat was also held on this PC because its first
+# message was pasted), and no answer was ever coming. The switch's ok step made
+# every "something ran" check above read the turn as backed.
+#
+# WHAT BACKS IT. Nothing an answer written on THIS PC can point at: no local
+# tool hands the owner's question to a cloud model and waits for its reply. So
+# the check is read only on a local turn (the caller says so), and it stays
+# quiet whenever any tool other than the switch ran - a wrong correction is
+# worse than a missed one, and a tool this list does not know about might.
+
+#: The one tool that does NOT count as having sent anything: the switch.
+ESCALATION_SWITCH_NAME = "cloud_escalation"
+
+_CLOUD_PLACE = (r"(?:the\s+cloud(?:\s+(?:model|service|ai))?|deepseek|chat\s?gpt|openai|"
+                r"gemini|claude|a\s+(?:bigger|larger|stronger|cloud)\s+model)")
+_CLOUD_SENT = re.compile(
+    r"\b(?:escalat(?:ed|ing)|sent|sending|forwarded|forwarding|passed|passing|handed|"
+    r"handing|routed|routing)\b[^.!?\n]{0,60}?\b(?:to|on\s+to|over\s+to)\s+"
+    + _CLOUD_PLACE + r"\b"
+    r"|\bescalated\s+(?:your|the|this|that)\s+(?:question|request|query|search)\b"
+    r"|\b(?:deepseek|the\s+cloud(?:\s+model)?|chat\s?gpt|gemini|claude)\s+(?:is|are)\s+"
+    r"(?:now\s+)?(?:processing|checking|working\s+on|looking\s+(?:into|at|for)|handling|"
+    r"answering|searching|researching)\b"
+    r"|\bwhen\s+the\s+(?:cloud(?:'s)?\s+)?(?:result|answer|reply)\s+(?:comes|arrives|"
+    r"is\s+ready)\b",
+    re.I)
+
+#: A sentence that says it was NOT sent is not a claim that it was ("nothing
+#: was sent to the cloud", "I can't send it to DeepSeek") - this module's own
+#: correction line is one of these.
+_CLOUD_NEGATED = re.compile(
+    r"\b(?:nothing|never|not|cannot|can't|can\u2019t|couldn't|didn't|did\s+not|"
+    r"wasn't|won't|isn't|haven't|hasn't)\b", re.I)
+
+CLOUD_SEND_CORRECTION = ("(Correction - nothing was sent to the cloud. This answer was "
+                         "written on this PC, and no cloud answer is coming.)")
+CLOUD_SEND_SPOKEN = ("To be clear, nothing was sent to the cloud. This answer was written "
+                     "on this PC, and no cloud answer is coming.")
+
+
+def cloud_send_claim(text: str, steps) -> bool:
+    """True when a LOCAL answer says the question was sent to (or is being
+    worked on by) a cloud model, and no tool but the switch ran. Never raises."""
+    try:
+        for s in steps or ():
+            if isinstance(s, dict) and s.get("ran") and s.get("tool") != ESCALATION_SWITCH_NAME:
+                return False
+        for m in _SENTENCE.finditer(_unquoted(str(text or ""))):
+            sentence = m.group(0).strip()
+            if not sentence or _EARLIER.search(sentence) or _CLOUD_NEGATED.search(sentence):
+                continue
+            if _NOT_A_CLAIM.search(sentence) and not re.match(r"\s*when\b", sentence, re.I):
+                continue
+            if _CLOUD_SENT.search(sentence):
+                return True
+    except Exception:                                          # noqa: BLE001
+        return False
+    return False
+
+
+def cloud_send_line(text: str, steps, spoken: bool = False) -> str:
+    """The one correction for a cloud-send claim nothing backs, or ""."""
+    return (CLOUD_SEND_SPOKEN if spoken else CLOUD_SEND_CORRECTION) \
+        if cloud_send_claim(text, steps) else ""
 
 
 # --------------------------------------------------------------------------

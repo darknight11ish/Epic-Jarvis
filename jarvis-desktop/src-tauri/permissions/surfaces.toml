@@ -925,9 +925,28 @@ permissions = [
   "allow-devices-list",
   "allow-devices-remove",
   "allow-devices-label",
+  # The key button (the owner's choice of 2026-12-12): makes a browser/laptop
+  # key from the PC's own Settings, and changes which ways may make one. Both
+  # ask Windows Hello first, refuse on a satellite, and the PC answers them
+  # only for a request from the PC itself.
+  "allow-devices-mint",
+  "allow-devices-mint-methods",
   "allow-devices-abilities",
   "allow-devices-clip",
   "allow-devices-shared",
+  # Satellite mode (2026-12-12): this computer uses Atlas on the owner's PC
+  # instead of running it. The status and the check are READS (the check is
+  # GET /api/devices with this computer's own key). Turning the switch on only
+  # takes an ability away (it also turns supervision off, and is refused while
+  # this app runs an Atlas of its own); it widens nothing, because the address
+  # stays the one Connection saved under the own-networks rule.
+  "allow-satellite-status",
+  "allow-set-satellite",
+  "allow-satellite-check",
+  # Keep the PC awake (2026-12-12): only decides whether Windows may sleep the
+  # PC when idle, so it grants nothing and is never held.
+  "allow-get-keep-awake",
+  "allow-set-keep-awake",
   # "Clean up duplicate/inactive devices" (the owner's ruling 5.6, 2026-11-21).
   # The dry run is a READ: it answers what WOULD be removed (names and how long
   # since each was last seen), preserves anything active in the last 30 days,
@@ -974,6 +993,11 @@ permissions = [
   "allow-get-quotes",
   "allow-get-quote-favorites",
   "allow-quotes-change",
+  # "Trash" (2026-12-13): Atlas's trash bin on GET/POST /api/trash - the list,
+  # restore, keep times, delete for good and empty. Deleting for good and a
+  # shorter keep time raise one approval card on the PC. Settings window only.
+  "allow-get-trash",
+  "allow-trash-change",
   # "Hands-free mode" (2026-11-04; JARVIS-API section 191): the one switch, on
   # GET/POST /api/handsfree. Turning it ON raises ONE approval card through the
   # backend - the ordinary `handsfree_enable` card, answered by `/api/approve`
@@ -1154,7 +1178,7 @@ permissions = [
 # a GET that changes nothing.
 [[set]]
 identifier = "brain-read"
-description = "Read the memory graph, models, compute, skills, jobs, the undo shelf, the ledger, content risk and the watchlist. Read-only."
+description = "Read the memory graph, models, compute, skills, jobs, the ledger, content risk and the watchlist. Read-only."
 permissions = ["allow-brain-read"]
 
 # Reverting and cancelling. Every one of these moves toward a state the owner
@@ -1162,9 +1186,8 @@ permissions = ["allow-brain-read"]
 # together and apart from the set below.
 [[set]]
 identifier = "brain-act"
-description = "Start one Long Fuse job, answer one parked grant, revert an undo entry, cancel a Long Fuse job, steer the job list, stop a message inside its send window, and manage the GitHub watchlist. None of these approves anything it was not asked about: a started job carries no capabilities and parks when it needs one, a grant answer decides that one question and is spent on its next use, and resuming or retrying a job only puts it back in the queue, where every step still raises its own approval card."
+description = "Start one Long Fuse job, answer one parked grant, cancel a Long Fuse job, steer the job list, stop a message inside its send window, and manage the GitHub watchlist. None of these approves anything it was not asked about: a started job carries no capabilities and parks when it needs one, a grant answer decides that one question and is spent on its next use, and resuming or retrying a job only puts it back in the queue, where every step still raises its own approval card."
 permissions = [
-  "allow-brain-revert-undo",
   "allow-brain-cancel-job",
   # Long Fuse's way in and out (2026-10-30, jobs-routes.patch; JARVIS-API
   # section 21.10): start ONE job from the owner's own words, and answer ONE
@@ -1841,6 +1864,21 @@ description = "Read whether an inbox tidy is open to Undo, and Undo it within 10
 permissions = [
   "allow-inbox-tidy-read",
   "allow-inbox-tidy-undo",
+]
+
+# The Undo button under an answer that changed something (jarvis_receipts.py;
+# JARVIS-API section 132; the owner's pick of 2026-12-13). Reading whether the
+# receipts that answer named can still be undone is a read (only ids, whether
+# each can be undone and the PC's sentence about the last Undo card reach the
+# page; the PC is not asked while Jarvis is locked or the private lists are
+# hidden). Undo asks the PC for ONE undo_action approval card - held on a
+# stale link and while the words are hidden. It cannot approve that card.
+[[set]]
+identifier = "undo-change"
+description = "Read whether a change an answer made can still be undone, and ask the PC for its one Undo approval card. Cannot approve the card."
+permissions = [
+  "allow-undo-change-read",
+  "allow-undo-change-undo",
 ]
 
 # "Spending summaries" (backend/spending.patch; JARVIS-API section 100; the
