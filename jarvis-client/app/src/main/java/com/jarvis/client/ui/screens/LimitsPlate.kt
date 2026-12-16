@@ -500,5 +500,4 @@ internal fun TimeRowDialog(
 }
 
 /** A chip's own label: the number and, when the PC gave one, its unit. */
-private fun choiceLabel(row: Limits.Row, choice: Long): String =
-    if (row.unit.isBlank()) "$choice" else "$choice ${row.unit}"
+private fun choiceLabel(row: Limits.Row, choice: Long): String = Limits.choiceName(row, choice)

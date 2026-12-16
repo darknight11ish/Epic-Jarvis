@@ -844,6 +844,17 @@ class VoiceSession(
         return heard
     }
 
+    /**
+     * "Start working early" (2026-12-14): send the PC a DRAFT of the Live clip
+     * while the phone waits to be sure the owner has finished. Nothing comes
+     * back to use - the PC answers with no words - and nothing here changes
+     * the turn: the real clip still goes through [deliverLiveClip]. A failure
+     * costs only the time the draft would have saved.
+     */
+    suspend fun sendLiveDraft(wav: ByteArray) {
+        runCatching { api.utterance(wav, JarvisApi.SOURCE_LIVE_DRAFT) }
+    }
+
     /** Jarvis Live: the reply being spoken was stopped (the owner's voice over it). */
     fun replyStopped(): Boolean = current?.silenced == true
 

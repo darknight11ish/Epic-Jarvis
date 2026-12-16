@@ -4611,6 +4611,50 @@ def _limit_row_setter(limit_key: str, plain: str) -> Callable[..., Outcome]:
     return setter
 
 
+def _limit_choice_setter(limit_key: str, plain: str) -> Callable[..., Outcome]:
+    """The setter for a `jarvis_limits` row with NAMED choices (2026-12-14: the
+    Live speed and Quick/Balanced/Patient). `value` is the row's own number for
+    the choice, from the ChoiceSetting's list; the change goes through
+    `jarvis_limits.change`, exactly as a tap on the row does."""
+
+    def setter(value, *, peer=None, local=None) -> Outcome:
+        try:
+            import jarvis_limits as JL
+        except Exception:
+            return _missing(plain)
+        row = JL.find(limit_key)
+        if row is None:
+            return _missing(plain)
+        try:
+            want = int(value)
+        except (TypeError, ValueError):
+            want = None
+        if want not in row.choices:
+            names = ", ".join(row.labels) if row.labels else ", ".join(map(str, row.choices))
+            return Outcome(False, f"{_start_sentence(plain)} can be {names}. "
+                                  "Nothing was changed.")
+        try:
+            code, out = JL.change({"key": limit_key, "value": want},
+                                  peer=peer, local=local)
+        except Exception as exc:            # noqa: BLE001 - said, never swallowed
+            return Outcome(False, f"{_start_sentence(plain)} could not be saved "
+                                  f"({type(exc).__name__}), so nothing was changed.")
+        return _say(code, out)
+
+    setter.__name__ = f"set_{limit_key}"
+    return setter
+
+
+#: The two named-choice Live rows, as module names so the feature-controls
+#: contract can point at them (contract/feature-controls.json choice_settings).
+set_live_speed = _limit_choice_setter("live_speed", "the Live speed")
+set_live_finish_wait = _limit_choice_setter(
+    "live_finish_wait", "how quickly Live answers after you pause")
+
+#: ChoiceSettings that are rows of the limits table: key -> limit key.
+_LIMIT_CHOICE_KEYS = {"live_speed": "live_speed", "live_finish_wait": "live_finish_wait"}
+
+
 def limit_setter_value(setting, value):
     """`value` as `setting.set` takes it: seconds for a timing, True/False for a
     switch. The ONE place the stored unit is turned back into the setter's, so
@@ -4822,6 +4866,35 @@ NUMBER_SETTINGS: tuple = (
         "voice_on_graphics_card",
         _limit_row_setter("voice_on_graphics_card",
                           "making Atlas's voice on a graphics card")),
+    # Live speed's switches (2026-12-14, the owner's picks 1A, 3B and 5A).
+    NumberSetting(
+        "voice_graphics_card_auto",
+        ("the automatic graphics card voice",
+         "the auto graphics card voice",
+         "the auto gpu voice",
+         "picking the graphics card voice automatically",
+         "letting atlas pick the graphics card for its voice"),
+        "voice_graphics_card_auto",
+        _limit_row_setter("voice_graphics_card_auto",
+                          "letting Atlas pick the graphics card for its voice")),
+    NumberSetting(
+        "live_early_start",
+        ("starting early in live",
+         "the live early start",
+         "live starting early",
+         "starting on my words early in live",
+         "starting work early in live"),
+        "live_early_start",
+        _limit_row_setter("live_early_start", "starting early in Live")),
+    NumberSetting(
+        "live_smaller_model",
+        ("the smaller model in live",
+         "the smaller live model",
+         "the faster model in live",
+         "the small model in live",
+         "using the smaller model in live"),
+        "live_smaller_model",
+        _limit_row_setter("live_smaller_model", "the smaller model in Live")),
 )
 
 
@@ -5095,6 +5168,24 @@ CHOICE_SETTINGS: tuple = (
     # "day" cannot swallow the idle-new row. `where` is the card this change
     # added to the desktop's Settings page; the phone draws the same two inside
     # its Limits row, which is where OpenPlace sends "open" for this id.
+    # Live speed (2026-12-14, the owner's picks 2A and 5A). Rows of the limits
+    # table with named choices; every name keeps "live" in it.
+    ChoiceSetting(
+        "live_speed",
+        ("the live speed", "live speed", "the atlas live speed",
+         "how fast live is", "the speed of live"),
+        None, {"fastest": 1, "balanced": 2, "best answers": 3, "best": 3},
+        set_live_speed,
+        "how Live trades speed for answers: Fastest, Balanced (the default) or Best "
+        "answers, which sets its pause and model at once"),
+    ChoiceSetting(
+        "live_finish_wait",
+        ("how quickly live answers after i pause", "the live pause",
+         "the live answer pause", "how quickly live answers"),
+        None, {"quick": 900, "balanced": 1500, "patient": 2500},
+        set_live_finish_wait,
+        "how quickly Live answers after you pause: Quick, Balanced (today's 1.5 "
+        "seconds) or Patient"),
     ChoiceSetting(
         "todo_carryover",
         ("the to-do carry-over", "the todo carry-over", "the to-do list carry-over",
@@ -5688,6 +5779,15 @@ def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
     the fixed honest sentence."""
     key = str(getattr(setting, "key", "") or "")
     try:
+        if key in _LIMIT_CHOICE_KEYS:
+            # The limits table's own reader; "custom" is a real answer (the
+            # rows hold a value none of the choices sets), not a missing one.
+            import jarvis_limits as JL
+            row = JL.find(_LIMIT_CHOICE_KEYS[key])
+            value = JL.value_of(row) if row is not None else None
+            if value is None:
+                return None
+            return _option_words(setting, value) or "custom"
         if key == "handoff_mode":
             import jarvis_handoff_mode as HM
             mode = str((HM.view() or {}).get("mode") or "")

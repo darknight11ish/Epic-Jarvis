@@ -5183,6 +5183,14 @@ class JarvisApi(
         /** A Jarvis Live clip (docs/LIVE-DESIGN.md): no wake word, the voice checked first as ever. */
         const val SOURCE_LIVE = "live"
 
+        /**
+         * "Start working early" (2026-12-14): the Live clip so far, sent while
+         * the phone waits to be sure the owner has finished. The PC makes its
+         * words and KEEPS them; the answer carries no words and nothing is
+         * answered. Sent only when Live's status says `limits.early_start`.
+         */
+        const val SOURCE_LIVE_DRAFT = "live_draft"
+
         /** Jarvis Live's one route: GET the session, POST start/stop/extend/resume/mute/unmute. */
         const val LIVE_PATH = "/api/voice/live"
 

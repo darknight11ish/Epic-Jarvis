@@ -13679,6 +13679,20 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "live_speed",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "the sentence and the tap both go through jarvis_limits.change (2026-12-14); both apps draw the choice in the Limits list, and no typed-sentence test proves it yet"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "live_finish_wait",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "the sentence and the tap both go through jarvis_limits.change (2026-12-14); both apps draw the choice in the Limits list, and no typed-sentence test proves it yet"
     }
   ],
   "settings_only": [
@@ -15185,6 +15199,50 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
+    },
+    {
+      "key": "live_speed",
+      "names": [
+        "the live speed",
+        "live speed",
+        "the atlas live speed",
+        "how fast live is",
+        "the speed of live"
+      ],
+      "section": null,
+      "options": {
+        "fastest": 1,
+        "balanced": 2,
+        "best answers": 3,
+        "best": 3
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_live_speed",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "the sentence and the tap both go through jarvis_limits.change (2026-12-14); both apps draw the choice in the Limits list, and no typed-sentence test proves it yet"
+    },
+    {
+      "key": "live_finish_wait",
+      "names": [
+        "how quickly live answers after i pause",
+        "the live pause",
+        "the live answer pause",
+        "how quickly live answers"
+      ],
+      "section": null,
+      "options": {
+        "quick": 900,
+        "balanced": 1500,
+        "patient": 2500
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_live_finish_wait",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "the sentence and the tap both go through jarvis_limits.change (2026-12-14); both apps draw the choice in the Limits list, and no typed-sentence test proves it yet"
     }
   ],
   "command_source": "jarvis_feature_guide.control_matrix() (task-78 / PR #734)",

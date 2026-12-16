@@ -167,6 +167,13 @@ object Limits {
          * as "on", so an unknown field never hides a control.
          */
         val quietOn: Boolean = true,
+        /**
+         * A name for each of [choices], in the same order, when the PC gives
+         * one (`labels`, additive since 2026-12-14: "Fastest", "Balanced",
+         * "Best answers" for Live speed). Empty, or the wrong length, means
+         * the chips show the number and unit as before.
+         */
+        val labels: List<String> = emptyList(),
     ) {
         val on: Boolean get() = (value as? JsonPrimitive)?.booleanOrNull ?: false
         val number: Long get() = (value as? JsonPrimitive)?.contentOrNull?.toDoubleOrNull()?.toLong() ?: 0L
@@ -234,6 +241,10 @@ object Limits {
             app = o.text("app") ?: "both",
             step = (o.number("step") ?: 1L).coerceAtLeast(1L),
             quietOn = o.flag("quiet_on") != false,
+            labels = (o["labels"] as? JsonArray)
+                ?.map { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.contentOrNull.orEmpty() }
+                ?.takeIf { it.size == choices.size && it.all(String::isNotBlank) }
+                .orEmpty(),
         )
     }
 
@@ -357,11 +368,20 @@ object Limits {
     fun upWords(r: Row): String =
         "Turn ${r.title} up" + if (r.loosenUp) ". $ASKS_ON_PC" else ""
 
+    /**
+     * What one chip shows: the PC's name for that choice when it sent one
+     * ("Quick"), otherwise the number and its unit ("900 milliseconds").
+     */
+    fun choiceName(r: Row, choice: Long): String {
+        val at = r.choices.indexOf(choice)
+        if (at >= 0 && at < r.labels.size) return r.labels[at]
+        return if (r.unit.isBlank()) "$choice" else "$choice ${r.unit}"
+    }
+
     /** The words for one chip of an int row with a fixed set of choices. */
     fun choiceWords(r: Row, choice: Long): String {
-        val unit = if (r.unit.isBlank()) "" else " ${r.unit}"
         val chosen = if (choice == r.number) ", in use" else ""
-        return "${r.title}: $choice$unit$chosen" + if (r.loosenUp) ". $ASKS_ON_PC" else ""
+        return "${r.title}: ${choiceName(r, choice)}$chosen" + if (r.loosenUp) ". $ASKS_ON_PC" else ""
     }
 
     /** A range line, so the owner can see how far a number may go. */

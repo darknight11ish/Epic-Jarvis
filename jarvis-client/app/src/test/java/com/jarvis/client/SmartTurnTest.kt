@@ -51,6 +51,20 @@ class SmartTurnTest {
     }
 
     @Test
+    fun `voiced steps count only speech, so an early draft knows if more was said`() {
+        val t = TurnEnd()
+        t.push(0.5f, 0.032f)
+        t.push(0.5f, 0.032f)
+        val atDraft = t.voicedSteps
+        assertEquals(2, atDraft)
+        t.push(0f, 0.032f)
+        t.push(0f, 0.032f)
+        assertEquals("quiet adds nothing: the draft is still the whole turn", atDraft, t.voicedSteps)
+        t.push(0.5f, 0.032f)
+        assertTrue("more speech after the draft makes the draft stale", t.voicedSteps > atDraft)
+    }
+
+    @Test
     fun `the features match the PC's, point by point`() {
         val f = WhisperFeatures.compute(WhisperFeatures.lastWindow(signal()))
         assertEquals(WhisperFeatures.N_MELS * WhisperFeatures.N_FRAMES, f.size)

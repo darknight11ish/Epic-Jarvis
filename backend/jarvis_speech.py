@@ -809,14 +809,51 @@ TTS_GPU_FAILED = ("the voice could not be started on the graphics card, so it is
                   "processor")
 
 
+#: The voice's "Auto" (the owner's pick 1A, 2026-12-14): `[voice] tts_auto`.
+#: Auto uses the graphics card only when `tools/measure_tts_gpu.py --save` has
+#: written TTS_TIMING_FILE beside the voice files AND that file says the card
+#: was really used and was faster. Anything else - no file, an unreadable one,
+#: a slower card, a library without card support - keeps the processor and
+#: says why. `[voice] tts_provider = "cuda"` (the row "Make Atlas's voice on a
+#: graphics card") still means always, and wins over Auto.
+TTS_TIMING_FILE = "gpu-timing.json"
+TTS_AUTO_NOT_MEASURED = ("Auto is on, but the voice has not been timed on this PC's graphics "
+                         "card yet, so it is made on the processor")
+TTS_AUTO_SLOWER = ("Auto is on, and the graphics card was not faster when it was timed, so the "
+                   "voice is made on the processor")
+
+
+def _auto_on() -> bool:
+    return str(_cfg("tts_auto", "off") or "off").strip().lower() in ("on", "true", "1", "yes")
+
+
+def tts_timing() -> Optional[dict]:
+    """What `tools/measure_tts_gpu.py --save` wrote, or None. Read-only."""
+    try:
+        folder = Path(_sherpa_tts_paths()["model"]).parent
+        doc = json.loads((folder / TTS_TIMING_FILE).read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    return doc if isinstance(doc, dict) else None
+
+
 def _tts_provider() -> tuple:
     """("cpu" or "cuda", note). `[voice] tts_provider`, "cpu" unless it really
     says "cuda" (2026-12-05, OFF until timed). A speech library built without
     graphics card support would quietly use the processor, so that is checked
-    here and said. Which card it uses is the library's own choice (its first)."""
-    if str(_cfg("tts_provider", "cpu") or "cpu").strip().lower() != "cuda":
+    here and said. Which card it uses is the library's own choice (its first).
+    `[voice] tts_auto` (2026-12-14): the card only when it was timed faster."""
+    has_card = "+cuda" in str(getattr(sherpa_onnx, "__version__", ""))
+    if str(_cfg("tts_provider", "cpu") or "cpu").strip().lower() == "cuda":
+        return ("cuda", "") if has_card else ("cpu", TTS_NO_GPU_LIBRARY)
+    if not _auto_on():
         return "cpu", ""
-    if "+cuda" not in str(getattr(sherpa_onnx, "__version__", "")):
+    timed = tts_timing()
+    if not timed or not timed.get("card_used"):
+        return "cpu", TTS_AUTO_NOT_MEASURED
+    if timed.get("faster_on_card") is not True:
+        return "cpu", TTS_AUTO_SLOWER
+    if not has_card:
         return "cpu", TTS_NO_GPU_LIBRARY
     return "cuda", ""
 
@@ -836,7 +873,8 @@ def _build_tts_engine():
             lang=str(_cfg("tts_lang", "en-us") or "en-us"),
         )
         provider, note = _tts_provider()
-        asked = "cuda" if provider == "cuda" or note else "cpu"
+        asked = ("cuda" if provider == "cuda" or note in (TTS_NO_GPU_LIBRARY, TTS_GPU_FAILED)
+                 else "auto" if note else "cpu")
 
         def make(**extra):
             model_cfg = sherpa_onnx.OfflineTtsModelConfig(
@@ -3110,6 +3148,136 @@ class _EarlyStt:
 
 
 # --------------------------------------------------------------------------
+#   Start working early: a Live DRAFT (the owner's pick 3B, 2026-12-14)
+# --------------------------------------------------------------------------
+#: The source the phone sends a draft under (`?source=live_draft`). Only sent
+#: when Live's status says `limits.early_start` is on, so a PC older than this
+#: is never sent one.
+SOURCE_LIVE_DRAFT = "live_draft"
+#: How long a draft's words are kept waiting for the real turn. The app waits
+#: at most 4 s (`[live].max_pause_ms`' top), so 10 s is ample and nothing a
+#: draft made outlives it by more.
+DRAFT_KEEP_S = 10.0
+DRAFT_KEPT = "kept for a moment, in case you have finished"
+DRAFT_OFF = "starting early is switched off on this PC"
+DRAFT_NOT_NOW = "not while Live is paused for a voice check"
+DRAFT_NO_SPEECH = "no speech in that recording"
+
+
+class _Draft:
+    """The words of ONE Live draft, made while the app waits to be sure the
+    owner has finished, and kept for at most DRAFT_KEEP_S.
+
+    Why this keeps Opt 3.1's privacy rule (2026-10-20): the words are made
+    BESIDE nothing and USED only by `hear()`, for a clip of exactly the same
+    bytes, after that clip has passed everything a Live clip must pass - the
+    session's state, the voice check or the session's trust, the radio guard.
+    A clip that fails is `discard()`ed exactly as Opt 3.1's own words are. A
+    draft nobody claims - the owner carried on, so the real clip is longer and
+    different - is thrown away unread when the next clip arrives or when it
+    goes stale. The words are never returned by the draft's own request,
+    never logged, stored, learned from or sent to a model, and nothing but
+    this one slot holds them.
+
+    What a draft does NOT do, so nothing in it can act early: no voice check
+    and none of the session's trust steps, no Live phrase ("goodbye" in a
+    draft ends nothing), no history, no delay row, no model, no tool, no
+    sound. Those all run once, on the real clip, exactly as before.
+    """
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._key = ""
+        self._at = 0.0
+        self._worker: Optional[_EarlyStt] = None
+
+    @staticmethod
+    def key(raw: bytes, mic: str) -> str:
+        import hashlib                                           # noqa: PLC0415
+        return f"{mic}:{hashlib.sha256(raw or b'').hexdigest()}"
+
+    def _drop(self, worker) -> None:
+        # Off the request's own thread: `discard()` waits for the worker, and
+        # a request must never wait on words it will not use.
+        if worker is None:
+            return
+        threading.Thread(target=worker.discard, name="jarvis-draft-drop",
+                         daemon=True).start()
+
+    def put(self, raw: bytes, mic: str, samples, sample_rate: int) -> None:
+        worker = _EarlyStt(samples, sample_rate)
+        with self._lock:
+            old, self._worker = self._worker, worker
+            self._key, self._at = self.key(raw, mic), time.monotonic()
+        self._drop(old)
+
+    def take(self, raw: bytes, mic: str) -> Optional[_EarlyStt]:
+        """The draft's worker when `raw` is the very clip the draft was made
+        from, else None - and the slot is emptied either way, so a draft is
+        used at most once and never kept past the next clip."""
+        with self._lock:
+            worker, key, at = self._worker, self._key, self._at
+            self._worker, self._key, self._at = None, "", 0.0
+        if worker is None:
+            return None
+        if key == self.key(raw, mic) and time.monotonic() - at <= DRAFT_KEEP_S:
+            return worker
+        self._drop(worker)
+        return None
+
+    def clear(self) -> None:
+        with self._lock:
+            worker, self._worker, self._key, self._at = self._worker, None, "", 0.0
+        self._drop(worker)
+
+    def held(self) -> bool:
+        """For the tests: is a draft waiting?"""
+        with self._lock:
+            return self._worker is not None
+
+
+_DRAFTS = _Draft()
+
+
+def _hear_draft(raw: bytes, mic: str) -> "Heard":
+    """POST /api/voice/utterance?source=live_draft: make the words of the clip
+    so far and keep them, answering with NO words at all. See `_Draft`."""
+    src = SOURCE_LIVE_DRAFT
+    try:
+        on = jarvis_live is not None and jarvis_live.early_start_on()
+    except Exception:
+        on = False
+    if not on:
+        return Heard(False, source=src, available=False, reason=DRAFT_OFF)
+    refused, check_only = _live_refusal(mic, src)
+    if refused is not None:
+        return refused
+    if check_only:
+        # A voice pause: the next clip is a real voice check, and nothing is
+        # turned into words before it passes.
+        return Heard(False, source=src, reason=DRAFT_NOT_NOW)
+    if _stt_engine() is None:
+        return Heard(False, source=src, available=False,
+                     reason="no speech-to-text model is installed here yet")
+    parsed = _read_wav(raw)
+    if parsed is None:
+        return Heard(False, source=src, available=False,
+                     reason="could not read that as a 16-bit PCM WAV clip")
+    samples, sample_rate = parsed
+    span = _speech_span(samples, sample_rate)
+    if span is None:
+        return Heard(False, source=src, reason=DRAFT_NO_SPEECH)
+    if span != "skip":
+        samples = samples[span[0]:span[1]]
+    try:
+        _DRAFTS.put(raw, mic, samples, sample_rate)
+    except Exception:
+        return Heard(False, source=src, available=False,
+                     reason="the words could not be started early")
+    return Heard(False, source=src, reason=DRAFT_KEPT)
+
+
+# --------------------------------------------------------------------------
 #   The early window: the owner check, started while speech is still arriving
 #   (2026-10-21, the genuinely new half of the audit's V1-Path A)
 # --------------------------------------------------------------------------
@@ -3489,6 +3657,10 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
     # (the owner's request of 2026-11-02; the whole rule and its cost are in
     # the module docstring and in `_QuickMessage`).
     quick = _is_quick_message(source, mic)
+    if source == SOURCE_LIVE_DRAFT:
+        # Start working early (2026-12-14): words made and KEPT, never
+        # returned, and nothing else run. See `_Draft`.
+        return _hear_draft(raw, mic)
     if source == SOURCE_BARGE_IN:
         b = barge_in(raw, mic=mic)
         return Heard(False, source=source, available=bool(b.get("available")),
@@ -3789,10 +3961,21 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
     #        worker still makes the words, and step 5 joins it as usual.
     early = None
     if not check_only and _stt_engine() is not None:
-        try:
-            early = _EarlyStt(samples, sample_rate)
-        except Exception:
-            early = None
+        # Start working early (2026-12-14): a Live clip that is the very clip
+        # the app sent as a draft a moment ago takes the draft's words, which
+        # are already made or nearly so. Used under exactly the rule Opt 3.1's
+        # own words are: only if this clip passes below, else discarded. Any
+        # other clip empties the slot, so a draft never outlives the turn.
+        if live:
+            try:
+                early = _DRAFTS.take(raw, mic)
+            except Exception:
+                early = None
+        if early is None:
+            try:
+                early = _EarlyStt(samples, sample_rate)
+            except Exception:
+                early = None
 
     if live_trust == "trusted":
         # The session's own verification covers this clip: no speaker model
