@@ -1616,6 +1616,84 @@ def voice_check_status() -> dict:
             "default": VOICE_CHECK_DEFAULT}
 
 
+# --------------------------------------------------------------------------
+#   Where "open Spotify" opens when the owner is in Live on the phone
+# --------------------------------------------------------------------------
+#
+# THE OWNER'S PICK (2026-12-13, Atlas Live tool review, question 5, answer
+# "5a but preferences for number 5 built with the ability to be changeable"):
+# when he says "open Spotify" in Live on his phone, the app opens ON THE PHONE,
+# where he is talking - and that is a setting he can change back to the PC.
+# Before this, the sentence was answered "I have asked this PC to open
+# Spotify", so a Live turn on the phone opened a program on a PC across the
+# room. Opening on the phone goes through the existing `control_phone` tool,
+# whose ask-tier card is unchanged (device control always needs a tap: the
+# owner's pick 3A of the same day). Nothing here opens anything.
+OPEN_APPS_FILE = "open-apps.json"
+OPEN_APPS_SETTING = "live_phone_open_apps_on"
+OPEN_APPS_PHONE = "phone"
+OPEN_APPS_PC = "pc"
+OPEN_APPS_CHOICES = (OPEN_APPS_PHONE, OPEN_APPS_PC)
+#: The owner's pick is the default; a missing or broken file reads as it.
+OPEN_APPS_DEFAULT = OPEN_APPS_PHONE
+OPEN_APPS_WORDS = {
+    OPEN_APPS_PHONE: ("In Live on your phone, \"open\" an app opens it on the phone, "
+                      "after you tap the card."),
+    OPEN_APPS_PC: "In Live on your phone, \"open\" an app opens it on the PC.",
+}
+
+
+def _open_apps_path() -> Path:
+    return _config_dir() / "live" / OPEN_APPS_FILE
+
+
+def open_apps_on() -> str:
+    """"phone" or "pc": where an app opens from a Live turn on the phone.
+    ONE READER OF ONE FILE (`<config>/live/open-apps.json`); anything it
+    cannot read reads as the owner's default, the phone."""
+    try:
+        doc = json.loads(_open_apps_path().read_text(encoding="utf-8"))
+    except Exception:
+        return OPEN_APPS_DEFAULT
+    value = doc.get(OPEN_APPS_SETTING) if isinstance(doc, dict) else None
+    return value if value in OPEN_APPS_CHOICES else OPEN_APPS_DEFAULT
+
+
+def set_open_apps_on(value) -> dict:
+    """The ONLY writer. Either direction applies at once and asks no card:
+    neither choice opens anything by itself, and opening on the phone still
+    raises the `control_phone` card every time."""
+    value = str(value or "").strip().lower()
+    if value not in OPEN_APPS_CHOICES:
+        return {"ok": False, "error": "say phone or PC"}
+    before = open_apps_on()
+    if value == before and _open_apps_path().exists():
+        return {"ok": True, "changed": False, "on": value,
+                "message": OPEN_APPS_WORDS[value]}
+    path = _open_apps_path()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text(json.dumps({OPEN_APPS_SETTING: value}, indent=1,
+                                  sort_keys=True) + "\n", encoding="utf-8")
+        tmp.replace(path)
+    except Exception as exc:
+        return {"ok": False,
+                "error": f"could not save where apps open ({type(exc).__name__})"}
+    _audit("voice.live", {"did": "open_apps_on", "on": value})
+    return {"ok": True, "changed": value != before, "on": value,
+            "message": OPEN_APPS_WORDS[value]}
+
+
+def opens_on_phone(*, live: bool, phone: bool) -> bool:
+    """Does "open <app>" on this turn belong on the phone? Only a Live turn
+    from the phone, and only while the setting says the phone. A typed turn,
+    a desktop turn and the "pc" choice keep the old behaviour exactly."""
+    if not (live and phone):
+        return False
+    return open_apps_on() == OPEN_APPS_PHONE
+
+
 class Live:
     """One Jarvis Live session at a time. Every reader is injected, so the
     tests drive the clock, the card queue, the power mode and the lock."""
