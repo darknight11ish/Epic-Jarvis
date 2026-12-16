@@ -328,6 +328,12 @@ fun BrainScreen(
      * in - a screen this app does not have cannot be promised by a button.
      */
     onOpenCalendar: (() -> Unit)? = null,
+    /**
+     * "Benchmark choices" under Measured results (2026-12-16, the owner: "Add
+     * to the PR now"): the box's one chat sentence goes in the chat box and
+     * Home opens. Nothing is sent. Null (the default) hides the box.
+     */
+    onBenchInChat: ((String) -> Unit)? = null,
 ) {
     val chrome = LocalChrome.current
     // Which menus this phone has hidden or folded (docs/MENU-VISIBILITY-DESIGN.md). A link that
@@ -1468,7 +1474,7 @@ fun BrainScreen(
                 }
                 if (menus.shows("brain.model.measured")) plate("model-measured", drawn = { true }) {
                     MenuFrame(menus, "brain.model.measured") {
-                        ModelMeasuredSection()
+                        ModelMeasuredSection(onBenchInChat = onBenchInChat)
                     }
                 }
 
