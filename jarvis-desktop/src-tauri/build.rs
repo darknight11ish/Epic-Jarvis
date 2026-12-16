@@ -660,6 +660,11 @@ fn main() {
             // raises an approval card and nothing locks without a person's yes.
             "get_lock_settings",
             "request_lock_change",
+            // Quote notifications (2026-12-12; jarvis_quotes.py, /api/quotes):
+            // two reads and ONE write to five fixed routes. Settings only, cardless.
+            "get_quotes",
+            "get_quote_favorites",
+            "quotes_change",
             // Atlas's trash bin (2026-12-13; jarvis_trash.py, GET/POST /api/trash):
             // ONE read and ONE change for Settings. Deleting for good and a shorter
             // keep time raise an approval card on the PC; nothing goes without a yes.

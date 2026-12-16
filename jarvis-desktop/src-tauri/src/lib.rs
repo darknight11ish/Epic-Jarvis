@@ -39,6 +39,9 @@ pub mod tutor_settings;
 // Lock private files (2026-12-11; jarvis_lock_card.py, GET/POST /api/lock): the
 // Settings line. Asks for a lock or unlock; the PC raises ONE approval card.
 pub mod lock_settings;
+// Quote notifications (2026-12-12; jarvis_quotes.py, /api/quotes): the Settings
+// card. Two reads and ONE write to five fixed routes; cardless.
+pub mod quotes_settings;
 // Atlas's trash bin (2026-12-13; jarvis_trash.py, GET/POST /api/trash): the list,
 // restore, keep times and delete for good. Deleting for good and a shorter keep
 // time raise ONE approval card on the PC.
@@ -1609,6 +1612,9 @@ pub fn run() {
             tutor_settings::set_tutor_settings,
             lock_settings::get_lock_settings,
             lock_settings::request_lock_change,
+            quotes_settings::get_quotes,
+            quotes_settings::get_quote_favorites,
+            quotes_settings::quotes_change,
             trash_settings::get_trash,
             trash_settings::trash_change,
             // The auto Wi-Fi reconnect switch (2026-11-08): GET/POST

@@ -52,18 +52,8 @@ class WakeSpotter(private val models: WakeModels) {
         steps = 0
         mel.clear()
         repeat(MEL_WINDOW) { mel.addLast(FloatArray(MEL_BINS) { 1f }) }
-        // Upstream primes the embedding buffer from 4 s of faint noise; 4 s of
-        // silence does the same job (the first scores are ignored either way)
-        // and is the same on every device. The PC does the same.
-        val spec = models.melspec(FloatArray(SAMPLE_RATE * 4))
-        val windows = ArrayList<Array<FloatArray>>()
-        var i = 0
-        while (i + MEL_WINDOW <= spec.size) {
-            windows.add(Array(MEL_WINDOW) { spec[i + it] })
-            i += 8
-        }
         feats.clear()
-        for (e in models.embedMany(windows).takeLast(EMB_WINDOW)) feats.addLast(e)
+        for (e in primed(models)) feats.addLast(e.copyOf())
     }
 
     /**
@@ -108,6 +98,39 @@ class WakeSpotter(private val models: WakeModels) {
     }
 
     companion object {
+        /**
+         * The embedding buffer every (re)start begins from, worked out ONCE
+         * per set of models and kept while those models are alive.
+         *
+         * Upstream primes the embedding buffer from 4 s of faint noise; 4 s of
+         * silence does the same job (the first scores are ignored either way)
+         * and is the same on every device. The PC does the same.
+         *
+         * Silence in, so the answer never changes for the same models - but it
+         * costs a 4-second mel run and 41 embeddings (about 50 ms on a desktop
+         * CPU, measured 2026-12-13, and several times that on a phone). It
+         * used to be paid on EVERY [reset]: each time the microphone reopened
+         * after a turn, twice at the first start, and each time Atlas began
+         * speaking with "interrupt by voice" on - while the recorder's own
+         * buffer, well under a second, was filling. Now only the first time.
+         *
+         * Weak keys: closed models are not kept alive by this cache.
+         */
+        private val primedCache = java.util.WeakHashMap<WakeModels, List<FloatArray>>()
+
+        internal fun primed(models: WakeModels): List<FloatArray> = synchronized(primedCache) {
+            primedCache.getOrPut(models) {
+                val spec = models.melspec(FloatArray(SAMPLE_RATE * 4))
+                val windows = ArrayList<Array<FloatArray>>()
+                var i = 0
+                while (i + MEL_WINDOW <= spec.size) {
+                    windows.add(Array(MEL_WINDOW) { spec[i + it] })
+                    i += 8
+                }
+                models.embedMany(windows).takeLast(EMB_WINDOW).map { it.copyOf() }
+            }
+        }
+
         const val SAMPLE_RATE = 16_000
         /** 80 ms: the model's own step. */
         const val CHUNK = 1280

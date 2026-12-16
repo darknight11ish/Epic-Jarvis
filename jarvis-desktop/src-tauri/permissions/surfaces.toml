@@ -968,6 +968,12 @@ permissions = [
   # Settings window only.
   "allow-get-lock-settings",
   "allow-request-lock-change",
+  # "Quotes" (2026-12-12): the Settings card on /api/quotes. Two reads and one
+  # write to five fixed routes; no card, since a quote changes nothing Atlas can
+  # do. Settings window only.
+  "allow-get-quotes",
+  "allow-get-quote-favorites",
+  "allow-quotes-change",
   # "Trash" (2026-12-13): Atlas's trash bin on GET/POST /api/trash - the list,
   # restore, keep times, delete for good and empty. Deleting for good and a
   # shorter keep time raise one approval card on the PC. Settings window only.
