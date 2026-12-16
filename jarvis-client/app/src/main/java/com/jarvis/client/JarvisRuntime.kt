@@ -6889,7 +6889,7 @@ object JarvisRuntime {
      */
     suspend fun presetSuggestions(): com.jarvis.client.net.PresetAdvice.Advice =
         com.jarvis.client.net.PresetAdvice.adviceOf(
-            api.presetAdvice(com.jarvis.client.net.PresetAdvice.RECOMMEND_PATH, "{}"),
+            api.presetAdvice(com.jarvis.client.net.PresetAdvice.ADVICE_PATH, "{}"),
         )
 
     /**

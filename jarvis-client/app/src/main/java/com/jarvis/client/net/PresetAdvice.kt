@@ -28,7 +28,7 @@ import kotlinx.serialization.json.doubleOrNull
  * Kept apart from the screen so it is tested on the JVM.
  */
 object PresetAdvice {
-    const val RECOMMEND_PATH = "/api/presets/recommend"
+    const val ADVICE_PATH = "/api/presets/recommend"
     const val OPINION_PATH = "/api/presets/recommend/opinion"
     const val BENCHMARK_PATH = "/api/models/benchmark"
 
