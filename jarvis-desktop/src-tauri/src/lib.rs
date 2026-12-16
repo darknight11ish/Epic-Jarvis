@@ -2173,6 +2173,14 @@ pub fn run() {
             // update and changes nothing.
             backend_self::spawn_startup_handshake(&handle);
 
+            // The two model servers' windows (2026-12-16, the owner: "why does
+            // Atlas keep opening two powershell windows every time I restart
+            // my PC?"): bring his two `Jarvis Ollama*` logon tasks to the saved
+            // choice once per start, hidden, in the background. Before this
+            // only a fully successful backend update or a press of the Settings
+            // switch did it - see model_windows.rs.
+            model_windows::spawn_startup_apply(&handle);
+
             // Vibrancy (Acrylic on the quickbar, Mica on the HUD) plus the
             // focus-loss auto-hide listener for the spotlight bar.
             if let Err(err) = windows::setup_windows(&handle) {
