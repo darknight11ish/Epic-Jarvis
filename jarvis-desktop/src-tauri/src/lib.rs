@@ -42,6 +42,10 @@ pub mod lock_settings;
 // Quote notifications (2026-12-12; jarvis_quotes.py, /api/quotes): the Settings
 // card. Two reads and ONE write to five fixed routes; cardless.
 pub mod quotes_settings;
+// Atlas's trash bin (2026-12-13; jarvis_trash.py, GET/POST /api/trash): the list,
+// restore, keep times and delete for good. Deleting for good and a shorter keep
+// time raise ONE approval card on the PC.
+pub mod trash_settings;
 // The auto Wi-Fi reconnect (2026-11-08; the owner's ask that it default on and be
 // changeable in Settings or chat): every 2 hours while this PC has no internet,
 // try a saved password-protected Wi-Fi network it already knows. Settings only,
@@ -1613,6 +1617,8 @@ pub fn run() {
             quotes_settings::get_quotes,
             quotes_settings::get_quote_favorites,
             quotes_settings::quotes_change,
+            trash_settings::get_trash,
+            trash_settings::trash_change,
             // The auto Wi-Fi reconnect switch (2026-11-08): GET/POST
             // /api/wifi-reconnect through jarvis_wifi.py. A read and ONE change,
             // cardless in both directions: OFF stops the two-hourly attempt at

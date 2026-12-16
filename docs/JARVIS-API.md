@@ -4898,6 +4898,19 @@ own words. Any other value - or none - on the newest message, or on a
 shaped by outside text: a note write asks first, and every card says so.
 So does any `system` message in the request as the app sent it.
 
+**One exception, for to-do lists only (the owner's ruling of 2026-12-15).**
+When the newest message is `pasted` and the owner's previous user message -
+`typed` or `voice`, with only assistant turns after it - asked to add items to
+the to-do list and named none itself ("add these things to my to-do list for
+today"), the PC's fast path (`jarvis_quick._pasted_todo_list`) saves each line
+or sentence of the paste as its own to-do item and answers without the model,
+`intent: "todo_paste"`. The paste is never read as a command: a line like
+"remind me at 5" is saved as an item's text and nothing else. "for today" /
+"for tomorrow" in the typed request sets the items' day. More than 20 items, or
+an item over 200 characters, adds nothing and says so. Nothing changes for the
+apps: they keep tagging the paste `pasted`, and every other rule above still
+applies to it.
+
 **The server takes `provenance`, `interrupted`, `conversation_id` and
 `device` off before anything goes to any model**, local or cloud: the local answering loop gets
 the messages without them, and every request the relay sends (each hop of
@@ -6920,7 +6933,10 @@ twice on ONE list are one item.
   `POST /api/schedule/act` (`""` clears it; 409 on anything but a list item;
   400 over 300 characters, never cut). The note's words are never written
   to the audit log, every answer that quotes one is private, and Atlas
-  learns nothing from it.
+  learns nothing from it. Both apps change it with that same `edit`: the
+  desktop's Coming up editor has a Note box, and the phone's Coming up rows
+  have a Note button (2026-12-16). While the private lists are hidden, both
+  apps blank a list item's note like its words.
 
 ### 21.8 The standby schedule - "sleep mode" (added 2026-09-25)
 
@@ -43547,6 +43563,24 @@ message says so, in `jarvis_asks_first.PHONE_APPROVES`'s own words.
 action, and the loosenings inside one setup plan (`jarvis_setup._pc_only_change`),
 so one plan applied from a phone never raises several loosening cards at once.
 Tightening stays instant and cardless from either app.
+
+## 246. Atlas's trash bin (added 2026-12-13)
+
+The owner's ask: anything Atlas deletes, notes or files, goes to a trash bin first and is kept for a set time - 30 days unless he changes it, for everything, for one type of item, or for one item. In `backend/jarvis_trash.py`, installed by its own drop-in folder (`plugins/ready/trash`); no patch.
+
+- **Where things are kept.** A note the notes editor deletes or merges away still moves into the vault's own `.trash` (section 170.14); the trash only writes it down (`record_vault_moves`). Any other file Atlas deletes goes to `<config>/atlas-trash/files/<id>/` through `put()`, which refuses a file outside the allowed folders, a link, or anything on the Protected-from-Atlas list. A file in `.trash` that Atlas did not put there (Obsidian's own delete, or one by hand) is listed with `by_atlas: false` and is never deleted on its own.
+- **`GET /api/trash`** `{"ok", "title", "detail", "count", "bytes", "size_words", "items": [...], "truncated", "vault", "keep": {"default", "default_words", "types": [{"type", "words", "keep", "keep_words"}], "min": 1, "max": 3650}, "waiting", "waiting_what", "last"}`. Each item: `{"id", "name", "type", "type_words", "from", "where", "bytes", "size_words", "deleted_at", "age_days", "by_atlas", "keep", "keep_words", "goes_at", "said", "heads_up_sent"}`. Newest first, at most 500 (`truncated`). `said` is the PC's own sentence about when it goes. A read: no card, nothing changes.
+- **Keep times.** A keep time is a whole number of days from 1 to 3650, or `"forever"`. The default is 30. Each type - `notes`, `documents`, `pictures`, `other`, decided by ONE extension table - follows the default unless it has its own; each item follows its type unless it has its own. An item goes at `deleted_at + keep`, and never less than a day after its heads-up.
+- **`POST /api/trash`**, one change per request:
+  - `{"do": "restore", "id"}` - puts it back where it came from, at once, no card. Never overwrites: a name already taken gets " (restored)", then " (restored 2)". Refuses a folder that is gone or is a link, and anything protected. **200** `{"ok", "message", "restored_as", "view"}`.
+  - `{"do": "keep", "id", "keep"}` (`keep` may be `"default"`) and `{"do": "settings", "default"?, "types"?: {type: keep or "default"}}`. LONGER (or the same) applies at once: **200** `{"ok", "message", "view"}`. SHORTER - for any item or type, even one with nothing in it yet - raises ONE `trash_keep_shorter` card naming every item that would go sooner and when; nothing changes until a person says yes, and nothing changes if the keep times moved while the card waited. Only items Atlas put there take a keep time of their own.
+  - `{"do": "delete", "ids": [1-50 ids]}` and `{"do": "empty"}` - ONE `trash_delete_for_good` card listing every item with its type, age and size, the total, and "this cannot be undone". After the yes, nothing is deleted if the set of items changed while the card waited. More than 50 is refused, never cut.
+  - A card answers **202** `{"ok": true, "waiting": true, "message", "view"}` while it waits (the request waits up to 1.5 s first); **200** when it was approved in that time; **409** `{"ok": false, "error", "view"}` when it was not. An item that left the trash meanwhile is **409** too (a 404 means "no such route" to both apps). One trash card waits at a time; a second request answers 202 with the same words and asks nothing. **400** for a bad body; **503** when either action's tier is not `ask`.
+- **Gate rows.** `trash_delete_for_good` (risk `no`) and `trash_keep_shorter` (risk `yes`), both tier `ask` in `jarvis-framework.toml`, both in `_NO_RULE_FROM_DENIAL` (a no is never learned as a rule). Live installs get the rows from `tools/repair_live_backend_gaps.py`.
+- **The hourly look.** A scheduler kind `trash_sweep` (hourly, silent, not listed) runs `sweep()`: items due within a day that have had no heads-up get ONE heads-up for all of them, a one-off `trash_notice` job whose text is a count only ("3 things in Atlas's trash are due to be deleted for good tomorrow. To keep any, open Trash (Settings on the PC, Brain on the phone)."), toasted by both apps through the ordinary `schedule` "went off" event - no new event kind. An item past its time AND a day past its heads-up is deleted; one that is overdue with no heads-up (the PC was off) is warned first. Each deletion writes the audit line `trash.auto_deleted` `{id, type, bytes, age_days}`, never the name.
+- **Chat and Atlas Live** (`jarvis_quick`, `trash` read-only and `trash_change`): "what's in the trash", "keep things in the trash for 60 days", "set the trash to 2 weeks", "keep deleted pictures for a year", "keep Shopping in the trash forever", "restore Shopping from the trash", "empty Atlas's trash". A bare "empty the trash" stays the vault's own route (section 170.15). A private chat refuses the changes.
+- **Apps.** Desktop: Settings, Folders, Trash (`trash_settings.rs` `get_trash`/`trash_change`, `trash-settings.js`). Phone: Brain, Trash (`net/TrashSettings.kt`, `TrashPlate.kt`). Both draw the keep times, the list with Restore, the item's own keep time and "Delete for good...", and "Empty trash...", and both say "waiting" rather than "deleted".
+- **Tests:** `backend/test_trash.py`, `jarvis-desktop/tests/trash-settings.mjs`, `TrashSettingsTest.kt`, the Rust unit tests in `trash_settings.rs`. **Not field-tested on a real PC or phone; the Rust and Kotlin were not compiled in this change.**
 
 ## Looking closer at an attached picture (added 2026-12-15)
 
