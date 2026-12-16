@@ -172,6 +172,25 @@ if have_compaction:
 check("no also_folded and nothing to fit: returned exactly as the fit returns it",
       A.compact_messages(kept, 10 ** 9, question="now") == kept, "")
 
+def _turn_passes_capped_turns_on():
+    """run_local_turn hands what the cap dropped to compact_messages.
+    Walks the parsed code (a Call with an also_folded keyword) rather than
+    matching text, so a rename or a reflow cannot fool it."""
+    import ast
+    tree = ast.parse(Path(A.__file__).read_text(encoding="utf-8"))
+    for fn in ast.walk(tree):
+        if isinstance(fn, ast.FunctionDef) and fn.name == "run_local_turn":
+            for n in ast.walk(fn):
+                if (isinstance(n, ast.Call) and getattr(n.func, "id", "") == "compact_messages"
+                        and any(k.arg == "also_folded" for k in n.keywords)):
+                    return True
+    return False
+
+
+check("the turn passes the capped-away exchanges on to compact_messages",
+      _turn_passes_capped_turns_on(), "")
+
+
 shutil.rmtree(TMP, ignore_errors=True)
 print(f"\n{len(PASSED)} passed, 0 skipped, {len(FAILED)} failed")
 if FAILED:

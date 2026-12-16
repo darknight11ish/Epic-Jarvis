@@ -621,8 +621,6 @@ def t_the_turn_uses_the_new_pipeline():
           "compact_messages(prefix_messages, room," in src, "")
     check("... still passing the question for the recall",
           "question=question_text" in src, "")
-    check("... and the turns the history cap left out, so the digest keeps them",
-          "also_folded=history_folded" in src, "")
     check("fit_messages is still there for anything that wants only the trim",
           "def fit_messages(" in src and "def fit_messages_detailed(" in src, "")
 
