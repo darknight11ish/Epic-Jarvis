@@ -1232,6 +1232,10 @@ permissions = [
   # (brain.rs brain_model_recommend); a lookup is not held, because a question
   # that fails says so plainly and nothing here acts on the answer.
   "allow-brain-model-recommend",
+  # The benchmark choices box (2026-12-16): the owner's picks become ONE chat
+  # sentence put in the chat box for them to read and send. It sends nothing and
+  # starts nothing; the PC's own chat door checks every size when it is sent.
+  "allow-brain-bench-in-chat",
 ]
 
 # Changing what Jarvis remembers about the owner.

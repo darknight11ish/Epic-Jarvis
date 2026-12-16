@@ -324,6 +324,28 @@ def t_the_choices_reach_the_runner_and_moved_sizes_are_said():
         Q._awareness_dir, Q._bench_state_path = old_dir, old_path
 
 
+def t_the_apps_choice_sentences_read_back_as_the_same_choices():
+    # contract/bench-choices.json: the sentence each app builds from its
+    # benchmark choices box, and what this PC must read from it.
+    doc = json.loads((HERE.parent / "contract" / "bench-choices.json").read_text(encoding="utf-8"))
+    for case in doc["cases"]:
+        got = Q.bench_options(case["sentence"])
+        if got is not None:
+            got.pop("kind", None)
+        check(f"{case['sentence']!r} reads back as the box's choices",
+              got == case["parsed"], got)
+        m = Q.match(case["sentence"])
+        check(f"... and {case['sentence']!r} starts the suite runner",
+              m is not None and m.name == "bench_suites", m and m.name)
+    check("the box offers only sizes the PC measures",
+          set(doc["num_ctx"]) - {0} <= set(B.CTX_LADDER)
+          and set(doc["prefill_tokens"]) <= set(B.PREFILL_CHOICES)
+          and set(doc["num_predict"]) <= set(B.NUM_PREDICT_CHOICES)
+          and min(doc["repeats"]) >= B.REPEATS_MIN and max(doc["repeats"]) <= B.REPEATS_MAX)
+    check("the box's suites are the PC's suites",
+          [x["id"] for x in doc["suites"]] == list(B.SUITE_KEYS))
+
+
 def main() -> int:
     home = os.environ.get("OPENJARVIS_HOME") or ""
     try:

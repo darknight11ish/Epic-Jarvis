@@ -279,6 +279,10 @@ fn main() {
             // granted beside brain_model, because asking what to change is not
             // the power to change it.
             "brain_model_recommend",
+            // The benchmark choices box (2026-12-16): puts ONE benchmark
+            // sentence built from fixed words in the chat box. Sends nothing,
+            // starts nothing, no card. Brain only.
+            "brain_bench_in_chat",
             // Memory: one decision per fact, and the switch that governs
             // whether facts are proposed at all.
             "brain_memory_decide",
