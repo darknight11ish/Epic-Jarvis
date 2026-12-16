@@ -245,6 +245,15 @@ WORDS = {
     "undone": "Approved. The change was put back.",
 }
 
+class UndoRefused(Exception):
+    """An undo that checked first and changed nothing (2026-12-13).
+
+    Raised by an undo callable or restorer when it cannot run safely - its saved
+    copies are gone, or the thing was changed since. The receipt stays unused
+    (it can be tried again) and the message, a plain sentence written for the
+    owner, is shown as it is instead of "putting it back failed (...)"."""
+
+
 #: Fixed card words. No emoji, no "!", and the last line is what refusing
 #: costs - the one thing a permission request must never leave out.
 CARD_HEAD = "Put back a change Jarvis made?"
@@ -834,6 +843,10 @@ def undo(receipt_id: str) -> dict:
         if callable(fn):
             try:
                 fn()
+            except UndoRefused as exc:
+                _release(rid)
+                return {"ok": False, "receipt_id": rid, "path": "callable",
+                        "refused": True, "error": str(exc)}
             except Exception as exc:
                 _release(rid)
                 return {"ok": False, "receipt_id": rid, "path": "callable",
@@ -848,6 +861,10 @@ def undo(receipt_id: str) -> dict:
         if callable(restore):
             try:
                 restore(before)
+            except UndoRefused as exc:
+                _release(rid)
+                return {"ok": False, "receipt_id": rid, "path": "snapshot",
+                        "refused": True, "error": str(exc)}
             except Exception as exc:
                 _release(rid)
                 return {"ok": False, "receipt_id": rid, "path": "snapshot",
@@ -966,6 +983,10 @@ def _decide(receipt: dict, *, gate=None) -> None:
         return _finish("undone", "", out.get("words", WORDS["undone"]), rid)
     if out.get("already_undone"):
         return _finish("already", WORDS["already"], WORDS["already"], rid)
+    if out.get("refused"):
+        # The undo checked first and changed nothing: its own sentence says why.
+        return _finish("failed", str(out.get("error", "")),
+                       str(out.get("error") or WORDS["failed"]), rid)
     return _finish("failed", str(out.get("error", "")), WORDS["failed"], rid)
 
 
