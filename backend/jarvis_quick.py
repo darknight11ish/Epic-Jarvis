@@ -818,6 +818,12 @@ def _tracker_phrase(s: str, late: bool = False) -> Optional[Intent]:
     early = not fields.get("check") or fields.get("said_tracker")
     if early == late:
         return None
+    # An exercise sentence is the workout coach's ("log 5 rounds on the bag",
+    # "log 20 push ups"): the tracker grammar would read it as a new "bag"
+    # tracker because it carries a unit. Unless it says "tracker" itself, the
+    # workout log goes first (test_workout.py pins it).
+    if not late and not fields.get("said_tracker") and _workout_log(s) is not None:
+        return None
     return Intent("tracker_phrase", {"kind": kind, **fields})
 
 
