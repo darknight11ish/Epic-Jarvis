@@ -211,10 +211,14 @@ export async function askOnTheSide(question, panel) {
   let body = "";
   try {
     const channel = new TAURI.core.Channel();
+    // Each message is one piece of hud_proxy's own reply (`head`, `data`,
+    // `end`, see ChatFrame in hud_proxy.rs), not an event-bus frame, so it is
+    // named `piece` to keep it apart from the bus frames that
+    // tools/check_event_names.py reads.
     channel.onmessage = (raw) => {
       try {
-        const frame = JSON.parse(raw);
-        if (frame.kind === "data") body += String(frame.text || "");
+        const piece = JSON.parse(raw);
+        if (piece.kind === "data") body += String(piece.text || "");
       } catch {
         /* a frame we cannot read carries nothing to show */
       }
