@@ -52,7 +52,6 @@ const READ_ROUTES: &[(&str, &str)] = &[
     // for private words to reach a screen. Read-only: every steering action
     // is a POST on purpose, through [`brain_task_act`].
     ("tasks", "/api/tasks"),
-    ("undo", "/api/undo"),
     // "Activity" (ease-of-use audit, 2026-09-27, row 11): past approvals,
     // read-only. The SAME route [`crate::stream`]'s own polling reads for
     // the live queue - `{"available", "pending", "history"}` - asked for
