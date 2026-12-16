@@ -3984,7 +3984,8 @@ def _cloud_tool_text() -> str:
     class of request in words unless the tool text itself says to call it.
     Nothing here promises a result: `cloud_escalate`'s own message is what the
     answer must repeat."""
-    return ("Turn the standing cloud escalation switch on or off. Call this tool "
+    return ("Turn the standing cloud escalation switch on or off. It never sends "
+            "this question to the cloud. Call this tool "
             "when the owner asks to turn cloud escalation on or off, in any words - "
             "\"let hard questions go to the cloud\", \"escalate to the cloud when "
             "it is too complex\" - do not ask first, just call it. \"on\" raises ONE "
@@ -24336,6 +24337,19 @@ def postscript_lines(text: str, steps=(), *, watch=None, owner_words: str = "",
         line = ""
     if line:
         kinds.append(("claim", line))
+    # 2026-12-15, the owner's chat: "I have escalated your question to the cloud
+    # - DeepSeek is now processing it" after a call to the cloud SWITCH, which
+    # sends nothing. Only on a LOCAL turn: `watch` is this turn's own record,
+    # and the cloud relay (cloud_postscript) passes none - its answer really
+    # was sent, so a sentence about the cloud is not a claim to correct there.
+    if watch is not None:
+        try:
+            import jarvis_claims as _claims_cloud
+            line = _claims_cloud.cloud_send_line(text, list(steps or ()), spoken)
+        except Exception:                                    # noqa: BLE001
+            line = ""
+        if line:
+            kinds.append(("claim", line))
     words = str(owner_words or getattr(watch, "newest_own_words", "") or "")
     # DEF-115 (2026-11-30): a pull request or issue number in the model's words
     # that no GitHub tool could have read, and the owner never typed. Said once,
@@ -24860,6 +24874,13 @@ def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,
            "error": "" if ok else (said or "that setting could not be changed.")})
 
 
+#: What every cloud_escalation result says it did NOT do (2026-12-15).
+CLOUD_SWITCH_NOTE = ("This only changed or confirmed the cloud escalation SETTING. "
+                     "Nothing was sent to the cloud and no cloud answer is coming. "
+                     "Do not say the question was escalated or sent. If the owner "
+                     "wanted a search, use web_search.")
+
+
 def _cloud_call(args: dict, call: dict, convo: list, steps: list, say_step,
                 *, watch: "_TurnWatch", checker, out: "_Out") -> None:
     """One cloud_escalation call: the standing cloud escalation switch.
@@ -24962,9 +24983,14 @@ def _cloud_call(args: dict, call: dict, convo: list, steps: list, say_step,
     else:
         steps.append({"tool": name, "ran": False, "ok": False, "outcome": "refused"})
         say_step("tool_refused", name)
+    # 2026-12-15, the owner's chat: after an ok call the model told him "I have
+    # escalated your question to the cloud - DeepSeek is now processing it". The
+    # tool's own answer now says, every time, what it did NOT do, so the model
+    # has the fact in front of it rather than a bare "ok".
     reply({"ok": bool(body.get("ok")), "changed": changed, "on": now_on,
            "card": carded, "outcome": str(body.get("outcome") or ""),
            "said": said, "http": status,
+           "question_sent": False, "note": CLOUD_SWITCH_NOTE,
            "error": "" if body.get("ok") else (said or "cloud escalation was not "
                                                "changed.")})
 

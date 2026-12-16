@@ -665,6 +665,11 @@ fn main() {
             "get_quotes",
             "get_quote_favorites",
             "quotes_change",
+            // Atlas's trash bin (2026-12-13; jarvis_trash.py, GET/POST /api/trash):
+            // ONE read and ONE change for Settings. Deleting for good and a shorter
+            // keep time raise an approval card on the PC; nothing goes without a yes.
+            "get_trash",
+            "trash_change",
             // The auto Wi-Fi reconnect (2026-11-08; JARVIS-API section 204,
             // backend/jarvis_wifi.py). Settings only: the switch, the PC's own
             // sentence and its last result. PC-only by the backend's own rule;

@@ -892,6 +892,19 @@ class JarvisApi(
     suspend fun requestLockChange(file: String, change: String): ApiResult<DesktopWrite.Outcome> =
         postWrite(LockSettings.PATH, LockSettings.body(file, change))
 
+    // ---------------------------------------------------- Atlas's trash bin ----
+
+    /** `GET /api/trash`: what is in Atlas's trash, the keep times, whether a card waits. A read. */
+    suspend fun trashView(): ApiResult<JsonObject> = probe(TrashSettings.PATH)
+
+    /**
+     * ONE change to the trash, with a body built by [TrashSettings] only. Restore
+     * and a longer keep time happen at once; deleting for good, emptying and a
+     * shorter keep time raise ONE approval card (answer 202, waiting).
+     */
+    suspend fun trashChange(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(TrashSettings.PATH, body)
+
     /** The learning switch - see [MemoryCounts]. ON answers 202 waiting while a card is up. */
     suspend fun setLearning(on: Boolean): ApiResult<DesktopWrite.Outcome> =
         postWrite(MemoryCounts.LEARNING_WRITE_PATH, MemoryCounts.learningBody(on))

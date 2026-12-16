@@ -8770,6 +8770,24 @@ object JarvisRuntime {
     }
 
     /**
+     * ONE list item's reason (2026-12-15): the same ONE `edit` with `note` the
+     * desktop's editor sends. No card - a note cannot make Atlas do more - but
+     * held on a stale link (rule 4), like every change. @return whether it
+     * changed, and the sentence to show.
+     */
+    suspend fun scheduleNote(id: String, note: String): Pair<Boolean, String> {
+        actionBlocker()?.let { return false to it }
+        val body = com.jarvis.client.net.Schedule.noteBody(id, note)
+            ?: return false to "That note is longer than ${com.jarvis.client.net.Schedule.MAX_NOTE} characters - say it more briefly."
+        return when (val r = api.scheduleWrite(com.jarvis.client.net.Schedule.ACT_PATH, body)) {
+            is ApiResult.Ok -> com.jarvis.client.net.Schedule.said(r.value).also {
+                _scheduleTick.update { n -> n + 1 }
+            }
+            is ApiResult.Failed -> false to ("Not changed. " + describe(r.error))
+        }
+    }
+
+    /**
      * ONE button of ONE reminder that ASKED a question (2026-11-02).
      *
      * The owner's own request: *"a notification on my Android phone saying 'Did
@@ -13874,6 +13892,30 @@ object JarvisRuntime {
             is ApiResult.Ok -> com.jarvis.client.net.LockSettings.said(title, r.value)
             is ApiResult.Failed -> "Nothing changed. " +
                 (com.jarvis.client.net.LockSettings.failure(r.error) ?: describe(r.error))
+        }
+    }
+
+    /** Atlas's trash ([com.jarvis.client.net.TrashSettings]) as the PC says it, or null when unreadable. */
+    suspend fun trashView(): com.jarvis.client.net.TrashSettings.View? =
+        when (val r = api.trashView()) {
+            is ApiResult.Ok -> com.jarvis.client.net.TrashSettings.read(r.value)
+            is ApiResult.Failed -> null
+        }
+
+    /**
+     * ONE change to Atlas's trash: [body] comes from [com.jarvis.client.net.TrashSettings]'s
+     * builders and nothing else. Deleting for good, emptying and a shorter keep time
+     * raise ONE approval card on the PC, which is said and never answered here.
+     * Held on a stale link like every other change.
+     *
+     * @return the sentence to show under the list.
+     */
+    suspend fun trashChange(body: String): String {
+        LinkWords.decisionBlocked(_link.value, _stale.value)?.let { return "Not asked. $it" }
+        return when (val r = writeNoticingCards { api.trashChange(body) }) {
+            is ApiResult.Ok -> com.jarvis.client.net.TrashSettings.said(r.value)
+            is ApiResult.Failed -> "Nothing changed. " +
+                (com.jarvis.client.net.TrashSettings.failure(r.error) ?: describe(r.error))
         }
     }
 
