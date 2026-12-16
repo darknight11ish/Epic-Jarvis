@@ -801,6 +801,50 @@ def _mood_phrase(s: str) -> Optional[Intent]:
     return Intent("mood_phrase", {"kind": kind, **fields})
 
 
+def _tracker_phrase(s: str, late: bool = False) -> Optional[Intent]:
+    # Trackers (2026-12-15): "log 40 dollars of gas", "I slept 7 hours", "how
+    # much did I spend on gas this month". Same seam as mood: never by name.
+    # The matcher has no store in hand, so a sentence that only counts when the
+    # tracker exists (marked "check") is taken only on the LATE call, at the
+    # end of _match, unless it says "tracker" itself.
+    try:
+        import jarvis_schedule as S
+        got = S.tracker_phrase_parse(s)
+    except Exception:                                           # noqa: BLE001
+        return None
+    if got is None:
+        return None
+    kind, fields = got
+    early = not fields.get("check") or fields.get("said_tracker")
+    if early == late:
+        return None
+    # An exercise sentence is the workout coach's ("log 5 rounds on the bag",
+    # "log 20 push ups"): the tracker grammar would read it as a new "bag"
+    # tracker because it carries a unit. Unless it says "tracker" itself, the
+    # workout log goes first (test_workout.py pins it).
+    if not late and not fields.get("said_tracker") and _workout_log(s) is not None:
+        return None
+    return Intent("tracker_phrase", {"kind": kind, **fields})
+
+
+def _run_tracker_phrase(intent: Intent, sched, now) -> Optional[Result]:
+    """A tracker sentence, answered privately: its numbers are the owner's own
+    and are never learned. None hands the turn on (a read of a tracker that
+    does not exist, such as "how much did I spend on food" with no food
+    tracker, belongs to the bank-export answer)."""
+    f = dict(intent.f)
+    kind = str(f.pop("kind", ""))
+    try:
+        import jarvis_schedule as S
+        said = S.tracker_phrase_run(sched, kind, f, now=now)
+    except Exception as exc:                                    # noqa: BLE001
+        if f.get("check") and not f.get("said_tracker"):
+            return None     # it was only ever a maybe: let the turn go on
+        return Result(f"That tracker step could not be done ({type(exc).__name__}).",
+                      intent.name)
+    return None if said is None else Result(said, intent.name, private=True)
+
+
 def _run_mood_phrase(intent: Intent) -> Result:
     """The same actions a tap in the app makes, in one short sentence. The
     mood number is never learned as memory and the answer is private."""
@@ -2449,6 +2493,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _list_note(s)
     if got is not None:
         return got
+    # Trackers by chat (2026-12-15): a number logged against a name the owner
+    # chose ("log 40 dollars of gas"), read back with a plain total. Ahead of
+    # the note grammar, so "rename my gas tracker to fuel" and "note down 5
+    # pages of reading" are the tracker's. Whole-sentence matches only.
+    got = _tracker_phrase(s)
+    if got is not None:
+        return got
     # A rename/move is read from the RAW sentence first, so a new title keeps
     # its capital letters ("Home", not the lowercased matching form "home").
     got = _note_rename_move_asking(text)
@@ -3446,6 +3497,14 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # pinned triggers, and after every other matcher - so these can only claim
     # a sentence nothing else owns. See the section above `_model_lab_intent`.
     got = _model_lab_intent(text)
+    if got is not None:
+        return got
+    # --- a tracker sentence that only counts if the tracker exists -----------
+    # ("how much did I spend on gas", "show my gas log", "I spent $40 on gas").
+    # Here, after every other matcher, because the runner hands the turn on
+    # when there is no such tracker - so no earlier door can lose a sentence
+    # to it ("what's in my mood log" stays the notes').
+    got = _tracker_phrase(s, late=True)
     if got is not None:
         return got
     # --- a self setting/capability question naming nothing installed ----------
@@ -43750,6 +43809,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_reminder_move(intent, sched, now, conversation=conversation)
     if n == "mood_phrase":
         return _run_mood_phrase(intent)
+    if n == "tracker_phrase":
+        return _run_tracker_phrase(intent, sched, now)
     if n == "workout_phrase":
         return _run_workout_phrase(intent)
     if n == "workout_log":
