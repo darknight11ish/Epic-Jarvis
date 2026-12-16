@@ -6353,6 +6353,9 @@ A `job`:
                                   both apps say "High priority" / "Low priority" under the item
                                   (2026-12-02; normal says nothing)
  "due_date": "YYYY-MM-DD",        a to-do's due day, only when set; both apps say "Due 7 Dec"
+ "note": "his reviews are honest", a to-do's reason, in the owner's own words, only when set
+                                  (2026-12-15, 21.9); both apps already draw `note` as the
+                                  line under a job
  "snoozed": true,                 a snoozed copy of something that went off (21.9)
  "lock_screen": "Jarvis: a reminder is due.",   the kind's words, never the job's
  "notify": false,                 only for a kind that tells nobody (the standby schedule)
@@ -6907,6 +6910,20 @@ twice on ONE list are one item.
   neither Add nor Clear list is offered.
 - The morning briefing's to-do part counts each named list as one line
   ("Shopping list: 2 items").
+- **A reason on an item** (added 2026-12-15). Any item may keep a short note,
+  the owner's own words for why it is there (up to 300 characters, one line).
+  Said or typed: "add MKBHD to the list of channels I like because his
+  reviews are honest" ("list of X" names the same list as "X list"),
+  "Veritasium is on my channels I like list because ..." (adds the note to an
+  item already there), "why is MKBHD on my channels I like list", "change the
+  note on MKBHD on my channels I like list to ...", "remove the note from MKBHD
+  on my channels I like list". Reading the list shows each note beside its
+  item. In the API: `{"kind": "todo", "text", "list"?, "note"?}` on
+  `POST /api/schedule/add`, and `{"do": "edit", "id", "note": "..."}` on
+  `POST /api/schedule/act` (`""` clears it; 409 on anything but a list item;
+  400 over 300 characters, never cut). The note's words are never written
+  to the audit log, every answer that quotes one is private, and Atlas
+  learns nothing from it.
 
 ### 21.8 The standby schedule - "sleep mode" (added 2026-09-25)
 
