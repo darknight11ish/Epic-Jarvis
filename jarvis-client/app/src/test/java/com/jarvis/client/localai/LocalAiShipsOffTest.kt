@@ -233,11 +233,17 @@ class LocalAiShipsOffTest {
     }
 
     @Test
-    fun noDownloadIsOfferedAnywhere() {
+    fun theOnlyFetchIsFromALinkTheOwnerPastes() {
+        // Until 2026-12-14 this test said "no download is offered anywhere".
+        // The owner's plan for the phone working with the PC off asked for an
+        // in-app model download from a source he picks, with a size and fit
+        // check, so this test now holds the narrower rule: nothing here
+        // fetches a model by itself, and the only fetch lives in the separate
+        // modeldl package (ModelDownloadTest holds what it may send).
         val words = source("LocalAiWords.kt")
-        assertFalse("the screen must not offer a download button", words.contains("Download"))
-        assertTrue(words.contains("Jarvis never downloads a model"))
-        assertFalse(source("LocalAiScreen.kt").contains("Download"))
+        assertFalse("the engine's own words offer no download button", words.contains("Download"))
+        assertTrue(LocalAiWords.BRING_YOUR_OWN.contains("Atlas never fetches a model by itself: only from a link you paste, and only when you tap."))
+        assertFalse(source("LocalAiScreen.kt").contains("ModelDownloadAndroid"))
         assertFalse(source("LocalAiController.kt").contains("Download"))
     }
 

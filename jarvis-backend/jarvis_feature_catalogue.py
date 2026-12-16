@@ -3,7 +3,7 @@
 The owner's feature list, as data: 185 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 ea493bfa01f455a15502ef121e3e0f80625e477a64dfc7cc23215fcf914ac04a); the apps' Features pages read their own
+`features/features.json` (sha256 d97ea5667f75a58c8684e74ec99d9995a932dc086346a2154fd21343cfca9192); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "ea493bfa01f455a15502ef121e3e0f80625e477a64dfc7cc23215fcf914ac04a"
+SOURCE_SHA256 = "d97ea5667f75a58c8684e74ec99d9995a932dc086346a2154fd21343cfca9192"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -1726,12 +1726,12 @@ FEATURES = (
         "id": "undo",
         "group": "The PC itself",
         "title": "Undo",
-        "what": "The changes you can still undo.",
-        "where": "Brain, Work, Undo shelf. On the phone it is the shelf on Jobs and approvals.",
-        "asks": "Undo itself never asks.",
-        "limit": "Some things offer 10 minutes to undo; after that they are gone.",
+        "what": "Put back a change Jarvis made, from under the answer that made it.",
+        "where": "In the Jarvis bar on the desktop and in the chat on the phone, under the answer that changed something: one Undo button for each change that can still be put back.",
+        "asks": "Yes: Undo raises one approval card, and nothing is put back until you say yes there.",
+        "limit": "Only a change that left a receipt and can still be put back. One Undo per change: the button goes once the card is answered.",
         "surface": "both",
-        "covers": ["brain.work.undo", "work-and-attention"],
+        "covers": ["work-and-attention"],
     },
     {
         "id": "past-approvals",
@@ -2181,7 +2181,7 @@ FEATURES = (
         "group": "Safety",
         "title": "A receipt for every change",
         "what": "Every action that changed something leaves a receipt with one Undo for that change.",
-        "where": "No screen of its own: the receipts are routes only - GET /api/receipts for the list and POST /api/receipts/<receipt_id>/undo for Undo. The owner-facing Undo is the button on the action card; the Brain's separate Undo shelf is a different feature.",
+        "where": "In the Jarvis bar on the desktop and in the chat on the phone, under the answer that made the change: its Undo button reads the receipt (GET /api/receipts?ids=) and asks for it to be put back (POST /api/receipts/<receipt_id>/undo). There is no list screen.",
         "asks": "No card to read a receipt; the action's own card has already happened, and Undo uses that receipt.",
         "limit": "Only actions that changed something; a read never makes one, and Undo lasts as long as the receipt's own window.",
         "surface": "both",
