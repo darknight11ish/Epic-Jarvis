@@ -1,1 +1,0 @@
-- **You can reword a standing rule in place (2026-12-15).** "Change rule 2 to keep answers under three sentences" rewords that rule and keeps its number, with the same checks as a new rule, so a rule can still never change what Atlas is allowed to do. "Change that rule back" undoes the newest change.
