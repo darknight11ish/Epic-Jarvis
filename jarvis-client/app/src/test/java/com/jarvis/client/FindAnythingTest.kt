@@ -303,8 +303,10 @@ class FindAnythingTest {
             // draw a card for each.
             // 138 -> 139 (2026-12-12): the Workout coach, `brain.work.workout`,
             // drawn as a card in both apps.
+            // 139 -> 138 (2026-12-13): `brain.work.undo`, the Undo shelf, was
+            // retired; Undo now sits under the answer that made the change.
             "the catalogue must still carry the names at all",
-            139,
+            138,
             MenuCatalog.MENUS.size,
         )
         assertTrue(
