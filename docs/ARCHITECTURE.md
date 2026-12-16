@@ -3097,6 +3097,24 @@ backend routes, in both directions; the rest are listed here only.
   piece into text they can see and edit. Reversible: if the owner wants audio pieces on the PC too,
   the Rust capture would have to return the clip to the page first.
 
+- **Satellite mode is desktop-only** (2026-12-12). Settings, Connection's **Use Atlas on my PC from
+  this computer** (`satellite.rs`) makes a second Windows computer use Atlas on the owner's PC instead
+  of starting a copy of its own. The phone has no such switch because it never hosts Atlas: it is a
+  satellite already, and pairs the same way (a per-device key minted on the PC). The switch lives in
+  the desktop's own settings file and not on the PC, because it describes that one computer, so it is
+  not a registry setting and is not adjustable from the phone or by chat on the PC.
+- **Making a laptop or browser key from Settings is desktop-only** (2026-12-12). Settings, Devices'
+  **Make a key** (`devices-mint.js`, `devices.rs`'s `devices_mint`) asks Windows Hello and then
+  `POST /api/devices/mint`, which the PC answers only for a request from the PC itself; the switch for
+  which ways are allowed (`/api/devices/mint-methods`, the button and PowerShell) works the same way.
+  The phone pairs by QR code and has no such button, because a key that skips the pairing card is right
+  for a person at the PC and never over the network.
+- **Keeping the PC awake is desktop-only** (2026-12-12). Settings, Connection's **When nobody is using
+  this PC** (`keep_awake.rs`) asks Windows not to sleep the PC when idle while Atlas Desktop runs, so the
+  owner's laptop and phone can still reach Atlas. Only the computer that runs Atlas can be kept awake,
+  and the phone never runs it, so the phone has no such choice; on a satellite the choice is greyed out
+  and holds nothing. It is the desktop's own setting, kept in its own settings file.
+
 - **The preferred calendar (2026-12-12) is set and read by chat phrases, with no Settings control in either app yet.** "I prefer my Google calendar", "use the Atlas calendar", "which calendar do I prefer" and "forget my calendar preference" work the same in both apps because chat is shared; the value lives in `calendar-settings.json` (`preferred`) and rides `GET /api/calendar`. A picker in the desktop Settings and the phone's calendar settings plate is a later step (each has source-text pins that need their own change).
 
 - **Quote notifications show on the phone only** (2026-12-12; `jarvis_quotes.py`). The owner asked
