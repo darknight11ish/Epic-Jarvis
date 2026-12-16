@@ -976,6 +976,12 @@ permissions = [
   # Settings window only.
   "allow-get-lock-settings",
   "allow-request-lock-change",
+  # "Quotes" (2026-12-12): the Settings card on /api/quotes. Two reads and one
+  # write to five fixed routes; no card, since a quote changes nothing Atlas can
+  # do. Settings window only.
+  "allow-get-quotes",
+  "allow-get-quote-favorites",
+  "allow-quotes-change",
   # "Hands-free mode" (2026-11-04; JARVIS-API section 191): the one switch, on
   # GET/POST /api/handsfree. Turning it ON raises ONE approval card through the
   # backend - the ordinary `handsfree_enable` card, answered by `/api/approve`

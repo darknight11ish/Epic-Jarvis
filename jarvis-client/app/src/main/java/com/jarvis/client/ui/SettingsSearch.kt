@@ -477,11 +477,13 @@ object SettingsSearch {
             // screen, which is where this phone's per-kind switches really are.
             key = "jarvis-notify", title = "Notifications from Jarvis",
             label = "Android's own notification switches; alarms; reminders; approvals; " +
-                "which kinds this phone shows",
+                "which kinds this phone shows; quotes from your own list and how often",
             quotes = listOf(
                 "Android decides whether this phone shows what Atlas sends from your ",
+                "Change how often",
+                "Clear my list",
             ),
-            source = JUMP + listOf(PLATES + "JarvisNotifyPlate.kt"),
+            source = JUMP + listOf(PLATES + "JarvisNotifyPlate.kt", PLATES + "QuotesPlate.kt"),
         ),
         Row(
             key = "appearance", title = "Appearance",

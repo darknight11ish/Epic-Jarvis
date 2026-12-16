@@ -2518,6 +2518,11 @@ object JarvisRuntime {
             // itself again, and a quiet line counts them. Never a
             // notification: nothing here reaches ApprovalNotifier.
             com.jarvis.client.net.AutoLearn.EVENT -> onMemorySaved(event.data, replayed)
+            // A quote went out (2026-12-12, `jarvis_quotes.py`): the words
+            // travel on the event, because a quote is the one thing the PC
+            // sends for this phone to show and nothing else to read. Never on
+            // a replay - a reconnect must not post yesterday's quote again.
+            com.jarvis.client.net.Quotes.EVENT -> if (!replayed) onQuoteEvent(event.data)
             // A timer, alarm or reminder went off on the PC, or Coming up
             // changed (`{"id", "kind", "state"}` only - a doorbell, never the
             // words). The list on Mind reads itself again; a job that went
@@ -10715,11 +10720,31 @@ object JarvisRuntime {
                     // Started by voice: the session has no chat yet - this
                     // phone names its fresh one, once, so "Move it here" on
                     // the PC carries it on (the chat audit, 2026-09-28).
-                    api.liveWrite(rules.activeBody(chat.conversationIdNow()))
-                    liveRead()
-                    if (beginLiveHere() && awaitLiveListening()) {
-                        voice.sayLine(reply.say)
-                    } else {
+                    val active = api.liveWrite(rules.activeBody(chat.conversationIdNow()))
+                    // The PC answers that write with the session's status, so a
+                    // second round trip to read it is needed only when it did
+                    // not (a field-test speed-up, 2026-12-13).
+                    val fresh = ((active as? ApiResult.Ok)?.value?.takeIf { it.first == 200 }
+                        ?.second?.get("status") as? JsonObject)
+                    if (fresh != null) takeLiveStatus(fresh) else liveRead()
+                    // "I'm listening." is made on the PC WHILE the microphone
+                    // service starts, and played once Live is listening - the
+                    // same order as before, one PC round trip sooner.
+                    val timing = com.jarvis.client.voice.WakeTiming.shared
+                    var listening = false
+                    voice.sayLineAfter(
+                        reply.say,
+                        ready = {
+                            listening = beginLiveHere() && awaitLiveListening()
+                            if (listening) timing.listening(SystemClock.elapsedRealtime())
+                            listening
+                        },
+                        onPlaying = {
+                            timing.line(SystemClock.elapsedRealtime())
+                            timing.summary()?.let { Log.i(com.jarvis.client.voice.WakeTiming.TAG, it) }
+                        },
+                    )
+                    if (!listening) {
                         // Android would not let the microphone service start
                         // (or the microphone stopped): the SPLIT reason goes
                         // to the PC and the notice says the same thing
@@ -13492,6 +13517,108 @@ object JarvisRuntime {
         refreshSkills()
         return said
     }
+
+    // ------------------------------------------------- quote notifications ----
+    // docs/JARVIS-API.md "Quote notifications"; net/Quotes.kt and
+    // ui/screens/QuotesPlate.kt. The PC keeps the list and chooses when; none
+    // of these raise an approval card (a quote changes nothing Atlas can do),
+    // and every write is still held on a stale link (rule 4).
+
+    private val quotesShown = LinkedHashSet<String>()
+
+    private fun onQuoteEvent(data: kotlinx.serialization.json.JsonElement?) {
+        val sent = com.jarvis.client.net.Quotes.sentFrom(data) ?: return
+        val at = ((data as? JsonObject)?.get("at") as? JsonPrimitive)?.content.orEmpty()
+        val fresh = synchronized(quotesShown) {
+            if (quotesShown.size > 200) quotesShown.clear()
+            quotesShown.add(sent.id + "@" + at)
+        }
+        if (!fresh) return
+        val context = appContext ?: return
+        com.jarvis.client.service.QuoteNotifier.post(
+            context, sent, locked = notificationsLocked(settings.security.value),
+        )
+    }
+
+    /** Settings, Quotes, read; null when the PC is unreachable or has no quotes route. */
+    suspend fun quotesView(): com.jarvis.client.net.Quotes.View? =
+        when (val r = api.probe(com.jarvis.client.net.Quotes.PATH)) {
+            is ApiResult.Ok -> com.jarvis.client.net.Quotes.read(r.value)
+            is ApiResult.Failed -> null
+        }
+
+    /** The favourites, as (id, line). */
+    suspend fun quoteFavorites(): List<Pair<String, String>> =
+        when (val r = api.probe(com.jarvis.client.net.Quotes.FAVORITES_PATH)) {
+            is ApiResult.Ok -> com.jarvis.client.net.Quotes.favoritesOf(r.value)
+            is ApiResult.Failed -> emptyList()
+        }
+
+    /**
+     * One write to the quotes routes. Returns (worked, sentence, needsPlan): the
+     * third is true when the PC refused to turn quotes on before a frequency was
+     * chosen, so the plate opens the "how often?" choice.
+     */
+    private suspend fun quotesWrite(path: String, json: String, ok: String): Triple<Boolean, String, Boolean> {
+        actionBlocker()?.let { return Triple(false, it, false) }
+        return when (val r = api.goalsWrite(path, json)) {
+            is ApiResult.Ok -> {
+                val body = r.value.body
+                val worked = r.value.code in 200..299 && body?.get("ok")?.let {
+                    (it as? JsonPrimitive)?.content != "false"
+                } != false
+                Triple(
+                    worked,
+                    com.jarvis.client.net.Quotes.said(body, if (worked) ok else "Not changed."),
+                    com.jarvis.client.net.Quotes.needsPlan(body),
+                )
+            }
+            is ApiResult.Failed -> Triple(false, "Not changed. " + describe(r.error), false)
+        }
+    }
+
+    suspend fun quotesSetPlan(
+        plan: com.jarvis.client.net.Quotes.Plan?,
+        enabled: Boolean?,
+    ): Triple<Boolean, String, Boolean> =
+        quotesWrite(
+            com.jarvis.client.net.Quotes.PLAN_PATH,
+            com.jarvis.client.net.Quotes.planBody(plan, enabled),
+            "Saved.",
+        )
+
+    suspend fun quotesImport(text: String): Pair<Boolean, String> =
+        quotesWrite(
+            com.jarvis.client.net.Quotes.IMPORT_PATH,
+            com.jarvis.client.net.Quotes.importBody(text),
+            "Added.",
+        ).let { it.first to it.second }
+
+    /** Another quote now, from the same no-repeat list. */
+    suspend fun quotesAnother(): Pair<Boolean, String> =
+        quotesWrite(
+            com.jarvis.client.net.Quotes.NEXT_PATH,
+            com.jarvis.client.net.Quotes.NEXT_BODY,
+            "On its way.",
+        ).let { it.first to it.second }
+
+    /** Marks or unmarks a quote as a favourite; null flips the quote sent last. */
+    suspend fun quotesFavorite(id: String?): Pair<Boolean, String> {
+        if (id != null && !com.jarvis.client.net.Quotes.validId(id)) return false to "That quote is gone."
+        return quotesWrite(
+            com.jarvis.client.net.Quotes.FAVORITE_PATH,
+            com.jarvis.client.net.Quotes.favoriteBody(id),
+            com.jarvis.client.net.Quotes.FAVORITED,
+        ).let { it.first to it.second }
+    }
+
+    /** Removes every quote on the owner's own list (the plate asks "are you sure?" first). */
+    suspend fun quotesClear(): Pair<Boolean, String> =
+        quotesWrite(
+            com.jarvis.client.net.Quotes.CLEAR_PATH,
+            com.jarvis.client.net.Quotes.CLEAR_BODY,
+            "Your list is empty now.",
+        ).let { it.first to it.second }
 
     /** The lock list ([com.jarvis.client.net.LockSettings]) as the PC says it, or null when unreadable. */
     suspend fun lockView(): com.jarvis.client.net.LockSettings.View? =

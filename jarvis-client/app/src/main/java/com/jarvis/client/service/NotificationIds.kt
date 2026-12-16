@@ -67,6 +67,10 @@ object NotificationIds {
     // against `/api/schedule` and a job is not in it.
     const val JOB_DONE = 0x3205
 
+    // A quote from the owner's own list (2026-12-12, jarvis_quotes.py). One
+    // notice that each new quote replaces, so a missed one never piles up.
+    const val QUOTE = 0x3206
+
     // Approvals: one summary line, then one number per waiting card from FIRST up.
     const val APPROVAL_SUMMARY = 0x4AFF
     const val APPROVAL_FIRST = 0x4B00
@@ -92,6 +96,7 @@ object NotificationIds {
         "WAKE_RESUME" to WAKE_RESUME,
         "CALL_RECORD_WAITING" to CALL_RECORD_WAITING,
         "JOB_DONE" to JOB_DONE,
+        "QUOTE" to QUOTE,
         "APPROVAL_SUMMARY" to APPROVAL_SUMMARY,
         "APPROVAL_FIRST" to APPROVAL_FIRST,
     )
