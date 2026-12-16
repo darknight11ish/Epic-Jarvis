@@ -762,6 +762,7 @@ import { loadModelsCache, saveModelsCache } from "./models-cache.js";
 // `model-advisor.js` holds the words and the reading, so they can be proved
 // without a browser; this window draws them.
 import * as Advisor from "./model-advisor.js";
+import * as BenchChoices from "./bench-choices.js";
 import { applyPreset } from "./focus-presets-bridge.js";
 // The one budget every window sends its commands with. The advisor passes its
 // own per-action size (see model-advisor.js BUDGETS_MS) - one command, four very
@@ -3015,6 +3016,85 @@ function renderMeasured() {
   if (card.note) dom.measured.append(el("p", "note", card.note));
   if (card.readAt) dom.measured.append(el("p", "note", `Read at ${card.readAt}.`));
   dom.measured.append(el("p", "note", card.source));
+}
+
+/**
+ * The benchmark choices box (2026-12-16; the owner: "Add to the PR now"): pick
+ * which suites to run and at which sizes, and the box puts ONE chat sentence
+ * in the chat box for the owner to read and send. It sends nothing and starts
+ * nothing; the PC's chat door checks every size when the sentence is sent, so
+ * one run at a time and no run while Atlas is answering still hold. Drawn
+ * once: the picks are the owner's, and a data refresh must not reset them.
+ */
+const benchPick = { ...BenchChoices.DEFAULTS, suites: [...BenchChoices.DEFAULTS.suites] };
+
+function renderBenchChoices() {
+  const host = $("bench-choices");
+  if (!host) return;
+  host.replaceChildren();
+  host.append(el("h3", "subhead", "Benchmark choices"));
+  host.append(el("p", "note",
+    "Pick what to measure. This puts the request in the chat box for you to read and " +
+    "send; nothing runs until you send it, and Atlas checks every size against this PC."));
+  const suites = el("div", "bench-suites");
+  for (const suite of BenchChoices.SUITES) {
+    const label = el("label", "lbl check");
+    const box = el("input");
+    box.type = "checkbox";
+    box.checked = benchPick.suites.includes(suite.id);
+    box.addEventListener("change", () => {
+      benchPick.suites = BenchChoices.SUITES.map((x) => x.id).filter((id) =>
+        id === suite.id ? box.checked : benchPick.suites.includes(id));
+      sync();
+    });
+    label.append(box, ` ${suite.label}`);
+    suites.append(label);
+  }
+  host.append(suites);
+  const dials = el("div", "bench-dials");
+  host.append(dials);
+  const speedOnly = [];
+  const select = (title, key, values, words, speed) => {
+    const label = el("label", "lbl");
+    label.append(el("span", "", title));
+    const sel = el("select", "field");
+    for (const v of values) {
+      const opt = el("option", "", words(v));
+      opt.value = String(v);
+      opt.selected = v === benchPick[key];
+      sel.append(opt);
+    }
+    sel.addEventListener("change", () => { benchPick[key] = Number(sel.value); sync(); });
+    label.append(sel);
+    if (speed) speedOnly.push(sel);
+    dials.append(label);
+  };
+  select("Window size", "num_ctx", BenchChoices.NUM_CTX,
+    (v) => BenchChoices.sizeLabel(v), false);
+  select("Prompt length (Speed)", "prefill_tokens", BenchChoices.PREFILL_TOKENS,
+    (v) => BenchChoices.sizeLabel(v), true);
+  select("Answer length (Speed)", "num_predict", BenchChoices.NUM_PREDICT,
+    (v) => BenchChoices.sizeLabel(v), true);
+  select("Repeats (Speed)", "repeats", BenchChoices.REPEATS, (v) => String(v), true);
+  const said = el("p", "note bench-sentence");
+  const put = button("Put in the chat box", async () => {
+    const text = BenchChoices.benchSentence(benchPick);
+    if (!text) return;
+    try {
+      await invoke("brain_bench_in_chat", { text });
+    } catch (error) {
+      toast(errorText(error), "bad");
+    }
+  });
+  host.append(said, put);
+  function sync() {
+    const text = BenchChoices.benchSentence(benchPick);
+    said.textContent = text ? `Atlas will be asked: "${text}"` : "Pick at least one suite.";
+    put.disabled = !text;
+    const speed = benchPick.suites.includes("speed");
+    for (const sel of speedOnly) sel.disabled = !speed;
+  }
+  sync();
 }
 
 /**
@@ -5873,6 +5953,7 @@ function setupDeepAsk() {
   });
 }
 setupDeepAsk();
+renderBenchChoices();
 
 /* ==========================================================================
    History - chat history on the PC (JARVIS-API.md section 18). Its own tab,

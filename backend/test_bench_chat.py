@@ -245,6 +245,132 @@ def t_the_asking_turn_does_not_refuse_itself():
             sys.modules["jarvis_power"] = had
 
 
+def t_the_owner_can_name_the_benchmark_choices_in_chat():
+    # 2026-12-16, the owner: "Add to the PR now" - narrower runs from chat.
+    cases = {
+        "run only the coding suite": ("bench_suites", {"suites": ["coding"]}),
+        "run the speed and tool-calling suites":
+            ("bench_suites", {"suites": ["speed", "tool_calling"]}),
+        "speed test at 32k with 5 repeats":
+            ("bench_run", {"num_ctx": 32768, "repeats": 5}),
+        "benchmark the coding model with a 40k prompt":
+            ("bench_run", {"target": "coding", "prefill_tokens": 40960}),
+        "run the coding, general and vision suites at 16k":
+            ("bench_suites", {"suites": ["coding", "general", "vision_ocr"],
+                              "num_ctx": 16384}),
+        "run the benchmark suites with 3 repeats and 128-token answers":
+            ("bench_suites", {"repeats": 3, "num_predict": 128}),
+    }
+    for said, (intent, want) in cases.items():
+        m = Q.match(said)
+        got = dict(m.f or {}) if m is not None else {}
+        check(f"{said!r} is {intent} with {want}",
+              m is not None and m.name == intent
+              and all(got.get(k) == v for k, v in want.items()), (m and m.name, got))
+    for said in ("run a benchmark", "start the benchmark suites", "run the coding benchmark",
+                 "benchmark the coding model"):
+        m = Q.match(said)
+        check(f"{said!r} keeps its old meaning, with no choices added",
+              m is not None and not any(k in (m.f or {}) for k in
+                                        ("suites", "num_ctx", "repeats", "prefill_tokens")),
+              m and (m.name, m.f))
+    for said in ("run the unit tests at 8k", "what is the best benchmark for coding",
+                 "run the benchmark suites for my cousin"):
+        check(f"{said!r} is not read as benchmark choices", Q.bench_options(said) is None,
+              Q.bench_options(said))
+
+
+def t_the_choices_reach_the_runner_and_moved_sizes_are_said():
+    old_model, old_start, old_suites = Q._model_record, B.start, B.start_suites
+    old_dir, old_path = Q._awareness_dir, Q._bench_state_path
+    seen = {}
+    try:
+        Q._model_record = lambda: "qwen3.5:9b"
+        Q._awareness_dir = lambda: str(_TMP)
+        Q._bench_state_path = lambda: str(_TMP / "bench-run.json")
+
+        def fake_suites(body, **kw):
+            seen["suites"] = dict(body)
+            return 200, {"ok": True, "run_id": "r2",
+                         "notes": ["a 40,000-token window is not on the measured "
+                                   "ladder: using 32,768"]}
+        B.start_suites = fake_suites
+        r = Q._run_bench_suites({"suites": ["coding", "tool_calling"], "num_ctx": 40000,
+                                 "repeats": 5})
+        body = seen.get("suites") or {}
+        check("the chosen suites, window and repeats are sent to the suite runner",
+              body.get("suites") == ["coding", "tool_calling"]
+              and body.get("num_ctx") == 40000 and body.get("repeats") == 5, body)
+        check("... with the same consent as before",
+              body.get("confirm", {}).get("may_evict") is True and body.get("mode") == "owner")
+        check("the answer names the suites and says where a size moved",
+              "coding and tool-calling suites" in r.reply and "32,768" in r.reply,
+              r.reply[:300])
+
+        def fake_start(body, **kw):
+            seen["run"] = dict(body)
+            return 200, {"ok": True, "run_id": "r3",
+                         "notes": ["prefill depth 40960 is not one of the measured "
+                                   "depths: using 32768"]}
+        B.start = fake_start
+        r2 = Q._run_bench_run({"num_ctx": 49152, "prefill_tokens": 40960, "repeats": 5})
+        body2 = seen.get("run") or {}
+        check("a speed test sends its window, prompt length and repeats",
+              body2.get("num_ctx") == 49152 and body2.get("prefill_tokens") == 40960
+              and body2.get("repeats") == 5, body2)
+        check("... and says where the prompt length moved", "32768" in r2.reply, r2.reply)
+    finally:
+        Q._model_record, B.start, B.start_suites = old_model, old_start, old_suites
+        Q._awareness_dir, Q._bench_state_path = old_dir, old_path
+
+
+def t_the_apps_choice_sentences_read_back_as_the_same_choices():
+    # contract/bench-choices.json: the sentence each app builds from its
+    # benchmark choices box, and what this PC must read from it.
+    doc = json.loads((HERE.parent / "contract" / "bench-choices.json").read_text(encoding="utf-8"))
+    for case in doc["cases"]:
+        got = Q.bench_options(case["sentence"])
+        if got is not None:
+            got.pop("kind", None)
+        check(f"{case['sentence']!r} reads back as the box's choices",
+              got == case["parsed"], got)
+        m = Q.match(case["sentence"])
+        check(f"... and {case['sentence']!r} starts the suite runner",
+              m is not None and m.name == "bench_suites", m and m.name)
+    check("the box offers only sizes the PC measures",
+          set(doc["num_ctx"]) - {0} <= set(B.CTX_LADDER)
+          and set(doc["prefill_tokens"]) <= set(B.PREFILL_CHOICES)
+          and set(doc["num_predict"]) <= set(B.NUM_PREDICT_CHOICES)
+          and min(doc["repeats"]) >= B.REPEATS_MIN and max(doc["repeats"]) <= B.REPEATS_MAX)
+    check("the box's suites are the PC's suites",
+          [x["id"] for x in doc["suites"]] == list(B.SUITE_KEYS))
+
+
+def t_atlas_describes_the_choices_it_really_reads():
+    # The help answer and the feature guide name example sentences; each one
+    # must really be read as choices, and both name the Benchmark choices box.
+    import jarvis_feature_guide as G
+    how = Q._run_bench_how().reply
+    guide = G.SELF_FACTS["model_benchmarks"]["sentence"]
+    for said in ("run only the coding suite", "run the speed and tool-calling suites",
+                 "speed test at 32k with 5 repeats"):
+        check(f"the help names {said!r}", said in how, how)
+        check(f"... and {said!r} is really read as choices",
+              Q.bench_options(said) is not None, Q.bench_options(said))
+    check("the help names the Benchmark choices box and where it is",
+          "Benchmark choices" in how and "Brain, Model, Measured results" in how, how)
+    check("the help says the box only fills the chat box",
+          "puts the request in the chat box for you to send" in how, how)
+    check("the help says the speed test times long conversations",
+          "long conversations" in how, how)
+    speed = next(s for s in B.SUITES if s["id"] == "speed")
+    check("the speed suite's own words name the long conversations",
+          "longer conversations" in speed["words"] and "fresh prompt" in speed["words"],
+          speed["words"])
+    check("the feature guide names the same choices",
+          "run only the coding suite" in guide and "Benchmark choices" in guide, guide)
+
+
 def main() -> int:
     home = os.environ.get("OPENJARVIS_HOME") or ""
     try:
