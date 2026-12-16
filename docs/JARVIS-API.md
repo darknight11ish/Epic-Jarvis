@@ -9615,7 +9615,7 @@ changes. One boolean in `manner.json` (`pick_up`, on by default), in the same
   `jarvis-desktop/tests/hud-history.mjs` and the phone's `PickUpTest` prove
   which chat is offered.
 
-### 27.11 Personal touches: "Learn from my corrections" (added 2026-12-12)
+### 27.11 Personal touches: "Adjust my wording when I correct it" (added 2026-12-12)
 
 The fourth personal touch, from the same "All of the above", with the owner's
 own limits: "wording only, tells you once, with Undo". One boolean in
@@ -9645,8 +9645,8 @@ own limits: "wording only, tells you once, with Undo". One boolean in
   Settings on the desktop (section 27.7).
 - **Changing it**: Settings -> How Atlas talks on both apps
   (`#mn-learn-corrections` on the desktop, the PC's `touches` list on the
-  phone); by chat or by voice in Live: "turn off learning from my corrections"
-  / "turn on learn from my corrections" (`BoolSetting("learn_corrections")`).
+  phone); by chat or by voice in Live: "turn off adjusting my wording"
+  / "turn on adjust my wording" (`BoolSetting("learn_corrections")`).
 - **Not measured**: whether the 8B model on the PC really gives the shorter
   (or plainer) answer when asked. `backend/test_learn_corrections.py` proves
   which words count, the one-step move, the switch, the line said once, undo

@@ -16,7 +16,7 @@ WHAT THIS PROVES, without the owner's PC:
   3. The turn: never a first question, a crisis turn or a temporary chat; the
      redo note reaches the model; the line saying what changed is the last
      line of the answer, once; "undo" in the same chat puts the dial back.
-  4. The doors: "turn off learning from my corrections" typed and in Live.
+  4. The doors: "turn off adjusting my wording" typed and in Live.
 
 WHAT IT DOES NOT PROVE: whether the 8B model really gives a shorter answer
 when asked. That is a field test on the owner's PC.
@@ -105,7 +105,7 @@ def t_the_switch():
     check("on by default", M.touch_enabled("learn_corrections") is True)
     rows = [t for t in M.view().get("touches", []) if t.get("id") == "learn_corrections"]
     check("GET /api/manner lists it", len(rows) == 1
-          and rows[0]["title"] == "Learn from my corrections", rows)
+          and rows[0]["title"] == "Adjust my wording when I correct it", rows)
     M.handle_set({"learn_corrections": False})
     before = M.dials()
     check("off, nothing is learned and the dials are untouched",
@@ -201,19 +201,19 @@ def turn(text, live):
 
 def t_chat_and_live():
     M.handle_set({"learn_corrections": True})
-    typed = turn("turn off learning from my corrections", False)
-    check("typed: 'turn off learning from my corrections' is understood",
+    typed = turn("turn off adjusting my wording", False)
+    check("typed: 'turn off adjusting my wording' is understood",
           typed is not None and M.touch_enabled("learn_corrections") is False,
           None if typed is None else typed.reply)
     M.handle_set({"learn_corrections": True})
-    live = turn("turn off learning from my corrections", True)
+    live = turn("turn off adjusting my wording", True)
     check("Live: the same words turn it off too",
           live is not None and M.touch_enabled("learn_corrections") is False,
           None if live is None else live.reply)
     check("...and both doors say the same sentence",
           typed is not None and live is not None and typed.reply == live.reply)
-    on = turn("turn on learn from my corrections", False)
-    check("'turn on learn from my corrections' turns it back on",
+    on = turn("turn on adjust my wording", False)
+    check("'turn on adjust my wording' turns it back on",
           on is not None and M.touch_enabled("learn_corrections") is True,
           None if on is None else on.reply)
 

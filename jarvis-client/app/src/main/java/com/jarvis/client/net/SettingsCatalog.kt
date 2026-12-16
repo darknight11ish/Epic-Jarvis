@@ -58,7 +58,7 @@ object SettingsCatalog {
         Row("mn-match-style", "match_style", "desktop", "manner", 12, "Match my style", "", null, "mn-match-style-detail", true, true, null, null),
         Row("mn-read-moment", "read_moment", "desktop", "manner", 13, "Read the moment", "", null, "mn-read-moment-detail", true, true, null, null),
         Row("mn-pick-up", "pick_up", "desktop", "manner", 14, "Offer to pick up where we left off", "", null, "mn-pick-up-detail", true, true, null, null),
-        Row("mn-learn-corrections", "learn_corrections", "desktop", "manner", 15, "Learn from my corrections", "", null, "mn-learn-corrections-detail", true, true, null, null),
+        Row("mn-learn-corrections", "learn_corrections", "desktop", "manner", 15, "Adjust my wording when I correct it", "", null, "mn-learn-corrections-detail", true, true, null, null),
         Row("mn-follow-through", "follow_through", "desktop", "manner", 16, "Ask how things went", "", null, "mn-follow-through-detail", true, true, null, null),
         Row("coach-enabled", "prompt_coach", "desktop", "prompt-coach", 17, "Prompt coach", "", "coach-enabled-label", "coach-enabled-detail", true, true, null, null),
         Row("br-senders", "briefing_senders", "desktop", "briefing-settings", 18, "Show who new emails are from", "The briefing lists who your newest unread emails are from (up to 5), next to how many there are. Off: the number only. Turning it on shows you an approval card first; turning it off happens at once.", null, "", false, true, null, null),

@@ -181,7 +181,7 @@ await check("the fixture says how many rows there are, and it is 43 desktop togg
   // "Match my style" (2026-12-12) is bare: 28 to 29, 36 to 37.
   // "Read the moment" (the same day) is bare: 29 to 30, 37 to 38.
   // "Offer to pick up where we left off" (the same day) is bare: 30 to 31, 38 to 39.
-  // "Learn from my corrections" (the same day) is bare: 31 to 32, 39 to 40.
+  // "Adjust my wording when I correct it" (the same day) is bare: 31 to 32, 39 to 40.
   // "Ask how things went" (the same day) is bare too: 32 to 33, 40 to 41.
   // "Keep the progress box on screen when nothing is running" and "Show the
   // model servers' windows" (2026-12-14) are both bare: 33 to 35, 41 to 43.

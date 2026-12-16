@@ -338,7 +338,7 @@ export const ROWS = [
     "row_id": null,
     "label_span": null,
     "detail_span": "mn-learn-corrections-detail",
-    "label": "Learn from my corrections",
+    "label": "Adjust my wording when I correct it",
     "detail": "",
     "fallback": true,
     "checked": false,

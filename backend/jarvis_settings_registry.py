@@ -2324,7 +2324,7 @@ SETTINGS_ROWS: tuple = (
         "",
         "",
         "mn-learn-corrections-detail",
-        'Learn from my corrections',
+        'Adjust my wording when I correct it',
         '',
         15,
         "manner",
@@ -3160,12 +3160,13 @@ BOOL_SETTINGS: tuple = (
                 "picking up where I left off", "pick up where I left off",
                 "the offer to pick up my last chat", "offering my last chat"),
                "manner", set_pick_up),
-    # "Learn from my corrections" (settings.html id="mn-learn-corrections",
+    # "Adjust my wording when I correct it" (settings.html id="mn-learn-corrections",
     # 2026-12-12): "too long" moves a wording dial and says so once. No card.
     BoolSetting("learn_corrections",
-               ("learning from my corrections", "learn from my corrections",
-                "learning from corrections", "learn from corrections",
-                "the learn from corrections switch"),
+               ("adjusting my wording when I correct it",
+                "adjust my wording when I correct it",
+                "adjusting my wording", "adjust my wording",
+                "the adjust my wording switch"),
                "manner", set_learn_corrections),
     # "Ask how things went" (settings.html id="mn-follow-through", 2026-12-12):
     # one gentle "how did it go?" after something the owner mentioned. No card.

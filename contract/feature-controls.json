@@ -10336,16 +10336,16 @@
     {
       "key": "learn_corrections",
       "names": [
-        "learning from my corrections",
-        "learn from my corrections",
-        "learning from corrections",
-        "learn from corrections",
-        "the learn from corrections switch"
+        "adjusting my wording when I correct it",
+        "adjust my wording when I correct it",
+        "adjusting my wording",
+        "adjust my wording",
+        "the adjust my wording switch"
       ],
       "section": "manner",
       "desktop_row": "mn-learn-corrections",
-      "turn_on": "turn on learning from my corrections",
-      "turn_off": "turn off learning from my corrections",
+      "turn_on": "turn on adjusting my wording when I correct it",
+      "turn_off": "turn off adjusting my wording",
       "resolved": true,
       "status": "enforced",
       "owner": "none-needed",
@@ -11133,7 +11133,7 @@
     },
     {
       "id": "mn-learn-corrections",
-      "label": "Learn from my corrections",
+      "label": "Adjust my wording when I correct it",
       "section": "manner",
       "owner": "desktop",
       "phone_key": null,

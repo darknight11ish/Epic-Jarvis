@@ -96,7 +96,7 @@ SETTINGS_HTML = REPO / "jarvis-desktop" / "src" / "settings.html"
 #: - the phone's own hands-free row is the Android lane's separate change.
 # 35 since 2026-12-03: "Hide Atlas from screen capture", one more bare toggle.
 # 36 since 2026-12-04: "Floating progress box", one more bare toggle.
-EXPECTED_ROWS = 43  # 43 with the two 2026-12-14 bare toggles; 41 with "Ask how things went" (mn-follow-through); 40 with "Learn from my corrections" (mn-learn-corrections); 39 with "Offer to pick up where we left off" (mn-pick-up); 37 since "Match my style" (mn-match-style) joined, 38 with "Read the moment" (mn-read-moment), 2026-12-12
+EXPECTED_ROWS = 43  # 43 with the two 2026-12-14 bare toggles; 41 with "Ask how things went" (mn-follow-through); 40 with "Adjust my wording when I correct it" (mn-learn-corrections); 39 with "Offer to pick up where we left off" (mn-pick-up); 37 since "Match my style" (mn-match-style) joined, 38 with "Read the moment" (mn-read-moment), 2026-12-12
 
 #: The rows that are not settings switches, with the reason. These are in
 #: SETTINGS_ROWS (so the page and the table still agree) but carry

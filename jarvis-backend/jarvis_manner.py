@@ -149,7 +149,7 @@ TOUCHES = {
     # "undo" puts it back. Wording only: never a rule, a card or a memory.
     "learn_corrections": {
         "default": True,
-        "title": "Learn from my corrections",
+        "title": "Adjust my wording when I correct it",
         "detail": ("Say an answer was too long, too short, too formal or too jokey, "
                    "and Atlas adjusts its wording from then on and tells you once. "
                    "Say \"undo\" to put it back. On by default."),
