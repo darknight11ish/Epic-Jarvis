@@ -665,6 +665,11 @@ fn main() {
             // raises an approval card and nothing locks without a person's yes.
             "get_lock_settings",
             "request_lock_change",
+            // Quote notifications (2026-12-12; jarvis_quotes.py, /api/quotes):
+            // two reads and ONE write to five fixed routes. Settings only, cardless.
+            "get_quotes",
+            "get_quote_favorites",
+            "quotes_change",
             // The auto Wi-Fi reconnect (2026-11-08; JARVIS-API section 204,
             // backend/jarvis_wifi.py). Settings only: the switch, the PC's own
             // sentence and its last result. PC-only by the backend's own rule;
