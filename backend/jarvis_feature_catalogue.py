@@ -3,7 +3,7 @@
 The owner's feature list, as data: 187 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 e81f5d411261cf03c0e66e2dfe82d33cd7e1ed573c6ab748eddec13670ee880a); the apps' Features pages read their own
+`features/features.json` (sha256 87ab1e7e0271dde22c1df816519e6a7a685f5977e28418ab91f3f0f38c14e7d8); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "e81f5d411261cf03c0e66e2dfe82d33cd7e1ed573c6ab748eddec13670ee880a"
+SOURCE_SHA256 = "87ab1e7e0271dde22c1df816519e6a7a685f5977e28418ab91f3f0f38c14e7d8"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -1495,7 +1495,7 @@ FEATURES = (
         "group": "The PC itself",
         "title": "Models",
         "what": "The models Jarvis can use - switch the everyday one, install another by name, roll back, and on the PC check Hugging Face for newer ones that fit your graphics cards.",
-        "where": "Brain, Model, Models. The \"Check for new models\" button is at the bottom of that list, with the candidates it finds, their benchmark, and the preset changes it suggests. On the phone, Brain, Models. The Model tab also holds Compute and Skills.",
+        "where": "Brain, Model, Models. The \"Check for new models\" button is at the bottom of that list, with the candidates it finds, their benchmark, and the preset changes it suggests. On the phone, Brain, Models, and the Preset suggestions plate below Measured results, which asks for the preset changes, takes your opinion and measures a model you name. The Model tab also holds Compute and Skills.",
         "asks": "A model already installed that you pick in either app's own model list switches at once, with no card - the model it replaced is one line above it. Installing or downloading still raises one approval card, and nothing downloads until you approve it. A check raises no card and downloads nothing; benchmarking measures this PC and changes nothing; the preset advice is applied only through the PC's own preset control (a local preset picked there switches at once).",
         "limit": "On the PC the check shows a short list the PC chose from what fits your graphics cards - not a searchable catalogue, and nothing in it is called better until it has been measured on this PC. The phone still has no list at all: you type the model's name by hand, the same as at a terminal.",
         "surface": "both",
@@ -1835,11 +1835,10 @@ FEATURES = (
         "group": "The PC itself",
         "title": "File history",
         "what": "Jarvis keeps a copy of a file before it changes one, so you can see exactly what changed and put a version back.",
-        "where": "Brain -> Projects -> File history. Show the difference draws the change in the module's own bounded diff; Put this version back asks first.",
-        "asks": "Showing a difference asks nothing. A restore raises ONE card in the Jarvis bar; a denied or timed-out card changes nothing. The whole drawer hides while App lock or Hide memory lists and chat history is on.",
-        "limit": "This PC only: the copies are files on this PC, and a phone has no page for them.",
-        "surface": "desktop",
-        "surface_reason": "The copies are files on this PC, and a phone has no page for them (the row's own limit).",
+        "where": "Brain -> Projects -> File history, in both apps. Show the difference draws the change in the module's own bounded diff; Put this version back asks first.",
+        "asks": "Showing a difference asks nothing. A restore raises ONE approval card, whichever app asked; a denied or timed-out card changes nothing. The whole list hides while App lock or Hide memory lists and chat history is on.",
+        "limit": "The copies themselves stay on the PC; since 2026-12-12 (the owner's ruling) the phone shows the list and the difference and can ask for a restore.",
+        "surface": "both",
         "aliases": ["file history", "version history", "keep a copy of a file before it changes one, so you can see exactly what changed and put a version back"],
         "covers": ["guardian_history"],
     },

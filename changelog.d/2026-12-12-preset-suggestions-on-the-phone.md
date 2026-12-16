@@ -1,0 +1,1 @@
+- **Preset suggestions on the phone:** the phone's Brain screen can now ask your PC which preset changes its measurements support, take your opinion on them, and measure a model your PC already has. Applying a preset still asks first, and checking Hugging Face for new models stays on the PC.

@@ -525,14 +525,13 @@ MENUS: tuple = (
                           "hands-free settings", "the hands-free page")),
     # "Searchable recordings and videos" (F5 S2, 2026-10-19; JARVIS-API
     # section 149): the desktop's Settings card holding the disclosure, the
-    # switch, the stored counts and the one Delete. The phone has NO card yet
-    # (OpenPlace answers "only in Jarvis on your PC"), so this menu is
-    # desktop-only exactly like the first-run card and the HUD window - the
-    # phone's MenuVisibilityTest/FindAnythingTest must not treat it as a phone
-    # menu it cannot reach.
+    # switch, the stored counts and the one Delete. Since 2026-12-12 the phone
+    # shows the same state, counts and disclosure READ-ONLY inside its Folders
+    # row (MediaIndexPlate.kt) - the PC refuses a phone's POST, so the switch
+    # is spoken in chat and Delete stays on the PC - so this is a menu of both.
     _m("settings.media-index", "Searchable recordings and videos",
        "Keep readable words from the recordings and videos in your listed "
-       "folders, so you can search them - until you delete them.", (DESKTOP,),
+       "folders, so you can search them - until you delete them.",
        names=("searchable recordings", "searchable recordings and videos",
               "the recording index", "the media index")),
     # "Limits and frequency" (2026-10-08): the numbers the owner can change,

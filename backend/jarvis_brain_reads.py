@@ -39,8 +39,10 @@ The owner's choice of 2026-09-28 (docs/RESEARCH-AUDIT-2026-09-28.md section
         jarvis_file_guardian.diff_versions() already works out. They READ the
         store only - no restore, no write, no file contents and no blob bytes
         beyond the diff itself, which the module already bounds to
-        MAX_DIFF_BYTES. A request from another device is refused BEFORE
-        anything is read. Since 2026-10-20 (Q1) these two routes also accept
+        MAX_DIFF_BYTES. Since 2026-12-12 the owner's paired phone may read
+        them too (the owner's ruling: file history on the phone, replacing
+        the 2026-10-18 this-PC-only rule); the token and origin checks still
+        come first. Since 2026-10-20 (Q1) these two routes also accept
         `?app_locked=1` / `?hide_memory_lists=1`: when either is set - or the
         trusted live state says locked - the answer is the honest withheld
         marker with an empty page/diff, and the journal or the difference is
@@ -57,8 +59,9 @@ The owner's choice of 2026-09-28 (docs/RESEARCH-AUDIT-2026-09-28.md section
         restore), refuses a link, a path outside the allowed folders or a
         version no longer in the store, and changes nothing when the card is
         denied, times out or cannot be raised. It is POST-only (there is no
-        GET form) and a request from another device is refused BEFORE the
-        request body is read.
+        GET form). Since 2026-12-12 the paired phone may ask too: the same
+        card is raised either way, and nothing is put back until a person
+        answers it.
 
     GET /api/people/dossier?name=<the owner's own word for them>
         (2026-10-18, LM-4; JARVIS-API section 143) "Who is this, before I meet
@@ -199,12 +202,8 @@ MAX_BODY_BYTES = 16 * 1024
 
 #: The two POSTs this module answers: the Today board's said-I'd-do switch
 #: (GTD-2; no PC-only rule) and the guardian's one WRITE route (a restore,
-#: this PC only, behind the EXISTING undo_action card).
+#: behind the EXISTING undo_action card; from the phone too since 2026-12-12).
 POST_PATHS = (COCKPIT_PATH, GUARDIAN_RESTORE_PATH)
-
-NOT_THIS_PC = ("The file guardian's history is on this PC, so a request from another "
-               "device is refused before anything is read.")
-
 
 def _from_this_pc(peer, local) -> bool:
     """Is this request from this PC? Fails CLOSED: no helper, no answer.
@@ -491,8 +490,6 @@ def handle_post(path: str, body, *, peer=None, local=None, gate=None) -> tuple:
             return 500, {"ok": False, "error": type(exc).__name__}
     if path != GUARDIAN_RESTORE_PATH:
         return 404, {"error": "no such route"}
-    if not _from_this_pc(peer, local):
-        return 403, _restore_refusal("not_this_pc", NOT_THIS_PC)
     try:
         import jarvis_file_guardian as engine
     except Exception:
@@ -562,8 +559,8 @@ def handle_get(path: str, query: str = "", *, peer=None, local=None) -> tuple:
     """(http status, reply) for one of PATHS. Never raises.
 
     `peer` and `local` are the request's own socket addresses, handed in by
-    `install()`; the guardian history and the selection read use them to
-    refuse another device BEFORE they read anything. A direct in-process call
+    `install()`; the dossier and the selection read use them to refuse
+    another device BEFORE they read anything. A direct in-process call
     omits them (there is no network request to place), and
     `jarvis_owner_check.from_this_pc` answers for a request with no peer the
     way it always has.
@@ -612,8 +609,7 @@ def handle_get(path: str, query: str = "", *, peer=None, local=None) -> tuple:
                 "was returned.")
         return 200, dict(answer)          # the module's own answer, unchanged
     if path in (GUARDIAN_SNAPSHOTS_PATH, GUARDIAN_DIFF_PATH):
-        if not _from_this_pc(peer, local):
-            return 403, _guardian_refusal("not_this_pc", NOT_THIS_PC, path)
+        # The owner's paired phone may read the history too (2026-12-12).
         try:
             import jarvis_file_guardian as engine
         except Exception:
@@ -821,11 +817,9 @@ def install(handler_cls, *, origin_ok, token_ok, read_body=None) -> str:
         if not _allowed(self):
             return None
         peer, local = _peer_local(self)
-        # The restore is THIS PC's only, refused BEFORE its body is read:
-        # another device is refused having sent at most its headers. The Today
-        # board asks no such question (GTD-2).
-        if route == GUARDIAN_RESTORE_PATH and not _from_this_pc(peer, local):
-            return self._send(403, _restore_refusal("not_this_pc", NOT_THIS_PC))
+        # Neither POST is this PC's only: the Today board never was (GTD-2),
+        # and the restore may be asked from the paired phone since 2026-12-12
+        # - it still raises the undo_action card and waits for a person.
         if read_body is None:
             if route == COCKPIT_PATH:
                 return self._send(501, {"ok": False, "error": UPDATE})
