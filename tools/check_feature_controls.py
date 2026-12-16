@@ -780,8 +780,12 @@ def main(argv=None):
     # ONE Command-Only row - the owner's own style and settings, saved from a
     # Brain card or a chat sentence, with no switch. 104 + 1 -> 105
     # Command-Only, 184 + 1 -> 185 features. Measured, not chosen.
+    # 2026-12-13 (routines you say once): its row joined as Switchable/
+    # Adjustable - one switch, "Run routines by name", on a Routines card on
+    # both apps and changed by asking. 48 + 1 -> 49 Switchable; 186 features.
+    # Measured, not chosen.
     expected_label_counts = {
-        LAB_SWITCH: 48, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 18,
+        LAB_SWITCH: 49, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 18,
         LAB_COMMAND: 105, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,

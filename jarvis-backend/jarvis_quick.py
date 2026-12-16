@@ -949,6 +949,166 @@ def _run_timeline_phrase(intent: Intent) -> Result:
                       intent.name)
 
 
+# --- routines you say once (2026-12-13, jarvis_routines.py) ----------------
+# "When I say movie night, turn on quiet hours, then set a timer for two
+# hours" saves the owner's own sentences under a name; saying the name later
+# runs each one through `_answer_one`, exactly as if typed, so every step keeps
+# its own card and undo. Whole sentences only, and a name that already means
+# something here is refused when it is saved, so a routine never shadows a
+# command that existed first.
+_RT_SAVE = (
+    re.compile(r"when\s+i\s+say\s+[\"']?(?P<name>[a-z0-9' -]{3,40}?)[\"']?\s*[,:]\s*"
+               r"(?:please\s+)?(?:(?:you\s+)?(?:should\s+)?(?:do|run)\s*:?\s+)?(?P<steps>.{3,})"),
+    re.compile(r"(?:make|create|save|set\s+up|add)\s+(?:me\s+)?(?:a\s+)?(?:new\s+)?routine\s+"
+               r"(?:called|named)\s+[\"']?(?P<name>[a-z0-9' -]{3,40}?)[\"']?\s*"
+               r"(?::|,|\s+that|\s+which|\s+to)\s+(?P<steps>.{3,})"),
+)
+_RT_LIST = re.compile(
+    r"(?:show|list|tell)\s+(?:me\s+)?(?:all\s+)?my\s+routines|what\s+routines\s+do\s+i\s+have"
+    r"|what\s+are\s+my\s+routines|my\s+routines|which\s+routines\s+(?:do\s+i\s+have|have\s+i\s+saved)")
+_RT_SHOW = re.compile(
+    r"what\s+does\s+(?:my\s+|the\s+)?(?P<a>.{3,40}?)(?:\s+routine)?\s+do"
+    r"|(?:show|read)\s+(?:me\s+)?(?:my\s+|the\s+)?(?P<b>.{3,40}?)\s+routine"
+    r"|try\s+(?:my\s+|the\s+)?(?P<c>.{3,40}?)(?:\s+routine)?")
+_RT_DELETE = re.compile(
+    r"(?:delete|remove|forget|get\s+rid\s+of)\s+(?:my\s+|the\s+)?(?P<a>.{3,40}?)\s+routine"
+    r"|(?:delete|remove|forget)\s+(?:my\s+|the\s+)?routine\s+(?:called\s+|named\s+)?(?P<b>.{3,40})")
+_RT_RUN = re.compile(
+    r"(?:(?:run|start|do|begin|play)\s+)?(?:my\s+|the\s+)?(?P<name>.{3,40}?)"
+    r"(?:\s+routine)?(?:\s+now)?")
+_RT_STEP_SPLIT = re.compile(r"\s*(?:;|,?\s+and\s+then\s+|,\s*then\s+|\s+then\s+|,?\s+after\s+that,?\s+)\s*")
+
+
+def _routine_steps(text: str) -> list:
+    """The steps in a saved routine's sentence, in order. ", then" and ";"
+    always split; inside each piece, the several-requests splitter decides."""
+    out = []
+    for piece in _RT_STEP_SPLIT.split(str(text or "")):
+        piece = piece.strip(" ,;.")
+        if not piece:
+            continue
+        parts = _multi_clauses(piece)
+        out.extend(parts if parts else [piece])
+    return out
+
+
+def _routine_phrase(s: str) -> Optional[Intent]:
+    """Save, list, show, delete or run a routine. Whole sentences only; a run
+    or show is claimed only for a name the owner really saved."""
+    try:
+        import jarvis_routines as RT
+    except Exception:                                        # noqa: BLE001 - older PC
+        return None
+    head = str(s or "").strip(" .!?")
+    if not head or len(head) > 400:
+        return None
+    for rx in _RT_SAVE:
+        m = rx.fullmatch(head)
+        if m:
+            return Intent("routine_save", {"name": m.group("name").strip(),
+                                           "items": _routine_steps(m.group("steps"))})
+    if _RT_LIST.fullmatch(head):
+        return Intent("routine_list")
+    try:
+        saved = RT.routines()
+    except Exception:                                        # noqa: BLE001
+        saved = []
+    if not saved:
+        return None
+    m = _RT_DELETE.fullmatch(head)
+    if m:
+        name = next(g for g in m.groups() if g)
+        if RT.find(name) is not None:
+            return Intent("routine_delete", {"name": name.strip()})
+        return None
+    m = _RT_SHOW.fullmatch(head)
+    if m:
+        name = next(g for g in m.groups() if g)
+        if RT.find(name) is not None:
+            return Intent("routine_show", {"name": name.strip()})
+    m = _RT_RUN.fullmatch(head)
+    if m and RT.find(m.group("name")) is not None:
+        return Intent("routine_run", {"name": m.group("name").strip()})
+    if RT.find(head) is not None:
+        return Intent("routine_run", {"name": head})
+    return None
+
+
+def _run_routine(intent: Intent, kw: dict) -> Result:
+    """Save, list, show, delete or run. Running hands each step to
+    `_answer_one` with this turn's own arguments, in order, and says what
+    happened to each - the same shape as several requests in one message."""
+    import jarvis_routines as RT
+    n, f = intent.name, intent.f or {}
+    temporary = bool(kw.get("temporary"))
+    if n == "routine_list":
+        return Result(RT.list_words(), n, open_settings="routines")
+    if n == "routine_show":
+        r = RT.find(f.get("name"))
+        if r is None:
+            return Result(RT.list_words(), n)
+        return Result(RT.show_words(r), n)
+    if n in ("routine_save", "routine_delete") and temporary:
+        return Result("This is a temporary chat, which keeps nothing, so I did not "
+                      "change your routines. Ask again in an ordinary chat.", n)
+    if n == "routine_save":
+        try:
+            out = RT.save(f.get("name"), f.get("items") or [],
+                          matcher=lambda t: match(t, kw.get("now")),
+                          conflict=_multi_conflict)
+        except RT.Refused as exc:
+            return Result(str(exc), n)
+        return Result(RT.saved_words(out), n)
+    if n == "routine_delete":
+        try:
+            out = RT.delete(f.get("name"))
+        except RT.Refused as exc:
+            return Result(str(exc), n)
+        return Result(out["said"], n)
+    # routine_run
+    r = RT.find(f.get("name"))
+    if r is None:
+        return Result(RT.list_words(), n)
+    if not RT.enabled():
+        return Result(RT.OFF_WORDS, n)
+    # Checked again before ANY step runs: a step this PC no longer answers
+    # directly stops the whole run, so nothing is half done.
+    try:
+        steps = RT.check_steps(r["steps"], lambda t: match(t, kw.get("now")), _multi_conflict)
+    except RT.Refused as exc:
+        return Result("I did not run \"%s\": %s" % (r["name"], exc), n)
+    one = {k: v for k, v in kw.items() if k != "conversation"}
+    results = []
+    for step in steps:
+        try:
+            res = _answer_one(step, conversation=kw.get("conversation"), **one)
+        except Exception:                                    # noqa: BLE001
+            res = None
+        if res is None:
+            res = Result("I could not do that step.", "routine_step_failed")
+        results.append(res)
+    import dataclasses as _dc
+    out = Result("", n)
+    lines = []
+    for i, res in enumerate(results, 1):
+        lines.append("%d. %s" % (i, str(res.reply or "").strip()))
+        for fld in _dc.fields(Result):
+            if fld.name in ("reply", "intent"):
+                continue
+            v = getattr(res, fld.name)
+            cur = getattr(out, fld.name)
+            if isinstance(v, list):
+                setattr(out, fld.name, list(cur) + v)
+            elif isinstance(v, tuple):
+                setattr(out, fld.name, tuple(cur) + v)
+            elif isinstance(v, str):
+                setattr(out, fld.name, (cur + (" " if cur and v else "") + v) if v else cur)
+            elif v and not cur:
+                setattr(out, fld.name, v)
+    out.reply = ("Ran your \"%s\" routine:\n" % r["name"]) + "\n".join(lines)
+    return out
+
+
 def _calm_exercise(s: str) -> Optional[Intent]:
     """"help me breathe" / "ground me" (2026-12-08): a fixed script from
     jarvis_wellbeing, never the model's words. answer_turn has already refused
@@ -2013,6 +2173,15 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # reminder" and "stop listening" keep their own lanes.
     if _STOP_EVERYTHING.fullmatch(s):
         return Intent("stop_all")
+
+    # --- routines you say once (2026-12-13, jarvis_routines.py) --------------
+    # Asked here, early, because "when I say movie night, ..." would otherwise
+    # be read by the reminder and settings grammars below. A run is claimed only
+    # for a name the owner saved, and a saved name never already meant anything
+    # (checked when it was saved), so no command that existed first is shadowed.
+    got = _routine_phrase(s)
+    if got is not None:
+        return got
 
     # --- the homework loop (2026-11-26) --------------------------------------
     # "do homework on that" / "homework about the boiler chat" - point at an
@@ -19641,6 +19810,7 @@ CHANGE_BY_ASKING = frozenset({
     # 2026-12-11 (settings-by-chat audit): the same shape, each reads back.
     "vault_organizer", "timeline_chats", "timeline_habits", "timeline_mood",
     "talk_to_type",  # 2026-12-02: OFF instant, ON its one change_own_config card; reads back
+    "routines_enabled",  # 2026-12-13: at once both ways, no card; reads back
 })
 
 
@@ -43523,6 +43693,13 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     here is a carded setting change, which says one calm line instead of the
     setter's own sentence, because Live speaks the answer aloud."""
     n, f = intent.name, intent.f
+    # Routines you say once (2026-12-13): each step runs through `_answer_one`
+    # with this turn's own arguments, so it is handed all of them.
+    if n in ("routine_save", "routine_list", "routine_show", "routine_delete", "routine_run"):
+        return _run_routine(intent, dict(
+            sched=sched, now=now, conversation=conversation, seen=seen,
+            temporary=temporary, peer=peer, local=local, messages=messages,
+            desktop=desktop, client_surface=client_surface, live=live, project=project))
     # A picture the owner attached and asked to save (2026-11-23). The bytes
     # ride in the request's own messages; nothing is read from disk.
     if n == "chat_picture_save":
@@ -45290,6 +45467,8 @@ READ_ONLY_INTENTS = frozenset({
     # "Repeat that" and "carry on" (2026-12-13, Atlas Live): both only read the
     # conversation the app sent and say part of the last answer again.
     "repeat_answer", "carry_on",
+    # Routines (2026-12-13): the list and one routine's steps are reads.
+    "routine_list", "routine_show",
     # A "did you mean" question only asks; the picks are their own intents.
     "did_you_mean",
     # The preset advisor's question (2026-12-10): reads the task and the preset
@@ -46289,7 +46468,10 @@ _MULTI_SPLIT_RX = re.compile(
 #: More than this and the message goes to the model, which can plan it as one.
 MULTI_REQUEST_CAP = 4
 #: Intents that read a whole multi-clause sentence on purpose.
-_MULTI_WHOLE_OWNERS = frozenset({"note_create", "chat_tag"})
+_MULTI_WHOLE_OWNERS = frozenset({"note_create", "chat_tag",
+                                 # "when I say X, A, then B" saves ONE routine
+                                 # (2026-12-13); its steps must not run now.
+                                 "routine_save"})
 #: A part that deletes or asks for "all"/"every" is never run as one of several.
 _MULTI_BULK_RX = re.compile(r"\b(?:delete|remove|erase|wipe|clear|forget|all\s+(?:of\s+)?(?:my|the)|every|everything)\b", re.I)
 

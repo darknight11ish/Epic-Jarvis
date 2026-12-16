@@ -2141,6 +2141,7 @@ SHIPPED = (
     # and jarvis_quick calls its handle(). It sits BEFORE jarvis_bench.py,
     # which stays LAST.
     "jarvis_ui_layout.py",
+    "jarvis_routines.py",   # routines you say once: a name for a few of the owner's own fast-path sentences, each run as if typed (2026-12-13)
     "jarvis_timeline.py",   # timeline: what was I doing on Tuesday, read from chats, habits and mood on request, nothing kept (2026-12-08)
     "jarvis_modes.py",      # modes: one sentence for several wording and look settings, previewed first, undone in one (2026-12-08)
     "jarvis_learn_mistakes.py",  # learning from mistakes: no, I meant counts, the playbook check runs overnight by itself (2026-12-14)

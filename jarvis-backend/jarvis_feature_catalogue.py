@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 185 rows from features/features.json.
+The owner's feature list, as data: 186 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 38d7a03fcdf60caac49e1a7411402c3d03fa34a1b2108cd7b7f75411e0f6ab11); the apps' Features pages read their own
+`features/features.json` (sha256 641eaefeb090b50e2e2ad84342b15236954ca19aa24272efa8dd6ef79060a3f4); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "38d7a03fcdf60caac49e1a7411402c3d03fa34a1b2108cd7b7f75411e0f6ab11"
+SOURCE_SHA256 = "641eaefeb090b50e2e2ad84342b15236954ca19aa24272efa8dd6ef79060a3f4"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -292,6 +292,18 @@ FEATURES = (
         "surface": "both",
         "aliases": ["reminder buttons", "ask me a question", "reminder answer"],
         "covers": ["timers-reminders"],
+    },
+    {
+        "id": "routines",
+        "group": "Talking",
+        "title": "Routines you say once",
+        "what": "Say \"when I say movie night, turn on quiet hours, then set a timer for 2 hours\" in chat or Atlas Live, and Jarvis saves those steps under that name. Saying \"movie night\" later does each step in order, exactly as if you had typed it.",
+        "where": "Type or say \"when I say\" and a name, then the steps. \"My routines\" lists them and \"what does movie night do\" shows one without running it. Settings, Routines, to see them, delete one, or switch off \"Run routines by name\".",
+        "asks": "Saving one asks nothing and approves nothing: a step that needs your approval still asks every time it runs. \"Run routines by name\" goes on or off at once, and off keeps every routine.",
+        "limit": "Up to 20 routines of up to 6 steps. Each step must be a sentence Jarvis answers straight away, like a timer or a switch - nothing it would have to think through. A step that deletes, clears or forgets things, a name that already means something, and a routine in a private or temporary chat are refused.",
+        "surface": "both",
+        "aliases": ["routine", "my routines", "when i say"],
+        "covers": ["settings.routines", "timers-reminders"],
     },
     {
         "id": "today",

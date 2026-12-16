@@ -19,7 +19,7 @@
     "Session B": "the Android Settings owner",
     "none-needed": "no gap: the row is honestly not a setting"
   },
-  "feature_count": 185,
+  "feature_count": 186,
   "features": [
     {
       "id": "typing",
@@ -1289,6 +1289,61 @@
         "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
       },
       "own_keys": [],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
+    },
+    {
+      "id": "routines",
+      "name": "Routines you say once",
+      "group": "Talking",
+      "surface": "both",
+      "where": "Type or say \"when I say\" and a name, then the steps. \"My routines\" lists them and \"what does movie night do\" shows one without running it. Settings, Routines, to see them, delete one, or switch off \"Run routines by name\".",
+      "control": {
+        "type": "section_switch",
+        "setting_keys": [
+          "routines_enabled"
+        ],
+        "turn_on": "turn on running routines by name",
+        "turn_off": "turn off running routines by name",
+        "adjust": [],
+        "intent": "settings_bool"
+      },
+      "desktop": {
+        "section": "routines",
+        "location": "Type or say \"when I say\" and a name, then the steps. \"My routines\" lists them and \"what does movie night do\" shows one without running it. Settings, Routines, to see them, delete one, or switch off \"Run routines by name\".",
+        "search": [
+          "Routines you say once"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": "routines",
+        "location": "Type or say \"when I say\" and a name, then the steps. \"My routines\" lists them and \"what does movie night do\" shows one without running it. Settings, Routines, to see them, delete one, or switch off \"Run routines by name\".",
+        "search": [
+          "routines you say once"
+        ],
+        "found": true
+      },
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "One real switch, \"Run routines by name\", drawn on the Routines card on both apps with each saved routine and its Delete, and changed by asking; a routine is made by saying it in chat or Atlas Live.",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "label_evidence": {
+        "example_phrase": "turn on running routines by name",
+        "screen_path": "desktop Settings: routines; phone: Settings, Routines"
+      },
+      "command": {
+        "status": "switch",
+        "reason_code": "command",
+        "owner": "voiceprint-wiring",
+        "reason": "",
+        "settings_gap": null,
+        "label_source": "Switchable / Adjustable (Typed & Settings)"
+      },
+      "own_keys": [
+        "routines_enabled"
+      ],
       "own_intents": [],
       "own_actions": {},
       "label_note": ""
@@ -10884,6 +10939,24 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed switch works but neither app draws a Settings control for it yet, so asking is the switch's only control"
+    },
+    {
+      "key": "routines_enabled",
+      "names": [
+        "routines",
+        "running routines by name",
+        "routines by name",
+        "run routines by name",
+        "my routines"
+      ],
+      "section": "routines",
+      "desktop_row": null,
+      "turn_on": "turn on running routines by name",
+      "turn_off": "turn off running routines by name",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps draw it in the Routines card, but the card draws its switch from the PC's own answer, so no generated SETTINGS_ROWS row names it"
     }
   ],
   "setting_rows": [
@@ -11719,6 +11792,18 @@
       "where": "settings",
       "in_desktop_settings": false,
       "in_phone_settings": false
+    },
+    {
+      "id": "routines",
+      "names": [
+        "routines settings",
+        "the routines page",
+        "my routines page"
+      ],
+      "app": "both",
+      "where": "settings",
+      "in_desktop_settings": true,
+      "in_phone_settings": true
     },
     {
       "id": "reach",
@@ -15050,12 +15135,12 @@
     },
     "Switchable / Adjustable (Typed & Settings)": {
       "planned": 31,
-      "enforced": 16
+      "enforced": 17
     }
   },
   "label_counts": {
     "Command-Only (Runs When You Ask — No Switch Needed)": 105,
-    "Switchable / Adjustable (Typed & Settings)": 48,
+    "Switchable / Adjustable (Typed & Settings)": 49,
     "PC-Only Setting (Honest Refusal on Phone)": 18,
     "Always On (Core Safety Rule — Cannot Be Turned Off)": 12,
     "Settings-Only (By Design — Security Boundary)": 2
