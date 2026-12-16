@@ -12800,6 +12800,7 @@ PLUGIN_CATALOGUE = (
     ('skill-hub', "the skill library's other doors: a reference manual read only when it is asked for, leading /skill and /bundle chains, a project's own skills, and..."),
     ("skill-menu", "the skills menu's PC doors: install a skill from a folder or a .zip, import one from %USERPROFILE%\\.hermes\\skills, turn one off and back on, and edit its..."),
     ('sky', 'the sun, the moon and the weather behind the animal faces and the robot (which counts as an animal face for every option).'),
+    ('smart-memory', 'the five smart memory switches: skip passing questions, ask about old trivia, quieter recall, ask about facts Atlas never uses, ask about facts said twice. No card either way.'),
     ('spending', '"How much did I spend on food last month?", added up from a bank export the owner dropped into a folder Jarvis may look in.'),
     ('tool-updates', '"Check for tool updates", on request: is each Python package, Rust building block and pinned GitHub-hosted tool Jarvis is built from still the newe...'),
     ('trash', "Atlas's trash bin: anything Atlas deletes waits there first, 30 days by default, adjustable for everything, per type and per item; GET/POST /api/trash, restore without overwriting, and one approval card before anything is deleted for good or kept for less time."),
@@ -19641,6 +19642,9 @@ CHANGE_BY_ASKING = frozenset({
     "pr_worker",  # 2026-12-15: OFF instant, ON its one pr_worker_enable card; reads back
     # 2026-12-11 (settings-by-chat audit): the same shape, each reads back.
     "vault_organizer", "timeline_chats", "timeline_habits", "timeline_mood",
+    # Smart memory (2026-12-13): instant either way, no card
+    # (jarvis_smart_memory.set_switch); each one's reader answers True/False.
+    "skip_questions", "worth_cards", "quiet_recall", "fade_unused", "merge_repeats",
     "talk_to_type",  # 2026-12-02: OFF instant, ON its one change_own_config card; reads back
 })
 

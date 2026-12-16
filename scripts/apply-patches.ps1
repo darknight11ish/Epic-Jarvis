@@ -2811,6 +2811,10 @@ $SHIPPED = @(
 # inside-the-vault rule. Standard library only, no patch -
 # plugins/ready/vault-organizer calls install().
 'jarvis_vault_organizer.py'
+# --- Smart memory's five switches (2026-12-13): GET/POST /api/memory/smart,
+# one small settings file, no card either way. Standard library only, no
+# patch - plugins/ready/smart-memory calls install().
+'jarvis_smart_memory.py'
 # --- Two-stage context compaction (2026-10-16, the owner's "keep the thread").
 # A cleared older tool result becomes a small exact stub (tool, target, an
 # outcome that reads denied_by_owner when the gate refused it, up to three
