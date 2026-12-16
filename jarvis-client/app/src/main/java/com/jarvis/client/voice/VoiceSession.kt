@@ -138,6 +138,13 @@ class VoiceSession(
      */
     private val onLocalAiCommand: (suspend (com.jarvis.client.localai.LocalAiCommand.Change) -> String?)? = null,
     /**
+     * Hearing the owner on THIS phone while the PC is off (2026-12-14,
+     * `offline/speech`). Null: a clip with the PC away fails as before.
+     * Only the talk button on an unlocked phone ever reaches it
+     * ([com.jarvis.client.offline.speech.PhoneSpeechRules]).
+     */
+    private val phoneHearing: com.jarvis.client.offline.speech.PhoneHearing? = null,
+    /**
      * Jarvis Live is on on this phone (voice.LiveRules): another voice over a
      * reply pauses it or LOWERS it, as [bargeStyle] says, and talking over the
      * first three seconds counts too.
@@ -1489,6 +1496,11 @@ class VoiceSession(
         moment.turnEnded()
         lastPlayed = null
         scope.launch { runCatching { refreshFlow() } }
+        // The PC is away and the owner chose to be heard on this phone: the
+        // clip never goes anywhere (offline/speech/PhoneSpeech.kt).
+        phoneHearing?.let { phone ->
+            if (!phone.linkUp()) awayTurn(turn, wav, source, phone)?.let { return it.heard }
+        }
         val result = api.utterance(wav, source, waitedMs)
         if (source == JarvisApi.SOURCE_WAKE_WORD) {
             // The field test's delay log (`adb logcat -s AtlasWake`): numbers only.
@@ -1497,6 +1509,12 @@ class VoiceSession(
             }
         }
         if (result is ApiResult.Failed) {
+            phoneHearing?.let { phone ->
+                val kind = com.jarvis.client.net.PlainErrors.forApiError(result.error).kind
+                if (com.jarvis.client.localai.PhoneFallbackPolicy.pcUnreachable(kind)) {
+                    awayTurn(turn, wav, source, phone)?.let { return it.heard }
+                }
+            }
             setPhase(turn, Phase.OFF)
             setNotice(turn, "Could not reach the desktop to hear that.")
             return null
@@ -1586,6 +1604,68 @@ class VoiceSession(
         }
 
         return answer(turn, heard, text)
+    }
+
+    /** A turn the phone handled itself while the PC was away; [heard] is always null. */
+    private class Away(val heard: Heard? = null)
+
+    /**
+     * The PC cannot be reached: hear the clip on this phone, answer it with
+     * the phone's own commands, tools and model, and say the answer in the
+     * phone's offline voice. Null when this turn is not the phone's to take
+     * ([com.jarvis.client.offline.speech.PhoneSpeechRules.Verdict.PC]).
+     */
+    private suspend fun awayTurn(
+        turn: Turn,
+        wav: ByteArray,
+        source: String,
+        phone: com.jarvis.client.offline.speech.PhoneHearing,
+    ): Away? {
+        val rules = com.jarvis.client.offline.speech.PhoneSpeechRules
+        val words = com.jarvis.client.offline.speech.PhoneSpeechWords
+        when (rules.verdict(phone.engine, source == JarvisApi.SOURCE_PUSH_TO_TALK, turn.unlockedAtPress, pcAway = true)) {
+            com.jarvis.client.offline.speech.PhoneSpeechRules.Verdict.PC -> return null
+            com.jarvis.client.offline.speech.PhoneSpeechRules.Verdict.LOCKED -> {
+                setPhase(turn, Phase.OFF)
+                setNotice(turn, words.LOCKED)
+                return Away()
+            }
+            com.jarvis.client.offline.speech.PhoneSpeechRules.Verdict.PHONE -> Unit
+        }
+        setNotice(turn, words.HEARING)
+        val heard = runCatching { phone.words(wav) }
+            .getOrElse { com.jarvis.client.offline.speech.PhoneHeard.No(words.failed(-1)) }
+        val text = when (heard) {
+            is com.jarvis.client.offline.speech.PhoneHeard.No -> {
+                setPhase(turn, Phase.OFF)
+                setNotice(turn, heard.why)
+                return Away()
+            }
+            is com.jarvis.client.offline.speech.PhoneHeard.Words -> heard.text
+        }
+        turn.question = text
+        setTranscript(turn, words.HEARD_PREFIX + text)
+        setNotice(turn, null)
+        setPhase(turn, Phase.THINKING)
+        val line = runCatching { phone.answer(text) }.getOrNull()
+        if (line.isNullOrBlank()) {
+            setPhase(turn, Phase.OFF)
+            setNotice(turn, words.NOTHING_TO_DO)
+            return Away()
+        }
+        if (turn.silenced) {
+            setPhase(turn, Phase.OFF)
+            return Away()
+        }
+        setPhase(turn, Phase.SPEAKING)
+        // The phone's own voice, offline voices only ([Speaker.speakOnDevice]):
+        // the owner asked for the answer read aloud with the PC off, and no
+        // text leaves the phone to make the sound.
+        val spoke = runCatching { speaker.speakOnDevice(line) }.getOrDefault(false)
+        _voiceNow.value = if (spoke) VoiceNow.Source.PHONE else VoiceNow.Source.NONE
+        SpokenNotice.afterOnDevice(spoke, stoppedThisTurn = turn.silenced)?.let { setNotice(turn, it) }
+        setPhase(turn, Phase.OFF)
+        return Away()
     }
 
     /** The owner's words, checked and transcribed: to the model, and the answer spoken. */
