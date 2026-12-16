@@ -1275,7 +1275,6 @@ pub fn run() {
             stream::refresh_link,
             attention::get_digest,
             brain::brain_read,
-            brain::brain_revert_undo,
             brain::brain_cancel_job,
             // Long Fuse's way in and the way out of a parked grant (2026-10-30,
             // jobs-routes.patch): start ONE job from the owner's words, and
@@ -1464,6 +1463,8 @@ pub fn run() {
             brain::forget_range::forget_range_write,
             brain::inbox_tidy::inbox_tidy_read,
             brain::inbox_tidy::inbox_tidy_undo,
+            brain::undo_change::undo_change_read,
+            brain::undo_change::undo_change_undo,
             brain::form_review::form_review_picture,
             brain::brain_model,
             // The model advisor (2026-10-28): a lookup, a local benchmark and two
