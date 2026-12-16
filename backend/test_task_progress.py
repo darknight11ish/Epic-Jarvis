@@ -121,13 +121,14 @@ check("a step line that is not the fixed shape loses its words",
       [x["words"] for x in h[0]["lines"]] == [None, None] and h[0]["step"] == 2, h)
 check("... and a run nobody reported on says 'ended'", h[0]["outcome"] == "ended", h)
 
+# The browser module's words are checked in test_browser_control.py: its
+# importer set is frozen by test_browser_test_guard.py, so this suite must
+# not import it.
 import jarvis_android_control as _AC  # noqa: E402
-import jarvis_browser_control as _BC  # noqa: E402
 import jarvis_ui_control as _UC  # noqa: E402
-_browser_words = set(_BC._STEP_WORD.values())
-_all = set(_UC._STEP_WORD.values()) | set(_AC._STEP_WORD.values()) | _browser_words
-check("every step word the three task modules say is on the allowed list",
-      _browser_words and _all <= TC.STEP_WORDS, _all - TC.STEP_WORDS)
+_all = set(_UC._STEP_WORD.values()) | set(_AC._STEP_WORD.values())
+check("every step word the computer and phone modules say is on the allowed list",
+      _all and _all <= TC.STEP_WORDS, _all - TC.STEP_WORDS)
 
 # ---- how a run ended ---------------------------------------------------------
 reset()
