@@ -4460,3 +4460,17 @@ _REPLACES_ACTIONS = _REPLACES_ACTIONS | {
 _REPLACES_KINDS.update({
     "tool_update_undo": "replaces_code_or_state",
 })
+
+# --------------------------------------------------------------------------
+#   Emptying the vault's trash from chat (jarvis_vault_tools.py, 2026-12-13)
+# --------------------------------------------------------------------------
+# `vault_delete` op=empty used to be decided under `delete_vault_notes`, whose
+# words promise "every byte is kept" - untrue for emptying the trash, which
+# deletes for good. The agent now looks op=empty up as `vault_empty_trash`, and
+# this row sends it to `empty_vault_trash`: the card that says it cannot be
+# undone (its `_RISK` row is above). Every other op stays on `delete_vault_notes`.
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + the repair tool,
+# never a new patch).
+_TOOL_ACTIONS.update({
+    "vault_empty_trash": "empty_vault_trash",
+})

@@ -13527,6 +13527,13 @@
     },
     {
       "kind": "choice-setting",
+      "id": "live_phone_open_apps",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_live.set_open_apps_on (2026-12-13, the owner's pick 5A, built to be changeable); neither app draws a card for it yet"
+    },
+    {
+      "kind": "choice-setting",
       "id": "wake_detectors",
       "status": "planned",
       "owner": "setup-ui",
@@ -14977,6 +14984,32 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
+    },
+    {
+      "key": "live_phone_open_apps",
+      "names": [
+        "where apps open from live on my phone",
+        "where apps open in live",
+        "where live opens apps",
+        "opening apps from live on my phone"
+      ],
+      "section": "voice",
+      "options": {
+        "phone": "phone",
+        "on the phone": "phone",
+        "on my phone": "phone",
+        "pc": "pc",
+        "on the pc": "pc",
+        "on my pc": "pc",
+        "computer": "pc",
+        "on the computer": "pc"
+      },
+      "desktop_found": false,
+      "phone_found": false,
+      "handler": "jarvis_settings_registry.set_live_phone_open_apps",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_live.set_open_apps_on (2026-12-13, the owner's pick 5A, built to be changeable); neither app draws a card for it yet"
     },
     {
       "key": "wake_detectors",
