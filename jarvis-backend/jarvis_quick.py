@@ -41549,7 +41549,7 @@ def _settings_undo_words(label: str, said: str, waiting: bool = False) -> str:
 
     A real, unanswered card says the card thing (`SETTINGS_UNDO_CARD`). A plain
     setter refusal quotes the setter's own words (`choice_bad_words`,
-    `_SMALL_APPROVALS_PC_ONLY`, ...), prefixed by the one fact that is always
+    `_SMALL_APPROVALS_ONE`, ...), prefixed by the one fact that is always
     true - nothing was changed - and never mentions a card it did not raise.
     With no words from anyone, `SETTINGS_UNDO_FAILED` says only what is known.
     """
