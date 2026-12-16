@@ -104,7 +104,7 @@ it is one `apply-patches.ps1` copies in.
 | 194 | `workout` | the workout coach: the owner's own training style in their own words, plus units, days a week, rest between sets and how to move forward, a log of what the owner did, by voice or chat, and their bests from that log, kept on this PC and never learned. |
 | 195 | `quotes` | quote notifications: your own list of quotes (pasted, a text or CSV file, or said in chat), sent to your phone as a notification at the times you choose, never repeating until the whole list has been sent once. Off until you turn it on. |
 | 196 | `trash` | Atlas's trash bin: GET/POST /api/trash, so both apps can list what Atlas deleted, restore it, delete it for good (one card listing every item) and set how long things are kept - a default, per type and per item; the hourly look on the scheduler deletes what is due after a heads-up the day before. |
-| 197 | `smart-memory` | the five smart memory switches: skip passing questions, ask about old trivia, quieter recall, ask about facts Atlas never uses, ask about facts said twice - GET/POST /api/memory/smart, so Settings on both apps, chat and Atlas Live change the same five yes/no values. No card either way, and no switch removes anything by itself. |
+| 198 | `smart-memory` | the five smart memory switches: skip passing questions, ask about old trivia, quieter recall, ask about facts Atlas never uses, ask about facts said twice - GET/POST /api/memory/smart, so Settings on both apps, chat and Atlas Live change the same five yes/no values. No card either way, and no switch removes anything by itself. |
 
 ## What stays in the core
 
