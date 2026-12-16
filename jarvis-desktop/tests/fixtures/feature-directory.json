@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "source": "contract/feature-controls.json",
-  "source_sha256": "c43b398b5870e2380031958b020496672d6a31681cbc299818a74dd28f31f48a",
+  "source_sha256": "1eb9662402a97fa1f242f61009a3ea0727e30930e68a41a413bd73a564959e38",
   "feature_count": 186,
   "label_order": [
     "Switchable / Adjustable (Typed & Settings)",
@@ -2438,7 +2438,7 @@
       "id": "file-history",
       "title": "File history",
       "group": "The PC itself",
-      "surface": "desktop",
+      "surface": "both",
       "label": "Command-Only (Runs When You Ask — No Switch Needed)",
       "status": "not-a-setting",
       "label_note": "",
