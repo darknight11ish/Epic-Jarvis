@@ -925,9 +925,28 @@ permissions = [
   "allow-devices-list",
   "allow-devices-remove",
   "allow-devices-label",
+  # The key button (the owner's choice of 2026-12-12): makes a browser/laptop
+  # key from the PC's own Settings, and changes which ways may make one. Both
+  # ask Windows Hello first, refuse on a satellite, and the PC answers them
+  # only for a request from the PC itself.
+  "allow-devices-mint",
+  "allow-devices-mint-methods",
   "allow-devices-abilities",
   "allow-devices-clip",
   "allow-devices-shared",
+  # Satellite mode (2026-12-12): this computer uses Atlas on the owner's PC
+  # instead of running it. The status and the check are READS (the check is
+  # GET /api/devices with this computer's own key). Turning the switch on only
+  # takes an ability away (it also turns supervision off, and is refused while
+  # this app runs an Atlas of its own); it widens nothing, because the address
+  # stays the one Connection saved under the own-networks rule.
+  "allow-satellite-status",
+  "allow-set-satellite",
+  "allow-satellite-check",
+  # Keep the PC awake (2026-12-12): only decides whether Windows may sleep the
+  # PC when idle, so it grants nothing and is never held.
+  "allow-get-keep-awake",
+  "allow-set-keep-awake",
   # "Clean up duplicate/inactive devices" (the owner's ruling 5.6, 2026-11-21).
   # The dry run is a READ: it answers what WOULD be removed (names and how long
   # since each was last seen), preserves anything active in the last 30 days,
