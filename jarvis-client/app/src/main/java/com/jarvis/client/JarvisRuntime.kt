@@ -13875,6 +13875,30 @@ object JarvisRuntime {
         }
     }
 
+    /** Atlas's trash ([com.jarvis.client.net.TrashSettings]) as the PC says it, or null when unreadable. */
+    suspend fun trashView(): com.jarvis.client.net.TrashSettings.View? =
+        when (val r = api.trashView()) {
+            is ApiResult.Ok -> com.jarvis.client.net.TrashSettings.read(r.value)
+            is ApiResult.Failed -> null
+        }
+
+    /**
+     * ONE change to Atlas's trash: [body] comes from [com.jarvis.client.net.TrashSettings]'s
+     * builders and nothing else. Deleting for good, emptying and a shorter keep time
+     * raise ONE approval card on the PC, which is said and never answered here.
+     * Held on a stale link like every other change.
+     *
+     * @return the sentence to show under the list.
+     */
+    suspend fun trashChange(body: String): String {
+        LinkWords.decisionBlocked(_link.value, _stale.value)?.let { return "Not asked. $it" }
+        return when (val r = writeNoticingCards { api.trashChange(body) }) {
+            is ApiResult.Ok -> com.jarvis.client.net.TrashSettings.said(r.value)
+            is ApiResult.Failed -> "Nothing changed. " +
+                (com.jarvis.client.net.TrashSettings.failure(r.error) ?: describe(r.error))
+        }
+    }
+
     /** Just the skills lists - all a removal or a switch can have changed. */
     suspend fun refreshSkills() {
         val (skills, read) = api.probe(com.jarvis.client.net.Skills.PATH).asSection()
