@@ -6351,6 +6351,9 @@ A `job`:
                                   both apps say "High priority" / "Low priority" under the item
                                   (2026-12-02; normal says nothing)
  "due_date": "YYYY-MM-DD",        a to-do's due day, only when set; both apps say "Due 7 Dec"
+ "note": "his reviews are honest", a to-do's reason, in the owner's own words, only when set
+                                  (2026-12-15, 21.9); both apps already draw `note` as the
+                                  line under a job
  "snoozed": true,                 a snoozed copy of something that went off (21.9)
  "lock_screen": "Jarvis: a reminder is due.",   the kind's words, never the job's
  "notify": false,                 only for a kind that tells nobody (the standby schedule)
@@ -6904,6 +6907,20 @@ twice on ONE list are one item.
   neither Add nor Clear list is offered.
 - The morning briefing's to-do part counts each named list as one line
   ("Shopping list: 2 items").
+- **A reason on an item** (added 2026-12-15). Any item may keep a short note,
+  the owner's own words for why it is there (up to 300 characters, one line).
+  Said or typed: "add MKBHD to the list of channels I like because his
+  reviews are honest" ("list of X" names the same list as "X list"),
+  "Veritasium is on my channels I like list because ..." (adds the note to an
+  item already there), "why is MKBHD on my channels I like list", "change the
+  note on MKBHD on my channels I like list to ...", "remove the note from MKBHD
+  on my channels I like list". Reading the list shows each note beside its
+  item. In the API: `{"kind": "todo", "text", "list"?, "note"?}` on
+  `POST /api/schedule/add`, and `{"do": "edit", "id", "note": "..."}` on
+  `POST /api/schedule/act` (`""` clears it; 409 on anything but a list item;
+  400 over 300 characters, never cut). The note's words are never written
+  to the audit log, every answer that quotes one is private, and Atlas
+  learns nothing from it.
 
 ### 21.8 The standby schedule - "sleep mode" (added 2026-09-25)
 
@@ -13682,6 +13699,8 @@ shape (constructor signatures, the API level each one needs) rather than
 run, and is left for CI's emulator smoke job and the owner's own device to
 confirm.
 
+
+**The live activity panel (2026-12-14):** in Overlay mode, a tap on the face while Atlas is working (or up to a minute after) shows the live activity panel beside it instead of opening the app; with nothing running a tap opens the app as before. See "Live activity panel on the phone" at the end of this file.
 ## 57. The floating face, and "open a chat" (added 2026-09-27)
 
 The owner's picture-in-picture idea: a small, always-on-top desktop window
@@ -20611,15 +20630,35 @@ cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 
 
 It prints a new `jdk1...` key **once** and stores only its SHA-256; paste it
 into the web app's pairing sheet, which calls `POST /api/devices/web-session`
-and keeps the cookie. There is deliberately no route for this: a remote way
-to create credentials is exactly what the `pair_device` card gates, while
-this command runs only at a terminal on the PC, where the owner already
-controls Jarvis. `--kind` is display only (`phone`, `laptop` or `tablet`).
+and keeps the cookie. Until 2026-12-12 there was deliberately no route for
+this: a remote way to create credentials is exactly what the `pair_device`
+card gates, while this command runs only at a terminal on the PC, where the
+owner already controls Atlas. (The key button below is a route, but one the PC
+answers only from the PC itself.) `--kind` is display only (`phone`, `laptop` or `tablet`).
 **The shared-key cliff:** the moment any device holds its own key, the old
 shared HUD_TOKEN is refused from every other device (`shared_first_pair_only`
 above). Mint the browser's key instead of relying on the shared token for a
 tablet - a browser that only had `?token=` stops working after the first
 phone pairing, and this is the step that gives it its own key first.
+
+**The key button on the PC** (the owner's choice of 2026-12-12). Settings,
+Devices in Atlas Desktop on the PC has **Make a key**, which asks Windows
+Hello and then calls:
+
+- `POST /api/devices/mint` `{"name", "kind"}` (`kind` is `laptop` or
+  `tablet`; the button offers no `phone`, which pairs by QR code). 200
+  `{"ok": true, "device_id", "token"}`, the key handed over **once**, only its
+  SHA-256 written, audit line `devices.minted` with the id only. 403 from any
+  peer that is not this PC (`from_this_pc`), whatever key it holds; 403
+  `button_off` when the button is switched off; 400 with the owner's sentence
+  for a refused name or kind.
+- `POST /api/devices/mint-methods` `{"button": bool, "terminal": bool}`:
+  which ways may make a key. Also this PC only; the desktop asks Windows Hello
+  before sending it. 400 when it would switch both off. Saved in the device
+  list as `"mint": {...}` (absent means both on), and `GET /api/devices`
+  carries it as `mint`. With `terminal` off, `--add-device` prints where to
+  turn it back on and adds nothing - a preference, not a lock, because anyone
+  at this PC's terminal can already edit the device list.
 
 ### 90.6 Failing safe
 
@@ -43435,6 +43474,27 @@ Step 4 of 7, read from the same log. **Ideas only - the owner decides.** An idea
 - **Desktop:** an **Ideas for next time** part on the Workout coach card (`brain_workout_ideas` in `src-tauri/src/brain/workout.rs`; `src/workout.js`). **Phone:** the same part on the phone's card (`net/Workout.kt`, `ui/screens/WorkoutPlate.kt`). Both re-read it after a log entry is added or deleted, and neither can change anything from it.
 - **Tests:** `backend/test_workout.py`, `jarvis-desktop/tests/workout.mjs`, `WorkoutTest.kt`, one more Rust unit test. **Not field-tested on the real PC or phone.**
 
+## Live activity panel on the phone (2026-12-14)
+
+The owner's request: a side panel on the phone, like the one in Claude's own app, to watch what Atlas is doing on his PC and phone while it drives them. His choices (2026-12-14): **inside Atlas, and also over other apps from the floating face**, and **the safe detail only** - the step, the tools used, whether each worked and how long it has run. File names and lines changed were offered and not chosen, because they would loosen security audit L4 (no screen or typed content leaves the PC in the activity sentence).
+
+**No new route and no new event.** The panel is built from what the phone already receives:
+
+- the `activity` event's sentence (section 2). While Atlas drives a window, the browser or the phone it reads "Step 2/5: a click in another program's window" / "... in the browser" / "... on the phone" (`jarvis_ui_control.py`, `jarvis_browser_control.py`, `jarvis_android_control.py`): a step number and a word from a fixed list, never a title, an address or typed text;
+- the `step` event: a tool's name and `ok`, never its arguments or result;
+- `GET /api/task`'s `now` list (section 11), read only while the app is in sight, as the preset line already does;
+- the waiting-card count the phone already keeps.
+
+What the phone draws:
+
+- **Inside the app** (`ui/ActivityPanelView.kt`): a small pill at the top of every screen while Atlas works and for a minute after ("Working · 0:42 · Step 2 of 5: a click"). A tap opens the panel: the current step with where it is (PC, PC browser, Phone) and a bar, up to three lines from the `now` list, a count ("Used 2 tools · 3 steps on your PC"), the last eight rows with a tick, a cross, a refused mark or "…", and the time, then the status line. Status, in order: not connected (and the panel may be out of date), Waiting for your OK, Paused, Working with the time so far, Done with how long it took (or Stopped) for ten minutes, Nothing running.
+- **Over other apps** (`service/AvatarOverlayService.kt`, section 56's Overlay mode): while a run is going or ended less than a minute ago, a tap on the floating face shows a smaller version of the same panel beside it; a second tap or Close hides it, and a drag closes it. With nothing to show, a tap opens the app exactly as before. With App lock on, it shows the status line alone. It yields to picture-in-picture like the face does.
+- **Buttons:** Stop is `POST /api/stop_all` (the same as Stop everything on Home, never gated on a stale link) and marks the run Stopped; Pause and Resume are `POST /api/task/pause` and `/api/task/resume`. A waiting card is only **opened** from the panel ("Open the card" goes to Home on it, like the "Open the card" line); it is never answered there. Clear empties the phone's own list. Nothing on the panel approves anything.
+- **Settings** (How it looks -> Floating Jarvis, under the face): "Live activity panel", **Opens by itself**: Off / Driving devices (default: opens once a device step arrives) / Any work, and **Stop and Pause on the panel** (on by default). Closing the panel keeps it closed until the next run. Saved on this phone only (`activity_panel`, `activity_panel_controls`).
+- **Memory:** the last 60 entries, in memory only, never saved or sent.
+- **Code and tests:** `net/ActivityPanel.kt` (pure), `data/ActivityPanelMode.kt`, `JarvisRuntime` (`panelLog`, `panelRun`, `taskNow`, `stopFromPanel`), `ui/screens/ActivityPanelPlate.kt`; `ActivityPanelTest.kt` (parsing the step sentence, folding a tool's start and finish into one row, ticks, the status order, the run clock, when it opens by itself, what the face's tap does, App lock). **Not field-tested on the real PC or phone.**
+- **Desktop:** it already has the "Floating progress box" (Settings -> Appearance), so this is one-sided on purpose (`docs/ARCHITECTURE.md` section 8).
+
 ## Deep research by chat (added 2026-12-12)
 
 No new route, and no new field in any answer. `jarvis_deep_research.py`, reached by the chat door in `jarvis_quick.py` (`quick: "deep_research"`).
@@ -43446,4 +43506,20 @@ No new route, and no new field in any answer. `jarvis_deep_research.py`, reached
 - **Show:** "show the research report", "how is the research going?" or "is my research ready?". Showing a finished report counts as having read outside text (`read_web_page`), so a later web search in that chat asks first.
 - **Stops:** Lockdown on or a private chat (an unreadable state counts as on). `[deep_research] enabled = "off"` turns it off; it is on when the line is missing.
 - **Tests:** `backend/test_deep_research.py`. **Not field-tested on a real PC or phone.**
+
+## Quote notifications (added 2026-12-12)
+
+The owner's own list of quotes, one at a time on the phone, at the times he chooses. In `backend/jarvis_quotes.py` (installed by the ready plug-in `quotes`; no patch). The older one-off scheduler kind `quote` ("send me a quote every morning at 8") is unchanged.
+
+- **`GET /api/quotes`** `{"ok", "enabled", "plan", "plan_words", "needs_plan", "mine", "using": "mine"|"built_in", "built_in", "left_in_pass", "favorites", "today": ["HH:MM"], "quiet_hours": {"start","end"}|null, "last": {"id","line","favorite"}|null, "file_unreadable", "limits", "modes"}`. A read.
+- **`GET /api/quotes/list?offset&limit&q`** one page of his list; **`GET /api/quotes/favorites`** `{"favorites": [{"id","text","author","line"}]}`.
+- **`POST /api/quotes/plan`** (also `POST /api/quotes`) `{"plan"?: {...}, "enabled"?: bool}`. A plan is `{"mode": "times", "days": [0-6], "times": ["HH:MM"]}` or `{"mode": "random"|"week", "days", "count", "start", "end"}` (up to 12 a day, 50 a week, 12 set times, 20 minutes apart). **There is no default frequency:** `enabled: true` with no plan answers 400 `{"needs_plan": true}`, and both apps open the "how often?" choice instead. Times never fall inside the PC's quiet hours.
+- **`POST /api/quotes/import`** `{"text", "replace"?}`: pasted lines or a CSV with a quote/text column and an optional author column; duplicates are skipped; up to 20,000 quotes. 400 when nothing readable was found.
+- **`POST /api/quotes/next`** `{}` sends one now; **`POST /api/quotes/favorite`** `{"id"?, "on"?}` (no id: the quote sent last); **`POST /api/quotes/remove`** `{"id"}`; **`POST /api/quotes/clear`** `{"confirm": true}`.
+- **Event `quotes`:** `{"state": "sent", "id", "text", "favorite", "asked", "at"}`. The words travel on the event; the phone shows one notification (channel `jarvis_quotes`, DEFAULT importance) with **Another** and **Favorite**, and only "Atlas: a quote is ready." while its lock screen hides private things. A replayed event is never shown again.
+- **Choosing:** a shuffled bag, so nothing repeats until every quote has been sent once; the built-in public-domain list is used while his list is empty. Missed times more than 30 minutes late are skipped, never sent in a burst.
+- **No approval card** for any of it: a quote changes nothing Atlas can do. Every phone write is held on a stale link.
+- **Chat and Atlas Live:** "turn on quote notifications" (asks how often when none is chosen), "send me quotes three times a day", "send me 4 quotes a week on weekends", "send me quotes at 8am and 6pm", "quotes between 9am and 9pm", "another quote", "favorite that quote", "my favorite quotes", "add a quote: ...", "turn off quote notifications".
+- **Apps:** phone Settings, Notifications from Atlas, Quotes (`net/Quotes.kt`, `QuotesPlate.kt`, `QuoteNotifier.kt`); desktop Settings, Notifications, Quotes (`quotes_settings.rs`, `quotes-settings.js`). The desktop shows no quote toast of its own: the owner asked for them on his phone (ARCHITECTURE section 8).
+- **Tests:** `backend/test_my_quotes.py`, `QuotesTest.kt`, `jarvis-desktop/tests/quotes-settings.mjs`. **Not field-tested on a real phone.**
 

@@ -2023,6 +2023,7 @@ class MainActivity : FragmentActivity() {
         val absent by JarvisRuntime.absent.collectAsState()
         val streaming by chat.streaming.collectAsState()
         val followUps by JarvisRuntime.followUps.state.collectAsState()
+        val pcWait by JarvisRuntime.pcWait.state.collectAsState()
         val voicePhase by voice.phase.collectAsState()
         // What the "hey Jarvis" listener is doing, for the picture-in-picture
         // window's one word (2026-11-02): a wake-word turn has no CAPTURING
@@ -4437,6 +4438,12 @@ class MainActivity : FragmentActivity() {
                                     com.jarvis.client.localai.SharedPrefsLocalAiFlags(this@MainActivity),
                                 ).enabled
                             },
+                            phoneHearsAway = run {
+                                com.jarvis.client.offline.speech.PhoneSpeechSettings.changes.collectAsState().value
+                                com.jarvis.client.offline.speech.PhoneSpeechRules.micWithoutLink(
+                                    JarvisRuntime.phoneSpeechSettings(this@MainActivity).engine,
+                                )
+                            },
                             vpnLine = vpnLine,
                             stale = stale,
                             activity = activity,
@@ -4462,6 +4469,12 @@ class MainActivity : FragmentActivity() {
                             notice = notice,
                             streaming = streaming,
                             followUps = followUps,
+                            pcWait = pcWait,
+                            pcWaitKeepOn = run {
+                                // Read so Home redraws when the switch changes (offline/PcWait.kt).
+                                com.jarvis.client.offline.PcWaitSettings.changes.collectAsState().value
+                                JarvisRuntime.pcWaitSettings(this@MainActivity).keep
+                            },
                             face = face,
                             bindings = bindings,
                             voicePhase = voicePhase,
@@ -4794,6 +4807,8 @@ class MainActivity : FragmentActivity() {
                                 },
                                 onRemoveQueued = { id -> JarvisRuntime.followUps.remove(id) },
                                 onSendNextQueued = { JarvisRuntime.resumeFollowUps() },
+                                onSendKept = { id -> JarvisRuntime.kickPcWait(id) },
+                                onRemoveKept = { id -> JarvisRuntime.pcWait.remove(id) },
                                 onRemovePicture = { picture.value = null },
                                 // ONE row for a document OR a photo (the
                                 // owner's ask of 2026-11-01: the Photo row
@@ -5230,6 +5245,19 @@ class MainActivity : FragmentActivity() {
                     }
                 }
             }
+            // The live activity panel (ui/ActivityPanelView.kt): a small pill at
+            // the top while Atlas works, and the panel it opens. Drawn last so it
+            // sits above the screen, and outside NavScreens so a screen change
+            // never draws two. Outside the pill and the panel, touches pass
+            // through. Opening a card from it is the same path as the line above.
+            com.jarvis.client.ui.ActivityPanelHost(
+                pending = pending,
+                onOpenCard = { id ->
+                    nav.resetTo(Screen.HOME)
+                    focusApproval.value = id
+                    scope.launch { JarvisRuntime.refreshPending() }
+                },
+            )
         }
     }
 
