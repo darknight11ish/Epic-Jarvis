@@ -989,8 +989,9 @@ def the_two_settings_numbers_reconcile():
     # switch joined, 63 -> 64.
     # 2026-12-11: the vault organizer and the three timeline sources joined, 64 -> 68.
     # 2026-12-12: Live's other timings and switches joined the number rows, 68 -> 74.
-    # 2026-12-15: the two chat-tidy suggestion switches joined, 74 -> 76.
-    check("the registry's own row count is 76", registry_rows == 76,
+    # 2026-12-13: `live_phone_open_apps` (where Live opens apps) joined CHOICE_SETTINGS, 74 -> 75.
+    # 2026-12-15: the two chat-tidy suggestion switches joined, 75 -> 77.
+    check("the registry's own row count is 77", registry_rows == 77,
           str(registry_rows))
     check("the spoken answer names how many of its count are those rows",
           f"{registry_rows} of them are the switches, named choices and numbers" in

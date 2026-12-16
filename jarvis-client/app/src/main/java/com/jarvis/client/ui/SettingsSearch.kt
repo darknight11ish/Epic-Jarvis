@@ -197,7 +197,8 @@ object SettingsSearch {
             key = "live", title = "Atlas Live",
             label = "Atlas Live; Live; live conversation; how long Live listens; quiet timer; " +
                 "hold on; give me a minute; keep Live open while thinking; finish talking; " +
-                "pause before answering; say it when Live cannot answer",
+                "pause before answering; say it when Live cannot answer; " +
+                "how Live looks; full screen Live; classic layout",
             // The plate's own first line, from `ui/screens/LimitsPlate.kt`.
             quotes = listOf("How long Atlas Live listens, waits and holds while you talk."),
             source = JUMP + listOf("ui/screens/LimitsPlate.kt"),
@@ -474,11 +475,13 @@ object SettingsSearch {
             // screen, which is where this phone's per-kind switches really are.
             key = "jarvis-notify", title = "Notifications from Jarvis",
             label = "Android's own notification switches; alarms; reminders; approvals; " +
-                "which kinds this phone shows",
+                "which kinds this phone shows; quotes from your own list and how often",
             quotes = listOf(
                 "Android decides whether this phone shows what Atlas sends from your ",
+                "Change how often",
+                "Clear my list",
             ),
-            source = JUMP + listOf(PLATES + "JarvisNotifyPlate.kt"),
+            source = JUMP + listOf(PLATES + "JarvisNotifyPlate.kt", PLATES + "QuotesPlate.kt"),
         ),
         Row(
             key = "appearance", title = "Appearance",
@@ -548,9 +551,12 @@ object SettingsSearch {
         ),
         Row(
             key = "floating-avatar", title = "Floating Jarvis",
-            label = "Floating face; bubble mode; draw over other apps; overlay",
-            quotes = listOf("Floating Jarvis"),
-            source = JUMP + listOf(PLATES + "FloatingAvatarPlate.kt"),
+            // The live activity panel's settings live in this row too
+            // (ActivityPanelPlate.kt), so its names find this row.
+            label = "Floating face; bubble mode; draw over other apps; overlay; " +
+                "live activity panel; what Atlas is doing; progress panel; task preview",
+            quotes = listOf("Floating Jarvis", "Live activity panel"),
+            source = JUMP + listOf(PLATES + "FloatingAvatarPlate.kt", PLATES + "ActivityPanelPlate.kt"),
         ),
         // "Picture-in-picture" (2026-10-30, docs/PIP-DESIGN.md): the small
         // window that stays on screen while the owner uses other apps - the

@@ -2002,6 +2002,28 @@ SEND_MESSAGE_TOOL_ACTION = Repair(
 )
 
 
+#: Emptying the vault's trash from chat (2026-12-13). The published base maps
+#: `vault_empty_trash` (the agent's lookup name for `vault_delete` op=empty) to
+#: `empty_vault_trash` in an end-of-file update block; a live install predates it,
+#: so without this the card would read "Unclassified action" (it still asks)
+#: instead of the trash card's own "cannot be undone" words.
+VAULT_EMPTY_TRASH_TOOL_ACTION = Repair(
+    name="vault-empty-trash-tool-action",
+    filename="jarvis_gate.py",
+    probes=('"vault_empty_trash": "empty_vault_trash"',),
+    anchor="_TOOL_ACTIONS: dict[str, str] = {\n",
+    replace_with=(
+        "_TOOL_ACTIONS: dict[str, str] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-13): emptying the vault's\n"
+        "    # trash from chat asks under its own no-undo card. Copied from\n"
+        "    # jarvis-backend/jarvis_gate.py.\n"
+        '    "vault_empty_trash": "empty_vault_trash",\n'
+    ),
+    why="without this entry emptying the trash from chat would ask as an "
+        "unclassified action instead of under its own cannot-be-undone card",
+)
+
+
 #: Comparing the local models (jarvis_model_compare.py, 2026-12-11). The published
 #: base carries the row in an end-of-file update block; a live install predates
 #: it, so without this the comparison's card would read "Unclassified action".
@@ -2171,6 +2193,7 @@ TOOL_UPDATE_UNDO_NO_RULE = Repair(
 
 
 REPAIRS = {r.name: r for r in (DEEP_RESEARCH_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
+                              VAULT_EMPTY_TRASH_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,
                               EMPTY_TRASH_RISK, EMPTY_TRASH_NO_RULE,
