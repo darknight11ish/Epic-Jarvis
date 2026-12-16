@@ -43470,3 +43470,13 @@ No new route, and no new field in any answer. `jarvis_deep_research.py`, reached
 - **Stops:** Lockdown on or a private chat (an unreadable state counts as on). `[deep_research] enabled = "off"` turns it off; it is on when the line is missing.
 - **Tests:** `backend/test_deep_research.py`. **Not field-tested on a real PC or phone.**
 
+## Benchmarks that cover every base, at sizes that make sense (2026-12-16)
+
+Builds on section 202 (the suites) and the speed bench above; no new route.
+
+- **`POST` of a suite run** (`jarvis_bench.start_suites`) takes two more body fields: `depth` (`"full"`, the default, or `"quick"`: 5 items spread from easy to hard, once) and `repeats` (1 to 5; 3 by default for a full run, 1 for quick). `suites` may name any of ten: `speed`, `long_context`, `coding`, `reasoning`, `general`, `instructions`, `conversation`, `tool_calling`, `atlas_tools`, `vision_ocr`. A `num_ctx` below 4,096 is raised to 4,096 with a note.
+- **Scorecards** may carry `repeats`, `score_min`, `score_max` (the spread over repeats), and for long memory `best_ctx` and `ctx_max`.
+- **Sizes:** `jarvis_bench.plan_for` / `plan_context` list the context sizes that make sense for one model on this PC (from 4,096, up to its trained length and what fits on the cards used) and say in plain words why the others are dropped; `check_ctx_request` gives that sentence for a size the owner named.
+- **Chat, with no model:** "run a benchmark" / "start a benchmark" / "benchmark yourself" start the full run of every area; "run a speed test" is the speed bench alone; "run a short benchmark" asks speed only / a quick check of every area / one area in full, then which installed model; "run a quick coding benchmark", "benchmark your coding and vision" run those areas at once; "benchmark it at 1,000 tokens" or "test the model at 500k context" is refused in plain words when the size makes no sense, and runs at that size when it does. "Run the coding benchmark" keeps its older meaning (the coding preset's speed).
+- **Tests:** `backend/test_bench_suites.py`, `backend/test_bench_chat.py`, `backend/test_model_compare.py`. **Not field-tested on the real PC.**
+

@@ -344,8 +344,8 @@ def t_benchmarks_are_read_started_and_stopped():
             return 200, {"words": "Stopped the benchmark run."}
 
         B.start, B.view, B.cancel = fake_start, fake_view, fake_cancel
-        started = _ran("run a benchmark", sched)
-        check("'run a benchmark' starts the real journaling path, not an app",
+        started = _ran("run a speed test", sched)
+        check("'run a speed test' starts the real journaling path, not an app",
               started is not None and started.intent == "bench_run"
               and "run-test1" in started.reply
               and seen.get("body", {}).get("confirm", {}).get("may_evict") is True,
@@ -371,7 +371,7 @@ def t_benchmarks_are_read_started_and_stopped():
               None if stopped is None else stopped.reply[:160])
         seen["refuse"] = True
         B.start = lambda body, **kw: (409, {"error": "another benchmark run is already going"})
-        refused = _ran("run a benchmark", sched)
+        refused = _ran("run a speed test", sched)
         check("a refused start says nothing was measured",
               refused is not None and "Nothing was measured" in refused.reply,
               None if refused is None else refused.reply[:160])
@@ -422,7 +422,7 @@ def t_change_journal_records_what_changed():
 def t_run_a_benchmark_is_not_open_app():
     got = Q.match("run a benchmark")
     check("'run a benchmark' no longer matches the open-app doorway",
-          got is not None and got.name == "bench_run",
+          got is not None and got.name in ("bench_run", "bench_suites"),
           None if got is None else got.name)
     got = Q.match("I have asked this PC to open benchmark")
     check("... and the old open-app sentence is not invented anywhere",

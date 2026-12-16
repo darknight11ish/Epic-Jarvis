@@ -4,7 +4,7 @@
  * WHAT IT SHOWS. The benchmark results that are ALREADY stored on this PC, from
  * the two stores `docs/JARVIS-API.md` section 205 answers "what has been
  * measured" from: `jarvis_bench.BenchLog` (speed runs, `bench.jsonl`) and
- * `jarvis_bench.ScoreLog` (the five-suite scorecards, `bench-scores.jsonl`).
+ * `jarvis_bench.ScoreLog` (the benchmark-suite scorecards, `bench-scores.jsonl`).
  * The backend copies rows out with `GET /api/models/measured`
  * (`jarvis_model_resources.measured()`); this module turns that answer into the
  * card's plain words, and `brain.js` draws it.
@@ -93,7 +93,7 @@ export function speedRow(run) {
   };
 }
 
-/** One stored five-suite scorecard, in the card's words. */
+/** One stored benchmark-suite scorecard, in the card's words. */
 export function scoreRow(card) {
   if (!card || typeof card !== "object") return null;
   const suite = String(card.suite_label || card.suite || "").trim() || "a suite";
@@ -147,7 +147,7 @@ export function emptyWords(payload) {
       + "measured to show. A speed run is what \"Benchmark on this PC\" on a "
       + "model starts.",
     scorecards: String(empty.scorecards || "").trim()
-      || "No five-suite scorecard has been recorded on this PC yet, so there is "
+      || "No benchmark-suite scorecard has been recorded on this PC yet, so there is "
       + "nothing measured to show. Asking Atlas to \"start the benchmark "
       + "suites\" measures all five.",
   };
@@ -159,8 +159,8 @@ export function sourceWords(payload) {
   const speed = String((stores.speed || {}).name || "").trim();
   const scores = String((stores.scores || {}).name || "").trim();
   const where = speed && scores
-    ? `Read from ${speed} (speed runs) and ${scores} (five-suite scorecards) on this PC.`
-    : "Read from the two benchmark stores this PC keeps for speed runs and five-suite scorecards.";
+    ? `Read from ${speed} (speed runs) and ${scores} (benchmark-suite scorecards) on this PC.`
+    : "Read from the two benchmark stores this PC keeps for speed runs and benchmark-suite scorecards.";
   return `${where} Read-only: this card only read them - it starts no run and changes no number.`;
 }
 

@@ -10,7 +10,7 @@ So this module answers ONE question - which local models suit the PC it is
 running on, and why - with every row labelled by how it knows:
 
   * `MEASURED ON THIS PC` - this PC's own scorecard store
-    (`jarvis_bench.ScoreLog`, written by the five suites) holds a result for
+    (`jarvis_bench.ScoreLog`, written by the benchmark suites) holds a result for
     that model at a context it needs, and it names the cards this PC has. The
     row then carries the real decode speed, the spill and the date.
   * `ESTIMATED FIT (run benchmark to verify)` - nothing has been measured here.

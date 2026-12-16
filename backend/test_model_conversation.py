@@ -14,7 +14,7 @@ and requires the words to be byte-identical.
 WHAT IT PROVES, each check one of the claims:
 
   1. The owner's own sentences are all answered deterministically - what was
-     measured, start a benchmark (current model, all five suites, or a named
+     measured, start a benchmark (current model, every area, or a named
      preset's model), which model each preset uses, which model is better for a
      preset, and what model ran before - and every answer takes the `quick:`
      route (never the model: `jarvis_agent.run_local_turn`/`_post`/
@@ -109,7 +109,9 @@ OWNER_SENTENCES = {
     "what were the benchmark results": "bench_history",
     "tell me what you measured": "bench_history",
     # 2. start a benchmark
-    "start a benchmark": "bench_run",
+    "start a benchmark": "bench_suites",
+    "run a speed test": "bench_run",
+    "run a quick benchmark": "bench_short",
     "start benchmarks": "bench_suites",
     "start the benchmarks": "bench_suites",
     "run the benchmarks": "bench_suites",
@@ -432,7 +434,7 @@ def t_an_empty_store_says_so_and_invents_nothing():
     if res is not None:
         check("... and it names the door that starts a run",
               "start a benchmark" in res.reply.lower()
-              and "benchmark suites" in res.reply.lower())
+              and "run a speed test" in res.reply.lower())
 
 
 # --------------------------------------------------------------------------
@@ -479,14 +481,14 @@ def t_starting_uses_the_real_runner_with_consent():
             with bench_double(double):
                 res = Q.answer_turn(body("start benchmarks"))
             calls = double.calls
-            check("'start benchmarks' is the five-suite run through start_suites",
+            check("'start benchmarks' is the full suite run through start_suites",
                   len(calls) == 1 and calls[0][0] == "start_suites", calls)
             sent = calls[0][1] if calls else {}
             check("... in owner mode, with the may_evict consent",
                   sent.get("mode") == "owner"
                   and (sent.get("confirm") or {}).get("may_evict") is True, sent)
-            check("... and the answer says the five suites and the pause rule",
-                  res is not None and "five-suite" in res.reply.lower()
+            check("... and the answer says every area and the pause rule",
+                  res is not None and "every area" in res.reply.lower()
                   and "may pause" in res.reply.lower()
                   and "Brain, Model, Models" in res.reply,
                   None if res is None else res.reply[:240])
@@ -527,7 +529,7 @@ def t_a_streaming_turn_is_refused_and_nothing_is_written():
         with no_model(), no_socket():
             refused = BenchDouble(code=409, out={"error": B.ANSWER_STREAMING})
             with bench_double(refused):
-                res = Q.answer_turn(body("start a benchmark"))
+                res = Q.answer_turn(body("run a speed test"))
             check("a streaming turn refuses the speed benchmark in the runner's words",
                   res is not None and "nothing was measured" in res.reply.lower()
                   and "answering" in res.reply.lower(),

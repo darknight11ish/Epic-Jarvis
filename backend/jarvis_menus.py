@@ -768,7 +768,7 @@ MENUS: tuple = (
        names=("loaded now", "resources")),
     _m("brain.model.measured", "Measured results",
        "What benchmarks have already measured on this PC: the speed runs and "
-       "the five-suite scorecards.",
+       "the benchmark-suite scorecards.",
        area="brain", view="faculties",
        names=("measured results", "benchmark results")),
     _m("brain.model.compute", "Compute", "The graphics card plan.",

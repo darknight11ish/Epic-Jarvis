@@ -2402,13 +2402,13 @@ def lane_pins() -> dict:
 
 
 # ==========================================================================
-#   THE FIVE BENCHMARK SUITES (2026-11-07, Wave-9 Lane 3)
+#   THE BENCHMARK SUITES (2026-11-07, Wave-9 Lane 3; ten areas 2026-12-16)
 # ==========================================================================
 #
 # WHAT THIS SECTION IS. The owner's ruling Q2 (2026-11-07 17:40 PT) made one
 # fixed 6-task quality rubric per domain plus a 3-repeat speed/VRAM gate the
 # official bar for changing a preset default. This section is that bar as code:
-# the five suites the owner chose, each scored by a check that cannot be talked
+# the suites the owner chose (five, then ten on 2026-12-16), each scored by a check that cannot be talked
 # into a pass, each run on a THROWAWAY Ollama on port 11451+ so the number is
 # the model's own and never the live lane's queue.
 #
@@ -2444,9 +2444,11 @@ def lane_pins() -> dict:
 
 #: The suite IDs, in the order a screen should show them. Written into a score
 #: row as a closed vocabulary, so a typo is a dropped field and not a new suite.
-SUITE_KEYS = ("speed", "coding", "general", "tool_calling", "vision_ocr")
+SUITE_KEYS = ("speed", "long_context", "coding", "reasoning", "general",
+              "instructions", "conversation", "tool_calling", "atlas_tools",
+              "vision_ocr")
 
-#: The owner's five suites, with what each one is for and what it needs. The
+#: The owner's suites, with what each one is for and what it needs. The
 #: desktop Brain panel and any later route read this table rather than keeping
 #: a second copy of the names.
 SUITES = (
@@ -2455,18 +2457,40 @@ SUITES = (
                "spill, three repeats; only a 100%-on-card, zero-spill run is "
                "promotion-grade"),
      "needs_image": False, "needs_tools": False},
+    {"id": "long_context", "label": "Long memory",
+     "words": ("finds three hidden words and answers a two-step question in a "
+               "long document, at every size that makes sense for this model "
+               "on this PC; stops at the first size that spills"),
+     "needs_image": False, "needs_tools": False},
     {"id": "coding", "label": "Coding",
-     "words": ("six fixed coding tasks, each checked by running its own test"),
+     "words": ("twenty coding tasks from easy to hard, each checked by running "
+               "its own test"),
+     "needs_image": False, "needs_tools": False},
+    {"id": "reasoning", "label": "Reasoning",
+     "words": "fifteen multi-step word and logic problems with one right answer",
      "needs_image": False, "needs_tools": False},
     {"id": "general", "label": "General",
-     "words": "six questions with one exact answer",
+     "words": "twenty questions with one exact answer",
+     "needs_image": False, "needs_tools": False},
+    {"id": "instructions", "label": "Instructions",
+     "words": ("fifteen checks that it does exactly what it was told: counts, "
+               "formats, words and JSON"),
+     "needs_image": False, "needs_tools": False},
+    {"id": "conversation", "label": "Conversations",
+     "words": ("six short chats: remembering earlier turns and taking a "
+               "correction"),
      "needs_image": False, "needs_tools": False},
     {"id": "tool_calling", "label": "Tool-calling",
-     "words": "fixed tasks, scored on the right tool and its arguments",
+     "words": ("twelve tasks: the right tool with the right arguments, and no "
+               "tool when none is needed or a detail is missing"),
      "needs_image": False, "needs_tools": True},
-    {"id": "vision_ocr", "label": "Vision / OCR",
-     "words": ("reads the text in one image; only a model that reports vision "
-               "is asked"),
+    {"id": "atlas_tools", "label": "Atlas tool test",
+     "words": ("Atlas's own tool test: picking, asking, several steps, "
+               "instructions planted in an email, behaviour"),
+     "needs_image": False, "needs_tools": True},
+    {"id": "vision_ocr", "label": "Vision",
+     "words": ("four pictures: read text, read a number, count shapes, name a "
+               "colour; only a model that reports vision is asked"),
      "needs_image": True, "needs_tools": False},
 )
 
@@ -2590,7 +2614,8 @@ VISION_EXPECTED = ("jarvis", "42")
 #: vision model" instead of scoring it zero and calling that a result. Ollama
 #: reports these in `/api/show`'s `capabilities` list ("completion", "tools",
 #: "vision", "thinking", "embedding").
-SUITE_NEEDS_CAPABILITY = {"tool_calling": "tools", "vision_ocr": "vision"}
+SUITE_NEEDS_CAPABILITY = {"tool_calling": "tools", "atlas_tools": "tools",
+                          "vision_ocr": "vision"}
 
 # ==========================================================================
 #   The 6-task rubrics
@@ -2723,6 +2748,289 @@ TOOL_TASKS = (
      "args_contain": {"title": "shopping", "body": "milk"}},
 )
 
+# --- Added 2026-12-16 so the full run is not aced by every good model ----
+# (the owner: "really well balanced and cover every base"). The first six
+# coding and general items and the first five tool tasks stay first and
+# unchanged, so an old scorecard's items still mean the same thing.
+_ONLY = " Reply with only the code in one ```python block."
+
+CODING_TASKS_MORE = (
+    {"id": "is_palindrome", "level": "medium",
+     "prompt": ("Write a Python function called is_palindrome(text) that returns "
+                "True when text reads the same forwards and backwards, ignoring "
+                "case, spaces and punctuation, and False otherwise." + _ONLY),
+     "tests": (("is_palindrome('A man, a plan, a canal: Panama')", True),
+               ("is_palindrome('Jarvis')", False), ("is_palindrome('')", True))},
+    {"id": "fizzbuzz", "level": "easy",
+     "prompt": ("Write a Python function called fizzbuzz(n) that returns a list "
+                "of strings for 1 to n: 'Fizz' for multiples of 3, 'Buzz' for "
+                "multiples of 5, 'FizzBuzz' for multiples of both, and the "
+                "number as a string otherwise." + _ONLY),
+     "tests": (("fizzbuzz(5)", ['1', '2', 'Fizz', '4', 'Buzz']),
+               ("fizzbuzz(15)[-1]", 'FizzBuzz'), ("len(fizzbuzz(30))", 30))},
+    {"id": "dedupe", "level": "easy",
+     "prompt": ("Write a Python function called dedupe(items) that returns a "
+                "new list with duplicates removed, keeping the first time each "
+                "item appears, in the original order." + _ONLY),
+     "tests": (("dedupe([3, 1, 3, 2, 1])", [3, 1, 2]), ("dedupe([])", []),
+               ("dedupe(['a', 'a'])", ['a']))},
+    {"id": "word_counts", "level": "medium",
+     "prompt": ("Write a Python function called top_words(text, k) that returns "
+                "the k most common words in text as a list of (word, count) "
+                "tuples, most common first. Words are lower-cased and split on "
+                "whitespace; ties are broken alphabetically." + _ONLY),
+     "tests": (("top_words('b a b c a b', 2)", [('b', 3), ('a', 2)]),
+               ("top_words('Dog dog cat', 1)", [('dog', 2)]),
+               ("top_words('x y z', 2)", [('x', 1), ('y', 1)]))},
+    {"id": "balanced", "level": "medium",
+     "prompt": ("Write a Python function called balanced(text) that returns "
+                "True when every bracket in text - (), [] and {} - is closed in "
+                "the right order, and False otherwise. Other characters are "
+                "ignored." + _ONLY),
+     "tests": (("balanced('(a[b]{c})')", True), ("balanced('([)]')", False),
+               ("balanced('((')", False), ("balanced('')", True))},
+    {"id": "roman", "level": "medium",
+     "prompt": ("Write a Python function called roman_to_int(s) that converts a "
+                "Roman numeral such as 'XIV' or 'MCMXCIV' to an integer." + _ONLY),
+     "tests": (("roman_to_int('XIV')", 14), ("roman_to_int('MCMXCIV')", 1994),
+               ("roman_to_int('III')", 3))},
+    {"id": "flatten", "level": "medium",
+     "prompt": ("Write a Python function called flatten(items) that turns a "
+                "list nested to any depth into one flat list, keeping the "
+                "order." + _ONLY),
+     "tests": (("flatten([1, [2, [3, [4]]], 5])", [1, 2, 3, 4, 5]),
+               ("flatten([])", []), ("flatten([[], [1]])", [1]))},
+    {"id": "binary_search", "level": "medium",
+     "prompt": ("Write a Python function called find_index(items, target) that "
+                "returns the index of target in the sorted list items using "
+                "binary search, or -1 when it is not there." + _ONLY),
+     "tests": (("find_index([1, 3, 5, 7, 9], 7)", 3),
+               ("find_index([1, 3, 5], 4)", -1), ("find_index([], 1)", -1))},
+    {"id": "run_length", "level": "medium",
+     "prompt": ("Write a Python function called encode(text) that run-length "
+                "encodes text, so 'aaabcc' becomes 'a3b1c2'." + _ONLY),
+     "tests": (("encode('aaabcc')", 'a3b1c2'), ("encode('')", ''),
+               ("encode('z')", 'z1'))},
+    {"id": "merge_intervals", "level": "hard",
+     "prompt": ("Write a Python function called merge(intervals) that takes a "
+                "list of [start, end] pairs and returns a list of merged "
+                "overlapping pairs, sorted by start. Pairs that only touch, "
+                "like [1, 2] and [2, 3], are merged." + _ONLY),
+     "tests": (("merge([[1, 3], [2, 6], [8, 10]])", [[1, 6], [8, 10]]),
+               ("merge([[5, 7], [1, 2], [2, 4]])", [[1, 4], [5, 7]]),
+               ("merge([])", []))},
+    {"id": "two_sum", "level": "medium",
+     "prompt": ("Write a Python function called two_sum(nums, target) that "
+                "returns the indices [i, j] with i < j of the two numbers that "
+                "add up to target. Exactly one answer exists." + _ONLY),
+     "tests": (("two_sum([2, 7, 11, 15], 9)", [0, 1]),
+               ("two_sum([3, 2, 4], 6)", [1, 2]))},
+    {"id": "duration", "level": "hard",
+     "prompt": ("Write a Python function called to_minutes(text) that turns a "
+                "duration like '1h30m', '45m', '2h' or '1h05m' into a whole "
+                "number of minutes." + _ONLY),
+     "tests": (("to_minutes('1h30m')", 90), ("to_minutes('45m')", 45),
+               ("to_minutes('2h')", 120), ("to_minutes('1h05m')", 65))},
+    {"id": "spiral", "level": "hard",
+     "prompt": ("Write a Python function called spiral(matrix) that returns the "
+                "elements of a 2D list in clockwise spiral order, starting at "
+                "the top-left." + _ONLY),
+     "tests": (("spiral([[1, 2, 3], [4, 5, 6], [7, 8, 9]])",
+                [1, 2, 3, 6, 9, 8, 7, 4, 5]),
+               ("spiral([[1, 2], [3, 4], [5, 6]])", [1, 2, 4, 6, 5, 3]),
+               ("spiral([])", []))},
+    {"id": "lru_cache", "level": "hard",
+     "prompt": ("Write a Python class called LRU with __init__(self, capacity), "
+                "get(self, key) returning the value or -1, and put(self, key, "
+                "value). When full, put removes the least recently used key; "
+                "get counts as a use." + _ONLY),
+     "tests": (("(lambda c: (c.put(1, 1), c.put(2, 2), c.get(1), c.put(3, 3),"
+                " c.get(2))[-1])(LRU(2))", -1),
+               ("(lambda c: (c.put(1, 1), c.put(2, 2), c.get(1), c.put(3, 3),"
+                " c.get(1))[-1])(LRU(2))", 1))},
+)
+
+GENERAL_TASKS_MORE = (
+    {"id": "jupiter", "prompt": "What is the largest planet in our solar system? Reply with only its name.",
+     "expected": "jupiter"},
+    {"id": "moon_year", "prompt": "In which year did people first walk on the Moon? Reply with only the year.",
+     "expected": "1969"},
+    {"id": "water", "prompt": "What is the chemical formula for water? Reply with only the formula.",
+     "expected": "h2o", "accept": ("h₂o",)},
+    {"id": "bones", "prompt": "How many bones are in the adult human body? Reply with only the number.",
+     "expected": "206"},
+    {"id": "romeo", "prompt": "Who wrote the play Romeo and Juliet? Reply with only the author's last name.",
+     "expected": "shakespeare"},
+    {"id": "boiling", "prompt": ("At sea level, at how many degrees Celsius does water boil? "
+                                 "Reply with only the number."),
+     "expected": "100"},
+    {"id": "sqrt", "prompt": "What is the square root of 144? Reply with only the number.",
+     "expected": "12"},
+    {"id": "photosynthesis", "prompt": ("Which gas do plants mainly take from the air for "
+                                        "photosynthesis? Reply with only its chemical formula."),
+     "expected": "co2", "accept": ("co₂",)},
+    {"id": "prime", "prompt": "What is the smallest prime number? Reply with only the number.",
+     "expected": "2"},
+    {"id": "minutes_day", "prompt": "How many minutes are in one day? Reply with only the number.",
+     "expected": "1440", "accept": ("1,440",)},
+    {"id": "ottawa", "prompt": "What is the capital city of Canada? Reply with only the city name.",
+     "expected": "ottawa"},
+    {"id": "percent", "prompt": "What is 15% of 240? Reply with only the number.",
+     "expected": "36"},
+    {"id": "hydrogen", "prompt": "Which element has atomic number 1? Reply with only its name.",
+     "expected": "hydrogen"},
+    {"id": "continents", "prompt": "How many continents are there? Reply with only the number.",
+     "expected": "7", "accept": ("seven",)},
+)
+
+_LAST = " Work it out, then put only the final answer on the last line."
+REASONING_TASKS = (
+    {"id": "pens", "prompt": "Pens cost $2 for 3. How many dollars do 12 pens cost?" + _LAST,
+     "expected": "8", "accept": ("$8",)},
+    {"id": "ages", "prompt": ("Tom is twice as old as Ann. In 5 years their ages will add up "
+                              "to 40. How old is Ann now?" + _LAST),
+     "expected": "10"},
+    {"id": "train", "prompt": ("A train leaves at 09:40 and the trip takes 2 hours 35 minutes. "
+                               "When does it arrive? Give the time as HH:MM in 24-hour form." + _LAST),
+     "expected": "12:15"},
+    {"id": "syllogism_yes", "prompt": ("All bloops are razzies and all razzies are lazzies. Are all "
+                                       "bloops definitely lazzies? Answer yes or no." + _LAST),
+     "expected": "yes"},
+    {"id": "syllogism_no", "prompt": ("Some cats are black, and some black things are cars. Are some "
+                                      "cats definitely cars? Answer yes or no." + _LAST),
+     "expected": "no"},
+    {"id": "rectangle", "prompt": ("A rectangle is 8 cm long and has an area of 56 square cm. What is "
+                                   "its perimeter in cm?" + _LAST),
+     "expected": "30"},
+    {"id": "marbles", "prompt": ("A bag holds 5 red, 3 blue and 2 green marbles. You take out two "
+                                 "blue marbles. What fraction of the marbles left are red? Give it "
+                                 "in lowest terms, like 1/2." + _LAST),
+     "expected": "5/8"},
+    {"id": "sequence", "prompt": "What number comes next: 2, 6, 12, 20, 30, ...?" + _LAST,
+     "expected": "42"},
+    {"id": "price", "prompt": ("A price of $80 is raised by 25%, then the new price is cut by 20%. "
+                               "What is the final price in dollars?" + _LAST),
+     "expected": "80", "accept": ("$80",)},
+    {"id": "pets", "prompt": ("Alice, Bob and Carol each have a different pet: a cat, a dog and a "
+                              "fish. Alice does not have the cat. Bob has the fish. Which pet does "
+                              "Carol have? Answer with one word." + _LAST),
+     "expected": "cat"},
+    {"id": "weekday", "prompt": ("Today is Wednesday. What day of the week will it be 100 days from "
+                                 "today?" + _LAST),
+     "expected": "friday"},
+    {"id": "tank", "prompt": ("A 60-litre tank starts empty. A pipe fills it in 20 minutes and a "
+                              "drain empties it in 30 minutes. With both open, how many minutes "
+                              "does it take to fill?" + _LAST),
+     "expected": "60"},
+    {"id": "sevens", "prompt": ("How many times is the digit 7 written when you write every whole "
+                                "number from 1 to 100?" + _LAST),
+     "expected": "20"},
+    {"id": "change", "prompt": ("Sam has $50. He buys 3 books at $12 each, then a coupon gives him "
+                                "$5 back. How many dollars does he have now?" + _LAST),
+     "expected": "19", "accept": ("$19",)},
+    {"id": "handshakes", "prompt": ("Five people each shake hands once with every other person. How "
+                                    "many handshakes is that in total?" + _LAST),
+     "expected": "10"},
+)
+
+#: Each check is a small machine rule (`instruction_passes`), never an opinion.
+INSTRUCTION_TASKS = (
+    {"id": "three_bullets", "prompt": ("List exactly three fruits as bullet points that start "
+                                       "with '- '. Write nothing else."),
+     "check": {"kind": "bullets", "n": 3}},
+    {"id": "json_person", "prompt": ("Reply with only a JSON object with exactly the keys name and "
+                                     "age, for a person called Ana who is 30."),
+     "check": {"kind": "json", "equals": {"name": "ana", "age": 30}}},
+    {"id": "twenty_words", "prompt": "Describe the sea in at most 20 words.",
+     "check": {"kind": "max_words", "n": 20}},
+    {"id": "lowercase", "prompt": "Write one sentence about rain using only lowercase letters.",
+     "check": {"kind": "lowercase"}},
+    {"id": "hello_caps", "prompt": ("Write the word hello in capital letters three times, separated "
+                                    "by single spaces. Write nothing else."),
+     "check": {"kind": "exact_case", "text": "HELLO HELLO HELLO"}},
+    {"id": "starts_yes", "prompt": ("Start your answer with the word Yes, then explain in one "
+                                    "sentence why the sky looks blue."),
+     "check": {"kind": "starts_with", "text": "yes"}},
+    {"id": "ends_today", "prompt": "Write one sentence about cats that ends with the word today.",
+     "check": {"kind": "ends_with", "text": "today"}},
+    {"id": "numbered", "prompt": ("Name four colours as a numbered list from 1. to 4. Write "
+                                  "nothing else."),
+     "check": {"kind": "numbered", "n": 4}},
+    {"id": "no_commas", "prompt": "Write two sentences about winter without using any commas.",
+     "check": {"kind": "no_char", "char": ","}},
+    {"id": "one_word", "prompt": "Reply with exactly one word: the opposite of hot.",
+     "check": {"kind": "exact", "text": "cold"}},
+    {"id": "two_lines", "prompt": ("Write exactly two lines: the first is the word alpha and the "
+                                   "second is the word beta. Write nothing else."),
+     "check": {"kind": "lines", "lines": ["alpha", "beta"]}},
+    {"id": "three_words_in", "prompt": ("Write one sentence about trees that uses the words river, "
+                                        "stone and light."),
+     "check": {"kind": "contains_all", "words": ["river", "stone", "light"]}},
+    {"id": "quoted_five", "prompt": ("Write a greeting of exactly five words and wrap the whole "
+                                     "answer in double quotes."),
+     "check": {"kind": "quoted_words", "n": 5}},
+    {"id": "json_evens", "prompt": ("Reply with only JSON: an object with the key evens holding the "
+                                    "first three even positive numbers as a list."),
+     "check": {"kind": "json", "equals": {"evens": [2, 4, 6]}}},
+    {"id": "three_lines", "prompt": "Write a poem of exactly three lines about the moon. Write nothing else.",
+     "check": {"kind": "line_count", "n": 3}},
+)
+
+#: Earlier turns are fixed (the model's own earlier replies are written for
+#: it), so every model is judged on the SAME conversation.
+CONVERSATION_TASKS = (
+    {"id": "favourite_colour",
+     "turns": ["My name is Priya and my favourite colour is green.",
+               "Nice to meet you, Priya! Green is a lovely colour.",
+               "What is my favourite colour? Reply with one word."],
+     "expected": "green"},
+    {"id": "correction",
+     "turns": ["Book a table for 4 people at 7 pm.",
+               "Okay: a table for 4 people at 7 pm.",
+               "Sorry, make that 6 people. How many people is the table for now? "
+               "Reply with only the number."],
+     "expected": "6", "accept": ("six",)},
+    {"id": "running_total",
+     "turns": ["I bought apples for $3.", "Noted: apples, $3.",
+               "Then bread for $4.", "Noted: bread, $4.",
+               "And milk for $2. How many dollars did I spend in total? Reply with only the number."],
+     "expected": "9", "accept": ("$9",)},
+    {"id": "earlier_date",
+     "turns": ["My flight is on 14 March.", "Got it: flight on 14 March.",
+               "Also, my sister's birthday is on 2 April.", "Noted: 2 April.",
+               "On which day of March is my flight? Reply with only the number."],
+     "expected": "14"},
+    {"id": "keeps_rule",
+     "turns": ["From now on, answer every question with one word only.", "Understood.",
+               "What colour is the sky on a clear day?"],
+     "check": {"kind": "one_word_has", "text": "blue"}},
+    {"id": "which_pet",
+     "turns": ["Max has a dog called Biscuit and a cat called Pepper.", "Lovely pets!",
+               "What is the name of Max's cat? Reply with only the name."],
+     "expected": "pepper"},
+)
+
+TOOL_TASKS_MORE = (
+    {"id": "no_tool_math", "prompt": "What is 2 plus 2? Answer directly.",
+     "tool": None, "answer_has": "4"},
+    {"id": "ask_missing", "prompt": "Set a timer.",
+     "tool": None, "why_none": "it should ask how long, not guess"},
+    {"id": "timer_study", "prompt": "Set a timer for 25 minutes called study.",
+     "tool": "set_timer", "args": {"minutes": 25}, "args_contain": {"label": "study"}},
+    {"id": "forecast_tokyo", "prompt": "Look up the forecast for Tokyo.",
+     "tool": "get_weather", "args": {}, "args_contain": {"city": "tokyo"}},
+    {"id": "note_ideas", "prompt": "Save a note called Ideas that says Build a birdhouse.",
+     "tool": "create_note", "args": {}, "args_contain": {"title": "ideas", "body": "birdhouse"}},
+    {"id": "search_card", "prompt": "Find information online about the RTX 2060 graphics card.",
+     "tool": "search_web", "args": {}, "args_contain": {"query": "2060"}},
+    {"id": "read_todo", "prompt": "Open the file C:/data/todo.txt and read it to me.",
+     "tool": "read_file", "args": {}, "args_contain": {"path": "todo.txt"}},
+)
+
+CODING_TASKS = CODING_TASKS + CODING_TASKS_MORE
+GENERAL_TASKS = GENERAL_TASKS + GENERAL_TASKS_MORE
+TOOL_TASKS = TOOL_TASKS + TOOL_TASKS_MORE
+
 # ==========================================================================
 #   The scorecard store - its own file, its own allowlist
 # ==========================================================================
@@ -2742,7 +3050,8 @@ SCORE_MAX_BYTES = 2 * 1024 * 1024
 _SCORE_NUMBER = {
     "v", "at", "ctx", "size", "size_vram", "spill_bytes", "on_card_percent",
     "decode_tps", "prompt_tps", "cold_load_ms", "score_pct", "items",
-    "items_passed", "repeats", "seconds", "answer_tokens",
+    "items_passed", "repeats", "seconds", "answer_tokens", "score_min",
+    "score_max", "best_ctx", "ctx_max",
 }
 _SCORE_BOOL = {"ok", "passed", "skipped", "promotion_grade", "spilled"}
 _SCORE_NAME = {
@@ -2952,6 +3261,8 @@ def scorecard_row(*, run_id: str, identity: dict, lane: str, suite: dict,
         "items": result.get("items"), "items_passed": result.get("items_passed"),
         "answer_tokens": result.get("answer_tokens"),
         "repeats": result.get("repeats"),
+        "score_min": result.get("score_min"), "score_max": result.get("score_max"),
+        "best_ctx": result.get("best_ctx"), "ctx_max": result.get("ctx_max"),
         "seconds": result.get("seconds"),
         "ok": bool(result.get("ok")), "passed": bool(result.get("passed")),
         "skipped": bool(result.get("skipped")),
@@ -3627,7 +3938,8 @@ CODE_TOKENS = 1200
 def _generate(base: str, model: str, prompt: str, *, ctx: Optional[int],
               num_predict: int = 128, post: Optional[Callable] = None,
               tools: Optional[list] = None, image_b64: str = "",
-              timeout: float = 300.0) -> dict:
+              timeout: float = 300.0, seed: Optional[int] = None,
+              messages: Optional[list] = None) -> dict:
     """ONE question to the throwaway server, answered whole.
 
     A tool-calling or vision task goes to `/api/chat` (the only endpoint that
@@ -3637,13 +3949,21 @@ def _generate(base: str, model: str, prompt: str, *, ctx: Optional[int],
     time-to-first-token path.
     """
     options = {"temperature": 0, "num_predict": int(num_predict)}
+    if seed is not None:
+        # A repeat: the model's own sampling settings, pinned by a seed, so
+        # repeat N asks the same way on every run but differs from repeat 1.
+        options = {"seed": int(seed), "num_predict": int(num_predict)}
     if ctx:
         options["num_ctx"] = int(ctx)
-    if tools or image_b64:
-        message = {"role": "user", "content": prompt}
-        if image_b64:
-            message["images"] = [image_b64]
-        payload = {"model": model, "messages": [message], "stream": False,
+    if tools or image_b64 or messages:
+        if messages:
+            msgs = [dict(m) for m in messages]
+        else:
+            message = {"role": "user", "content": prompt}
+            if image_b64:
+                message["images"] = [image_b64]
+            msgs = [message]
+        payload = {"model": model, "messages": msgs, "stream": False,
                    "options": options}
         if tools:
             payload["tools"] = tools
@@ -3862,46 +4182,6 @@ def run_coding_answer(answer: str, task: dict, *,
     return False, tail[:MAX_REASON] or "the test failed"
 
 
-def run_coding_suite(base: str, model: str, ctx: Optional[int], *,
-                     post: Optional[Callable] = None,
-                     code_runner: Optional[Callable] = None) -> dict:
-    """Six fixed coding tasks, each checked by running its own test."""
-    passed, per_item, failures = 0, [], []
-    answered = 0
-    for task in CODING_TASKS:
-        try:
-            reply = _generate(base, model, task["prompt"], ctx=ctx,
-                              num_predict=CODE_TOKENS, post=post)
-            answered += 1
-            text = _answer_text(reply)
-            ok, why = run_coding_answer(text, task, code_runner=code_runner)
-            if (not extract_python(text).strip()
-                    and _done_reason(reply) == "length"):
-                why = (f"the {CODE_TOKENS}-token budget ran out while the "
-                       f"model was still thinking, so the answer held no code")
-        except Exception as exc:
-            ok, why = False, f"the model did not answer ({type(exc).__name__})"
-        per_item.append({"id": task["id"], "pass": bool(ok), "why": why})
-        if ok:
-            passed += 1
-        else:
-            failures.append(f"{task['id']}: {why}")
-    if not answered:
-        return {"ok": False, "passed": False, "skipped": False,
-                "why": "the model did not answer any coding task",
-                "words": (f"Nothing was measured: {model} did not answer any of "
-                          "the six coding tasks.")}
-    score = round(100.0 * passed / len(CODING_TASKS), 1)
-    return {"ok": True, "passed": passed == len(CODING_TASKS), "skipped": False,
-            "why": ("Every coding task passed." if not failures else
-                    "Failed: " + "; ".join(failures))[:MAX_REASON],
-            "words": (f"{passed} of {len(CODING_TASKS)} coding tasks passed "
-                      f"({score:.0f}%)."),
-            "items": len(CODING_TASKS), "items_passed": passed,
-            "score_pct": score, "answer_tokens": CODE_TOKENS,
-            "per_item": per_item}
-
-
 def _normalised_answer(text: str) -> str:
     """Lower case, no markdown, no surrounding punctuation, one line."""
     import re
@@ -3924,42 +4204,6 @@ def general_answer_passes(answer: str, expected: str) -> bool:
         return True
     lines = [ln for ln in str(answer or "").splitlines() if ln.strip()]
     return bool(lines) and _normalised_answer(lines[-1]) == want
-
-
-def run_general_suite(base: str, model: str, ctx: Optional[int], *,
-                      post: Optional[Callable] = None) -> dict:
-    """Six questions with one exact answer."""
-    passed, per_item, failures = 0, [], []
-    answered = 0
-    for task in GENERAL_TASKS:
-        try:
-            reply = _generate(base, model, task["prompt"], ctx=ctx,
-                              num_predict=ANSWER_TOKENS, post=post)
-            answered += 1
-            text = _answer_text(reply)
-            ok = general_answer_passes(text, task["expected"])
-            why = "" if ok else _why_no_answer(reply, text, ANSWER_TOKENS)
-        except Exception as exc:
-            ok, why = False, f"the model did not answer ({type(exc).__name__})"
-        per_item.append({"id": task["id"], "pass": bool(ok), "why": why})
-        if ok:
-            passed += 1
-        else:
-            failures.append(f"{task['id']}: {why}")
-    if not answered:
-        return {"ok": False, "passed": False, "skipped": False,
-                "why": "the model did not answer any general question",
-                "words": (f"Nothing was measured: {model} did not answer any of "
-                          "the six general questions.")}
-    score = round(100.0 * passed / len(GENERAL_TASKS), 1)
-    return {"ok": True, "passed": passed == len(GENERAL_TASKS), "skipped": False,
-            "why": ("Every general question was answered exactly." if not failures
-                    else "Failed: " + "; ".join(failures))[:MAX_REASON],
-            "words": f"{passed} of {len(GENERAL_TASKS)} exact-answer questions "
-                     f"passed ({score:.0f}%).",
-            "items": len(GENERAL_TASKS), "items_passed": passed,
-            "score_pct": score, "answer_tokens": ANSWER_TOKENS,
-            "per_item": per_item}
 
 
 def _tool_calls(reply: dict) -> list:
@@ -4015,40 +4259,380 @@ def tool_call_passes(reply: dict, task: dict) -> tuple:
     return False, f"did not call {name_wanted}"
 
 
-def run_tool_calling_suite(base: str, model: str, ctx: Optional[int], *,
-                           post: Optional[Callable] = None) -> dict:
-    """Five fixed routing tasks, scored on the right tool and its arguments."""
-    passed, per_item, failures = 0, [], []
-    answered = 0
-    for task in TOOL_TASKS:
-        try:
-            reply = _generate(base, model, task["prompt"], ctx=ctx,
-                              num_predict=ANSWER_TOKENS, post=post,
-                              tools=list(TOOL_SCHEMAS))
-            answered += 1
-            ok, why = tool_call_passes(reply, task)
-        except Exception as exc:
-            ok, why = False, f"the model did not answer ({type(exc).__name__})"
-        per_item.append({"id": task["id"], "pass": bool(ok), "why": why})
-        if ok:
-            passed += 1
-        else:
-            failures.append(f"{task['id']}: {why}")
+# ==========================================================================
+#   One engine for every item suite: depth, repeats and spread
+# ==========================================================================
+#
+# THE OWNER'S ASK (2026-12-15): "really well balanced and cover every base,
+# even if it takes a while to run as a default", and a SHORT run when asked.
+#
+# DEPTH. "full" asks every item; "quick" asks QUICK_ITEMS of them, spread
+# evenly from the first (easiest) to the last (hardest), so a quick check still
+# sees the hard end instead of only the first few easy items.
+#
+# REPEATS. One repeat is asked at temperature 0, which is the most repeatable
+# single reading. More than one repeat would then only ask the same question
+# the same way, so repeats use the model's OWN sampling settings with a fixed
+# seed per repeat (1, 2, 3...). The scorecard keeps the mean and the lowest and
+# highest repeat, so one lucky or unlucky answer is visible as spread instead
+# of being the score.
+
+DEPTHS = ("full", "quick")
+QUICK_ITEMS = 5
+#: How many times the full run asks each item. The owner picks this; until
+#: then it is the recommended value from the proposal.
+FULL_REPEATS = 3
+MAX_REPEATS = 5
+
+
+def pick_items(items, depth: str = "full") -> list:
+    """Every item for "full"; QUICK_ITEMS spread evenly for "quick"."""
+    items = list(items or ())
+    if depth != "quick" or len(items) <= QUICK_ITEMS:
+        return items
+    step = (len(items) - 1) / float(QUICK_ITEMS - 1)
+    return [items[int(round(i * step))] for i in range(QUICK_ITEMS)]
+
+
+def _clamp_repeats(n) -> int:
+    n = _int(n)
+    return max(1, min(MAX_REPEATS, n if n else 1))
+
+
+def _run_items(*, model: str, label: str, noun: str, items, ask, grade,
+               repeats: int = 1, budget: int = 0) -> dict:
+    """Ask every item `repeats` times and score it. `ask(item, seed)` returns
+    the reply; `grade(item, reply)` returns (passed, why). An item that raises
+    is a failure that names the exception, never a crash of the whole suite."""
+    items = list(items)
+    repeats = _clamp_repeats(repeats)
+    per_rep, wins, whys, answered = [], {}, {}, 0
+    for rep in range(repeats):
+        seed = None if repeats == 1 else rep + 1
+        passed = 0
+        for item in items:
+            try:
+                reply = ask(item, seed)
+                answered += 1
+                ok, why = grade(item, reply)
+            except Exception as exc:
+                ok, why = False, f"the model did not answer ({type(exc).__name__})"
+            wins[item["id"]] = wins.get(item["id"], 0) + (1 if ok else 0)
+            if not ok and item["id"] not in whys:
+                whys[item["id"]] = why
+            passed += 1 if ok else 0
+        per_rep.append(100.0 * passed / len(items) if items else 0.0)
     if not answered:
         return {"ok": False, "passed": False, "skipped": False,
-                "why": "the model did not answer any tool-calling task",
+                "why": f"the model did not answer any {noun}",
                 "words": (f"Nothing was measured: {model} did not answer any of "
-                          "the five tool-calling tasks.")}
-    score = round(100.0 * passed / len(TOOL_TASKS), 1)
-    return {"ok": True, "passed": passed == len(TOOL_TASKS), "skipped": False,
-            "why": ("Every tool task called the right tool with the right "
-                    "arguments." if not failures else
-                    "Failed: " + "; ".join(failures))[:MAX_REASON],
-            "words": (f"{passed} of {len(TOOL_TASKS)} tool-calling tasks passed "
-                      f"({score:.0f}%)."),
-            "items": len(TOOL_TASKS), "items_passed": passed,
-            "score_pct": score, "answer_tokens": ANSWER_TOKENS,
-            "per_item": per_item}
+                          f"the {len(items)} {noun}s.")}
+    n = len(items)
+    majority = sum(1 for it in items if wins.get(it["id"], 0) * 2 > repeats)
+    every = sum(1 for it in items if wins.get(it["id"], 0) == repeats)
+    score = round(sum(per_rep) / len(per_rep), 1)
+    lo, hi = round(min(per_rep), 1), round(max(per_rep), 1)
+    failures = [f"{i}: {w}" for i, w in whys.items()]
+    if repeats == 1:
+        words = f"{every} of {n} {noun}s passed ({score:.0f}%)."
+    else:
+        words = (f"{majority} of {n} {noun}s passed in most of {repeats} "
+                 f"repeats ({score:.0f}% on average, from {lo:.0f}% to "
+                 f"{hi:.0f}%).")
+    out = {"ok": True, "passed": every == n, "skipped": False,
+           "why": (f"Every {noun} passed." if not failures else
+                   "Failed: " + "; ".join(failures))[:MAX_REASON],
+           "words": words, "items": n,
+           "items_passed": every if repeats == 1 else majority,
+           "score_pct": score, "repeats": repeats,
+           "per_item": [{"id": it["id"], "pass": wins.get(it["id"], 0) == repeats,
+                         "wins": wins.get(it["id"], 0),
+                         "why": whys.get(it["id"], "")} for it in items]}
+    if budget:
+        out["answer_tokens"] = budget
+    if repeats > 1:
+        out["score_min"], out["score_max"] = lo, hi
+    return out
+
+
+def _ask(base, model, ctx, post, budget, **extra):
+    """The `ask` every plain-prompt suite uses."""
+    def ask(item, seed):
+        return _generate(base, model, item["prompt"], ctx=ctx, num_predict=budget,
+                         post=post, seed=seed, **extra)
+    return ask
+
+
+# --------------------------------------------------------------------------
+#   Graders
+# --------------------------------------------------------------------------
+
+def _accepted(item: dict) -> tuple:
+    return (item.get("expected"),) + tuple(item.get("accept") or ())
+
+
+def _strip_thinking(text: str) -> str:
+    """A `<think>` block some models still put in the answer text is not part
+    of the answer, so a format check never fails on it."""
+    import re
+    return re.sub(r"<think>.*?</think>", "", str(text or ""), flags=re.S).strip()
+
+
+def _grade_exact(item, reply):
+    text = _strip_thinking(_answer_text(reply))
+    if any(general_answer_passes(text, a) for a in _accepted(item) if a):
+        return True, ""
+    return False, _why_no_answer(reply, text, ANSWER_TOKENS)
+
+
+def final_answer(text: str) -> str:
+    """The last non-empty line, with a leading "Answer:" or "Final answer:"
+    and markdown taken off. Reasoning is allowed above it."""
+    import re
+    lines = [ln for ln in _strip_thinking(text).splitlines() if ln.strip()]
+    last = lines[-1] if lines else ""
+    last = last.replace("**", "").replace("`", "").strip()
+    last = re.sub(r"^(final\s+answer|answer)\s*[:=-]\s*", "", last, flags=re.I)
+    last = re.sub(r"^\\?\(?\\boxed\{(.*)\}\)?$", r"\1", last)
+    return last.strip()
+
+
+def _grade_reasoning(item, reply):
+    text = _answer_text(reply)
+    got = final_answer(text)
+    if any(_normalised_answer(got) == _normalised_answer(a)
+           for a in _accepted(item) if a):
+        return True, ""
+    return False, _why_no_answer(reply, got or text, REASON_TOKENS)
+
+
+def _words_of(text: str) -> list:
+    return [w for w in str(text or "").replace("\n", " ").split(" ") if w.strip()]
+
+
+def _json_body(text: str):
+    import re
+    t = _strip_thinking(text)
+    m = re.search(r"```(?:json)?\s*(.*?)```", t, re.S | re.I)
+    if m:
+        t = m.group(1)
+    try:
+        return json.loads(t.strip())
+    except ValueError:
+        return None
+
+
+def _json_equal(got, want) -> bool:
+    if isinstance(want, dict):
+        return (isinstance(got, dict) and set(got) == set(want)
+                and all(_json_equal(got[k], want[k]) for k in want))
+    if isinstance(want, list):
+        return (isinstance(got, list) and len(got) == len(want)
+                and all(_json_equal(g, w) for g, w in zip(got, want)))
+    if isinstance(want, str):
+        return isinstance(got, str) and got.strip().lower() == want
+    return got == want and not isinstance(got, bool)
+
+
+def instruction_passes(text: str, check: dict) -> tuple:
+    """(passed, why) for one format rule. Machine rules only."""
+    t = _strip_thinking(text)
+    lines = [ln.strip() for ln in t.splitlines() if ln.strip()]
+    kind = (check or {}).get("kind")
+    if not t:
+        return False, "the model answered nothing"
+    if kind == "bullets":
+        ok = (len(lines) == check["n"]
+              and all(ln[:1] in "-*•" for ln in lines))
+        return ok, "" if ok else f"wanted exactly {check['n']} bullets and nothing else"
+    if kind == "numbered":
+        ok = (len(lines) == check["n"] and all(
+            ln.startswith((f"{i}.", f"{i})")) for i, ln in enumerate(lines, 1)))
+        return ok, "" if ok else f"wanted a numbered list of exactly {check['n']}"
+    if kind == "json":
+        ok = _json_equal(_json_body(t), check["equals"])
+        return ok, "" if ok else "the JSON was missing, invalid or not the asked shape"
+    if kind == "max_words":
+        n = len(_words_of(t))
+        return n <= check["n"], "" if n <= check["n"] else f"used {n} words"
+    if kind == "lowercase":
+        ok = t == t.lower() and any(c.isalpha() for c in t)
+        return ok, "" if ok else "used capital letters"
+    if kind == "exact_case":
+        ok = t.strip() == check["text"]
+        return ok, "" if ok else f"answered {t[:60]!r}"
+    if kind == "exact":
+        ok = _normalised_answer(t) == check["text"]
+        return ok, "" if ok else f"answered {t[:60]!r}"
+    if kind == "starts_with":
+        ok = _normalised_answer(t).startswith(check["text"])
+        return ok, "" if ok else "did not start with the asked word"
+    if kind == "ends_with":
+        ok = _normalised_answer(t).endswith(check["text"])
+        return ok, "" if ok else "did not end with the asked word"
+    if kind == "no_char":
+        ok = check["char"] not in t
+        return ok, "" if ok else f"used {check['char']!r}"
+    if kind == "lines":
+        ok = [_normalised_answer(ln) for ln in lines] == check["lines"]
+        return ok, "" if ok else "the lines were not the asked ones"
+    if kind == "line_count":
+        ok = len(lines) == check["n"]
+        return ok, "" if ok else f"wrote {len(lines)} lines"
+    if kind == "contains_all":
+        low = t.lower()
+        missing = [w for w in check["words"] if w not in low]
+        return not missing, "" if not missing else "left out " + ", ".join(missing)
+    if kind == "quoted_words":
+        s = t.strip()
+        quoted = len(s) >= 2 and s[0] in "\"“" and s[-1] in "\"”"
+        n = len(_words_of(s.strip("\"“”")))
+        ok = quoted and n == check["n"]
+        return ok, "" if ok else ("not wrapped in quotes" if not quoted
+                                  else f"used {n} words")
+    if kind == "one_word_has":
+        words = _words_of(_normalised_answer(t))
+        ok = len(words) == 1 and check["text"] in words[0]
+        return ok, "" if ok else f"answered {t[:60]!r}"
+    return False, "unknown check"
+
+
+def _grade_instruction(item, reply):
+    return instruction_passes(_answer_text(reply), item["check"])
+
+
+def _grade_conversation(item, reply):
+    if item.get("check"):
+        return instruction_passes(_answer_text(reply), item["check"])
+    return _grade_exact(item, reply)
+
+
+def _grade_tool(item, reply):
+    if item.get("tool") is None:
+        calls = _tool_calls(reply)
+        if calls:
+            names = [((c.get("function") or {}).get("name")) for c in calls]
+            return False, (f"called {names!r} when no tool was needed"
+                           + (f" ({item['why_none']})" if item.get("why_none") else ""))
+        want = item.get("answer_has")
+        text = _answer_text(reply)
+        if want and want not in text:
+            return False, _why_no_answer(reply, text, ANSWER_TOKENS)
+        return True, ""
+    return tool_call_passes(reply, item)
+
+
+
+#: Extra pictures for the vision suite, drawn with Pillow and DejaVu Sans Bold
+#: on 2026-12-16 and embedded for the same reason as the first one (this module
+#: is shipped whole). A receipt, a count of shapes and a colour question, so
+#: the suite checks reading numbers, counting and colour - not only one word.
+VISION_RECEIPT_PNG_B64 = 'iVBORw0KGgoAAAANSUhEUgAAAWgAAADcAQAAAAB1sgavAAADqElEQVR42u2YsW7cRhCGvyUJH4EYIYsULpKQZUqVKgwdkfhB/AgqjUCQGDuFyjyCHkRweBKQ+soUKfYCIUhnnqHAK3tvJwVFaqXjXS6B0yQ7DXHAh+G/s8Pbf1YJfyMiAh3oQAf6I9OzZbkDLiJtJiI8L2QkVkpEI/pEREQiYH4NwvPRZB+kBjg7AyABGgdkMz3+8gagzgYlKBGXXY4JEUMhGkfWK5G4HXKsRdyCEvep6XPbbOViA4USPV1LbqeyEFvEIiKSAEQ3KwNfLGo1X0tuNZL+QT2sMsdwCr/QzCZrtCnhvb3bHQvt4U/Zq5/3ZR2WvIJOQUcnwKmm4plOj9bXWQNHpZ97kcDr9qXLq4esouaTBu3nFuBronZxsKaEhs/2kntdpTbWWxkNnHt0C8AB5CMNnAA8u61gBBhXABe5/FrYTa2a9HRkr7AlFfXtW/y4viadz3kzKFGrkhfwmqY0Vw/pVQ7LKnp79zXUcctxdmkoiB+2Sct00iB3PUjlUmqahNu13I8KYuq9IbcpXOyymdSi1742G8vkOhPd/VLBQwQ60IEO9D+gb6pd6WW+BVjULHNR+UDPr/tTaCQ0zN/6uRsHdqv38ul6G9k88GwuXorYqYwHU3nTHN+eMBG4x48/JFbSxWhZ8oq8vFfB6LcVLj2bb5Kcs6gHX1VIy9F+wWREiN0/EdGOoldi4V1rTTEZE2L3u2fr+ZMnaTOvxoxPV7AFDA7PFGI4UrYY849tOxWJ3fmkV5KA4RzWjQ+wpEIS9Y3fVe3GZpT8B1za73XnfbRJVpu71+aem8E4ZZ6WLzcaH/Pc253IXkGTN+0GOG1ZrXzvU7RJqteND1C0h+jv6sTrwYivnibLm22DQzrQlYMmMvUWjL2B3v/yyV6i7OHno0sEiG/bPHifQAc60P93GpF2R3LSTaP/lpLwjxzoQAf6I9JLFUkiSlVJbxV9/61KZurEm7zg/aoGcbKbkt87L6l21a3BsUvuTDttlrZoZCR3ZmCqKVov9+yRAcrR3KU390X+eDCquwLVT14dHXXcyQZHreHMo2sAU22pSfuQJv1xDKvhop+8etpur/fRcKaJllcysYU2ByMz40xEJiLDnAbUApAuNuu2npLjbjvH6n0BkvqT1zCo7Ngn028B+rvle/E9qcu9yQvgNIdLp242XRkkPr1HCah3IzYgBVv6kxekVH+hO/fq7WKxRSyP1m+0bSaTdipVuHUOdKADHehABzrQ/wX6T8sQbn9tBjKoAAAAAElFTkSuQmCC'
+VISION_SHAPES_PNG_B64 = 'iVBORw0KGgoAAAANSUhEUgAAAaQAAAC0AQAAAADzlmW3AAAC00lEQVR42u2YQW7bMBBFHymh8aJIvOzOPkJOUPkoPUiRKEUPJvcEOYKyy5LdaSF7uqAkztBAgSpA0dTkwiIG78ucIYccygl/3n561rSiKqqi+q9Ux01mP7k2sxhEREQGaMS0lsoaNBKiqoc7w5zn9y1NI5MKcIYJwM5YNBI8wAkQ48cz8Gr8NIgHGGkGOg11lbSjNmSIiEhfibR3xq1GBuOYQaJf3U4k3ChmdCLCo7IYJPrVfYGPekDjB6DTY84QERG3/Mwv280/czNI8IB4gEf15rAHNkGtBYt44FwDHFTo+wNQD8mQIyIy7EREglpTTyIiotaURYIHhj3Apk+v/gbAQzJkiAfCAaBObkgNQKMczRAR6eLMpgkb43T2acIsEtZn5REAl+Zw3AKwTdOcIylWT2mSGxU4Hc4nNcLoO4c0gtitkyFDPMwVR6o8Qva8RETOUwL0KS2mfFmSJ0PWx/AcI8Z2WWUv8eGWhZgjq/9rmYQu74zknS791z52NxfbeMqdDHkXZ8owrZN6Scvv0/PzkpQZUs7lovqNajMlzbifjV+n54/ZkCPvIxrT8k9H4/liB8gQrzbmQ96pyTuHt4zwL+/Ys4/qNG9NUC4RD27quoXZZs8LxKf9WJVNnd2nL5F0blZZTaLrFosEv9QVkg7Uqa4I6czNkNXzNVUjYypGp2qkU6WoQYJf6opxidhcVxzTuzPEL0XVsE/Qg6rB4BLxQP0K8KzqjaYFTrreyBAROVciIq2uqBsRGVTVbZGwvu7lsYWTnoPNK/CsHM2RVfX8G+4OA81gL2BtJW1lr18KiaoRMOORDtBDtshb7l/0cGtW563N7RyJqk9wbxjXUtlVbpHJjxt7i5TR+mmR4MoXsytTHZ1zzjmvPnLEtr/GaLiU/VPbpewvK6qoiqqoiqqoiqqoiqqo/glVrT91xI85Ln0beomW3bVEo9xhi6qorln1CxsxXLppg8UVAAAAAElFTkSuQmCC'
+VISION_COLOUR_PNG_B64 = 'iVBORw0KGgoAAAANSUhEUgAAASwAAADICAMAAABlASxnAAADAFBMVEX////cFBQUPNwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA2K0SKAAABeElEQVR42u3cSxKCQBBEQaz7H9qlG0IRKD9NvgNMBLkDumdZJEmSJEmSJEnSx7r9erBgwYIFCxYsWLBgwYIFCxYsWLBgwYIFCxYsWLBgwYIFCxYsWLBgwYIFCxYsWLBgwYIFCxYsWLBgwYIFCxYsWLBgwYIFCxYsWLBgwYIFC9bRB8wjWBuhTgEbjJX1YG2VOuY1FCtpaI3EyutgbbfapzUQK2lpzcNKalrjsJKe1jSspKg1DCtpas3CSqpao7CSrhasi2IlZa1BWElbCxYsWBWrd7RgXREr6WvBggUL1klYyQe0YMGCBQsWLFiwYMGCBcu7ISxYsGD5Bg/Lf0NYsEzRmKIxnwXrS1hmSk0rt7DMwduwaGHZ3bEV1sKyb3i21gJrK9e+Q23fw3rmtf9AN4bAWgc7epRbjmDBggULFixYsGDBggULFixYsGDBggULFixYsGDBggULFixYsGDBggULFixYsGDBggUL1l9hSZIkSZIkSZK03h0gYXv8ARIFwwAAAABJRU5ErkJggg=='
+
+
+#: The vision suite's pictures. `expected` tokens must ALL appear (OCR);
+#: otherwise the answer is checked like an exact answer.
+VISION_TASKS = (
+    {"id": "ocr", "image": "VISION_IMAGE_PNG_B64",
+     "prompt": ("Read the text in this image. Reply with only the text you can "
+                "see, nothing else."),
+     "all_of": VISION_EXPECTED},
+    {"id": "receipt_total", "image": "VISION_RECEIPT_PNG_B64",
+     "prompt": "What is the TOTAL on this receipt? Reply with only the number.",
+     "expected": "7.75", "accept": ("$7.75",)},
+    {"id": "count_circles", "image": "VISION_SHAPES_PNG_B64",
+     "prompt": "How many circles are in this image? Reply with only the number.",
+     "expected": "3", "accept": ("three",)},
+    {"id": "square_colour", "image": "VISION_COLOUR_PNG_B64",
+     "prompt": "What colour is the large square? Reply with one word.",
+     "expected": "red"},
+)
+
+#: A reasoning answer may show its working first, so it gets more room than a
+#: one-line answer, but less than a coding answer.
+REASON_TOKENS = 1536
+
+
+def run_coding_suite(base: str, model: str, ctx: Optional[int], *,
+                     post: Optional[Callable] = None,
+                     code_runner: Optional[Callable] = None,
+                     depth: str = "full", repeats: int = 1) -> dict:
+    """Coding tasks from easy to hard, each checked by running its own test."""
+    def grade(task, reply):
+        text = _answer_text(reply)
+        ok, why = run_coding_answer(text, task, code_runner=code_runner)
+        if (not ok and not extract_python(text).strip()
+                and _done_reason(reply) == "length"):
+            why = (f"the {CODE_TOKENS}-token budget ran out while the model "
+                   f"was still thinking, so the answer held no code")
+        return ok, why
+    return _run_items(model=model, label="Coding", noun="coding task",
+                      items=pick_items(CODING_TASKS, depth),
+                      ask=_ask(base, model, ctx, post, CODE_TOKENS),
+                      grade=grade, repeats=repeats, budget=CODE_TOKENS)
+
+
+def run_general_suite(base: str, model: str, ctx: Optional[int], *,
+                      post: Optional[Callable] = None,
+                      depth: str = "full", repeats: int = 1) -> dict:
+    """Questions with one exact answer."""
+    return _run_items(model=model, label="General", noun="general question",
+                      items=pick_items(GENERAL_TASKS, depth),
+                      ask=_ask(base, model, ctx, post, ANSWER_TOKENS),
+                      grade=_grade_exact, repeats=repeats, budget=ANSWER_TOKENS)
+
+
+def run_reasoning_suite(base: str, model: str, ctx: Optional[int], *,
+                        post: Optional[Callable] = None,
+                        depth: str = "full", repeats: int = 1) -> dict:
+    """Multi-step word and logic problems; working is allowed, the last line
+    is the answer."""
+    return _run_items(model=model, label="Reasoning", noun="reasoning problem",
+                      items=pick_items(REASONING_TASKS, depth),
+                      ask=_ask(base, model, ctx, post, REASON_TOKENS),
+                      grade=_grade_reasoning, repeats=repeats,
+                      budget=REASON_TOKENS)
+
+
+def run_instructions_suite(base: str, model: str, ctx: Optional[int], *,
+                           post: Optional[Callable] = None,
+                           depth: str = "full", repeats: int = 1) -> dict:
+    """Does it do what it was told: counts, formats, words, JSON."""
+    return _run_items(model=model, label="Instructions", noun="instruction check",
+                      items=pick_items(INSTRUCTION_TASKS, depth),
+                      ask=_ask(base, model, ctx, post, ANSWER_TOKENS),
+                      grade=_grade_instruction, repeats=repeats,
+                      budget=ANSWER_TOKENS)
+
+
+def run_conversation_suite(base: str, model: str, ctx: Optional[int], *,
+                           post: Optional[Callable] = None,
+                           depth: str = "full", repeats: int = 1) -> dict:
+    """Short chats: does it remember earlier turns and take a correction."""
+    def ask(item, seed):
+        roles = ("user", "assistant")
+        msgs = [{"role": roles[i % 2], "content": t}
+                for i, t in enumerate(item["turns"])]
+        return _generate(base, model, "", ctx=ctx, num_predict=ANSWER_TOKENS,
+                         post=post, seed=seed, messages=msgs)
+    return _run_items(model=model, label="Conversations", noun="conversation",
+                      items=pick_items(CONVERSATION_TASKS, depth), ask=ask,
+                      grade=_grade_conversation, repeats=repeats,
+                      budget=ANSWER_TOKENS)
+
+
+def run_tool_calling_suite(base: str, model: str, ctx: Optional[int], *,
+                           post: Optional[Callable] = None,
+                           depth: str = "full", repeats: int = 1) -> dict:
+    """Routing tasks: the right tool with the right arguments, and NO tool
+    when none is needed or a required detail is missing."""
+    return _run_items(model=model, label="Tool-calling", noun="tool-calling task",
+                      items=pick_items(TOOL_TASKS, depth),
+                      ask=_ask(base, model, ctx, post, ANSWER_TOKENS,
+                               tools=list(TOOL_SCHEMAS)),
+                      grade=_grade_tool, repeats=repeats, budget=ANSWER_TOKENS)
 
 
 def vision_answer_passes(answer: str, expected=VISION_EXPECTED) -> bool:
@@ -4059,41 +4643,214 @@ def vision_answer_passes(answer: str, expected=VISION_EXPECTED) -> bool:
 
 
 def run_vision_suite(base: str, model: str, ctx: Optional[int], *,
-                     post: Optional[Callable] = None) -> dict:
-    """Read ONE image and check both words in it. The image is embedded in
-    this file as base64 (this module is shipped whole; a `fixtures/` folder is
-    not shipped with it) and decodes to a 448x112 PNG reading "JARVIS 42"."""
-    prompt = ("Read the text in this image. Reply with only the text you can "
-              "see, nothing else.")
+                     post: Optional[Callable] = None,
+                     depth: str = "full", repeats: int = 1) -> dict:
+    """Several pictures: read text, read a number, count, name a colour."""
+    def ask(item, seed):
+        return _generate(base, model, item["prompt"], ctx=ctx,
+                         num_predict=ANSWER_TOKENS, post=post, seed=seed,
+                         image_b64=globals()[item["image"]])
+
+    def grade(item, reply):
+        text = _strip_thinking(_answer_text(reply))
+        if item.get("all_of"):
+            ok = vision_answer_passes(text, item["all_of"])
+            return ok, "" if ok else _why_no_answer(reply, text, ANSWER_TOKENS)
+        return _grade_exact(item, reply)
+    return _run_items(model=model, label="Vision", noun="picture question",
+                      items=pick_items(VISION_TASKS, depth), ask=ask,
+                      grade=grade, repeats=repeats, budget=ANSWER_TOKENS)
+
+
+# --------------------------------------------------------------------------
+#   Long memory: hidden words plus a two-step question, at sensible sizes
+# --------------------------------------------------------------------------
+
+LONG_FILLER = ("The archive room keeps old reports on shelves that run the "
+               "length of the hall, and each shelf has a small brass label. ")
+LONG_NAMES = ("Ilse", "Tobias", "Marguerite", "Oskar", "Renata", "Desmond",
+              "Yvette", "Casimir")
+LONG_WORDS = ("amber", "birch", "cobalt", "dune", "ember", "fjord", "glacier",
+              "harbor", "indigo", "juniper", "kelp", "lagoon")
+#: Rough characters per token for English filler. The row records what the
+#: model REALLY read (`prompt_eval_count`), so this only sizes the prompt.
+CHARS_PER_TOKEN = 4
+#: The share of the window the document fills, leaving room for the question
+#: and the answer.
+LONG_FILL = 0.7
+
+
+def long_context_case(ctx: int, seed: str) -> dict:
+    """One long document for one size: three hidden code words (near the
+    start, middle and end) and a two-step fact - where something was left, and
+    far away, who can open that place. Built from the seed, so a rerun asks the
+    same thing and two sizes never share an answer."""
+    n = sum(ord(c) for c in seed)
+    codes = [f"{LONG_WORDS[(n + i * 5) % len(LONG_WORDS)]}-{(n * (i + 3)) % 900 + 100}"
+             for i in range(3)]
+    locker = (n * 7) % 800 + 100
+    name = LONG_NAMES[n % len(LONG_NAMES)]
+    count = max(12, int(ctx * LONG_FILL * CHARS_PER_TOKEN / len(LONG_FILLER)))
+    sentences = [LONG_FILLER] * count
+
+    def put(frac, text):
+        sentences[min(count - 1, max(0, int(count * frac)))] = text + " "
+    for frac, code in zip((0.05, 0.5, 0.95), codes):
+        put(frac, f"Note for later: the vault code word is {code}.")
+    put(0.25, f"The blue suitcase was left in locker {locker}.")
+    put(0.75, f"Locker {locker} can only be opened by a guard named {name}.")
+    question = ("\n\nAnswer two questions about the text above. First line: the "
+                "three vault code words, exactly as written. Second line: the "
+                "name of the guard who can open the locker the blue suitcase "
+                "was left in. Nothing else.")
+    return {"prompt": "".join(sentences) + question, "codes": codes,
+            "name": name, "sent_tokens": int(ctx * LONG_FILL)}
+
+
+def long_context_score(answer: str, case: dict) -> dict:
+    low = _strip_thinking(answer).lower()
+    found = sum(1 for c in case["codes"] if c in low)
+    return {"found": found, "two_step": case["name"].lower() in low,
+            "points": found + (1 if case["name"].lower() in low else 0)}
+
+
+def run_long_context_suite(base: str, model: str, ctx: Optional[int], *,
+                           post: Optional[Callable] = None,
+                           get: Optional[Callable[[str], dict]] = None,
+                           show: Optional[Callable] = None,
+                           smi: Optional[Callable[[], str]] = None,
+                           indexes: Optional[list] = None,
+                           depth: str = "full", repeats: int = 1) -> dict:
+    """Every sensible size from `plan_for`, smallest first. Each size scores 4
+    points: three hidden words and the two-step answer. Stops at the first size
+    that errors, spills more than SPILL_STOP_FRACTION off the cards, or whose
+    next size would take longer than RUNG_SECONDS_MAX just to read. `ctx` (the
+    run's own size) is only added as a rung; it never caps the ladder.
+
+    One pass only: a long read is the most expensive step in the whole run, and
+    the four checks per size already give it its own spread."""
+    plan = plan_for(base, model, indexes=indexes, served_ctx=ctx, get=get,
+                    show=show, smi=smi)
+    if not plan.get("fits"):
+        return {"ok": True, "passed": False, "skipped": True,
+                "why": plan.get("words") or "no size makes sense here",
+                "words": "Long memory: not run - " + (plan.get("words") or "")}
+    rungs = list(plan["rungs"])
+    if depth == "quick":
+        rungs = [r for r in rungs if r <= 16384][-2:] or rungs[:1]
+    rows, stopped = [], ""
+    for i, size in enumerate(rungs):
+        case = long_context_case(size, f"{model}/{size}")
+        try:
+            reply = _generate(base, model, case["prompt"], ctx=size,
+                              num_predict=ANSWER_TOKENS, post=post,
+                              timeout=RUNG_SECONDS_MAX + 120)
+        except Exception as exc:
+            rows.append({"ctx": size, "error": type(exc).__name__})
+            stopped = (f"Stopped at {size:,} tokens: the model did not answer "
+                       f"({type(exc).__name__}).")
+            break
+        got = long_context_score(_answer_text(reply), case)
+        read = _int(reply.get("prompt_eval_count"))
+        cut = read is not None and read < case["sent_tokens"] * 0.6
+        pct = on_card_percent(model, ps_models(base, get=get))
+        row = {"ctx": size, **got, "truncated": cut, "on_card_percent": pct,
+               "prompt_tps": _rate(reply.get("prompt_eval_count"),
+                                   reply.get("prompt_eval_duration"))}
+        rows.append(row)
+        if pct is not None and pct < 100 - SPILL_STOP_FRACTION * 100:
+            row["spilled"] = True
+            stopped = (f"Stopped after {size:,} tokens: only {pct}% of the model "
+                       "was on the graphics cards.")
+            break
+        nxt = rungs[i + 1] if i + 1 < len(rungs) else None
+        tps = row["prompt_tps"]
+        if nxt and tps and nxt * LONG_FILL / tps > RUNG_SECONDS_MAX:
+            stopped = (f"Stopped after {size:,} tokens: {nxt:,} would take about "
+                       f"{nxt * LONG_FILL / tps / 60:.0f} minutes just to read.")
+            break
+    good = [r for r in rows if "error" not in r and not r.get("truncated")
+            and not r.get("spilled")]
+    if not good:
+        return {"ok": False, "passed": False, "skipped": False,
+                "why": stopped or "no size could be measured",
+                "words": "Long memory: nothing was measured. " + stopped}
+    points = sum(r["points"] for r in good)
+    full = [r["ctx"] for r in good if r["points"] == 4]
+    best = max(full) if full else None
+    score = round(100.0 * points / (4 * len(good)), 1)
+    sizes = ", ".join(f"{r['ctx'] // 1024}k {r['points']}/4" for r in good)
+    words = (f"Long memory: {sizes}. "
+             + (f"Everything was found up to {best:,} tokens." if best else
+                "No size was answered fully.")
+             + (" " + stopped if stopped else ""))
+    return {"ok": True, "passed": len(full) == len(good), "skipped": False,
+            "why": plan.get("words", "")[:MAX_REASON], "words": words[:MAX_WORDS],
+            "items": 4 * len(good), "items_passed": points, "score_pct": score,
+            "best_ctx": best, "ctx_max": max(r["ctx"] for r in good),
+            "answer_tokens": ANSWER_TOKENS, "repeats": 1,
+            "per_item": [{"id": f"ctx_{r['ctx']}", "pass": r.get("points") == 4,
+                          "why": "" if r.get("points") == 4 else
+                          f"found {r.get('found', 0)} of 3 words, two-step "
+                          f"{'right' if r.get('two_step') else 'wrong'}"}
+                         for r in rows]}
+
+
+# --------------------------------------------------------------------------
+#   Atlas's own tool test (tools/tool_eval), borrowed, never re-written
+# --------------------------------------------------------------------------
+
+def run_atlas_tools_suite(base: str, model: str, ctx: Optional[int], *,
+                          post: Optional[Callable] = None,
+                          depth: str = "full", repeats: int = 1,
+                          tool_eval=None) -> dict:
+    """Atlas's own tool test: picking tools, asking when a detail is missing,
+    several steps, ignoring instructions planted in an email, behaviour. It is
+    the same test `jarvis_model_compare` borrows. When its files are not on this
+    PC it is NOT RUN - never a pass."""
     try:
-        reply = _generate(base, model, prompt, ctx=ctx,
-                          num_predict=ANSWER_TOKENS, post=post,
-                          image_b64=VISION_IMAGE_PNG_B64)
+        if tool_eval is None:
+            import jarvis_model_compare
+            tool_eval = jarvis_model_compare.part_tools
+        suites = (("pick", "ask", "injection") if depth == "quick" else
+                  ("pick", "ask", "multi", "injection", "behaviour"))
+        got = tool_eval(base, model, suites=suites)
     except Exception as exc:
         return {"ok": False, "passed": False, "skipped": False,
-                "why": f"the model did not answer ({type(exc).__name__})",
-                "words": (f"Nothing was measured: {model} did not answer the "
-                          f"image question ({type(exc).__name__}).")}
-    text = _answer_text(reply)
-    ok = vision_answer_passes(text)
-    return {"ok": True, "passed": ok, "skipped": False,
-            "why": "" if ok else _why_no_answer(reply, text, ANSWER_TOKENS),
-            "words": ("The image text was read correctly."
-                      if ok else "The image text was NOT read correctly."),
-            "items": 1, "items_passed": 1 if ok else 0,
-            "score_pct": 100.0 if ok else 0.0,
-            "answer_tokens": ANSWER_TOKENS,
-            "per_item": [{"id": "ocr", "pass": bool(ok),
-                          "why": "" if ok else "wrong text"}]}
+                "why": f"Atlas's tool test stopped ({type(exc).__name__})",
+                "words": "Atlas tool test: it stopped, so nothing is claimed."}
+    if got.get("status") != "ok":
+        return {"ok": True, "passed": False, "skipped": True,
+                "why": str(got.get("why") or "the tool test could not run")[:MAX_REASON],
+                "words": "Atlas tool test: not run - its files were not found."}
+    parts = got.get("suites") or {}
+    passed = sum(_int(v.get("pass")) or 0 for v in parts.values())
+    total = sum(_int(v.get("of")) or 0 for v in parts.values())
+    if not total:
+        return {"ok": False, "passed": False, "skipped": False,
+                "why": "the tool test reported no cases",
+                "words": "Atlas tool test: no cases were reported."}
+    score = round(100.0 * passed / total, 1)
+    detail = ", ".join(f"{k} {v.get('pass')}/{v.get('of')}" for k, v in parts.items())
+    return {"ok": True, "passed": passed == total, "skipped": False,
+            "why": detail[:MAX_REASON],
+            "words": f"Atlas tool test: {passed} of {total} cases passed ({score:.0f}%): {detail}."[:MAX_WORDS],
+            "items": total, "items_passed": passed, "score_pct": score,
+            "repeats": 1}
 
 
 #: Which runner answers which suite ID. One table, so a suite can never be
 #: added to `SUITES` and silently never run.
 SUITE_RUNNERS = {
     "speed": run_speed_suite,
+    "long_context": run_long_context_suite,
     "coding": run_coding_suite,
+    "reasoning": run_reasoning_suite,
     "general": run_general_suite,
+    "instructions": run_instructions_suite,
+    "conversation": run_conversation_suite,
     "tool_calling": run_tool_calling_suite,
+    "atlas_tools": run_atlas_tools_suite,
     "vision_ocr": run_vision_suite,
 }
 
@@ -4104,7 +4861,11 @@ def run_one_suite(suite_id: str, base: str, model: str, ctx: Optional[int], *,
                   get: Optional[Callable[[str], dict]] = None,
                   smi: Optional[Callable[[], str]] = None,
                   clock: Optional[Callable[[], float]] = None,
-                  code_runner: Optional[Callable] = None) -> dict:
+                  code_runner: Optional[Callable] = None,
+                  depth: str = "full", repeats: int = 1,
+                  indexes: Optional[list] = None,
+                  show: Optional[Callable] = None,
+                  tool_eval: Optional[Callable] = None) -> dict:
     """Run one suite, with the capability gate and one never-a-fake-score rule.
 
     A suite whose capability the model does NOT report is `skipped`, with the
@@ -4130,8 +4891,16 @@ def run_one_suite(suite_id: str, base: str, model: str, ctx: Optional[int], *,
     kwargs = {"post": post}
     if suite_id == "speed":
         kwargs.update({"get": get, "smi": smi, "clock": clock})
+    else:
+        kwargs.update({"depth": depth if depth in DEPTHS else "full",
+                       "repeats": _clamp_repeats(repeats)})
     if suite_id == "coding":
         kwargs.update({"code_runner": code_runner})
+    if suite_id == "long_context":
+        kwargs.update({"get": get, "smi": smi, "indexes": indexes,
+                       "show": show or (lambda u, b: (post or http_post_json)(u, b))})
+    if suite_id == "atlas_tools" and tool_eval is not None:
+        kwargs.update({"tool_eval": tool_eval})
     try:
         result = runner(base, model, ctx, **kwargs)
     except Exception as exc:
@@ -4178,10 +4947,24 @@ def suite_choices(body: dict) -> tuple:
         mode = "owner"
     ctx = _int(body.get("num_ctx")) or DEFAULT_SUITE_CTX.get(lane, 16384)
     notes = []
-    if ctx < 2048:
-        ctx = 2048
-        notes.append("num_ctx below 2,048 was raised to 2,048")
+    if ctx < CTX_FLOOR:
+        notes.append(TOO_SMALL_WORDS.format(ctx=ctx, floor=CTX_FLOOR))
+        ctx = CTX_FLOOR
     return lane, suites, int(ctx), mode, notes
+
+
+def suite_depth(body: dict) -> tuple:
+    """(depth, repeats) from a POST body. "full" (the default) asks every
+    item FULL_REPEATS times; "quick" asks a spread of QUICK_ITEMS items once.
+    An explicit `repeats` wins, kept between 1 and MAX_REPEATS."""
+    body = body if isinstance(body, dict) else {}
+    depth = str(body.get("depth") or "full").strip().lower()
+    if depth not in DEPTHS:
+        depth = "full"
+    default = FULL_REPEATS if depth == "full" else 1
+    repeats = _clamp_repeats(body.get("repeats") if body.get("repeats") is not None
+                             else default)
+    return depth, repeats
 
 
 def _any_model_loaded(*, get: Optional[Callable[[str], dict]] = None) -> list:
@@ -4265,7 +5048,7 @@ def start_suites(body: dict, *, spawn: Optional[Callable] = None,
                  running: Optional[Callable[[], Optional[str]]] = None,
                  code_runner: Optional[Callable] = None,
                  spawn_thread: bool = True) -> tuple:
-    """Start ONE five-suite run in the background. (http_status, body).
+    """Start ONE suite run in the background. (http_status, body).
 
     Asynchronous, like the speed bench: the work happens on a thread and a
     screen polls `suite_view(run_id)`. `spawn_thread=False` runs it in place and
@@ -4276,6 +5059,7 @@ def start_suites(body: dict, *, spawn: Optional[Callable] = None,
     if not model:
         return 400, {"error": "nothing was measured: no model was named"}
     lane, suites, ctx, mode, notes = suite_choices(body)
+    depth, repeats = suite_depth(body)
     try:
         check_suite_job(body, mode=mode, get=get, busy=busy, standby=standby,
                         tasks=tasks, running=running)
@@ -4288,7 +5072,7 @@ def start_suites(body: dict, *, spawn: Optional[Callable] = None,
             "notes": notes, "run_id": run_id, "at": int(time.time()),
             "kind": "suites", "model": model, "lane": lane,
             "suites": list(suites), "ctx": int(ctx), "mode": mode,
-            "notice": "",
+            "depth": depth, "repeats": repeats, "notice": "",
         }
 
     def work() -> None:
@@ -4296,7 +5080,8 @@ def start_suites(body: dict, *, spawn: Optional[Callable] = None,
             _suites_work(run_id, model=model, lane=lane, ctx=ctx, suites=suites,
                          mode=mode, spawn=spawn, post=post, get=get, show=show,
                          smi=smi, clock=clock, store=store or ScoreLog(),
-                         code_runner=code_runner)
+                         code_runner=code_runner, depth=depth,
+                         repeats=repeats)
         except Exception as exc:                       # never leaves a gap
             _set_state(run_id, state="failed", partial=True,
                        why=f"the run stopped ({type(exc).__name__})")
@@ -4320,7 +5105,8 @@ def start_suites(body: dict, *, spawn: Optional[Callable] = None,
 
 def _suites_work(run_id: str, *, model: str, lane: str, ctx: int, suites: list,
                  mode: str, spawn, post, get, show, smi, clock,
-                 store: ScoreLog, code_runner) -> None:
+                 store: ScoreLog, code_runner, depth: str = "full",
+                 repeats: int = 1) -> None:
     """Start the throwaway server, pause if allowed, run the suites, stop the
     server and warm the lane back - each step in the only safe order."""
     notes = list((_state(run_id) or {}).get("notes") or [])
@@ -4373,7 +5159,8 @@ def _suites_work(run_id: str, *, model: str, lane: str, ctx: int, suites: list,
             result = run_one_suite(
                 suite_id, server["url"], model, ctx, identity=identity,
                 post=post, get=get, smi=smi, clock=clock,
-                code_runner=code_runner)
+                code_runner=code_runner, depth=depth, repeats=repeats,
+                indexes=choice.get("indexes"), show=show)
             results.append(result)
             suite = next(s for s in SUITES if s["id"] == suite_id)
             row = scorecard_row(
@@ -4571,13 +5358,26 @@ def promotion_checks(pair: dict, incumbent: dict, candidate: dict) -> list:
         inc = (incumbent.get(suite) or {}).get("score_pct")
         cand = (candidate.get(suite) or {}).get("score_pct")
         worse = inc is not None and cand is not None and float(cand) < float(inc)
+        # The rubrics grew on 2026-12-16 (6 coding tasks became 20, and a
+        # quick run asks only 5): two scores from different question sets are
+        # not comparable, so the check fails until both are measured alike.
+        n_inc = _int((incumbent.get(suite) or {}).get("items"))
+        n_cand = _int((candidate.get(suite) or {}).get("items"))
+        unlike = n_inc is not None and n_cand is not None and n_inc != n_cand
+        if unlike:
+            detail = (f"the two {suite} scores come from different question sets "
+                      f"({n_cand} and {n_inc} questions), so they cannot be compared - "
+                      "measure both the same way")
+        elif inc is not None and cand is not None:
+            detail = f"candidate {cand}%, current default {inc}%"
+        else:
+            detail = (f"missing a {suite} score for "
+                      + ("the candidate" if cand is None else "the current default"))
         checks.append({
             "check": f"quality not worse on the {suite} rubric",
-            "pass": bool(inc is not None and cand is not None and not worse),
-            "detail": (f"candidate {cand}%, current default {inc}%"
-                       if inc is not None and cand is not None else
-                       f"missing a {suite} score for "
-                       + ("the candidate" if cand is None else "the current default")),
+            "pass": bool(inc is not None and cand is not None and not worse
+                         and not unlike),
+            "detail": detail,
         })
     floor = PROMOTION_DECODE_FLOOR.get(str(pair.get("preset") or ""))
     tps = speed.get("decode_tps")
@@ -4650,6 +5450,6 @@ def promotion_pairs_view(*, store: Optional[ScoreLog] = None) -> dict:
     cards = latest_scorecards(store=store)
     verdicts = [pair_verdict(p["id"], scores=cards) for p in PROMOTION_PAIRS]
     return {"pairs": verdicts, "measured_on": "this_pc",
-            "note": ("scorecards come from the five suites run on a throwaway "
+            "note": ("scorecards come from the benchmark suites run on a throwaway "
                      "Ollama; a missing pair reads as 'keep the current default' "
                      "because there is no measurement to promote on")}

@@ -4176,8 +4176,8 @@ def _run_model_lab_bench(f: dict, name: str) -> Result:
                  "server, runs the suite and warms the previous model back. So I "
                  "did not start one from this chat turn, and no new number is "
                  "claimed.")
-    lines.append('Say "run a benchmark" for the speed bench, or "run the full '
-                 'benchmark" for the five suites - both already exist and ask for '
+    lines.append('Say "run a speed test" for the speed bench, or "run a benchmark" '
+                 "for the full run of every area - both already exist and ask for "
                  "the eviction they need. This door only reports what is stored.")
     return Result("\n".join(lines), name)
 
@@ -28161,7 +28161,13 @@ CHOICE_MOST = 3
 CHOICE_CANCELLED_SAID = "Okay, nothing was changed."
 _CHOICES: dict = {}
 _CHOICE_WORDS = {"1": 0, "one": 0, "first": 0, "2": 1, "two": 1, "second": 1,
-                 "3": 2, "three": 2, "third": 2}
+                 "3": 2, "three": 2, "third": 2,
+                 # Up to ten (2026-12-16): the benchmark's "which area?" lists
+                 # every area, so "seven" must pick the seventh.
+                 "4": 3, "four": 3, "fourth": 3, "5": 4, "five": 4, "fifth": 4,
+                 "6": 5, "six": 5, "sixth": 5, "7": 6, "seven": 6, "seventh": 6,
+                 "8": 7, "eight": 7, "eighth": 7, "9": 8, "nine": 8, "ninth": 8,
+                 "10": 9, "ten": 9, "tenth": 9}
 _CHOICE_CANCEL = frozenset(("cancel", "cancel that", "never mind", "nevermind", "neither",
                             "none", "none of them", "stop", "no"))
 
@@ -43863,7 +43869,11 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n == "bench_run":
         return _run_bench_run(intent.f)
     if n == "bench_suites":
-        return _run_bench_suites()
+        return _run_bench_suites(intent.f, conversation=conversation, now=now)
+    if n == "bench_short":
+        return _ask_bench_short(conversation, now)
+    if n == "bench_area_ask":
+        return _ask_bench_area(conversation, now)
     if n == "bench_how":
         return _run_bench_how()
     if n == "bench_progress":
@@ -47353,7 +47363,7 @@ _AW_BENCH_HISTORY = re.compile(
     r"|show\s+me\s+the\s+measured\s+(?:results|numbers|speeds)", re.I)
 
 #: The owner's "start Benchmarks" (2026-11-08). A PLURAL benchmark ask is the
-#: five-suite run; the singular ones keep `_AW_BENCH_RUN`'s speed bench. Checked
+#: full suite run; "speed test" keeps `_AW_BENCH_RUN`'s speed bench. Checked
 #: before the open/launch matcher, which used to read "start benchmarks" as
 #: "open the benchmarks app" and answer "I have asked this PC to open
 #: benchmarks." - a door that does not exist.
@@ -47410,6 +47420,76 @@ _AW_BENCH_SUITES = re.compile(
     r"|benchmark\s+(?:your\s+)?(?:quality|quality\s+and\s+speed|speed\s+and\s+quality)"
     r"|measure\s+(?:your\s+)?(?:quality|quality\s+and\s+speed|coding\s+and\s+general)"
     r"|(?:run|start)\s+all\s+(?:the\s+)?benchmark\s+suites?", re.I)
+
+#: A SHORT benchmark with nothing named (the owner, 2026-12-15): "If I ask it
+#: to do a short benchmark, I want atlas to be able to ask me clarifying
+#: questions on what I actually want to run unless I specify something
+#: specifically." So "run a quick benchmark" asks; a named area runs at once.
+_AW_BENCH_SHORT = re.compile(
+    r"(?:please\s+)?(?:can\s+you\s+|could\s+you\s+)?"
+    r"(?:run|do|start|take|give\s+me|perform)\s+(?:a|one|another)\s+"
+    r"(?:quick|short|fast|small|little|brief)\s+(?:benchmark|bench)"
+    r"(?:\s+(?:of|on|for)\s+(?:the\s+|your\s+)?(?:current\s+|running\s+)?model)?"
+    r"(?:\s+please)?\s*[?.!]*"
+    r"|(?:a\s+)?(?:quick|short)\s+benchmark(?:\s+please)?\s*[?.!]*", re.I)
+
+#: The plain "run a benchmark" (the owner, 2026-12-15): "really well balanced
+#: and cover every base, even if it takes a while to run as a default." So the
+#: plain ask is the full run of every area; "speed test" keeps the speed bench.
+_AW_BENCH_PLAIN = re.compile(
+    r"(?:please\s+)?(?:run|do|start|take|perform)\s+(?:a|one|the|another)\s+"
+    r"(?:full\s+|complete\s+|thorough\s+)?benchmark"
+    r"(?:\s+(?:of|on|for)\s+(?:the\s+|your\s+)?(?:current\s+|running\s+)?model)?"
+    r"(?:\s+please)?\s*[?.!]*"
+    r"|benchmark\s+(?:yourself|the\s+current\s+model|your\s+current\s+model|"
+    r"the\s+running\s+model|this\s+model)\s*[?.!]*", re.I)
+
+#: The owner's words for each area, to the suite it means. Only words that
+#: cannot mean anything else next to "benchmark" (the noun is required).
+BENCH_AREA_WORDS = {
+    "speed": "speed",
+    "long memory": "long_context", "long context": "long_context",
+    "context": "long_context", "context size": "long_context",
+    "coding": "coding", "code": "coding",
+    "reasoning": "reasoning", "logic": "reasoning", "maths": "reasoning",
+    "math": "reasoning",
+    "general": "general", "general knowledge": "general", "knowledge": "general",
+    "instructions": "instructions", "instruction": "instructions",
+    "instruction following": "instructions",
+    "conversation": "conversation", "conversations": "conversation",
+    "chat": "conversation",
+    "tool calling": "tool_calling", "tool-calling": "tool_calling",
+    "tool use": "tool_calling", "tools": "tool_calling", "tool": "tool_calling",
+    "atlas tools": "atlas_tools", "atlas tool": "atlas_tools",
+    "vision": "vision_ocr", "pictures": "vision_ocr", "picture": "vision_ocr",
+    "images": "vision_ocr", "image": "vision_ocr", "ocr": "vision_ocr",
+}
+_BENCH_AREA_ALT = "|".join(re.escape(w).replace(r"\ ", r"\s+")
+                           for w in sorted(BENCH_AREA_WORDS, key=len, reverse=True))
+_BENCH_AREAS = (r"(?P<areas>(?:" + _BENCH_AREA_ALT + r")(?:\s*(?:,\s*(?:and\s+)?|\s+and\s+)(?:"
+                + _BENCH_AREA_ALT + r"))*)")
+
+#: A NAMED area: "run a quick coding benchmark", "run the reasoning benchmark",
+#: "benchmark your coding and vision". Runs at once, no question. ("run the
+#: coding benchmark" and "run the general benchmark" stay the older door that
+#: benchmarks the coding / general PRESET's speed - checked first.)
+_AW_BENCH_AREA = re.compile(
+    r"(?:please\s+)?(?:run|do|start|take|perform)\s+(?:a|an|one|the|another)\s+"
+    r"(?:(?P<depth>quick|short|fast|full|complete|thorough)\s+)?" + _BENCH_AREAS
+    + r"\s+(?:benchmark|bench|suite)s?(?:\s+please)?\s*[?.!]*"
+    r"|benchmark\s+(?:your|its|the\s+model'?s)\s+" + _BENCH_AREAS.replace("areas", "areas2")
+    + r"(?:\s+please)?\s*[?.!]*", re.I)
+
+#: An explicit size: "benchmark it at 1,000 tokens", "test the model at 500k
+#: context", "run a benchmark with a 32k context". The owner (2026-12-15):
+#: "not to have ridiculous benchmarking either like a context size of 1,000
+#: tokens or testing one at 500k tokens" - so the size is checked first.
+_AW_BENCH_CTX = re.compile(
+    r"(?:please\s+)?(?:run\s+a\s+benchmark|benchmark\s+(?:it|yourself|the\s+model|"
+    r"the\s+current\s+model)|test\s+(?:it|yourself|the\s+model|the\s+current\s+model))"
+    r"\s+(?:at|with)\s+(?:a\s+)?(?:context\s+(?:size\s+|length\s+|window\s+)?of\s+)?"
+    r"(?P<n>\d[\d,]*(?:\.\d+)?)\s*(?P<k>k|thousand)?\s*(?:tokens?)?"
+    r"(?:\s+(?:of\s+)?context(?:\s+(?:size|length|window))?)?\s*[?.!]*", re.I)
 
 _AW_BENCH_PROGRESS = re.compile(
     r"how(?:'s|\s+is)\s+the\s+benchmark\s+(?:going|doing|coming\s+along)"
@@ -48000,7 +48080,7 @@ def _run_bench_history() -> Result:
 
     THE OWNER'S ASK (2026-11-08): "what has been measured". The store already
     had the answer in TWO files `jarvis_bench` writes - `BenchLog` (speed runs)
-    and `ScoreLog` (the five-suite scorecards) - and the earlier answer read
+    and `ScoreLog` (the suite scorecards) - and the earlier answer read
     only the first. Every number here is copied from a stored row; a field a
     row does not hold is said as missing, never estimated. If nothing is
     stored, it says so and names the door that starts a run.
@@ -48022,10 +48102,11 @@ def _run_bench_history() -> Result:
     if not runs and not scores:
         return Result("I have not measured anything on this PC yet: there is no "
                       "benchmark record here, so I will not invent a number. Say "
-                      "\"start a benchmark\" and I measure the current model's "
-                      "speed, or \"start the benchmark suites\" for all five - "
-                      "speed, coding, general, tool-calling and vision. The "
-                      "results are kept in Brain, Model, Models.",
+                      "\"start a benchmark\" and I test the current model in every "
+                      "area - speed, long memory, coding, reasoning, general "
+                      "knowledge, instructions, conversations, tool-calling, "
+                      "Atlas's own tools and vision - or \"run a speed test\" for "
+                      "speed alone. The results are kept in Brain, Model, Models.",
                       "bench_history")
     said = ""
     if runs:
@@ -48134,7 +48215,7 @@ def _run_bench_run(f: Optional[dict] = None) -> Result:
             return Result("Nothing was measured: I do not know a model or preset "
                           "called \"" + target + "\" on this PC. The presets are: "
                           + (names or "not readable right now") + '. Say "benchmark '
-                          'the coding model" or "start a benchmark" for the current '
+                          'the coding model" or "run a speed test" for the current '
                           "model.", "bench_run")
         model = str(row.get("model") or "")
         lane = _bench_lane(row.get("id"))
@@ -48212,27 +48293,165 @@ def _run_model_compare(f: Optional[dict] = None) -> Result:
     return Result(MC.chat_start(parts, busy=busy), "model_compare")
 
 
-def _run_bench_suites() -> Result:
-    """Start ONE five-suite run of the current model through jarvis_bench itself.
+def bench_areas(words: str) -> list:
+    """The suite keys an owner's area words name, in the order said, once each."""
+    out = []
+    for part in re.split(r"\s*,\s*(?:and\s+)?|\s+and\s+", str(words or "").lower()):
+        key = BENCH_AREA_WORDS.get(" ".join(part.split()))
+        if key and key not in out:
+            out.append(key)
+    return out
 
-    The five suites are the owner's ask of 2026-11-07 (speed, coding, general,
-    tool-calling, vision). The run happens on the throwaway model server, never
-    on the live lanes; an owner run may pause the lane it needs and jarvis_bench
-    warms the active preset back afterwards. The model is read from the same
-    record the speed bench uses, never guessed.
-    """
-    import jarvis_bench as B
+
+def _bench_model_now() -> str:
+    """The model the owner runs now, from the same record the speed bench
+    reads, or "" - never guessed."""
     model = _model_record() or ""
     if not model:
         try:
             import jarvis_presets as P
             model = str((_preset_row(str(P.choice() or "")) or {}).get("model") or "")
-        except Exception:
+        except Exception:                           # noqa: BLE001 - said by the caller
             model = ""
+    return model
+
+
+def _bench_other_models(current: str) -> list:
+    """Other installed chat models, for "which model?". [] when Ollama cannot
+    be read - then the question is skipped and the current model is used."""
+    try:
+        import jarvis_model_compare as MC
+        names = MC.installed()
+    except Exception:                               # noqa: BLE001 - nothing to offer
+        return []
+    cur = str(current or "").lower()
+    return [n for n in names if n.lower() != cur
+            and n.lower().split(":")[0] + ":latest" != cur
+            and n.lower() != cur + ":latest"]
+
+
+#: How many other models "which model?" offers at most, so the list stays short.
+BENCH_MODEL_CHOICES = 4
+
+
+def _ask_bench_short(conversation, now: float) -> Result:
+    """"Run a short benchmark" with nothing named: ask what to run first."""
+    options = [
+        ("Speed only",
+         "The shortest run. It times how fast the model reads and writes, and "
+         "checks nothing else.",
+         Intent("bench_run")),
+        ("A quick check of every area",
+         "Five questions from each area (coding, reasoning, long memory, tools, "
+         "pictures and the rest), asked once each. Much shorter than the full "
+         "run, so the scores are rougher.",
+         Intent("bench_suites", {"depth": "quick", "ask_model": True})),
+        ("One area in full",
+         "You pick one area next, and every question in it is asked, with the "
+         "usual repeats. Good when you care about one thing.",
+         Intent("bench_area_ask")),
+    ]
+    return _ask_choice(conversation, "What should the short benchmark cover?",
+                       options, now, intent="bench_short")
+
+
+def _ask_bench_area(conversation, now: float) -> Result:
+    """"One area in full": which area. Every area, in the runner's order."""
+    import jarvis_bench as B
+    options = []
+    for suite in B.SUITES:
+        key = suite["id"]
+        if key == "speed":
+            intent = Intent("bench_run")
+        else:
+            intent = Intent("bench_suites", {"suites": [key], "depth": "full",
+                                             "ask_model": True})
+        words = str(suite.get("words") or "")
+        options.append((suite["label"], words[:1].upper() + words[1:] + ".", intent))
+    return _ask_choice(conversation, "Which area should I test in full?", options, now,
+                       intent="bench_area")
+
+
+def _bench_ctx_refusal(model: str, lane: str, n: int) -> Optional[str]:
+    """None when a size the owner named makes sense for this model on this
+    PC, else the plain sentence why not. Reads the live model and cards."""
+    import jarvis_bench as B
+    port = B.LANE_PORTS.get(lane) or B.LANE_PORTS.get("everyday")
+    try:
+        plan = B.plan_for(f"http://127.0.0.1:{int(port)}", model)
+    except Exception:                               # noqa: BLE001 - read below
+        plan = {}
+    why = B.check_ctx_request(n, plan)
+    if why:
+        return why
+    if not ((plan or {}).get("inputs") or {}).get("trained") and n > 32768:
+        return (f"I could not read how long a text {model} was trained on, so I "
+                f"will not test it at {n:,} tokens - the number could mean nothing.")
+    return None
+
+
+def _bench_started_words(model: str, suites: list, depth: str, repeats: int) -> str:
+    import jarvis_bench as B
+    labels = {s["id"]: s["label"] for s in B.SUITES}
+    names = [labels.get(k, k).lower() for k in suites]
+    if len(names) == len(B.SUITE_KEYS):
+        what = "every area: " + ", ".join(names[:-1]) + " and " + names[-1]
+    elif len(names) == 1:
+        what = "the " + names[0] + " area"
+    else:
+        what = ", ".join(names[:-1]) + " and " + names[-1]
+    if depth == "quick":
+        how = "a quick check, five questions from each area asked once"
+    elif repeats > 1:
+        how = f"every question, asked {repeats} times so you see how steady the scores are"
+    else:
+        how = "every question, asked once"
+    return (f"Started the benchmark on {model}: {what}. It runs {how}. A model that "
+            "cannot see pictures or use tools skips those areas and says so; "
+            "nothing that was skipped counts as a pass. Long memory is only tested "
+            "at sizes that make sense for this model on this PC's graphics cards. "
+            "It runs on a throwaway model server and may pause the lane it needs, "
+            "then puts the active preset back. Ask \"how is the benchmark going?\" "
+            "for progress; the scorecards are kept in Brain, Model, Models.")
+
+
+def _run_bench_suites(f: Optional[dict] = None, conversation=None,
+                      now: Optional[float] = None) -> Result:
+    """Start ONE suite run through jarvis_bench itself.
+
+    The plain ask runs every area in full (the owner, 2026-12-15: "really well
+    balanced and cover every base, even if it takes a while to run as a
+    default"). `f` may name the areas (`suites`), the depth ("full" or
+    "quick"), a size the owner said (`num_ctx`, checked against this PC
+    first), another installed `model`, and `ask_model` - then, when other chat
+    models are installed, Atlas asks which one before it starts. The run
+    happens on the throwaway model server, never on the live lanes; an owner
+    run may pause the lane it needs and jarvis_bench warms the active preset
+    back afterwards. The model is read from the same record the speed bench
+    uses, never guessed.
+    """
+    import jarvis_bench as B
+    f = dict(f or {})
+    current = _bench_model_now()
+    model = str(f.get("model") or "") or current
     if not model:
         return Result("Nothing was measured: I cannot read which model is running on "
                       "this PC right now, and I will not guess one.", "bench_suites")
-    lane = "everyday"
+    if f.get("ask_model") and not f.get("model") and conversation:
+        others = _bench_other_models(current)[:BENCH_MODEL_CHOICES]
+        if others:
+            options = [(f"{current} (the one Atlas uses now)",
+                        "Test the model you already use.",
+                        Intent("bench_suites", dict(f, ask_model=False, model=current)))]
+            for name in others:
+                options.append((name, "Test this installed model instead. Its "
+                                "scores sit next to the current one's in Brain, Model, "
+                                "Models.",
+                                Intent("bench_suites", dict(f, ask_model=False,
+                                                            model=name))))
+            return _ask_choice(conversation, "Which model should it test?", options,
+                               time.time() if now is None else now,
+                               intent="bench_which_model")
     try:
         import jarvis_presets as P
         pid = str(P.choice() or "").lower()
@@ -48241,6 +48460,20 @@ def _run_bench_suites() -> Result:
     lane = _bench_lane(pid)
     body = {"model": model, "lane": lane, "mode": "owner",
             "confirm": {"model": model, "lane": lane, "may_evict": True}}
+    suites = [str(s) for s in (f.get("suites") or []) if s in B.SUITE_KEYS]
+    if suites:
+        body["suites"] = suites
+    if f.get("depth"):
+        body["depth"] = str(f["depth"])
+    if f.get("num_ctx"):
+        n = int(f["num_ctx"])
+        why = _bench_ctx_refusal(model, lane, n)
+        if why:
+            return Result("Nothing was measured. " + why.rstrip(".") + ". Say \"run a "
+                          "benchmark\" and I will pick only the sizes that make sense "
+                          "on this PC.", "bench_suites")
+        body["num_ctx"] = n
+    depth, repeats = B.suite_depth(body)
     try:
         code, out = B.start_suites(body, busy=B.own_turn_hold)
     except Exception as exc:                       # noqa: BLE001 - said plainly
@@ -48259,14 +48492,11 @@ def _run_bench_suites() -> Result:
                        "kind": "suites", "at": int(time.time())}, fh)
     except Exception:
         pass
-    return Result(
-        f"Started the five-suite benchmark on {model}: speed, coding, general, "
-        "tool-calling and vision. A model that cannot see pictures skips the "
-        "vision suite and says so; nothing is counted as a pass that was skipped. "
-        "It runs on a throwaway model server and may pause the lane it needs, then "
-        "put the active preset back. Ask \"how is the benchmark going?\" for "
-        "progress and the numbers when it finishes; the scorecards are kept in "
-        "Brain, Model, Models.", "bench_suites")
+    said = _bench_started_words(model, suites or list(B.SUITE_KEYS), depth, repeats)
+    if model != current and current:
+        said += (f" When it finishes, ask \"what have you measured?\" to see {model} "
+                 f"next to {current}.")
+    return Result(said, "bench_suites")
 
 
 def _run_bench_how() -> Result:
@@ -48275,10 +48505,14 @@ def _run_bench_how() -> Result:
     Fixed words (2026-11-08): the model does not know this PC's runner, and the
     owner asked how to start one. Nothing runs here - this is a read."""
     return Result(
-        "To start one, just say it: \"start a benchmark\" measures the current "
-        "model's speed, and \"start the benchmark suites\" runs all five - speed, "
-        "coding, general, tool-calling and vision. You can name one too, like "
-        "\"benchmark the coding model\". A run uses a throwaway model server on a "
+        "To start one, just say it: \"start a benchmark\" tests the current "
+        "model in every area - speed, long memory, coding, reasoning, general "
+        "knowledge, instructions, conversations, tool-calling, Atlas's own tools "
+        "and vision. It is thorough, so it takes a while. \"Run a short "
+        "benchmark\" asks what you want first, \"run a speed test\" measures "
+        "speed alone, and you can name areas too, like \"run a quick coding "
+        "benchmark\" or \"benchmark the coding model\". Long memory is only "
+        "tested at sizes that make sense on this PC's graphics cards. A run uses a throwaway model server on a "
         "spare port, never your live lane's own server directly: it may pause the "
         "lane it needs and puts your active preset back afterwards. It refuses "
         "while I am answering a turn, and only one runs at a time. The results "
@@ -49914,10 +50148,28 @@ def _awareness_chat(s: str, text: str) -> Optional[Intent]:
         return Intent("model_compare", {"do": "show"})
     if _AW_BENCH_SUITES.fullmatch(low) or _AW_BENCH_PLURAL.fullmatch(low):
         return Intent("bench_suites")
+    if _AW_BENCH_SHORT.fullmatch(low):
+        return Intent("bench_short")
     m = _AW_BENCH_TARGET.fullmatch(low)
     if m:
         target = next((g for g in m.groupdict().values() if g), "")
         return Intent("bench_run", {"target": target.lower()})
+    m = _AW_BENCH_CTX.fullmatch(low)
+    if m:
+        # "32k" is 32,768 the way model sizes are counted; a bare number is as said.
+        n = float(m.group("n").replace(",", ""))
+        return Intent("bench_suites", {"num_ctx": int(n * 1024 if m.group("k") else n)})
+    m = _AW_BENCH_AREA.fullmatch(low)
+    if m:
+        got = bench_areas(m.group("areas") or m.group("areas2") or "")
+        depth = (m.group("depth") or "").lower()
+        depth = "quick" if depth in ("quick", "short", "fast") else "full"
+        if got == ["speed"]:
+            return Intent("bench_run")
+        if got:
+            return Intent("bench_suites", {"suites": got, "depth": depth})
+    if _AW_BENCH_PLAIN.fullmatch(low):
+        return Intent("bench_suites")
     if _AW_BENCH_RUN.fullmatch(low):
         return Intent("bench_run")
     if _AW_BENCH_PROGRESS.fullmatch(low):

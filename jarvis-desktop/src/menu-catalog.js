@@ -2170,7 +2170,7 @@ export const MENUS = [
   {
     "id": "brain.model.measured",
     "title": "Measured results",
-    "about": "What benchmarks have already measured on this PC: the speed runs and the five-suite scorecards.",
+    "about": "What benchmarks have already measured on this PC: the speed runs and the benchmark-suite scorecards.",
     "apps": [
       "desktop",
       "phone"

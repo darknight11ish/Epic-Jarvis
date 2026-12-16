@@ -2967,7 +2967,7 @@ function renderResources() {
 
 /**
  * "Measured results" (2026-11-09): the benchmarks that are ALREADY stored on
- * this PC - the speed runs and the five-suite scorecards - from the same two
+ * this PC - the speed runs and the benchmark-suite scorecards - from the same two
  * stores the chat answer reads (`jarvis_bench.BenchLog` and `ScoreLog`;
  * docs/JARVIS-API.md section 205). The words live in `model-results.js` so they
  * are proved without a browser; this function only draws them. Every number on
@@ -3011,7 +3011,7 @@ function renderMeasured() {
     Results.countWords("speed runs", card.shown.runs, card.counts.runs)
   ));
   dom.measured.append(part(
-    "Five-suite scorecards", card.scorecards, card.empty.scorecards,
+    "Benchmark scorecards", card.scorecards, card.empty.scorecards,
     Results.countWords("scorecards", card.shown.scorecards, card.counts.scorecards)
   ));
   if (card.note) dom.measured.append(el("p", "note", card.note));

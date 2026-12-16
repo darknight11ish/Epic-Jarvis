@@ -1,6 +1,6 @@
 /**
  * model-results.mjs - the Brain Model pane's "Measured results" card
- * (2026-11-09): the speed runs and five-suite scorecards ALREADY stored on this
+ * (2026-11-09): the speed runs and benchmark-suite scorecards ALREADY stored on this
  * PC, from the two stores `docs/JARVIS-API.md` section 205 uses.
  *
  *     node tests/model-results.mjs
@@ -152,7 +152,7 @@ ok("... and nothing at all when the store is empty", R.countWords("speed runs", 
 
 const empty = R.emptyWords({ empty: {
   runs: "No speed run is on file yet: there is no bench.jsonl beside Jarvis's saved files.",
-  scorecards: "No five-suite scorecard is on file yet: there is no bench-scores.jsonl.",
+  scorecards: "No benchmark-suite scorecard is on file yet: there is no bench-scores.jsonl.",
 } });
 ok("an empty list keeps the backend's own reason for being empty",
   empty.runs.includes("bench.jsonl") && empty.scorecards.includes("bench-scores.jsonl"),

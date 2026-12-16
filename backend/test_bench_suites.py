@@ -111,15 +111,20 @@ def crash(url):
 #   1. The suite table and the rubric data
 # ==========================================================================
 
-def t_five_suites_exactly():
-    check("there are exactly five suites", len(B.SUITES) == 5,
+def t_the_suites_cover_every_base():
+    check("there are ten suites (the owner's five plus five added "
+          "2026-12-16 for every base)", len(B.SUITES) == 10,
           [s["id"] for s in B.SUITES])
     check("the suite ids are the closed vocabulary, in order",
           tuple(s["id"] for s in B.SUITES) == B.SUITE_KEYS,
           (tuple(s["id"] for s in B.SUITES), B.SUITE_KEYS))
-    check("the closed vocabulary is the owner's five",
-          B.SUITE_KEYS == ("speed", "coding", "general", "tool_calling",
-                           "vision_ocr"))
+    check("the closed vocabulary keeps the owner's five and adds the rest",
+          B.SUITE_KEYS == ("speed", "long_context", "coding", "reasoning",
+                           "general", "instructions", "conversation",
+                           "tool_calling", "atlas_tools", "vision_ocr"))
+    check("the original five are all still there",
+          {"speed", "coding", "general", "tool_calling", "vision_ocr"}
+          <= set(B.SUITE_KEYS))
     check("every suite has a label and words",
           all(s.get("label") and s.get("words") for s in B.SUITES))
     check("every suite has a runner", set(B.SUITE_RUNNERS) == set(B.SUITE_KEYS),
@@ -136,19 +141,34 @@ def t_five_suites_exactly():
                                   "pooled": 49152})
 
 
-def t_the_rubrics_are_fixed_and_six_each():
-    check("six coding tasks", len(B.CODING_TASKS) == 6)
-    check("six general questions", len(B.GENERAL_TASKS) == 6)
-    check("five tool-calling tasks", len(B.TOOL_TASKS) == 5)
+def t_the_rubrics_are_fixed_and_big_enough():
+    check("twenty coding tasks", len(B.CODING_TASKS) == 20)
+    check("the first six coding tasks are the original six, in order",
+          [t["id"] for t in B.CODING_TASKS[:6]] == [
+              "add_two", "is_even", "reverse_words", "max_of_three",
+              "count_vowels", "factorial"])
+    check("twenty general questions", len(B.GENERAL_TASKS) == 20)
+    check("fifteen reasoning problems", len(B.REASONING_TASKS) == 15)
+    check("fifteen instruction checks", len(B.INSTRUCTION_TASKS) == 15)
+    check("six conversations", len(B.CONVERSATION_TASKS) == 6)
+    check("twelve tool-calling tasks", len(B.TOOL_TASKS) == 12)
+    check("four pictures", len(B.VISION_TASKS) == 4)
     check("five tool schemas", len(B.TOOL_SCHEMAS) == 5)
+    every = (list(B.CODING_TASKS) + list(B.GENERAL_TASKS) + list(B.REASONING_TASKS)
+             + list(B.INSTRUCTION_TASKS) + list(B.CONVERSATION_TASKS)
+             + list(B.TOOL_TASKS) + list(B.VISION_TASKS))
+    ids = [t["id"] for t in every]
+    check("no two items share an id", len(ids) == len(set(ids)),
+          sorted(i for i in ids if ids.count(i) > 1))
     check("every coding task has tests",
           all(t.get("tests") and len(t["tests"]) >= 2 for t in B.CODING_TASKS))
     check("every general task has one expected answer",
           all(isinstance(t.get("expected"), str) and t["expected"]
               for t in B.GENERAL_TASKS))
     for task in B.TOOL_TASKS:
-        check(f"tool task {task['id']} names a tool in the schemas",
-              task["tool"] in {s["function"]["name"] for s in B.TOOL_SCHEMAS})
+        check(f"tool task {task['id']} names a tool in the schemas, or none on purpose",
+              task["tool"] in {s["function"]["name"] for s in B.TOOL_SCHEMAS}
+              or (task["tool"] is None and ("answer_has" in task or "why_none" in task)))
     check("the tool schemas are well-formed",
           all(s.get("type") == "function"
               and s["function"].get("name")
@@ -540,8 +560,8 @@ def t_coding_is_checked_by_running_the_answer():
         "http://127.0.0.1:11451", "qwen3:8b", 16384,
         post=lambda url, payload, timeout=None: {"response": code},
         code_runner=lambda script: (True, ""))
-    check("all six coding tasks ran", result["items"] == 6)
-    check("all six passed when the runner passes them",
+    check("all twenty coding tasks ran", result["items"] == 20)
+    check("all twenty passed when the runner passes them",
           result["score_pct"] == 100.0 and result["passed"] is True)
     result2 = B.run_coding_suite(
         "http://127.0.0.1:11451", "qwen3:8b", 16384,
@@ -579,7 +599,7 @@ def t_general_needs_the_exact_answer():
 
     result = B.run_general_suite("http://127.0.0.1:11451", "qwen3.5:9b", 16384,
                                  post=post)
-    check("six exact answers pass", result["score_pct"] == 100.0
+    check("twenty exact answers pass", result["score_pct"] == 100.0
           and result["passed"] is True)
 
     def post_wrong(url, payload, timeout=None):
@@ -624,13 +644,38 @@ def t_tool_calling_scores_the_right_tool_and_arguments():
                                             "body": "Milk and eggs"}}}]}},
     }
 
+    replies.update({
+        "What is 2 plus 2? Answer directly.": {"message": {"content": "4"}},
+        "Set a timer.": {"message": {"content": "For how many minutes?"}},
+        "Set a timer for 25 minutes called study.": {"message": {"tool_calls": [
+            {"function": {"name": "set_timer",
+                          "arguments": {"minutes": 25, "label": "Study"}}}]}},
+        "Look up the forecast for Tokyo.": {"message": {"tool_calls": [
+            {"function": {"name": "get_weather", "arguments": {"city": "Tokyo"}}}]}},
+        "Save a note called Ideas that says Build a birdhouse.": {"message": {"tool_calls": [
+            {"function": {"name": "create_note",
+                          "arguments": {"title": "Ideas", "body": "Build a birdhouse"}}}]}},
+        "Find information online about the RTX 2060 graphics card.": {"message": {"tool_calls": [
+            {"function": {"name": "search_web", "arguments": {"query": "RTX 2060"}}}]}},
+        "Open the file C:/data/todo.txt and read it to me.": {"message": {"tool_calls": [
+            {"function": {"name": "read_file", "arguments": {"path": "C:/data/todo.txt"}}}]}},
+    })
+
     def post(url, payload, timeout=None):
         return replies.get(payload["messages"][0]["content"], {})
 
     result = B.run_tool_calling_suite("http://127.0.0.1:11451", "qwen3:8b",
                                       16384, post=post)
-    check("five right calls pass", result["score_pct"] == 100.0
+    check("twelve right answers pass", result["score_pct"] == 100.0
           and result["passed"] is True, result.get("why"))
+    guess = dict(replies)
+    guess["Set a timer."] = {"message": {"tool_calls": [
+        {"function": {"name": "set_timer", "arguments": {"minutes": 5, "label": "x"}}}]}}
+    r2 = B.run_tool_calling_suite("http://127.0.0.1:11451", "qwen3:8b", 16384,
+                                  post=lambda u, p, timeout=None: guess.get(
+                                      p["messages"][0]["content"], {}))
+    check("guessing a missing detail instead of asking fails that task",
+          r2["items_passed"] == 11 and "ask_missing" in r2["why"], r2["why"])
     check("a JSON-string argument is understood",
           B.tool_call_passes(replies[
               "Set a timer for 10 minutes and call it pasta."],
@@ -653,12 +698,30 @@ def t_vision_needs_both_tokens_and_a_vision_model():
           B.vision_answer_passes("JARVIS 42"))
     check("one token is not a pass",
           B.vision_answer_passes("JARVIS") is False)
-    result = B.run_vision_suite(
-        "http://127.0.0.1:11451", "qwen3-vl:8b", 16384,
-        post=lambda url, payload, timeout=None: {
-            "message": {"content": "jarvis 42"}})
-    check("the vision suite passes when the text is read",
-          result["passed"] is True and result["score_pct"] == 100.0)
+    seen = {"JARVIS": "jarvis 42", "TOTAL": "7.75", "circles": "3",
+            "colour": "Red"}
+
+    def post(url, payload, timeout=None):
+        q = payload["messages"][0]["content"]
+        img = payload["messages"][0]["images"][0]
+        return {"message": {"content": next(v for k, v in seen.items()
+                                            if k in q or k == "JARVIS" and "Read the text" in q)},
+                "_img": img}
+    result = B.run_vision_suite("http://127.0.0.1:11451", "qwen3-vl:8b", 16384,
+                                post=post)
+    check("the vision suite passes when every picture is read",
+          result["passed"] is True and result["score_pct"] == 100.0
+          and result["items"] == 4, result.get("why"))
+    import io
+    try:
+        from PIL import Image
+        sizes = [Image.open(io.BytesIO(base64.b64decode(getattr(B, t["image"])))).size
+                 for t in B.VISION_TASKS]
+        check("every embedded picture is a real image", all(w > 50 for w, h in sizes), sizes)
+    except ImportError:
+        check("every embedded picture is a PNG",
+              all(base64.b64decode(getattr(B, t["image"]))[:4] == b"\x89PNG"
+                  for t in B.VISION_TASKS))
     check("a model without vision is SKIPPED, and a skip is not a pass",
           B.run_one_suite("vision_ocr", "http://127.0.0.1:11451", "qwen3:8b",
                           16384, identity={"capabilities": ["completion"]}
@@ -1254,6 +1317,212 @@ def t_plan_for_reads_live_inputs():
                      show=show, smi=smi, ram=lambda: 32768)
     check("a run pinned to one 8 GB card gets a smaller ceiling",
           one["ceiling"] < plan["ceiling"], (one["ceiling"], plan["ceiling"]))
+
+
+# ---- the deeper suites, repeats and quick depth (2026-12-16) --------------
+def t_reasoning_reads_the_last_line():
+    check("working then a last line", B.final_answer("12 / 3 = 4\n4 x 2 = 8\n8") == "8")
+    check("an Answer: label is taken off", B.final_answer("so\n**Final answer:** 42") == "42")
+    answers = {t["prompt"]: "Let me think.\nAnswer: " + t["expected"]
+               for t in B.REASONING_TASKS}
+    r = B.run_reasoning_suite("http://127.0.0.1:11451", "m", 16384,
+                              post=lambda u, p, timeout=None: {"response": answers[p["prompt"]]})
+    check("fifteen right final answers pass", r["score_pct"] == 100.0 and r["items"] == 15, r["why"])
+    r2 = B.run_reasoning_suite("http://127.0.0.1:11451", "m", 16384,
+                               post=lambda u, p, timeout=None: {"response": "42 is my guess"})
+    check("a wrong final line fails", r2["items_passed"] < 15)
+
+
+def t_instruction_checks_are_machine_rules():
+    ok = B.instruction_passes
+    good = {
+        "bullets": "- apple\n- pear\n- plum", "numbered": "1. red\n2. blue\n3. green\n4. pink",
+        "json": '```json\n{"name": "Ana", "age": 30}\n```', "max_words": "Wide blue and calm.",
+        "lowercase": "rain falls softly.", "exact_case": "HELLO HELLO HELLO",
+        "exact": "Cold.", "starts_with": "Yes, because air scatters blue light.",
+        "ends_with": "The cat slept all day today.", "no_char": "Snow falls. It is cold.",
+        "lines": "alpha\nbeta", "line_count": "one\ntwo\nthree",
+        "contains_all": "The river ran past a stone in the light.",
+        "quoted_words": '"Hello there my good friend"', "one_word_has": "Blue.",
+    }
+    bad = {
+        "bullets": "Here are three:\n- apple\n- pear\n- plum", "numbered": "1. red\n2. blue",
+        "json": '{"name": "Ana"}', "max_words": " ".join(["word"] * 30),
+        "lowercase": "Rain falls.", "exact_case": "hello hello hello",
+        "exact": "It is cold.", "starts_with": "Because of scattering.",
+        "ends_with": "Today the cat slept.", "no_char": "Snow, ice and cold.",
+        "lines": "alpha\ngamma", "line_count": "one\ntwo",
+        "contains_all": "The river ran.", "quoted_words": "Hello there my good friend",
+        "one_word_has": "The sky is blue.",
+    }
+    checks = {t["check"]["kind"]: t["check"] for t in B.INSTRUCTION_TASKS}
+    checks["one_word_has"] = {"kind": "one_word_has", "text": "blue"}
+    checks["json"] = {"kind": "json", "equals": {"name": "ana", "age": 30}}
+    for kind, chk in checks.items():
+        check(f"{kind}: a right answer passes", ok(good[kind], chk)[0] is True,
+              (good[kind], ok(good[kind], chk)))
+        check(f"{kind}: a wrong answer fails", ok(bad[kind], chk)[0] is False)
+    check("a think block is not part of the answer",
+          ok("<think>long</think>\nHELLO HELLO HELLO", {"kind": "exact_case",
+                                                    "text": "HELLO HELLO HELLO"})[0])
+    check("the JSON true is not the number 1",
+          ok('{"evens": [2, 4, true]}', {"kind": "json", "equals": {"evens": [2, 4, 1]}})[0] is False)
+
+
+def t_conversations_send_the_whole_chat():
+    sent = []
+
+    def post(url, payload, timeout=None):
+        sent.append(payload)
+        last = payload["messages"][-1]["content"]
+        for t in B.CONVERSATION_TASKS:
+            if t["turns"][-1] == last:
+                return {"message": {"content": t.get("expected") or "Blue"}}
+        return {}
+    r = B.run_conversation_suite("http://127.0.0.1:11451", "m", 16384, post=post)
+    check("six remembered answers pass", r["score_pct"] == 100.0, r["why"])
+    check("every earlier turn is sent, user and assistant in turn",
+          all(url_p["messages"][0]["role"] == "user"
+              and url_p["messages"][1]["role"] == "assistant" for url_p in sent))
+    check("conversations go to the chat endpoint", all("messages" in p for p in sent))
+
+
+def t_repeats_report_the_spread():
+    seeds, calls = [], {"n": 0}
+
+    def post(url, payload, timeout=None):
+        seeds.append(payload["options"].get("seed"))
+        calls["n"] += 1
+        # right on repeat 1, wrong on 2, right on 3 for every question
+        rep = payload["options"].get("seed")
+        if rep == 2:
+            return {"response": "no idea"}
+        return {"response": answers[payload["prompt"]]}
+    answers = {t["prompt"]: t["expected"] for t in B.GENERAL_TASKS}
+    r = B.run_general_suite("http://127.0.0.1:11451", "m", 16384, post=post, repeats=3)
+    check("each repeat has its own seed, and none is temperature 0",
+          sorted(set(seeds)) == [1, 2, 3])
+    check("three repeats ask every question three times", calls["n"] == 60)
+    check("the score is the average and the spread is kept",
+          abs(r["score_pct"] - 66.7) < 0.1 and r["score_min"] == 0.0
+          and r["score_max"] == 100.0 and r["repeats"] == 3, r)
+    check("an item right in 2 of 3 repeats counts as passed in most repeats",
+          r["items_passed"] == 20 and r["passed"] is False)
+    check("the words name the repeats and the range",
+          "3 repeats" in r["words"] and "from 0% to 100%" in r["words"], r["words"])
+    one = []
+    B.run_general_suite("http://127.0.0.1:11451", "m", 16384,
+                        post=lambda u, p, timeout=None: (one.append(p["options"]),
+                                                         {"response": "x"})[1])
+    check("a single repeat stays at temperature 0", all(o.get("temperature") == 0
+                                                        and "seed" not in o for o in one))
+    check("repeats are kept to a sane number", B._clamp_repeats(50) == B.MAX_REPEATS
+          and B._clamp_repeats(0) == 1)
+
+
+def t_quick_depth_spreads_easy_to_hard():
+    picked = B.pick_items(B.CODING_TASKS, "quick")
+    check("a quick check asks five items", len(picked) == B.QUICK_ITEMS == 5)
+    check("they run from the first to the last", picked[0] is B.CODING_TASKS[0]
+          and picked[-1] is B.CODING_TASKS[-1])
+    check("a full run asks all of them", len(B.pick_items(B.CODING_TASKS, "full")) == 20)
+    r = B.run_one_suite("reasoning", "http://127.0.0.1:11451", "m", 16384,
+                        post=lambda u, p, timeout=None: {"response": "x"}, depth="quick")
+    check("run_one_suite passes the depth through", r["items"] == 5, r)
+
+
+class _LongFake:
+    """Answers every size fully; from 32k only 70% of the model is on the cards."""
+    def __init__(self):
+        self.ctx, self.sizes = 0, []
+
+    def post(self, url, payload, timeout=None):
+        if url.endswith("/api/show"):
+            return _QWEN8
+        self.ctx = payload["options"]["num_ctx"]
+        self.sizes.append(self.ctx)
+        import re
+        text = payload["prompt"]
+        codes = re.findall(r"vault code word is ([a-z]+-\d+)", text)
+        name = re.search(r"guard named (\w+)", text).group(1)
+        return {"response": " ".join(codes) + "\n" + name,
+                "prompt_eval_count": len(text) // 4,
+                "prompt_eval_duration": 1_000_000_000}
+
+    def get(self, url):
+        if url.endswith("/api/ps"):
+            return {"models": [{"name": "qwen3:8b", "size": 100,
+                                "size_vram": 70 if self.ctx >= 32768 else 100}]}
+        return {"models": [{"name": "qwen3:8b", "size": 5_200_000_000}]}
+
+
+def t_long_memory_runs_sensible_sizes_and_stops_on_spill():
+    f = _LongFake()
+    r = B.run_one_suite("long_context", "http://127.0.0.1:11451", "qwen3:8b", 16384,
+                        post=f.post, get=f.get, smi=lambda: "", depth="full")
+    check("it starts at the floor and climbs", f.sizes[:3] == [4096, 8192, 16384], f.sizes)
+    check("it stops at the first size that spilled", f.sizes[-1] == 32768
+          and "70%" in r["words"], (f.sizes, r["words"]))
+    check("a spilled size is not counted", r["ctx_max"] == 16384 and r["best_ctx"] == 16384, r)
+    check("three words plus the two-step answer at every counted size",
+          r["items"] == 12 and r["score_pct"] == 100.0, r)
+    case = B.long_context_case(8192, "m/8192")
+    check("the two facts of the two-step question are far apart",
+          case["prompt"].index("blue suitcase") < len(case["prompt"]) * 0.4
+          and case["prompt"].index("guard named") > len(case["prompt"]) * 0.6)
+    check("a half answer scores half",
+          B.long_context_score(" ".join(case["codes"][:2]), case)["points"] == 2)
+    q = _LongFake()
+    B.run_one_suite("long_context", "http://127.0.0.1:11451", "qwen3:8b", 16384,
+                    post=q.post, get=q.get, smi=lambda: "", depth="quick")
+    check("a quick check reads at most two sizes, none above 16k",
+          len(q.sizes) <= 2 and max(q.sizes) <= 16384, q.sizes)
+
+
+def t_atlas_tool_test_is_borrowed_and_never_faked():
+    r = B.run_one_suite("atlas_tools", "http://127.0.0.1:11451", "m", 16384,
+                        tool_eval=lambda b, m, suites: {"status": "not_run", "why": "no files"})
+    check("missing tool-test files are a skip, never a pass",
+          r["skipped"] is True and r["passed"] is False)
+    r2 = B.run_one_suite("atlas_tools", "http://127.0.0.1:11451", "m", 16384,
+                         tool_eval=lambda b, m, suites: {"status": "ok", "suites": {
+                             "pick": {"pass": 60, "of": 65}, "injection": {"pass": 46, "of": 46}}})
+    check("its cases are counted", r2["items"] == 111 and r2["items_passed"] == 106
+          and "pick 60/65" in r2["words"], r2)
+    got = []
+    B.run_one_suite("atlas_tools", "http://127.0.0.1:11451", "m", 16384, depth="quick",
+                    tool_eval=lambda b, m, suites: (got.append(suites), {"status": "not_run"})[1])
+    check("a quick check runs a smaller part of it", got and "behaviour" not in got[0])
+
+
+def t_scorecards_keep_spread_and_size():
+    row = B._clean_score({"suite": "long_context", "best_ctx": 32768, "ctx_max": 40960,
+                          "score_min": 60.0, "score_max": 80.0, "repeats": 3})
+    built = B._clean_score(B.scorecard_row(
+        run_id="r", identity={}, lane="pooled", suite={"id": "long_context"},
+        model="m", ctx=16384, result={"best_ctx": 32768, "score_min": 50.0,
+                                      "score_max": 75.0, "repeats": 3}))
+    check("a result's spread and best size reach the stored row",
+          built.get("best_ctx") == 32768 and built.get("score_max") == 75.0, built)
+    check("the new numbers are stored", row.get("best_ctx") == 32768
+          and row.get("score_min") == 60.0 and row.get("suite") == "long_context", row)
+
+
+def t_promotion_refuses_scores_from_different_question_sets():
+    pair = {"id": "x", "preset": "general", "incumbent": "a", "candidate": "b",
+            "ctx": 16384, "suites": ("speed", "coding")}
+    speed = {"spill_bytes": 0, "on_card_percent": 100, "decode_tps": 99.0,
+             "promotion_grade": True}
+    inc = {"speed": dict(speed), "coding": {"score_pct": 50.0, "items": 6}}
+    cand = {"speed": dict(speed), "coding": {"score_pct": 90.0, "items": 20}}
+    v = B.promotion_verdict(pair, inc, cand)
+    row = next(c for c in v["checks"] if "coding" in c["check"])
+    check("a 20-question score is never compared with a 6-question one",
+          row["pass"] is False and "different question sets" in row["detail"], row)
+    cand["coding"]["items"] = 6
+    v = B.promotion_verdict(pair, inc, cand)
+    row = next(c for c in v["checks"] if "coding" in c["check"])
+    check("... the same question set still compares as before", row["pass"] is True, row)
 
 
 if __name__ == "__main__":

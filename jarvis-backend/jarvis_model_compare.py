@@ -6,7 +6,8 @@ chat - and test context size on the local models."
 
 WHAT WAS ALREADY THERE (so this module does not repeat it):
   - `jarvis_bench.py`: speed of ONE model, with a context ladder for speed only,
-    and a five-suite scorecard (speed, coding, general, tool-calling, vision).
+    and a ten-area scorecard (speed, long memory, coding, reasoning, general,
+    instructions, conversations, tool-calling, Atlas's tools, vision).
     It never asks "does the model still FIND things when the context is full".
   - `tools/tool_eval/ollama_tool_eval.py`: tool picking, asking, several steps,
     planted-text resistance, behaviour. Command line only: chat could not run

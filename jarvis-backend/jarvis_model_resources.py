@@ -43,7 +43,7 @@ given the graphics-card/process read; ARCHITECTURE.md section 8 says why).
 WHAT ELSE IT READS (2026-11-09, the "Measured results" card). `measured()` serves
 `GET /api/models/measured`, and it reads the TWO stores `jarvis_bench.py` writes -
 the same stores docs/JARVIS-API.md section 205 answers "what has been measured"
-from: `BenchLog` (speed runs, `bench.jsonl`) and `ScoreLog` (the five-suite
+from: `BenchLog` (speed runs, `bench.jsonl`) and `ScoreLog` (the benchmark-suite
 scorecards, `bench-scores.jsonl`). Every row and every number is copied from the
 store; the one sentence describing a result is the store's OWN `words` field,
 built by `jarvis_bench` when it measured it, so no screen can word one
@@ -998,7 +998,8 @@ def _score_brief(row: dict, labels: dict) -> dict:
     }
     if isinstance(row.get("passed"), bool):
         out["passed"] = row["passed"]
-    for key in ("score_pct", "items", "items_passed", "decode_tps", "ctx"):
+    for key in ("score_pct", "items", "items_passed", "decode_tps", "ctx",
+                "repeats", "score_min", "score_max", "best_ctx", "ctx_max"):
         value = _stored_number(row, key)
         if value is not None:
             out[key] = value
@@ -1117,9 +1118,9 @@ def measured(*, limit_runs: int = MEASURED_RUNS_SHOWN,
         'A speed run is started by "Benchmark on this PC" on a model, or by '
         "asking Jarvis to start a benchmark.")
     answer["empty"]["scorecards"] = _empty_reason(
-        "five-suite scorecard", answer["stores"]["scores"], len(score_rows),
+        "benchmark scorecard", answer["stores"]["scores"], len(score_rows),
         scores_failed,
-        'Ask Jarvis to "start the benchmark suites" to measure all five.')
+        'Ask Atlas to "start the benchmark suites" to measure every area.')
 
     words = []
     newest_run = answer["runs"][0] if answer["runs"] else None

@@ -1,4 +1,4 @@
-"""test_bench_chat.py - the five-suite benchmark through chat (Wave 9).
+"""test_bench_chat.py - the benchmark suites through chat (Wave 9; ten areas 2026-12-16).
 
     python -B backend/test_bench_chat.py
 
@@ -68,18 +68,25 @@ def t_the_owner_sentences_route_to_the_full_run():
                  "measure your quality and speed",
                  "start the complete benchmark"):
         m = Q.match(said)
-        check(f"{said!r} is the five-suite run",
+        check(f"{said!r} is the full suite run",
               m is not None and m.name == "bench_suites", m)
     # The owner's own 2026-11-08 words: "start Benchmarks" is the PLURAL ask and
     # used to be read as "open the benchmarks app" - a door that does not exist.
+    # The owner (2026-12-15): the default should "cover every base, even if it
+    # takes a while", so the plain ask is the full run now; "speed test" is the
+    # speed bench.
     for said in ("start a benchmark", "run a benchmark", "benchmark yourself"):
+        m = Q.match(said)
+        check(f"{said!r} is the full run by default",
+              m is not None and m.name == "bench_suites", m)
+    for said in ("run a speed test", "take a speed test", "run a tok/s test"):
         m = Q.match(said)
         check(f"{said!r} is still the speed bench",
               m is not None and m.name == "bench_run", m)
     for said in ("start benchmarks", "start the benchmarks", "run the benchmarks",
                  "run the benchmark suites", "run the full benchmark"):
         m = Q.match(said)
-        check(f"{said!r} is the five-suite run",
+        check(f"{said!r} is the full suite run",
               m is not None and m.name == "bench_suites", m)
     # A NAMED benchmark went to the model or to the app launcher before this;
     # it is the speed bench of that preset's model now.
@@ -92,8 +99,8 @@ def t_the_owner_sentences_route_to_the_full_run():
     check("'how do i start a benchmark' is the explanation, not a run",
           m is not None and m.name == "bench_how", m)
     # ... and the older sentences keep their own owner.
-    m = Q.match("run a benchmark")
-    check("'run a benchmark' is still the speed bench",
+    m = Q.match("run a speed test")
+    check("'run a speed test' is still the speed bench",
           m is not None and m.name == "bench_run", m)
     m = Q.match("how is the benchmark going?")
     check("progress still belongs to bench_progress",
@@ -130,7 +137,7 @@ def t_the_run_uses_the_real_suite_runner_with_consent():
               and body["confirm"].get("may_evict") is True, body)
         check("... and the answer says the five suites and the pause rule",
               r is not None and r.intent == "bench_suites"
-              and "five-suite" in r.reply.lower()
+              and "every area" in r.reply.lower()
               and "may pause" in r.reply.lower(), None if r is None else r.reply[:240])
         state = json.loads(state_file.read_text(encoding="utf-8"))
         check("the run id and the SUITE kind are written for progress",
@@ -214,7 +221,7 @@ def t_a_refusal_is_relayed_in_its_own_words():
               and "nothing was measured" in r.reply.lower()
               and ("answering" in r.reply.lower()
                    or "streaming" in r.reply.lower())
-              and "five-suite" not in r.reply.lower(),
+              and "started" not in r.reply.lower(),
               None if r is None else r.reply[:220])
     finally:
         B.start_suites, Q._model_record = old_start, old_model
@@ -243,6 +250,152 @@ def t_the_asking_turn_does_not_refuse_itself():
             sys.modules.pop("jarvis_power", None)
         else:
             sys.modules["jarvis_power"] = had
+
+
+# --------------------------------------------------------------------------
+#   A SHORT benchmark asks first; a named one runs at once (2026-12-16)
+# --------------------------------------------------------------------------
+# The owner (2026-12-15): "If I ask it to do a short benchmark, I want atlas to
+# be able to ask me clarifying questions on what I actually want to run unless
+# I specify something specifically."
+
+class _Started:
+    """A fake start_suites that records each body."""
+    def __init__(self):
+        self.bodies = []
+
+    def __call__(self, body, **kw):
+        self.bodies.append(dict(body or {}))
+        return 200, {"ok": True, "run_id": f"run-{len(self.bodies)}"}
+
+
+def _with_fakes(fn, *, others=(), plan=None):
+    import jarvis_model_compare as MC
+    saved = (Q._model_record, B.start_suites, Q._awareness_dir, Q._bench_state_path,
+             MC.installed, B.plan_for)
+    started = _Started()
+    try:
+        Q._model_record = lambda: "qwen3.5:9b"
+        Q._awareness_dir = lambda: str(_TMP)
+        Q._bench_state_path = lambda: str(_TMP / "bench-run.json")
+        B.start_suites = started
+        MC.installed = lambda *a, **k: ["qwen3.5:9b"] + list(others)
+        B.plan_for = lambda base, model, **k: dict(plan or B.plan_context(
+            model=model, shape={"trained": 40960, "layers": 36, "kv_heads": 8,
+                                "key_len": 128, "value_len": 128},
+            weights_bytes=5 * 2 ** 30, vram_mb=28 * 1024, ram_mb=64 * 1024))
+        fn(started)
+    finally:
+        (Q._model_record, B.start_suites, Q._awareness_dir, Q._bench_state_path,
+         MC.installed, B.plan_for) = saved
+
+
+def _turn(text, conv="bench-chat-1", now=1000.0):
+    """One chat turn through the same choice path the real handler uses."""
+    picked = Q._take_choice(conv, text, now)
+    intent = picked if picked not in (None, "cancel") else Q.match(text, now)
+    return Q.run(intent, None, now, conversation=conv)
+
+
+def t_a_short_benchmark_asks_what_to_run():
+    for said in ("run a quick benchmark", "run a short benchmark", "do a quick bench",
+                 "quick benchmark please", "run a quick benchmark of the current model"):
+        m = Q.match(said)
+        check(f"{said!r} asks first",
+              m is not None and m.name == "bench_short", m)
+
+    def body(started):
+        r = _turn("run a short benchmark")
+        labels = [c["label"] for c in (r.choices or [])]
+        check("the question offers speed, a quick check of everything, one area",
+              labels == ["Speed only", "A quick check of every area", "One area in full"],
+              labels)
+        check("... each choice is explained in plain words",
+              all(len(c.get("description") or "") > 40 for c in r.choices), r.choices)
+        check("... and nothing started yet", started.bodies == [], started.bodies)
+        r = _turn("2")
+        check("'a quick check of every area' starts the quick depth on the current model",
+              len(started.bodies) == 1 and started.bodies[0].get("depth") == "quick"
+              and started.bodies[0].get("model") == "qwen3.5:9b"
+              and "suites" not in started.bodies[0], started.bodies)
+        check("... and says it is a quick check", "quick check" in r.reply.lower(), r.reply)
+    _with_fakes(body)
+
+
+def t_one_area_lists_every_area_and_picks_by_number():
+    def body(started):
+        _turn("run a short benchmark", conv="c2")
+        r = _turn("one area in full", conv="c2")
+        labels = [c["label"] for c in (r.choices or [])]
+        check("every area is offered, in the runner's order",
+              labels == [s["label"] for s in B.SUITES], labels)
+        r = _turn("seven", conv="c2")
+        want = B.SUITES[6]["id"]
+        check("'seven' picks the seventh area and runs it in full",
+              len(started.bodies) == 1 and started.bodies[0].get("suites") == [want]
+              and started.bodies[0].get("depth") == "full", started.bodies)
+    _with_fakes(body)
+
+
+def t_named_areas_run_at_once():
+    cases = {
+        "run a quick coding benchmark": (["coding"], "quick"),
+        "run the reasoning benchmark": (["reasoning"], "full"),
+        "benchmark your coding and vision": (["coding", "vision_ocr"], "full"),
+        "run a quick coding, reasoning and vision benchmark":
+            (["coding", "reasoning", "vision_ocr"], "quick"),
+        "run a long memory benchmark": (["long_context"], "full"),
+    }
+    for said, (suites, depth) in cases.items():
+        m = Q.match(said)
+        check(f"{said!r} runs those areas with no question",
+              m is not None and m.name == "bench_suites"
+              and m.f.get("suites") == suites and m.f.get("depth") == depth, m)
+    m = Q.match("run a quick speed benchmark")
+    check("a quick SPEED benchmark is the speed bench", m is not None and m.name == "bench_run", m)
+    m = Q.match("run the coding benchmark")
+    check("'run the coding benchmark' keeps the older preset door",
+          m is not None and m.name == "bench_run" and m.f.get("target") == "coding", m)
+
+
+def t_other_models_are_offered_only_when_installed():
+    def body(started):
+        _turn("run a short benchmark", conv="c3")
+        r = _turn("2", conv="c3")
+        labels = [c["label"] for c in (r.choices or [])]
+        check("with other chat models installed, Atlas asks which one",
+              len(labels) == 3 and labels[0].startswith("qwen3.5:9b")
+              and "gemma4:12b" in labels and started.bodies == [], labels)
+        r = _turn("gemma4:12b", conv="c3")
+        check("... and the pick is what it tests",
+              len(started.bodies) == 1 and started.bodies[0].get("model") == "gemma4:12b"
+              and started.bodies[0].get("depth") == "quick", started.bodies)
+        check("... and the answer says it can be seen next to the current one",
+              "next to qwen3.5:9b" in r.reply, r.reply)
+    _with_fakes(body, others=("gemma4:12b", "llama3.1:8b"))
+
+
+def t_a_ridiculous_size_is_refused_in_plain_words():
+    for said, n in (("benchmark it at 1000 tokens", 1000),
+                    ("test the model at 500k context", 512000),
+                    ("run a benchmark with a 32k context", 32768)):
+        m = Q.match(said)
+        check(f"{said!r} carries the size it named",
+              m is not None and m.name == "bench_suites" and m.f.get("num_ctx") == n, m)
+
+    def body(started):
+        r = _turn("benchmark it at 1000 tokens", conv="c4")
+        check("1,000 tokens is refused because it is below the floor",
+              started.bodies == [] and "nothing was measured" in r.reply.lower()
+              and "4,096" in r.reply, r.reply)
+        r = _turn("test the model at 500k context", conv="c4")
+        check("500k is refused because the model never learned that length",
+              started.bodies == [] and "nothing was measured" in r.reply.lower(), r.reply)
+        r = _turn("run a benchmark with a 32k context", conv="c4")
+        check("32k is sensible here and runs at that size",
+              len(started.bodies) == 1 and started.bodies[0].get("num_ctx") == 32768,
+              started.bodies)
+    _with_fakes(body)
 
 
 def main() -> int:

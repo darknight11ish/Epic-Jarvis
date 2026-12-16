@@ -626,7 +626,7 @@ def t_measured_reads_only_stored_rows_and_says_why_it_is_empty():
           and "benchmark on this pc" in empty["empty"]["runs"].lower(),
           empty["empty"]["runs"])
     check("... and the missing scorecard file, with the door that fills it",
-          "no five-suite scorecard is on file yet" in empty["empty"]["scorecards"].lower()
+          "no benchmark scorecard is on file yet" in empty["empty"]["scorecards"].lower()
           and "bench-scores.jsonl" in empty["empty"]["scorecards"]
           and "start the benchmark suites" in
           empty["empty"]["scorecards"].lower(),
@@ -695,7 +695,7 @@ def t_measured_reads_only_stored_rows_and_says_why_it_is_empty():
           and coding.get("words") == "5 of 6 coding tasks passed.", coding)
     check("the suite label comes from jarvis_bench's own SUITES table",
           coding.get("suite_label") == "Coding"
-          and out["scorecards"][0].get("suite_label") == "Vision / OCR",
+          and out["scorecards"][0].get("suite_label") == "Vision",
           [s.get("suite_label") for s in out["scorecards"]])
     check("the empty reasons are blank when the rows are there",
           out["empty"] == {"runs": "", "scorecards": ""}, out["empty"])

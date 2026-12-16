@@ -1572,7 +1572,7 @@ SHIPPED = (
     # GET /api/models/resources - no new permission, no new install call, and
     # nothing here loads, switches, applies or writes. It also serves the
     # Brain's "Measured results" card at GET /api/models/measured: the speed
-    # runs and five-suite scorecards ALREADY in `jarvis_bench`'s two stores, read
+    # runs and suite scorecards ALREADY in `jarvis_bench`'s two stores, read
     # and never written (docs/JARVIS-API.md section 160.2). The same entry
     # follows the recommendations one in the script's $SHIPPED.
     "jarvis_model_resources.py",

@@ -159,7 +159,8 @@ def t_the_four_doors_route_and_existing_owners_keep_theirs():
     for said, want in (
             ("how fast is qwen3.5:9b", "model_speed"),
             ("what model should this pc run", "model_recommender"),
-            ("run a benchmark", "bench_run"),
+            ("run a speed test", "bench_run"),
+            ("run a benchmark", "bench_suites"),
             ("run the full benchmark", "bench_suites"),
     ):
         intent = Q.match(said)
@@ -454,7 +455,7 @@ def t_bench_reports_only_stored_measurements_and_never_runs_the_bench():
     check("... says why it did not run one (unloads the resident model)",
           "unloads the resident model" in reply, reply)
     check("... and names the existing doors that do run one",
-          "\"run a benchmark\"" in reply and "run the full benchmark" in reply,
+          "\"run a speed test\"" in reply and "\"run a benchmark\"" in reply,
           reply)
     check("... and claims no new number", "did not start one" in reply, reply)
 

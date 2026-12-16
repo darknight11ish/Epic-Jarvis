@@ -214,7 +214,8 @@ check("the sentences reach the comparison door",
       and route("how is the model comparison going") == ("model_compare", "progress")
       and route("show the model comparison") == ("model_compare", "show"))
 check("older benchmark sentences keep their owners",
-      route("run a benchmark")[0] == "bench_run" and route("benchmark the coding model")[0] == "bench_run"
+      route("run a speed test")[0] == "bench_run"
+      and route("run a benchmark")[0] == "bench_suites" and route("benchmark the coding model")[0] == "bench_run"
       and route("run the benchmark suites")[0] == "bench_suites")
 
 src = (HERE / "jarvis_model_compare.py").read_text(encoding="utf-8")

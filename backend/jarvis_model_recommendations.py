@@ -215,7 +215,7 @@ PATH_RECOMMENDATIONS = "/api/models/recommendations"
 #: needs no new permission, no new install call and no second HTTP stack.
 PATH_RESOURCES = "/api/models/resources"
 #: The Brain's "Measured results" card (2026-11-09): the speed runs and the
-#: five-suite scorecards ALREADY on this PC, copied from the two stores
+#: suite scorecards ALREADY on this PC, copied from the two stores
 #: `jarvis_bench` writes (docs/JARVIS-API.md section 205). Served by
 #: `jarvis_model_resources.measured()` through the same PC-only wrapper; it
 #: reads and starts nothing, so no card and no benchmark is reachable from it.
@@ -1640,7 +1640,7 @@ def resources_view() -> dict:
 
 
 def measured_view() -> dict:
-    """The Brain's "Measured results" card: the speed runs and the five-suite
+    """The Brain's "Measured results" card: the speed runs and the benchmark-suite
     scorecards ALREADY stored on this PC, newest first, each with the reason it
     is empty when it is.
 
