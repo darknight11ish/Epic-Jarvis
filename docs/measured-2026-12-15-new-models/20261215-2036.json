@@ -1,0 +1,75 @@
+{
+ "schema": 1,
+ "run_at": "2026-12-15T20:36:21",
+ "ollama_version": "0.40.21",
+ "parts": [
+  "context"
+ ],
+ "models": {
+  "orcarouter/Qwen4-35B-A3B-abliterated:mix-31g": {
+   "context": {
+    "status": "ok",
+    "trained_context": 1048576,
+    "rows": [
+     {
+      "ctx": 4096,
+      "status": "ok",
+      "found": 3,
+      "of": 3,
+      "seconds": 59.7,
+      "truncated": false,
+      "prompt_tokens": 2198,
+      "prompt_tps": 626.6,
+      "decode_tps": 36.6
+     },
+     {
+      "ctx": 8192,
+      "status": "ok",
+      "found": 3,
+      "of": 3,
+      "seconds": 62.5,
+      "truncated": false,
+      "prompt_tokens": 4401,
+      "prompt_tps": 914.7,
+      "decode_tps": 43.8
+     },
+     {
+      "ctx": 16384,
+      "status": "ok",
+      "found": 3,
+      "of": 3,
+      "seconds": 66.0,
+      "truncated": false,
+      "prompt_tokens": 8803,
+      "prompt_tps": 1015.6,
+      "decode_tps": 40.0
+     },
+     {
+      "ctx": 32768,
+      "status": "ok",
+      "found": 3,
+      "of": 3,
+      "seconds": 74.2,
+      "truncated": false,
+      "prompt_tokens": 17637,
+      "prompt_tps": 1042.7,
+      "decode_tps": 44.1
+     },
+     {
+      "ctx": 65536,
+      "status": "ok",
+      "found": 3,
+      "of": 3,
+      "seconds": 93.2,
+      "truncated": false,
+      "prompt_tokens": 35307,
+      "prompt_tps": 981.9,
+      "decode_tps": 31.3
+     }
+    ],
+    "best_perfect_ctx": 65536,
+    "seconds": 355.8
+   }
+  }
+ }
+}

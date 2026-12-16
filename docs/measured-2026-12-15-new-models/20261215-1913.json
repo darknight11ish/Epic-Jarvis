@@ -1,0 +1,75 @@
+{
+ "schema": 1,
+ "run_at": "2026-12-15T19:13:33",
+ "ollama_version": "0.40.21",
+ "parts": [
+  "context"
+ ],
+ "models": {
+  "qwen4:35b-a3b-q4_K_M": {
+   "context": {
+    "status": "ok",
+    "trained_context": 1048576,
+    "rows": [
+     {
+      "ctx": 4096,
+      "status": "ok",
+      "found": 3,
+      "of": 3,
+      "seconds": 85.4,
+      "truncated": false,
+      "prompt_tokens": 2198,
+      "prompt_tps": 268.2,
+      "decode_tps": 27.2
+     },
+     {
+      "ctx": 8192,
+      "status": "ok",
+      "found": 1,
+      "of": 3,
+      "seconds": 93.1,
+      "truncated": false,
+      "prompt_tokens": 4399,
+      "prompt_tps": 324.2,
+      "decode_tps": 28.8
+     },
+     {
+      "ctx": 16384,
+      "status": "ok",
+      "found": 1,
+      "of": 3,
+      "seconds": 105.3,
+      "truncated": false,
+      "prompt_tokens": 8801,
+      "prompt_tps": 346.7,
+      "decode_tps": 26.2
+     },
+     {
+      "ctx": 32768,
+      "status": "ok",
+      "found": 3,
+      "of": 3,
+      "seconds": 133.0,
+      "truncated": false,
+      "prompt_tokens": 17637,
+      "prompt_tps": 333.1,
+      "decode_tps": 29.0
+     },
+     {
+      "ctx": 65536,
+      "status": "ok",
+      "found": 2,
+      "of": 3,
+      "seconds": 204.4,
+      "truncated": false,
+      "prompt_tokens": 35305,
+      "prompt_tps": 289.6,
+      "decode_tps": 20.9
+     }
+    ],
+    "best_perfect_ctx": 32768,
+    "seconds": 621.4
+   }
+  }
+ }
+}
