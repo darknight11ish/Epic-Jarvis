@@ -991,9 +991,10 @@ fun BrainScreen(
                                         // what is known and points where a held message would
                                         // be, rather than naming a cause (docs/JARVIS-API.md,
                                         // the /api/status row).
-                                        "Atlas reports something held back. If it is a message " +
-                                            "waiting in its send window, the undo shelf under Jobs and approvals lists " +
-                                            "it and Stop sending is there.",
+                                        // The undo shelf this used to point to was retired on
+                                        // 2026-12-13 (nothing ever filled it), so it names no place.
+                                        "Atlas reports something held back, such as a message " +
+                                            "still waiting in its send window.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = chrome.warnInk,
                                     )
@@ -1569,6 +1570,8 @@ fun BrainScreen(
                 }
                 // Lock private files (2026-12-11): reads GET /api/lock, asks POST /api/lock.
                 plate("lock-files", drawn = { true }) { LockFilesPlate() }
+                // Atlas's trash bin (2026-12-13): reads GET /api/trash, changes POST /api/trash.
+                plate("trash", drawn = { true }) { TrashPlate() }
                 if (menus.shows("brain.model.skills")) plate("skills", drawn = { true }) {
                     MenuFrame(menus, "brain.model.skills") {
                         // Read as the desktop reads it, with Remove (SkillsPlate.kt).

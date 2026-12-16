@@ -188,7 +188,9 @@ const FOLLOW_FAILURES = 3;
  * should replace it - the PC's own ("Added to …", "You said no, so nothing
  * was written."), or an honest "could not find out". `getJob(id)` resolves
  * with the job object and rejects when the PC cannot be asked. Never claims
- * the change happened without the PC saying so.
+ * the change happened without the PC saying so. `opts.onFinal(job)`, when
+ * given, is called once with the finished job (its `receipt` names the
+ * change for the Undo button, 2026-12-13).
  */
 export async function followNoteAnswer(getJob, id, opts = {}) {
   const pollMs = opts.pollMs ?? POLL_MS;
@@ -212,7 +214,14 @@ export async function followNoteAnswer(getJob, id, opts = {}) {
     }
     failures = 0;
     const said = describeJob(job, (job && job.target) || "obsidian");
-    if (said.final) return said.text;
+    if (said.final) {
+      // The finished job itself, for a caller that reads more than the
+      // sentence (main.js: its `receipt`, for the Undo button).
+      if (typeof opts.onFinal === "function") {
+        try { opts.onFinal(job); } catch { /* the sentence still stands */ }
+      }
+      return said.text;
+    }
   }
 }
 
