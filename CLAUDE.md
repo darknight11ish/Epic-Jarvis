@@ -190,7 +190,12 @@ field test.
    against their terms.
 
 Also standing: do not build the model catalogue, the memory graph, or deep
-config editing on the phone. A client must not do speech-to-text. Never build a
+config editing on the phone. A client must not do speech-to-text. (One narrow
+exception, the owner's choice of 2026-12-14: while the PC cannot be reached, the
+phone's talk button on an unlocked phone may turn speech into words ON THE PHONE
+for the phone's own tools and model, sending nothing - `offline/speech`,
+`decisions.d/2026-12-14-phone-speech-while-pc-off.md`. With the PC up the PC
+still writes every word.) Never build a
 control that clears a rush latch or approves in bulk. Send
 `X-Jarvis-Client: hud` on every request. Never log the token.
 

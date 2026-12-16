@@ -6383,6 +6383,9 @@ A `job`:
                                   both apps say "High priority" / "Low priority" under the item
                                   (2026-12-02; normal says nothing)
  "due_date": "YYYY-MM-DD",        a to-do's due day, only when set; both apps say "Due 7 Dec"
+ "note": "his reviews are honest", a to-do's reason, in the owner's own words, only when set
+                                  (2026-12-15, 21.9); both apps already draw `note` as the
+                                  line under a job
  "snoozed": true,                 a snoozed copy of something that went off (21.9)
  "lock_screen": "Jarvis: a reminder is due.",   the kind's words, never the job's
  "notify": false,                 only for a kind that tells nobody (the standby schedule)
@@ -6936,6 +6939,20 @@ twice on ONE list are one item.
   neither Add nor Clear list is offered.
 - The morning briefing's to-do part counts each named list as one line
   ("Shopping list: 2 items").
+- **A reason on an item** (added 2026-12-15). Any item may keep a short note,
+  the owner's own words for why it is there (up to 300 characters, one line).
+  Said or typed: "add MKBHD to the list of channels I like because his
+  reviews are honest" ("list of X" names the same list as "X list"),
+  "Veritasium is on my channels I like list because ..." (adds the note to an
+  item already there), "why is MKBHD on my channels I like list", "change the
+  note on MKBHD on my channels I like list to ...", "remove the note from MKBHD
+  on my channels I like list". Reading the list shows each note beside its
+  item. In the API: `{"kind": "todo", "text", "list"?, "note"?}` on
+  `POST /api/schedule/add`, and `{"do": "edit", "id", "note": "..."}` on
+  `POST /api/schedule/act` (`""` clears it; 409 on anything but a list item;
+  400 over 300 characters, never cut). The note's words are never written
+  to the audit log, every answer that quotes one is private, and Atlas
+  learns nothing from it.
 
 ### 21.8 The standby schedule - "sleep mode" (added 2026-09-25)
 
@@ -20645,15 +20662,35 @@ cd "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; py -3 
 
 It prints a new `jdk1...` key **once** and stores only its SHA-256; paste it
 into the web app's pairing sheet, which calls `POST /api/devices/web-session`
-and keeps the cookie. There is deliberately no route for this: a remote way
-to create credentials is exactly what the `pair_device` card gates, while
-this command runs only at a terminal on the PC, where the owner already
-controls Jarvis. `--kind` is display only (`phone`, `laptop` or `tablet`).
+and keeps the cookie. Until 2026-12-12 there was deliberately no route for
+this: a remote way to create credentials is exactly what the `pair_device`
+card gates, while this command runs only at a terminal on the PC, where the
+owner already controls Atlas. (The key button below is a route, but one the PC
+answers only from the PC itself.) `--kind` is display only (`phone`, `laptop` or `tablet`).
 **The shared-key cliff:** the moment any device holds its own key, the old
 shared HUD_TOKEN is refused from every other device (`shared_first_pair_only`
 above). Mint the browser's key instead of relying on the shared token for a
 tablet - a browser that only had `?token=` stops working after the first
 phone pairing, and this is the step that gives it its own key first.
+
+**The key button on the PC** (the owner's choice of 2026-12-12). Settings,
+Devices in Atlas Desktop on the PC has **Make a key**, which asks Windows
+Hello and then calls:
+
+- `POST /api/devices/mint` `{"name", "kind"}` (`kind` is `laptop` or
+  `tablet`; the button offers no `phone`, which pairs by QR code). 200
+  `{"ok": true, "device_id", "token"}`, the key handed over **once**, only its
+  SHA-256 written, audit line `devices.minted` with the id only. 403 from any
+  peer that is not this PC (`from_this_pc`), whatever key it holds; 403
+  `button_off` when the button is switched off; 400 with the owner's sentence
+  for a refused name or kind.
+- `POST /api/devices/mint-methods` `{"button": bool, "terminal": bool}`:
+  which ways may make a key. Also this PC only; the desktop asks Windows Hello
+  before sending it. 400 when it would switch both off. Saved in the device
+  list as `"mint": {...}` (absent means both on), and `GET /api/devices`
+  carries it as `mint`. With `terminal` off, `--add-device` prints where to
+  turn it back on and adds nothing - a preference, not a lock, because anyone
+  at this PC's terminal can already edit the device list.
 
 ### 90.6 Failing safe
 
@@ -43501,4 +43538,20 @@ No new route, and no new field in any answer. `jarvis_deep_research.py`, reached
 - **Show:** "show the research report", "how is the research going?" or "is my research ready?". Showing a finished report counts as having read outside text (`read_web_page`), so a later web search in that chat asks first.
 - **Stops:** Lockdown on or a private chat (an unreadable state counts as on). `[deep_research] enabled = "off"` turns it off; it is on when the line is missing.
 - **Tests:** `backend/test_deep_research.py`. **Not field-tested on a real PC or phone.**
+
+## Quote notifications (added 2026-12-12)
+
+The owner's own list of quotes, one at a time on the phone, at the times he chooses. In `backend/jarvis_quotes.py` (installed by the ready plug-in `quotes`; no patch). The older one-off scheduler kind `quote` ("send me a quote every morning at 8") is unchanged.
+
+- **`GET /api/quotes`** `{"ok", "enabled", "plan", "plan_words", "needs_plan", "mine", "using": "mine"|"built_in", "built_in", "left_in_pass", "favorites", "today": ["HH:MM"], "quiet_hours": {"start","end"}|null, "last": {"id","line","favorite"}|null, "file_unreadable", "limits", "modes"}`. A read.
+- **`GET /api/quotes/list?offset&limit&q`** one page of his list; **`GET /api/quotes/favorites`** `{"favorites": [{"id","text","author","line"}]}`.
+- **`POST /api/quotes/plan`** (also `POST /api/quotes`) `{"plan"?: {...}, "enabled"?: bool}`. A plan is `{"mode": "times", "days": [0-6], "times": ["HH:MM"]}` or `{"mode": "random"|"week", "days", "count", "start", "end"}` (up to 12 a day, 50 a week, 12 set times, 20 minutes apart). **There is no default frequency:** `enabled: true` with no plan answers 400 `{"needs_plan": true}`, and both apps open the "how often?" choice instead. Times never fall inside the PC's quiet hours.
+- **`POST /api/quotes/import`** `{"text", "replace"?}`: pasted lines or a CSV with a quote/text column and an optional author column; duplicates are skipped; up to 20,000 quotes. 400 when nothing readable was found.
+- **`POST /api/quotes/next`** `{}` sends one now; **`POST /api/quotes/favorite`** `{"id"?, "on"?}` (no id: the quote sent last); **`POST /api/quotes/remove`** `{"id"}`; **`POST /api/quotes/clear`** `{"confirm": true}`.
+- **Event `quotes`:** `{"state": "sent", "id", "text", "favorite", "asked", "at"}`. The words travel on the event; the phone shows one notification (channel `jarvis_quotes`, DEFAULT importance) with **Another** and **Favorite**, and only "Atlas: a quote is ready." while its lock screen hides private things. A replayed event is never shown again.
+- **Choosing:** a shuffled bag, so nothing repeats until every quote has been sent once; the built-in public-domain list is used while his list is empty. Missed times more than 30 minutes late are skipped, never sent in a burst.
+- **No approval card** for any of it: a quote changes nothing Atlas can do. Every phone write is held on a stale link.
+- **Chat and Atlas Live:** "turn on quote notifications" (asks how often when none is chosen), "send me quotes three times a day", "send me 4 quotes a week on weekends", "send me quotes at 8am and 6pm", "quotes between 9am and 9pm", "another quote", "favorite that quote", "my favorite quotes", "add a quote: ...", "turn off quote notifications".
+- **Apps:** phone Settings, Notifications from Atlas, Quotes (`net/Quotes.kt`, `QuotesPlate.kt`, `QuoteNotifier.kt`); desktop Settings, Notifications, Quotes (`quotes_settings.rs`, `quotes-settings.js`). The desktop shows no quote toast of its own: the owner asked for them on his phone (ARCHITECTURE section 8).
+- **Tests:** `backend/test_my_quotes.py`, `QuotesTest.kt`, `jarvis-desktop/tests/quotes-settings.mjs`. **Not field-tested on a real phone.**
 
