@@ -515,6 +515,14 @@ def _read_timeline(source):
     return M.switches().get(source) is True
 
 
+def _read_smart(key):
+    """One smart-memory switch (2026-12-13, jarvis_smart_memory.py). Read from
+    the module itself: a damaged file falls back to the switch's own default,
+    never to a guess."""
+    import jarvis_smart_memory as M
+    return M.enabled(key) is True
+
+
 def _read_antislop():
     """The Anti-Slop filter's master switch (2026-10-28).
 
@@ -743,6 +751,11 @@ STATE_READERS = {
     "timeline_mood": lambda: _read_timeline("mood"),
     "talk_to_type": _read_talk_to_type,
     "antislop": _read_antislop,
+    "skip_questions": lambda: _read_smart("skip_questions"),
+    "worth_cards": lambda: _read_smart("worth_cards"),
+    "quiet_recall": lambda: _read_smart("quiet_recall"),
+    "fade_unused": lambda: _read_smart("fade_unused"),
+    "merge_repeats": lambda: _read_smart("merge_repeats"),
     "jarvis_calendar": _read_jarvis_calendar,
     "ask_before_every_search": lambda: _read_search("ask_every_time"),
     "web_search": lambda: _read_search("enabled"),
@@ -834,6 +847,10 @@ def _registry():
 #: so the entry cannot quietly remove a row's only control.
 SECTION_MATES_NOT_THIS_FEATURE = {
     "anti-slop": ("humor",),
+    # Smart memory (2026-12-13): its block sits inside the Learning card, so the
+    # section link finds the three learning switches; they are memory-learning's.
+    "smart-memory": ("background_learning", "learn_sensitive_topics",
+                     "learn_paraphrase"),
 }
 
 
@@ -3300,6 +3317,10 @@ EXTRA_CONTROLS = {
     # The vault organizer's switch (2026-12-11, settings-by-chat audit): ON is ONE
     # card, OFF is instant; the row names the sentence in its `where`.
     "vault-organizer": ("vault_organizer",),
+    # Smart memory's five switches (2026-12-13): section None in the registry,
+    # drawn as their own block in the Learning card on both apps.
+    "smart-memory": ("skip_questions", "worth_cards", "quiet_recall",
+                     "fade_unused", "merge_repeats"),
 }
 
 #: Features that ARE command-controllable but have NO desktop Settings control
@@ -4007,6 +4028,9 @@ CARD_FREE_SWITCHES = frozenset({
     "humor",          # "At once either way" registry:910-912
     "write_like_me",  # "No card either way" registry:976-979
     "pictures",       # "BOTH directions ... neither asks" registry:736-738
+    # Smart memory (2026-12-13): jarvis_smart_memory.set_switch raises no card
+    # either way; a tidy question still asks before any fact changes.
+    "skip_questions", "worth_cards", "quiet_recall", "fade_unused", "merge_repeats",
     "antislop",       # "No card either way - it changes only how an answer is
                       # worded" (the Anti-Slop filter's own setter, 2026-10-28)
     # The Jarvis calendar's switch hides or shows the owner's own events and
