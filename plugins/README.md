@@ -103,7 +103,7 @@ it is one `apply-patches.ps1` copies in.
 | 193 | `lock-settings` | lock private files: GET/POST /api/lock, so both apps' Settings can show which of Atlas's private files are locked and ask to lock or unlock one - one approval card each; the change is made when Atlas next starts. |
 | 194 | `workout` | the workout coach: the owner's own training style in their own words, plus units, days a week, rest between sets and how to move forward, a log of what the owner did, by voice or chat, and their bests from that log, kept on this PC and never learned. |
 | 195 | `quotes` | quote notifications: your own list of quotes (pasted, a text or CSV file, or said in chat), sent to your phone as a notification at the times you choose, never repeating until the whole list has been sent once. Off until you turn it on. |
-| 195 | `trackers` | the owner's own trackers (gas money, sleep, anything with a number): GET/POST /api/trackers, so both apps can show each tracker's newest entries and this month's plain total, log or remove an entry, rename a tracker, or delete one after an "are you sure?". Kept in schedule.db beside the named lists, never learned, never sent anywhere, and no card. |
+| 196 | `trackers` | the owner's own trackers (gas money, sleep, anything with a number): GET/POST /api/trackers, so both apps can show each tracker's newest entries and this month's plain total, log or remove an entry, rename a tracker, or delete one after an "are you sure?". Kept in schedule.db beside the named lists, never learned, never sent anywhere, and no card. |
 
 ## What stays in the core
 
