@@ -2106,7 +2106,7 @@ path ever appears in it (`routes.rs:67-101`).
 | `/api/models` | GET | `routes.rs:17` | `JarvisApi.kt:300` | Phone reads it only where the handshake reports the `models` capability. A failed read falls back to the phone's own last successful one, cached on disk and clearly marked as old - see the note below the table. |
 | `/api/compute` | GET | `routes.rs:18` | via `probe` | GPU/VRAM plan. Shape undocumented — see below. |
 | `/api/skills` | GET | `routes.rs:19` | via `probe` | |
-| `/api/jobs` | GET | `routes.rs:20` | `JarvisApi.kt:286` | List key: `jobs`. Since 2026-10-30 (section 169) the body also carries **`grants`** - the one-shot capability grants parked jobs are waiting for, `[{id, job_id, action, state, created, label, handler}]` - and **`ticking`** (a boolean: is the one background heartbeat running). Since 2026-11-16 every job row also carries **`priority`** (`-1` low, `0` normal, `2` urgent; every row written before it reads `0`), which the queue sorts by before `due`. It is set by the owner's own chat sentence, not by any route - see `docs/ARCHITECTURE.md` section 10. The same path is a **POST** that creates a job; that half is in Writes, below. |
+| `/api/jobs` | GET | `routes.rs:20` | `JarvisApi.kt:286` | List key: `jobs`. Since 2026-10-30 (section 169) the body also carries **`grants`** - the one-shot capability grants parked jobs are waiting for, `[{id, job_id, action, state, created, label, handler}]` - and **`ticking`** (a boolean: is the one background heartbeat running). Since 2026-11-16 every job row also carries **`priority`** (`-1` low, `0` normal, `2` urgent; every row written before it reads `0`), which the queue sorts by before `due`. It is set by the owner's own chat sentence, not by any route - see `docs/ARCHITECTURE.md` section 10. Since 2026-12-12 every row also carries **`surface`** - `"phone"`, `"desktop"`, or null for an older row - the app the owner asked from, read from the request's `X-Jarvis-Surface` when the job was made; the `job` event carries the same value (`""` when unmarked), and each app shows the finish notice only for its own jobs and unmarked ones (the phone's `Jobs.forThisPhone`, the desktop's `stream.rs` job arm). The job lists in both apps still show every job, and `surface` is never read by caps, taint, grants or state. The same path is a **POST** that creates a job; that half is in Writes, below. |
 | `/api/undo` | GET | `routes.rs:21` | `JarvisApi.kt:283` | List key: **`shelf`**. |
 | `/api/ledger` | GET | `routes.rs:22` | via `probe` | Audit chain. |
 | `/api/content-risk` | GET | `routes.rs:23` | **no** | Read-only by design. |
@@ -20237,7 +20237,7 @@ changes the frozen `GET /api/projects/<id>` shapes of section 88.2.
 | `/api/projects/<id>/plan` | GET | the phone's Projects screen and the desktop's plan board | none - a read |
 | `/api/projects/<id>/work_items` | POST | both apps' Quick Add | none (cardless) |
 | `/api/projects/<id>/work_items/<wid>/status` | POST | both apps' Done tap | none (cardless) |
-| `/api/projects/<id>/export` | POST | the desktop's Export button only | ONE `edit_vault_note` card (the notes editor's own) |
+| `/api/projects/<id>/export` | POST | the desktop's Export button, and the phone's since 2026-12-12 | ONE `edit_vault_note` card (the notes editor's own) |
 
 **Read-only, cardless and owner-direct.** The plan read is READ-ONLY: it
 never creates `projects.db` when the store is absent (that is the same 404 as
@@ -20316,6 +20316,15 @@ Answers:
 - **status answer keys:** `ok`, `changed`, `item`, `message`.
 - `changed` is false when the item is already in that state (no event, no receipt).
 - 400 a status outside the seven, in the store's words; 404 an unknown project or an item that is not in that project (`There is no work item with that id.`); 405 for a GET.
+
+**The export is called from both apps since 2026-12-12 (a caller added, no
+route change).** The owner asked for every feature that makes sense on the
+phone, so the phone's project view has the same "Export hub note to Obsidian"
+button (`ProjectsPlate.kt`, words in `net/ProjectExport.kt`, the desktop's
+`PLAN_WORDS`). It sends `{}` to this route through the phone's one Projects
+write path - held while the link is catching up - and says the PC's own
+`message` back: the 202 waiting sentence while the card is up, the 200 answer
+once it ended. Nothing below changes: the same route, keys, codes and card.
 
 **The export: `POST /api/projects/<id>/export`.** No body field is read. It
 calls the SAME `jarvis_projects.export_hub()` the PM2 chat tool
@@ -24935,6 +24944,19 @@ the big coding model", a `BoolSetting` in `jarvis_settings_registry.py`). The
 page row needs its own Rust command and JavaScript, like every other switch on
 that page.
 
+**Both apps have the switch now.** The paragraph above is the record of when
+the route came first. The desktop's row is Settings -> Big model -> "The big
+coding model (30B coder)" (`big_coder.rs`, `big-coder-settings.js`), and since
+2026-12-12 the phone draws the same switch inside its "Big model (slow)" plate
+(`jarvis-client` `net/BigCoder.kt`, `ui/screens/BigCoderPlate.kt`), under the
+owner's ask for full phone parity "where it makes sense". The phone sends only
+`{"on": true|false}` - never `action`, so starting or stopping the mode is not a
+phone button, as it is not a desktop one - on the long card client, because ON
+waits for its card. ON is held on a stale link; OFF never is. The button shows
+what the PC last reported, and the PC's own `message` is what a press says.
+The backend needed no change: it never refused another device for this route
+(the POST records `by: "another device"`).
+
 ### 126.2 The order, which is the contract
 
 1. The switch must be on, no multi-step task may be running, and the gate must
@@ -27564,6 +27586,8 @@ Both routes are **this PC's own**. A request from another device (a phone on the
 
 **The gap, said plainly rather than papered over:** the backend cannot see App lock or "Hide memory lists and chat history" by itself - both are desktop-side state that never reaches the backend process. Since 2026-10-20 (Q1) both read routes DO accept the desktop's own report, `?app_locked=1` / `?hide_memory_lists=1`, and answer the honest marker with an empty page/diff without reading the journal or working out the difference: `{"ok": false, "withheld": true, "why": "Hidden while App lock is on." (or the hidden-lists sentence), "snapshots": [] (or "path": "", "diff": ""), ...}`. Those flags can only ADD withholding - `app_locked=0`, an unknown spelling and a `force_unlock=1` change nothing, and `jarvis_private_view`'s trusted in-process state cannot be cleared by a request. **The remaining gap: the live HUD does not pass the state yet**, so until it does the desktop drawer that will use these routes **must** still hide while App lock is on or those lists are hidden, exactly as its other private surfaces do. The two routes above never write and raise no card.
 
+**Changed 2026-12-12 (the owner's ruling, "Both your picks"): the paired phone may ask too.** Both reads and the restore now answer the paired phone (past the token and origin checks) exactly as they answer the desktop app; the `not_this_pc` refusal described above is gone from all three routes. The phone sends `?app_locked=1&hide_memory_lists=1` whenever its own private view is on, and its plate is not drawn at all while it is. An older PC still answers the phone `403 {why: "not_this_pc"}`, and the phone reads that as "update the PC", never as a bad key (`net/FileHistory.kt`). Section 140.6 below is the phone's plate.
+
 ### 140.4 `POST /api/guardian/restore` - putting a version back, on a person's yes (LM-2B, 2026-10-18)
 
 The one route in this slice that **writes**, and it cannot be reached without the one permission model. Body: `{"path": "<file>", "sha_before": "<saved version's sha256>"}` (POST only - there is no GET form, and a GET of this path is not answered by the history routes at all).
@@ -27588,6 +27612,10 @@ The owner's surface for all of this is a pane in the Brain's **Projects** view (
 **Hidden whole, in Rust.** While App lock is locked OR "Hide memory lists and chat history" is on, `brain/guardian.rs` replaces the entire answer (`words_hidden`, both flags) with one sentence that names no file, no count, no folder - and while hidden neither the list section nor the two commands ask the PC for anything, so no file name crosses the loopback wire. A flag change also **clears the drawer's rows at once**, before the next read is asked for, and a restore answer that comes back after a flag changed is re-hidden before the page sees it (the card can wait twenty minutes, so the request may well have started while the drawer was still visible). That is the desktop-side half of the gap in 139.3, now built; the phone still has no page (ARCHITECTURE.md section 8).
 
 **Least privilege:** the list rides on the existing `brain_read` allowlist (`guardian_history`), and the two commands that need arguments live in one `brain-guardian` permission set (`allow-guardian-diff`, `allow-guardian-restore`) held by the Brain window only. `tools/check_command_acl.py` and `tools/check_invoke_grants.py` hold that agreement. The restore's Rust budget is twenty minutes because the card waits for a person (the PC's own gate allows fifteen). The `guardian_restore` command is also **held on a stale link**, the same `require_link_live` rule every other Brain write keeps - the page's disabled button is not the enforcement point (F6, 2026-10-18).
+
+### 140.6 The phone's plate: Brain -> Your projects and goals -> File history (2026-12-12)
+
+The same three things as the desktop drawer, on the phone (`ui/screens/FileHistoryPlate.kt`, words and shapes in `net/FileHistory.kt`): the copies newest first with each one's file name, when, size and why; "Show the difference", which draws the PC's bounded diff in a monospaced block (the phone caps what it keeps on screen at 20,000 characters and says when it was cut); and "Put this version back", which sends the row's own `path` and `sha_before` - never a typed path. The PC raises the EXISTING `undo_action` card and answers only once a person has decided, so the phone's request rides its long card client (twenty minutes, like the desktop's). Pressing the button approves nothing. The button is held on a stale link (rule 4) and disabled while another restore is waiting; a denied or timed-out card changes nothing, so the list is re-read only when the PC says it changed the file. The plate is not guarded by a menu id, because the desktop drawer has none either.
 
 ## 141. The selection chip: what the owner highlighted when the bar opened (Pillar 24-B, added 2026-10-18)
 
@@ -29537,15 +29565,16 @@ and its own docstring is the contract.
   setter calls the module's own `request_enabled()`, so "turn off searchable
   recordings" works from either app's chat and cannot bypass the card.
 
-**What it does not do yet, said plainly.** The phone has no Settings card yet -
-its chat path and the spoken switch work - and S3 deliberately leaves that
-one-sided instead of adding a control that cannot work: the phone's own menu row
-for this (`settings.media-index` in `backend/jarvis_menus.py`, generated into
-`MenuCatalog.kt`) is desktop-only, and its "open searchable recordings" answer
-is the existing PC-only sentence (`jarvis-client`'s `OpenPlace.PC_ONLY` lists
-`media-index`), so the phone does not pretend to control this PC-side store.
-`docs/ARCHITECTURE.md` section 8 records that follow-up honestly rather than
-claiming parity. **Real OCR is NOT TESTED by this slice's suite**: the tests
+**The phone's card (2026-12-12).** The phone shows this card read-only,
+inside its Folders row (`net/MediaIndex.kt`, `ui/screens/MediaIndexPlate.kt`):
+GET's `line`, its `disclosure`, and the counts from `files`, `lines` and
+`screen_lines` (a count the PC did not send is not shown). It never POSTs: the
+PC would refuse it, so the card says the switch is spoken in chat and Delete is
+on the PC. `settings.media-index` is a menu of both apps now, and the phone's
+"open searchable recordings" opens the Folders row. Until 2026-12-12 the phone
+had no card and answered with the PC-only sentence.
+
+**What it does not do yet, said plainly.** **Real OCR is NOT TESTED by this slice's suite**: the tests
 drive the read seams, so a real video frame through the real Windows/RapidOCR
 reader on the owner's PC is a field test, and it stays NOT-TESTABLE until it is
 driven (NOT-TESTABLE is never a pass). A deploy of this slice needs ONE extra
@@ -30972,6 +31001,17 @@ computed from the measured numbers. This section documents the backend contract
 and the desktop Brain panel built against it (`brain.js`, `model-advisor.js`,
 the `brain_model_recommend` command).
 
+**Changed 2026-12-12: only two routes are PC-only now.** The paragraph below
+said all six were. Under the owner's ask for full phone parity "where it makes
+sense", a paired phone may now also POST `/api/presets/recommend`,
+`/api/presets/recommend/opinion` and `/api/models/benchmark`
+(`jarvis_model_recommendations.PHONE_POSTS`; section 160.3), beside the two
+reads of sections 160.1 and 160.2. None of them names a model this PC does not
+already have - the suggestions compare only models already measured here, and a
+benchmark refuses a model that is not installed with 409 - so none is a
+catalogue. `GET /api/models/recommendations` and `POST /api/models/check`, the
+two that DO list models from Hugging Face, keep the PC-only 403 below.
+
 **Six routes, all PC-only.** Each answers 403 from any device but this PC,
 checked with `jarvis_owner_check.from_this_pc` before a body is read. This is
 the standing rule that the phone must not grow a model catalogue
@@ -31347,6 +31387,35 @@ The route is PC-only and `GET`-only: a phone is refused 403 before the read
 (the same sentence as its neighbours), and `docs/ARCHITECTURE.md` §8 records
 that one-sided decision and why. `tools/check_parity.py` classifies the route
 `deliberate` with that reason.
+
+
+### 160.3 Preset suggestions and a benchmark on the phone (added 2026-12-12)
+
+The phone's Brain screen has a **Preset suggestions** plate
+(`jarvis-client` `net/PresetAdvice.kt`, `ui/screens/PresetAdvicePlate.kt`). It
+calls three of this section's routes, which the PC now lets a paired phone use
+(`PHONE_POSTS`):
+
+- **Ask for suggestions** - `POST /api/presets/recommend` with `{}`. Each
+  suggestion is drawn as the preset's name and one line per change ("Model:
+  a -> b", "Graphics card: ...", "Conversation length: ..."), with the PC's own
+  `why` under it. An empty list is "Your PC has no preset changes to suggest";
+  a 503 shows the PC's own `error` (no preset table, no graphics card).
+- **Send my opinion** - `POST /api/presets/recommend/opinion {"text"}`, at most
+  500 characters from the phone. The revised suggestions replace the list; the
+  PC's `note` is shown when it could not store the note.
+- **Measure it** - `POST /api/models/benchmark {"ref"}` for a model name the
+  owner types (the same typed-name shape as installing from the phone, so
+  nothing to browse). The PC refuses a model it does not have (409, its own
+  sentence shown as is). A benchmark LOADS the model on the PC for a moment, so
+  the phone holds it on a stale link (`actionBlocker`) and greys the button.
+
+All three ride the phone's long card client, because a benchmark can take
+minutes. **Nothing is applied from this plate:** applying a preset is still the
+phone's existing preset control and the carded `/api/work/apply`. The plate has
+no menu id because the desktop's model advisor has none; `BrainSections` lists
+it as always drawn. An older PC answers 403 with its PC-only sentence, which the
+phone reads as "update Atlas on the PC", not as a bad key.
 
 ## 161. Google Calendar, both ways: a private iCal link or a real Google sign-in over loopback (added 2026-10-28)
 
@@ -34733,6 +34802,15 @@ Read-only: no card, no write, no route, no model.
 `backend/test_phone_fact_answers.py` pins the four states (live, aged, none, a
 record naming a different phone), the near misses, the roster bite and both
 twins.
+
+### 173.9 A PC-screen action asked from the phone says it is the PC's, first (added 2026-12-12)
+
+The owner's ruling of 2026-12-12 ("Both your picks"): when the phone asks for something that acts on the PC's screen - `control_computer` (clicking or typing in a Windows program) or `browser_control` (driving a browser on the PC) - Atlas still does it on the PC, but says so first. Two places say it, both in `jarvis_agent._one_call` and only when `jarvis_surface.current()` is `phone`:
+
+- the answer itself gets one plain line, `ON_PC_FROM_PHONE_LINE` ("You asked from the phone, so this happens on your PC, not on the phone."), BEFORE the card is raised or the tool runs, once per turn however many such calls the turn makes;
+- the approval card's own words (its prompt and its detail text) start with `ON_PC_CARD_PREFIX` ("On your PC (asked from the phone): "), added before the card-length check so the card is never cut short by it.
+
+Nothing else changes: the card is the same card, decided the same way, and asked from the desktop (or with no surface known) the answer and the card are exactly as before. `backend/test_pc_screen_from_phone.py` drives one real `_one_call` with only the tool's prepare() and the gate replaced, and proves the order (line, then card), the once-per-turn rule, the card's words and the unchanged desktop path.
 
 ## 174. Opening an app on your phone, and starting a media search (backend only, added 2026-11-01)
 
@@ -40037,6 +40115,51 @@ The measure-first promotion harness is the owner's Q2 ruling as code:
 non-regression and speed-floor checks, and `applied` is always false - no
 preset default changes without a measured result and the ordinary card.
 
+### 202.1 Long conversations, thinking models, and benchmark choices (2026-12-16)
+
+**Speed at long prompts.** `run_speed_suite` keeps its three short repeats and
+then climbs `speed_long_targets(num_ctx, num_predict)`: 8192, 16384 and 32768
+where they are below the window, plus `int((num_ctx - num_predict - 256) * 0.9)`.
+Each repeat at each depth is a fresh tagged prompt, so no cached prefix is
+timed. The result gains `depths` (one row per depth: `tokens_asked`,
+`prompt_tokens`, `decode_tps`, `prompt_tps`, `repeats`, `truncated`, and
+`error` or `stopped` when the climb ended there), `long_prompt_tokens`,
+`long_prompt_tps` and `long_decode_tps` from the deepest prompt read in full,
+and a `long_words` sentence. The /api/ps row read after the long part decides
+the zero-spill grade. A prompt counted under 80% of its target (Ollama cut it),
+a reply over `SPEED_LONG_REPLY_MAX_S` (600 s) or an error stops the climb and
+is said; no number is invented for a depth that was not read.
+
+**Thinking models.** `jarvis_model_compare.part_context` and `part_general`
+read /api/show once; a model whose `capabilities` lists `thinking` is sent
+`"think": false` with a 512-token budget (60 for others in the long-context
+test), and only `message.content` with `<think>` blocks removed is scored -
+never `message.thinking`. A 400 from an Ollama that does not know `think` is
+retried once without it.
+
+**Choices from chat.** `jarvis_quick.bench_options(text)` reads a sentence made
+only of benchmark words and choices: suites ("run only the coding suite", "the
+speed and tool-calling suites"), window ("at 32k"), prompt length ("with a 40k
+prompt"), answer length ("128-token answers"), repeats ("5 repeats", 1-9) and a
+preset ("benchmark the coding model"). Any other word returns `None`, so the
+existing sentences keep their meaning. Suites go to `start_suites` with
+`suites`, `num_ctx` and the speed dials (`suite_speed_options`); a single speed
+run goes to `start`. A window not on `CTX_LADDER` snaps to the nearest rung, a
+prompt length snaps to `PREFILL_CHOICES` and comes down if it cannot fit the
+window, and each move is said in the reply. One run at a time and the refusal
+while a turn is streaming are unchanged.
+
+**Benchmark choices in Settings.** Brain, Model, Measured results on the PC
+(`jarvis-desktop/src/bench-choices.js`, drawn by `brain.js`) and on the phone
+(`net/BenchChoices.kt`, `ModelStatusPlate.kt`) offer the same suites and sizes
+and build ONE sentence such as "run the speed suite at 48k with a 32k prompt
+and 5 repeats". There is no new HTTP route and no card: the desktop's Tauri
+command `brain_bench_in_chat` accepts only a short lowercase "run the ...
+suite(s)" sentence and emits the existing prefill-chat event to the HUD; the
+phone puts the words in its chat box and opens Home. Nothing is sent until the
+owner sends it. The lists and the sentences are pinned in
+`contract/bench-choices.json`.
+
 ## 203. The hardware-aware model recommender (2026-11-07)
 
 `backend/jarvis_model_recommender.py` reads the real hardware profile (cards,
@@ -40260,11 +40383,18 @@ the menu and the card cannot disagree. `unknown` and `cannot_check` are said as
 themselves - a check that never ran, or could not answer, is never drawn as "the
 newest published".
 
-**The phone has no such pane, and that is one-sided on purpose**
-(`docs/ARCHITECTURE.md` section 8): the phone does not install or update Jarvis,
-so it has no Settings -> Updates to open and no install to describe; its
-Tutorials tab keeps the shared catalogue (section 114). `tools/check_parity.py`
-classifies the route `deliberate` with that reason.
+**The phone shows the same list since 2026-12-12** (the owner's ask for full
+phone parity "where it makes sense"). The paragraph that stood here said the
+phone had no such pane, on purpose, because the pane's one control opens the
+PC's Updates card. The list itself is not the door, so the phone now reads the
+same route and draws it under its Tutorials and FAQ as "What's new in Atlas"
+(`net/WhatsNew.kt`, `TutorialsPlate.kt` `WhatsNewList`): the PC's own bullets in
+the PC's own order, the PC's version line, the PC's own sentence for an empty
+record, and "Your PC's Atlas does not have the changes list yet" for an older PC
+(404, or the 501 a missing module answers) - never "no changes". **The door
+stays the desktop's:** the phone has no button to the PC's Updates card. Read
+only, no card, not held on a stale link. `tools/check_parity.py` classifies the
+route `ported`.
 
 ## 207. A Notion import may unpack to 4 GB, and every refusal names the real numbers (added 2026-11-09)
 
@@ -42687,6 +42817,15 @@ for months leaves a trail of pairing rows behind it (90 stale rows were measured
 in the owner's registry), and the answer is a button that SHOWS what would go
 and asks the owner, never a background prune.
 
+**Both apps have the button since 2026-12-13.** The owner said yes to the
+phone getting it ("cleanup comes to the phone, with one PC approval"), which
+replaces the "never will" line below. The phone's Settings -> Devices
+(`DevicesPlate.kt`; words in `net/DeviceCleanup.kt`, the desktop's own) posts
+the same two bodies through `JarvisApi.devicesPost`: the dry run first, then -
+only on the confirm, held on a stale link - the real run, which raises the PC's
+ONE card. The route needed no change; the device asking is never in the plan,
+so a phone cannot remove itself.
+
 **The route, and where the button is.** `POST /api/devices/cleanup` lives in
 `backend/jarvis_devices.py` (`cleanup()`), installed by the module's own
 `install()` - no new patch. The DESKTOP's Settings → Devices ships the button
@@ -42803,6 +42942,16 @@ nothing to explain; it is the PC's own sentence when the saved setting cannot be
 used (an unreadable file, an id this PC does not have). This block starts
 nothing, writes nothing and raises no card. `restart_reconcile` is reported
 beside it and now also carries the start-up step's outcome (below).
+
+**Both apps set it since 2026-12-12.** The phone's "Load at start-up" rows
+(under the focus presets inside the Brain's Hardware plate,
+`FocusPresetsPlate.kt`; words and the body in `net/StartupPreset.kt`) read this
+block from the same `/api/work` answer and post the same route below:
+`{"preset": "<id>"}` on the long client, because it raises the PC's one card and
+waits on it, held while the link is catching up; `{"clear": true}` at once. The
+phone offers no pending preset and never the Cloud row, and it says the PC's own
+`message` or `error` back. The route needed no change: it never refused another
+device. The words "adds no phone route" below are the record of 2026-11-22.
 
 **`POST /api/work/startup-preset` - NEW.** The route is wired by
 `jarvis_presets.install()`, the module `presets.patch` installs into the HUD -

@@ -6729,7 +6729,7 @@
       "name": "Models",
       "group": "The PC itself",
       "surface": "both",
-      "where": "Brain, Model, Models. The \"Check for new models\" button is at the bottom of that list, with the candidates it finds, their benchmark, and the preset changes it suggests. On the phone, Brain, Models. The Model tab also holds Compute and Skills.",
+      "where": "Brain, Model, Models. The \"Check for new models\" button is at the bottom of that list, with the candidates it finds, their benchmark, and the preset changes it suggests. On the phone, Brain, Models, and the Preset suggestions plate below Measured results, which asks for the preset changes, takes your opinion and measures a model you name. The Model tab also holds Compute and Skills.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -8311,8 +8311,8 @@
       "id": "file-history",
       "name": "File history",
       "group": "The PC itself",
-      "surface": "desktop",
-      "where": "Brain -> Projects -> File history. Show the difference draws the change in the module's own bounded diff; Put this version back asks first.",
+      "surface": "both",
+      "where": "Brain -> Projects -> File history, in both apps. Show the difference draws the change in the module's own bounded diff; Put this version back asks first.",
       "control": {
         "type": "refused",
         "setting_keys": [],

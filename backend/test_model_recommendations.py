@@ -960,7 +960,7 @@ def wired(**kw):
 
 def t_the_routes_are_pc_only_before_the_body_is_read():
     cls, reads = wired(body=b'{"ref": "cur:9b"}')
-    phone = cls("/api/models/benchmark", peer="100.64.0.9")
+    phone = cls("/api/models/check", peer="100.64.0.9")
     phone.do_POST()          # a refusal is SENT, so the wrapper returns None
     check("a phone request is 403 with the PC-only sentence",
           phone.sent == [(403, {"ok": False, "error": M.DESKTOP_ONLY_REFUSAL})],
@@ -971,12 +971,10 @@ def t_the_routes_are_pc_only_before_the_body_is_read():
     check("... the read route is PC-only too",
           phone_get.sent and phone_get.sent[0][0] == 403, phone_get.sent)
 
-    for route in ("/api/models/check", "/api/models/benchmark",
-                  "/api/presets/recommend", "/api/presets/recommend/opinion"):
-        h = cls(route, peer="100.64.0.9")
-        h.do_POST()
-        check(f"... {route} is PC-only for a phone",
-              h.sent and h.sent[0][0] == 403, (route, h.sent))
+    h = cls("/api/models/check", peer="100.64.0.9")
+    h.do_POST()
+    check("... /api/models/check (the Hugging Face lookup) is PC-only for a phone",
+          h.sent and h.sent[0][0] == 403, h.sent)
 
     cls, _ = wired(origin_ok=lambda h: False)
     h = cls("/api/models/recommendations")
@@ -988,6 +986,46 @@ def t_the_routes_are_pc_only_before_the_body_is_read():
     h = cls("/api/models/recommendations")
     h.do_GET()
     check("... and its token check", h.sent and h.sent[0][0] == 401, h.sent)
+
+
+def t_the_phone_may_ask_for_preset_suggestions_and_a_benchmark():
+    """2026-12-12, later: the preset suggestions, the owner's opinion on them
+    and a benchmark of an installed model answer a paired phone too. They list
+    no model this PC does not already have; the two routes that do stay PC-only."""
+    check("PHONE_POSTS is exactly the three",
+          set(M.PHONE_POSTS) == {M.PATH_BENCHMARK, M.PATH_PRESET_RECOMMEND, M.PATH_OPINION},
+          M.PHONE_POSTS)
+    check("... the Hugging Face check is not among them",
+          M.PATH_CHECK not in M.PHONE_POSTS and M.PATH_CHECK not in M.PHONE_READABLE,
+          M.PHONE_POSTS)
+    check("... nor the advisor's recommendations read",
+          M.PATH_RECOMMENDATIONS not in M.PHONE_READABLE, M.PHONE_READABLE)
+    saved = (M.presets_only, M.record_opinion, M.run_benchmark)
+    M.presets_only = lambda: (200, {"ok": True, "recommendations": []})
+    M.record_opinion = lambda text: (200, {"opinion": {"text": text}, "recommendations": []})
+    M.run_benchmark = lambda ref: (409, {"ok": False, "error": "not installed: " + str(ref)})
+    try:
+        cls, reads = wired(body=b'{"ref": "cur:9b", "text": "keep these"}')
+        h = cls("/api/presets/recommend", peer="100.64.0.9")
+        h.do_POST()
+        check("a phone asks for the preset suggestions",
+              h.sent == [(200, {"ok": True, "recommendations": []})], h.sent)
+        h = cls("/api/presets/recommend/opinion", peer="100.64.0.9")
+        h.do_POST()
+        check("... and gives its opinion",
+              h.sent and h.sent[0][0] == 200
+              and h.sent[0][1]["opinion"]["text"] == "keep these", h.sent)
+        h = cls("/api/models/benchmark", peer="100.64.0.9")
+        h.do_POST()
+        check("... and a benchmark reaches the same installed-only check (409)",
+              h.sent and h.sent[0][0] == 409 and "cur:9b" in h.sent[0][1]["error"], h.sent)
+        cls, _ = wired(token_ok=lambda h: False)
+        h = cls("/api/presets/recommend", peer="100.64.0.9")
+        h.do_POST()
+        check("... the token check still runs first for the phone",
+              h.sent and h.sent[0][0] == 401, h.sent)
+    finally:
+        M.presets_only, M.record_opinion, M.run_benchmark = saved
 
 
 def t_the_phone_may_read_what_is_loaded_and_what_was_measured():
@@ -1248,6 +1286,7 @@ def main() -> int:
         t_an_unknown_opinion_is_recorded_and_changes_nothing,
         t_the_routes_are_pc_only_before_the_body_is_read,
         t_the_phone_may_read_what_is_loaded_and_what_was_measured,
+        t_the_phone_may_ask_for_preset_suggestions_and_a_benchmark,
         t_the_routes_dispatch_and_everything_else_is_untouched,
         t_this_module_holds_no_download_and_no_apply,
         t_a_damaged_store_reads_as_empty,
