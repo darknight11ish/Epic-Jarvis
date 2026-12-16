@@ -2072,7 +2072,7 @@
   "type": "function",
   "function": {
    "name": "vault_delete",
-   "description": "Move notes out of the owner's Obsidian vault, under ONE approval card that names every note: delete (paths: one to twenty, from a read - they go to the vault's .trash folder, bytes kept), merge (into one surviving note + paths) or empty (empty the .trash for good; the card names the file count and bytes). It never deletes a note without that card.",
+   "description": "Move notes out of the owner's Obsidian vault, under ONE approval card that names every note: delete (paths: one to twenty, from a read - they go to the vault's .trash folder, bytes kept), merge (into one surviving note + paths) or empty (empty the .trash for good; its own card lists every file, its age and the total size). It never deletes without a card.",
    "parameters": {
     "type": "object",
     "properties": {

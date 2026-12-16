@@ -469,6 +469,46 @@ def t_the_snapshot_path_puts_it_back_when_the_callable_is_gone():
           R.undo(huge)["ok"] is False and R.get(huge)["undone"] is False)
 
 
+def t_an_undo_that_refuses_keeps_the_receipt_and_says_why():
+    """An undo that checks first and changes nothing (2026-12-13).
+
+    Before this, a restore that quietly stopped (its copies gone) still came
+    back ok and the receipt was used up. Now the undo raises UndoRefused with a
+    sentence: the answer is not ok, the receipt stays unused, and the sentence
+    is what the owner reads - on both the in-process and the snapshot path."""
+    R._reset_for_tests()
+    said = "The copies saved for undoing this rename are gone, so nothing was put back."
+
+    def refuse():
+        raise R.UndoRefused(said)
+
+    rid = R.record("notes.test_refuse", "renamed a note", before={"a": 1}, undo=refuse)
+    out = R.undo(rid)
+    check("a refusing undo is not ok", out["ok"] is False, str(out))
+    check("... its own sentence is the error, word for word", out.get("error") == said, str(out))
+    check("... it is marked as a refusal", out.get("refused") is True, str(out))
+    check("... and the receipt is NOT marked used", R.get(rid)["undone"] is False)
+
+    R._RESTORERS["notes.test_refuse2"] = lambda before: refuse()
+    try:
+        rid2 = R.record("notes.test_refuse2", "renamed a note", before={"a": 1})
+        R._reset_for_tests()
+        R._RESTORERS["notes.test_refuse2"] = lambda before: refuse()
+        out2 = R.undo(rid2)
+        check("the snapshot path refuses the same way",
+              out2["ok"] is False and out2.get("error") == said
+              and R.get(rid2)["undone"] is False, str(out2))
+
+        class Approved:
+            allowed, tier, outcome, reason = True, "ask", "approved", ""
+        R._decide(R.get(rid2), gate=lambda *a, **k: Approved())
+        last = R.status()["last"]
+        check("the Undo card's outcome shows that sentence, not a generic failure",
+              last and last["outcome"] == "failed" and last["message"] == said, str(last))
+    finally:
+        R._RESTORERS.pop("notes.test_refuse2", None)
+
+
 # --------------------------------------------------------------------------
 #   The card: one, at tier ask, and nothing without a person's yes
 # --------------------------------------------------------------------------
