@@ -75,6 +75,18 @@ object Limits {
     const val TIME = "time"
 
     /**
+     * The kind a line of WORDS carries (2026-12-13): the owner's own phrases
+     * that start Atlas Live, one line, phrases separated by ";". The value
+     * stays the string the PC sent; the PC alone decides whether words can be
+     * used, and its refusal is shown in its own words.
+     */
+    const val WORDS = "words"
+
+    /** The button on a words row, and the dialog's Save. */
+    const val CHANGE_WORDS = "Change"
+    const val SAVE_WORDS = "Save"
+
+    /**
      * A time of day, the PC's own shape: one or two digits, a colon, two digits
      * (`jarvis_notify_prefs._TIME`). One home for one rule - this is a copy of
      * the PC's expression, and [validTime] normalises to "HH:MM".
@@ -135,7 +147,7 @@ object Limits {
     data class Row(
         val key: String,
         val title: String,
-        /** "int", "bool" or "time" - the kinds this app has a control for. */
+        /** "int", "bool", "time" or "words" - the kinds this app has a control for. */
         val kind: String,
         val value: JsonElement,
         /** The value in the PC's own words ("keep undo for a day", "24 hours"). */
@@ -174,6 +186,14 @@ object Limits {
         /** Is this a clock-time row? */
         val isTime: Boolean get() = kind == TIME
 
+        /** Is this a line of words (the owner's own Live start phrases)? */
+        val isWords: Boolean get() = kind == WORDS
+
+        /** The words on a words row ("" for none), and null on every other kind. */
+        val text: String? get() = if (kind != WORDS) null else {
+            (value as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
+        }
+
         /**
          * "HH:MM" on a clock-time row, and null on every other kind. The value
          * stays the STRING the PC sent: a time of day is never turned into a
@@ -207,12 +227,16 @@ object Limits {
         val kind = o.text("kind") ?: return null
         // A kind with no control here (the table's "float") is not a row this
         // app can offer: it would be a number with no step and no chip.
-        if (kind != "int" && kind != "bool" && kind != TIME) return null
+        if (kind != "int" && kind != "bool" && kind != TIME && kind != WORDS) return null
         val value = o["value"] ?: return null
         // A clock-time row must carry the clock string itself. A number of
         // minutes, or anything else, is not a time this app can draw - so the
         // row is left out rather than shown as a value no control can change.
         if (kind == TIME && (value as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull == null) {
+            return null
+        }
+        // A words row must carry a string too (an empty one is "no words yet").
+        if (kind == WORDS && (value as? JsonPrimitive)?.takeIf { it.isString } == null) {
             return null
         }
         val choices = (o["choices"] as? JsonArray)
@@ -282,6 +306,13 @@ object Limits {
      * mistake this kind exists to prevent, and the PC refuses it in plain words.
      */
     fun timeJson(text: String): JsonElement = JsonPrimitive(text)
+
+    /** A words row's new line as the PC takes it: the typed words, trimmed. */
+    fun wordsJson(text: String): JsonElement = JsonPrimitive(text.trim())
+
+    /** TalkBack's words for a words row's Change button. */
+    fun wordsWords(r: Row): String =
+        "$CHANGE_WORDS ${r.title}. Now " + (r.text?.takeIf { it.isNotBlank() } ?: "none") + "."
 
     // --------------------------------------------------------- answers ----
 

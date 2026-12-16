@@ -159,6 +159,22 @@ await check("a clock time stays a clock string, and is never a number of minutes
     .rows[0].quietOn, false);
 });
 
+await check("a line of words stays words: never a number, never stepped", async () => {
+  // 2026-12-13: the owner's own phrases that start Atlas Live ("words" kind).
+  const [row] = normaliseLimits({ limits: [{ key: "live_start_words", kind: "words",
+    title: "Your own words that start Atlas Live", value: "let's chat; we need to talk",
+    app: "both" }] }).rows;
+  assert.equal(row.kind, "words");
+  assert.equal(row.value, "let's chat; we need to talk");
+  assert.equal(stepped(row, 1), null);
+  assert.equal(stepped(row, -1), null);
+  assert.equal(valueFor(row, "let's chat"), "let's chat");
+  assert.equal(rowWords({ ...row, words: "" }), "let's chat; we need to talk");
+  const [empty] = normaliseLimits({ limits: [{ key: "w", kind: "words", value: "" }] }).rows;
+  assert.equal(rowWords({ ...empty, words: "" }), "none yet");
+  assert.equal(valueFor(empty, null), "");
+});
+
 await check("a bridge error becomes words, not JSON", async () => {
   assert.equal(problemWords(new Error("bad or missing X-Jarvis-Token")), "bad or missing X-Jarvis-Token");
   for (const junk of [new Error("{ \"error\": 500 }"), new Error(""), new Error("x".repeat(500)),

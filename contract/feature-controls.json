@@ -10884,6 +10884,28 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed switch works but neither app draws a Settings control for it yet, so asking is the switch's only control"
+    },
+    {
+      "key": "live_wake_alone_starts",
+      "names": [
+        "plain hey atlas starting live",
+        "plain hey atlas opening live",
+        "hey atlas starting live",
+        "hey atlas opening live",
+        "hey atlas on its own starting live",
+        "starting live with just hey atlas",
+        "opening live with just hey atlas",
+        "a plain hey atlas starts live",
+        "a plain hey atlas opens live"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on plain hey atlas starting live",
+      "turn_off": "turn off plain hey atlas starting live",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works; its control is a row in the Limits card on both apps (jarvis_limits' live_wake_alone_starts), not a generated Settings toggle"
     }
   ],
   "setting_rows": [

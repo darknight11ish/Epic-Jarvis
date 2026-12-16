@@ -1063,7 +1063,7 @@ def phrase(text) -> Optional[tuple]:
     t = normalise(text)
     if not t:
         return None
-    if t in START_PHRASES:
+    if t in START_PHRASES or t in own_start_phrases():
         return ("start", None)
     if t in END_PHRASES:
         return ("end", None)
@@ -1084,6 +1084,115 @@ def phrase(text) -> Optional[tuple]:
             if minutes:
                 return ("hold", max(HOLD_MIN_S, min(HOLD_MAX_S, minutes * 60)))
     return None
+
+
+# --------------------------------------------------------------------------
+#   The owner's OWN words that start Live (2026-12-13)
+#
+#   The owner asked to choose words of their own, beside the built-in ones
+#   ("let's talk", "go live" ...): "Atlas, let's chat", "we need to talk".
+#   They live in `[live] start_words` as ONE string, the phrases separated by
+#   ";", so both apps' Limits card can show and edit them as one line (the
+#   row `live_start_words` in jarvis_limits.py) and chat can add and remove
+#   them. They only ever ADD sentences to the start grammar above: a phrase
+#   still has to be the WHOLE sentence, and it still reaches phrase() only
+#   after the owner check passed - so a phrase of their own starts Live
+#   exactly when "let's talk" would, and never on a weaker check.
+# --------------------------------------------------------------------------
+
+#: How many phrases of their own, at most.
+START_WORDS_MAX = 10
+#: How many words a phrase must have once "hey Atlas" and the like are taken
+#: off: one word ("chat") is too easy to say by accident to be a start command.
+START_WORDS_MIN_WORDS = 2
+#: ...and at most, so a phrase stays something said in one breath.
+START_WORDS_MAX_WORDS = 8
+#: Letters, digits, spaces and the punctuation a phrase is written with. No
+#: quote, backslash or "#": the value is one quoted line in the owner's TOML.
+_START_WORDS_CHARS = re.compile(r"^[A-Za-z0-9 ',.!?\-]*$")
+
+
+class StartWordsError(ValueError):
+    """A phrase list that cannot be used, said in plain words."""
+
+
+def split_start_words(value) -> list:
+    """The phrases in a stored or typed value, trimmed, empties dropped."""
+    return [p.strip() for p in re.split(r"[;\n]+", str(value or "")) if p.strip()]
+
+
+def _clashes(t: str) -> str:
+    """Why `t` (normalised) cannot be a start phrase, or "" when it can."""
+    if t in END_PHRASES:
+        return "already ends Atlas Live"
+    if _EXTEND_RX.match(t) or (t in HOLD_PHRASES) or _HOLD_RX.match(t):
+        return "already asks Atlas Live for more time"
+    return ""
+
+
+def check_start_words(value) -> str:
+    """The owner's start phrases as they will be stored - "; " between them -
+    or a StartWordsError saying, in plain words, which phrase cannot be used.
+
+    Kept as the owner wrote them (only trimmed), so Settings shows their own
+    words; matching goes through normalise(), so case, commas and a leading
+    "hey Atlas" never matter. A phrase that is already one of the built-in
+    start phrases is dropped quietly: it already starts Live."""
+    kept, seen = [], set()
+    for p in split_start_words(value):
+        if not _START_WORDS_CHARS.match(p):
+            raise StartWordsError(
+                f"\"{p}\" has a character I can't use. Use letters, numbers, "
+                "spaces and simple punctuation only.")
+        t = normalise(p)
+        n = len(t.split())
+        if n < START_WORDS_MIN_WORDS:
+            raise StartWordsError(
+                f"\"{p}\" is too short. Use at least {START_WORDS_MIN_WORDS} words "
+                "after \"Hey Atlas\", so it isn't said by accident.")
+        if n > START_WORDS_MAX_WORDS:
+            raise StartWordsError(
+                f"\"{p}\" is too long. Use at most {START_WORDS_MAX_WORDS} words.")
+        why = _clashes(t)
+        if why:
+            raise StartWordsError(f"\"{p}\" can't start Live: it {why}.")
+        if t in START_PHRASES or t in seen:
+            continue
+        seen.add(t)
+        kept.append(p)
+    if len(kept) > START_WORDS_MAX:
+        raise StartWordsError(f"That's more than {START_WORDS_MAX} phrases. "
+                              "Remove one first.")
+    return "; ".join(kept)
+
+
+def own_start_phrases() -> frozenset:
+    """The owner's own start phrases, normalised, from `[live] start_words`.
+
+    A value that fails check_start_words (a hand-edited file) counts as none,
+    so a bad line can never make an everyday word start Live."""
+    try:
+        return frozenset(normalise(p) for p in
+                         split_start_words(check_start_words(_live_cfg("start_words", ""))))
+    except Exception:
+        return frozenset()
+
+
+def wake_alone_starts() -> bool:
+    """Does a plain "Hey Atlas", with nothing after it, start Atlas Live?
+
+    `[live] wake_alone_starts` (the owner's choice of 2026-12-13: "Plain 'Hey
+    Atlas' opens Live", with a way back in Settings and by chat - the row
+    `live_wake_alone_starts` in jarvis_limits.py). ON by default; "off" brings
+    back the older behaviour, where a plain "Hey Atlas" only listens for one
+    sentence. It changes WHICH words start Live, never how sure Atlas must be
+    that it was the owner: jarvis_speech.hear() still starts Live only from a
+    clip that passed the owner check AND was long enough to be a full command
+    check, exactly like "Hey Atlas, let's talk"."""
+    v = _live_cfg("wake_alone_starts", True)
+    if isinstance(v, bool):
+        return v
+    return str(v).strip().lower() not in ("off", "false", "no", "0")
 
 
 # --------------------------------------------------------------------------
