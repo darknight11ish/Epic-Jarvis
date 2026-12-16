@@ -8424,7 +8424,24 @@ def _quote(s: str, now: float) -> Optional[Intent]:
 
     The whole path is model-free and local: the words come from a file beside
     the backend module, so this answers in a second with the model asleep.
+
+    His own list and how often (2026-12-12): "turn on quotes", "send me quotes
+    3 times a day", "another quote", "favorite that quote" and the rest are
+    read by `jarvis_quotes.parse_phrase` first. It matches none of the older
+    sentences below, so each of those keeps doing what it did.
     """
+    try:
+        import jarvis_quotes as _Q
+        mine = _Q.parse_phrase(s) if callable(getattr(_Q, "parse_phrase", None)) else None
+    except Exception:                                           # noqa: BLE001
+        mine = None
+    if mine is not None:
+        kind, fields = mine
+        f = {"kind": kind, **fields}
+        if kind == "add":
+            # The quote's own words, restored to the owner's capitals by match().
+            f["text"] = _Q._original_text(s)
+        return Intent("quote_plan", f)
     # Now - "send me a quote", "give me a quote", "quote of the day",
     # "daily quote", "a quote for today", "what's today's quote".
     if re.fullmatch(r"quote\s+of\s+the\s+day|daily\s+quotes?"
@@ -13828,6 +13845,7 @@ PLUGIN_CATALOGUE = (
     ('projects', 'Projects, steps 1 and 2.'),
     ('protected-items', 'a list of folders, files and programs Jarvis may not touch: Blocked (no access) or Read-only (reads allowed, every write/action refused); one card...'),
     ('quiz', '"Quiz me on a text".'),
+    ('quotes', 'quote notifications: your own list of quotes (pasted, a text or CSV file, or said in chat), sent to your phone at the times you choose, never repeating until the whole list has been sent once. Off until you turn it on.'),
     ('read-aloud', 'the automatic read-aloud switch: GET/POST /api/read-aloud, so the Settings switch, the HUD page and chat/Live read and change the one value - ON by default, OFF at once, and a model answer can never toggle it.'),
     ('receipts', 'action receipts and one-click undo: every action that CHANGES something leaves a receipt saying what changed, with one button to put it back.'),
     ('retirement', 'the retirement what-if calculator.'),
@@ -47079,6 +47097,14 @@ def _run_quote(intent: Intent, sched, now: float) -> Result:
     except Exception:
         return Result(QUOTE_MISSING, n)
     import jarvis_schedule as S
+    if n == "quote_plan":
+        f = dict(f)
+        kind = str(f.pop("kind", ""))
+        said = Q.run_phrase(kind, f, "add a quote: " + str(f.get("text") or ""))
+        if kind == "off" and Q.setups(sched):
+            said += (" A quote set up under Coming up still goes off; say \"stop my "
+                     "quote\" to delete it.")
+        return Result(said, n)
     if n == "quote_now":
         # `now` is the scheduler's clock, so a test with a hand-moved clock and
         # a real afternoon agree about which day it is.
@@ -47093,6 +47119,13 @@ def _run_quote(intent: Intent, sched, now: float) -> Result:
                       + words + ".", n, [j["id"] for j in jobs[:4]])
     if n == "quote_cancel":
         if not jobs:
+            # The planned quotes (2026-12-12) are not jobs: "stop my quotes"
+            # turns them off rather than saying nothing is set up.
+            try:
+                if callable(getattr(Q, "status", None)) and Q.status().get("enabled"):
+                    return Result(Q.set_plan(enabled=False)["said"], n)
+            except Exception:                                   # noqa: BLE001
+                pass
             return Result("No quote is set up.", n)
         if len(jobs) > 1:
             return Result(f"You have {len(jobs)} quotes set up. Delete the one you mean "
