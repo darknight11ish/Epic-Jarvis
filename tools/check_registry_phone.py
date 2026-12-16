@@ -371,8 +371,6 @@ PHONE_HAS = {
                        "private fun AboutCard()"),
     "brain.history.tags": ("jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/"
                            "HistoryTags.kt", "fun TagsEditor("),
-    "brain.work.undo": ("jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/"
-                        "InboxScreen.kt", '"UNDO SHELF"'),
     "brain.work.activity": ("jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/"
                             "ApprovalsScreen.kt", "fun ApprovalsScreen("),
 }
