@@ -43490,3 +43490,19 @@ No new route, and no new field in any answer. `jarvis_deep_research.py`, reached
 - **Stops:** Lockdown on or a private chat (an unreadable state counts as on). `[deep_research] enabled = "off"` turns it off; it is on when the line is missing.
 - **Tests:** `backend/test_deep_research.py`. **Not field-tested on a real PC or phone.**
 
+## Quote notifications (added 2026-12-12)
+
+The owner's own list of quotes, one at a time on the phone, at the times he chooses. In `backend/jarvis_quotes.py` (installed by the ready plug-in `quotes`; no patch). The older one-off scheduler kind `quote` ("send me a quote every morning at 8") is unchanged.
+
+- **`GET /api/quotes`** `{"ok", "enabled", "plan", "plan_words", "needs_plan", "mine", "using": "mine"|"built_in", "built_in", "left_in_pass", "favorites", "today": ["HH:MM"], "quiet_hours": {"start","end"}|null, "last": {"id","line","favorite"}|null, "file_unreadable", "limits", "modes"}`. A read.
+- **`GET /api/quotes/list?offset&limit&q`** one page of his list; **`GET /api/quotes/favorites`** `{"favorites": [{"id","text","author","line"}]}`.
+- **`POST /api/quotes/plan`** (also `POST /api/quotes`) `{"plan"?: {...}, "enabled"?: bool}`. A plan is `{"mode": "times", "days": [0-6], "times": ["HH:MM"]}` or `{"mode": "random"|"week", "days", "count", "start", "end"}` (up to 12 a day, 50 a week, 12 set times, 20 minutes apart). **There is no default frequency:** `enabled: true` with no plan answers 400 `{"needs_plan": true}`, and both apps open the "how often?" choice instead. Times never fall inside the PC's quiet hours.
+- **`POST /api/quotes/import`** `{"text", "replace"?}`: pasted lines or a CSV with a quote/text column and an optional author column; duplicates are skipped; up to 20,000 quotes. 400 when nothing readable was found.
+- **`POST /api/quotes/next`** `{}` sends one now; **`POST /api/quotes/favorite`** `{"id"?, "on"?}` (no id: the quote sent last); **`POST /api/quotes/remove`** `{"id"}`; **`POST /api/quotes/clear`** `{"confirm": true}`.
+- **Event `quotes`:** `{"state": "sent", "id", "text", "favorite", "asked", "at"}`. The words travel on the event; the phone shows one notification (channel `jarvis_quotes`, DEFAULT importance) with **Another** and **Favorite**, and only "Atlas: a quote is ready." while its lock screen hides private things. A replayed event is never shown again.
+- **Choosing:** a shuffled bag, so nothing repeats until every quote has been sent once; the built-in public-domain list is used while his list is empty. Missed times more than 30 minutes late are skipped, never sent in a burst.
+- **No approval card** for any of it: a quote changes nothing Atlas can do. Every phone write is held on a stale link.
+- **Chat and Atlas Live:** "turn on quote notifications" (asks how often when none is chosen), "send me quotes three times a day", "send me 4 quotes a week on weekends", "send me quotes at 8am and 6pm", "quotes between 9am and 9pm", "another quote", "favorite that quote", "my favorite quotes", "add a quote: ...", "turn off quote notifications".
+- **Apps:** phone Settings, Notifications from Atlas, Quotes (`net/Quotes.kt`, `QuotesPlate.kt`, `QuoteNotifier.kt`); desktop Settings, Notifications, Quotes (`quotes_settings.rs`, `quotes-settings.js`). The desktop shows no quote toast of its own: the owner asked for them on his phone (ARCHITECTURE section 8).
+- **Tests:** `backend/test_my_quotes.py`, `QuotesTest.kt`, `jarvis-desktop/tests/quotes-settings.mjs`. **Not field-tested on a real phone.**
+
