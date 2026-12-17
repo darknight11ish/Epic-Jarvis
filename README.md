@@ -12,6 +12,8 @@ It is also **working software with honest gaps**, not a finished product. See [H
 
 **Last refreshed 2026-12-12.**
 
+**Ideas not finished yet:** [docs/IDEAS-BACKLOG.md](docs/IDEAS-BACKLOG.md).
+
 ## Contents
 
 1. [What Atlas is](#what-atlas-is)

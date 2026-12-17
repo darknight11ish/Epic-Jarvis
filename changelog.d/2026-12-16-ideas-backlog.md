@@ -1,0 +1,1 @@
+- **One page of unfinished ideas (2026-12-16).** `docs/IDEAS-BACKLOG.md` lists what was asked for, where each idea stands and what is still to decide, linked from the README and the docs index. It is a snapshot of that day.
