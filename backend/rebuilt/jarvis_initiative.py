@@ -309,6 +309,139 @@ def sqlite_maintenance() -> None:
 
 
 
+# ---- the checks between briefings (2026-12-13) ------------------------------
+#
+# Boss's pick from the noticing-gaps review: the morning briefing is the one
+# time Atlas looks for gaps, so something that slips during the day waits until
+# tomorrow. This tick looks a few times a day for the one gap the briefing
+# cannot see in the morning: a DATED to-do that is still open after its time.
+#
+#   WHAT IT READS   the scheduler's own to-do rows (`jarvis_schedule.todos()`),
+#                   on this PC. No calendar, no mail, no network, no model.
+#   WHAT IT DOES    puts ONE quiet line in the daily list (`jarvis_arbiter`,
+#                   want=DIGEST): no sound, no pop-up, no card. Each gap is said
+#                   once (the arbiter remembers it), at most GAP_MAX_PER_DAY a
+#                   day, and a line whose to-do was ticked off is taken back.
+#   HOW TO TURN IT OFF  `[initiative] gap_watch = false` - the "Check for things
+#                   running late" switch on both apps' Settings, or by chat.
+
+#: The name the tick registers under, and the `source` its lines carry.
+GAP_TICK = "gap-watch"
+
+#: At most this many lines a day. Three is the arbiter's own spoken budget.
+GAP_MAX_PER_DAY = 3
+
+#: A to-do with a time went off this long ago and is still open.
+GAP_LATE_AFTER_S = 2 * 3600.0
+
+#: A to-do due today (a date with no time) is still open at this hour.
+GAP_EVENING_HOUR = 17
+
+
+def gap_watch_on() -> bool:
+    """`[initiative] gap_watch` - ON unless it is explicitly false, read fresh
+    on every beat so the switch works without a restart."""
+    try:
+        return _cfg("gap_watch", True) is not False
+    except Exception:
+        return True
+
+
+def _end_of_day(now: float) -> float:
+    lt = time.localtime(now)
+    return time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 23, 59, 59, 0, 0, -1))
+
+
+def late_todos(todos, now: Optional[float] = None) -> list:
+    """The dated to-dos still open after their time, as (ref, title, body).
+
+    Two kinds, both the owner's own dates and nothing guessed:
+      * a to-do with a TIME that went off GAP_LATE_AFTER_S ago or more and was
+        not ticked off (the scheduler keeps it on the list and clears its time);
+      * a to-do with a DATE that has passed, or is today and it is now past
+        GAP_EVENING_HOUR.
+    An undated to-do is never a gap here: the briefing has its own line for
+    those (2026-12-12). Pure, so a test can drive it with a list and a clock.
+    """
+    import datetime as _dt
+    now = time.time() if now is None else float(now)
+    today = _dt.date.fromtimestamp(now)
+    hour = time.localtime(now).tm_hour
+    out = []
+    for t in todos or []:
+        if not isinstance(t, dict) or t.get("state") not in (None, "active"):
+            continue
+        text = " ".join(str(t.get("text") or "").split())
+        if not text:
+            continue
+        tid = str(t.get("id") or text)
+        fired = t.get("fired_at")
+        if fired is not None and t.get("due") is None:
+            try:
+                fired = float(fired)
+            except (TypeError, ValueError):
+                continue
+            if now - fired >= GAP_LATE_AFTER_S:
+                out.append((f"todo-time:{tid}:{int(fired)}",
+                            f"\"{text}\" is still on your to-do list",
+                            f"It went off at {time.strftime('%H:%M', time.localtime(fired))}"
+                            " and has not been ticked off."))
+            continue
+        raw = t.get("due_date")
+        if not raw:
+            continue
+        try:
+            due = _dt.date.fromisoformat(str(raw))
+        except ValueError:
+            continue
+        if due < today:
+            body = f"It was due on {due:%a %d %b}."
+        elif due == today and hour >= GAP_EVENING_HOUR:
+            body = "It was due today."
+        else:
+            continue
+        out.append((f"todo-date:{tid}:{due.isoformat()}",
+                    f"\"{text}\" is still open", body))
+    return out
+
+
+def gap_watch(now: Optional[float] = None, sched=None) -> None:
+    """The tick: find late to-dos, hand new ones to the daily list, take back
+    lines whose to-do is no longer late. Returns None on purpose - like
+    `jobs_tick`, it is work rather than an inbox finding, and the owner's
+    to-do text must never be published on the event bus."""
+    if not gap_watch_on():
+        return None
+    import jarvis_arbiter as AB
+    if sched is None:
+        import jarvis_schedule as S
+        sched = S.get()
+    now = time.time() if now is None else float(now)
+    found = late_todos(sched.todos(), now)
+    AB.withdraw(GAP_TICK, keep=[ref for ref, _, _ in found])
+    told = AB.sent_today(GAP_TICK, now)
+    for ref, title, body in found:
+        if told >= GAP_MAX_PER_DAY:
+            break
+        if AB.sent_before(GAP_TICK, ref):
+            continue
+        AB.deliver(GAP_TICK, title, body, kind="reminder", priority="low",
+                   can_defer=True, expires=_end_of_day(now), ref=ref,
+                   want=AB.DIGEST, now=now)
+        told += 1
+    return None
+
+
+#: The same finding from the same check is not filed again while an earlier
+#: copy is still unread, nor within this long of the last copy (the
+#: noticing-gaps review, 2026-12-12): a problem that lasts all day was filed
+#: every 30 minutes, which is a nag, not a notice.
+REPEAT_AFTER_S = 12 * 3600.0
+
+#: At most this many findings are kept in memory. The oldest READ ones go
+#: first; an unread finding is never dropped to make room.
+MAX_KEPT = 200
+
 #: What `drain()` mirrors onto a row, from a finding a check filed. `level` is
 #: the one the HUD styles on; a finding that names none is a note, so it is
 #: still drawn rather than dropped.
@@ -372,6 +505,8 @@ class Engine:
         self._filed_total = 0
         self.beats = 0
         self.errors = 0
+        # Repeats of a finding that beat() did not file again (REPEAT_AFTER_S).
+        self.repeats_held = 0
         self._thread: Optional[threading.Thread] = None
         self._stop = threading.Event()
         self._lock = threading.RLock()
@@ -444,6 +579,13 @@ class Engine:
             if any(name == MAINTENANCE_TICK for name, _ in self.checks):
                 return
         self.register(MAINTENANCE_TICK, sqlite_maintenance)
+        # The checks between briefings (2026-12-13): work on the same beat, so
+        # registered here too. It reads its own switch on every beat, so it is
+        # registered whether or not the switch is on.
+        with self._lock:
+            if any(name == GAP_TICK for name, _ in self.checks):
+                return
+        self.register(GAP_TICK, gap_watch)
 
     def stop(self, timeout: float = 2.0) -> None:
         self._stop.set()
@@ -539,9 +681,36 @@ class Engine:
             if not got:
                 continue
             for item in (got if isinstance(got, list) else [got]):
+                if self._is_repeat(name, item):
+                    self.repeats_held += 1
+                    continue
                 new.append(self.file(name, item))
         self.beats += 1
         return new
+
+    def _is_repeat(self, source: str, finding, now: Optional[float] = None) -> bool:
+        """Has this check already filed these same words, and is that copy
+        still unread or younger than REPEAT_AFTER_S?
+
+        Only the heartbeat's own loop asks this, so a direct `file()` call
+        (a report of something that just happened) is never held back. The
+        match is on the check's name and the finding's mirrored words, the
+        same three keys the apps draw, so a finding that changes its words
+        ("2 jobs stuck" -> "3 jobs stuck") is news and is filed."""
+        at = time.time() if now is None else float(now)
+        probe = _mirrored({"source": str(source), "finding": finding})
+        key = (probe["check"], probe["level"], probe["message"])
+        with self._lock:
+            for row in reversed(self.findings):
+                if row.get("source") != str(source):
+                    continue
+                old = _mirrored(row)
+                if (old["check"], old["level"], old["message"]) != key:
+                    continue
+                if not row.get("seen") or at - float(row.get("at") or 0) < REPEAT_AFTER_S:
+                    return True
+                return False
+        return False
 
     @property
     def heartbeat_minutes(self) -> float:
@@ -614,6 +783,7 @@ class Engine:
                    "source": str(source), "at": time.time(),
                    "finding": finding, "seen": False}
             self.findings.append(row)
+            self._trim()
             self._filed_total += 1
             total = self._filed_total
             n = len([f for f in self.findings if not f["seen"]])
@@ -624,6 +794,21 @@ class Engine:
         except Exception:
             pass
         return row
+
+    def _trim(self) -> None:
+        """Keep at most MAX_KEPT findings, dropping the oldest READ ones.
+        Called under the lock. An unread finding is never dropped: losing one
+        silently is the worst thing an inbox can do."""
+        extra = len(self.findings) - MAX_KEPT
+        if extra <= 0:
+            return
+        keep = []
+        for row in self.findings:
+            if extra > 0 and row.get("seen"):
+                extra -= 1
+                continue
+            keep.append(row)
+        self.findings[:] = keep
 
     def inbox(self, unseen_only: bool = False) -> list:
         with self._lock:
@@ -672,6 +857,7 @@ class Engine:
                     "heartbeat_minutes": round(self.heartbeat / 60, 1),
                     "checks": len(self.checks), "beats": self.beats,
                     "errors": self.errors, "findings": len(self.findings),
+                    "repeats_held": self.repeats_held,
                     "unseen": len([f for f in self.findings if not f["seen"]]),
                     "note": ("no checks are registered - " + note)
                             if not self.checks else note}

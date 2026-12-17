@@ -19710,6 +19710,10 @@ CHANGE_BY_ASKING = frozenset({
     # deleted. Its reader (`_read_notify("tools_full_list_fallback")`) reads
     # the same line back, so the receipt is a read and not a claim.
     "full_tool_list",
+    # 2026-12-13: the checks between briefings. A Limits row through
+    # jarvis_limits.change, cardless both ways (it only adds quiet lines to the
+    # daily list); its feature-guide reader answers a real True/False.
+    "gap_watch",
 })
 
 

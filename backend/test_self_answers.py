@@ -993,7 +993,8 @@ def the_two_settings_numbers_reconcile():
     # Live opens apps) and how many earlier questions Atlas re-reads joined,
     # 74 -> 77.
     # 2026-12-13: the five smart memory switches joined, 77 -> 82.
-    check("the registry's own row count is 82", registry_rows == 82,
+    # 2026-12-16: the checks between briefings joined, 82 -> 83.
+    check("the registry's own row count is 83", registry_rows == 83,
           str(registry_rows))
     check("the spoken answer names how many of its count are those rows",
           f"{registry_rows} of them are the switches, named choices and numbers" in
