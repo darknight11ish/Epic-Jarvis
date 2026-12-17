@@ -78,9 +78,13 @@ HOLD_LABELS = ("hold", "on hold", "do not merge", "do-not-merge", "wip",
                "work in progress")
 
 #: How many pull requests one page asks for. Small on purpose: a pull request
-#: document is large and the read layer stops at `jarvis_github.MAX_BYTES`.
-#: Pages are read until one comes back short, so this is NOT a cap.
-PER_PAGE = 20
+#: document is large and the read layer stops at `jarvis_github.MAX_BYTES`
+#: (200,000 bytes). Pages are read until one comes back short, so this is NOT
+#: a cap. Measured on the real open list 2026-12-16: 20 per page was 389,574
+#: bytes and could never be read; 10 was 198,804 - one new pull request away
+#: from failing; 5 was about 95-102 KB on every page. Five is the measured
+#: room, not a guess.
+PER_PAGE = 5
 
 #: A safety stop on a broken API that never ends its pages (20 000 pull
 #: requests), not a cap anyone will meet.
