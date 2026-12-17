@@ -799,6 +799,18 @@ LIMITS: tuple = (
           card_more="The voice then uses some of a graphics card's memory, which "
                     "the chat model may need.",
           says=_voice_card_says, after=_reload_voice),
+
+    # `[initiative].gap_watch` - the checks between briefings (2026-12-13,
+    # Boss's pick from the noticing-gaps review). ON by default because it is
+    # silent: a late to-do becomes one line in the daily list, never a sound or
+    # a pop-up, at most three a day. Neither direction loosens anything - it
+    # reads only this PC's own to-do list and sends nothing anywhere.
+    Limit("gap_watch", "initiative", "gap_watch",
+          "Check for things running late between briefings", "bool", True,
+          app="both",
+          note="A few times a day Atlas looks for dated to-dos still open after "
+               "their time and adds one quiet line to your daily list. No sound, "
+               "no pop-up, at most 3 a day, each said once."),
     # `[jobs].max_jobs_per_tick` - how much Jarvis gets on with at once.
     # Nothing leaves the PC and nothing is spent, so neither direction asks.
     Limit("jobs_per_tick", "jobs", "max_jobs_per_tick", "Jobs at once",

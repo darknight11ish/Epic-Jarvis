@@ -11107,6 +11107,25 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed switch works but neither app draws a Settings control for it yet, so asking is the switch's only control"
+    },
+    {
+      "key": "gap_watch",
+      "names": [
+        "the checks between briefings",
+        "checks between briefings",
+        "the late to-do check",
+        "late to-do checks",
+        "check for things running late",
+        "the gap watch"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on the checks between briefings",
+      "turn_off": "turn off the checks between briefings",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "the typed phrases work, and both apps draw the switch as a row of the generated Limits table (jarvis_limits.LIMITS, key gap_watch), not a SETTINGS_ROWS toggle row (2026-12-13)"
     }
   ],
   "setting_rows": [
