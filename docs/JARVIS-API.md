@@ -43855,9 +43855,9 @@ The owner's ask of 2026-12-13: "keep track of how much I spend on gas", "log
 my sleep each night". `backend/jarvis_trackers.py`, reached by the fast path
 through `jarvis_schedule.tracker_phrase_parse` / `tracker_phrase_run` (the
 same seam the mood log uses), so the module that can learn facts never names
-it and it is not a model tool. **No route yet**: the apps' screen is the next
-step; until then trackers are chat only, typed, said or in Atlas Live (a Live
-turn is an ordinary `/api/chat` turn, so no voice code is involved).
+it and it is not a model tool. Chat works typed, said or in Atlas Live (a Live
+turn is an ordinary `/api/chat` turn, so no voice code is involved), and since
+the same day both apps have a Trackers card over the routes below.
 
 - **Store.** Two tables, `trackers` and `tracker_entries`, in `schedule.db`
   beside the named lists, opened through the scheduler's own connection - so
@@ -43884,3 +43884,28 @@ turn is an ordinary `/api/chat` turn, so no voice code is involved).
   export answer (section 100). Every answer is private, nothing is learned,
   and the audit log gets entry ids and counts only - never a name, a number
   or a note.
+- **Routes (`GET/POST /api/trackers`).** Installed by the drop-in folder
+  `plugins/ready/trackers` (`jarvis_trackers.install`, the same shape as
+  `jarvis_mood.install`), behind the server's own origin and token checks.
+  `GET` answers `{"ok": true, "trackers": [...], "limits": {"trackers": 30,
+  "name": 30, "note": 300}}`; each tracker carries `key`, `title`, `unit`,
+  `entries` (its count), `recent` (its newest 5 entries: `id`, `value`,
+  `unit`, `day`, `note`, and `said`, the amount in words such as `$40` or
+  `7 hours`), `month_total`, `month_count` and `month_said` - a plain sum,
+  never a comment. `POST` carries ONE change named by `do`: `create`
+  (`name`, optional `unit`), `log` (`name`, a JSON number `value` - a number
+  sent as text is refused - optional `unit` and `note`), `remove` (`id`, one
+  entry), `rename` (`name`, `to`) and `delete` (`name`: the tracker and every
+  entry). It answers the new view plus `said`, one sentence; a refusal is a
+  400 or 404 with the sentence in `error`. No approval card (personal logging,
+  like a to-do tick); both apps hold a change on a stale link and ask "are you
+  sure" before `delete`, because a deleted tracker's entries cannot be brought
+  back. While "Hide memory lists and chat history" is on, the desktop's command
+  blanks the notes and both cards stop offering the note field; names and
+  numbers stay, like the habit rows.
+- **Where in the apps.** PC: Brain, Work, Trackers (`brain_trackers`,
+  `brain_trackers_act` in `brain/life_log.rs`). Phone: Brain, Money and time,
+  Trackers (`net/Trackers.kt`, `ui/screens/TrackersPlate.kt`). Neither card has
+  a menu id yet, so "Find anything" does not open it and it cannot be hidden
+  from the Menus page; it is always drawn, and says plainly when the PC is too
+  old to have the routes.
