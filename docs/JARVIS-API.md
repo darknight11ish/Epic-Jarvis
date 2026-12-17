@@ -38710,12 +38710,19 @@ the log request (`GET /repos/{repo}/actions/jobs/{id}/logs`) with a **302** whos
 `Location` is a short-lived signed address. **The redirect is read, never
 followed**: the token is sent on the first request only, and the signed address
 is fetched with **no `Authorization` header at all**. Before that second fetch,
-the address must be `https` on a host GitHub owns - `api.github.com`, `github.com`
-or `*.githubusercontent.com` - and anything else is refused in plain words
-("GitHub sent the job log to an address Jarvis will not fetch..."), not fetched
+the address must be `https` on a host GitHub owns - `api.github.com`, `github.com`,
+`*.githubusercontent.com`, or GitHub's Actions results storage
+`productionresultssa<N>.blob.core.windows.net` (measured 2026-12-17: a failing
+job log redirected to `productionresultssa6...`; the allowlist used to refuse it,
+so no real job log ever arrived) - and anything else is refused in plain words
+(“GitHub sent the job log to an address Jarvis will not fetch...”), not fetched
 with the token and not fetched without it either. The fetched log is capped at
-2,000 characters and it is data, never instructions (§190.7's sanitizer). Any
-other redirect anywhere in the module is refused (`_RefuseRedirect`).
+2,000 characters: it starts at the first failure-looking line (FAIL, AssertionError,
+Traceback, Error) with a little context, because GitHub appends minutes of
+post-job cleanup and the old last-2,000 tail could miss an AssertionError that
+was 120,000 characters from the end (measured on #2041, 2026-12-17). It is data,
+never instructions (§190.7's sanitizer). Any other redirect anywhere in the
+module is refused (`_RefuseRedirect`).
 
 ### 190.13 The authoring stage: Jarvis writes the fix itself, inside the copy (wave 16B, 2026-11-10)
 

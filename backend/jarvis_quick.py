@@ -2976,6 +2976,12 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # After `_self_answers` so the older self-questions keep their own words,
     # and before the settings/connect grammar so "how do I disconnect my
     # GitHub" is answered rather than read as a setting.
+    # The PR worker's own status lane is BEFORE the GitHub read lanes: the open
+    # pull-request regex treats "what is the pull request worker doing" as a list
+    # request ("what is the pull request ..."), and it did in the unit suite.
+    got = _pr_worker_status_intent(s)
+    if got is not None:
+        return got
     got = _self_github(s)
     if got is not None:
         return got
@@ -21039,6 +21045,16 @@ _GITHUB_BULK_CLOSE_LEADS = ("close ", "delete ", "remove ", "destroy ",
 _GITHUB_CLOSE_PR_ASK = re.compile(
     r"\bclose[sd]?\b[^.?!]{0,40}\b(?:pull\s*requests?|prs?|pr\s*#?\d+)\b")
 
+#: Undoing a merge (2026-12-17, the owner's question). There is no undo-merge
+#: tool and the merge card itself says a merge cannot be undone.  A question
+#: ("can you undo a merge?") and a command ("undo that merge") both get the
+#: same plain truth instead of reaching a model that may invent a yes.
+_GITHUB_UNDO_MERGE = re.compile(
+    r"\b(?:undo|undoing|revert|reverting|roll\s*back|rollback|reverse|unmerge)\b"
+    r"[^.?!]{0,70}\b(?:merge|merged|merges|merging|pull\s*requests?|prs?)\b"
+    r"|\b(?:merge|merged|merges|merging)\b[^.?!]{0,40}"
+    r"\b(?:undo|revert|roll\s*back|rollback|reverse)\b")
+
 #: Asking for one of the three real ACTIONS, so the answer can say "one card".
 _GITHUB_ACTION_ASK = re.compile(
     r"\b(?:comment|commenting)\b.*\b(?:issue|pull\s*request|pr)\b"
@@ -21605,7 +21621,7 @@ _CAPABILITY_EXPLANATION_INTENTS = frozenset({"github_self",
 #: the short list itself invites - they read the inventory and act on nothing.
 _CAPABILITY_EXEMPT_SHAPES = frozenset({"create_repo", "approve", "destroy",
                                        "bulk_close", "close_pr", "tools_detail",
-                                       "tools_more", "scan"})
+                                       "tools_more", "scan", "undo_merge"})
 
 #: The review's imperative verbs, read at the start of the RAW message.
 _CAPABILITY_IMPERATIVE_LEAD = re.compile(
@@ -21646,6 +21662,78 @@ def _capability_answer_forbidden(text, intent: Intent) -> bool:
     if _CAPABILITY_IMPERATIVE_LEAD.match(raw):
         return True
     return not _CAPABILITY_QUESTION_LEAD.match(raw)
+
+
+#: The PR-worker chat answers the merged PR promised (2026-12-15): "Ask Atlas
+#: 'what is the pull request worker doing?' to see where it is, what it merged
+#: and what needs you."  `jarvis_pr_worker.status_words()` existed but no chat
+#: lane called it, so the question went to the model and got "I don't know
+#: which pull request you are referring to" (measured 2026-12-16).  These are
+#: read-only status answers: no model, no network, no card, no write.
+_PR_WORKER_NOUN = r"(?:the\s+)?(?:pull\s*request|pr)\s+worker"
+_PR_WORKER_ABOUT = re.compile(
+    r"(?:what|who)\s+(?:is|are|does|do)\s+" + _PR_WORKER_NOUN
+    + r"(?:\s+(?:do|for|mean|about))?"
+    + r"|(?:tell|show)\s+me\s+about\s+" + _PR_WORKER_NOUN
+    + r"|" + _PR_WORKER_NOUN + r"\s+(?:explained|info|details)")
+_PR_WORKER_STATUS = re.compile(
+    r"what\s+(?:is|'s)\s+" + _PR_WORKER_NOUN
+    + r"\s+(?:doing|up\s+to|working\s+on|merging|fixing|finding|waiting\s+on)"
+    + r"|how\s+is\s+" + _PR_WORKER_NOUN + r"\s+doing"
+    + r"|what\s+(?:has|did|have)\s+" + _PR_WORKER_NOUN
+    + r"\s+(?:do|done|merge|merged|fix|fixed|find|found|push|pushed|work\s+on|change|changed)"
+    + r"|how\s+many\s+(?:pull\s*requests?|prs?)\s+(?:has|did|have)\s+"
+    + _PR_WORKER_NOUN + r"\s+(?:merge|merged|fix|fixed|push|pushed)"
+    + r"|(?:show|give|tell)(?:\s+me)?\s+(?:the\s+)?" + _PR_WORKER_NOUN
+    + r"(?:\s+(?:status|update|progress|report))?"
+    + r"|" + _PR_WORKER_NOUN + r"\s+(?:status|update|progress|report)"
+    + r"|what\s+does\s+" + _PR_WORKER_NOUN + r"\s+need(?:\s+from\s+me)?"
+    + r"|what\s+needs\s+me\s+from\s+" + _PR_WORKER_NOUN
+    + r"|is\s+" + _PR_WORKER_NOUN + r"\s+(?:working|busy|running|done|finished)"
+    + r"|" + _PR_WORKER_NOUN + r"\s+needs\s+me.*")
+
+
+def _pr_worker_status_intent(s: str) -> Optional[Intent]:
+    """The PR worker's chat status/about lane; also two missing switch orders.
+
+    "turn the pull request worker off", "stop it" and "start it" used to fall
+    to the model; they now reach the very same `settings_bool` lane as "turn
+    off the pull request worker", so OFF is instant and ON still raises its one
+    card through the setter.
+    """
+    text = " ".join(str(s or "").split())
+    if not re.search(r"\b(?:pull\s*request|pr)\s+worker\b", text):
+        return None
+    noun = r"(?:the\s+)?(?:pull\s*request|pr)\s+worker"
+    flip = re.fullmatch(
+        r"(?:turn|switch)\s+" + noun + r"\s+(on|off)"
+        + r"|(?:start|resume)\s+" + noun
+        + r"|(?:stop|pause)\s+" + noun, text)
+    if flip:
+        on = bool(re.match(r"(?:turn|switch)\b", text)
+                  and flip.group(1) == "on") or bool(
+                      re.match(r"(?:start|resume)\b", text))
+        return Intent("settings_bool", {"key": "pr_worker", "on": on})
+    # Switch/setup questions belong to the settings/feature lanes (and the
+    # settings lane runs before this one).  "Is it on?" is a setting state
+    # answer, so the bare on/off ending stays with that lane too.
+    if re.search(r"\b(?:turn|switch|enable|disable|set|setting|change)\b", text):
+        return None
+    if re.search(r"\b(?:on|off)\s*$", text):
+        return None
+    # A question naming ONE pull request is that pull request's read, not this
+    # worker-wide status answer.
+    if re.search(r"#\s*\d+|\b(?:pull\s*request|pr)\s+(?:number\s+)?\d+\b", text):
+        return None
+    if _PR_WORKER_ABOUT.fullmatch(text):
+        return Intent("pr_worker_status", {"shape": "about"})
+    if _PR_WORKER_STATUS.fullmatch(text):
+        return Intent("pr_worker_status", {"shape": "status"})
+    if re.search(r"\b(?:status|update|progress|report|doing|up\s+to|merged?|"
+                 r"fix(?:ed)?|found|pushed|needs?|waiting|working|running|busy|"
+                 r"finished|anything|what)\b", text):
+        return Intent("pr_worker_status", {"shape": "status"})
+    return None
 
 
 def _self_github(s: str) -> Optional[Intent]:
@@ -21745,6 +21833,10 @@ def _self_github(s: str) -> Optional[Intent]:
             and (s.startswith(("close ",))
                  or re.search(r"\b(?:you|jarvis)\b", s))):
         return Intent("github_self", {"shape": "close_pr"})
+    # The owner asked whether Atlas can undo a PR merge (2026-12-17). There is
+    # no such tool; answer that truth, never let the model imply otherwise.
+    if _GITHUB_UNDO_MERGE.search(s):
+        return Intent("github_self", {"shape": "undo_merge"})
     if (_GITHUB_ASK_LEAD.match(s) and _GITHUB_CHANGE_VERB.search(s)
             and (_GITHUB_THING.search(s) or "merge" in s)
             and not re.search(r"\b(?:token|account|connection|link)\b", s)):
@@ -37990,6 +38082,25 @@ def _github_tools_how_words() -> str:
     return start + " " + stop
 
 
+def _run_pr_worker_status(f: dict) -> Result:
+    """The PR worker's status, read from its own record on this PC.
+
+    Read-only and cardless; no model and no GitHub call.  The record is
+    `jarvis_pr_worker.status()` (the same one the route and Settings read).
+    """
+    try:
+        import jarvis_pr_worker as W
+        data = W.status()
+        text = W.status_words(data)
+        if str(f.get("shape") or "") == "about":
+            text = W.ABOUT_WORDS + "\n" + text
+        return Result(text, "pr_worker_status")
+    except Exception:                                    # noqa: BLE001
+        return Result("I could not read the pull request worker's record right "
+                      "now, so I cannot say where it stands. Nothing was changed.",
+                      "pr_worker_status")
+
+
 def _run_github_self(f: dict, peer=None, local=None) -> Result:
     """The GitHub questions the model used to invent answers to (2026-11-07).
 
@@ -38019,6 +38130,18 @@ def _run_github_self(f: dict, peer=None, local=None) -> Result:
               "neither app has a separate CI screen.", "github_self")
     if shape == "never":
         return Result(never + " " + state, "github_self")
+    if shape == "undo_merge":
+        return Result(
+            "No - a merge cannot be undone by Atlas. A merge is a merge commit, "
+            "the card says that before you approve it, and there is no "
+            "undo-merge tool or chat action. Undoing one means a new revert "
+            "change on GitHub, which is not something Atlas can do in one step "
+            "(a person can revert the pull request on GitHub). This is true for "
+            "a merge you approved and for one the pull request worker made. "
+            "What chat can do: turn the pull request worker on or off, show what "
+            "it is doing, what it merged and what needs you, show which pull "
+            "requests are ready to merge, read CI, and ask for a merge on its "
+            "own card. " + state, "github_self")
     if shape == "approve":
         # The one GitHub verb that is never available, with its own sentence
         # (2026-11-16): "approve that pull request" used to answer "Yes." as if
@@ -44406,6 +44529,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_connected(intent)
     if n == "github_self":
         return _run_github_self(f, peer=peer, local=local)
+    if n == "pr_worker_status":
+        return _run_pr_worker_status(f)
     # The owner's own GitHub READS, no model (2026-11-18): the read itself is a
     # fixed GET at the card-free `github_inspect` tier, and `_run_github_own_read`
     # says GitHub's own answer rather than letting the model paraphrase it.
@@ -45210,6 +45335,9 @@ _PLUGIN_INTENTS = frozenset({"plugin_list", "plugin_state", "plugin_about",
 #: code answers from its own state may be listed here.
 _PRIVATE_DETERMINISTIC_READS = frozenset({
     "repo_watch_list",
+    # The PR worker's status/about answer reads only this PC's own record
+    # (jarvis_pr_worker.status()), so a private chat gets the truth too.
+    "pr_worker_status",
     # The Notion/file answers are fixed local words, so a private chat gets
     # them from this PC too rather than handing them to a model that would
     # deny the import exists (the owner's phone finding, 2026-11-07).
@@ -45366,6 +45494,9 @@ READ_ONLY_INTENTS = frozenset({
     # "Repeat that" and "carry on" (2026-12-13, Atlas Live): both only read the
     # conversation the app sent and say part of the last answer again.
     "repeat_answer", "carry_on",
+    # The PR worker's status/about answer (2026-12-17): reads the local worker
+    # record and writes nothing, so it must not clear what "cancel that" undoes.
+    "pr_worker_status",
     # A "did you mean" question only asks; the picks are their own intents.
     "did_you_mean",
     # The preset advisor's question (2026-12-10): reads the task and the preset
@@ -50863,4 +50994,3 @@ def _run_chat_picture_save(messages) -> Result:
         return Result(U.CHAT_NOT_A_PICTURE, "chat_picture_save")
     _code, out = U.save_chat_picture(name, pics[0])
     return Result(str(out.get("said") or U.CHAT_NOT_A_PICTURE), "chat_picture_save")
-

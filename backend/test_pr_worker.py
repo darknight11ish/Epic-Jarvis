@@ -210,6 +210,41 @@ def t_verdict_words_in_order():
           W.verdict(pr(1, mergeable_state="blocked"), allg, c)[0] == "blocked")
 
 
+def t_a_cancelled_aggregate_from_its_shards_is_waiting():
+    """#2161, 2026-12-17: all four Windows shards were cancelled, so their
+    aggregate `backend-windows` run failed while no test failed. That is a
+    fresh-run wait, never a model fix on a commit with nothing wrong."""
+    name = GH.REQUIRED_CHECKS[3]                 # backend-windows
+    shards = [{"id": 100 + i, "name": f"{name}-shard ({i}/4)",
+               "status": "completed", "conclusion": "cancelled"}
+              for i in range(1, 5)]
+    got = W.required_checks(green_runs(1, fail=(name,)) + shards, [])
+    check("an aggregate failed only by cancelled shards is waiting",
+          got[name] == "waiting", got)
+    word, why = W.verdict(pr(1), got, cfg())
+    check("... so the verdict waits for a fresh run, not a fix",
+          word == "waiting" and name in why, (word, why))
+
+    one_real = [dict(shards[0], conclusion="failure"), shards[1], shards[2], shards[3]]
+    got = W.required_checks(green_runs(1, fail=(name,)) + one_real, [])
+    check("one really failed shard keeps the aggregate a failure",
+          got[name] == "failed", got)
+    all_green_shards = [dict(shards[0], conclusion="success"),
+                        dict(shards[1], conclusion="success"),
+                        dict(shards[2], conclusion="success"),
+                        dict(shards[3], conclusion="success")]
+    got = W.required_checks(green_runs(1, fail=(name,)) + all_green_shards, [])
+    check("an aggregate failure with every shard green is still a failure",
+          got[name] == "failed", got)
+    newer = [dict(shards[0], id=201, conclusion="success"),
+             dict(shards[1], id=202, conclusion="success"),
+             dict(shards[2], id=203, conclusion="success"),
+             dict(shards[3], id=204, conclusion="success")]
+    got = W.required_checks(green_runs(1, fail=(name,)) + shards + newer, [])
+    check("... and older cancelled shards do not hide newer green shards",
+          got[name] == "failed", got)
+
+
 def t_off_sends_nothing():
     fresh_state()
     gh = FakeGitHub([pr(1)])
@@ -285,6 +320,9 @@ def t_fix_tries_per_commit_then_needs_you():
     check("two tries on one commit, then no more", calls == [4, 4], str(calls))
     check("... and the third look says needs you",
           out["rows"][0]["word"] == "needs you" and "2 times" in out["rows"][0]["why"])
+    news = W.take_news()
+    check("... and files one needs-you inbox line",
+          any("#4 needs you" in n for n in news), str(news))
     gh.prs[4] = pr(4, head={"sha": sha(0xABC)})
     gh.runs[0xABC] = green_runs(0xABC, fail=(name,))
     W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=c,
@@ -497,6 +535,131 @@ def t_status_words():
                          "rows": [{"number": 7, "word": "needs you", "why": "a test"}]})
     check("on and working names the step, the counts and what needs the owner",
           "Fixing #4" in on and "2 merged" in on and "#7 needs you" in on)
+    merged = W.status_words({
+        "enabled": True, "running": False, "finished_at": 1797478381.0,
+        "counts": {"waiting": 2}, "merged_total": 2,
+        "last_merged": [{"number": 10, "title": "Fix X"},
+                        {"number": 11, "title": "Fix Y"}]})
+    check("it names what it has merged after the sweep that merged it",
+          "merged 2 pull request" in merged and "#10 Fix X" in merged, merged)
+    off_after = W.status_words({
+        "enabled": False, "merged_total": 1,
+        "last_merged": [{"number": 10, "title": "Fix X"}]})
+    check("... and being off still says what it merged before",
+          "off" in off_after and "merged 1 pull request" in off_after, off_after)
+
+
+def t_merged_history_survives_the_next_look():
+    """A merged PR is no longer in the open list, so counts.merged is gone by
+    the next sweep. The total and latest names must be carried in the record or
+    "what did it merge" can only ever answer the look that just ended."""
+    fresh_state()
+    gh = FakeGitHub([pr(1)])
+    first = W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=cfg(),
+                    merger=lambda *a, **k: {"ok": True},
+                    fixer=lambda *a, **k: {})
+    check("the first look merges #1", first["rows"][0]["word"] == "merged")
+    gh.prs.clear()
+    second = W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=cfg(),
+                     merger=lambda *a, **k: {"ok": True},
+                     fixer=lambda *a, **k: {})
+    data = W._load()
+    check("the next look has no open PRs", second["rows"] == [])
+    check("... but the merge history survived it",
+          data.get("merged_total") == 1
+          and data.get("last_merged", [{}])[0].get("number") == 1, data)
+    text = W.status_words(dict(data, enabled=True))
+    check("... and the chat words still name what was merged",
+          "merged 1 pull request" in text and "#1 PR 1" in text, text)
+    W.take_news()
+
+
+def t_status_phrase_is_wired_to_the_worker_record():
+    """The merged PR promised 'what is the pull request worker doing?' but no
+    chat lane called it (measured 2026-12-16: the model said it did not know
+    which PR was meant). This drives the real matcher and answerer."""
+    import jarvis_quick as Q
+    for phrase in ("what is the pull request worker doing?",
+                   "what has the pull request worker merged?",
+                   "pull request worker status",
+                   "what does the pull request worker need from me?",
+                   "how many pull requests has the pull request worker merged?"):
+        intent = Q.match(phrase)
+        check(f"{phrase!r} reaches the PR worker status lane",
+              intent is not None and intent.name == "pr_worker_status",
+              str(intent))
+    about = Q.match("what does the pull request worker do?")
+    check("the 'what does it do' question is the about shape",
+          about is not None and about.name == "pr_worker_status"
+          and about.f.get("shape") == "about", str(about))
+    switch = Q.match("turn on the pull request worker")
+    check("the turn-on phrase keeps its settings lane",
+          switch is not None and switch.name == "settings_bool", str(switch))
+    state = Q.match("is the pull request worker on?")
+    check("... and the is-it-on question keeps its setting-state lane",
+          state is not None and state.name == "feature_state_setting", str(state))
+    for phrase, on in (("turn the pull request worker off", False),
+                       ("stop the pull request worker", False),
+                       ("start the pull request worker", True)):
+        flip = Q.match(phrase)
+        check(f"{phrase!r} reaches the worker's own settings lane",
+              flip is not None and flip.name == "settings_bool"
+              and flip.f.get("key") == "pr_worker"
+              and flip.f.get("on") is on, str(flip))
+    target = Q.match("what did the pull request worker do with #2041?")
+    check("a question naming one PR is not answered with worker-wide status",
+          target is None or target.name != "pr_worker_status", str(target))
+
+    real = W.status
+    try:
+        W.status = lambda: {
+            "enabled": True, "running": False, "finished_at": 1797478381.0,
+            "counts": {"waiting": 8, "failing": 1},
+            "merged_total": 2,
+            "last_merged": [{"number": 2010, "title": "Fix the tray icon"}],
+            "rows": [{"number": 7, "word": "needs you", "why": "a test"}]}
+        out = Q.answer_turn({"messages": [{
+            "role": "user", "content": "what is the pull request worker doing?",
+            "provenance": "typed"}]})
+        reply = getattr(out, "reply", "") or ""
+        check("the real answer is the record, with merged names and needs-you",
+              "merged 2 pull request" in reply and "#2010" in reply
+              and "#7 needs you" in reply and "8 waiting" in reply, reply)
+        out = Q.answer_turn({"messages": [{
+            "role": "user", "content": "what does the pull request worker do?",
+            "provenance": "typed"}]})
+        reply = getattr(out, "reply", "") or ""
+        check("the about answer explains the worker and still reads its record",
+              "every open pull request" in reply and "merged 2 pull request" in reply,
+              reply)
+    finally:
+        W.status = real
+
+
+def t_undo_merge_question_gets_a_truthful_no_not_the_model():
+    """2026-12-17, the owner's question. A merge cannot be undone by Atlas and
+    no undo tool exists; the chat answer must say so in fixed words, for a
+    question or a command, and must never promise a revert action."""
+    import jarvis_quick as Q
+    for phrase in ("can you undo a merge?",
+                   "undo the last merge",
+                   "can atlas undo pr merges?",
+                   "revert that merge",
+                   "how do I undo a merge?",
+                   "can you undo the last pull request merge?"):
+        intent = Q.match(phrase)
+        check(f"{phrase!r} reaches the undo-merge answer",
+              intent is not None and intent.name == "github_self"
+              and intent.f.get("shape") == "undo_merge", str(intent))
+    out = Q.answer_turn({"messages": [{
+        "role": "user", "content": "can you undo a merge?",
+        "provenance": "typed"}]})
+    reply = getattr(out, "reply", "") or ""
+    check("the undo answer says a merge cannot be undone by Atlas",
+          "cannot be undone" in reply and "no undo-merge tool" in reply, reply)
+    check("... and names what chat CAN do instead of inventing a revert",
+          "turn the pull request worker on or off" in reply
+          and "what it merged" in reply, reply)
 
 
 # ==========================================================================
