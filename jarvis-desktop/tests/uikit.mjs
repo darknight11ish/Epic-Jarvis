@@ -2229,6 +2229,26 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             if (cmd === "brain_mood_set") l.mood.unshift({ day: today, value: args.value, words: args.words || "" });
             return { ok: true };
           }
+          // brain/life_log.rs trackers (2026-12-15). `window.__trackers` is
+          // undefined - a PC without the trackers routes yet - unless the
+          // scenario names it; ONE change at a time is recorded in its calls.
+          case "brain_trackers": {
+            const t = window.__trackers;
+            if (!t) return { available: false, why: "Your PC's Atlas does not show trackers here yet - update the backend on the PC. You can still use them in chat." };
+            return JSON.parse(JSON.stringify({ ok: true, trackers: t.trackers, hidden: t.hidden || undefined,
+              limits: { trackers: 30, name: 30, note: 300 } }));
+          }
+          case "brain_trackers_act": {
+            const t = window.__trackers;
+            t.calls.push({ cmd, ...args });
+            if (state.stale) throw new Error("the event stream is stale");
+            const c = args.change;
+            if (c.do === "delete") t.trackers = t.trackers.filter((x) => x.key !== c.name);
+            if (c.do === "remove") {
+              for (const x of t.trackers) x.recent = x.recent.filter((r) => r.id !== c.id);
+            }
+            return { ok: true, trackers: t.trackers };
+          }
           // brain/goals.rs (Goals). `window.__goals` is null - a PC without
           // this feature yet, which Rust answers {available: false} for -
           // unless the scenario names `goals: {goals}`. Accepting pushes its
@@ -4121,6 +4141,9 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
   // names `life: {habits, mood}`. Every call is recorded in `calls`.
   window.__life = life ? JSON.parse(JSON.stringify({
     habits: [], mood: [], calls: [], hidden: false, ...life })) : null;
+  // Trackers ride on the same scenario key: `life: {trackers: [...]}`.
+  window.__trackers = life && life.trackers ? JSON.parse(JSON.stringify({
+    trackers: life.trackers, calls: [], hidden: !!life.hidden })) : undefined;
   window.__retirement = retirement ? JSON.parse(JSON.stringify({ calls: [], form: null, script: [], delayMs: 0, ...retirement })) : null;
   window.__progress = progress ? JSON.parse(JSON.stringify({ calls: [], ...progress })) : null;
   window.__quiz = quiz ? JSON.parse(JSON.stringify({ calls: [], quiz: null, ...quiz })) : null;

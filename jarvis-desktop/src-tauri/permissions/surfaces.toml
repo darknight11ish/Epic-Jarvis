@@ -1519,7 +1519,7 @@ permissions = [
 # blanked while the private lists are hidden.
 [[set]]
 identifier = "brain-life-log"
-description = "Read the habit list and the mood log, add, tick, untick or stop a habit, and log or clear today's mood - no card, nothing learned, every change held on a stale link, the words hidden with the private lists."
+description = "Read the habit list, the mood log and the trackers, add, tick, untick or stop a habit, log or clear today's mood, and make one tracker change - no card, nothing learned, every change held on a stale link, the words hidden with the private lists."
 permissions = [
   "allow-brain-habits",
   "allow-brain-habit-days",
@@ -1530,6 +1530,8 @@ permissions = [
   "allow-brain-mood",
   "allow-brain-mood-set",
   "allow-brain-mood-clear",
+  "allow-brain-trackers",
+  "allow-brain-trackers-act",
 ]
 
 # The workout coach, step 1 (2026-12-12; brain/workout.rs, backend

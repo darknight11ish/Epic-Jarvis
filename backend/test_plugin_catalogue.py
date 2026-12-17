@@ -183,6 +183,9 @@ NO_PATCH = {
     # Atlas's trash bin (2026-12-13, jarvis_trash.py): GET/POST /api/trash from
     # its own install(), no patch, the same shape.
     "trash",
+    # The owner's trackers (2026-12-15, jarvis_trackers.py): GET/POST
+    # /api/trackers from its own install(), no patch, the same shape.
+    "trackers",
 }
 
 
