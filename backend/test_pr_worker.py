@@ -1,0 +1,523 @@
+"""test_pr_worker.py - the pull request worker (jarvis_pr_worker.py).
+
+No pytest, no network, no `gh`, no model. A fake `fetch` answers the GitHub
+reads from a table, the merge and the fix are injected, and the status file
+lives in a scratch folder.
+
+WHAT IS PROVEN HERE:
+  * every open pull request is read, page after page, with no cap (250 PRs);
+  * the verdict words, in their order: held, draft, blocked, conflict,
+    failing, running, ready, waiting;
+  * the newest check run of a name decides, and a commit status counts too;
+  * only a "ready" pull request is merged, pinned to the head it was read at;
+  * a failing pull request gets at most `fix_tries` fix tries per head
+    commit, then "needs you"; a new commit starts the count again;
+  * a fix that wants to change an existing test becomes "needs you";
+  * OFF sends nothing at all (the fake fetch is never called);
+  * the fix turn's gate: this PR's fix stages run, a test change, another PR,
+    a merge and anything else are refused, card-free reads run;
+  * the switch: OFF at once, ON is one card that only "approved" at tier
+    "ask" writes; a second ON waits on the same card;
+  * set_enabled writes `[pr_worker] enabled` and reads it back;
+  * tick: nothing when off, starts a sweep when due, files news as one note.
+"""
+
+import json
+import os
+import shutil
+import sys
+import tempfile
+import traceback
+from pathlib import Path
+from urllib.parse import urlparse, parse_qs
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+from _where import require_shipped  # noqa: E402
+
+require_shipped("jarvis_pr_worker.py", "jarvis_github.py")
+
+_BASE = Path(tempfile.gettempdir()) / "jarvis-pr-worker-suite"
+os.makedirs(_BASE, exist_ok=True)
+_WORK = Path(tempfile.mkdtemp(dir=str(_BASE), prefix="run-"))
+os.environ["JARVIS_PR_WORKER_DIR"] = str(_WORK / "state")
+
+import jarvis_github as GH  # noqa: E402
+import jarvis_pr_worker as W  # noqa: E402
+
+PASSED, FAILED, SKIPPED = [], [], []
+REPO = "darknight11ish/Epic-Jarvis"
+TOKEN = "ghp_" + "x" * 36
+
+
+def check(label, ok, detail=""):
+    if ok:
+        PASSED.append(label)
+        print(f"  ok   {label}")
+    else:
+        FAILED.append(label)
+        print(f"  FAIL {label} {detail}")
+
+
+def sha(n):
+    return f"{n:040x}"
+
+
+def pr(n, **kw):
+    doc = {"number": n, "title": f"PR {n}", "draft": False, "labels": [],
+           "base": {"ref": "main"}, "head": {"sha": sha(n)},
+           "mergeable_state": "clean"}
+    doc.update(kw)
+    return doc
+
+
+def green_runs(n, *, fail=(), running=()):
+    out = []
+    for i, name in enumerate(GH.REQUIRED_CHECKS, 1):
+        if name in running:
+            out.append({"id": i, "name": name, "status": "in_progress",
+                        "conclusion": None})
+        else:
+            out.append({"id": i, "name": name, "status": "completed",
+                        "conclusion": "failure" if name in fail else "success"})
+    return out
+
+
+class FakeGitHub:
+    """Answers the worker's GET paths from tables; counts every call."""
+
+    def __init__(self, prs, runs=None):
+        self.prs = {int(p["number"]): p for p in prs}
+        self.runs = runs or {}
+        self.calls = []
+
+    def __call__(self, method, url, *, headers=None, body=None, timeout=None):
+        self.calls.append((method, url))
+        u = urlparse(url)
+        path = u.path
+        q = parse_qs(u.query)
+        base = f"/repos/{REPO}"
+        if method != "GET":
+            return 405, "{}"
+        if path == f"{base}/pulls":
+            per = int(q.get("per_page", ["30"])[0])
+            page = int(q.get("page", ["1"])[0])
+            ordered = [self.prs[k] for k in sorted(self.prs)]
+            return 200, json.dumps(ordered[(page - 1) * per: page * per])
+        if path.startswith(f"{base}/pulls/"):
+            n = int(path.rsplit("/", 1)[1])
+            return (200, json.dumps(self.prs[n])) if n in self.prs else (404, "{}")
+        if path.endswith("/check-runs"):
+            s = path.split("/commits/")[1].split("/")[0]
+            n = int(s, 16)
+            return 200, json.dumps({"check_runs": self.runs.get(n, green_runs(n))})
+        if path.endswith("/status"):
+            return 200, json.dumps({"state": "success", "statuses": []})
+        return 404, "{}"
+
+
+def cfg(**kw):
+    c = dict(W.DEFAULTS)
+    c["enabled"] = True
+    c.update(kw)
+    return c
+
+
+def fresh_state():
+    shutil.rmtree(_WORK / "state", ignore_errors=True)
+    W.take_news()
+
+
+# ==========================================================================
+
+def t_reads_every_page_with_no_cap():
+    fresh_state()
+    gh = FakeGitHub([pr(n) for n in range(1, 251)])
+    got, err = W.list_open_prs(REPO, fetch=gh, token=TOKEN)
+    check("250 open pull requests are all read", len(got) == 250 and not err,
+          f"{len(got)} {err}")
+    pages = [c for c in gh.calls if "/pulls?" in c[1]]
+    check("... across pages of PER_PAGE until a short page",
+          len(pages) == 250 // W.PER_PAGE + 1, str(len(pages)))
+    gh2 = FakeGitHub([pr(n) for n in range(1, W.PER_PAGE + 1)])
+    got2, _ = W.list_open_prs(REPO, fetch=gh2, token=TOKEN)
+    check("an exactly full last page asks once more and stops on the empty one",
+          len(got2) == W.PER_PAGE
+          and len([c for c in gh2.calls if "/pulls?" in c[1]]) == 2)
+
+
+def t_required_checks_newest_run_and_statuses():
+    name = GH.REQUIRED_CHECKS[0]
+    runs = [{"id": 1, "name": name, "status": "completed", "conclusion": "failure"},
+            {"id": 9, "name": name, "status": "completed", "conclusion": "success"}]
+    got = W.required_checks(runs, [])
+    check("the newest run of a name decides (a passing re-run replaces a failure)",
+          got[name] == "passed")
+    check("a required check with no run and no status is missing",
+          all(got[n] == "missing" for n in GH.REQUIRED_CHECKS[1:]))
+    other = GH.REQUIRED_CHECKS[1]
+    got = W.required_checks([], [{"context": other, "state": "success"},
+                                 {"context": name, "state": "pending"}])
+    check("a commit status counts: success passes, pending runs",
+          got[other] == "passed" and got[name] == "running")
+    got = W.required_checks(green_runs(1, fail=(name,)), [])
+    check("a failed conclusion reads failed", got[name] == "failed")
+    skipped = [{"id": 1, "name": name, "status": "completed", "conclusion": "skipped"}]
+    check("a skipped check counts as passed",
+          W.required_checks(skipped, [])[name] == "passed")
+    cancelled = [{"id": 1, "name": name, "status": "completed",
+                  "conclusion": "cancelled"}]
+    check("a cancelled check is waiting for a fresh run, never a test failure",
+          W.required_checks(cancelled, [])[name] == "waiting")
+
+
+def t_verdict_words_in_order():
+    allg = {n: "passed" for n in GH.REQUIRED_CHECKS}
+    c = cfg()
+    check("all green and clean is ready", W.verdict(pr(1), allg, c)[0] == "ready")
+    check("an 'unstable' or 'behind' state is still ready",
+          W.verdict(pr(1, mergeable_state="unstable"), allg, c)[0] == "ready"
+          and W.verdict(pr(1, mergeable_state="behind"), allg, c)[0] == "ready")
+    check("a hold label wins over everything",
+          W.verdict(pr(1, labels=[{"name": "Do Not Merge"}], draft=True), allg, c)[0]
+          == "held")
+    check("a number in the hold list is held",
+          W.verdict(pr(7), allg, cfg(hold=["7"]))[0] == "held")
+    check("a draft is left alone", W.verdict(pr(1, draft=True), allg, c)[0] == "draft")
+    check("... unless drafts are included",
+          W.verdict(pr(1, draft=True), allg, cfg(include_drafts=True))[0] == "ready")
+    check("a PR into another branch is blocked",
+          W.verdict(pr(1, base={"ref": "dev"}), allg, c)[0] == "blocked")
+    check("a conflicting branch is conflict",
+          W.verdict(pr(1, mergeable_state="dirty"), allg, c)[0] == "conflict")
+    one_fail = dict(allg, **{GH.REQUIRED_CHECKS[2]: "failed"})
+    w, why = W.verdict(pr(1), one_fail, c)
+    check("a failed required check is failing, and names it",
+          w == "failing" and GH.REQUIRED_CHECKS[2] in why)
+    one_run = dict(allg, **{GH.REQUIRED_CHECKS[3]: "running"})
+    check("a running check is running", W.verdict(pr(1), one_run, c)[0] == "running")
+    one_missing = dict(allg, **{GH.REQUIRED_CHECKS[3]: "missing"})
+    check("a missing check is running (it has not started)",
+          W.verdict(pr(1), one_missing, c)[0] == "running")
+    one_cancelled = dict(allg, **{GH.REQUIRED_CHECKS[3]: "waiting"})
+    word, why = W.verdict(pr(1), one_cancelled, c)
+    check("a cancelled check is waiting, not sent for a model fix",
+          word == "waiting" and "cancelled" in why, (word, why))
+    check("GitHub not done working out mergeability is waiting",
+          W.verdict(pr(1, mergeable_state="unknown"), allg, c)[0] == "waiting")
+    check("a blocked state (a review rule) is blocked, never ready",
+          W.verdict(pr(1, mergeable_state="blocked"), allg, c)[0] == "blocked")
+
+
+def t_off_sends_nothing():
+    fresh_state()
+    gh = FakeGitHub([pr(1)])
+    out = W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=cfg(enabled=False),
+                  merger=lambda *a, **k: {"ok": True},
+                  fixer=lambda *a, **k: {})
+    check("OFF skips the sweep", out.get("skipped") == "off")
+    check("... and never calls GitHub", gh.calls == [])
+    check("... and writes no record", not W.status_path().exists())
+
+
+def t_sweep_merges_ready_only_and_fixes_failing():
+    fresh_state()
+    fail_name = GH.REQUIRED_CHECKS[0]
+    prs = [pr(1), pr(2, draft=True), pr(3, mergeable_state="dirty"),
+           pr(4), pr(5, labels=[{"name": "hold"}]), pr(6)]
+    gh = FakeGitHub(prs, runs={4: green_runs(4, fail=(fail_name,)),
+                               6: green_runs(6, running=(fail_name,))})
+    merged, fixed = [], []
+
+    def merger(repo, doc, fetch=None):
+        merged.append((doc["number"], doc["head"]["sha"]))
+        return {"ok": True}
+
+    def fixer(repo, doc, failing):
+        fixed.append((doc["number"], list(failing)))
+        return {"answer": "pushed a fix", "notes": []}
+
+    out = W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=cfg(), merger=merger,
+                  fixer=fixer, now=lambda: 1000.0)
+    words = {r["number"]: r["word"] for r in out["rows"]}
+    check("only the green, clean PR is merged", merged == [(1, sha(1))], str(merged))
+    check("... pinned to the head sha that was read", merged and merged[0][1] == sha(1))
+    check("only the failing PR gets a fix, naming the failed check",
+          fixed == [(4, [fail_name])], str(fixed))
+    check("the words: merged, draft, conflict, fix tried, held, running",
+          words == {1: "merged", 2: "draft", 3: "conflict", 4: "fix tried",
+                    5: "held", 6: "running"}, str(words))
+    check("no merge or other write went through fetch",
+          all(m == "GET" for m, _u in gh.calls))
+    rec = json.loads(W.status_path().read_text(encoding="utf-8"))
+    check("the record is saved with counts and the next look",
+          rec["counts"].get("merged") == 1 and rec["running"] is False
+          and rec["next_at"] == 1000.0 + 60 * W.DEFAULTS["interval_minutes"])
+    check("the record never carries the raw pull request document",
+          all("doc" not in r for r in rec["rows"]))
+    news = W.take_news()
+    check("the merge is news", any("Merged #1" in n for n in news), str(news))
+
+
+def t_refused_merge_is_blocked_not_merged():
+    fresh_state()
+    gh = FakeGitHub([pr(1)])
+    out = W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=cfg(),
+                  merger=lambda *a, **k: {"ok": False, "error": "head moved"},
+                  fixer=lambda *a, **k: {})
+    row = out["rows"][0]
+    check("a refused merge reads blocked with GitHub's reason",
+          row["word"] == "blocked" and "head moved" in row["why"])
+    check("... and is not news", W.take_news() == [])
+
+
+def t_fix_tries_per_commit_then_needs_you():
+    fresh_state()
+    name = GH.REQUIRED_CHECKS[1]
+    gh = FakeGitHub([pr(4)], runs={4: green_runs(4, fail=(name,))})
+    calls = []
+    fixer = lambda repo, doc, failing: calls.append(doc["number"]) or {"answer": "no luck"}
+    c = cfg(fix_tries=2)
+    for _ in range(3):
+        out = W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=c,
+                      merger=lambda *a, **k: {"ok": True}, fixer=fixer)
+    check("two tries on one commit, then no more", calls == [4, 4], str(calls))
+    check("... and the third look says needs you",
+          out["rows"][0]["word"] == "needs you" and "2 times" in out["rows"][0]["why"])
+    gh.prs[4] = pr(4, head={"sha": sha(0xABC)})
+    gh.runs[0xABC] = green_runs(0xABC, fail=(name,))
+    W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=c,
+            merger=lambda *a, **k: {"ok": True}, fixer=fixer)
+    check("a new head commit starts the count again", calls == [4, 4, 4], str(calls))
+
+
+def t_test_change_becomes_needs_you():
+    fresh_state()
+    name = GH.REQUIRED_CHECKS[1]
+    gh = FakeGitHub([pr(4)], runs={4: green_runs(4, fail=(name,))})
+    out = W.sweep(repo=REPO, fetch=gh, token=TOKEN, cfg=cfg(),
+                  merger=lambda *a, **k: {"ok": True},
+                  fixer=lambda *a, **k: {"notes": ["wants to change a test that already exists"]})
+    row = out["rows"][0]
+    check("a fix that needs an existing test changed reads needs you",
+          row["word"] == "needs you" and "test that already exists" in row["why"])
+    check("... and tells the owner", any("needs you" in n for n in W.take_news()))
+
+
+def t_no_token_reads_nothing():
+    fresh_state()
+    gh = FakeGitHub([pr(1)])
+    out = W.sweep(repo=REPO, fetch=gh, token="", cfg=cfg(),
+                  merger=lambda *a, **k: {"ok": True}, fixer=lambda *a, **k: {})
+    check("with no token the sweep stops and says so",
+          out["ok"] is False and "token" in out["error"] and gh.calls == [])
+
+
+def t_worker_gate():
+    notes = []
+    tiers = {"github_ci_status": "auto"}
+    gate = W.worker_gate(REPO, 4, notes, tier_of=lambda a: tiers.get(a, "ask"))
+    here = f"fix {REPO} #4"
+    v = gate("github_fix_and_push", {"repo": REPO, "number": 4}, here)
+    check("this PR's fix stage runs on the switch's yes",
+          v.allowed is True and v.standing_grant is True)
+    v = gate(GH.ACTION_FIX_WRITE, {"repo": REPO, "number": 4, "path": "a.py"}, here)
+    check("this PR's file write runs", v.allowed is True)
+    v = gate("github_fix_and_push", {"repo": REPO, "number": 41}, f"fix {REPO} #41")
+    check("another pull request (#41, not #4) is refused", v.allowed is False)
+    v = gate("github_fix_and_push", {"repo": "someone/else", "number": 4}, "fix #4")
+    check("another repository is refused", v.allowed is False)
+    v = gate(GH.ACTION_FIX_WRITE, {"repo": REPO, "number": 4},
+             here + "\n" + GH.TEST_CHANGE_WORDS)
+    check("a change to an existing test is refused and noted",
+          v.allowed is False and notes == ["wants to change a test that already exists"])
+    check("a merge is refused", gate("github_merge_pr", {"repo": REPO}, here).allowed is False)
+    check("a comment is refused",
+          gate("github_comment", {"repo": REPO, "number": 4}, here).allowed is False)
+    v = gate("github_ci_status", {"repo": REPO}, here)
+    check("a card-free read runs, and is not a standing grant",
+          v.allowed is True and v.standing_grant is False)
+    check("no merge tool is offered to the fix turn",
+          not any("merge" in t for t in W.FIX_TOOLS))
+
+
+def t_fix_with_model_passes_the_gate():
+    seen = {}
+
+    def turn(messages, gate_check):
+        seen["prompt"] = messages[0]["content"]
+        seen["gate"] = gate_check
+        gate_check(GH.ACTION_FIX_WRITE, {"repo": REPO}, f"{REPO} #9 " + GH.TEST_CHANGE_WORDS)
+        return {"answer": "stopped", "tools_ran": ["github_pr_read"]}
+
+    out = W.fix_with_model(REPO, pr(9), ["rust"], turn=turn)
+    check("the prompt names the repo, the PR and the failing check",
+          REPO in seen["prompt"] and "#9" in seen["prompt"] and "rust" in seen["prompt"])
+    check("the gate's note comes back with the answer",
+          out["notes"] == ["wants to change a test that already exists"]
+          and out["answer"] == "stopped")
+
+    def boom(messages, gate_check):
+        raise RuntimeError("model gone")
+    out = W.fix_with_model(REPO, pr(9), [], turn=boom)
+    check("a crashed model turn is a note, not a crash",
+          any("RuntimeError" in n for n in out["notes"]))
+
+
+class V:
+    def __init__(self, allowed, tier, outcome):
+        self.allowed, self.tier, self.outcome = allowed, tier, outcome
+
+
+def _reset_switch():
+    with W._SWITCH_LOCK:
+        W._PENDING.clear()
+        W._WITHDRAWN.clear()
+        W._LAST.clear()
+
+
+def t_switch_off_at_once_on_by_one_card():
+    _reset_switch()
+    real_enabled = W.enabled
+    W.enabled = lambda: False
+    try:
+        applied = []
+        apply = lambda on: applied.append(on) or {"ok": True, "enabled": on}
+        code, body = W.request_enabled(False, apply=apply, gate=None,
+                                       tier_of=lambda a: "ask", spawn=lambda f: None)
+        check("OFF writes at once, with no card", code == 200 and applied == [False]
+              and body["enabled"] is False)
+        spawned = []
+        code, body = W.request_enabled(True, apply=apply,
+                                       gate=lambda a, d, p: V(True, "ask", "approved"),
+                                       tier_of=lambda a: "ask", spawn=spawned.append)
+        check("ON raises one card and writes nothing yet",
+              code == 202 and body["waiting"] is True and applied == [False]
+              and len(spawned) == 1)
+        code2, _ = W.request_enabled(True, apply=apply, gate=None,
+                                     tier_of=lambda a: "ask", spawn=spawned.append)
+        check("a second ON waits on the same card", code2 == 202 and len(spawned) == 1)
+        spawned[0]()
+        check("an approved card at tier 'ask' writes ON",
+              applied == [False, True] and W.switch_state()["waiting"] is False)
+
+        _reset_switch()
+        applied.clear()
+        spawned.clear()
+        W.request_enabled(True, apply=apply, gate=lambda a, d, p: V(True, "auto", "auto"),
+                          tier_of=lambda a: "ask", spawn=spawned.append)
+        spawned[0]()
+        check("an automatic yes (tier not 'ask') never turns it on", applied == [])
+        _reset_switch()
+        spawned.clear()
+        W.request_enabled(True, apply=apply,
+                          gate=lambda a, d, p: V(False, "ask", "denied"),
+                          tier_of=lambda a: "ask", spawn=spawned.append)
+        spawned[0]()
+        check("a denied card leaves it off", applied == [])
+        _reset_switch()
+        code, body = W.request_enabled(True, apply=apply, gate=None,
+                                       tier_of=lambda a: "auto", spawn=spawned.append)
+        check("a settings file that makes the switch automatic is refused",
+              code == 503 and "ask" in body["error"])
+        _reset_switch()
+        spawned.clear()
+        W.request_enabled(True, apply=apply,
+                          gate=lambda a, d, p: V(True, "ask", "approved"),
+                          tier_of=lambda a: "ask", spawn=spawned.append)
+        W.request_enabled(False, apply=apply, gate=None, tier_of=lambda a: "ask",
+                          spawn=lambda f: None)
+        applied.clear()
+        spawned[0]()
+        check("OFF while the card waits withdraws it: a late yes writes nothing",
+              applied == [])
+        code, _ = W.request_enabled("yes", apply=apply)
+        check("a non-true/false value is refused", code == 400)
+    finally:
+        W.enabled = real_enabled
+        _reset_switch()
+
+
+def t_set_enabled_writes_and_reads_back():
+    p = _WORK / "jarvis-framework.toml"
+    p.write_bytes(b"\xef\xbb\xbf[general]\nname = \"x\"\n\n[pr_worker]\nenabled = false\n"
+                  b"interval_minutes = 20\n")
+    out = W.set_enabled(True, path=p)
+    raw = p.read_bytes()
+    check("set_enabled writes true and reads it back", out == {"ok": True, "enabled": True}
+          and b"enabled = true" in raw)
+    check("... keeping the byte order mark and the other lines",
+          raw.startswith(b"\xef\xbb\xbf") and b"interval_minutes = 20" in raw
+          and b'name = "x"' in raw)
+    q = _WORK / "no-section.toml"
+    q.write_text("[general]\nname = \"x\"\n", encoding="utf-8")
+    W.set_enabled(True, path=q)
+    check("a file with no [pr_worker] section gets one",
+          "[pr_worker]" in q.read_text(encoding="utf-8"))
+    try:
+        W.set_enabled(True, path=_WORK / "missing.toml")
+        check("a missing settings file is refused", False)
+    except W.SwitchRefused:
+        check("a missing settings file is refused", True)
+
+
+def t_tick():
+    fresh_state()
+    real_enabled = W.enabled
+    try:
+        started = []
+        W.enabled = lambda: False
+        check("OFF: the tick does nothing",
+              W.tick(start=lambda: started.append(1)) is None and started == [])
+        W.enabled = lambda: True
+        W.tick(start=lambda: started.append(1), now=lambda: 5.0)
+        check("ON with no record yet: a sweep starts", started == [1])
+        W._save({"next_at": 100.0})
+        W.tick(start=lambda: started.append(1), now=lambda: 50.0)
+        check("ON before the next look is due: nothing starts", started == [1])
+        W.tick(start=lambda: started.append(1), now=lambda: 150.0)
+        check("ON once it is due: a sweep starts", started == [1, 1])
+        for i in range(10):
+            W._news(f"Merged #{i}")
+        note = W.tick(start=lambda: None, now=lambda: 50.0)
+        check("news is filed as one inbox note",
+              note and note["level"] == "note" and "Merged #0" in note["message"]
+              and "and 2 more" in note["message"])
+        check("... and is taken once", W.tick(start=lambda: None, now=lambda: 50.0) is None)
+    finally:
+        W.enabled = real_enabled
+
+
+def t_status_words():
+    off = W.status_words({"enabled": False})
+    check("off says how to turn it on", "off" in off and "turn on" in off)
+    on = W.status_words({"enabled": True, "running": True, "now": "Fixing #4 (1 of 2)",
+                         "counts": {"merged": 2, "running": 3},
+                         "rows": [{"number": 7, "word": "needs you", "why": "a test"}]})
+    check("on and working names the step, the counts and what needs the owner",
+          "Fixing #4" in on and "2 merged" in on and "#7 needs you" in on)
+
+
+# ==========================================================================
+
+def main() -> int:
+    tests = [(n, f) for n, f in list(globals().items())
+             if n.startswith("t_") and callable(f)]
+    for name, fn in tests:
+        print(f"--- {name} ---")
+        try:
+            fn()
+        except Exception as exc:                    # pragma: no cover
+            traceback.print_exc()
+            check(f"{name} ran without crashing", False, repr(exc))
+    print(f"\n{len(PASSED)} passed, {len(SKIPPED)} skipped, {len(FAILED)} failed")
+    print(f"      ({len(tests)} t_ function(s) were found by name and run)")
+    if FAILED:
+        print("failed: " + "; ".join(FAILED))
+    shutil.rmtree(_WORK, ignore_errors=True)
+    return 1 if FAILED else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -19699,6 +19699,7 @@ CHANGE_BY_ASKING = frozenset({
     "big_model_deep_questions",
     "price_radar",  # 2026-11-27: its switch exists; OFF instant, ON its one card
     "product_check",  # 2026-12-03: its switch exists; OFF instant, ON its one card
+    "pr_worker",  # 2026-12-15: OFF instant, ON its one pr_worker_enable card; reads back
     # 2026-12-11 (settings-by-chat audit): the same shape, each reads back.
     "vault_organizer", "timeline_chats", "timeline_habits", "timeline_mood",
     # Smart memory (2026-12-13): instant either way, no card

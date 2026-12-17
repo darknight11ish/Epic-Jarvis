@@ -189,6 +189,10 @@ JOBS_TICK = "jobs"
 #: files nothing.
 MAINTENANCE_TICK = "sqlite-maintenance"
 
+#: The name the pull request worker's tick registers under (2026-12-15). It
+#: does nothing while `[pr_worker] enabled` is off.
+PR_WORKER_TICK = "pr-worker"
+
 #: How long after build_from_config() the pump may still be missing. The HUD
 #: builds and starts this engine at jarvis_hud.py:6027-6028 and constructs the
 #: pump around thirty lines later (:6064), and `Engine.start()` beats once
@@ -275,6 +279,17 @@ def jobs_tick() -> None:
         pass
     import jarvis_jobs
     jarvis_jobs.tick()
+
+
+def pr_worker_tick():
+    """The pull request worker's beat (jarvis_pr_worker.py). Off: nothing.
+    On: starts a sweep in its own thread when one is due, and files the news
+    since the last beat as one note. Never raises."""
+    try:
+        import jarvis_pr_worker
+        return jarvis_pr_worker.tick()
+    except Exception:                                    # noqa: BLE001
+        return None
 
 
 def sqlite_maintenance() -> None:
@@ -579,6 +594,10 @@ class Engine:
             if any(name == MAINTENANCE_TICK for name, _ in self.checks):
                 return
         self.register(MAINTENANCE_TICK, sqlite_maintenance)
+        with self._lock:
+            if any(name == PR_WORKER_TICK for name, _ in self.checks):
+                return
+        self.register(PR_WORKER_TICK, pr_worker_tick)
         # The checks between briefings (2026-12-13): work on the same beat, so
         # registered here too. It reads its own switch on every beat, so it is
         # registered whether or not the switch is on.

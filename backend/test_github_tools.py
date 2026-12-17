@@ -4170,7 +4170,7 @@ def t_ci_status_reads_five_runs_and_refuses_a_cut():
 
     class _Opener:
         def open(self, _req, timeout=None):
-            return _Overlong(b"not json " + b" " * (GH.MAX_BYTES + 64))
+            return _Overlong(b"not json " + b" " * (GH.MAX_READ_BYTES + 64))
 
     real_build = GH.urllib.request.build_opener
     GH.urllib.request.build_opener = lambda *_a, **_k: _Opener()
@@ -4188,9 +4188,10 @@ def t_ci_status_reads_five_runs_and_refuses_a_cut():
           and "will not guess" in text, out)
     check("... and it never says GitHub answered nothing",
           "answered without saying anything about CI" not in text, out)
-    check("the 200 KB cap and the five-run page are unchanged",
-          GH.MAX_BYTES == 200_000 and GH.CI_PER_PAGE == 5,
-          (GH.MAX_BYTES, GH.CI_PER_PAGE))
+    check("the 8 MiB read cap, 200 KB answer cap and five-run page are set",
+          GH.MAX_READ_BYTES == 8 * 1024 * 1024 and GH.MAX_BYTES == 200_000
+          and GH.CI_PER_PAGE == 5,
+          (GH.MAX_READ_BYTES, GH.MAX_BYTES, GH.CI_PER_PAGE))
 
 
 def t_list_takes_a_state_filter_and_reads_issues():
@@ -4379,7 +4380,7 @@ def t_pr_detail_never_reports_zero_files_for_a_cut_page():
     the count comes from the pull request itself, the page is retried smaller,
     and the real list AND the real diff still reach the model.
     """
-    cut = GH._capped_text(b"[" + b"x" * (GH.MAX_BYTES + 1))
+    cut = GH._capped_text(b"[" + b"x" * (GH.MAX_READ_BYTES + 1))
     check("the fixture really is a cut answer, not a typed marker",
           cut.endswith(GH.CUT_MARKER) and "x" in cut, cut[-60:])
     ten = [_changed_file(f"src/file{i}.py",
