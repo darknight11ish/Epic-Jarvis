@@ -236,6 +236,13 @@ def t_a_cancelled_aggregate_from_its_shards_is_waiting():
     got = W.required_checks(green_runs(1, fail=(name,)) + all_green_shards, [])
     check("an aggregate failure with every shard green is still a failure",
           got[name] == "failed", got)
+    newer = [dict(shards[0], id=201, conclusion="success"),
+             dict(shards[1], id=202, conclusion="success"),
+             dict(shards[2], id=203, conclusion="success"),
+             dict(shards[3], id=204, conclusion="success")]
+    got = W.required_checks(green_runs(1, fail=(name,)) + shards + newer, [])
+    check("... and older cancelled shards do not hide newer green shards",
+          got[name] == "failed", got)
 
 
 def t_off_sends_nothing():

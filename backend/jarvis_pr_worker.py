@@ -503,8 +503,15 @@ def _aggregate_run_was_only_cancelled(name: str, runs: list) -> bool:
     aggregate failed for some other reason without any shard is too.
     """
     prefix = name + "-shard"
-    shards = [r for r in (runs or ())
-              if str(r.get("name") or "").startswith(prefix)]
+    newest: dict = {}
+    for run in runs or ():
+        run_name = str(run.get("name") or "")
+        if not run_name.startswith(prefix):
+            continue
+        if (run_name not in newest
+                or int(run.get("id") or 0) > int(newest[run_name].get("id") or 0)):
+            newest[run_name] = run
+    shards = list(newest.values())
     if not shards:
         return False
     conclusions = [str(r.get("conclusion") or "").lower() for r in shards]
