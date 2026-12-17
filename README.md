@@ -193,6 +193,8 @@ If a model is missing, setup prints the download line: run it, then run setup ag
 
 Press `Alt+Space`, type `hello` and press Enter. An answer means the whole chain works. Try *"what can you do?"* next, or ask for a reminder to meet your first approval card.
 
+- **[Roadmap](docs/roadmap/README.md)**: every idea and piece of work in progress, by status.
+
 ### 3. Pair your phone (optional)
 
 1. Install **Tailscale** (or **NordVPN Meshnet**) on the PC and the phone, signed in to the same account.

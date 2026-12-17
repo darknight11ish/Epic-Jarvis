@@ -1434,6 +1434,9 @@ HARD_LIMITS = frozenset({
     # A locked view copy (jarvis_view_copy.py, 2026-12-26): ONE card per copy, listing every item. The
     # module refuses any other tier, so the page never offers to loosen it.
     "make_view_copy",
+    # The roadmap (jarvis_roadmap.py, 2026-12-16): ONE card before anything is pushed to the
+    # public repository; the module refuses any tier but a person's yes.
+    "roadmap_push",
     # Locking or unlocking a private file (jarvis_lock_card.py, 2026-12-11): ONE card per change;
     # locking is stricter, but unlocking is looser and both ride the one action, so never loosened.
     "lock_private_file",
@@ -1668,7 +1671,9 @@ GROUPS = (
                             # Atlas's trash bin (jarvis_trash.py, 2026-12-13): deleting
                             # things in it for good, and a shorter keep time - one card
                             # each, never loosened (HARD_LIMITS).
-                            "trash_delete_for_good", "trash_keep_shorter"]),
+                            "trash_delete_for_good", "trash_keep_shorter",
+                            # The roadmap (2026-12-16): pushing a change to it.
+                            "roadmap_push"]),
     ("Timers and reminders", ["fixed:timers", "todo_add", "fixed:repeats", "fixed:goals",
                               "referee_tick", "schedule_repeat",
                               # reminder-actions.patch (2026-10-27): a reminder

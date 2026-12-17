@@ -582,6 +582,7 @@ SUBSYSTEMS = (
             "jarvis_job_prefill",
             "jarvis_recent_changes", "jarvis_changelog", "jarvis_atlas_facts", "jarvis_homework",
             "jarvis_self_catalogue", "jarvis_self_catalogue_data",
+            "jarvis_roadmap",
         ),
         "paths": ("VERSION",),
         "key_modules": ("jarvis_self_portrait", "jarvis_self_code",

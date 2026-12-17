@@ -3377,7 +3377,38 @@ MISSING_ROUTES = Repair(
     why="the About-you card, 'bring it up again' and test drafts answer 404",
 )
 
-REPAIRS = {r.name: r for r in (MISSING_ROUTES, CALENDAR_WRITE_RISK, CALENDAR_WRITE_NO_RULE, CALENDAR_WRITE_TOOL_ACTION,
+#: The roadmap (jarvis_roadmap.py, 2026-12-16): one card, `roadmap_push`. A
+#: live install predates the rows the published base carries at its end.
+ROADMAP_PUSH_RISK = Repair(
+    name="roadmap-push-risk",
+    filename="jarvis_gate.py",
+    probes=('"roadmap_push": ("yes", "leaves",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-16): the roadmap.\n"
+        "    # Copied from jarvis-backend/jarvis_gate.py byte for byte.\n"
+        '    "roadmap_push": ("yes", "leaves", "commits the roadmap change named on the card (the words, links and files) and pushes it to the branch roadmap/from-atlas of the repository on GitHub, which is public; it never touches main, and saying no changes nothing"),\n'
+    ),
+    why="without this row the roadmap card is recorded as an unclassified action",
+)
+
+ROADMAP_PUSH_NO_RULE = Repair(
+    name="roadmap-push-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"roadmap_push",  # jarvis_roadmap.py acts only on this card',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-16): the roadmap.\n"
+        '    "roadmap_push",  # jarvis_roadmap.py acts only on this card: a denial answers that one change (2026-12-16)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing "
+        "rule that stops Atlas ever offering this again",
+)
+
+
+REPAIRS = {r.name: r for r in (ROADMAP_PUSH_RISK, ROADMAP_PUSH_NO_RULE, MISSING_ROUTES, CALENDAR_WRITE_RISK, CALENDAR_WRITE_NO_RULE, CALENDAR_WRITE_TOOL_ACTION,
                               VIEW_COPY_RISK, VIEW_COPY_NO_RULE, FILE_CLEANUP_RISK, FILE_CLEANUP_NO_RULE, STORY_LOOK_RISK, STORY_LOOK_TOOL_ACTION, STORY_ADD_RISK, STORY_ADD_NO_RULE, STORY_ADD_TOOL_ACTION,
                               DOCKER_AUTOSTART_RISK, DOCKER_AUTOSTART_NO_RULE, SUGGESTIONS_RISK, SUGGESTIONS_NO_RULE, OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, MODEL_MOVE_RISK, MODEL_MOVE_NO_RULE, SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, HELPERS_CLOUD_RISK, HELPERS_CLOUD_NO_RULE, HELPERS_WEB_RISK, HELPERS_WEB_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, BEDTIME_RISK, BEDTIME_NO_RULE, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,

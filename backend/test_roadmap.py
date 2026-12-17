@@ -1,0 +1,202 @@
+"""jarvis_roadmap.py: the parser, the chat phrases, and the write-back card."""
+import base64
+import os
+import subprocess
+import sys
+import tempfile
+import types
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import _where  # noqa: F401,E402  - the backend under test, like every suite
+
+# A private settings folder, and no real chat store or schedule.
+os.environ.setdefault("JARVIS_CONFIG_DIR", tempfile.mkdtemp(prefix="jarvis-roadmap-test-cfg-"))
+
+import jarvis_roadmap as R  # noqa: E402
+import jarvis_quick as Q  # noqa: E402
+
+FAILS = []
+
+
+def check(name, ok, detail=""):
+    print(("ok   " if ok else "FAIL ") + name + ("" if ok else "  " + str(detail)))
+    if not ok:
+        FAILS.append(name)
+
+
+def git(cwd, *args):
+    return subprocess.run(["git", "-C", str(cwd), *args], check=True, capture_output=True,
+                          text=True).stdout.strip()
+
+
+ENTRY = """---
+title: Price tracking
+status: in-progress
+area: shopping
+aliases: price watch
+updated: 2026-12-16
+---
+
+# Price tracking
+
+## What Mark asked
+
+Follow one price.
+
+## Where it stands
+
+Built.
+
+## Open decisions
+
+- Which shops?
+
+## Links
+
+- [PR](https://example.com/1)
+- [bad](javascript:alert(1))
+"""
+
+PNG = (b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\x05tEXtplaceXXXX" +
+       b"\x00\x00\x00\x00IEND\xaeB`\x82")
+
+
+def yes(action, detail, prompt):
+    return types.SimpleNamespace(allowed=True, outcome="approved", tier="ask")
+
+
+def no(action, detail, prompt):
+    return types.SimpleNamespace(allowed=False, outcome="denied", tier="ask")
+
+
+def now(fn):
+    fn()
+
+
+# -------- parser and phrases
+e = R.parse_entry("price-tracking", ENTRY)
+check("an entry parses", e and e["status"] == "in-progress" and e["decisions"] == ["Which shops?"])
+check("only web links are kept", [x["url"] for x in e["links"]] == ["https://example.com/1"])
+check("a file with no status is not an idea", R.parse_entry("x", "# hello") is None)
+
+IDEAS = [dict(e, attachments=[], pending=False)]
+
+
+def said(text):
+    return R.parse(text, ideas=lambda: IDEAS)
+
+
+for text, want in [
+    ("what's planned for voice?", ("list", {"status": "planned", "topic": "voice"})),
+    ("what is in progress?", ("list", {"status": "in-progress", "topic": None})),
+    ("show me the roadmap", ("list", {"status": None, "topic": None})),
+    ("tell me about the price tracking idea", ("show", {"name": "price tracking"})),
+    ("show me the pictures for price watch", ("show", {"name": "price watch"})),
+    ("add this idea: a shopping list", ("add", {"text": "a shopping list"})),
+    ("add this to the roadmap: dark mode", ("add", {"text": "dark mode"})),
+    ("mark price tracking done", ("status", {"name": "price tracking", "status": "done"})),
+    ("move price watch to in progress", ("status", {"name": "price watch", "status": "in-progress"})),
+]:
+    check("phrase: " + text, said(text) == want, said(text))
+for text in ["mark milk as done", "what's planned for today?", "move the meeting to Friday",
+             "show me the pictures for my holiday", "set a timer"]:
+    check("not the roadmap's: " + text, said(text) is None, said(text))
+
+# -------- files are cleaned
+name, data = R.clean_file("..\\..\\holiday.png", PNG)
+check("a picture keeps a safe name", name == "holiday.png", name)
+check("a picture loses its text notes", b"place" not in data and data.endswith(b"IEND\xaeB`\x82"))
+for bad_name, bad in [("run.exe", b"x"), ("notes.txt", b"key ghp_" + b"a" * 36)]:
+    try:
+        R.clean_file(bad_name, bad)
+        check("refused: " + bad_name, False)
+    except R.Refused:
+        check("refused: " + bad_name, True)
+
+# -------- a real repository: read, card, push
+with tempfile.TemporaryDirectory(prefix="jarvis-roadmap-test-") as tmp:
+    origin, work = Path(tmp) / "origin.git", Path(tmp) / "work"
+    subprocess.run(["git", "init", "--bare", "-b", "main", str(origin)], check=True, capture_output=True)
+    subprocess.run(["git", "clone", str(origin), str(work)], check=True, capture_output=True)
+    for k, v in (("user.email", "t@example.com"), ("user.name", "t"), ("core.autocrlf", "false")):
+        git(work, "config", k, v)
+    (work / "docs/roadmap").mkdir(parents=True)
+    (work / "docs/roadmap/price-tracking.md").write_text(ENTRY, encoding="utf-8", newline="\n")
+    git(work, "add", "-A")
+    git(work, "commit", "-m", "seed")
+    git(work, "push", "origin", "HEAD:main")
+    git(work, "checkout", "-q", "-B", "main")
+    os.environ[R.REPO_ENV] = str(work)
+
+    check("the list reads", "Price tracking" in R.chat_list("in-progress"))
+    check("a topic narrows it", "Nothing" in R.chat_list("in-progress", "voice"))
+
+    change = R.plan_add("Dark mode for the widget https://example.com/x", [("shot.png", PNG)])
+    card = R.card_words(change)
+    check("the card names the idea, link, file, branch and that it is public",
+          all(w in card for w in ("Dark mode for the widget", "https://example.com/x",
+                                  "shot.png", R.BRANCH, "public")), card)
+
+    R.request(change, gate=no, spawn=now)
+    check("a no pushes nothing", git(origin, "branch", "--list", R.BRANCH) == "")
+    auto = R.request(change, spawn=now,
+                     gate=lambda *a: types.SimpleNamespace(allowed=True, outcome="auto", tier="auto"))
+    check("an automatic allow is not a yes", git(origin, "branch", "--list", R.BRANCH) == "", auto)
+
+    head, status_before = git(work, "rev-parse", "HEAD"), git(work, "status", "--porcelain")
+    say = R.request(change, gate=yes, spawn=now)
+    check("a yes pushes to the Atlas branch", "Done" in say and git(origin, "branch", "--list", R.BRANCH), say)
+    check("main is untouched", git(origin, "rev-parse", "main") == head)
+    check("the owner's checkout is untouched",
+          git(work, "rev-parse", "HEAD") == head and git(work, "status", "--porcelain") == status_before)
+    index = git(origin, "show", R.BRANCH + ":docs/roadmap/README.md")
+    check("the index lists both ideas", "Price tracking" in index and "Dark mode" in index)
+    seen = {i["slug"]: i for i in R.load()}
+    check("the unmerged idea shows, marked waiting",
+          seen.get("dark-mode-for-the-widget", {}).get("pending") is True, list(seen))
+    code, out = R.read_file("dark-mode-for-the-widget", "shot.png")
+    check("its picture can be read", code == 200 and base64.b64decode(out["data"]).startswith(b"\x89PNG"))
+    check("a path outside the folder is refused",
+          R.read_file("dark-mode-for-the-widget", "../../price-tracking.md")[0] == 404)
+
+    say = R.request(R.plan_status("price tracking", "done"), gate=yes, spawn=now)
+    moved = git(origin, "show", R.BRANCH + ":docs/roadmap/price-tracking.md")
+    check("a second change stacks on the first", "status: done" in moved
+          and git(origin, "show", R.BRANCH + ":docs/roadmap/dark-mode-for-the-widget.md"), say)
+
+    stale = {"kind": "status", "slug": "price-tracking", "title": "Price tracking",
+             "old": "in-progress", "new": "idea", "lines": ["x"]}
+    check("a card made before the idea changed does nothing",
+          "changed since" in R.request(stale, gate=yes, spawn=now))
+
+    # merged by squash, branch left behind: the next push must not be a force push
+    git(work, "fetch", "-q", "origin")
+    git(work, "merge", "--squash", "origin/" + R.BRANCH)
+    git(work, "commit", "-m", "squash")
+    git(work, "push", "origin", "HEAD:main")
+    say = R.request(R.plan_add("Another one"), gate=yes, spawn=now)
+    check("after a squash merge it still pushes", "Done" in say, say)
+
+    # -------- through the chat door
+    reply = Q.answer_turn({"messages": [{"role": "user", "provenance": "typed",
+                                         "content": "what is in progress?"}]})
+    check("chat answers from the roadmap", reply is not None and reply.intent == "roadmap",
+          reply and reply.reply)
+    private = Q.answer_turn({"private": True, "messages": [{"role": "user", "provenance": "typed",
+                                                            "content": "add this idea: secret"}]})
+    check("a private chat adds nothing",
+          private is None or "secret" not in git(origin, "show", R.BRANCH + ":docs/roadmap/README.md"))
+    asked = []
+    R._gate = lambda a, d, p: asked.append((a, d)) or no(a, d, p)
+    reply = Q.answer_turn({"messages": [{"role": "user", "provenance": "typed",
+                                         "content": "add this idea: a photo wall",
+                                         "attachment": {"name": "wall.txt", "mime": "text/plain",
+                                                        "size": 2, "data": "aGk="}}]})
+    check("an attached file reaches the card", reply is not None and asked
+          and any("wall.txt" in f for f in asked[0][1]["files"]), reply and reply.reply)
+
+print()
+print("FAILED: %s" % FAILS if FAILS else "all roadmap checks passed")
+sys.exit(1 if FAILS else 0)
