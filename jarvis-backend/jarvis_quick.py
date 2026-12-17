@@ -19705,6 +19705,10 @@ CHANGE_BY_ASKING = frozenset({
     # (jarvis_smart_memory.set_switch); each one's reader answers True/False.
     "skip_questions", "worth_cards", "quiet_recall", "fade_unused", "merge_repeats",
     "talk_to_type",  # 2026-12-02: OFF instant, ON its one change_own_config card; reads back
+    # 2026-12-13: the checks between briefings. A Limits row through
+    # jarvis_limits.change, cardless both ways (it only adds quiet lines to the
+    # daily list); its feature-guide reader answers a real True/False.
+    "gap_watch",
 })
 
 

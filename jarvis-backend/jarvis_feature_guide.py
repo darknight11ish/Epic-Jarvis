@@ -775,6 +775,8 @@ STATE_READERS = {
     # Wave B, "Personalize Jarvis" (2026-11-03): the reminder that the quiz is
     # still unfinished. Read through the same limits row the card writes.
     "pc_setup_notification": lambda: _read_notify("notif_setup"),
+    # The checks between briefings (2026-12-13): a Limits row, read the same way.
+    "gap_watch": lambda: _read_notify("gap_watch"),
     "pc_quiet_hours": lambda: _read_notify("notif_quiet_enabled"),
     "humor": _read_humor,
     "voice_follows_face": _read_voice_follows_face,
@@ -4035,6 +4037,9 @@ CARD_FREE_SWITCHES = frozenset({
     # The Jarvis calendar's switch hides or shows the owner's own events and
     # keeps every one of them: no card either way (2026-10-29).
     "jarvis_calendar",
+    # The checks between briefings (2026-12-13): they read this PC's own to-do
+    # list and add quiet lines to the daily list - no card either way.
+    "gap_watch",
 })
 
 #: The Settings place the owner is sent to for an ability with no switch. The

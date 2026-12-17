@@ -2863,6 +2863,22 @@ def set_timeline_mood(on: bool, *, peer=None, local=None) -> Outcome:
     return _set_timeline("mood", "mood", on)
 
 
+# --- the checks between briefings (jarvis_initiative.gap_watch, 2026-12-13) -
+
+def set_gap_watch(on: bool, *, peer=None, local=None) -> Outcome:
+    """The checks between briefings: `jarvis_limits.change`, the same route the
+    two apps' Limits rows call. Neither direction asks - it reads only this PC's
+    to-do list and adds quiet lines to the daily list - so OFF and ON are both
+    at once."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("the checks between briefings")
+    code, out = LIM.change({"key": "gap_watch", "value": bool(on)}, peer=peer, local=local)
+    return _say(code, out, on_ok=("Done - I'll check for late to-dos a few times a day."
+                                  if on else "Done - no checks between briefings."))
+
+
 BOOL_SETTINGS: tuple = (
     BoolSetting("background_learning",
                ("background learning", "automatic learning", "learn automatically",
@@ -3247,6 +3263,15 @@ BOOL_SETTINGS: tuple = (
     BoolSetting("timeline_mood",
                ("the timeline mood", "mood in my timeline", "my mood in the timeline"),
                None, set_timeline_mood),
+    # The checks between briefings (2026-12-13): cardless both ways. Both apps
+    # draw it as a row of the generated Limits table (jarvis_limits.LIMITS,
+    # key `gap_watch`). `section` is None on purpose: naming "limits" here would
+    # make "turn off limits and frequency" mean "turn off this one switch".
+    BoolSetting("gap_watch",
+               ("the checks between briefings", "checks between briefings",
+                "the late to-do check", "late to-do checks",
+                "check for things running late", "the gap watch"),
+               None, set_gap_watch),
 )
 
 _BOOL_BY_NAME = {_bare(name): b for b in BOOL_SETTINGS for name in b.names}
