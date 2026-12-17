@@ -4120,10 +4120,22 @@ def add_plugin(repo: Path, live: Path, name: str,
     except Exception as exc:                                  # noqa: BLE001
         return False, f"{type(exc).__name__}: {exc}"
     out = ((getattr(proc, "stdout", "") or "") + (getattr(proc, "stderr", "") or "")).strip()
-    last = out.splitlines()[-1].strip() if out else ""
-    ok = int(getattr(proc, "returncode", 1) or 0) == 0 and "SKIP" not in out.upper() \
-        and "FAIL" not in out.upper()
-    return ok, last or f"exit {getattr(proc, 'returncode', '?')}"
+    lines = [line.strip() for line in out.splitlines() if line.strip()]
+    # Check the script's own status line, not these words anywhere in the text:
+    # a plug-in's one-line summary is printed after it is added and may use
+    # them in prose. `smart-memory` says "skip passing questions" - a substring
+    # test marked its successful add as FAILED and rolled the whole update
+    # back (measured 2026-12-16). add-plugin.ps1 starts its status lines with
+    # `added`, `replaced`, `SKIP` or `FAIL`; the anchored first word is the
+    # verdict, and a non-zero exit is a failure even if its words do not say so.
+    status = next((line for line in lines
+                   if line.split(None, 1)[0].upper() in ("SKIP", "FAIL")), "")
+    code = int(getattr(proc, "returncode", 1) or 0)
+    if code != 0:
+        return False, status or (lines[-1] if lines else f"exit {code}")
+    if status:
+        return False, status
+    return True, (lines[0] if lines else "added")
 
 
 # ---------------------------------------------------------------------------

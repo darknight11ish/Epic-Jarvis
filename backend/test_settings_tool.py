@@ -1523,6 +1523,9 @@ class _Owners:
             "live_end_rule": "live_end_app_lock",
             "wake_detectors": "both",
             "voice_id_model_choice": "titanet",
+            # 2026-12-13: how many earlier questions Atlas re-reads, a
+            # `jarvis_limits` row; the stand-in keeps the row's own number.
+            "chat_history_exchanges": 30,
             # 2026-12-13: where "open Spotify" opens from Live on the phone
             # (the owner's pick 5A). Stored by jarvis_live's own one writer.
             "live_phone_open_apps": "phone",
@@ -1562,6 +1565,14 @@ class _Owners:
             return 400, {"ok": False, "message": "I do not have a preset called that."}
         self.state["focus_preset"] = pid
         return 200, {"ok": True, "said": f"Preset: {dict(self.PRESETS)[pid]}."}
+
+    def _history_limit(self, body, *, peer=None, local=None):
+        value = (body or {}).get("value")
+        self.calls.append(("chat_history_exchanges", value))
+        if (body or {}).get("key") != "chat_history_exchanges" or value not in (10, 20, 30, 40, 60):
+            return 400, {"ok": False, "error": "Choose 10, 20, 30, 40 or 60."}
+        self.state["chat_history_exchanges"] = value
+        return 200, {"ok": True, "said": f"Earlier questions Atlas re-reads is now {value} questions."}
 
     def _antislop_mode(self, mode):
         self.calls.append(("antislop_mode", mode))
@@ -1761,6 +1772,16 @@ class _Owners:
         ve = types.ModuleType("jarvis_voice_enroll")
         ve.stage = self._voice_stage
         out["jarvis_voice_enroll"] = ve
+
+        # The chat-history row (2026-12-13): read through `find` + `value_of`
+        # and written through `change`, the three functions the registry's
+        # row and its setter call. It accepts the row's own choices only.
+        jl = types.ModuleType("jarvis_limits")
+        jl.find = lambda key: (types.SimpleNamespace(key=key)
+                               if key == "chat_history_exchanges" else None)
+        jl.value_of = lambda row: self.state["chat_history_exchanges"]
+        jl.change = self._history_limit
+        out["jarvis_limits"] = jl
 
         hud = types.ModuleType("jarvis_hud")
         hud._appearance_faces = lambda: [{"id": fid, "name": name}
