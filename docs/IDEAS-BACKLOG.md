@@ -8,7 +8,7 @@ while this was written, so follow the link for the latest state.
 A second list with the same ideas, one file each, is being built into Atlas
 itself on the branch
 [`claude/atlas-roadmap`](https://github.com/darknight11ish/Epic-Jarvis/tree/claude/atlas-roadmap)
-(`docs/roadmap/`, when pushed).
+(`docs/roadmap/`).
 
 Words used here: a **PR** (pull request) is a change waiting on GitHub to be
 added to `main`, the official copy. **Draft** means not marked ready yet.
